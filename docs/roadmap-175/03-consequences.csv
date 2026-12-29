@@ -1,0 +1,701 @@
+design_id,source_id,scope_lead,player_goal,work,minimum_evidence,prior_ids_for_closure,proof_order,scope
+R073.01,P51.01,S01,Inspect the routes before binding content,Reconcile the P50 ledger with working tools,Missing capabilities have reproductions and owners,P06.25 P11.25 P36.25 P49.25 P50.25,1801,core
+R073.02,P51.02,S01,Inspect the routes before binding content,Review Android and Kotlin versions together,The build record lists tested versions and rollback points,P51.01,1802,core
+R073.03,P51.03,S01,Inspect the routes before binding content,Compile pure modules for a second target,A platform import fails the portability check,P51.02,1803,core
+R073.04,P51.04,S01,Inspect the routes before binding content,Compare desktop and Android simulation,Identical choices yield the same journal,P51.03,1804,core
+R073.05,P51.05,S01,Inspect the routes before binding content,Run writer checks on an approved input bundle,A rejected bundle leaves the workspace unchanged,P51.04,1805,core
+R073.06,P51.06,S01,Inspect the routes before binding content,Index each requested interaction by beat,The inventory covers every prompt and screen type,P51.05,1806,core
+R073.07,P51.07,S01,Inspect the routes before binding content,"Mark each need ready, planned or missing",Every gap links to a source location,P51.06,1807,core
+R073.08,P51.08,S01,Inspect the routes before binding content,Check the first chapter needing each feature,Early dependencies trigger a sequencing review,P51.07,1808,core
+R073.09,P51.09,S01,Inspect the routes before binding content,Draw branches from compiled instructions,Each edge shows its choice and condition,P51.08,1809,core
+R073.10,P51.10,S01,Inspect the routes before binding content,Highlight unreachable passages,A deliberately isolated passage appears in the report,P51.09,1810,core
+R073.11,P51.11,S01,Inspect the routes before binding content,Trace flags from writes to reads,An unused flag points to its first assignment,P51.10,1811,core
+R073.12,P51.12,S01,Inspect the routes before binding content,Compare routes with the robot player,Both tools report identical terminal states,P51.11,1812,core
+R073.13,P51.13,S01,Inspect the routes before binding content,Add desktop play and rewind controls,Replaying a choice restores its original outcome,P51.12,1813,core
+R073.14,P51.14,S01,Inspect the routes before binding content,Jump to an eligible passage,The preview lists its required facts,P51.13,1814,core
+R073.15,P51.15,S01,Inspect the routes before binding content,Isolate forced flags in a test session,Debug changes never enter production saves,P51.14,1815,core
+R073.16,P51.16,S01,Inspect the routes before binding content,Transfer a preview journal to Android,The phone opens on the same picture and choice,P51.15,1816,core
+R073.17,P51.17,S01,Inspect the routes before binding content,Mark a clue on an approved still,The exported region survives a change of crop,P51.16,1817,core
+R073.18,P51.18,S01,Inspect the routes before binding content,Select a word on a document,The binding resolves across all three translations,P51.17,1818,core
+R073.19,P51.19,S01,Inspect the routes before binding content,Mark a sound interval or approved clip frame,The saved target reopens at the intended instant,P51.18,1819,core
+R073.20,P51.20,S01,Inspect the routes before binding content,Save without editing the source,Only changed binding records differ,P51.19,1820,core
+R073.21,P51.21,S01,Inspect the routes before binding content,Check evidence before each question,An answer available only on another route fails,P51.20,1821,core
+R073.22,P51.22,S01,Inspect the routes before binding content,Validate every offered pin at that moment,A future pin fails with its passage ID,P51.21,1822,core
+R073.23,P51.23,S01,Inspect the routes before binding content,"Compare names, times and dates across chapters",Injected contradictions identify both references,P51.22,1823,core
+R073.24,P51.24,S01,Inspect the routes before binding content,Observe a writer binding a practice chapter,The exported pack plays without manual file edits,P51.23,1824,core
+R073.25,P51.25,S01,Inspect the routes before binding content,Review P51 for closure. Inspect the routes before binding content.,"An editor can trace when each fact becomes available and catch an impossible reveal. Round-trip six practice chapters byte for byte, reconcile all routes with the simulator and have a writer bind one complete chapter unaided.",P06.25 P11.25 P36.25 P49.25 P50.25 P51.01 P51.02 P51.03 P51.04 P51.05 P51.06 P51.07 P51.08 P51.09 P51.10 P51.11 P51.12 P51.13 P51.14 P51.15 P51.16 P51.17 P51.18 P51.19 P51.20 P51.21 P51.22 P51.23 P51.24,1825,core
+R074.01,P52.01,S02,Change hands without sharing knowledge,Define each phone in title data,"Owner, skin and installed apps resolve from its ID",P10.25 P14.25 P15.25 P29.25 P35.25 P51.25,1826,core
+R074.02,P52.02,S02,Change hands without sharing knowledge,Assign conversations to devices,A misplaced private thread fails validation,P52.01,1827,core
+R074.03,P52.03,S02,Change hands without sharing knowledge,Migrate single-phone saves,Prior journals reopen with matching message counts,P52.02,1828,core
+R074.04,P52.04,S02,Change hands without sharing knowledge,Load a second title with different devices,No first-game owner or skin appears,P52.03,1829,core
+R074.05,P52.05,S02,Change hands without sharing knowledge,Stage handovers with a portrait and name,The incoming lead is identifiable before input,P52.04,1830,core
+R074.06,P52.06,S02,Change hands without sharing knowledge,Allow input on one device at a time,A stale tap cannot send from the previous phone,P52.05,1831,core
+R074.07,P52.07,S02,Change hands without sharing knowledge,Preserve each lock screen and unread count,Returning restores the correct badges,P52.06,1832,core
+R074.08,P52.08,S02,Change hands without sharing knowledge,Restrict switching to authored moments,A locked transition offers no alternate phone,P52.07,1833,core
+R074.09,P52.09,S02,Change hands without sharing knowledge,Separate scene viewpoint from event time,A flashback leaves the event history intact,P52.08,1834,core
+R074.10,P52.10,S02,Change hands without sharing knowledge,Route deliveries to their story minutes,A message appears exactly at its boundary,P52.09,1835,core
+R074.11,P52.11,S02,Change hands without sharing knowledge,Queue notifications for inactive devices,Returning reveals missed arrivals once,P52.10,1836,core
+R074.12,P52.12,S02,Change hands without sharing knowledge,Handle equal timestamps deterministically,Replayed event order matches the reference journal,P52.11,1837,core
+R074.13,P52.13,S02,Change hands without sharing knowledge,Share one ID across sender and recipient,Both sides reference the same authored line,P52.12,1838,core
+R074.14,P52.14,S02,Change hands without sharing knowledge,Persist the selected reply exactly,The recipient sees the sender’s chosen wording,P52.13,1839,core
+R074.15,P52.15,S02,Change hands without sharing knowledge,Validate conflicting copies,The compiler names both inconsistent passages,P52.14,1840,core
+R074.16,P52.16,S02,Change hands without sharing knowledge,Test replies across a language change,The selected meaning survives every locale switch,P52.15,1841,core
+R074.17,P52.17,S02,Change hands without sharing knowledge,Provide a numbered keypad skin,A full message thread works without swipe gestures,P52.16,1842,core
+R074.18,P52.18,S02,Change hands without sharing knowledge,Index evidence across previously held phones,Search excludes devices still unseen,P52.17,1843,core
+R074.19,P52.19,S02 with S13 (D33),Change hands without sharing knowledge,Carry source device IDs into pins,The board opens each pin on its original phone,P52.18,1844,core
+R074.20,P52.20,S02 with S13 (D33),Change hands without sharing knowledge,Limit what the current lead may present,Knowledge from another lead alone is refused,P52.19,1845,core
+R074.21,P52.21,S02,Change hands without sharing knowledge,Save at both sides of a handover,Restart restores the correct active device,P52.20,1846,core
+R074.22,P52.22,S02,Change hands without sharing knowledge,Announce the incoming lead and clock,TalkBack reads both before the next action,P52.21,1847,core
+R074.23,P52.23,S02,Change hands without sharing knowledge,Permute allowed device orders,Only intended route differences survive comparison,P52.22,1848,core
+R074.24,P52.24,S02,Change hands without sharing knowledge,Test handovers with five fresh readers,All five identify the lead and hour after each switch,P52.23,1849,core
+R074.25,P52.25,S02,Change hands without sharing knowledge,Review P52 for closure. Change hands without sharing knowledge.,"Switch devices at a permitted moment. Each view retains only its own notices and earned facts. Play every permitted order of a three-phone hour, match shared facts, load all legacy saves and complete 10,000 simulated runs without a stall.",P10.25 P14.25 P15.25 P29.25 P35.25 P51.25 P52.01 P52.02 P52.03 P52.04 P52.05 P52.06 P52.07 P52.08 P52.09 P52.10 P52.11 P52.12 P52.13 P52.14 P52.15 P52.16 P52.17 P52.18 P52.19 P52.20 P52.21 P52.22 P52.23 P52.24,1850,core
+R075.01,P54.01,S04,Find a gap between cameras,Register camera positions on a floor plan,Every viewpoint has a named location,P32.25 P36.25 P47.25 P48.25 P51.25,1851,core
+R075.02,P54.02,S04,Find a gap between cameras,Prepare synchronized reference stills,The contact sheet aligns the same event across all four views,P54.01,1852,core
+R075.03,P54.03,S04,Find a gap between cameras,Approve each view against the visual guide,"Wardrobe, lighting and object positions agree",P54.02,1853,core
+R075.04,P54.04,S04,Find a gap between cameras,Define frame indices for still sequences,Scrubbing selects a reproducible reference instant,P54.03,1854,core
+R075.05,P54.05,S04,Find a gap between cameras,Show one large feed and three strips,All four timestamps remain readable,P54.04,1855,core
+R075.06,P54.06,S04,Find a gap between cameras,Switch the focused camera,The new view preserves the selected minute,P54.05,1856,core
+R075.07,P54.07,S04,Find a gap between cameras,Load detail only for the active feed,The trace shows one full-resolution source,P54.06,1857,core
+R075.08,P54.08,S04,Find a gap between cameras,Default Lite devices to still strips,No decoder starts during the Lite test,P54.07,1858,core
+R075.09,P54.09,S04,Find a gap between cameras,Bind camera offsets as title data,A deliberately fast clock displays its recorded error,P54.08,1859,core
+R075.10,P54.10,S04,Find a gap between cameras,Expose corrected time when justified,The offset links to the discovered evidence,P54.09,1860,core
+R075.11,P54.11,S04,Find a gap between cameras,Scrub four feeds with one control,Frame differences stay inside tier limits,P54.10,1861,core
+R075.12,P54.12,S04,Find a gap between cameras,Restore the chosen instant after interruption,All views reopen at matching indices,P54.11,1862,core
+R075.13,P54.13,S04,Find a gap between cameras,Mark a person leaving a frame,The selected exit retains its camera and time,P54.12,1863,core
+R075.14,P54.14,S04,Find a gap between cameras,Compute plausible next cameras from adjacencies,An unconnected room is excluded,P54.13,1864,core
+R075.15,P54.15,S04,Find a gap between cameras,Compare two views side by side,Matching instants survive focus changes,P54.14,1865,core
+R075.16,P54.16,S04,Find a gap between cameras,Stop zoom at source detail,A sharper image needs a separate source ID,P54.15,1866,core
+R075.17,P54.17,S04,Find a gap between cameras,Derive uncovered intervals,Overlapping coverage removes a false gap,P54.16,1867,core
+R075.18,P54.18,S04,Find a gap between cameras,Distinguish missing downloads from story gaps,Unavailable media offers retry without granting proof,P54.17,1868,core
+R075.19,P54.19,S04,Find a gap between cameras,"Save a frame, range or blind interval",Each pin restores its exact selection,P54.18,1869,core
+R075.20,P54.20,S04,Find a gap between cameras,Present a blind interval as evidence,Only the expected bounds satisfy the test claim,P54.19,1870,core
+R075.21,P54.21,S04,Find a gap between cameras,Offer labeled controls for all camera actions,TalkBack users can mark the same gap,P54.20,1871,core
+R075.22,P54.22,S04,Find a gap between cameras,Require evidence of benefit for optional motion,A comparison records comprehension and byte cost,P54.21,1872,core
+R075.23,P54.23,S04,Find a gap between cameras,Test an unavailable optional stream,The still path yields the identical case state,P54.22,1873,core
+R075.24,P54.24,S04,Find a gap between cameras,Profile continuous scrubbing for ten minutes,Peak memory remains below the P47 cap,P54.23,1874,core
+R075.25,P54.25,S04,Find a gap between cameras,Review P54 for closure. Find a gap between cameras.,"Compare two offset clocks and a blind interval. A still strip exposes the same evidence. Keep four feeds within one frame on mid-tier and three on Lite, meet P47 memory limits for ten minutes and solve the blind gap with stills alone.",P32.25 P36.25 P47.25 P48.25 P51.25 P54.01 P54.02 P54.03 P54.04 P54.05 P54.06 P54.07 P54.08 P54.09 P54.10 P54.11 P54.12 P54.13 P54.14 P54.15 P54.16 P54.17 P54.18 P54.19 P54.20 P54.21 P54.22 P54.23 P54.24,1875,core
+R076.01,P53.01,S03,Give the audience of a message consequences,Describe audiences per story channel,Every channel has an initial reader list,P20.25 P29.25 P30.25 P51.25 P52.25,1876,core
+R076.02,P53.02,S03,Give the audience of a message consequences,Set the start and end of each watch,Tests cover the minutes on both boundaries,P53.01,1877,core
+R076.03,P53.03,S03,Give the audience of a message consequences,Distinguish delivery from reading,An unopened message grants no read event,P53.02,1878,core
+R076.04,P53.04,S03,Give the audience of a message consequences,Check observer references during compilation,A missing observer identifies the offending beat,P53.03,1879,core
+R076.05,P53.05,S03,Give the audience of a message consequences,Offer the same message on two channels,Both options preserve its intended wording,P53.04,1880,core
+R076.06,P53.06,S03,Give the audience of a message consequences,Preview only known channel properties,No concealed reader is exposed early,P53.05,1881,core
+R076.07,P53.07,S03,Give the audience of a message consequences,Record the chosen route in the journal,Reload retains channel and message ID,P53.06,1882,core
+R076.08,P53.08,S03,Give the audience of a message consequences,Bind later responses to actual exposure,The unwatched route lacks the observer’s reaction,P53.07,1883,core
+R076.09,P53.09,S03,Give the audience of a message consequences,List fictional linked sessions,The list matches account state at that minute,P53.08,1884,core
+R076.10,P53.10,S03,Give the audience of a message consequences,Let the player sever an authored link,Later messages disappear from that session,P53.09,1885,core
+R076.11,P53.11,S03,Give the audience of a message consequences,Stage an in-story access request,No Android permission dialog opens,P53.10,1886,core
+R076.12,P53.12,S03,Give the audience of a message consequences,Play grant and refusal paths,Each path changes only declared readers,P53.11,1887,core
+R076.13,P53.13,S03,Give the audience of a message consequences,Build a permitted observer view,The visible subset matches recorded read events,P53.12,1888,core
+R076.14,P53.14,S03,Give the audience of a message consequences,Dim inaccessible entries without exposing text,The accessibility tree contains no hidden wording,P53.13,1889,core
+R076.15,P53.15,S03,Give the audience of a message consequences,Replay a revoked session,Previously read facts persist after revocation,P53.14,1890,core
+R076.16,P53.16,S03,Give the audience of a message consequences,Block unsupported quotations,"The error names the speaker, channel and line",P53.15,1891,core
+R076.17,P53.17,S03,Give the audience of a message consequences,Stage a spoken aside over a still,Only the declared witnesses receive its content,P53.16,1892,core
+R076.18,P53.18,S03,Give the audience of a message consequences,Separate room dialogue from phone history,Chat and gallery searches find no trace,P53.17,1893,core
+R076.19,P53.19,S03,Give the audience of a message consequences,Caption the aside in all languages,The three caption sets share witness conditions,P53.18,1894,core
+R076.20,P53.20,S03,Give the audience of a message consequences,Check what later dialogue may cite,A remote watcher cannot cite the private aside,P53.19,1895,core
+R076.21,P53.21,S03,Give the audience of a message consequences,Tie read ticks to actual events,The tick changes only on a recorded read,P53.20,1896,core
+R076.22,P53.22,S03,Give the audience of a message consequences,Drive presence cues from session state,A linked session produces the intended second signal,P53.21,1897,core
+R076.23,P53.23,S03,Give the audience of a message consequences,Describe subtle cues for TalkBack,The reader hears the same observable facts,P53.22,1898,core
+R076.24,P53.24,S03,Give the audience of a message consequences,Replay both routes after process loss,Observer knowledge equals uninterrupted playback,P53.23,1899,core
+R076.25,P53.25,S03,Give the audience of a message consequences,Review P53 for closure. Give the audience of a message consequences.,"Change who could see the reply. Later dialogue respects the actual audience. Send one message by two channels, verify distinct outcomes against pure Kotlin playback and reject a watcher quoting an unread line.",P20.25 P29.25 P30.25 P51.25 P52.25 P53.01 P53.02 P53.03 P53.04 P53.05 P53.06 P53.07 P53.08 P53.09 P53.10 P53.11 P53.12 P53.13 P53.14 P53.15 P53.16 P53.17 P53.18 P53.19 P53.20 P53.21 P53.22 P53.23 P53.24,1900,core
+R077.01,P58.01,S06,Find the overlooked angle in a gallery,Group story media into albums,Each item retains its originating app,P21.25 P31.25 P32.25 P52.25 P53.25,1901,core
+R077.02,P58.02,S06,Find the overlooked angle in a gallery,Separate screenshots and burst sequences,Selecting a burst reveals every approved still,P58.01,1902,core
+R077.03,P58.03,S06,Find the overlooked angle in a gallery,Show recently deleted items,The countdown follows story time across restart,P58.02,1903,core
+R077.04,P58.04,S06,Find the overlooked angle in a gallery,Expire an item while the gallery is closed,Reopening respects expiry and retained pins,P58.03,1904,core
+R077.05,P58.05,S06,Find the overlooked angle in a gallery,Display capture and send times separately,A delayed message shows two different times,P58.04,1905,core
+R077.06,P58.06,S06,Find the overlooked angle in a gallery,"List device, place and edit history",Unknown values stay explicitly unknown,P58.05,1906,core
+R077.07,P58.07,S06,Find the overlooked angle in a gallery,Compare image details with a message,The relevant time difference is visible,P58.06,1907,core
+R077.08,P58.08,S06,Find the overlooked angle in a gallery,Pin the capture record against an alibi,Using send time alone fails the fixture,P58.07,1908,core
+R077.09,P58.09,S06,Find the overlooked angle in a gallery,Enter examination mode on a fictional phone,The scene names its custodian and permitted interval,P58.08,1909,core
+R077.10,P58.10,S06,Find the overlooked angle in a gallery,Enforce read-only navigation,"Delete, edit and send actions cannot alter records",P58.09,1910,core
+R077.11,P58.11,S06,Find the overlooked angle in a gallery,Log each inspection against the evidence ID,P61 can reconstruct the access order,P58.10,1911,core
+R077.12,P58.12,S06,Find the overlooked angle in a gallery,Close examination at its boundary,A restored session cannot extend access,P58.11,1912,core
+R077.13,P58.13,S06,Find the overlooked angle in a gallery,Author a two-clue unlock puzzle,Both hints exist on every eligible route,P58.12,1913,core
+R077.14,P58.14,S06,Find the overlooked angle in a gallery,Explain story consequences of wrong guesses,The first miss applies the documented consequence,P58.13,1914,core
+R077.15,P58.15,S06,Find the overlooked angle in a gallery,Offer accessible alternatives to visual patterns,Text controls solve the same reasoning puzzle,P58.14,1915,core
+R077.16,P58.16,S06,Find the overlooked angle in a gallery,Test recovery from a failed attempt,The story continues on an authored path,P58.15,1916,core
+R077.17,P58.17,S06,Find the overlooked angle in a gallery,Prepare battery and screen activity records,Entries align with the device clock,P58.16,1917,core
+R077.18,P58.18,S06,Find the overlooked angle in a gallery,Bind notification and fictional network history,Records expose only authored events,P58.17,1918,core
+R077.19,P58.19,S06,Find the overlooked angle in a gallery,Compare paired-device and step records,A selected hour opens the expected entries,P58.18,1919,core
+R077.20,P58.20,S06,Find the overlooked angle in a gallery,Present an activity row as proof,The exact row resolves the sample question,P58.19,1920,core
+R077.21,P58.21,S06,Find the overlooked angle in a gallery,Import an older conversation as an archive,Its source phone and year remain visible,P58.20,1921,core
+R077.22,P58.22,S06,Find the overlooked angle in a gallery,Limit search to the selected archive,Live conversations do not appear in results,P58.21,1922,core
+R077.23,P58.23,S06,Find the overlooked angle in a gallery,Return from a pin to an archived line,The view restores its surrounding context,P58.22,1923,core
+R077.24,P58.24,S06,Find the overlooked angle in a gallery,"Benchmark a 2,000-message archive",Mid-tier time to readable content stays below one second,P58.23,1924,core
+R077.25,P58.25,S06,Find the overlooked angle in a gallery,Review P58 for closure. Find the overlooked angle in a gallery.,"A restored album shows only earned pictures and returns to the selected detail. Disprove a sample alibi with capture time, open a fictional device from two clues, use its log as proof and open 2,000 archived messages in under one second on mid-tier.",P21.25 P31.25 P32.25 P52.25 P53.25 P58.01 P58.02 P58.03 P58.04 P58.05 P58.06 P58.07 P58.08 P58.09 P58.10 P58.11 P58.12 P58.13 P58.14 P58.15 P58.16 P58.17 P58.18 P58.19 P58.20 P58.21 P58.22 P58.23 P58.24,1925,core
+R078.01,P59.01,S07,Reconstruct a damaged record,Obtain approved high-resolution writing samples,Different writers supply distinct reference hands,P22.25 P31.25 P34.25 P36.25 P37.25 P51.25,1926,core
+R078.02,P59.02,S07,Reconstruct a damaged record,Declare the comparison features in title data,"Each slant, loop and stroke has a marked region",P59.01,1927,core
+R078.03,P59.03,S07,Reconstruct a damaged record,Align two writing samples side by side,Matching letters remain legible at equal scale,P59.02,1928,core
+R078.04,P59.04,S07,Reconstruct a damaged record,Ask players to justify a match,Three correct marks distinguish the test pair,P59.03,1929,core
+R078.05,P59.05,S07,Reconstruct a damaged record,Record typewritten margin positions,The overlay follows the original page scale,P59.04,1930,core
+R078.06,P59.06,S07,Reconstruct a damaged record,Compare spacing and digit forms,Both pages show independently selectable traits,P59.05,1931,core
+R078.07,P59.07,S07,Reconstruct a damaged record,Require evidence for a machine match,A shared margin alone fails the sample rule,P59.06,1932,core
+R078.08,P59.08,S07,Reconstruct a damaged record,Check translation effects on evidence,Localized notes preserve original letterforms,P59.07,1933,core
+R078.09,P59.09,S07,Reconstruct a damaged record,Prepare three stills under different lighting,Dents become visible at the intended angle,P59.08,1934,core
+R078.10,P59.10,S07,Reconstruct a damaged record,Offer labeled lighting controls,All angles work without device movement,P59.09,1935,core
+R078.11,P59.11,S07,Reconstruct a damaged record,Assess optional tilt against still controls,Tilt requires a measurable gain and all three stills remain available,P59.10,1936,core
+R078.12,P59.12,S07,Reconstruct a damaged record,Compare pins from every enabled view,All versions reference the same indentation,P59.11,1937,core
+R078.13,P59.13,S07,Reconstruct a damaged record,Expose watermark and ink layers,The slider reveals only approved marks,P59.12,1938,core
+R078.14,P59.14,S07,Reconstruct a damaged record,Mark a rubbed-out line as evidence,The selected region survives zoom and rotation,P59.13,1939,core
+R078.15,P59.15,S07,Reconstruct a damaged record,Restore layer visibility on resume,The same page detail remains selected,P59.14,1940,core
+R078.16,P59.16,S07,Reconstruct a damaged record,Describe observable features without solutions,A blind review finds no answer in labels,P59.15,1941,core
+R078.17,P59.17,S07,Reconstruct a damaged record,Rotate and align torn pieces,Matching edges snap within the specified tolerance,P59.16,1942,core
+R078.18,P59.18,S07,Reconstruct a damaged record,Reject a visually similar wrong edge,A near miss yields no completion pin,P59.17,1943,core
+R078.19,P59.19,S07,Reconstruct a damaged record,Link a fold pattern to a supplied envelope,Only the approved pairing satisfies the rule,P59.18,1944,core
+R078.20,P59.20,S07,Reconstruct a damaged record,Persist the reconstructed document,The recovered pin reopens the joined page,P59.19,1945,core
+R078.21,P59.21,S07,Reconstruct a damaged record,Count and measure visible redaction bars,Reported lengths agree with reference measurements,P59.20,1946,core
+R078.22,P59.22,S07,Reconstruct a damaged record,Compare two redacted copies,Only visible differences are selectable,P59.21,1947,core
+R078.23,P59.23,S07,Reconstruct a damaged record,Inspect hidden text and accessibility output,No concealed words leak through alternate views,P59.22,1948,core
+R078.24,P59.24,S07,Reconstruct a damaged record,Complete all paper tools with TalkBack,The accessible journal matches the touch run,P59.23,1949,core
+R078.25,P59.25,S07,Reconstruct a damaged record,Review P59 for closure. Reconstruct a damaged record.,"Reordering pieces changes a readable claim identically on touch and accessible controls. Distinguish two hands using three features, recover a pin from a torn page and prove the same answer with stills, TalkBack and every enabled lighting view.",P22.25 P31.25 P34.25 P36.25 P37.25 P51.25 P59.01 P59.02 P59.03 P59.04 P59.05 P59.06 P59.07 P59.08 P59.09 P59.10 P59.11 P59.12 P59.13 P59.14 P59.15 P59.16 P59.17 P59.18 P59.19 P59.20 P59.21 P59.22 P59.23 P59.24,1950,core
+R079.01,P61.01,S03,Separate witnessing from knowing,Assign stable IDs to disclosed facts,Translated wordings point to one underlying fact,P31.25 P35.25 P53.25 P54.25 P58.25,1951,core
+R079.02,P61.02,S03,Separate witnessing from knowing,"Record recipient, wording, channel and minute",Each disclosure links to its source passage,P61.01,1952,core
+R079.03,P61.03,S03,Separate witnessing from knowing,Distinguish reported claims from proven facts,An unverified message stays marked as a claim,P61.02,1953,core
+R079.04,P61.04,S03,Separate witnessing from knowing,Query knowledge before and after a handover,Private facts remain with authorized characters,P61.03,1954,core
+R079.05,P61.05,S03,Separate witnessing from knowing,Prepare two versions of a test detail,The versions differ in one recognizable phrase,P61.04,1955,core
+R079.06,P61.06,S03,Separate witnessing from knowing,Give each version to a different recipient,Both delivery records retain exact wording,P61.05,1956,core
+R079.07,P61.07,S03,Separate witnessing from knowing,Compare the returned phrase with both originals,Only observed wording appears in the comparison,P61.06,1957,core
+R079.08,P61.08,S03,Separate witnessing from knowing,Require a supporting pin when naming a leak,The wrong recipient fails with a reason,P61.07,1958,core
+R079.09,P61.09,S03,Separate witnessing from knowing,Link a deliberate falsehood to an authored choice,The journal distinguishes bait from established truth,P61.08,1959,core
+R079.10,P61.10,S03,Separate witnessing from knowing,Record who actually read the bait,An inactive observer receives no knowledge,P61.09,1960,core
+R079.11,P61.11,S03,Separate witnessing from knowing,Bind the observer’s response to exposure,The response vanishes on the private route,P61.10,1961,core
+R079.12,P61.12,S03,Separate witnessing from knowing,Rewind before sending the falsehood,Abandoned reactions disappear from the new branch,P61.11,1962,core
+R079.13,P61.13,S03,Separate witnessing from knowing,Register object transfers and inspections,The P58 log preserves holder and time,P61.12,1963,core
+R079.14,P61.14,S03,Separate witnessing from knowing,Derive intervals with no recorded custodian,The fixture exposes the expected handoff gap,P61.13,1964,core
+R079.15,P61.15,S03,Separate witnessing from knowing,Check conflicting possession claims,The validator points to both incompatible entries,P61.14,1965,core
+R079.16,P61.16,S03,Separate witnessing from knowing,Trace a planted item through its records,A missing transfer is required for proof,P61.15,1966,core
+R079.17,P61.17,S03,Separate witnessing from knowing,Combine fictional registers and camera coverage,The same hour can show different sources,P61.16,1967,core
+R079.18,P61.18,S03,Separate witnessing from knowing,Mark intervals without a witness,The displayed gap matches the supplied register,P61.17,1968,core
+R079.19,P61.19,S03,Separate witnessing from knowing,Show observations through familiar documents,Players can inspect source lines from each interval,P61.18,1969,core
+R079.20,P61.20,S03,Separate witnessing from knowing,Prove a missing hour with a saved interval,An adjacent covered hour fails the proof,P61.19,1970,core
+R079.21,P61.21,S03,Separate witnessing from knowing,Check dialogue against prior disclosures,Three seeded impossible claims name their lines,P61.20,1971,core
+R079.22,P61.22,S03,Separate witnessing from knowing,Validate facts separately on each branch,A sister route cannot supply missing knowledge,P61.21,1972,core
+R079.23,P61.23,S03,Separate witnessing from knowing,Remove each decisive record in a test copy,The corresponding deduction becomes unavailable,P61.22,1973,core
+R079.24,P61.24,S03,Separate witnessing from knowing,Replay each sample case automatically,All valid outcomes terminate without a blocked prompt,P61.23,1974,core
+R079.25,P61.25,S03,Separate witnessing from knowing,Review P61 for closure. Separate witnessing from knowing.,"Demonstrate a fact one viewpoint observed and another cannot cite yet. Resolve three sample cases using the relevant records, catch three planted knowledge errors at compile time and finish the regression campaign without stalls.",P31.25 P35.25 P53.25 P54.25 P58.25 P61.01 P61.02 P61.03 P61.04 P61.05 P61.06 P61.07 P61.08 P61.09 P61.10 P61.11 P61.12 P61.13 P61.14 P61.15 P61.16 P61.17 P61.18 P61.19 P61.20 P61.21 P61.22 P61.23 P61.24,1975,core
+R080.01,P62.01,S08,Isolate a clue in a voice note,Find beats that need audio analysis,Each enabled tool maps to a specific chapter question,P27.25 P38.25 P41.25 P47.25 P51.25,1976,core
+R080.02,P62.02,S08,Isolate a clue in a voice note,"Collect separate voice, room and background tracks",All three share a duration and starting point,P62.01,1977,core
+R080.03,P62.03,S08,Isolate a clue in a voice note,Build waveform images during packing,Playback needs no live waveform calculation,P62.02,1978,core
+R080.04,P62.04,S08,Isolate a clue in a voice note,Generate pitch views with time markers,Reference peaks align with their known instants,P62.03,1979,core
+R080.05,P62.05,S08,Isolate a clue in a voice note,Tie playback and the cursor to one clock,Pause and seek retain synchronization,P62.04,1980,core
+R080.06,P62.06,S08,Isolate a clue in a voice note,Provide independent level controls,Muting speech leaves room and background intact,P62.05,1981,core
+R080.07,P62.07,S08,Isolate a clue in a voice note,Restore the original mix in one action,All gains match the approved mix sheet,P62.06,1982,core
+R080.08,P62.08,S08,Isolate a clue in a voice note,Stress three tracks on Lite for ten minutes,The sync trace shows no accumulating drift,P62.07,1983,core
+R080.09,P62.09,S08,Isolate a clue in a voice note,Plant a known change in room tone,The test sheet records its exact timestamp,P62.08,1984,core
+R080.10,P62.10,S08,Isolate a clue in a voice note,Let the player loop a short section,The loop repeats within its selected boundaries,P62.09,1985,core
+R080.11,P62.11,S08,Isolate a clue in a voice note,Save the suspected splice as a pin,A mark within half a second passes,P62.10,1986,core
+R080.12,P62.12,S08,Isolate a clue in a voice note,Try a neighboring uninterrupted passage,The false splice is rejected without losing progress,P62.11,1987,core
+R080.13,P62.13,S08,Isolate a clue in a voice note,Author left and right source positions,The stereo test matches the seating diagram,P62.12,1988,core
+R080.14,P62.14,S08,Isolate a clue in a voice note,Show direction in a visual transcript,Both sides remain distinct on a mono phone,P62.13,1989,core
+R080.15,P62.15,S08,Isolate a clue in a voice note,Compare two speakers against the scene still,The selected seat links to a speaker cue,P62.14,1990,core
+R080.16,P62.16,S08,Isolate a clue in a voice note,Test the deduction without headphones,The resulting answer matches stereo playback,P62.15,1991,core
+R080.17,P62.17,S08,Isolate a clue in a voice note,Bind a recognizable background event,The fixture links a sound to a particular place,P62.16,1992,core
+R080.18,P62.18,S08,Isolate a clue in a voice note,Provide an independently discovered time reference,The event cannot establish time before discovery,P62.17,1993,core
+R080.19,P62.19,S08,Isolate a clue in a voice note,Compare environmental hum across two notes,The player can alternate matched intervals,P62.18,1994,core
+R080.20,P62.20,S08,Isolate a clue in a voice note,Test same-room and different-room cases,Only the supported comparison grants evidence,P62.19,1995,core
+R080.21,P62.21,S08,Isolate a clue in a voice note,Write equivalent descriptions in all three languages,Readers confirm the descriptions preserve uncertainty,P62.20,1996,core
+R080.22,P62.22,S08,Isolate a clue in a voice note,Label every control for TalkBack,"A reader can mark, compare and submit without sight",P62.21,1997,core
+R080.23,P62.23,S08,Isolate a clue in a voice note,Play the complete fixture with sound disabled,All intended deductions remain reachable,P62.22,1998,core
+R080.24,P62.24,S08,Isolate a clue in a voice note,Remove unused instruments from the title manifest,Unneeded layers add no chapter download cost,P62.23,1999,core
+R080.25,P62.25,S08,Isolate a clue in a voice note,Review P62 for closure. Isolate a clue in a voice note.,"Loop a short interval and match its cue in text without giving away the answer. Locate a planted splice within half a second, identify a place from background sound and keep three tracks aligned for ten minutes on Lite with equivalent text solutions.",P27.25 P38.25 P41.25 P47.25 P51.25 P62.01 P62.02 P62.03 P62.04 P62.05 P62.06 P62.07 P62.08 P62.09 P62.10 P62.11 P62.12 P62.13 P62.14 P62.15 P62.16 P62.17 P62.18 P62.19 P62.20 P62.21 P62.22 P62.23 P62.24,2000,core
+R081.01,P63.01,S09,Follow a changing public account inside fiction,Design an original feed and profile grid,A design review clears branding and navigation,P17.25 P20.25 P33.25 P36.25 P48.25 P51.25,2001,core
+R081.02,P63.02,S09,Follow a changing public account inside fiction,Load fictional accounts from the title,A second app can replace names and styling,P63.01,2002,core
+R081.03,P63.03,S09,Follow a changing public account inside fiction,"Bind tags, captions and publication times",Every post links to its authored account,P63.02,2003,core
+R081.04,P63.04,S09,Follow a changing public account inside fiction,Restrict follower details to discovered information,Private relationships stay hidden until revealed,P63.03,2004,core
+R081.05,P63.05,S09,Follow a changing public account inside fiction,Prepare portrait stills and thumbnail crops,No crop cuts out an essential clue,P63.04,2005,core
+R081.06,P63.06,S09,Follow a changing public account inside fiction,Open a time-limited story strip,The active item shows its remaining story time,P63.05,2006,core
+R081.07,P63.07,S09,Follow a changing public account inside fiction,Test expiry around the exact boundary,The story disappears only at the declared minute,P63.06,2007,core
+R081.08,P63.08,S09,Follow a changing public account inside fiction,Retain a previously saved story pin,The original evidence reopens after expiry,P63.07,2008,core
+R081.09,P63.09,S09,Follow a changing public account inside fiction,Build full-height sequences from stills,Every decisive frame can be inspected individually,P63.08,2009,core
+R081.10,P63.10,S09,Follow a changing public account inside fiction,Require a documented gain for motion,The approved comparison includes bytes and clue accuracy,P63.09,2010,core
+R081.11,P63.11,S09,Follow a changing public account inside fiction,Use one decoder for optional clips,Swiping retires playback of the previous item,P63.10,2011,core
+R081.12,P63.12,S09,Follow a changing public account inside fiction,Use a local thumbnail during a swipe,Previewing the next post starts no extra asset request,P63.11,2012,core
+R081.13,P63.13,S09,Follow a changing public account inside fiction,Attach comments and reactions to post IDs,Their sequence matches the scripted order,P63.12,2013,core
+R081.14,P63.14,S09,Follow a changing public account inside fiction,Record edited and deleted states,Only visible revisions appear at each minute,P63.13,2014,core
+R081.15,P63.15,S09,Follow a changing public account inside fiction,Test an alibi against comment history,The correct revision and timestamp satisfy the proof,P63.14,2015,core
+R081.16,P63.16,S09,Follow a changing public account inside fiction,Describe changes without relying on color,TalkBack announces edit status and time,P63.15,2016,core
+R081.17,P63.17,S09,Follow a changing public account inside fiction,Bind audience activity to the P33 clock,Viewer counts change at the scripted moments,P63.16,2017,core
+R081.18,P63.18,S09,Follow a changing public account inside fiction,Deliver comments over a live still,A returning player sees only current activity,P63.17,2018,core
+R081.19,P63.19,S09,Follow a changing public account inside fiction,End the session while the app is backgrounded,Resuming opens the completed state,P63.18,2019,core
+R081.20,P63.20,S09,Follow a changing public account inside fiction,Handle a missed broadcast,The intended alternate route remains playable,P63.19,2020,core
+R081.21,P63.21,S09,Follow a changing public account inside fiction,"Pin posts, comments, frames and viewer lists",Each pin restores its original context,P63.20,2021,core
+R081.22,P63.22,S09,Follow a changing public account inside fiction,Index only discovered social evidence,Search reveals no unseen or expired unkept content,P63.21,2022,core
+R081.23,P63.23,S09,Follow a changing public account inside fiction,Compare still and optional frame submissions,Both resolve to the same proof ID,P63.22,2023,core
+R081.24,P63.24,S09,Follow a changing public account inside fiction,Profile a mixed feed of 200 posts,The mid-tier trace meets the P17 frame target,P63.23,2024,core
+R081.25,P63.25,S09,Follow a changing public account inside fiction,Review P63 for closure. Follow a changing public account inside fiction.,"Expiration, edits and viewpoint changes preserve historical evidence without revealing future posts. Scroll 200 posts at the chat frame target on mid-tier, expire a story at its exact minute and solve the same visual proof from a still or an enabled clip frame.",P17.25 P20.25 P33.25 P36.25 P48.25 P51.25 P63.01 P63.02 P63.03 P63.04 P63.05 P63.06 P63.07 P63.08 P63.09 P63.10 P63.11 P63.12 P63.13 P63.14 P63.15 P63.16 P63.17 P63.18 P63.19 P63.20 P63.21 P63.22 P63.23 P63.24,2025,core
+R082.01,P64.01,S10,Make an interruption consequential,Approve caller portraits and voice takes,Every caller matches the C-track cast sheet,P28.25 P33.25 P38.25 P48.25 P53.25 P63.25,2026,core
+R082.02,P64.02,S10,Make an interruption consequential,Show the incoming call over current play,Caller identity is readable on the smallest display,P64.01,2027,core
+R082.03,P64.03,S10,Make an interruption consequential,Keep the player tile fictional,The app requests no camera or microphone access,P64.02,2028,core
+R082.04,P64.04,S10,Make an interruption consequential,Apply P28 audio priorities,Ringing yields cleanly to answered speech,P64.03,2029,core
+R082.05,P64.05,S10,Make an interruption consequential,"Bind accept, decline and timeout",Each creates the intended journal event,P64.04,2030,core
+R082.06,P64.06,S10,Make an interruption consequential,Add mute and end controls,Call state survives a brief interruption,P64.05,2031,core
+R082.07,P64.07,S10,Make an interruption consequential,Hold a portrait during a question,Waiting never repeats an important line,P64.06,2032,core
+R082.08,P64.08,S10,Make an interruption consequential,Join the chosen response to the next shot,The reply matches the selected choice ID,P64.07,2033,core
+R082.09,P64.09,S10,Make an interruption consequential,Default to a portrait and recorded speech,All choices work with video disabled,P64.08,2034,core
+R082.10,P64.10,S10,Make an interruption consequential,Measure the value of any moving face,"Approval records performance, cost and reviewer preference",P64.09,2035,core
+R082.11,P64.11,S10,Make an interruption consequential,Check continuity across approved motion cuts,The mid-tier frame trace shows no dropped join frames,P64.10,2036,core
+R082.12,P64.12,S10,Make an interruption consequential,Recover from an unavailable optional clip,The portrait resumes at the same spoken line,P64.11,2037,core
+R082.13,P64.13,S10,Make an interruption consequential,Offer only evidence the caller can be shown,A hidden or future pin is absent,P64.12,2038,core
+R082.14,P64.14,S10,Make an interruption consequential,Preview a selected exhibit before sharing,Canceling sends nothing to the caller,P64.13,2039,core
+R082.15,P64.15,S10,Make an interruption consequential,Update knowledge on confirmed presentation,Only the intended character learns the fact,P64.14,2040,core
+R082.16,P64.16,S10,Make an interruption consequential,Test an unsupported exhibit,The player gets a reason and can continue,P64.15,2041,core
+R082.17,P64.17,S10,Make an interruption consequential,Align audience arrivals with the room clock,Viewer events match the scripted timeline,P64.16,2042,core
+R082.18,P64.18,S10,Make an interruption consequential,Overlay timed comments on the approved still,Long translations leave the speaker visible,P64.17,2043,core
+R082.19,P64.19,S10,Make an interruption consequential,Background the app across the ending,Returning finds the room closed at the correct minute,P64.18,2044,core
+R082.20,P64.20,S10,Make an interruption consequential,Compare missed and attended broadcasts,Differences match only declared consequences,P64.19,2045,core
+R082.21,P64.21,S10,Make an interruption consequential,Mark calls eligible for fictional recording,Other calls create no replay item,P64.20,2046,core
+R082.22,P64.22,S10,Make an interruption consequential,Reopen a kept call from the case file,Playback follows the actual selected replies,P64.21,2047,core
+R082.23,P64.23,S10,Make an interruption consequential,Test recap and caption access without sound,All three languages preserve the same clues,P64.22,2048,core
+R082.24,P64.24,S10,Make an interruption consequential,Compare journals for every supported call mode,Each choice yields matching facts and outcomes,P64.23,2049,core
+R082.25,P64.25,S10,Make an interruption consequential,Review P64 for closure. Make an interruption consequential.,"Answer or miss a call. Restore the correct clock and allow earned recordings to reopen. Match every portrait and optional video branch, show zero dropped frames at approved mid-tier joins and end a live room on time even in the background.",P28.25 P33.25 P38.25 P48.25 P53.25 P63.25 P64.01 P64.02 P64.03 P64.04 P64.05 P64.06 P64.07 P64.08 P64.09 P64.10 P64.11 P64.12 P64.13 P64.14 P64.15 P64.16 P64.17 P64.18 P64.19 P64.20 P64.21 P64.22 P64.23 P64.24,2050,core
+R083.01,P65.01,S11,Choose an action in a moving scene,Identify the chapters needing field decisions,Each proposed use has a writer-approved purpose,P20.25 P30.25 P33.25 P38.25 P41.25 P51.25,2051,core
+R083.02,P65.02,S11,Choose an action in a moving scene,Review how often each scene type appears,The season review flags more than two uses per type,P65.01,2052,core
+R083.03,P65.03,S11,Choose an action in a moving scene,Prepare illustrated locations and named viewpoints,Each view matches the approved place references,P65.02,2053,core
+R083.04,P65.04,S11,Choose an action in a moving scene,Describe choices as reusable story data,A second title replaces the cast and setting,P65.03,2054,core
+R083.05,P65.05,S11,Choose an action in a moving scene,Place stills on a stakeout timeline,The key frame appears at its scripted point,P65.04,2055,core
+R083.06,P65.06,S11,Choose an action in a moving scene,Allow a sighting to become a pin,The saved frame retains place and time,P65.05,2056,core
+R083.07,P65.07,S11,Choose an action in a moving scene,Bind consequences for missing the event,A missed capture leads to a playable alternative,P65.06,2057,core
+R083.08,P65.08,S11,Choose an action in a moving scene,"Test complete, partial and missed observations",Three distinct stakeout outcomes are reachable,P65.07,2058,core
+R083.09,P65.09,S11,Choose an action in a moving scene,Author a fictional route diagram,Every junction has at least one continuation,P65.08,2059,core
+R083.10,P65.10,S11,Choose an action in a moving scene,Track selected distance as a story variable,Replaying a choice restores its declared value,P65.09,2060,core
+R083.11,P65.11,S11,Choose an action in a moving scene,Log which characters noticed the lead,Only eligible witnesses gain awareness,P65.10,2061,core
+R083.12,P65.12,S11,Choose an action in a moving scene,Verify the three pursuit outcomes,The fixture produces the expected consequence sets,P65.11,2062,core
+R083.13,P65.13,S11,Choose an action in a moving scene,Display a story floor plan as a still,All selectable positions have text equivalents,P65.12,2063,core
+R083.14,P65.14,S11,Choose an action in a moving scene,Assign fictional team markers to positions,An incomplete assignment receives a clear prompt,P65.13,2064,core
+R083.15,P65.15,S11,Choose an action in a moving scene,Save the plan before confirmation,Restart restores each marker without applying consequences,P65.14,2065,core
+R083.16,P65.16,S11,Choose an action in a moving scene,Submit the confirmed arrangement once,Rapid taps create one decision record,P65.15,2066,core
+R083.17,P65.17,S11,Choose an action in a moving scene,Play the agreed plan in illustrated steps,Markers follow the committed arrangement,P65.16,2067,core
+R083.18,P65.18,S11,Choose an action in a moving scene,Caption short radio exchanges by call sign,Every spoken cue has a matching text cue,P65.17,2068,core
+R083.19,P65.19,S11,Choose an action in a moving scene,Verify three degrees of fictional outcome,Each result changes the intended later facts,P65.18,2069,core
+R083.20,P65.20,S11,Choose an action in a moving scene,Compare 100 plans with a separate evaluator,The two result lists match entry for entry,P65.19,2070,core
+R083.21,P65.21,S11,Choose an action in a moving scene,Offer a slower decision mode,No extra information appears when time expands,P65.20,2071,core
+R083.22,P65.22,S11,Choose an action in a moving scene,Represent every map choice in a text list,TalkBack reaches all decision points,P65.21,2072,core
+R083.23,P65.23,S11,Choose an action in a moving scene,Compare all outcomes across input modes,Equal decisions yield equal journals,P65.22,2073,core
+R083.24,P65.24,S11,Choose an action in a moving scene,Review visual extras against the flat plan,Unproven 3D adds no dependency or pack bytes,P65.23,2074,core
+R083.25,P65.25,S11,Choose an action in a moving scene,Review P65 for closure. Choose an action in a moving scene.,"One issued direction survives an interruption. A flat alternative resolves identically. Reach three outcomes per sample scene, reproduce them in slow and text modes and match a reference evaluator across 100 fictional plans.",P20.25 P30.25 P33.25 P38.25 P41.25 P51.25 P65.01 P65.02 P65.03 P65.04 P65.05 P65.06 P65.07 P65.08 P65.09 P65.10 P65.11 P65.12 P65.13 P65.14 P65.15 P65.16 P65.17 P65.18 P65.19 P65.20 P65.21 P65.22 P65.23 P65.24,2075,core
+R084.01,P67.01,S12,Find the missing interval,Create lanes for people and devices,Every lane identifies its subject,P20.25 P31.25 P32.25 P54.25 P58.25 P61.25,2076,core
+R084.02,P67.02,S12,Find the missing interval,Place known pins at their recorded times,Unpinned facts stay outside the player view,P67.01,2077,core
+R084.03,P67.03,S12,Find the missing interval,Zoom from day to minute,The selected instant remains centered,P67.02,2078,core
+R084.04,P67.04,S12,Find the missing interval,Offer a chronological text list,TalkBack reads events in the same order,P67.03,2079,core
+R084.05,P67.05,S12,Find the missing interval,Import fictional call records as documents,"Number, start, duration and tower fields resolve",P67.04,2080,core
+R084.06,P67.06,S12,Find the missing interval,Filter by caller and time range,A fixture returns the expected rows,P67.05,2081,core
+R084.07,P67.07,S12,Find the missing interval,Convert one row to an evidence pin,The original document opens at that row,P67.06,2082,core
+R084.08,P67.08,S12,Find the missing interval,Compare a call with a sighting,Both records appear on their correct lanes,P67.07,2083,core
+R084.09,P67.09,S12,Find the missing interval,Mark intervals with no account,Seven known pins expose the expected gap,P67.08,2084,core
+R084.10,P67.10,S12,Find the missing interval,Compute gap duration from visible bounds,The displayed minutes match the reference calculation,P67.09,2085,core
+R084.11,P67.11,S12,Find the missing interval,Find overlapping incompatible locations,A clash links back to both source pins,P67.10,2086,core
+R084.12,P67.12,S12,Find the missing interval,Distinguish uncertain timing from contradiction,A broad time estimate produces no false proof,P67.11,2087,core
+R084.13,P67.13,S12,Find the missing interval,Preserve original clock readings,Corrected labels retain the recorded times,P67.12,2088,core
+R084.14,P67.14,S12,Find the missing interval,Apply a discovered camera offset,The adjusted view matches the P54 reference,P67.13,2089,core
+R084.15,P67.15,S12,Find the missing interval,Explain each correction through its evidence,Selecting the offset opens its supporting pin,P67.14,2090,core
+R084.16,P67.16,S12,Find the missing interval,Recalculate on removal of a correction,The original interval returns without drift,P67.15,2091,core
+R084.17,P67.17,S12,Find the missing interval,Submit the marked interval as evidence,An incorrect adjacent interval is rejected,P67.16,2092,core
+R084.18,P67.18,S12,Find the missing interval,Save the chronology as an in-story paper,The export includes sources and correction notes,P67.17,2093,core
+R084.19,P67.19,S12,Find the missing interval,Prepare exhibit references for P70,Every exported claim resolves to its evidence,P67.18,2094,core
+R084.20,P67.20,S12,Find the missing interval,Check language and date rendering,All three views retain identical chronological order,P67.19,2095,core
+R084.21,P67.21,S12,Find the missing interval,Build a writer-only full timeline,Private future events remain absent during play,P67.20,2096,core
+R084.22,P67.22,S12,Find the missing interval,Seed two unintended conflicts,Both diagnostics identify the offending lines,P67.21,2097,core
+R084.23,P67.23,S12,Find the missing interval,Label deliberate story contradictions,Approved conflicts remain playable as clues,P67.22,2098,core
+R084.24,P67.24,S12,Find the missing interval,Profile a 300-pin timeline on mid-tier,The scrolling trace meets the established frame budget,P67.23,2099,core
+R084.25,P67.25,S12,Find the missing interval,Review P67 for closure. Find the missing interval.,"Compare device records with uncertainty visible. Time corrections retain original references. From seven pins prove the exact sample gap, find two seeded chronology errors and scroll 300 pins at the mid-tier frame target.",P20.25 P31.25 P32.25 P54.25 P58.25 P61.25 P67.01 P67.02 P67.03 P67.04 P67.05 P67.06 P67.07 P67.08 P67.09 P67.10 P67.11 P67.12 P67.13 P67.14 P67.15 P67.16 P67.17 P67.18 P67.19 P67.20 P67.21 P67.22 P67.23 P67.24,2100,core
+R085.01,P68.01,S13,Test a line of sight,Identify questions that depend on room geometry,Each proposed place has a specific reasoning task,P24.25 P36.25 P37.25 P41.25 P47.25 P51.25,2101,core
+R085.02,P68.02,S13,Test a line of sight,Draw a scaled plan with north marked,The artist and writer agree on positions,P68.01,2102,core
+R085.03,P68.03,S13,Test a line of sight,Approve views from named standing points,Each picture matches the plan and continuity sheet,P68.02,2103,core
+R085.04,P68.04,S13,Test a line of sight,Test whether stills already solve the problem,The review records accuracy and sources of confusion,P68.03,2104,core
+R085.05,P68.05,S13,Test a line of sight,Assign persistent IDs to visible objects,Every relevant view identifies the same object,P68.04,2105,core
+R085.06,P68.06,S13,Test a line of sight,Attach notes and evidence to marked regions,Selecting an object opens its intended record,P68.05,2106,core
+R085.07,P68.07,S13,Test a line of sight,Connect adjacent views with labeled controls,Players can return to the starting view,P68.06,2107,core
+R085.08,P68.08,S13,Test a line of sight,Offer one-tap access to the plan,The current position is marked on the map,P68.07,2108,core
+R085.09,P68.09,S13,Test a line of sight,Support two-point measurement on the plan,Known reference distances match the supplied scale,P68.08,2109,core
+R085.10,P68.10,S13,Test a line of sight,Save a distance with its endpoints,The pin restores the correct pair of points,P68.09,2110,core
+R085.11,P68.11,S13,Test a line of sight,Provide accessible object and distance lists,TalkBack reaches all three sample answers,P68.10,2111,core
+R085.12,P68.12,S13,Test a line of sight,Verify the plain still route on Lite,No renderer is required to finish the room,P68.11,2112,core
+R085.13,P68.13,S13,Test a line of sight,Prototype alternate views only for a documented gap,A trial compares stills with panorama or model,P68.12,2113,core
+R085.14,P68.14,S13,Test a line of sight,Require an observed comprehension gain,No gain leaves the still package unchanged,P68.13,2114,core
+R085.15,P68.15,S13,Test a line of sight,For approved models define Blender export rules,"Units, camera names and hotspots validate",P68.14,2115,core
+R085.16,P68.16,S13,Test a line of sight,Bake lighting against approved reference stills,The same shadow evidence appears in every view,P68.15,2116,core
+R085.17,P68.17,S13,Test a line of sight,Pack approved model variants in one operation,The sample model package stays below 3 MB,P68.16,2117,core
+R085.18,P68.18,S13,Test a line of sight,"Check textures, triangles and draw calls",An oversized test model fails packing,P68.17,2118,core
+R085.19,P68.19,S13,Test a line of sight,Use the existing Filament viewer if approved,"Tilt, zoom and reset respect camera limits",P68.18,2119,core
+R085.20,P68.20,S13,Test a line of sight,Test obscured walls and multiple floors,Changing viewpoint never hides a required hotspot,P68.19,2120,core
+R085.21,P68.21,S13,Test a line of sight,Load optional data off the UI thread,Mid-tier opening takes under two seconds,P68.20,2121,core
+R085.22,P68.22,S13,Test a line of sight,Stop drawing at rest and release on close,The idle trace and memory return to baseline,P68.21,2122,core
+R085.23,P68.23,S13,Test a line of sight,Exercise each enabled view for ten minutes,Heat and memory remain within P47 limits,P68.22,2123,core
+R085.24,P68.24,S13,Test a line of sight,Compare all three proof journals by view,"Stills, panorama and any approved model agree",P68.23,2124,core
+R085.25,P68.25,S13,Test a line of sight,Review P68 for closure. Test a line of sight.,"Two positions support different observations. Labelled stills preserve the same spatial deduction. Solve three questions identically on all enabled views. Any model must pack below 3 MB, open under two seconds on mid-tier and pass ten minutes of heat and memory tests.",P24.25 P36.25 P37.25 P41.25 P47.25 P51.25 P68.01 P68.02 P68.03 P68.04 P68.05 P68.06 P68.07 P68.08 P68.09 P68.10 P68.11 P68.12 P68.13 P68.14 P68.15 P68.16 P68.17 P68.18 P68.19 P68.20 P68.21 P68.22 P68.23 P68.24,2125,core
+R086.01,P55.01,S01,Bind the opening chapters without losing work,Confirm writer approval for each opening chapter,Three revision IDs match the C-track handoff,P42.25 P43.25 P50.25 P51.25 P52.25 P53.25 P54.25,2126,core
+R086.02,P55.02,S01,Bind the opening chapters without losing work,Create a separate directory for the first game,The practice title’s file manifest is unchanged,P55.01,2127,core
+R086.03,P55.03,S01,Bind the opening chapters without losing work,Import approved text byte for byte,Source fingerprints match the handoff record,P55.02,2128,core
+R086.04,P55.04,S01,Bind the opening chapters without losing work,Route unsupported syntax to the writer,A failing line produces a precise import finding,P55.03,2129,core
+R086.05,P55.05,S01,Bind the opening chapters without losing work,"Register cast, names, phones and labels",All chapter references resolve within the first game,P55.04,2130,core
+R086.06,P55.06,S01,Bind the opening chapters without losing work,Load ending and clue rules as title data,A practice build retains its own rules,P55.05,2131,core
+R086.07,P55.07,S01,Bind the opening chapters without losing work,Unlock chapters strictly in sequence,Starting chapter 1 queues only chapter 2 and unlocks nothing early,P55.06,2132,core
+R086.08,P55.08,S01,Bind the opening chapters without losing work,Bind title sounds and rewards locally,The practice title remains playable offline with its own assets,P55.07,2133,core
+R086.09,P55.09,S01,Bind the opening chapters without losing work,Extract the P51 needs list,Every beat in chapters 1–3 has a disposition,P55.08,2134,core
+R086.10,P55.10,S01,Bind the opening chapters without losing work,Match early stills to stable beat IDs,No approved C-track shot is silently replaced,P55.09,2135,core
+R086.11,P55.11,S01,Bind the opening chapters without losing work,Log a text fallback for each deferred feature,The register names its planned phase and reason,P55.10,2136,core
+R086.12,P55.12,S01,Bind the opening chapters without losing work,Separate essential interactions from polish,A missing mandatory choice blocks chapter approval,P55.11,2137,core
+R086.13,P55.13,S01,Bind the opening chapters without losing work,Map the lead and phone at each handover,Every transition has an owner and minute,P55.12,2138,core
+R086.14,P55.14,S01,Bind the opening chapters without losing work,Bind channel exposure to messages,Reader lists match both sides of each choice,P55.13,2139,core
+R086.15,P55.15,S01,Bind the opening chapters without losing work,Stage camera evidence only where requested,Every required frame has an approved still,P55.14,2140,core
+R086.16,P55.16,S01,Bind the opening chapters without losing work,Verify clue availability before decisions,A fresh route requires no future knowledge,P55.15,2141,core
+R086.17,P55.17,S01,Bind the opening chapters without losing work,"Import portraits, environments and inserts",The shot list matches signed asset revisions,P55.16,2142,core
+R086.18,P55.18,S01,Bind the opening chapters without losing work,Attach localized documents and voice cues,All three languages open the same evidence,P55.17,2143,core
+R086.19,P55.19,S01,Bind the opening chapters without losing work,Mark temporary opening material explicitly,Every temporary file appears in the P56 list,P55.18,2144,core
+R086.20,P55.20,S01,Bind the opening chapters without losing work,Review each chapter with a fresh reader,Three reports identify confusing transitions,P55.19,2145,core
+R086.21,P55.21,S01,Bind the opening chapters without losing work,Drive every authored path through Android,Final facts match the pure engine per route,P55.20,2146,core
+R086.22,P55.22,S01,Bind the opening chapters without losing work,"Simulate 10,000 opening sequences",The run log reports zero blocked states,P55.21,2147,core
+R086.23,P55.23,S01,Bind the opening chapters without losing work,Compare shared modules and inspect request traces,All module changes are listed and at most one asset request runs globally,P55.22,2148,core
+R086.24,P55.24,S01,Bind the opening chapters without losing work,Rerun writer checks on the imported set,All three reports reference the approved revisions,P55.23,2149,core
+R086.25,P55.25,S01,Bind the opening chapters without losing work,Review P55 for closure. Bind the opening chapters without losing work.,"An interrupted import leaves a complete old or new edition. Refused inputs never show as playable. Verify untouched practice files, passing writer checks, Android and Kotlin route parity and 10,000 runs through chapter 3 with zero stalls.",C10.25 P42.25 P43.25 P50.25 P51.25 P52.25 P53.25 P54.25 P55.01 P55.02 P55.03 P55.04 P55.05 P55.06 P55.07 P55.08 P55.09 P55.10 P55.11 P55.12 P55.13 P55.14 P55.15 P55.16 P55.17 P55.18 P55.19 P55.20 P55.21 P55.22 P55.23 P55.24,2150,core
+R087.01,P56.01,S04,Earn attention through the entire opening,Reconcile all chapter 1 shots with C approvals,Each displayed image matches its accepted revision,P36.25 P38.25 P42.25 P47.25 P55.25,2151,core
+R087.02,P56.02,S04,Earn attention through the entire opening,Review portrait and costume continuity by route,The contact sheet flags no unexplained shifts,P56.01,2152,core
+R087.03,P56.03,S04,Earn attention through the entire opening,"Pack approved voices, sounds and default subtitles",Target 25 MB or less and reject a chapter above 35 MB,P56.02,2153,core
+R087.04,P56.04,S04,Earn attention through the entire opening,Scan all opening branches for stand-ins,The temporary asset count is zero,P56.03,2154,core
+R087.05,P56.05,S04,Earn attention through the entire opening,Build the opener from approved stills and sound,The full sequence lasts at most two minutes,P56.04,2155,core
+R087.06,P56.06,S04,Earn attention through the entire opening,Offer skip from the first second,Skipping preserves every required starting fact,P56.05,2156,core
+R087.07,P56.07,S04,Earn attention through the entire opening,Compare any proposed motion with the still cut,Motion requires a measured gain and an equivalent still sequence,P56.06,2157,core
+R087.08,P56.08,S04,Earn attention through the entire opening,Time the cold start while chapter 2 queues,The choice appears within 45 seconds on mid-tier and chapter 3 never queues,P56.07,2158,core
+R087.09,P56.09,S04,Earn attention through the entire opening,Review Hindi text and documents on Android,A second reader signs off on glyphs and meaning,P56.08,2159,core
+R087.10,P56.10,S04,Earn attention through the entire opening,Read Hinglish choices aloud against delivery,A second reader confirms natural wording,P56.09,2160,core
+R087.11,P56.11,S04,Earn attention through the entire opening,Check English captions against the original voice,A second reader confirms timing and intent,P56.10,2161,core
+R087.12,P56.12,S04,Earn attention through the entire opening,Switch languages at a picture clue,The same proof remains selectable in all three,P56.11,2162,core
+R087.13,P56.13,S04,Earn attention through the entire opening,Tune typing and delivery intervals,A reference recording captures the accepted pace,P56.12,2163,core
+R087.14,P56.14,S04,Earn attention through the entire opening,Adjust scroll anchoring during picture loads,New images leave the reading position intact,P56.13,2164,core
+R087.15,P56.15,S04,Earn attention through the entire opening,"Balance rings, speech and room tone",Reviewers hear every line on phone speakers,P56.14,2165,core
+R087.16,P56.16,S04,Earn attention through the entire opening,Check vibration and reduced motion settings,The first choice remains clear with both off,P56.15,2166,core
+R087.17,P56.17,S04,Earn attention through the entire opening,Arrange five supervised sessions with unfamiliar readers,Each uses a chosen language and own phone without keeping a build,P56.16,2167,core
+R087.18,P56.18,S04,Earn attention through the entire opening,Observe an unassisted playthrough,Notes tie pauses and exits to exact beats,P56.17,2168,core
+R087.19,P56.19,S04,Earn attention through the entire opening,Record voluntary interest in chapter 2,The score counts only unsolicited requests after finishing,P56.18,2169,core
+R087.20,P56.20,S04,Earn attention through the entire opening,Retest a missed target with five new readers,A second miss is documented as an open quality risk,P56.19,2170,core
+R087.21,P56.21,S04,Earn attention through the entire opening,"Record labor, takes, bytes and spend",One cost sheet reconciles approved chapter assets,P56.20,2171,core
+R087.22,P56.22,S04,Earn attention through the entire opening,Estimate remaining work by shot and voice counts,The forecast separates reusable and unique work,P56.21,2172,core
+R087.23,P56.23,S04,Earn attention through the entire opening,Freeze representative screens and timing traces,Later comparisons have versioned reference files,P56.22,2173,core
+R087.24,P56.24,S04,Earn attention through the entire opening,Obtain approval for the benchmark and budget,"The decision covers cast, opener and unit costs",P56.23,2174,core
+R087.25,P56.25,S04,Earn attention through the entire opening,Review P56 for closure. Earn attention through the entire opening.,"Measure first action, recovery and comprehension after the final beat on approved material. Require zero temporary assets, a skipped-opening choice under 45 seconds and four of five fresh players finishing in one sitting and asking for chapter 2 unprompted.",C20.25 C21.25 C22.25 P36.25 P38.25 P42.25 P47.25 P55.25 P56.01 P56.02 P56.03 P56.04 P56.05 P56.06 P56.07 P56.08 P56.09 P56.10 P56.11 P56.12 P56.13 P56.14 P56.15 P56.16 P56.17 P56.18 P56.19 P56.20 P56.21 P56.22 P56.23 P56.24,2175,core
+R088.01,P57.01,S05,Listen to a private rehearsal safely,Allowlist chapters for each test cohort,The package inventory excludes future files,P43.25 P46.25 P50.25 P55.25,2176,core
+R088.02,P57.02,S05,Listen to a private rehearsal safely,Seal chapter scripts and documents separately,An installed-file scan finds no unreleased plaintext,P57.01,2177,core
+R088.03,P57.03,S05,Listen to a private rehearsal safely,"Check caches, previews and diagnostic output",No hidden chapter text appears in copied artifacts,P57.02,2178,core
+R088.04,P57.04,S05,Listen to a private rehearsal safely,Document the limits of local protection,The review identifies residual copying risks,P57.03,2179,core
+R088.05,P57.05,S05,Listen to a private rehearsal safely,Sign each approved chapter pack,The release record links pack and signing identity,P57.04,2180,core
+R088.06,P57.06,S05,Listen to a private rehearsal safely,Verify signatures before loading content,Ten altered fixtures are refused before play,P57.05,2181,core
+R088.07,P57.07,S05,Listen to a private rehearsal safely,Apply a pseudonymous build mark,A seeded copy resolves to one test ID,P57.06,2182,core
+R088.08,P57.08,S05,Listen to a private rehearsal safely,Keep identity mapping outside the writer view,Only the designated custodian can resolve an ID,P57.07,2183,core
+R088.09,P57.09,S05,Listen to a private rehearsal safely,Set an invitation cap and spoiler agreement,An excess invitation is refused,P57.08,2184,core
+R088.10,P57.10,S05,Listen to a private rehearsal safely,"Record device class, language and consent",Each record includes the notice version,P57.09,2185,core
+R088.11,P57.11,S05,Listen to a private rehearsal safely,Separate play access from optional analytics,A declining tester can still finish,P57.10,2186,core
+R088.12,P57.12,S05,Listen to a private rehearsal safely,Provide withdrawal and data export,A rehearsal confirms export and collection stops,P57.11,2187,core
+R088.13,P57.13,S05,Listen to a private rehearsal safely,Measure exits by stable passage ID,Resumed pauses are distinct from unfinished sessions,P57.12,2188,core
+R088.14,P57.14,S05,Listen to a private rehearsal safely,Classify wrong answers without storing free text,The report groups errors by interaction kind,P57.13,2189,core
+R088.15,P57.15,S05,Listen to a private rehearsal safely,Count hints followed by successful retries,Each rescue links to the preceding failure,P57.14,2190,core
+R088.16,P57.16,S05,Listen to a private rehearsal safely,Compare three consented test sessions,Aggregate stops appear within 60 seconds online,P57.15,2191,core
+R088.17,P57.17,S05,Listen to a private rehearsal safely,Add a one-tap confusion report,The report references the active beat,P57.16,2192,core
+R088.18,P57.18,S05,Listen to a private rehearsal safely,Offer three optional chapter questions,Skipping them leaves progress unchanged,P57.17,2193,core
+R088.19,P57.19,S05,Listen to a private rehearsal safely,Route written comments to human review,Each reviewed comment has a phase and owner,P57.18,2194,core
+R088.20,P57.20,S05,Listen to a private rehearsal safely,Require separate permission for individual replay,A missing consent record blocks journey access,P57.19,2195,core
+R088.21,P57.21,S05,Listen to a private rehearsal safely,Restrict writer reports to aggregate counts,No tester identifier appears in the export,P57.20,2196,core
+R088.22,P57.22,S05,Listen to a private rehearsal safely,Assign primary and backup key custodians,Both demonstrate access to the recovery procedure,P57.21,2197,core
+R088.23,P57.23,S05,Listen to a private rehearsal safely,Rehearse signing key rotation on test packs,An approved replacement opens and invalid packs fail,P57.22,2198,core
+R088.24,P57.24,S05,Listen to a private rehearsal safely,Review feedback use with the writer,Pacing proposals remain separate from story changes,P57.23,2199,core
+R088.25,P57.25,S05,Listen to a private rehearsal safely,Review P57 for closure. Listen to a private rehearsal safely.,"Withdrawal removes future observation. The player can still complete the scene. Reject ten altered packs, trace one seeded copy to its test ID and display three consenting testers’ aggregate stops within 60 seconds without exposing future content.",P43.25 P46.25 P50.25 P55.25 P57.01 P57.02 P57.03 P57.04 P57.05 P57.06 P57.07 P57.08 P57.09 P57.10 P57.11 P57.12 P57.13 P57.14 P57.15 P57.16 P57.17 P57.18 P57.19 P57.20 P57.21 P57.22 P57.23 P57.24,2200,core
+R089.01,C23.01,Independent pilot,Rehearse three linked chapters,Select physical Android phones by tier,"Each trace names device, OS and build",C20.25 C21.25 C22.25 P55.25 P56.25,2201,cinema
+R089.02,C23.02,Independent pilot,Rehearse three linked chapters,Separate simulator runs from phone results,Emulation never counts as hardware proof,C23.01,2202,cinema
+R089.03,C23.03,Independent pilot,Rehearse three linked chapters,Install without saved files or prior media,"Download, installed and peak sizes are logged",C23.02,2203,cinema
+R089.04,C23.04,Independent pilot,Rehearse three linked chapters,Reach the first decision from the starter,No previous chapter or network is required,C23.03,2204,cinema
+R089.05,C23.05,Independent pilot,Rehearse three linked chapters,Throttle a transfer on a weak connection,Current play continues while progress slows,C23.04,2205,cinema
+R089.06,C23.06,Independent pilot,Rehearse three linked chapters,Drop the signal during an asset request,Retry resumes from verified bytes,C23.05,2206,cinema
+R089.07,C23.07,Independent pilot,Rehearse three linked chapters,Test a captive network response,Unrelated bytes never enter playable media,C23.06,2207,cinema
+R089.08,C23.08,Independent pilot,Rehearse three linked chapters,Exhaust automatic attempts and retry later,One manual attempt can still complete,C23.07,2208,cinema
+R089.09,C23.09,Independent pilot,Rehearse three linked chapters,"Target unearned Chapters 2, 3 and 6",Entry matrix covers all three targets,C23.08,2209,cinema
+R089.10,C23.10,Independent pilot,Rehearse three linked chapters,Try launcher and in-app navigation,No locked choice or clue is visible,C23.09,2210,cinema
+R089.11,C23.11,Independent pilot,Rehearse three linked chapters,Try direct links and notification actions,Every path respects the completion record,C23.10,2211,cinema
+R089.12,C23.12,Independent pilot,Rehearse three linked chapters,Repeat with future assets already on disk,Cached files grant no story access,C23.11,2212,cinema
+R089.13,C23.13,Independent pilot,Rehearse three linked chapters,Start Chapter 1 and observe the queue,Current gaps precede Chapter 2 assets,C23.12,2213,cinema
+R089.14,C23.14,Independent pilot,Rehearse three linked chapters,Finish Chapter 1 without starting 2,Chapter 3 has no queued request,C23.13,2214,cinema
+R089.15,C23.15,Independent pilot,Rehearse three linked chapters,Start Chapter 2 from its earned entry,Chapter 3 is the only future chapter queued,C23.14,2215,cinema
+R089.16,C23.16,Independent pilot,Rehearse three linked chapters,Interrupt and resume Chapter 2,Peak transfers stay at one with no Chapter 4,C23.15,2216,cinema
+R089.17,C23.17,Independent pilot,Rehearse three linked chapters,Reduce free space during next-chapter fetch,Prefetch pauses before risking active assets,C23.16,2217,cinema
+R089.18,C23.18,Independent pilot,Rehearse three linked chapters,Inspect earned evidence under pressure,Required material remains available,C23.17,2218,cinema
+R089.19,C23.19,Independent pilot,Rehearse three linked chapters,Finish the active chapter with storage low,The ending and next access state persist,C23.18,2219,cinema
+R089.20,C23.20,Independent pilot,Rehearse three linked chapters,Free space and retry the missing file,One verified copy is installed,C23.19,2220,cinema
+R089.21,C23.21,Independent pilot,Rehearse three linked chapters,Complete all three chapters on hardware,Three recorded endings match expected routes,C23.20,2221,cinema
+R089.22,C23.22,Independent pilot,Rehearse three linked chapters,Replay the saved chapter boundaries,Carried facts match each previous decision,C23.21,2222,cinema
+R089.23,C23.23,Independent pilot,Rehearse three linked chapters,Compare valid and rejected entry traces,Every transition has an expected outcome,C23.22,2223,cinema
+R089.24,C23.24,Independent pilot,Rehearse three linked chapters,Hand off device logs and unresolved stops,Each remaining blocker has a named owner,C23.23,2224,cinema
+R089.25,C23.25,Independent pilot,Rehearse three linked chapters,Review C23 for closure. Rehearse three linked chapters.,"Demonstrate real progression and recovery on a phone after P55 and P56. Trace valid and invalid transitions on real phones, distinguish emulated evidence and report every unresolved stop.",C20.25 C21.25 C22.25 C23.01 C23.02 C23.03 C23.04 C23.05 C23.06 C23.07 C23.08 C23.09 C23.10 C23.11 C23.12 C23.13 C23.14 C23.15 C23.16 C23.17 C23.18 C23.19 C23.20 C23.21 C23.22 C23.23 C23.24 P55.25 P56.25,2225,cinema
+R090.01,C24.01,Independent pilot,Find the moment curiosity fades,Invite 12 players unfamiliar with the story,No participant has seen the opening before,C23.25,2226,cinema
+R090.02,C24.02,Independent pilot,Find the moment curiosity fades,Explain the private study and seek consent,Only consented observations enter the report,C24.01,2227,cinema
+R090.03,C24.03,Independent pilot,Find the moment curiosity fades,Record device tier and language choice,Sample includes the intended phone mix,C24.02,2228,cinema
+R090.04,C24.04,Independent pilot,Find the moment curiosity fades,Begin each session without coaching,Twelve independent first starts are logged,C24.03,2229,cinema
+R090.05,C24.05,Independent pilot,Find the moment curiosity fades,Prepare text and picture presentations,Both lead to the same first decision,C24.04,2230,cinema
+R090.06,C24.06,Independent pilot,Find the moment curiosity fades,"Match options, wording and consequences",Only the presentation changes between trials,C24.05,2231,cinema
+R090.07,C24.07,Independent pilot,Find the moment curiosity fades,Alternate which version appears first,Order and build are recorded per session,C24.06,2232,cinema
+R090.08,C24.08,Independent pilot,Find the moment curiosity fades,Separate first exposure from repeat viewing,Second attempts never count as fresh starts,C24.07,2233,cinema
+R090.09,C24.09,Independent pilot,Find the moment curiosity fades,Ask who acted after the first choice,Record the player’s unaided explanation,C24.08,2234,cinema
+R090.10,C24.10,Independent pilot,Find the moment curiosity fades,Ask what was at stake and why,Score against a shared answer guide,C24.09,2235,cinema
+R090.11,C24.11,Independent pilot,Find the moment curiosity fades,Check whether the player acted unaided,Hints and facilitator interventions are logged,C24.10,2236,cinema
+R090.12,C24.12,Independent pilot,Find the moment curiosity fades,Count players meeting both requirements,Target at least 10 of 12 on first exposure,C24.11,2237,cinema
+R090.13,C24.13,Independent pilot,Find the moment curiosity fades,Ask when attention first drifted,Each reported lapse has a scene and time,C24.12,2238,cinema
+R090.14,C24.14,Independent pilot,Find the moment curiosity fades,Ask when a character stopped feeling real,Trust concerns link to the relevant frame,C24.13,2239,cinema
+R090.15,C24.15,Independent pilot,Find the moment curiosity fades,Ask what changed because of the choice,Player distinguishes action from observation,C24.14,2240,cinema
+R090.16,C24.16,Independent pilot,Find the moment curiosity fades,Compare pauses with reported confusion,Review notes separate suspense from friction,C24.15,2241,cinema
+R090.17,C24.17,Independent pilot,Find the moment curiosity fades,Ask what is downloading during play,Player identifies the current or next asset,C24.16,2242,cinema
+R090.18,C24.18,Independent pilot,Find the moment curiosity fades,Ask how far preparation continues,Player recognizes only one chapter ahead,C24.17,2243,cinema
+R090.19,C24.19,Independent pilot,Find the moment curiosity fades,Invite the player to pause and resume,Both controls are found without instruction,C24.18,2244,cinema
+R090.20,C24.20,Independent pilot,Find the moment curiosity fades,Ask what the data total means,Player understands it reports usage only,C24.19,2245,cinema
+R090.21,C24.21,Independent pilot,Find the moment curiosity fades,Group observed problems by cause,Each finding cites a session and scene,C24.20,2246,cinema
+R090.22,C24.22,Independent pilot,Find the moment curiosity fades,Assign a correction and a retest,Each defect has an accountable reviewer,C24.21,2247,cinema
+R090.23,C24.23,Independent pilot,Find the moment curiosity fades,Retest unclear moments with new players,Unaided answers show whether the fix worked,C24.22,2248,cinema
+R090.24,C24.24,Independent pilot,Find the moment curiosity fades,Submit the pilot decision before more art,Unclear stakes or choices block expansion,C24.23,2249,cinema
+R090.25,C24.25,Independent pilot,Find the moment curiosity fades,Review C24 for closure. Find the moment curiosity fades.,"Record an unaided explanation for continuing, stopping or revisiting with consent. Run an invited pilot with 12 unfamiliar players. Target at least 10 who identify the first stakes and act without coaching. Record friction before ordering more art.",C23.25 C24.01 C24.02 C24.03 C24.04 C24.05 C24.06 C24.07 C24.08 C24.09 C24.10 C24.11 C24.12 C24.13 C24.14 C24.15 C24.16 C24.17 C24.18 C24.19 C24.20 C24.21 C24.22 C24.23 C24.24,2250,cinema
+R091.01,C25.01,Independent pilot,Decide if the visual method should scale,Measure effort per approved picture and cue,Scene records separate creation and review,C23.25 C24.25,2251,cinema
+R091.02,C25.02,Independent pilot,Decide if the visual method should scale,Count retakes by cause and asset type,Rejected versions remain in the cost record,C25.01,2252,cinema
+R091.03,C25.03,Independent pilot,Decide if the visual method should scale,Estimate low and high production effort,Both forecasts cite observed pilot rates,C25.02,2253,cinema
+R091.04,C25.04,Independent pilot,Decide if the visual method should scale,List assumptions behind the cost range,Unapproved chapter content stays provisional,C25.03,2254,cinema
+R091.05,C25.05,Independent pilot,Decide if the visual method should scale,Freeze the reusable input checklist,Script revision and branch IDs are required,C25.04,2255,cinema
+R091.06,C25.06,Independent pilot,Decide if the visual method should scale,Prepare the asset manifest template,"Each entry has type, size, digest and rights",C25.05,2256,cinema
+R091.07,C25.07,Independent pilot,Decide if the visual method should scale,Import one independent sample chapter,The same Kotlin engine needs no changes,C25.06,2257,cinema
+R091.08,C25.08,Independent pilot,Decide if the visual method should scale,Compare every route with the source map,"Choices, endings and clue access agree",C25.07,2258,cinema
+R091.09,C25.09,Independent pilot,Decide if the visual method should scale,Group Chapters 04–06 for first review,Each requires its own approved script,C25.08,2259,cinema
+R091.10,C25.10,Independent pilot,Decide if the visual method should scale,Prepare the 07–09 approval list,Draft-only chapters remain uncommissioned,C25.09,2260,cinema
+R091.11,C25.11,Independent pilot,Decide if the visual method should scale,Link Chapters 10–12 to continuity checks,Every returning role has a source reference,C25.10,2261,cinema
+R091.12,C25.12,Independent pilot,Decide if the visual method should scale,Reserve 13–15 for final branch review,No finale art starts from an assumed ending,C25.11,2262,cinema
+R091.13,C25.13,Independent pilot,Decide if the visual method should scale,Attach approved cast and voice references,Each assignment names the upstream IDs,C25.12,2263,cinema
+R091.14,C25.14,Independent pilot,Decide if the visual method should scale,"Link locations, props and time of day",A continuity owner reviews each return,C25.13,2264,cinema
+R091.15,C25.15,Independent pilot,Decide if the visual method should scale,Check rights before commissioning assets,Missing clearance puts that item on hold,C25.14,2265,cinema
+R091.16,C25.16,Independent pilot,Decide if the visual method should scale,Require equivalent stills for optional media,Motion or depth needs demonstrated benefit,C25.15,2266,cinema
+R091.17,C25.17,Independent pilot,Decide if the visual method should scale,Map P43 delivery evidence independently,Store fixtures can run before C25 finishes,C25.16,2267,cinema
+R091.18,C25.18,Independent pilot,Decide if the visual method should scale,Cross-check P48 media requirements,Still alternatives never certify untested video,C25.17,2268,cinema
+R091.19,C25.19,Independent pilot,Decide if the visual method should scale,List P55 integration evidence still needed,Pilot approval cannot certify final binding,C25.18,2269,cinema
+R091.20,C25.20,Independent pilot,Decide if the visual method should scale,Separate P84 device and network trials,Replaced or missing proofs remain open,C25.19,2270,cinema
+R091.21,C25.21,Independent pilot,Decide if the visual method should scale,Collect C23 byte and accessibility reports,"Size, access and branch evidence is traceable",C25.20,2271,cinema
+R091.22,C25.22,Independent pilot,Decide if the visual method should scale,Review C24 comprehension and open issues,No expansion proceeds without pilot approval,C25.21,2272,cinema
+R091.23,C25.23,Independent pilot,Decide if the visual method should scale,"Date the hold, revision or next-wave decision","Owner records scope, reasons and risks",C25.22,2273,cinema
+R091.24,C25.24,Independent pilot,Decide if the visual method should scale,Release only the authorized art template,Book 1 stays unchanged with no public release,C25.23,2274,cinema
+R091.25,C25.25,Independent pilot,Decide if the visual method should scale,Review C25 for closure. Decide if the visual method should scale.,"Keep production on hold until quality, rights, accessibility, cost and author decisions are recorded. Pilot approval, byte reports, accessibility, rights and branch parity all recorded. No automatic release or modification of the Book 1 ledger.",C23.25 C24.25 C25.01 C25.02 C25.03 C25.04 C25.05 C25.06 C25.07 C25.08 C25.09 C25.10 C25.11 C25.12 C25.13 C25.14 C25.15 C25.16 C25.17 C25.18 C25.19 C25.20 C25.21 C25.22 C25.23 C25.24,2275,cinema
+R092.01,P60.01,S05,Earn permission to repeat the format,Accept approved versions of chapters 4–6,Three source revisions pass writer checks,C25.25 P35.25 P39.25 P51.25 P55.25 P56.25 P57.25 P58.25 P59.25,2276,core
+R092.02,P60.02,S05,Earn permission to repeat the format,Classify new interactions using P51,Every beat has an implementation or fallback,P60.01,2277,core
+R092.03,P60.03,S05,Earn permission to repeat the format,"Bind pictures, documents and audio",Each clue points to a reviewed source,P60.02,2278,core
+R092.04,P60.04,S05,Earn permission to repeat the format,Compare each chapter with P56,Pace and visual deviations have review decisions,P60.03,2279,core
+R092.05,P60.05,S05,Earn permission to repeat the format,Replay each route into chapter 4,Facts carry over and only chapter 5 queues on entry,P60.04,2280,core
+R092.06,P60.06,S05,Earn permission to repeat the format,Bind delayed effects across chapters 4–6,Opposing choices produce the specified later differences,P60.05,2281,core
+R092.07,P60.07,S05,Earn permission to repeat the format,Check chapter sizes including audio and default subtitles,Flag packs over 25 MB and block any over 35 MB,P60.06,2282,core
+R092.08,P60.08,S05,Earn permission to repeat the format,Test simultaneous live arrivals and a pack retry,One asset request runs globally and its completion starts no cascade,P60.07,2283,core
+R092.09,P60.09,S05,Earn permission to repeat the format,Extract every player-facing string,The inventory includes papers and spoken captions,P60.08,2284,core
+R092.10,P60.10,S05,Earn permission to repeat the format,Have a second reader check each test language,Each included language has a signed review,P60.09,2285,core
+R092.11,P60.11,S05,Earn permission to repeat the format,Record any language excluded from the panel,Coverage gaps remain explicit in the release ledger,P60.10,2286,core
+R092.12,P60.12,S05,Earn permission to repeat the format,Test midchapter language switches,Selected pins and answer IDs remain stable,P60.11,2287,core
+R092.13,P60.13,S05,Earn permission to repeat the format,Count temporary assets by chapter and type,The register matches installed pack contents,P60.12,2288,core
+R092.14,P60.14,S05,Earn permission to repeat the format,Seek specific approval for visible stand-ins,A missing decision stops panel distribution,P60.13,2289,core
+R092.15,P60.15,S05,Earn permission to repeat the format,Remove the practice title from the private app,A package scan shows only authorised first-game files,P60.14,2290,core
+R092.16,P60.16,S05,Earn permission to repeat the format,Verify markings and consent controls,A sample install identifies its cohort without exposing names,P60.15,2291,core
+R092.17,P60.17,S05,Earn permission to repeat the format,Recruit twelve independent test readers,The roster records language and device coverage,P60.16,2292,core
+R092.18,P60.18,S05,Earn permission to repeat the format,Prepare a closed test distribution,Only invited accounts can obtain the test package,P60.17,2293,core
+R092.19,P60.19,S05,Earn permission to repeat the format,Run every route through the Android screens,Each route matches its pure Kotlin journal,P60.18,2294,core
+R092.20,P60.20,S05,Earn permission to repeat the format,"Exercise 10,000 runs through chapter 6",Every reachable passage appears with no blocked state,P60.19,2295,core
+R092.21,P60.21,S05,Earn permission to repeat the format,Count chapter 1 and chapter 6 completions separately,The report compares actuals with 12 and six,P60.20,2296,core
+R092.22,P60.22,S05,Earn permission to repeat the format,"Check crash reports, save recovery and distribution",Every incident has a tracked disposition,P60.21,2297,core
+R092.23,P60.23,S05,Earn permission to repeat the format,Separate wording issues from staging failures,Each finding goes to the writer or interface owner,P60.22,2298,core
+R092.24,P60.24,S05,Earn permission to repeat the format,Replay corrected beats on affected devices,The original failure is absent from the retest,P60.23,2299,core
+R092.25,P60.25,S05,Earn permission to repeat the format,Review P60 for closure. Earn permission to repeat the format.,"Scale only after the first three chapters pass a private review and C25 is signed. Cover every passage with 10,000 runs and zero stalls, crashes, lost saves or known leaks. Require 12 chapter 1 finishes and six chapter 6 finishes or document the shortfall.",C25.25 P35.25 P39.25 P51.25 P55.25 P56.25 P57.25 P58.25 P59.25 P60.01 P60.02 P60.03 P60.04 P60.05 P60.06 P60.07 P60.08 P60.09 P60.10 P60.11 P60.12 P60.13 P60.14 P60.15 P60.16 P60.17 P60.18 P60.19 P60.20 P60.21 P60.22 P60.23 P60.24,2300,core
+R093.01,P66.01,S06,Bring a long-forgotten decision back,Register signed revisions of chapters 7–9,Writer checks pass on all three inputs,P35.25 P51.25 P56.25 P60.25 P61.25 P62.25 P63.25 P64.25 P65.25,2301,core
+R093.02,P66.02,S06,Bring a long-forgotten decision back,Reconcile new beats against P51,Every interaction has an implementation decision,P66.01,2302,core
+R093.03,P66.03,S06,Bring a long-forgotten decision back,Document intentional plain-text passages,Each has an editorial reason and complete evidence,P66.02,2303,core
+R093.04,P66.04,S06,Bring a long-forgotten decision back,Record target reading ranges per chapter,The writer approves lower and upper bounds,P66.03,2304,core
+R093.05,P66.05,S06,Bring a long-forgotten decision back,Produce the required stills and documents,The asset list resolves every visible reference,P66.04,2305,core
+R093.06,P66.06,S06,Bring a long-forgotten decision back,"Review faces, wardrobe and prop state",Adjacent chapters show no unexplained changes,P66.05,2306,core
+R093.07,P66.07,S06,Bring a long-forgotten decision back,Match voices and caption cues to speakers,All spoken evidence has a readable equivalent,P66.06,2307,core
+R093.08,P66.08,S06,Bring a long-forgotten decision back,List temporary assets by beat and owner,No unmarked substitute enters the private build,P66.07,2308,core
+R093.09,P66.09,S06,Bring a long-forgotten decision back,Bind picture targets and document marks,Each target yields the intended evidence ID,P66.08,2309,core
+R093.10,P66.10,S06,Bring a long-forgotten decision back,Check which lead may use each pin,An inaccessible pin is absent at submission,P66.09,2310,core
+R093.11,P66.11,S06,Bring a long-forgotten decision back,Apply reader and custody changes,Records update at the exact story events,P66.10,2311,core
+R093.12,P66.12,S06,Bring a long-forgotten decision back,Test any required field or feed decision,All authored outcomes have reachable next beats,P66.11,2312,core
+R093.13,P66.13,S06,Bring a long-forgotten decision back,Stage private remarks apart from chat,Phone search cannot expose an unrecorded exchange,P66.12,2313,core
+R093.14,P66.14,S06,Bring a long-forgotten decision back,Reopen any retained calls or recordings,Playback reflects the actual route,P66.13,2314,core
+R093.15,P66.15,S06,Bring a long-forgotten decision back,Read all three language versions on device,"The review covers choices, images and captions",P66.14,2315,core
+R093.16,P66.16,S06,Bring a long-forgotten decision back,Test one fresh reader per chapter,Three reports compare completion times to approved ranges,P66.15,2316,core
+R093.17,P66.17,S06,Bring a long-forgotten decision back,Play each branch via real Android controls,Terminal states match the Kotlin simulation,P66.16,2317,core
+R093.18,P66.18,S06,Bring a long-forgotten decision back,"Run 10,000 seasons through chapter 9",Coverage includes every passage with zero stalls,P66.17,2318,core
+R093.19,P66.19,S06,Bring a long-forgotten decision back,Check each solution against evidence already held,The fairness report contains zero unresolved entries,P66.18,2319,core
+R093.20,P66.20,S06,Bring a long-forgotten decision back,Inspect pack boundaries on chapter entry,Only the immediate successor can queue,P66.19,2320,core
+R093.21,P66.21,S06,Bring a long-forgotten decision back,Extend the consequence ledger through chapter 9,Early decisions trigger the expected delayed responses,P66.20,2321,core
+R093.22,P66.22,S06,Bring a long-forgotten decision back,Build recaps from the resulting facts,A parallel route’s discoveries never appear,P66.21,2322,core
+R093.23,P66.23,S06,Bring a long-forgotten decision back,Expand the consenting panel to thirty,The roster separates new and returning readers,P66.22,2323,core
+R093.24,P66.24,S06,Bring a long-forgotten decision back,Measure continuation from chapter 1 to chapter 9,A result below half includes documented exit reasons,P66.23,2324,core
+R093.25,P66.25,S06,Bring a long-forgotten decision back,Review P66 for closure. Bring a long-forgotten decision back.,"Revisit a choice after several chapters without rewriting the earlier history. Run 10,000 paths through chapter 9 with all passages covered and zero stalls or fairness errors. Require half of chapter 1 finishers to reach chapter 9 or record why.",P35.25 P51.25 P56.25 P60.25 P61.25 P62.25 P63.25 P64.25 P65.25 P66.01 P66.02 P66.03 P66.04 P66.05 P66.06 P66.07 P66.08 P66.09 P66.10 P66.11 P66.12 P66.13 P66.14 P66.15 P66.16 P66.17 P66.18 P66.19 P66.20 P66.21 P66.22 P66.23 P66.24,2325,core
+R094.01,P69.01,S13,Pay off an earlier clue,Accept locked chapter 10–12 sources,All three source IDs pass writer validation,P48.25 P51.25 P56.25 P66.25 P67.25 P68.25,2326,core
+R094.02,P69.02,S13,Pay off an earlier clue,Inventory unresolved interaction needs,Every beat has a named implementation,P69.01,2327,core
+R094.03,P69.03,S13,Pay off an earlier clue,Mark deliberate text-only moments,The writer records why text serves each one,P69.02,2328,core
+R094.04,P69.04,S13,Pay off an earlier clue,Confirm required incoming states from chapter 9,The test set includes each permitted entry,P69.03,2329,core
+R094.05,P69.05,S13,Pay off an earlier clue,Storyboard the essential views in stills,Every spatial and time clue is visible,P69.04,2330,core
+R094.06,P69.06,S13,Pay off an earlier clue,Review new place geometry against P68,Plans and images agree on object positions,P69.05,2331,core
+R094.07,P69.07,S13,Pay off an earlier clue,Compare proposed camera motion with stills,Only demonstrated gains receive approval,P69.06,2332,core
+R094.08,P69.08,S13,Pay off an earlier clue,Measure each pack with voices and default subtitles,Target 25 MB and reject packs above 35 MB,P69.07,2333,core
+R094.09,P69.09,S13,Pay off an earlier clue,Bind picture regions to stable proof IDs,Reframing retains the same selected clue,P69.08,2334,core
+R094.10,P69.10,S13,Pay off an earlier clue,Stage calls and private exchanges,Only eligible listeners gain new facts,P69.09,2335,core
+R094.11,P69.11,S13,Pay off an earlier clue,Align recordings with the chronology,Known clock offsets appear exactly once,P69.10,2336,core
+R094.12,P69.12,S13,Pay off an earlier clue,"Review captions, papers and choices across languages",All three versions retain equivalent evidence,P69.11,2337,core
+R094.13,P69.13,S13,Pay off an earlier clue,Drive every new route through Android,The resulting journals match the pure engine,P69.12,2338,core
+R094.14,P69.14,S13,Pay off an earlier clue,"Run 10,000 paths through chapter 12",No reachable passage stays unvisited,P69.13,2339,core
+R094.15,P69.15,S13,Pay off an earlier clue,Remove optional media and repeat the puzzles,Stills alone produce identical outcomes,P69.14,2340,core
+R094.16,P69.16,S13,Pay off an earlier clue,Check fairness on divergent routes,No question depends on a sibling branch,P69.15,2341,core
+R094.17,P69.17,S13,Pay off an earlier clue,Review chapters 1–9 for confusing logs or views,Each proposal cites an observed reader difficulty,P69.16,2342,core
+R094.18,P69.18,S13,Pay off an earlier clue,Preserve approved early C-track material by default,Every changed shot carries a fresh approval,P69.17,2343,core
+R094.19,P69.19,S13,Pay off an earlier clue,Compare original and revised clues with readers,Reject changes that add cost without improving comprehension,P69.18,2344,core
+R094.20,P69.20,S13,Pay off an earlier clue,Load old saves across accepted revisions,Original pins resolve without rewriting past choices,P69.19,2345,core
+R094.21,P69.21,S13,Pay off an earlier clue,Extend downstream consequences through chapter 12,All delayed effects trace to prior choices,P69.20,2346,core
+R094.22,P69.22,S13,Pay off an earlier clue,Generate a recap for opposing paths,Different discoveries yield different summaries,P69.21,2347,core
+R094.23,P69.23,S13,Pay off an earlier clue,Observe a fresh reader for each new chapter,Reports identify misread clues and interruptions,P69.22,2348,core
+R094.24,P69.24,S13,Pay off an earlier clue,Retest the full chapter 9–12 transition,"The correct lead, facts and next pack survive restart",P69.23,2349,core
+R094.25,P69.25,S13,Pay off an earlier clue,Review P69 for closure. Pay off an earlier clue.,"An independent reviewer can trace the payoff back to an earned detail on every valid route. Cover all passages in 10,000 runs through chapter 12 with zero stalls or fairness errors and no asset exceeding its approved budget.",P48.25 P51.25 P56.25 P66.25 P67.25 P68.25 P69.01 P69.02 P69.03 P69.04 P69.05 P69.06 P69.07 P69.08 P69.09 P69.10 P69.11 P69.12 P69.13 P69.14 P69.15 P69.16 P69.17 P69.18 P69.19 P69.20 P69.21 P69.22 P69.23 P69.24,2350,core
+R095.01,P70.01,S14,Challenge a claim with admissible evidence,Declare the participants for each sitting,Every speaking role resolves to a cast member,P22.25 P31.25 P33.25 P61.25 P67.25 P68.25,2351,core
+R095.02,P70.02,S14,Challenge a claim with admissible evidence,Set turn order and valid response types,Out-of-turn actions are unavailable,P70.01,2352,core
+R095.03,P70.03,S14,Challenge a claim with admissible evidence,Bind existing cross-examination controls,A challenge opens the cited statement,P70.02,2353,core
+R095.04,P70.04,S14,Challenge a claim with admissible evidence,Save between question and response,The correct speaker resumes without a repeated question,P70.03,2354,core
+R095.05,P70.05,S14,Challenge a claim with admissible evidence,Select an exhibit from known pins,The list excludes facts absent on this route,P70.04,2355,core
+R095.06,P70.06,S14,Challenge a claim with admissible evidence,Mark its relevant passage or image region,The reviewing character sees the selected detail,P70.05,2356,core
+R095.07,P70.07,S14,Challenge a claim with admissible evidence,Allow an authored counter-exhibit,The reply appears only on eligible branches,P70.06,2357,core
+R095.08,P70.08,S14,Challenge a claim with admissible evidence,Present a P67 chronology,Every cited event opens its original source,P70.07,2358,core
+R095.09,P70.09,S14,Challenge a claim with admissible evidence,Define the independent sources a claim needs,The title table records a threshold per claim,P70.08,2359,core
+R095.10,P70.10,S14,Challenge a claim with admissible evidence,Group copies by originating source,Two forwarded copies count only once,P70.09,2360,core
+R095.11,P70.11,S14,Challenge a claim with admissible evidence,Explain rejection of duplicate support,A fixture with two messages from one sender fails,P70.10,2361,core
+R095.12,P70.12,S14,Challenge a claim with admissible evidence,Verify a valid chain from separate origins,The claim advances once the threshold is met,P70.11,2362,core
+R095.13,P70.13,S14,Challenge a claim with admissible evidence,Show the permitted plea documents,Only discovered papers can be selected,P70.12,2363,core
+R095.14,P70.14,S14,Challenge a claim with admissible evidence,Preview the chosen document before commitment,Canceling leaves the hearing state unchanged,P70.13,2364,core
+R095.15,P70.15,S14,Challenge a claim with admissible evidence,Apply the selection to the next thread,Each eligible document yields its specified branch,P70.14,2365,core
+R095.16,P70.16,S14,Challenge a claim with admissible evidence,Exercise the no-selection response,A missed deadline follows an authored route,P70.15,2366,core
+R095.17,P70.17,S14,Challenge a claim with admissible evidence,Bind objection opportunities to turn boundaries,"Before, during and after tests match the rule",P70.16,2367,core
+R095.18,P70.18,S14,Challenge a claim with admissible evidence,Model the fictional custody deadline,The correct side loses its turn on expiry,P70.17,2368,core
+R095.19,P70.19,S14,Challenge a claim with admissible evidence,Offer a paced accessible equivalent,The same objections remain available with TalkBack,P70.18,2369,core
+R095.20,P70.20,S14,Challenge a claim with admissible evidence,Stage proceedings on approved stills,Every speaker and presented exhibit is identifiable,P70.19,2370,core
+R095.21,P70.21,S14,Challenge a claim with admissible evidence,Generate a transcript from committed events,Its lines exactly match journal order,P70.20,2371,core
+R095.22,P70.22,S14,Challenge a claim with admissible evidence,Retain the transcript as a case paper,Reopening shows only the completed sitting,P70.21,2372,core
+R095.23,P70.23,S14,Challenge a claim with admissible evidence,Request legal and policing realism reviews,Each relevant scene has reviewer findings and disposition,P70.22,2373,core
+R095.24,P70.24,S14,Challenge a claim with admissible evidence,Replay all four fixture outcomes,Separate transcripts and resulting facts match expectations,P70.23,2374,core
+R095.25,P70.25,S14,Challenge a claim with admissible evidence,Review P70 for closure. Challenge a claim with admissible evidence.,"Show a source at the right moment. A copy never counts as a second witness. Reach four distinct hearing outcomes, reject two proofs from one source when independence is required and reconcile every transcript line with the journal.",P22.25 P31.25 P33.25 P61.25 P67.25 P68.25 P70.01 P70.02 P70.03 P70.04 P70.05 P70.06 P70.07 P70.08 P70.09 P70.10 P70.11 P70.12 P70.13 P70.14 P70.15 P70.16 P70.17 P70.18 P70.19 P70.20 P70.21 P70.22 P70.23 P70.24,2375,core
+R096.01,P71.01,S14,Let a player assemble a statement,Collect writer-approved clause tables,Each clause has a stable ID and intended meaning,P20.25 P31.25 P33.25 P42.25 P61.25 P70.25,2376,core
+R096.02,P71.02,S14,Let a player assemble a statement,Group available clauses by statement type,Unrelated phrases stay out of the picker,P71.01,2377,core
+R096.03,P71.03,S14,Let a player assemble a statement,Map clause order separately by language,"Hindi, Hinglish and English read naturally",P71.02,2378,core
+R096.04,P71.04,S14,Let a player assemble a statement,Keep free text outside authored submissions,Every saved sentence resolves to known clauses,P71.03,2379,core
+R096.05,P71.05,S14,Let a player assemble a statement,Declare required facts and dates,Validation names the missing element,P71.04,2380,core
+R096.06,P71.06,S14,Let a player assemble a statement,Check incompatible claims before signing,A conflicting pair cannot be submitted,P71.05,2381,core
+R096.07,P71.07,S14,Let a player assemble a statement,Reject an incomplete test statement,The draft remains editable with an explanation,P71.06,2382,core
+R096.08,P71.08,S14,Let a player assemble a statement,Accept the corrected version,Exactly one statement record is created,P71.07,2383,core
+R096.09,P71.09,S14,Let a player assemble a statement,Define short-answer limits per language,The writer confirms how words are counted,P71.08,2384,core
+R096.10,P71.10,S14,Let a player assemble a statement,Show remaining space before selection,The counter updates after adding or removing a phrase,P71.09,2385,core
+R096.11,P71.11,S14,Let a player assemble a statement,Test a two-word answer at its boundary,The exact allowance succeeds,P71.10,2386,core
+R096.12,P71.12,S14,Let a player assemble a statement,Handle an overlong response intentionally,The declared refusal or consequence occurs,P71.11,2387,core
+R096.13,P71.13,S14,Let a player assemble a statement,Let players reorder speech points,Button controls work without dragging,P71.12,2388,core
+R096.14,P71.14,S14,Let a player assemble a statement,Schedule reactions between points,The audience responds only to delivered lines,P71.13,2389,core
+R096.15,P71.15,S14,Let a player assemble a statement,Test speech timing with accessible controls,The same allowed orders remain possible,P71.14,2390,core
+R096.16,P71.16,S14,Let a player assemble a statement,Restart halfway through a speech,Delivered points and reactions do not repeat,P71.15,2391,core
+R096.17,P71.17,S14,Let a player assemble a statement,Preview the assembled page before signature,Visible wording equals the selected clauses,P71.16,2392,core
+R096.18,P71.18,S14,Let a player assemble a statement,"Record signature, language and story time",The signed page retains its original text,P71.17,2393,core
+R096.19,P71.19,S14,Let a player assemble a statement,Save the statement as an exhibit,The pin reopens the exact signed version,P71.18,2394,core
+R096.20,P71.20,S14,Let a player assemble a statement,Record its permitted readers in P61,A hidden recipient cannot quote the statement,P71.19,2395,core
+R096.21,P71.21,S14,Let a player assemble a statement,Quote the signed line two chapters later,The stored wording matches character for character,P71.20,2396,core
+R096.22,P71.22,S14,Let a player assemble a statement,Change language before reopening the page,The original remains available alongside translation,P71.21,2397,core
+R096.23,P71.23,S14,Let a player assemble a statement,Enumerate allowed combinations under a declared cap,The compiler rejects an excessive fixture with its count,P71.22,2398,core
+R096.24,P71.24,S14,Let a player assemble a statement,Review screenshots in all three languages,"Long clauses, signatures and controls remain visible",P71.23,2399,core
+R096.25,P71.25,S14,Let a player assemble a statement,Review P71 for closure. Let a player assemble a statement.,"Reorder two earned quotations and check meaning and attribution after translation. Reject a rule-breaking statement, accept a compliant one, reproduce it exactly two chapters later and pass screenshot and combination tests in all three languages.",P20.25 P31.25 P33.25 P42.25 P61.25 P70.25 P71.01 P71.02 P71.03 P71.04 P71.05 P71.06 P71.07 P71.08 P71.09 P71.10 P71.11 P71.12 P71.13 P71.14 P71.15 P71.16 P71.17 P71.18 P71.19 P71.20 P71.21 P71.22 P71.23 P71.24,2400,core
+R097.01,P72.01,S15,Distinguish a suspicion from the record,Build the case file directly from the journal,Each listed fact cites a committed event,P20.25 P35.25 P46.25 P61.25 P67.25 P71.25,2401,core
+R097.02,P72.02,S15,Distinguish a suspicion from the record,"Group people, chapters and exhibits",Every entry opens its related source,P72.01,2402,core
+R097.03,P72.03,S15,Distinguish a suspicion from the record,Separate proven facts from open questions,Unverified allegations remain visibly unresolved,P72.02,2403,core
+R097.04,P72.04,S15,Distinguish a suspicion from the record,Compare the file with a reference run,No proven fact is missing or invented,P72.03,2404,core
+R097.05,P72.05,S15,Distinguish a suspicion from the record,Select recap lines by witnessed events,An unseen route contributes no text,P72.04,2405,core
+R097.06,P72.06,S15,Distinguish a suspicion from the record,Pair each line with a known image,No future location or character appears early,P72.05,2406,core
+R097.07,P72.07,S15,Distinguish a suspicion from the record,Test a short return after one virtual day,The recap emphasizes the last decision,P72.06,2407,core
+R097.08,P72.08,S15,Distinguish a suspicion from the record,Test a return after 30 virtual days,The longer summary contains only prior discoveries,P72.07,2408,core
+R097.09,P72.09,S15,Distinguish a suspicion from the record,Seek writer approval for the optional suspicion prompt,A disabled title shows no question,P72.08,2409,core
+R097.10,P72.10,S15,Distinguish a suspicion from the record,List only characters the player has met,Hidden identities are absent from the selector,P72.09,2410,core
+R097.11,P72.11,S15,Distinguish a suspicion from the record,Allow a skip without changing outcomes,Skipping leaves all proof and ending flags intact,P72.10,2411,core
+R097.12,P72.12,S15,Distinguish a suspicion from the record,Recall an earlier suspicion as a belief,The recap names its chapter without asserting truth,P72.11,2412,core
+R097.13,P72.13,S15,Distinguish a suspicion from the record,Register each promise when it is made,The entry points to its opening passage,P72.12,2413,core
+R097.14,P72.14,S15,Distinguish a suspicion from the record,Close promises only on eligible routes,A missed premise cannot create a closure,P72.13,2414,core
+R097.15,P72.15,S15,Distinguish a suspicion from the record,Check chapters 1–12 for duplicate closures,The report contains zero repeated resolutions,P72.14,2415,core
+R097.16,P72.16,S15,Distinguish a suspicion from the record,Report unresolved threads to the writer,Each open item has a route and source,P72.15,2416,core
+R097.17,P72.17,S15,Distinguish a suspicion from the record,Stress hundreds of carry-forward flags,Replayed values equal the reference state,P72.16,2417,core
+R097.18,P72.18,S15,Distinguish a suspicion from the record,Track trust changes across chapter boundaries,Every change links to a decision,P72.17,2418,core
+R097.19,P72.19,S15,Distinguish a suspicion from the record,Remove unavailable people from later interactions,Absent characters send no unintended replies,P72.18,2419,core
+R097.20,P72.20,S15,Distinguish a suspicion from the record,Restore a long season after process loss,The case file and active questions match,P72.19,2420,core
+R097.21,P72.21,S15,Distinguish a suspicion from the record,Collect suspicion counts only with consent,Declining causes no report upload,P72.20,2421,core
+R097.22,P72.22,S15,Distinguish a suspicion from the record,Aggregate responses by chapter and character,Writer exports contain no personal identifiers,P72.21,2422,core
+R097.23,P72.23,S15,Distinguish a suspicion from the record,Separate skipped questions from named answers,Counts reconcile with participating responses,P72.22,2423,core
+R097.24,P72.24,S15,Distinguish a suspicion from the record,Verify the file across all three languages,Facts and thread status remain identical,P72.23,2424,core
+R097.25,P72.25,S15,Distinguish a suspicion from the record,Review P72 for closure. Distinguish a suspicion from the record.,"A revised theory survives resume while the underlying observations stay intact. Match proved facts exactly after a simulated season, find no double closures through chapter 12 and show only the player’s own events after 30 virtual days away.",P20.25 P35.25 P46.25 P61.25 P67.25 P71.25 P72.01 P72.02 P72.03 P72.04 P72.05 P72.06 P72.07 P72.08 P72.09 P72.10 P72.11 P72.12 P72.13 P72.14 P72.15 P72.16 P72.17 P72.18 P72.19 P72.20 P72.21 P72.22 P72.23 P72.24,2425,core
+R098.01,P73.01,S15,Give the ending a memory,Translate writer-approved ending conditions into data,Each ending lists its required and excluded facts,P10.25 P35.25 P42.25 P61.25 P72.25,2426,core
+R098.02,P73.02,S15,Give the ending a memory,Enumerate reachable final states,The report lists the number tested per ending,P73.01,2427,core
+R098.03,P73.03,S15,Give the ending a memory,Inject an overlap between two rules,The compiler reports the conflicting state,P73.02,2428,core
+R098.04,P73.04,S15,Give the ending a memory,Remove a necessary rule in a fixture,The compiler reports an unassigned state,P73.03,2429,core
+R098.05,P73.05,S15,Give the ending a memory,Prepare an illustrated final scene per ending,Every shot matches the approved continuity sheet,P73.04,2430,core
+R098.06,P73.06,S15,Give the ending a memory,Bind any final handover or exhibit,The closing scene respects the player’s actual evidence,P73.05,2431,core
+R098.07,P73.07,S15,Give the ending a memory,Check all ending screens in three languages,Captions and final choices fit without clipping,P73.06,2432,core
+R098.08,P73.08,S15,Give the ending a memory,Run TalkBack on each final scene,The final outcome and next action are clear,P73.07,2433,core
+R098.09,P73.09,S15,Give the ending a memory,Select epilogue messages from prior choices,Two contrasting routes receive appropriate follow-ups,P73.08,2434,core
+R098.10,P73.10,S15,Give the ending a memory,Check who can still contact the player,Unavailable senders produce no unintended message,P73.09,2435,core
+R098.11,P73.11,S15,Give the ending a memory,Attach route-specific papers to the case file,Only earned documents become visible,P73.10,2436,core
+R098.12,P73.12,S15,Give the ending a memory,Resume during the epilogue,The same message never arrives twice,P73.11,2437,core
+R098.13,P73.13,S15,Give the ending a memory,Load credits from the title manifest,No first-game attribution appears in another app,P73.12,2438,core
+R098.14,P73.14,S15,Give the ending a memory,Associate people and voices with approved names,Each role has a reviewed credit,P73.13,2439,core
+R098.15,P73.15,S15,Give the ending a memory,Reconcile image and sound rights entries,An uncredited required asset fails validation,P73.14,2440,core
+R098.16,P73.16,S15,Give the ending a memory,Offer readable scrolling and pause controls,Long credits remain accessible in every language,P73.15,2441,core
+R098.17,P73.17,S15,Give the ending a memory,Reveal the branch map only after completion,An unfinished save cannot open it,P73.16,2442,core
+R098.18,P73.18,S15,Give the ending a memory,Mark the player’s actual turning points,Highlighted decisions match the journal,P73.17,2443,core
+R098.19,P73.19,S15,Give the ending a memory,Keep undiscovered details hidden by default,Unvisited branches reveal no ending text,P73.18,2444,core
+R098.20,P73.20,S15,Give the ending a memory,Gate optional comparison counts on consent,Offline and declining players can still use the complete personal map,P73.19,2445,core
+R098.21,P73.21,S15,Give the ending a memory,Fork a new save at a reached decision,The replay starts with the original prefix,P73.20,2446,core
+R098.22,P73.22,S15,Give the ending a memory,Respect existing sequential access during replay,Starting a fork cannot unlock unseen chapters,P73.21,2447,core
+R098.23,P73.23,S15,Give the ending a memory,Complete the alternate route,Both ending records remain independently accessible,P73.22,2448,core
+R098.24,P73.24,S15,Give the ending a memory,Compare the first save before and after replay,The archived file is byte-for-byte identical,P73.23,2449,core
+R098.25,P73.25,S15,Give the ending a memory,Review P73 for closure. Give the ending a memory.,"Different journeys explain their outcomes without revealing branches never taken. Exhaustively assign one ending to every reachable final state, reach each ending, pass visual and TalkBack checks and preserve the first save byte for byte after replay.",P10.25 P35.25 P42.25 P61.25 P72.25 P73.01 P73.02 P73.03 P73.04 P73.05 P73.06 P73.07 P73.08 P73.09 P73.10 P73.11 P73.12 P73.13 P73.14 P73.15 P73.16 P73.17 P73.18 P73.19 P73.20 P73.21 P73.22 P73.23 P73.24,2450,core
+R099.01,P74.01,S12,Close each promise the player earned,Obtain approved versions of chapters 13–15,All three source fingerprints match the writer’s handoff,P51.25 P56.25 P69.25 P70.25 P71.25 P72.25 P73.25,2451,core
+R099.02,P74.02,S12,Close each promise the player earned,Reconcile the last chapter needs list,No required interaction remains marked planned,P74.01,2452,core
+R099.03,P74.03,S12,Close each promise the player earned,Check every permitted chapter 12 exit,All matching opening states enter chapter 13,P74.02,2453,core
+R099.04,P74.04,S12,Close each promise the player earned,Review the final dependencies with the writer,Every finale mechanic maps to an approved beat,P74.03,2454,core
+R099.05,P74.05,S12,Close each promise the player earned,Bind applicable questioning turns and exhibits,Every response satisfies its P70 turn rule,P74.04,2455,core
+R099.06,P74.06,S12,Close each promise the player earned,Configure any required proof chains,Duplicate sources cannot meet independence requirements,P74.05,2456,core
+R099.07,P74.07,S12,Close each promise the player earned,Bind applicable statements to approved clauses,Every valid submission yields the expected document,P74.06,2457,core
+R099.08,P74.08,S12,Close each promise the player earned,Check quoted wording against earlier decisions,Only informed characters cite signed statements,P74.07,2458,core
+R099.09,P74.09,S12,Close each promise the player earned,Produce the final picture and document set,All route-specific objects match earlier visual state,P74.08,2459,core
+R099.10,P74.10,S12,Close each promise the player earned,Review final voice takes and caption timing,The intended speaker and wording match each shot,P74.09,2460,core
+R099.11,P74.11,S12,Close each promise the player earned,Check motion and model exceptions individually,Each approval includes an equivalent still path,P74.10,2461,core
+R099.12,P74.12,S12,Close each promise the player earned,Measure all three chapter packages,The 25 MB target and 35 MB ceiling include sound and default subtitles,P74.11,2462,core
+R099.13,P74.13,S12,Close each promise the player earned,Stage all authorized finale transitions,Every lead switch and reveal occurs on its declared beat,P74.12,2463,core
+R099.14,P74.14,S12,Close each promise the player earned,Drive each remaining route through Android,The engine and screen journals agree,P74.13,2464,core
+R099.15,P74.15,S12,Close each promise the player earned,Test sequential entry through chapter 15,Chapter 15 queues no successor or other title,P74.14,2465,core
+R099.16,P74.16,S12,Close each promise the player earned,Resume just before the decisive choice,Only one final decision commits after restart,P74.15,2466,core
+R099.17,P74.17,S12,Close each promise the player earned,Reach each ending from an eligible starting route,The ending ID matches its authored conditions,P74.16,2467,core
+R099.18,P74.18,S12,Close each promise the player earned,Review every epilogue against the final roster,Each sender and exhibit belongs to that route,P74.17,2468,core
+R099.19,P74.19,S12,Close each promise the player earned,Finish through the last credit,Completion persists when the app is reopened,P74.18,2469,core
+R099.20,P74.20,S12,Close each promise the player earned,Replay a turning point after the finale,The first ending and original evidence remain intact,P74.19,2470,core
+R099.21,P74.21,S12,Close each promise the player earned,Audit every written flag for a later read,Unused writes are removed or given an approved purpose,P74.20,2471,core
+R099.22,P74.22,S12,Close each promise the player earned,Close each promise on its eligible paths,The unresolved thread report is empty,P74.21,2472,core
+R099.23,P74.23,S12,Close each promise the player earned,Run fairness checks across all 15 chapters,No required evidence arrives after its question,P74.22,2473,core
+R099.24,P74.24,S12,Close each promise the player earned,"Simulate 10,000 complete seasons",Coverage shows every passage and ending with no stalls,P74.23,2474,core
+R099.25,P74.25,S12,Close each promise the player earned,Review P74 for closure. Close each promise the player earned.,"Every reachable ending resolves its required threads and keeps unseen alternatives private. Run 10,000 full seasons with every passage and ending reached, zero stalls, zero unused flags, no unresolved promises and zero fairness failures.",P51.25 P56.25 P69.25 P70.25 P71.25 P72.25 P73.25 P74.01 P74.02 P74.03 P74.04 P74.05 P74.06 P74.07 P74.08 P74.09 P74.10 P74.11 P74.12 P74.13 P74.14 P74.15 P74.16 P74.17 P74.18 P74.19 P74.20 P74.21 P74.22 P74.23 P74.24,2475,core
+R100.01,P75.01,S11,Prove a season without hand-waving,Freeze a candidate with all 15 chapter manifests,The candidate lists exact engine and title revisions,P47.25 P50.25 P56.25 P57.25 P60.25 P66.25 P69.25 P74.25,2476,core
+R100.02,P75.02,S11,Prove a season without hand-waving,"Install cleanly on Lite, mid-tier and high-tier phones",Device records show separate fresh installations,P75.01,2477,core
+R100.03,P75.03,S11,Prove a season without hand-waving,Complete the season in continuous mode,Each tier reaches credits with a valid save,P75.02,2478,core
+R100.04,P75.04,S11,Prove a season without hand-waving,Repeat in live mode with interruptions,Returned sessions preserve arrivals and story time,P75.03,2479,core
+R100.05,P75.05,S11,Prove a season without hand-waving,Assign a human route to each ending,The coverage sheet links each ending to a play record,P75.04,2480,core
+R100.06,P75.06,S11,Prove a season without hand-waving,Observe three first-time players on different phones,All three reach an ending without coaching,P75.05,2481,core
+R100.07,P75.07,S11,Prove a season without hand-waving,Collect panel completion and ending reactions,At least 20 of 30 finish and comments route to P98,P75.06,2482,core
+R100.08,P75.08,S11,Prove a season without hand-waving,"Compare 10,000 simulated seasons with device results","No crash, stall or unexplained ending difference remains",P75.07,2483,core
+R100.09,P75.09,S11,Prove a season without hand-waving,Weigh each chapter including sound and default subtitles,Flag totals above 25 MB and reject any above 35 MB,P75.08,2484,core
+R100.10,P75.10,S11,Prove a season without hand-waving,Measure startup and peak memory across chapters,Every device trace meets its approved limits,P75.09,2485,core
+R100.11,P75.11,S11,Prove a season without hand-waving,Record sustained heat and battery use,The complete run stays within the P47 budgets,P75.10,2486,core
+R100.12,P75.12,S11,Prove a season without hand-waving,Inspect pack storage and cleanup after retries,No abandoned partial file inflates the measured footprint,P75.11,2487,core
+R100.13,P75.13,S11,Prove a season without hand-waving,Verify sequential unlocking across all 15 chapters,A queued or downloaded chapter stays locked until eligible,P75.12,2488,core
+R100.14,P75.14,S11,Prove a season without hand-waving,Trace the queue on each chapter start,Only the direct successor queues and chapter 15 queues nothing,P75.13,2489,core
+R100.15,P75.15,S11,Prove a season without hand-waving,Interrupt a download and trigger competing requests,One asset request runs globally and completion causes no cascade,P75.14,2490,core
+R100.16,P75.16,S11,Prove a season without hand-waving,Replay the Book 1 offline baseline,The original offline path remains playable with networking disabled,P75.15,2491,core
+R100.17,P75.17,S11,Prove a season without hand-waving,Disable video and 3D for a complete Lite run,Every spatial and time clue works from stills,P75.16,2492,core
+R100.18,P75.18,S11,Prove a season without hand-waving,Compare equivalent decisions across device tiers,Final facts and evidence IDs match exactly,P75.17,2493,core
+R100.19,P75.19,S11,Prove a season without hand-waving,Restore a save after an unavailable download,The current chapter remains playable without lost evidence,P75.18,2494,core
+R100.20,P75.20,S11,Prove a season without hand-waving,Review the three language paths at high-risk beats,"All clues, decisions and endings remain understandable",P75.19,2495,core
+R100.21,P75.21,S11,Prove a season without hand-waving,Inventory every remaining temporary file,"Each picture, voice, clip or model has a chapter and owner",P75.20,2496,core
+R100.22,P75.22,S11,Prove a season without hand-waving,Reconcile the register against installed assets,The exact replacement count transfers to P81 for clearance before release,P75.21,2497,core
+R100.23,P75.23,S11,Prove a season without hand-waving,Compare delivered mechanics with Book 3 commitments,Each omission or optional exclusion has a written decision,P75.22,2498,core
+R100.24,P75.24,S11,Prove a season without hand-waving,Freeze mechanics for Book 4 review,"The handoff includes test failures, budgets and finishing work",P75.23,2499,core
+R100.25,P75.25,S11,Prove a season without hand-waving,Review P75 for closure. Prove a season without hand-waving.,"Require exact-build reports, independent paths, release parity, outstanding debt and the P50 handoff. Require three fresh finishers on three phones, at least 20 of 30 panel finishers, every ending reached by hand and no crashes or stalls in device runs or 10,000 simulations.",P47.25 P50.25 P56.25 P57.25 P60.25 P66.25 P69.25 P74.25 P75.01 P75.02 P75.03 P75.04 P75.05 P75.06 P75.07 P75.08 P75.09 P75.10 P75.11 P75.12 P75.13 P75.14 P75.15 P75.16 P75.17 P75.18 P75.19 P75.20 P75.21 P75.22 P75.23 P75.24,2500,core

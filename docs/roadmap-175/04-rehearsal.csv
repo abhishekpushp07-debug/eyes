@@ -1,0 +1,626 @@
+design_id,source_id,scope_lead,player_goal,work,minimum_evidence,prior_ids_for_closure,proof_order,scope
+R101.01,P76.01,Later review,Start with a question the player can act on,Reconcile the P75 ledger,All 15 chapter IDs resolve,P48.25 P68.25 P75.25,2501,core
+R101.02,P76.02,Later review,Start with a question the player can act on,Record the certified Android baseline,Kotlin and library versions are listed,P76.01,2502,core
+R101.03,P76.03,Later review,Start with a question the player can act on,Trial dependency updates together,P75 routes still replay unchanged,P76.02,2503,core
+R101.04,P76.04,Later review,Start with a question the player can act on,Freeze the certification toolchain,A second build uses the same versions,P76.03,2504,core
+R101.05,P76.05,Later review,Start with a question the player can act on,Collect each opener's intent,The owner approves 15 short briefs,P76.04,2505,core
+R101.06,P76.06,Later review,Start with a question the player can act on,Board the two-minute introduction,Approved stills cover the full sequence,P76.05,2506,core
+R101.07,P76.07,Later review,Start with a question the player can act on,Define a timed shot record,"Cuts, overlays and sounds have offsets",P76.06,2507,core
+R101.08,P76.08,Later review,Start with a question the player can act on,Move shot lists into title data,A sample title needs no Kotlin edits,P76.07,2508,core
+R101.09,P76.09,Later review,Start with a question the player can act on,Set crops on approved pictures,Faces and clue regions stay visible,P76.08,2509,core
+R101.10,P76.10,Later review,Start with a question the player can act on,Define eased camera moves,Every path has fixed endpoints,P76.09,2510,core
+R101.11,P76.11,Later review,Start with a question the player can act on,Preview reduced motion,Static cuts retain the same information,P76.10,2511,core
+R101.12,P76.12,Later review,Start with a question the player can act on,Require evidence for extra depth,Unsupported 3D proposals stay disabled,P76.11,2512,core
+R101.13,P76.13,Later review,Start with a question the player can act on,Choose phone views for each beat,Pickup and put-down poses match,P76.12,2513,core
+R101.14,P76.14,Later review,Start with a question the player can act on,Verify orientation between cuts,Hand position and screen direction agree,P76.13,2514,core
+R101.15,P76.15,Later review,Start with a question the player can act on,Set three rendering profiles,Lite uses precomposed stills,P76.14,2515,core
+R101.16,P76.16,Later review,Start with a question the player can act on,Inspect the phone at reading size,Text remains legible on small screens,P76.15,2516,core
+R101.17,P76.17,Later review,Start with a question the player can act on,Bind a local still for every shot,A missing optional clip shows its frame,P76.16,2517,core
+R101.18,P76.18,Later review,Start with a question the player can act on,Add timed speech captions,All spoken lines have matching cues,P76.17,2518,core
+R101.19,P76.19,Later review,Start with a question the player can act on,Write screen-reader descriptions,Visual changes have concise equivalents,P76.18,2519,core
+R101.20,P76.20,Later review,Start with a question the player can act on,Measure sequence costs,Bytes and frame times pass each tier,P76.19,2520,core
+R101.21,P76.21,Later review,Start with a question the player can act on,Expose Skip from the first second,Keyboard and touch can exit immediately,P76.20,2521,core
+R101.22,P76.22,Later review,Start with a question the player can act on,Compare watch and skip paths,Journal entries match at each handoff,P76.21,2522,core
+R101.23,P76.23,Later review,Start with a question the player can act on,Stage closing stings,Each last image leads to the proper recap,P76.22,2523,core
+R101.24,P76.24,Later review,Start with a question the player can act on,Check the finale separately,No next chapter follows an ending,P76.23,2524,core
+R101.25,P76.25,Later review,Start with a question the player can act on,Review P76 for closure. Start with a question the player can act on.,"Skipping the opening leaves every required fact reachable. All 15 chapter pairs and the title sequence meet three tier budgets, include captions and descriptions, and leave identical journals when skipped.",P48.25 P68.25 P75.25 P76.01 P76.02 P76.03 P76.04 P76.05 P76.06 P76.07 P76.08 P76.09 P76.10 P76.11 P76.12 P76.13 P76.14 P76.15 P76.16 P76.17 P76.18 P76.19 P76.20 P76.21 P76.22 P76.23 P76.24,2525,core
+R102.01,P80.01,Later review,Offer a gentler presentation,Inventory sensitive moments by ID,Each flagged image and line has a reason,P41.25 P75.25,2526,core
+R102.02,P80.02,Later review,Offer a gentler presentation,Obtain owner-approved title wording,All three languages have a content note,P80.01,2527,core
+R102.03,P80.03,Later review,Offer a gentler presentation,Place chapter-specific notices,Warnings precede sensitive art and audio,P80.02,2528,core
+R102.04,P80.04,Later review,Offer a gentler presentation,Test direct entry and restored saves,No first visit bypasses a required notice,P80.03,2529,core
+R102.05,P80.05,Later review,Offer a gentler presentation,Commission gentler alternatives,A qualified reader reviews each version,P80.04,2530,core
+R102.06,P80.06,Later review,Offer a gentler presentation,Preserve each clue in words,Both versions support the same deductions,P80.05,2531,core
+R102.07,P80.07,Later review,Offer a gentler presentation,Check alternate thumbnails and audio,Sensitive details stay hidden throughout,P80.06,2532,core
+R102.08,P80.08,Later review,Offer a gentler presentation,Replay paired versions,Choice flags and ending eligibility match,P80.07,2533,core
+R102.09,P80.09,Later review,Offer a gentler presentation,Specify an offline support page,Each notice links to it in one action,P80.08,2534,core
+R102.10,P80.10,Later review,Offer a gentler presentation,Request regional resource verification,"Reviewer, region and review date are recorded",P80.09,2535,core
+R102.11,P80.11,Later review,Offer a gentler presentation,Handle unverified regions,No guessed contact details appear,P80.10,2536,core
+R102.12,P80.12,Later review,Offer a gentler presentation,Test returning from support,The warning stays visible until acknowledged,P80.11,2537,core
+R102.13,P80.13,Later review,Offer a gentler presentation,Request a reviewed name list,"People, organizations and titles are covered",P80.12,2538,core
+R102.14,P80.14,Later review,Offer a gentler presentation,Check names across scripts,Spelling variants use documented matching rules,P80.13,2539,core
+R102.15,P80.15,Later review,Offer a gentler presentation,Plant ten controlled matches,All ten stop the candidate check,P80.14,2540,core
+R102.16,P80.16,Later review,Offer a gentler presentation,Run a clean comparison script,The checker returns no false matches,P80.15,2541,core
+R102.17,P80.17,Later review,Offer a gentler presentation,Compare faces with approved references,Suspected likenesses enter review,P80.16,2542,core
+R102.18,P80.18,Later review,Offer a gentler presentation,Review voice sources and permissions,Unverified imitations are held back,P80.17,2543,core
+R102.19,P80.19,Later review,Offer a gentler presentation,Inspect signs and branded objects,Unapproved marks have replacement tickets,P80.18,2544,core
+R102.20,P80.20,Later review,Offer a gentler presentation,Check generated variants together,A rejected source cannot reappear in crops,P80.19,2545,core
+R102.21,P80.21,Later review,Offer a gentler presentation,Ask reviewers for age handling by region,Decisions identify the reviewed edition,P80.20,2546,core
+R102.22,P80.22,Later review,Offer a gentler presentation,Limit any age question to required detail,No birth date is stored by default,P80.21,2547,core
+R102.23,P80.23,Later review,Offer a gentler presentation,Test the restricted path,Controls match the approved audience plan,P80.22,2548,core
+R102.24,P80.24,Later review,Offer a gentler presentation,Recheck a returning player,Local settings persist without repeated prompts,P80.23,2549,core
+R102.25,P80.25,Later review,Offer a gentler presentation,Review P80 for closure. Offer a gentler presentation.,"Respect a content preference without quietly erasing evidence. Ten planted name matches are caught, clean text passes, every entry shows its required advisory and each gentler route preserves story state.",P41.25 P75.25 P80.01 P80.02 P80.03 P80.04 P80.05 P80.06 P80.07 P80.08 P80.09 P80.10 P80.11 P80.12 P80.13 P80.14 P80.15 P80.16 P80.17 P80.18 P80.19 P80.20 P80.21 P80.22 P80.23 P80.24,2550,core
+R103.01,P77.01,Later review,Make silence an authored decision,List permitted tension states,Each state maps to revealed facts,P38.25 P62.25 P75.25,2551,core
+R103.02,P77.02,Later review,Make silence an authored decision,Mark state entry and exit,A replay yields the same cue order,P77.01,2552,core
+R103.03,P77.03,Later review,Make silence an authored decision,Set stem levels by state,Quiet and pursuit mixes differ audibly,P77.02,2553,core
+R103.04,P77.04,Later review,Make silence an authored decision,Test rapid reversals,No stacked duplicate layers remain,P77.03,2554,core
+R103.05,P77.05,Later review,Make silence an authored decision,Assign character and place themes,Each theme has a cast or location ID,P77.04,2555,core
+R103.06,P77.06,Later review,Make silence an authored decision,Check the owner's cue selections,Unapproved themes remain unbound,P77.05,2556,core
+R103.07,P77.07,Later review,Make silence an authored decision,Link each source to its permission record,P81 can trace every used cue,P77.06,2557,core
+R103.08,P77.08,Later review,Make silence an authored decision,Guard unrevealed identities,No theme names a hidden speaker,P77.07,2558,core
+R103.09,P77.09,Later review,Make silence an authored decision,Map pulse changes to story time,Intervals follow the authored clock,P77.08,2559,core
+R103.10,P77.10,Later review,Make silence an authored decision,Rehearse a deadline crossing,The pulse stops at the marked event,P77.09,2560,core
+R103.11,P77.11,Later review,Make silence an authored decision,Pause during time extensions,No false urgency survives a paused clock,P77.10,2561,core
+R103.12,P77.12,Later review,Make silence an authored decision,Measure beat alignment,Mid-tier drift stays within 50 ms,P77.11,2562,core
+R103.13,P77.13,Later review,Make silence an authored decision,Mark silence after sensitive beats,Quiet spans match the cue sheet,P77.12,2563,core
+R103.14,P77.14,Later review,Make silence an authored decision,Mute music before voice playback,Every voice starts on a clear channel,P77.13,2564,core
+R103.15,P77.15,Later review,Make silence an authored decision,Test interrupted speech,Music stays off until speech ends,P77.14,2565,core
+R103.16,P77.16,Later review,Make silence an authored decision,Respect player mute on resume,Reopening a scene stays silent,P77.15,2566,core
+R103.17,P77.17,Later review,Make silence an authored decision,Set measured loudness windows,Each stem has an allowed level range,P77.16,2567,core
+R103.18,P77.18,Later review,Make silence an authored decision,Balance message and touch cues,Key notifications remain audible,P77.17,2568,core
+R103.19,P77.19,Later review,Make silence an authored decision,Audition the phone speaker,Quiet clue sounds remain distinguishable,P77.18,2569,core
+R103.20,P77.20,Later review,Make silence an authored decision,Check headphones separately,Left and right details survive playback,P77.19,2570,core
+R103.21,P77.21,Later review,Make silence an authored decision,Encode local music layers,Offline decoding stays within budget,P77.20,2571,core
+R103.22,P77.22,Later review,Make silence an authored decision,Limit Lite to two stems,Peak active layer count is two,P77.21,2572,core
+R103.23,P77.23,Later review,Make silence an authored decision,Preview cues against real shots,Each audition names its scene and route,P77.22,2573,core
+R103.24,P77.24,Later review,Make silence an authored decision,Scan all chapter mixes,Outliers and speech overlaps block approval,P77.23,2574,core
+R103.25,P77.25,Later review,Make silence an authored decision,Review P77 for closure. Make silence an authored decision.,"Removing the score changes no deduction or response window. Every cue meets its loudness range, voice overlap is zero on all routes and mid-tier changes fall within 50 ms of the beat.",P38.25 P62.25 P75.25 P77.01 P77.02 P77.03 P77.04 P77.05 P77.06 P77.07 P77.08 P77.09 P77.10 P77.11 P77.12 P77.13 P77.14 P77.15 P77.16 P77.17 P77.18 P77.19 P77.20 P77.21 P77.22 P77.23 P77.24,2575,core
+R104.01,P78.01,Later review,Control interruptions outside the app,Define a burst of messages,The expected order survives grouping,P39.25 P75.25,2576,core
+R104.02,P78.02,Later review,Control interruptions outside the app,Set a drip pattern,Virtual time reproduces each gap,P78.01,2577,core
+R104.03,P78.03,Later review,Control interruptions outside the app,Stage one isolated alert,No unrelated buzz follows it,P78.02,2578,core
+R104.04,P78.04,Later review,Control interruptions outside the app,Bind a withdrawn message,The visible state changes only once,P78.03,2579,core
+R104.05,P78.05,Later review,Control interruptions outside the app,Separate fictional and system alerts,In-story events need no system access,P78.04,2580,core
+R104.06,P78.06,Later review,Control interruptions outside the app,Redact hidden previews,Locked views reveal no clue text,P78.05,2581,core
+R104.07,P78.07,Later review,Control interruptions outside the app,Replace a withdrawn preview,The same notification ID is updated,P78.06,2582,core
+R104.08,P78.08,Later review,Control interruptions outside the app,Reopen an old alert,The current journal resolves its destination,P78.07,2583,core
+R104.09,P78.09,Later review,Control interruptions outside the app,Require explicit reminder opt-in,Refusal leaves zero scheduled alerts,P78.08,2584,core
+R104.10,P78.10,Later review,Control interruptions outside the app,Set two or three approved arrivals,Notification frequency respects the player setting,P78.09,2585,core
+R104.11,P78.11,Later review,Control interruptions outside the app,Test on three Android versions,Expected and observed times are logged,P78.10,2586,core
+R104.12,P78.12,Later review,Control interruptions outside the app,Handle a delayed delivery,An obsolete chapter alert is dropped,P78.11,2587,core
+R104.13,P78.13,Later review,Control interruptions outside the app,Enforce quiet hours locally,Night alerts require separate permission,P78.12,2588,core
+R104.14,P78.14,Later review,Control interruptions outside the app,Clamp title-level requests,Scripts cannot increase notification frequency,P78.13,2589,core
+R104.15,P78.15,Later review,Control interruptions outside the app,Provide a single stop control,Pending reminders disappear on opt-out,P78.14,2590,core
+R104.16,P78.16,Later review,Control interruptions outside the app,Change time zones during a burst,No duplicate or overnight reminder fires,P78.15,2591,core
+R104.17,P78.17,Later review,Control interruptions outside the app,Offer a home-screen widget,It shows only approved return text,P78.16,2592,core
+R104.18,P78.18,Later review,Control interruptions outside the app,Check lock-screen availability,Unsupported devices omit that option,P78.17,2593,core
+R104.19,P78.19,Later review,Control interruptions outside the app,Gate last-line previews,The default view contains no spoilers,P78.18,2594,core
+R104.20,P78.20,Later review,Control interruptions outside the app,Switch or remove a profile,Stale widget content is cleared,P78.19,2595,core
+R104.21,P78.21,Later review,Control interruptions outside the app,Assign sender vibration patterns,Distinct sender IDs have mapped rhythms,P78.20,2596,core
+R104.22,P78.22,Later review,Control interruptions outside the app,Honor system vibration preferences,Silent settings suppress physical feedback,P78.21,2597,core
+R104.23,P78.23,Later review,Control interruptions outside the app,Add non-vibration equivalents,A visual label identifies each sender,P78.22,2598,core
+R104.24,P78.24,Later review,Control interruptions outside the app,Install two sample story apps,Their reminders and widgets stay separate,P78.23,2599,core
+R104.25,P78.25,Later review,Control interruptions outside the app,Review P78 for closure. Control interruptions outside the app.,"A notification cannot leak a later event or demand an unwanted return. Virtual-time tests pass for every pattern, refusal schedules zero reminders and delivery measurements cover three Android versions.",P39.25 P75.25 P78.01 P78.02 P78.03 P78.04 P78.05 P78.06 P78.07 P78.08 P78.09 P78.10 P78.11 P78.12 P78.13 P78.14 P78.15 P78.16 P78.17 P78.18 P78.19 P78.20 P78.21 P78.22 P78.23 P78.24,2600,core
+R105.01,P79.01,Later review,Keep a comparison readable across screen sizes,Choose the desk's purpose,Players can compare image and claim,P41.25 P75.25,2601,core
+R105.02,P79.02,Later review,Keep a comparison readable across screen sizes,Measure usable window space,Layout follows width and hinge bounds,P79.01,2602,core
+R105.03,P79.03,Later review,Keep a comparison readable across screen sizes,Place the story and desk panes,No essential control crosses the hinge,P79.02,2603,core
+R105.04,P79.04,Later review,Keep a comparison readable across screen sizes,Host the desk in the shared shell,A second title loads its own tools,P79.03,2604,core
+R105.05,P79.05,Later review,Keep a comparison readable across screen sizes,Route evidence to the desk,Back restores the originating image,P79.04,2605,core
+R105.06,P79.06,Later review,Keep a comparison readable across screen sizes,Fold while reading a clue,Zoom and selection survive the change,P79.05,2606,core
+R105.07,P79.07,Later review,Keep a comparison readable across screen sizes,Test tabletop posture,Upper and lower panes remain usable,P79.06,2607,core
+R105.08,P79.08,Later review,Keep a comparison readable across screen sizes,Move a pin across panes,Drag and tap yield identical evidence,P79.07,2608,core
+R105.09,P79.09,Later review,Keep a comparison readable across screen sizes,Style the surrounding workspace,Margins match the title's art direction,P79.08,2609,core
+R105.10,P79.10,Later review,Keep a comparison readable across screen sizes,Show keyboard focus clearly,Focus stays visible on every surface,P79.09,2610,core
+R105.11,P79.11,Later review,Keep a comparison readable across screen sizes,Complete a choice by keyboard,No pointer input is needed,P79.10,2611,core
+R105.12,P79.12,Later review,Keep a comparison readable across screen sizes,Exercise mouse and trackpad,Scrolling never escapes the active pane,P79.11,2612,core
+R105.13,P79.13,Later review,Keep a comparison readable across screen sizes,Map controller navigation,A controller can open and dismiss proof,P79.12,2613,core
+R105.14,P79.14,Later review,Keep a comparison readable across screen sizes,Resize the title hub,The current chapter stays in view,P79.13,2614,core
+R105.15,P79.15,Later review,Keep a comparison readable across screen sizes,Change window size during speech,Playback position survives each resize,P79.14,2615,core
+R105.16,P79.16,Later review,Keep a comparison readable across screen sizes,Expand the evidence board,Pin positions still refer to the same clues,P79.15,2616,core
+R105.17,P79.17,Later review,Keep a comparison readable across screen sizes,Enlarge a scanned document,Zoom preserves annotated regions,P79.16,2617,core
+R105.18,P79.18,Later review,Keep a comparison readable across screen sizes,Reflow comparison tools,Both selected items remain readable,P79.17,2618,core
+R105.19,P79.19,Later review,Keep a comparison readable across screen sizes,Record the large-screen device set,Tablet and foldable rows name real devices,P79.18,2619,core
+R105.20,P79.20,Later review,Keep a comparison readable across screen sizes,Play all 15 chapters wide,Final state matches the engine reference,P79.19,2620,core
+R105.21,P79.21,Later review,Keep a comparison readable across screen sizes,Check TalkBack across both panes,Focus returns after closing the desk,P79.20,2621,core
+R105.22,P79.22,Later review,Keep a comparison readable across screen sizes,Load title-specific desk art,The engine contains no first-game images,P79.21,2622,core
+R105.23,P79.23,Later review,Keep a comparison readable across screen sizes,Compare tablet and compact layouts,Both expose the same evidence actions,P79.22,2623,core
+R105.24,P79.24,Later review,Keep a comparison readable across screen sizes,Run 20 seeded Chapter 4 folds,Each checkpoint matches the unfolded run,P79.23,2624,core
+R105.25,P79.25,Later review,Keep a comparison readable across screen sizes,Review P79 for closure. Keep a comparison readable across screen sizes.,"Fold the screen mid-comparison and recover both selections. A wide-screen season matches the reference state hash and 20 seeded folds in Chapter 4 preserve the route, focus and evidence.",P41.25 P75.25 P79.01 P79.02 P79.03 P79.04 P79.05 P79.06 P79.07 P79.08 P79.09 P79.10 P79.11 P79.12 P79.13 P79.14 P79.15 P79.16 P79.17 P79.18 P79.19 P79.20 P79.21 P79.22 P79.23 P79.24,2625,core
+R106.01,P81.01,Later review,Replace stand-ins with approved work,Import the chapter asset manifest,Every live binding has one asset ID,P75.25 P76.25 P77.25 P80.25,2626,core
+R106.02,P81.02,Later review,Replace stand-ins with approved work,Reconcile the locked Chapters 1–3,Approved art IDs match the C01–C25 ledger,P81.01,2627,core
+R106.03,P81.03,Later review,Replace stand-ins with approved work,"Record state, size and file hash",Draft and final files are distinguishable,P81.02,2628,core
+R106.04,P81.04,Later review,Replace stand-ins with approved work,Trace unused and hidden variants,No reachable placeholder escapes the count,P81.03,2629,core
+R106.05,P81.05,Later review,Replace stand-ins with approved work,Validate pictures and clue regions,Crops preserve the authored evidence,P81.04,2630,core
+R106.06,P81.06,Later review,Replace stand-ins with approved work,Check voice and sound formats,Each file decodes at its declared rate,P81.05,2631,core
+R106.07,P81.07,Later review,Replace stand-ins with approved work,Inspect optional motion or depth,Each approved use has a still equivalent,P81.06,2632,core
+R106.08,P81.08,Later review,Replace stand-ins with approved work,Submit a broken intake sample,An invalid file cannot receive final status,P81.07,2633,core
+R106.09,P81.09,Later review,Replace stand-ins with approved work,Total bytes by chapter and tier,All 45 chapter-tier rows have totals,P81.08,2634,core
+R106.10,P81.10,Later review,Replace stand-ins with approved work,Rank the heaviest assets,Oversized sources have named owners,P81.09,2635,core
+R106.11,P81.11,Later review,Replace stand-ins with approved work,Recompress expensive stills,Clue detail survives an on-phone comparison,P81.10,2636,core
+R106.12,P81.12,Later review,Replace stand-ins with approved work,Recheck the smallest pack,No choice or consequence was dropped,P81.11,2637,core
+R106.13,P81.13,Later review,Replace stand-ins with approved work,Build face contact sheets,Each appearance links to a cast reference,P81.12,2638,core
+R106.14,P81.14,Later review,Replace stand-ins with approved work,Compare wardrobe and location continuity,Changes follow the approved scene order,P81.13,2639,core
+R106.15,P81.15,Later review,Replace stand-ins with approved work,Listen to each recurring speaker,Voice identity and pronunciation stay consistent,P81.14,2640,core
+R106.16,P81.16,Later review,Replace stand-ins with approved work,Match repeated handwriting samples,The same writer keeps the same distinct marks,P81.15,2641,core
+R106.17,P81.17,Later review,Replace stand-ins with approved work,Count speech captions,Every spoken asset has timed text,P81.16,2642,core
+R106.18,P81.18,Later review,Replace stand-ins with approved work,Describe all clue-bearing pictures,Descriptions expose only observable details,P81.17,2643,core
+R106.19,P81.19,Later review,Replace stand-ins with approved work,Cover places and optional clips,Nonvisual paths carry equivalent evidence,P81.18,2644,core
+R106.20,P81.20,Later review,Replace stand-ins with approved work,Inspect language coverage,All required description rows resolve in three languages,P81.19,2645,core
+R106.21,P81.21,Later review,Replace stand-ins with approved work,Attach source and usage records,Every final asset has a reviewed entry,P81.20,2646,core
+R106.22,P81.22,Later review,Replace stand-ins with approved work,Resolve disputed permissions,Unresolved items stay blocked,P81.21,2647,core
+R106.23,P81.23,Later review,Replace stand-ins with approved work,Regenerate P73 credits,Every listed contributor maps to an asset,P81.22,2648,core
+R106.24,P81.24,Later review,Replace stand-ins with approved work,Collect owner approval by chapter,Fifteen signed sheets match the final hashes,P81.23,2649,core
+R106.25,P81.25,Later review,Replace stand-ins with approved work,Review P81 for closure. Replace stand-ins with approved work.,"Trace every delivered asset to an approved version, credit and fallback. No placeholders, missing permissions or over-budget packs remain. The owner signs the final image and audio records for every chapter.",P75.25 P76.25 P77.25 P80.25 P81.01 P81.02 P81.03 P81.04 P81.05 P81.06 P81.07 P81.08 P81.09 P81.10 P81.11 P81.12 P81.13 P81.14 P81.15 P81.16 P81.17 P81.18 P81.19 P81.20 P81.21 P81.22 P81.23 P81.24,2650,core
+R107.01,P82.01,Later review,Reach a meaningful decision immediately,Select final key art,The poster matches the opening stills,P56.25 P72.25 P81.25,2651,core
+R107.02,P82.02,Later review,Reach a meaningful decision immediately,Write the two-line premise,The owner confirms it reveals no solution,P82.01,2652,core
+R107.03,P82.03,Later review,Reach a meaningful decision immediately,List languages and installed size,The candidate matches the displayed facts,P82.02,2653,core
+R107.04,P82.04,Later review,Reach a meaningful decision immediately,Show the approved advisory,Start remains behind the required notice,P82.03,2654,core
+R107.05,P82.05,Later review,Reach a meaningful decision immediately,Assemble a local still preview,All preview moments have spoiler approval,P82.04,2655,core
+R107.06,P82.06,Later review,Reach a meaningful decision immediately,Caption the optional trailer,It starts muted until the player acts,P82.05,2656,core
+R107.07,P82.07,Later review,Reach a meaningful decision immediately,Disable automatic mobile downloads,The metered trace shows zero trailer bytes,P82.06,2657,core
+R107.08,P82.08,Later review,Reach a meaningful decision immediately,Simulate unavailable video,The picture sequence remains playable,P82.07,2658,core
+R107.09,P82.09,Later review,Reach a meaningful decision immediately,Start from a clean install,The test begins without a cached save,P82.08,2659,core
+R107.10,P82.10,Later review,Reach a meaningful decision immediately,Skip the opening at first opportunity,The journal reaches the intended checkpoint,P82.09,2660,core
+R107.11,P82.11,Later review,Reach a meaningful decision immediately,Time the first real choice,Mid-tier elapsed time is under 45 seconds,P82.10,2661,core
+R107.12,P82.12,Later review,Reach a meaningful decision immediately,Observe ten unfamiliar players,Eight or more proceed without prompting,P82.11,2662,core
+R107.13,P82.13,Later review,Reach a meaningful decision immediately,Define any approved free boundary,The page matches actual chapter access,P82.12,2663,core
+R107.14,P82.14,Later review,Reach a meaningful decision immediately,Show an applicable price before commitment,Displayed terms match the test offer,P82.13,2664,core
+R107.15,P82.15,Later review,Reach a meaningful decision immediately,Remove urgency from access screens,No false deadline or forced purchase appears,P82.14,2665,core
+R107.16,P82.16,Later review,Reach a meaningful decision immediately,Check the fully offline edition,No unavailable store control interrupts play,P82.15,2666,core
+R107.17,P82.17,Later review,Reach a meaningful decision immediately,Populate Continue from P72,The recap cites only known events,P82.16,2667,core
+R107.18,P82.18,Later review,Reach a meaningful decision immediately,Resume after a branching decision,The card reflects the chosen road,P82.17,2668,core
+R107.19,P82.19,Later review,Reach a meaningful decision immediately,Open a partially completed chapter,The exact next action remains available,P82.18,2669,core
+R107.20,P82.20,Later review,Reach a meaningful decision immediately,Revisit a finished save,The card offers the approved ending options,P82.19,2670,core
+R107.21,P82.21,Later review,Reach a meaningful decision immediately,Map each title's private test link,The correct Android package opens,P82.20,2671,core
+R107.22,P82.22,Later review,Reach a meaningful decision immediately,Test an absent installation,A private information page replaces a dead end,P82.21,2672,core
+R107.23,P82.23,Later review,Reach a meaningful decision immediately,Open a link to a prefetched future chapter,Entry waits for prior chapter completion,P82.22,2673,core
+R107.24,P82.24,Later review,Reach a meaningful decision immediately,Repeat with a second package,Neither app opens the other's save,P82.23,2674,core
+R107.25,P82.25,Later review,Reach a meaningful decision immediately,Review P82 for closure. Reach a meaningful decision immediately.,"Measure from cold launch to a consequential choice on the target tier. After skipping the introduction, a cold start reaches the choice in under 45 seconds on mid-tier hardware. At least 8 of 10 newcomers proceed unaided.",P56.25 P72.25 P81.25 P82.01 P82.02 P82.03 P82.04 P82.05 P82.06 P82.07 P82.08 P82.09 P82.10 P82.11 P82.12 P82.13 P82.14 P82.15 P82.16 P82.17 P82.18 P82.19 P82.20 P82.21 P82.22 P82.23 P82.24,2675,core
+R108.01,P83.01,Later review,Make an input feel deliberate,Select ten common gestures,"The set includes zoom, pin and reply",P78.25 P81.25 P82.25,2676,core
+R108.02,P83.02,Later review,Make an input feel deliberate,Record two reference apps per gesture,Clips use comparable device settings,P83.01,2677,core
+R108.03,P83.03,Later review,Make an input feel deliberate,Capture the same actions in the first game,Timing markers align at first touch,P83.02,2678,core
+R108.04,P83.04,Later review,Make an input feel deliberate,Mask identifying visuals for comparison,Reviewers judge motion independently,P83.03,2679,core
+R108.05,P83.05,Later review,Make an input feel deliberate,Set touch-response targets,Each gesture has a measured upper bound,P83.04,2680,core
+R108.06,P83.06,Later review,Make an input feel deliberate,Plot scroll speed and deceleration,Fling curves stay within the chosen range,P83.05,2681,core
+R108.07,P83.07,Later review,Make an input feel deliberate,Measure keyboard entry and dismissal,The active choice stays above the keyboard,P83.06,2682,core
+R108.08,P83.08,Later review,Make an input feel deliberate,Time haptics against banners,Recorded offsets meet the approved tolerance,P83.07,2683,core
+R108.09,P83.09,Later review,Make an input feel deliberate,Prepare varied short feedback sounds,Each frequent family has enough takes,P83.08,2684,core
+R108.10,P83.10,Later review,Make an input feel deliberate,Exclude the last five selections,A repeated-event trace finds no early reuse,P83.09,2685,core
+R108.11,P83.11,Later review,Make an input feel deliberate,Vary vibration without losing identity,Testers still distinguish assigned senders,P83.10,2686,core
+R108.12,P83.12,Later review,Make an input feel deliberate,Check quiet settings after restart,Muted feedback does not return,P83.11,2687,core
+R108.13,P83.13,Later review,Make an input feel deliberate,Script typing pauses as content data,The cursor follows approved timing,P83.12,2688,core
+R108.14,P83.14,Later review,Make an input feel deliberate,Interrupt a simulated reply,Draft state matches the chosen interruption,P83.13,2689,core
+R108.15,P83.15,Later review,Make an input feel deliberate,Withdraw a message before viewing,The timeline shows its intended substitute,P83.14,2690,core
+R108.16,P83.16,Later review,Make an input feel deliberate,Verify receipt and presence changes,Only authorized story events change indicators,P83.15,2691,core
+R108.17,P83.17,Later review,Make an input feel deliberate,Collect the owner's hands-on observations,Each issue identifies one screen and action,P83.16,2692,core
+R108.18,P83.18,Later review,Make an input feel deliberate,Group panel friction reports,Repeated complaints share a reproducible case,P83.17,2693,core
+R108.19,P83.19,Later review,Make an input feel deliberate,Correct high-impact gestures,Retests reproduce the intended response,P83.18,2694,core
+R108.20,P83.20,Later review,Make an input feel deliberate,Record decisions on remaining issues,Every observation has a disposition,P83.19,2695,core
+R108.21,P83.21,Later review,Make an input feel deliberate,Repeat gesture recordings on Lite,All response budgets still pass,P83.20,2696,core
+R108.22,P83.22,Later review,Make an input feel deliberate,Reduce costly motion first,Clue interaction stays equally responsive,P83.21,2697,core
+R108.23,P83.23,Later review,Make an input feel deliberate,Run ten blind gesture pairs per person,Ten testers yield 100 judgments,P83.22,2698,core
+R108.24,P83.24,Later review,Make an input feel deliberate,Count majority losses by gesture,At most five gestures favor the reference,P83.23,2699,core
+R108.25,P83.25,Later review,Make an input feel deliberate,Review P83 for closure. Make an input feel deliberate.,Verify one physical or accessible action creates one response under load. Ten blind comparisons with ten players lose at most five gestures. Lite and mid-tier traces meet targets and common sounds never repeat within five events.,P78.25 P81.25 P82.25 P83.01 P83.02 P83.03 P83.04 P83.05 P83.06 P83.07 P83.08 P83.09 P83.10 P83.11 P83.12 P83.13 P83.14 P83.15 P83.16 P83.17 P83.18 P83.19 P83.20 P83.21 P83.22 P83.23 P83.24,2700,core
+R109.01,P84.01,Later review,Protect the opening on low storage,Define a starter pack per chapter,"Text, clue images and choices are present",P43.25 P47.25 P81.25,2701,core
+R109.02,P84.02,Later review,Protect the opening on low storage,Target 2 MB per starter at build time,Oversize assets return to production review,P84.01,2702,core
+R109.03,P84.03,Later review,Protect the opening on low storage,Test clue crops at starter quality,All essential details remain recognizable,P84.02,2703,core
+R109.04,P84.04,Later review,Protect the opening on low storage,Delay optional large assets,No story action waits for a download,P84.03,2704,core
+R109.05,P84.05,Later review,Protect the opening on low storage,Transfer only changed assets,A corrupt delta leaves the old pack usable,P84.04,2705,core
+R109.06,P84.06,Later review,Protect the opening on low storage,Serialize every asset fetch globally,Foreground and background share one slot,P84.05,2706,core
+R109.07,P84.07,Later review,Protect the opening on low storage,Queue only n+1 on actual start of n,A preview or completed fetch queues nothing,P84.06,2707,core
+R109.08,P84.08,Later review,Protect the opening on low storage,"Guard all entries, including deep links",Prefetch stays locked until prior completion,P84.07,2708,core
+R109.09,P84.09,Later review,Protect the opening on low storage,Show cost and default to unmetered,Metered use requires explicit permission,P84.08,2709,core
+R109.10,P84.10,Later review,Protect the opening on low storage,Show actual transfer bytes by chapter,The meter includes foreground and background,P84.09,2710,core
+R109.11,P84.11,Later review,Protect the opening on low storage,Itemize retry traffic within the total,A failed transfer adds its actual bytes once,P84.10,2711,core
+R109.12,P84.12,Later review,Protect the opening on low storage,Play 25 synthetic chapters in one day,Usage totals never block continued play,P84.11,2712,core
+R109.13,P84.13,Later review,Protect the opening on low storage,Export a permitted signed chapter,No saves or account details are included,P84.12,2713,core
+R109.14,P84.14,Later review,Protect the opening on low storage,Import on a second offline phone,The recipient verifies the title and version,P84.13,2714,core
+R109.15,P84.15,Later review,Protect the opening on low storage,Try a mismatched story package,The receiver refuses it before installation,P84.14,2715,core
+R109.16,P84.16,Later review,Protect the opening on low storage,Check access separately from possession,A copied pack grants no paid entitlement,P84.15,2716,core
+R109.17,P84.17,Later review,Protect the opening on low storage,List reclaimable heavy files,The estimate excludes saves and core images,P84.16,2717,core
+R109.18,P84.18,Later review,Protect the opening on low storage,Trim a finished chapter with consent,"Progress, pins and recaps survive",P84.17,2718,core
+R109.19,P84.19,Later review,Protect the opening on low storage,Revisit a trimmed investigation,Essential pictures and captions still work,P84.18,2719,core
+R109.20,P84.20,Later review,Protect the opening on low storage,Interrupt cleanup on low storage,The journal remains readable after restart,P84.19,2720,core
+R109.21,P84.21,Later review,Protect the opening on low storage,Select the lowest supported phone,Its available space and RAM are recorded,P84.20,2721,core
+R109.22,P84.22,Later review,Protect the opening on low storage,Start with 500 MB free,The base install and active pack fit,P84.21,2722,core
+R109.23,P84.23,Later review,Protect the opening on low storage,Complete 15 chapters with trimming,Peak use stays within the allowance,P84.22,2723,core
+R109.24,P84.24,Later review,Protect the opening on low storage,Document Lite limitations in the app,Only optional presentation features differ,P84.23,2724,core
+R109.25,P84.25,Later review,Protect the opening on low storage,Review P84 for closure. Protect the opening on low storage.,Resume the smallest useful transfer and retain the active scene. Test 2 MB starters and 500 MB free storage. One file transfers at a time. A 25-chapter test in one day has no time or data lockout.,C25.25 P43.25 P47.25 P81.25 P84.01 P84.02 P84.03 P84.04 P84.05 P84.06 P84.07 P84.08 P84.09 P84.10 P84.11 P84.12 P84.13 P84.14 P84.15 P84.16 P84.17 P84.18 P84.19 P84.20 P84.21 P84.22 P84.23 P84.24,2725,core
+R110.01,P85.01,Later review,Exercise unseen branches,Choose reference journals per ending,Each ending has a reproducible route,P75.25 P81.25 P84.25,2726,core
+R110.02,P85.02,Later review,Exercise unseen branches,Map journal actions to real controls,The driver uses player-visible interactions,P85.01,2727,core
+R110.03,P85.03,Later review,Exercise unseen branches,Compare state at chapter boundaries,All 15 hashes match the engine reference,P85.02,2728,core
+R110.04,P85.04,Later review,Exercise unseen branches,Test gentler and still-only routes,Equivalent choices reach the same results,P85.03,2729,core
+R110.05,P85.05,Later review,Exercise unseen branches,Allocate three to five real phones,All three performance tiers are represented,P85.04,2730,core
+R110.06,P85.06,Later review,Exercise unseen branches,Pair emulators with physical runs,The same seed drives both paths,P85.05,2731,core
+R110.07,P85.07,Later review,Exercise unseen branches,Capture the first mismatch,Screenshot and event IDs identify the failure,P85.06,2732,core
+R110.08,P85.08,Later review,Exercise unseen branches,Race background and foreground asset jobs,Global peak stays at one active request,P85.07,2733,core
+R110.09,P85.09,Later review,Exercise unseen branches,Repeat a suspected failure 50 times,The report counts intermittent results,P85.08,2734,core
+R110.10,P85.10,Later review,Exercise unseen branches,"Preview n, start n, then finish n+1 fetch",Only the start queues n+1 and no cascade follows,P85.09,2735,core
+R110.11,P85.11,Later review,Exercise unseen branches,Deep-link into prefetched n+1,It stays locked until n is complete,P85.10,2736,core
+R110.12,P85.12,Later review,Exercise unseen branches,Require equivalent coverage after removal,The suite has zero known flaky cases,P85.11,2737,core
+R110.13,P85.13,Later review,Exercise unseen branches,Import saved games since P50,Every available build has a labeled fixture,P85.12,2738,core
+R110.14,P85.14,Later review,Exercise unseen branches,Load through the current save reader,Schema upgrades preserve chapter position,P85.13,2739,core
+R110.15,P85.15,Later review,Exercise unseen branches,Continue one action after loading,The next journal entry is correct,P85.14,2740,core
+R110.16,P85.16,Later review,Exercise unseen branches,Restart during unmetered-only prefetch,Metered fallback sends no asset request,P85.15,2741,core
+R110.17,P85.17,Later review,Exercise unseen branches,Interrupt writes with process death,The last committed decision survives,P85.16,2742,core
+R110.18,P85.18,Later review,Exercise unseen branches,Mix disk pressure and network loss,Local evidence always reopens,P85.17,2743,core
+R110.19,P85.19,Later review,Exercise unseen branches,"Randomize clocks, rotations and folds",No choice repeats or becomes unreachable,P85.18,2744,core
+R110.20,P85.20,Later review,Exercise unseen branches,"Accumulate 100,000 seeded disruptions",Lost-save and stuck-state counts remain zero,P85.19,2745,core
+R110.21,P85.21,Later review,Exercise unseen branches,Summarize route results on one page,Every failure links to its first bad step,P85.20,2746,core
+R110.22,P85.22,Later review,Exercise unseen branches,Inject retries across foreground changes,Chapter meters match captured bytes,P85.21,2747,core
+R110.23,P85.23,Later review,Exercise unseen branches,Run 25 synthetic chapters in one day,No elapsed time or usage total stops progress,P85.22,2748,core
+R110.24,P85.24,Later review,Exercise unseen branches,Track the reliability streak,Thirty consecutive overnight runs are green,P85.23,2749,core
+R110.25,P85.25,Later review,Exercise unseen branches,Review P85 for closure. Exercise unseen branches.,"Report paths missed by simulation and reproduce a seeded failure. Require 30 consecutive green overnight runs, zero known flaky tests and 100,000 disruptions without a lost save or stuck state before P100.",P75.25 P81.25 P84.25 P85.01 P85.02 P85.03 P85.04 P85.05 P85.06 P85.07 P85.08 P85.09 P85.10 P85.11 P85.12 P85.13 P85.14 P85.15 P85.16 P85.17 P85.18 P85.19 P85.20 P85.21 P85.22 P85.23 P85.24,2750,core
+R111.01,P86.01,Later review,Test the phones people actually have,Collect target-market device evidence,The matrix records its selection basis,P78.25 P79.25 P85.25,2751,core
+R111.02,P86.02,Later review,Test the phones people actually have,Sample chip and memory combinations,"Lite, mid and high profiles are covered",P86.01,2752,core
+R111.03,P86.03,Later review,Test the phones people actually have,Inventory Android 8 through the latest target,Every version has a tested or excluded status,P86.02,2753,core
+R111.04,P86.04,Later review,Test the phones people actually have,Record installed space and display shapes,Rows identify constrained devices,P86.03,2754,core
+R111.05,P86.05,Later review,Test the phones people actually have,Select five restrictive vendor skins,Each has a reproducible alert scenario,P86.04,2755,core
+R111.06,P86.06,Later review,Test the phones people actually have,Enable battery saving during reminders,Actual and intended arrivals are compared,P86.05,2756,core
+R111.07,P86.07,Later review,Test the phones people actually have,Suspend background work,Returning players see missed story events,P86.06,2757,core
+R111.08,P86.08,Later review,Test the phones people actually have,Add device-specific guidance,Help reports observed delays without promises,P86.07,2758,core
+R111.09,P86.09,Later review,Test the phones people actually have,Check target Android behavior changes,Every relevant change has a named test,P86.08,2759,core
+R111.10,P86.10,Later review,Test the phones people actually have,Retest permissions after an upgrade,Declined access remains respected,P86.09,2760,core
+R111.11,P86.11,Later review,Test the phones people actually have,Exercise back and resume behavior,The previous investigation state returns,P86.10,2761,core
+R111.12,P86.12,Later review,Test the phones people actually have,Compare target requirements with build settings,A mismatch blocks the candidate review,P86.11,2762,core
+R111.13,P86.13,Later review,Test the phones people actually have,Capture the narrowest supported display,Every choice remains visible or reachable,P86.12,2763,core
+R111.14,P86.14,Later review,Test the phones people actually have,Check unusually tall and cutout screens,Safe bounds protect text and controls,P86.13,2764,core
+R111.15,P86.15,Later review,Test the phones people actually have,Fold while comparing two pictures,Evidence IDs and zoom survive,P86.14,2765,core
+R111.16,P86.16,Later review,Test the phones people actually have,Use split-screen with large text,No essential action falls outside the window,P86.15,2766,core
+R111.17,P86.17,Later review,Test the phones people actually have,Identify devices missing from the shelf,The gap list names exact profiles,P86.16,2767,core
+R111.18,P86.18,Later review,Test the phones people actually have,Approve any external device testing,Only permitted test assets leave the studio,P86.17,2768,core
+R111.19,P86.19,Later review,Test the phones people actually have,Run the complete suite on missing rows,Results identify physical or simulated hardware,P86.18,2769,core
+R111.20,P86.20,Later review,Test the phones people actually have,Reproduce vendor-specific crashes locally,No unresolved maker-only crash remains,P86.19,2770,core
+R111.21,P86.21,Later review,Test the phones people actually have,"Classify full, Lite and unsupported rows",Each classification cites a test result,P86.20,2771,core
+R111.22,P86.22,Later review,Test the phones people actually have,Draft the in-app compatibility page,It names observed limitations,P86.21,2772,core
+R111.23,P86.23,Later review,Test the phones people actually have,Align private listing copy with that page,No untested device receives a promise,P86.22,2773,core
+R111.24,P86.24,Later review,Test the phones people actually have,Flag P97 devices for reassessment,New tester profiles enter the matrix review,P86.23,2774,core
+R111.25,P86.25,Later review,Test the phones people actually have,Review P86 for closure. Test the phones people actually have.,"Separate observed results by device, OS and playback mode. Every supported row passes the story suite, five difficult vendor skins have measured delivery behavior and no maker-specific crash remains.",P78.25 P79.25 P85.25 P86.01 P86.02 P86.03 P86.04 P86.05 P86.06 P86.07 P86.08 P86.09 P86.10 P86.11 P86.12 P86.13 P86.14 P86.15 P86.16 P86.17 P86.18 P86.19 P86.20 P86.21 P86.22 P86.23 P86.24,2775,core
+R112.01,P87.01,Later review,Measure the hardest final scene,Load the earlier performance budgets,Each metric has units and a threshold,P84.25 P85.25 P86.25,2776,core
+R112.02,P87.02,Later review,Measure the hardest final scene,Select the heaviest hour of real play,The route includes dense pictures and chat,P87.01,2777,core
+R112.03,P87.03,Later review,Measure the hardest final scene,Record cold and warm starts,Results separate the two startup paths,P87.02,2778,core
+R112.04,P87.04,Later review,Measure the hardest final scene,Repeat across tiers on metered data,Default asset traffic remains zero,P87.03,2779,core
+R112.05,P87.05,Later review,Measure the hardest final scene,Trace scene transitions and scrolling,Slow frames are attributed to screens,P87.04,2780,core
+R112.06,P87.06,Later review,Measure the hardest final scene,Count frozen frames separately,Long stalls cannot hide in averages,P87.05,2781,core
+R112.07,P87.07,Later review,Measure the hardest final scene,Rank and address the worst ten cases,Before and after traces show the change,P87.06,2782,core
+R112.08,P87.08,Later review,Measure the hardest final scene,Verify chat frames against signed limits,Any revised target has owner review,P87.07,2783,core
+R112.09,P87.09,Later review,Measure the hardest final scene,Measure memory after warm-up,The reference checkpoint is reproducible,P87.08,2784,core
+R112.10,P87.10,Later review,Measure the hardest final scene,Cycle through full-resolution clue views,Closed pictures release unused buffers,P87.09,2785,core
+R112.11,P87.11,Later review,Measure the hardest final scene,Exit optional heavy media repeatedly,No decoder or renderer remains retained,P87.10,2786,core
+R112.12,P87.12,Later review,Measure the hardest final scene,Return to baseline after four hours,Memory differs by at most 5 percent,P87.11,2787,core
+R112.13,P87.13,Later review,Measure the hardest final scene,Standardize brightness and battery state,Power traces use matching conditions,P87.12,2788,core
+R112.14,P87.14,Later review,Measure the hardest final scene,Inspect a location for ten minutes,Heat remains inside the agreed limit,P87.13,2789,core
+R112.15,P87.15,Later review,Measure the hardest final scene,Run a busy scene for thirty minutes,Drain stays within its tier allowance,P87.14,2790,core
+R112.16,P87.16,Later review,Measure the hardest final scene,Repeat under thermal pressure,A lighter presentation keeps all choices,P87.15,2791,core
+R112.17,P87.17,Later review,Measure the hardest final scene,Measure install and full offline sizes,Both footprints meet signed budgets,P87.16,2792,core
+R112.18,P87.18,Later review,Measure the hardest final scene,Check each chapter on each tier,Forty-five rows report actual pack sizes,P87.17,2793,core
+R112.19,P87.19,Later review,Measure the hardest final scene,Open prefetched chapters via deep links,Unfinished prior chapters block entry,P87.18,2794,core
+R112.20,P87.20,Later review,Measure the hardest final scene,"Trace starts, previews and finished fetches",Only starting n queues n+1 and never n+2,P87.19,2795,core
+R112.21,P87.21,Later review,Measure the hardest final scene,Check startup profiles and tier baselines,The installed build uses approved profiles,P87.20,2796,core
+R112.22,P87.22,Later review,Measure the hardest final scene,Trace concurrent asset requests,Global active count never exceeds one,P87.21,2797,core
+R112.23,P87.23,Later review,Measure the hardest final scene,Compare chapter and retry meters to traces,Both match actual transfers on each tier,P87.22,2798,core
+R112.24,P87.24,Later review,Measure the hardest final scene,Repeat a 25-chapter synthetic day of play,No cumulative usage limit stalls the route,P87.23,2799,core
+R112.25,P87.25,Later review,Measure the hardest final scene,Review P87 for closure. Measure the hardest final scene.,"Reproduce jank, memory and heat measurements on the approved edition. Lite and mid-tier budgets pass with any revisions signed. No screen exceeds its slow-frame ceiling and four-hour memory drift stays within 5 percent.",P84.25 P85.25 P86.25 P87.01 P87.02 P87.03 P87.04 P87.05 P87.06 P87.07 P87.08 P87.09 P87.10 P87.11 P87.12 P87.13 P87.14 P87.15 P87.16 P87.17 P87.18 P87.19 P87.20 P87.21 P87.22 P87.23 P87.24,2800,core
+R113.01,P88.01,Later review,Review image and sound together,List reachable screen states by chapter,The reference set includes every ending,P81.25 P85.25 P86.25,2801,core
+R113.02,P88.02,Later review,Review image and sound together,"Render Hindi, Hinglish and English",All three versions use the correct bindings,P88.01,2802,core
+R113.03,P88.03,Later review,Review image and sound together,"Capture Lite, mid and high variants",Each image identifies tier and build,P88.02,2803,core
+R113.04,P88.04,Later review,Review image and sound together,Obtain owner approval by language,Reference images carry signed review records,P88.03,2804,core
+R113.05,P88.05,Later review,Review image and sound together,Select the weakest supported panel,Its contrast limits are recorded,P88.04,2805,core
+R113.06,P88.06,Later review,Review image and sound together,Inspect dark scenes at minimum brightness,Key silhouettes and controls remain legible,P88.05,2806,core
+R113.07,P88.07,Later review,Review image and sound together,Inspect bright scenes in strong light,Clue markings remain distinguishable,P88.06,2807,core
+R113.08,P88.08,Later review,Review image and sound together,Compare a higher-quality display,Color shifts never change a deduction,P88.07,2808,core
+R113.09,P88.09,Later review,Review image and sound together,Record each transition at high speed,Every transition type has a review clip,P88.08,2809,core
+R113.10,P88.10,Later review,Review image and sound together,Inspect chapter openings for flashes,No unexpected bright frame appears,P88.09,2810,core
+R113.11,P88.11,Later review,Review image and sound together,Check image swaps during zoom,No blank or displaced frame remains,P88.10,2811,core
+R113.12,P88.12,Later review,Review image and sound together,Review the reduced-motion sequence,All essential visual states persist,P88.11,2812,core
+R113.13,P88.13,Later review,Review image and sound together,Scan every speech file and sound cue,Loudness stays in its specified range,P88.12,2813,core
+R113.14,P88.14,Later review,Review image and sound together,Measure peaks and unintended silence,No clipping or truncated word remains,P88.13,2814,core
+R113.15,P88.15,Later review,Review image and sound together,Listen to a random tenth of assets,The sample includes every content type,P88.14,2815,core
+R113.16,P88.16,Later review,Review image and sound together,Compare headphones and a weak speaker,Dialogue and evidence remain intelligible,P88.15,2816,core
+R113.17,P88.17,Later review,Review image and sound together,Match each caption to the recording,Words and speaker labels are correct,P88.16,2817,core
+R113.18,P88.18,Later review,Review image and sound together,Compare cue start and end times,Caption timing stays within tolerance,P88.17,2818,core
+R113.19,P88.19,Later review,Review image and sound together,Check captions against clue regions,No crucial mark is obscured,P88.18,2819,core
+R113.20,P88.20,Later review,Review image and sound together,Replay overlapping sound events,Each meaningful sound has readable text,P88.19,2820,core
+R113.21,P88.21,Later review,Review image and sound together,Compare location art across tiers,All viewpoints reveal equivalent evidence,P88.20,2821,core
+R113.22,P88.22,Later review,Review image and sound together,Review optional clips beside stills,Each alternative preserves visible facts,P88.21,2822,core
+R113.23,P88.23,Later review,Review image and sound together,Inspect recurring characters together,Faces and voices match P81 approvals,P88.22,2823,core
+R113.24,P88.24,Later review,Review image and sound together,Run automated picture comparisons,No unapproved visual difference remains,P88.23,2824,core
+R113.25,P88.25,Later review,Review image and sound together,Review P88 for closure. Review image and sound together.,"A second reviewer finds the same event across frames, voice and silence. Every language has signed reference screens, automated comparisons show zero unapproved differences and all audio passes its loudness window.",P81.25 P85.25 P86.25 P88.01 P88.02 P88.03 P88.04 P88.05 P88.06 P88.07 P88.08 P88.09 P88.10 P88.11 P88.12 P88.13 P88.14 P88.15 P88.16 P88.17 P88.18 P88.19 P88.20 P88.21 P88.22 P88.23 P88.24,2825,core
+R114.01,P89.01,Later review,Make every ending accessible,List major routes and assistive needs,Every ending has a planned access path,P41.25 P80.25 P88.25,2826,core
+R114.02,P89.02,Later review,Make every ending accessible,Recruit paid testers with lived experience,The panel covers the required modes,P89.01,2827,core
+R114.03,P89.03,Later review,Make every ending accessible,Play each major route with TalkBack,Real phone runs reach their expected endings,P89.02,2828,core
+R114.04,P89.04,Later review,Make every ending accessible,Scan all interactive controls,The unlabelled control count is zero,P89.03,2829,core
+R114.05,P89.05,Later review,Make every ending accessible,Describe pictures in observable terms,Descriptions preserve the player's inference,P89.04,2830,core
+R114.06,P89.06,Later review,Make every ending accessible,Present locations as an ordered list,Every object has position and context,P89.05,2831,core
+R114.07,P89.07,Later review,Make every ending accessible,Describe each optional moving sequence,A text or audio version covers every clue,P89.06,2832,core
+R114.08,P89.08,Later review,Make every ending accessible,Compare visual and nonvisual proof,Both methods select the same evidence IDs,P89.07,2833,core
+R114.09,P89.09,Later review,Make every ending accessible,Identify sounds that reveal facts,The register includes background noises,P89.08,2834,core
+R114.10,P89.10,Later review,Make every ending accessible,Express direction and distance in words,Silent play preserves spatial deductions,P89.09,2835,core
+R114.11,P89.11,Later review,Make every ending accessible,Transcribe pauses and abrupt cuts,A deaf reviewer can locate each event,P89.10,2836,core
+R114.12,P89.12,Later review,Make every ending accessible,Finish with all audio muted,No decision requires replaying a sound,P89.11,2837,core
+R114.13,P89.13,Later review,Make every ending accessible,Inventory every timed interaction,Each span has a clock control,P89.12,2838,core
+R114.14,P89.14,Later review,Make every ending accessible,Extend every deadline in tests,The same opportunities remain reachable,P89.13,2839,core
+R114.15,P89.15,Later review,Make every ending accessible,Pause before a consequential choice,No penalty accrues while paused,P89.14,2840,core
+R114.16,P89.16,Later review,Make every ending accessible,Resume after a device interruption,Remaining time matches the saved value,P89.15,2841,core
+R114.17,P89.17,Later review,Make every ending accessible,Review large and bold text together,Every caption and action fits,P89.16,2842,core
+R114.18,P89.18,Later review,Make every ending accessible,Check high contrast against artwork,Focus and clue markers stay visible,P89.17,2843,core
+R114.19,P89.19,Later review,Make every ending accessible,Remove movement and flashes,Still cues carry the same changes,P89.18,2844,core
+R114.20,P89.20,Later review,Make every ending accessible,Complete pinning with one hand,No two-finger gesture is mandatory,P89.19,2845,core
+R114.21,P89.21,Later review,Make every ending accessible,Collect independent completion records,Two TalkBack users finish 15 chapters,P89.20,2846,core
+R114.22,P89.22,Later review,Make every ending accessible,Record silent and one-handed completions,Both modes reach an ending unassisted,P89.21,2847,core
+R114.23,P89.23,Later review,Make every ending accessible,Resolve or disclose remaining findings,Blocking issues prevent certification,P89.22,2848,core
+R114.24,P89.24,Later review,Make every ending accessible,Draft an accessibility statement,"It lists tested modes, limits and feedback steps",P89.23,2849,core
+R114.25,P89.25,Later review,Make every ending accessible,Review P89 for closure. Make every ending accessible.,"Reach all eligible endings with assistive controls on the certified build. Two screen-reader users, one deaf player and a one-handed player finish. No control lacks a label and every timed route supports extended play.",P41.25 P80.25 P88.25 P89.01 P89.02 P89.03 P89.04 P89.05 P89.06 P89.07 P89.08 P89.09 P89.10 P89.11 P89.12 P89.13 P89.14 P89.15 P89.16 P89.17 P89.18 P89.19 P89.20 P89.21 P89.22 P89.23 P89.24,2850,core
+R115.01,P90.01,Later review,Check what translation implies,List clues that rely on wording,Spelling and speech habits have stable IDs,P42.25 P88.25 P89.25,2851,core
+R115.02,P90.02,Later review,Check what translation implies,Identify clues involving dates or numbers,Expected interpretations are explicit,P90.01,2852,core
+R115.03,P90.03,Later review,Check what translation implies,Test each clue in three languages,The table records three successful solutions,P90.02,2853,core
+R115.04,P90.04,Later review,Check what translation implies,Compare deduction difficulty,No translation supplies a hidden answer,P90.03,2854,core
+R115.05,P90.05,Later review,Check what translation implies,Assign translators and independent readers,Each language has two distinct roles,P90.04,2855,core
+R115.06,P90.06,Later review,Check what translation implies,Read all chapters on a phone,Readers follow playable order through endings,P90.05,2856,core
+R115.07,P90.07,Later review,Check what translation implies,Compare recurring character speech,Register and address forms remain consistent,P90.06,2857,core
+R115.08,P90.08,Later review,Check what translation implies,Send disputed lines back to the writer,Only approved changes enter the script,P90.07,2858,core
+R115.09,P90.09,Later review,Check what translation implies,Render the narrowest phone profile,All three scripts appear in the reference set,P90.08,2859,core
+R115.10,P90.10,Later review,Check what translation implies,Check bubbles and choice buttons,No text is clipped or inaccessible,P90.09,2860,core
+R115.11,P90.11,Later review,Check what translation implies,Inspect scanned evidence at normal zoom,Annotations fit without hiding key marks,P90.10,2861,core
+R115.12,P90.12,Later review,Check what translation implies,Repeat with large accessibility fonts,The overflow count stays at zero,P90.11,2862,core
+R115.13,P90.13,Later review,Check what translation implies,Catalog words embedded in pictures,Each visible label has a handling decision,P90.12,2863,core
+R115.14,P90.14,Later review,Check what translation implies,Add translated overlays where suitable,Underlying evidence remains inspectable,P90.13,2864,core
+R115.15,P90.15,Later review,Check what translation implies,Caption intentionally preserved originals,A reader understands the retained wording,P90.14,2865,core
+R115.16,P90.16,Later review,Check what translation implies,Recheck names on repeated documents,Aliases resolve consistently across scripts,P90.15,2866,core
+R115.17,P90.17,Later review,Check what translation implies,Map recorded speech to caption languages,Each line has all promised subtitle tracks,P90.16,2867,core
+R115.18,P90.18,Later review,Check what translation implies,Label undubbed recordings honestly,The voice language is clear before playback,P90.17,2868,core
+R115.19,P90.19,Later review,Check what translation implies,Review pronunciation against cast notes,Proper names sound consistent across scenes,P90.18,2869,core
+R115.20,P90.20,Later review,Check what translation implies,Switch language during a voice note,The correct caption resumes at the same time,P90.19,2870,core
+R115.21,P90.21,Later review,Check what translation implies,Mix Latin and Devanagari in one line,Wrapping preserves whole character clusters,P90.20,2871,core
+R115.22,P90.22,Later review,Check what translation implies,Search for approved spelling variants,All authorized forms find the same clue,P90.21,2872,core
+R115.23,P90.23,Later review,Check what translation implies,Check mixed-script reading with TalkBack,The reader conveys names and numbers,P90.22,2873,core
+R115.24,P90.24,Later review,Check what translation implies,Collect second-reader signatures,"Hindi, Hinglish and English each pass",P90.23,2874,core
+R115.25,P90.25,Later review,Check what translation implies,Review P90 for closure. Check what translation implies.,"An independent reader recovers the same uncertainty in every supported language. Every language-dependent clue passes in all three versions, no supported screen overflows and three independent reviewers sign the candidate.",P42.25 P88.25 P89.25 P90.01 P90.02 P90.03 P90.04 P90.05 P90.06 P90.07 P90.08 P90.09 P90.10 P90.11 P90.12 P90.13 P90.14 P90.15 P90.16 P90.17 P90.18 P90.19 P90.20 P90.21 P90.22 P90.23 P90.24,2875,core
+R116.01,P91.01,Later review,Finish without connectivity,Record the approved edition boundary,Offline builds exclude remote clients,P46.25 P85.25 P87.25,2876,core
+R116.02,P91.02,Later review,Finish without connectivity,Model connected demand if approved,The forecast identifies requests by type,P91.01,2877,core
+R116.03,P91.03,Later review,Finish without connectivity,Simulate ten times forecast traffic,Peak cost and latency have measured values,P91.02,2878,core
+R116.04,P91.04,Later review,Finish without connectivity,Compare against the lowest approved tier,Overruns block the connected option,P91.03,2879,core
+R116.05,P91.05,Later review,Finish without connectivity,Disable every service endpoint,All installed chapters remain playable,P91.04,2880,core
+R116.06,P91.06,Later review,Finish without connectivity,Inject slow and malformed responses,The local story never waits for a reply,P91.05,2881,core
+R116.07,P91.07,Later review,Finish without connectivity,Interrupt optional save synchronization,The last local decision survives,P91.06,2882,core
+R116.08,P91.08,Later review,Finish without connectivity,Replay a failed asset transfer,Retry bytes appear under the right chapter,P91.07,2883,core
+R116.09,P91.09,Later review,Finish without connectivity,Define a signed notice format,Only approved fields can appear,P91.08,2884,core
+R116.10,P91.10,Later review,Finish without connectivity,Scope messages to an app and version,A neighboring story rejects the notice,P91.09,2885,core
+R116.11,P91.11,Later review,Finish without connectivity,Reject a forged or expired notice,No unauthorized text reaches the hub,P91.10,2886,core
+R116.12,P91.12,Later review,Finish without connectivity,Restore an offline session,Stale notices cannot block Continue,P91.11,2887,core
+R116.13,P91.13,Later review,Finish without connectivity,List allowed restrictive switches,Only optional features can be reduced,P91.12,2888,core
+R116.14,P91.14,Later review,Finish without connectivity,Hold a faulty new chapter pack,The installed verified copy remains usable,P91.13,2889,core
+R116.15,P91.15,Later review,Finish without connectivity,Reject switches that unlock content,Chapter prerequisites still govern entry,P91.14,2890,core
+R116.16,P91.16,Later review,Finish without connectivity,Test missing or invalid settings,Local defaults restore safe behavior,P91.15,2891,core
+R116.17,P91.17,Later review,Finish without connectivity,Rate-limit optional service requests,Repeated calls trigger bounded backoff,P91.16,2892,core
+R116.18,P91.18,Later review,Finish without connectivity,Validate any test purchase at the service,A fabricated receipt grants no access,P91.17,2893,core
+R116.19,P91.19,Later review,Finish without connectivity,Simulate a purchase service outage,Existing verified access is preserved,P91.18,2894,core
+R116.20,P91.20,Later review,Finish without connectivity,Test remote settings against network choice,No switch overrides consent or meters play,P91.19,2895,core
+R116.21,P91.21,Later review,Finish without connectivity,Name the operator and alternate,Only approved roles can change settings,P91.20,2896,core
+R116.22,P91.22,Later review,Finish without connectivity,Set service cost warnings if applicable,A simulated overrun raises an alert,P91.21,2897,core
+R116.23,P91.23,Later review,Finish without connectivity,Rehearse stopping a broken update,The alternate restores the known good pack,P91.22,2898,core
+R116.24,P91.24,Later review,Finish without connectivity,Close unused connected controls,Offline evidence records all exclusions,P91.23,2899,core
+R116.25,P91.25,Later review,Finish without connectivity,Review P91 for closure. Finish without connectivity.,"Let a service fail between observation and decision. The installed path still works. Offline saves survive all 15 chapters with zero service calls. If approved, connected tests reject forged notices and meet the cost limit at tenfold load.",P46.25 P85.25 P87.25 P91.01 P91.02 P91.03 P91.04 P91.05 P91.06 P91.07 P91.08 P91.09 P91.10 P91.11 P91.12 P91.13 P91.14 P91.15 P91.16 P91.17 P91.18 P91.19 P91.20 P91.21 P91.22 P91.23 P91.24,2900,core
+R117.01,P92.01,Later review,Account for rights and privacy,Inventory local and transmitted data,Each field has a purpose and owner,P80.25 P81.25 P90.25 P91.25,2901,core
+R117.02,P92.02,Later review,Account for rights and privacy,Record network traces by edition,The offline build sends no application data,P92.01,2902,core
+R117.03,P92.03,Later review,Account for rights and privacy,Compare disclosures with observed behavior,Every declared transfer has supporting evidence,P92.02,2903,core
+R117.04,P92.04,Later review,Account for rights and privacy,Request privacy and child-audience review,Qualified feedback covers intended regions,P92.03,2904,core
+R117.05,P92.05,Later review,Account for rights and privacy,Complete a draft age questionnaire,Answers cite final chapter and asset IDs,P92.04,2905,core
+R117.06,P92.06,Later review,Account for rights and privacy,Check alternate routes and endings,Sensitive content is included in the review,P92.05,2906,core
+R117.07,P92.07,Later review,Account for rights and privacy,Compare ratings inputs with P80 notices,Discrepancies return to the content editor,P92.06,2907,core
+R117.08,P92.08,Later review,Account for rights and privacy,Record the reviewer's audience decision,Unresolved concerns keep the gate closed,P92.07,2908,core
+R117.09,P92.09,Later review,Account for rights and privacy,Index fictional procedures and documents,Each relevant scene has a review entry,P92.08,2909,core
+R117.10,P92.10,Later review,Account for rights and privacy,Request a legal reader's assessment,Questions are tied to exact passages,P92.09,2910,core
+R117.11,P92.11,Later review,Account for rights and privacy,Request a procedural specialist's review,Unconfirmed details remain flagged,P92.10,2911,core
+R117.12,P92.12,Later review,Account for rights and privacy,Record intentional fictional departures,The writer approves the final treatment,P92.11,2912,core
+R117.13,P92.13,Later review,Account for rights and privacy,Reconcile names with the P80 list,All prior matches have a disposition,P92.12,2913,core
+R117.14,P92.14,Later review,Account for rights and privacy,Review final face and voice references,No unreviewed replacement enters the build,P92.13,2914,core
+R117.15,P92.15,Later review,Account for rights and privacy,Check generated-media descriptions,Reviewer guidance is reflected in the credits,P92.14,2915,core
+R117.16,P92.16,Later review,Account for rights and privacy,Obtain review of the disclaimer,The approved text matches displayed versions,P92.15,2916,core
+R117.17,P92.17,Later review,Account for rights and privacy,List software libraries and fonts,Every dependency version has a source row,P92.16,2917,core
+R117.18,P92.18,Later review,Account for rights and privacy,"Reconcile pictures, sounds and maps",All media resolve to P81 records,P92.17,2918,core
+R117.19,P92.19,Later review,Account for rights and privacy,Check any attribution conditions,The notices screen contains reviewed wording,P92.18,2919,core
+R117.20,P92.20,Later review,Account for rights and privacy,Remove a record in a test copy,The candidate check fails on the omission,P92.19,2920,core
+R117.21,P92.21,Later review,Account for rights and privacy,Describe the actual access model,Free and optional paid content are distinct,P92.20,2921,core
+R117.22,P92.22,Later review,Account for rights and privacy,Review any restoration and refund wording,Text matches the approved test workflow,P92.21,2922,core
+R117.23,P92.23,Later review,Account for rights and privacy,Compare promises across languages,Each edition offers the same stated access,P92.22,2923,core
+R117.24,P92.24,Later review,Account for rights and privacy,Archive signed specialist findings,"Privacy, names and story facts have decisions",P92.23,2924,core
+R117.25,P92.25,Later review,Account for rights and privacy,Review P92 for closure. Account for rights and privacy.,Release review identifies any unapproved use or unneeded personal data. Every asset and dependency has a source record. Observed data flows match the disclosures and the required specialist reviews are recorded.,P80.25 P81.25 P90.25 P91.25 P92.01 P92.02 P92.03 P92.04 P92.05 P92.06 P92.07 P92.08 P92.09 P92.10 P92.11 P92.12 P92.13 P92.14 P92.15 P92.16 P92.17 P92.18 P92.19 P92.20 P92.21 P92.22 P92.23 P92.24,2925,core
+R118.01,P94.01,Later review,Ask whether the answer was earned,Link each question to required facts,Every answer has evidence IDs,P85.25 P89.25 P90.25 P92.25,2926,core
+R118.02,P94.02,Later review,Ask whether the answer was earned,Trace evidence on each incoming path,Facts appear before the question everywhere,P94.01,2927,core
+R118.03,P94.03,Later review,Ask whether the answer was earned,Identify assumed outside knowledge,The writer supplies context or marks it optional,P94.02,2928,core
+R118.04,P94.04,Later review,Ask whether the answer was earned,Seed a clue that arrives too late,The fairness check rejects its route,P94.03,2929,core
+R118.05,P94.05,Later review,Ask whether the answer was earned,Set writer-approved pacing ranges,"Targets cover reading, waiting and decisions",P94.04,2930,core
+R118.06,P94.06,Later review,Ask whether the answer was earned,Count words per visual scene,Outliers identify language and scene,P94.05,2931,core
+R118.07,P94.07,Later review,Ask whether the answer was earned,Measure the longest decision-free stretch,A route trace locates each excessive gap,P94.06,2932,core
+R118.08,P94.08,Later review,Ask whether the answer was earned,Compare spoken and silent routes,Neither path introduces an unexplained wait,P94.07,2933,core
+R118.09,P94.09,Later review,Ask whether the answer was earned,Enumerate reachable passages,Every supported passage has a replay,P94.08,2934,core
+R118.10,P94.10,Later review,Ask whether the answer was earned,Reach all endings from clean saves,Each ending has a complete journal,P94.09,2935,core
+R118.11,P94.11,Later review,Ask whether the answer was earned,Trace written and read flags,No unexplained unused state remains,P94.10,2936,core
+R118.12,P94.12,Later review,Ask whether the answer was earned,Plant an impossible exit,The coverage check identifies the dead end,P94.11,2937,core
+R118.13,P94.13,Later review,Ask whether the answer was earned,Estimate wrong answers from earlier panels,Estimates show sample sizes and uncertainty,P94.12,2938,core
+R118.14,P94.14,Later review,Ask whether the answer was earned,Separate simulation from human difficulty,Robot results measure reachability only,P94.13,2939,core
+R118.15,P94.15,Later review,Ask whether the answer was earned,Attach graduated hints to hard stops,The first hint preserves the inference,P94.14,2940,core
+R118.16,P94.16,Later review,Ask whether the answer was earned,Exercise a wrong answer and retry,Progress remains recoverable on each route,P94.15,2941,core
+R118.17,P94.17,Later review,Ask whether the answer was earned,Import sensitive-scene decisions,P80 versions match the tested text,P94.16,2942,core
+R118.18,P94.18,Later review,Ask whether the answer was earned,Verify specialist approvals,P92 records cite the candidate revision,P94.17,2943,core
+R118.19,P94.19,Later review,Ask whether the answer was earned,Check translated clue equivalence,P90 covers every word-dependent answer,P94.18,2944,core
+R118.20,P94.20,Later review,Ask whether the answer was earned,Block on missing sign-off,An unsigned test record fails review,P94.19,2945,core
+R118.21,P94.21,Later review,Ask whether the answer was earned,Agree one scoring scale with the owner,The pass mark is fixed before readings,P94.20,2946,core
+R118.22,P94.22,Later review,Ask whether the answer was earned,Assign two cold readers per chapter,At least 30 chapter reviews return,P94.21,2947,core
+R118.23,P94.23,Later review,Ask whether the answer was earned,Resolve scores below the pass mark,Failed sections have documented corrections,P94.22,2948,core
+R118.24,P94.24,Later review,Ask whether the answer was earned,Generate one private certificate,A single run reports checks and open failures,P94.23,2949,core
+R118.25,P94.25,Later review,Ask whether the answer was earned,Review P94 for closure. Ask whether the answer was earned.,"Trace each decisive inference to observations available before the choice. All reachable passages and endings are exercised, two fresh readings cover each chapter and seeded unfair clues and dead ends fail the certificate.",P85.25 P89.25 P90.25 P92.25 P94.01 P94.02 P94.03 P94.04 P94.05 P94.06 P94.07 P94.08 P94.09 P94.10 P94.11 P94.12 P94.13 P94.14 P94.15 P94.16 P94.17 P94.18 P94.19 P94.20 P94.21 P94.22 P94.23 P94.24,2950,core
+R119.01,P93.01,Later review,Show a preview without spoiling the mystery,Choose a synthetic gameplay journal,The recording contains no tester identity,P81.25 P82.25 P90.25 P92.25,2951,core
+R119.02,P93.02,Later review,Show a preview without spoiling the mystery,"Lock clock, build and display settings",Each run uses an identical capture profile,P93.01,2952,core
+R119.03,P93.03,Later review,Show a preview without spoiling the mystery,Replay the selected route to raw frames,Frame indices match recorded events,P93.02,2953,core
+R119.04,P93.04,Later review,Show a preview without spoiling the mystery,Render a second independent pass,Corresponding frame bytes are identical,P93.03,2954,core
+R119.05,P93.05,Later review,Show a preview without spoiling the mystery,Align speech with the replay clock,The first and last lines stay synchronized,P93.04,2955,core
+R119.06,P93.06,Later review,Show a preview without spoiling the mystery,Time tap feedback against visual events,Each cue lands on its recorded action,P93.05,2956,core
+R119.07,P93.07,Later review,Show a preview without spoiling the mystery,Apply the silence rules from P77,No music overlaps a spoken line,P93.06,2957,core
+R119.08,P93.08,Later review,Show a preview without spoiling the mystery,Check cuts at speech boundaries,Words never end mid-syllable,P93.07,2958,core
+R119.09,P93.09,Later review,Show a preview without spoiling the mystery,Store moment IDs and cut order,Every edit cites approved gameplay,P93.08,2959,core
+R119.10,P93.10,Later review,Show a preview without spoiling the mystery,Attach captions and an end card,Text resolves in each requested language,P93.09,2960,core
+R119.11,P93.11,Later review,Show a preview without spoiling the mystery,Derive ten variants from one journal,Only selected moments and order differ,P93.10,2961,core
+R119.12,P93.12,Later review,Show a preview without spoiling the mystery,Batch two sets of ten cuts,All 20 render without manual intervention,P93.11,2962,core
+R119.13,P93.13,Later review,Show a preview without spoiling the mystery,"Compose upright, square and wide crops",Essential art stays inside safe regions,P93.12,2963,core
+R119.14,P93.14,Later review,Show a preview without spoiling the mystery,Render all cuts in three languages,The batch contains 60 localized versions,P93.13,2964,core
+R119.15,P93.15,Later review,Show a preview without spoiling the mystery,Inspect long Hindi and Hinglish lines,No glyph is clipped at crop boundaries,P93.14,2965,core
+R119.16,P93.16,Later review,Show a preview without spoiling the mystery,Prepare still sequences for each preview,Optional video adds no exclusive story fact,P93.15,2966,core
+R119.17,P93.17,Later review,Show a preview without spoiling the mystery,Collect the owner's safe-moment list,Approved frame ranges have recorded IDs,P93.16,2967,core
+R119.18,P93.18,Later review,Show a preview without spoiling the mystery,Deny any unmarked moment,A seeded spoiler stops the entire cut,P93.17,2968,core
+R119.19,P93.19,Later review,Show a preview without spoiling the mystery,Inspect adjacent frames and audio,No later reveal leaks across an edit,P93.18,2969,core
+R119.20,P93.20,Later review,Show a preview without spoiling the mystery,Check captured system overlays,No personal alert or device identifier appears,P93.19,2970,core
+R119.21,P93.21,Later review,Show a preview without spoiling the mystery,Choose screenshot checkpoints,Each picture represents a real playable state,P93.20,2971,core
+R119.22,P93.22,Later review,Show a preview without spoiling the mystery,Generate the private screenshot set,Images match current language and build,P93.21,2972,core
+R119.23,P93.23,Later review,Show a preview without spoiling the mystery,Invalidate captures after a content change,Stale images cannot pass review,P93.22,2973,core
+R119.24,P93.24,Later review,Show a preview without spoiling the mystery,Keep all exports in private review,No publishing or advertising action runs,P93.23,2974,core
+R119.25,P93.25,Later review,Show a preview without spoiling the mystery,Review P93 for closure. Show a preview without spoiling the mystery.,A clean observer sees the premise without learning the answer. Two runs yield identical raw frames. One batch prepares 20 cuts in three languages and rejects every unapproved moment. Outputs stay private.,P81.25 P82.25 P90.25 P92.25 P93.01 P93.02 P93.03 P93.04 P93.05 P93.06 P93.07 P93.08 P93.09 P93.10 P93.11 P93.12 P93.13 P93.14 P93.15 P93.16 P93.17 P93.18 P93.19 P93.20 P93.21 P93.22 P93.23 P93.24,2975,core
+R120.01,P95.01,Later review,Recover a broken save privately,Place Report beside the affected screen,One action opens a local report draft,P85.25 P92.25 P94.25,2976,core
+R120.02,P95.02,Later review,Recover a broken save privately,"Collect version, device class and error",Only relevant technical fields appear,P95.01,2977,core
+R120.03,P95.03,Later review,Recover a broken save privately,Offer the journal as a separate choice,Declining omits all story history,P95.02,2978,core
+R120.04,P95.04,Later review,Recover a broken save privately,Preview and cancel the report,No data leaves the device on cancel,P95.03,2979,core
+R120.05,P95.05,Later review,Recover a broken save privately,Load a consented report in isolation,The desk opens the matching title version,P95.04,2980,core
+R120.06,P95.06,Later review,Recover a broken save privately,Replay up to the last valid event,The final screen matches the phone,P95.05,2981,core
+R120.07,P95.07,Later review,Recover a broken save privately,Compare evidence and choice IDs,Support can identify the first mismatch,P95.06,2982,core
+R120.08,P95.08,Later review,Recover a broken save privately,Handle incomplete journal data,Unknown actions remain explicitly unknown,P95.07,2983,core
+R120.09,P95.09,Later review,Recover a broken save privately,Group recurring player questions,Each group cites actual case counts,P95.08,2984,core
+R120.10,P95.10,Later review,Recover a broken save privately,Draft ten short in-app answers,Each gives a clear recovery step,P95.09,2985,core
+R120.11,P95.11,Later review,Recover a broken save privately,Test answers without a connection,Every supported language opens locally,P95.10,2986,core
+R120.12,P95.12,Later review,Recover a broken save privately,Measure report coverage,Ten answers address at least 80 percent,P95.11,2987,core
+R120.13,P95.13,Later review,Recover a broken save privately,Create a deliberately damaged test save,A reproducible error identifies the fault,P95.12,2988,core
+R120.14,P95.14,Later review,Recover a broken save privately,Scope a signed repair to one save,A different save refuses the patch,P95.13,2989,core
+R120.15,P95.15,Later review,Recover a broken save privately,Explain the change before applying it,Declining leaves the original untouched,P95.14,2990,core
+R120.16,P95.16,Later review,Recover a broken save privately,Apply and reverse the repair,The recovered route and backup both load,P95.15,2991,core
+R120.17,P95.17,Later review,Recover a broken save privately,Identify editions with paid access,Free builds hide payment support controls,P95.16,2992,core
+R120.18,P95.18,Later review,Recover a broken save privately,Explain approved restoration steps,A test entitlement returns correctly,P95.17,2993,core
+R120.19,P95.19,Later review,Recover a broken save privately,Describe the reviewed refund route,Help points to the authorized provider,P95.18,2994,core
+R120.20,P95.20,Later review,Recover a broken save privately,Simulate unavailable account services,Installed verified content remains playable,P95.19,2995,core
+R120.21,P95.21,Later review,Recover a broken save privately,Assign a private support destination,The owner approves its access list,P95.20,2996,core
+R120.22,P95.22,Later review,Recover a broken save privately,Group cases by error and phase,Duplicates share a responsible owner,P95.21,2997,core
+R120.23,P95.23,Later review,Recover a broken save privately,Remove unnecessary diagnostic data,Expired reports follow the review policy,P95.22,2998,core
+R120.24,P95.24,Later review,Recover a broken save privately,Reopen a resolved case,Support can cite the tested fix and build,P95.23,2999,core
+R120.25,P95.25,Later review,Recover a broken save privately,Review P95 for closure. Recover a broken save privately.,"Use an anonymised reproduction to recover progress without disclosing a route. A real-phone report replays to the same screen, a seeded damaged save recovers and ten help answers cover at least 80 percent of recorded reports.",P85.25 P92.25 P94.25 P95.01 P95.02 P95.03 P95.04 P95.05 P95.06 P95.07 P95.08 P95.09 P95.10 P95.11 P95.12 P95.13 P95.14 P95.15 P95.16 P95.17 P95.18 P95.19 P95.20 P95.21 P95.22 P95.23 P95.24,3000,core
+R121.01,P96.01,Later review,Protect a player sharing progress,List safe post-chapter comparisons,Only completed choices may appear,P72.25 P78.25 P92.25 P95.25,3001,core
+R121.02,P96.02,Later review,Protect a player sharing progress,Gate connected counts behind consent,Refusal sends no choice data,P96.01,3002,core
+R121.03,P96.03,Later review,Protect a player sharing progress,Compare a controlled sample with totals,Displayed counts match eligible responses,P96.02,3003,core
+R121.04,P96.04,Later review,Protect a player sharing progress,Disable counts in offline builds,No simulated popularity figures appear,P96.03,3004,core
+R121.05,P96.05,Later review,Protect a player sharing progress,Link polls to the P72 suspicion record,Only known suspects are eligible,P96.04,3005,core
+R121.06,P96.06,Later review,Protect a player sharing progress,Hide aggregate answers until submission,A first answer receives no outside hint,P96.05,3006,core
+R121.07,P96.07,Later review,Protect a player sharing progress,Remove a consenting test participant,Every affected aggregate is recomputed,P96.06,3007,core
+R121.08,P96.08,Later review,Protect a player sharing progress,Keep counts separate by story,A second title contributes zero responses,P96.07,3008,core
+R121.09,P96.09,Later review,Protect a player sharing progress,Design cards from approved stills,No picture exposes the solution,P96.08,3009,core
+R121.10,P96.10,Later review,Protect a player sharing progress,Limit fields to safe milestones,Raw journal text cannot enter the card,P96.09,3010,core
+R121.11,P96.11,Later review,Protect a player sharing progress,Scan every ending in three languages,No cast name or blocked word remains,P96.10,3011,core
+R121.12,P96.12,Later review,Protect a player sharing progress,Require preview before sharing,Cancellation leaves the card local,P96.11,3012,core
+R121.13,P96.13,Later review,Protect a player sharing progress,Restrict reminders to genuine reasons,"Only dates, recaps or new chapters qualify",P96.12,3013,core
+R121.14,P96.14,Later review,Protect a player sharing progress,Source return dates from actual access,No invented countdown appears,P96.13,3014,core
+R121.15,P96.15,Later review,Protect a player sharing progress,Refresh the recap after a decision,The summary reflects only observed events,P96.14,3015,core
+R121.16,P96.16,Later review,Protect a player sharing progress,Stop prompts at the finale,A completed route receives no false reminder,P96.15,3016,core
+R121.17,P96.17,Later review,Protect a player sharing progress,Check for streak and life systems,No missed visit removes progress,P96.16,3017,core
+R121.18,P96.18,Later review,Protect a player sharing progress,Review paid features for time pressure,No player can buy relief from a timer,P96.17,3018,core
+R121.19,P96.19,Later review,Protect a player sharing progress,Test reminders after refusal,P78 schedules zero system alerts,P96.18,3019,core
+R121.20,P96.20,Later review,Protect a player sharing progress,Review another title's settings,Engine limits survive a title change,P96.19,3020,core
+R121.21,P96.21,Later review,Protect a player sharing progress,Name a host before enabling discussion,Unstaffed community links stay disabled,P96.20,3021,core
+R121.22,P96.22,Later review,Protect a player sharing progress,Define private rooms by chapter,Room labels disclose no plot point,P96.21,3022,core
+R121.23,P96.23,Later review,Protect a player sharing progress,Test entry before chapter completion,A future discussion stays hidden,P96.22,3023,core
+R121.24,P96.24,Later review,Protect a player sharing progress,Rehearse a reported spoiler,The moderator can remove the test post,P96.23,3024,core
+R121.25,P96.25,Later review,Protect a player sharing progress,Review P96 for closure. Protect a player sharing progress.,"Inspect previews for hidden outcomes and disable return prompts on request. Every ending card passes the spoiler scan. Connected counts reconcile after opt-out, or the offline build proves no polling or uploads occur.",P72.25 P78.25 P92.25 P95.25 P96.01 P96.02 P96.03 P96.04 P96.05 P96.06 P96.07 P96.08 P96.09 P96.10 P96.11 P96.12 P96.13 P96.14 P96.15 P96.16 P96.17 P96.18 P96.19 P96.20 P96.21 P96.22 P96.23 P96.24,3025,core
+R122.01,P97.01,Later review,Observe uninterrupted full-season play,Define a capped invitation list,Only approved participants receive access,P86.25 P87.25 P88.25 P89.25 P90.25 P91.25 P92.25 P94.25 P95.25 P96.25,3026,core
+R122.02,P97.02,Later review,Observe uninterrupted full-season play,Prepare restricted marked test builds,Each package traces to a private cohort,P97.01,3027,core
+R122.03,P97.03,Later review,Observe uninterrupted full-season play,Explain confidentiality and data choices,Participants can decline optional reporting,P97.02,3028,core
+R122.04,P97.04,Later review,Observe uninterrupted full-season play,Try access without an invitation,The private test remains closed,P97.03,3029,core
+R122.05,P97.05,Later review,Observe uninterrupted full-season play,Recruit beyond the studio's contacts,Participants have no project role,P97.04,3030,core
+R122.06,P97.06,Later review,Observe uninterrupted full-season play,Balance the three reading languages,Each language has recorded starters,P97.05,3031,core
+R122.07,P97.07,Later review,Observe uninterrupted full-season play,"Include low, mid and high phone tiers",P86 receives newly observed profiles,P97.06,3032,core
+R122.08,P97.08,Later review,Observe uninterrupted full-season play,Record thriller familiarity separately,Newcomers and experienced players are visible,P97.07,3033,core
+R122.09,P97.09,Later review,Observe uninterrupted full-season play,Verify applicable crash and freeze references,"Sources, dates and denominators are recorded",P97.08,3034,core
+R122.10,P97.10,Later review,Observe uninterrupted full-season play,Set internal limits at one fifth each,Both numeric limits precede testing,P97.09,3035,core
+R122.11,P97.11,Later review,Observe uninterrupted full-season play,Compute daily affected-player rates,Crash and freeze counts remain separate,P97.10,3036,core
+R122.12,P97.12,Later review,Observe uninterrupted full-season play,Review small-sample uncertainty,Missing observations cannot count as zero,P97.11,3037,core
+R122.13,P97.13,Later review,Observe uninterrupted full-season play,Define a unique participant start,At least 200 invited players start,P97.12,3038,core
+R122.14,P97.14,Later review,Observe uninterrupted full-season play,"Trace opening, skip and first choice",Each step reports its own denominator,P97.13,3039,core
+R122.15,P97.15,Later review,Observe uninterrupted full-season play,Follow completion through 15 chapters,At least 60 distinct players reach endings,P97.14,3040,core
+R122.16,P97.16,Later review,Observe uninterrupted full-season play,Rank and investigate the three worst losses,Each explanation cites evidence from players,P97.15,3041,core
+R122.17,P97.17,Later review,Observe uninterrupted full-season play,Offer one optional question per chapter,Skipping never blocks the next action,P97.16,3042,core
+R122.18,P97.18,Later review,Observe uninterrupted full-season play,Collect a longer ending response,Responses identify the tested route,P97.17,3043,core
+R122.19,P97.19,Later review,Observe uninterrupted full-season play,Read and tag every received comment,Each actionable issue maps to a phase,P97.18,3044,core
+R122.20,P97.20,Later review,Observe uninterrupted full-season play,Compare comments with observed exits,Contradictory accounts remain visible,P97.19,3045,core
+R122.21,P97.21,Later review,Observe uninterrupted full-season play,Prioritize crashes and lost progress,Critical cases stop further invitations,P97.20,3046,core
+R122.22,P97.22,Later review,Observe uninterrupted full-season play,Retest fixes on the private track,New results identify their build separately,P97.21,3047,core
+R122.23,P97.23,Later review,Observe uninterrupted full-season play,Check for reported build or ending leaks,Unresolved exposure blocks approval,P97.22,3048,core
+R122.24,P97.24,Later review,Observe uninterrupted full-season play,Close the cohort report,"Counts, limitations and fixes are reviewable",P97.23,3049,core
+R122.25,P97.25,Later review,Observe uninterrupted full-season play,Review P97 for closure. Observe uninterrupted full-season play.,"Keep voluntary, first-time feedback distinct from scripted runs. At least 200 start and 60 finish. Crash and freeze rates meet the one-fifth targets, the three largest losses are explained and no public leak is detected.",P86.25 P87.25 P88.25 P89.25 P90.25 P91.25 P92.25 P94.25 P95.25 P96.25 P97.01 P97.02 P97.03 P97.04 P97.05 P97.06 P97.07 P97.08 P97.09 P97.10 P97.11 P97.12 P97.13 P97.14 P97.15 P97.16 P97.17 P97.18 P97.19 P97.20 P97.21 P97.22 P97.23 P97.24,3050,core
+R123.01,P98.01,Later review,Revise a weak decision and replay,Rank the ten largest exit points,Each row names a line and exposed count,P85.25 P94.25 P97.25,3051,core
+R123.02,P98.02,Later review,Revise a weak decision and replay,Rank the ten most missed questions,Attempts and unique players are separated,P98.01,3052,core
+R123.03,P98.03,Later review,Revise a weak decision and replay,"Classify confusion, difficulty and defects",Each classification cites observed behavior,P98.02,3053,core
+R123.04,P98.04,Later review,Revise a weak decision and replay,Choose a response for each finding,The writer records changes or reasons to retain,P98.03,3054,core
+R123.05,P98.05,Later review,Revise a weak decision and replay,Review opening exits by elapsed second,The first loss point is localized,P98.04,3055,core
+R123.06,P98.06,Later review,Revise a weak decision and replay,Compare introduction skips with completions,The two groups use stated denominators,P98.05,3056,core
+R123.07,P98.07,Later review,Revise a weak decision and replay,Repeat the first-choice timing check,The P82 threshold still passes,P98.06,3057,core
+R123.08,P98.08,Later review,Revise a weak decision and replay,Check the whole first chapter,No adjustment hides a required clue,P98.07,3058,core
+R123.09,P98.09,Later review,Revise a weak decision and replay,Obtain writer-approved revised lines,Every wording change has an author decision,P98.08,3059,core
+R123.10,P98.10,Later review,Revise a weak decision and replay,Rebind affected pictures and voices,Changed references resolve to approved assets,P98.09,3060,core
+R123.11,P98.11,Later review,Revise a weak decision and replay,Reconcile any Chapters 1–3 art changes,The locked source record shows reapproval,P98.10,3061,core
+R123.12,P98.12,Later review,Revise a weak decision and replay,Update captions and alternate tellings,All three languages retain clue parity,P98.11,3062,core
+R123.13,P98.13,Later review,Revise a weak decision and replay,Collect mid-chapter save fixtures,The set spans affected branches,P98.12,3063,core
+R123.14,P98.14,Later review,Revise a weak decision and replay,Map changed node IDs explicitly,Each old position has a valid destination,P98.13,3064,core
+R123.15,P98.15,Later review,Revise a weak decision and replay,Load all available tester saves,No recorded choice or pin disappears,P98.14,3065,core
+R123.16,P98.16,Later review,Revise a weak decision and replay,Continue past each edited scene,The expected consequences still occur,P98.15,3066,core
+R123.17,P98.17,Later review,Revise a weak decision and replay,Review pacing ranges against P97,Any revision cites evidence and approval,P98.16,3067,core
+R123.18,P98.18,Later review,Revise a weak decision and replay,Rerun P94 on the new story,The same fairness failures remain detectable,P98.17,3068,core
+R123.19,P98.19,Later review,Revise a weak decision and replay,Repeat the full P85 suite,No previously green route regresses,P98.18,3069,core
+R123.20,P98.20,Later review,Revise a weak decision and replay,Renew affected specialist reviews,Changed assets and text have current decisions,P98.19,3070,core
+R123.21,P98.21,Later review,Revise a weak decision and replay,Recruit at least 50 fresh players,No participant saw the earlier trial,P98.20,3071,core
+R123.22,P98.22,Later review,Revise a weak decision and replay,Repeat the original measurement definitions,Both cohorts have comparable denominators,P98.21,3072,core
+R123.23,P98.23,Later review,Revise a weak decision and replay,Compare all ten leading exit points,Each loss improves or has a reviewed reason,P98.22,3073,core
+R123.24,P98.24,Later review,Revise a weak decision and replay,Record remaining uncertainty,Small or conflicting effects remain unresolved,P98.23,3074,core
+R123.25,P98.25,Later review,Revise a weak decision and replay,Review P98 for closure. Revise a weak decision and replay.,"Compare the original friction with a second unaided session. At least 50 new players retest the revision. Each of ten major exits improves or has an accepted explanation, all prior saves load and both suites pass.",P85.25 P94.25 P97.25 P98.01 P98.02 P98.03 P98.04 P98.05 P98.06 P98.07 P98.08 P98.09 P98.10 P98.11 P98.12 P98.13 P98.14 P98.15 P98.16 P98.17 P98.18 P98.19 P98.20 P98.21 P98.22 P98.23 P98.24,3075,core
+R124.01,P99.01,Later review,Freeze a reproducible private candidate,Define the private candidate sequence,Each stage names its entry checks,P85.25 P95.25 P98.25,3076,core
+R124.02,P99.02,Later review,Freeze a reproducible private candidate,Guard merges with the full story suite,A broken route blocks promotion,P99.01,3077,core
+R124.03,P99.03,Later review,Freeze a reproducible private candidate,Run the proposed P100 checks in rehearsal,Unmet thresholds produce a failure report,P99.02,3078,core
+R124.04,P99.04,Later review,Freeze a reproducible private candidate,Exercise four private build cycles,All four have complete dated records,P99.03,3079,core
+R124.05,P99.05,Later review,Freeze a reproducible private candidate,Choose a realistic tester-reported fault,The starting time and symptoms are recorded,P99.04,3080,core
+R124.06,P99.06,Later review,Freeze a reproducible private candidate,Rehearse a fix through private delivery,The first drill finishes under 24 hours,P99.05,3081,core
+R124.07,P99.07,Later review,Freeze a reproducible private candidate,Repeat with a different fault,The second drill meets the same limit,P99.06,3082,core
+R124.08,P99.08,Later review,Freeze a reproducible private candidate,Test an Android target change,Compatibility findings return to P86,P99.07,3083,core
+R124.09,P99.09,Later review,Freeze a reproducible private candidate,Index saves from every test build since P50,No version lacks a representative fixture,P99.08,3084,core
+R124.10,P99.10,Later review,Freeze a reproducible private candidate,Load every archived version,The latest candidate reads each save,P99.09,3085,core
+R124.11,P99.11,Later review,Freeze a reproducible private candidate,Advance a decision after every load,Historical progress remains playable,P99.10,3086,core
+R124.12,P99.12,Later review,Freeze a reproducible private candidate,Return after a simulated long absence,A recap restores context and exact position,P99.11,3087,core
+R124.13,P99.13,Later review,Freeze a reproducible private candidate,Define editorial correction boundaries,Examples distinguish typos from changed facts,P99.12,3088,core
+R124.14,P99.14,Later review,Freeze a reproducible private candidate,Apply an approved typo correction,The revised line has a patch record,P99.13,3089,core
+R124.15,P99.15,Later review,Freeze a reproducible private candidate,Keep an active chapter on its old version,An in-progress save finishes the prior text,P99.14,3090,core
+R124.16,P99.16,Later review,Freeze a reproducible private candidate,Switch at the next chapter boundary,The patched route reaches the same ending,P99.15,3091,core
+R124.17,P99.17,Later review,Freeze a reproducible private candidate,Record immutable chapter hashes,Each locked version has a manifest entry,P99.16,3092,core
+R124.18,P99.18,Later review,Freeze a reproducible private candidate,Alter a chapter without a patch record,The build refuses the untracked change,P99.17,3093,core
+R124.19,P99.19,Later review,Freeze a reproducible private candidate,Seed a correction that changes a fact,The story checker rejects the patch,P99.18,3094,core
+R124.20,P99.20,Later review,Freeze a reproducible private candidate,Rehearse retiring an old script format,Warnings and a tested converter precede removal,P99.19,3095,core
+R124.21,P99.21,Later review,Freeze a reproducible private candidate,Choose a continuing private panel,Several dozen volunteers have agreed,P99.20,3096,core
+R124.22,P99.22,Later review,Freeze a reproducible private candidate,Estimate recurring test service costs,One figure includes devices and operations,P99.21,3097,core
+R124.23,P99.23,Later review,Freeze a reproducible private candidate,Record the support effort separately,Reviewers can see the staffing assumption,P99.22,3098,core
+R124.24,P99.24,Later review,Freeze a reproducible private candidate,Rehearse a failed candidate withdrawal,Testers retain a known working version,P99.23,3099,core
+R124.25,P99.25,Later review,Freeze a reproducible private candidate,Review P99 for closure. Freeze a reproducible private candidate.,"A clean rebuild resolves to the approved chapter and rule versions. Four private build cycles pass. Two hotfix drills finish within 24 hours each, all P50 onward save fixtures continue and a changed fact is rejected.",P85.25 P95.25 P98.25 P99.01 P99.02 P99.03 P99.04 P99.05 P99.06 P99.07 P99.08 P99.09 P99.10 P99.11 P99.12 P99.13 P99.14 P99.15 P99.16 P99.17 P99.18 P99.19 P99.20 P99.21 P99.22 P99.23 P99.24,3100,core
+R125.01,P100.01,Later review,Decide if the first game is ready for a private audience,Record crash and freeze rate ceilings,Both metrics use the P97 denominators,P85.25 P87.25 P88.25 P89.25 P90.25 P91.25 P92.25 P93.25 P94.25 P95.25 P96.25 P97.25 P98.25 P99.25,3101,core
+R125.02,P100.02,Later review,Decide if the first game is ready for a private audience,Set hard limits for lost and stuck saves,Both permitted counts are zero,P100.01,3102,core
+R125.03,P100.03,Later review,Decide if the first game is ready for a private audience,"Consolidate startup, size and frame targets",Each tier has numerical thresholds,P100.02,3103,core
+R125.04,P100.04,Later review,Decide if the first game is ready for a private audience,Verify P84 size targets and usage meters,One file transfers at a time with no usage gate,P100.03,3104,core
+R125.05,P100.05,Later review,Decide if the first game is ready for a private audience,Freeze the application and chapter manifests,Every device uses the same candidate hashes,P100.04,3105,core
+R125.06,P100.06,Later review,Decide if the first game is ready for a private audience,Start a seven-day device soak,All three tiers log continuous observations,P100.05,3106,core
+R125.07,P100.07,Later review,Decide if the first game is ready for a private audience,Mix interruptions with full-route play,"No crash, save loss or stuck state appears",P100.06,3107,core
+R125.08,P100.08,Later review,Decide if the first game is ready for a private audience,Invalidate results after a candidate change,A new hash requires a fresh soak,P100.07,3108,core
+R125.09,P100.09,Later review,Decide if the first game is ready for a private audience,Compile every unresolved issue,Each item has impact and reproduction steps,P100.08,3109,core
+R125.10,P100.10,Later review,Decide if the first game is ready for a private audience,Identify blockers separately,No blocker can be carried through the gate,P100.09,3110,core
+R125.11,P100.11,Later review,Decide if the first game is ready for a private audience,Review lower-impact limitations,Each has an owner and accepted rationale,P100.10,3111,core
+R125.12,P100.12,Later review,Decide if the first game is ready for a private audience,Obtain the owner's dated decision,The signed list matches the frozen build,P100.11,3112,core
+R125.13,P100.13,Later review,Decide if the first game is ready for a private audience,Recheck story and route coverage,P94 and P98 refer to this revision,P100.12,3113,core
+R125.14,P100.14,Later review,Decide if the first game is ready for a private audience,Recheck performance and audiovisual quality,P87 and P88 evidence matches the candidate,P100.13,3114,core
+R125.15,P100.15,Later review,Decide if the first game is ready for a private audience,Confirm accessibility and language review,P89 and P90 cover the final content,P100.14,3115,core
+R125.16,P100.16,Later review,Decide if the first game is ready for a private audience,Confirm operational and specialist reviews,P91 and P92 reflect the selected edition,P100.15,3116,core
+R125.17,P100.17,Later review,Decide if the first game is ready for a private audience,Verify the reliability record,"P85 has 30 green runs and 100,000 disruptions",P100.16,3117,core
+R125.18,P100.18,Later review,Decide if the first game is ready for a private audience,Apply the thresholds to later candidates,A seeded regression prevents approval,P100.17,3118,core
+R125.19,P100.19,Later review,Decide if the first game is ready for a private audience,Refuse missing or stale certificates,A changed hash invalidates old evidence,P100.18,3119,core
+R125.20,P100.20,Later review,Decide if the first game is ready for a private audience,Sign the numerical quality baseline,Owner and QA approve the same limits,P100.19,3120,core
+R125.21,P100.21,Later review,Decide if the first game is ready for a private audience,Compare planned and delivered capabilities,The ledger flags omitted optional features,P100.20,3121,core
+R125.22,P100.22,Later review,Decide if the first game is ready for a private audience,Separate reusable engine work from title data,Another story inherits no first-game assets,P100.21,3122,core
+R125.23,P100.23,Later review,Decide if the first game is ready for a private audience,Assemble private trial and cost evidence,P101 receives traceable counts and assumptions,P100.22,3123,core
+R125.24,P100.24,Later review,Decide if the first game is ready for a private audience,Record the private decision only,No public rollout or listing change occurs,P100.23,3124,core
+R125.25,P100.25,Later review,Decide if the first game is ready for a private audience,Review P100 for closure. Decide if the first game is ready for a private audience.,"Review outstanding evidence and unresolved player harms before proceeding. One build passes all reviews and a seven-day soak with zero crashes, lost saves or stuck states. Signed limits block regressions. Public distribution stays closed.",P100.01 P100.02 P100.03 P100.04 P100.05 P100.06 P100.07 P100.08 P100.09 P100.10 P100.11 P100.12 P100.13 P100.14 P100.15 P100.16 P100.17 P100.18 P100.19 P100.20 P100.21 P100.22 P100.23 P100.24 P85.25 P87.25 P88.25 P89.25 P90.25 P91.25 P92.25 P93.25 P94.25 P95.25 P96.25 P97.25 P98.25 P99.25,3125,core

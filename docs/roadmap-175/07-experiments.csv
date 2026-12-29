@@ -1,0 +1,276 @@
+design_id,source_id,scope_lead,player_goal,work,minimum_evidence,prior_ids_for_closure,proof_order,scope
+R165.01,P126.01,Later review,Compare still-image techniques,Reconcile the two-app P125 results,Each reference build has a recorded engine revision,P125.25,4101,optional
+R165.02,P126.02,Later review,Compare still-image techniques,Review Android and image library versions,The trial record isolates any dependency change,P126.01,4102,optional
+R165.03,P126.03,Later review,Compare still-image techniques,Keep experimental rendering outside shipping defaults,Both existing apps launch with their original viewers,P126.02,4103,optional
+R165.04,P126.04,Later review,Compare still-image techniques,Separate 2D and original 3D acceptance records,The graphics backend experiment remains unverified,P126.03,4104,optional
+R165.05,P126.05,Later review,Compare still-image techniques,Choose one room and one inspectable object,Each sample has a complete baseline image,P126.04,4105,optional
+R165.06,P126.06,Later review,Compare still-image techniques,Export optional foreground and background layers,Layer bounds match the original picture,P126.05,4106,optional
+R165.07,P126.07,Later review,Compare still-image techniques,Compare the layered view with the flat reference,Required marks occupy identical positions,P126.06,4107,optional
+R165.08,P126.08,Later review,Compare still-image techniques,Limit the experiment to selected test devices,An unlisted phone sees only the baseline,P126.07,4108,optional
+R165.09,P126.09,Later review,Compare still-image techniques,Measure frame pacing while panning,The trace uses the display’s refresh interval,P126.08,4109,optional
+R165.10,P126.10,Later review,Compare still-image techniques,Count redraws while the view is stationary,Rendering stops when the image is unchanged,P126.09,4110,optional
+R165.11,P126.11,Later review,Compare still-image techniques,Exercise rapid zoom and reversal,The view retains its selected evidence point,P126.10,4111,optional
+R165.12,P126.12,Later review,Compare still-image techniques,Compare peak decoded memory by mode,The report identifies the extra layer cost,P126.11,4112,optional
+R165.13,P126.13,Later review,Compare still-image techniques,Observe the Android thermal signal,The trace records when each reduction starts,P126.12,4113,optional
+R165.14,P126.14,Later review,Compare still-image techniques,Reduce decorative resolution under pressure,The decisive clue remains legible,P126.13,4114,optional
+R165.15,P126.15,Later review,Compare still-image techniques,Drop optional overlay details next,The pinned region retains its coordinates,P126.14,4115,optional
+R165.16,P126.16,Later review,Compare still-image techniques,Switch back to the single baked view,"No decision, caption or zoom target is lost",P126.15,4116,optional
+R165.17,P126.17,Later review,Compare still-image techniques,Simulate missing foreground data,The base image still opens immediately,P126.16,4117,optional
+R165.18,P126.18,Later review,Compare still-image techniques,Inject an allocation failure during zoom,The fallback releases optional buffers,P126.17,4118,optional
+R165.19,P126.19,Later review,Compare still-image techniques,Interrupt a layer change with process loss,The restored picture matches the saved choice,P126.18,4119,optional
+R165.20,P126.20,Later review,Compare still-image techniques,Reproduce slow decoding without network access,Locally installed stills remain usable,P126.19,4120,optional
+R165.21,P126.21,Later review,Compare still-image techniques,Test three or four representative trial phones,The results name every tested device,P126.20,4121,optional
+R165.22,P126.22,Later review,Compare still-image techniques,Exercise the sample continuously for ten minutes,Temperature and frame traces stay within approved limits,P126.21,4122,optional
+R165.23,P126.23,Later review,Compare still-image techniques,Compare the original two apps after disabling the trial,Their screenshots and journals match the P125 baseline,P126.22,4123,optional
+R165.24,P126.24,Later review,Compare still-image techniques,Record whether the measured gain merits inclusion,A failed trial leaves both first-release builds unaffected,P126.23,4124,optional
+R165.25,P126.25,Later review,Compare still-image techniques,Review P126 for closure. Compare still-image techniques.,"Measure readability, memory and time to first clue on the same scene. For this study only, meet frame and temperature limits for ten minutes on each trial phone and return a usable picture after every injected failure.",P125.25 P126.01 P126.02 P126.03 P126.04 P126.05 P126.06 P126.07 P126.08 P126.09 P126.10 P126.11 P126.12 P126.13 P126.14 P126.15 P126.16 P126.17 P126.18 P126.19 P126.20 P126.21 P126.22 P126.23 P126.24,4125,optional
+R166.01,P127.01,Later review,Use light to support a deduction,Choose a sample reflection question,"The writer names the source, observer and visible detail",P126.25,4126,optional
+R166.02,P127.02,Later review,Use light to support a deduction,"Lock the room, camera and prop positions",All source pictures share registration marks,P127.01,4127,optional
+R166.03,P127.03,Later review,Use light to support a deduction,List the hours needed for the deduction,Only relevant times receive artwork,P127.02,4128,optional
+R166.04,P127.04,Later review,Use light to support a deduction,Approve one reference exposure per hour,The reference sheet carries an art review decision,P127.03,4129,optional
+R166.05,P127.05,Later review,Use light to support a deduction,"Prepare separate daylight, dusk and night stills",The visible shadow directions match the approved states,P127.04,4130,optional
+R166.06,P127.06,Later review,Use light to support a deduction,Offer a labeled time selector,Each position displays its named picture,P127.05,4131,optional
+R166.07,P127.07,Later review,Use light to support a deduction,Hide hours unavailable on the current route,A later time cannot reveal a future event,P127.06,4132,optional
+R166.08,P127.08,Later review,Use light to support a deduction,Compare switches with reduced motion enabled,Every time state works as a direct cut,P127.07,4133,optional
+R166.09,P127.09,Later review,Use light to support a deduction,Draw a small set of fixed lamp positions,Each position has an approved shadow pattern,P127.08,4134,optional
+R166.10,P127.10,Later review,Use light to support a deduction,Let the player choose a prepared light angle,A selected angle reopens after interruption,P127.09,4135,optional
+R166.11,P127.11,Later review,Use light to support a deduction,Check marks under every lamp setting,Changing illumination never moves a physical mark,P127.10,4136,optional
+R166.12,P127.12,Later review,Use light to support a deduction,Measure local image changes on mid-tier,The timing report covers switching stills only,P127.11,4137,optional
+R166.13,P127.13,Later review,Use light to support a deduction,Prepare a mirror view with a fixed observer,The approved reflection contains the correct doorway,P127.12,4138,optional
+R166.14,P127.14,Later review,Use light to support a deduction,Compare a night window and polished floor,Each surface shows only its authored reflection,P127.13,4139,optional
+R166.15,P127.15,Later review,Use light to support a deduction,Mark the reflected detail separately from its source,The two selections produce distinct evidence records,P127.14,4140,optional
+R166.16,P127.16,Later review,Use light to support a deduction,Reject a nearby highlight as evidence,The false reflection yields no supporting pin,P127.15,4141,optional
+R166.17,P127.17,Later review,Use light to support a deduction,Prepare a readable dark-room version,Required marks survive low display brightness,P127.16,4142,optional
+R166.18,P127.18,Later review,Use light to support a deduction,Offer direct access to the settled exposure,No deduction requires a timed brightness adjustment,P127.17,4143,optional
+R166.19,P127.19,Later review,Use light to support a deduction,Describe observable lighting in all three languages,Descriptions retain uncertainty about the answer,P127.18,4144,optional
+R166.20,P127.20,Later review,Use light to support a deduction,Test large captions against bright and dark regions,Text and targets remain independently readable,P127.19,4145,optional
+R166.21,P127.21,Later review,Use light to support a deduction,Save a lamp-state pin and a reflection pin,Each restores the exact hour and viewpoint,P127.20,4146,optional
+R166.22,P127.22,Later review,Use light to support a deduction,Compare image regions with approved references,Measured differences fall inside the recorded tolerance,P127.21,4147,optional
+R166.23,P127.23,Later review,Use light to support a deduction,Repeat the reflection puzzle on three phone tiers,All three journals contain the same accepted evidence,P127.22,4148,optional
+R166.24,P127.24,Later review,Use light to support a deduction,Report costs and limits of the still study,Dynamic lamps and blended-hour performance remain unverified,P127.23,4149,optional
+R166.25,P127.25,Later review,Use light to support a deduction,Review P127 for closure. Use light to support a deduction.,A change in lighting cannot fabricate or erase a required observation. Resolve one reflected clue on three tiers with identical evidence IDs and match all approved light states to their reference images within a declared tolerance.,P126.25 P127.01 P127.02 P127.03 P127.04 P127.05 P127.06 P127.07 P127.08 P127.09 P127.10 P127.11 P127.12 P127.13 P127.14 P127.15 P127.16 P127.17 P127.18 P127.19 P127.20 P127.21 P127.22 P127.23 P127.24,4150,optional
+R167.01,P128.01,Later review,Inspect a fine mark,Select approved sample surfaces,Each source has a reference ID and usage clearance,P126.25 P127.25,4151,optional
+R167.02,P128.02,Later review,Inspect a fine mark,Prepare a full view and detailed crops,Every crop maps to its original coordinates,P128.01,4152,optional
+R167.03,P128.03,Later review,Inspect a fine mark,Open a magnified region from the overview,The selected point remains centered,P128.02,4153,optional
+R167.04,P128.04,Later review,Inspect a fine mark,Limit magnification to real source detail,Zooming adds no invented markings,P128.03,4154,optional
+R167.05,P128.05,Later review,Inspect a fine mark,Prepare low-angle and authored spectral views,Each layer records the intended visible features,P128.04,4155,optional
+R167.06,P128.06,Later review,Inspect a fine mark,Label ultraviolet and infrared illustrations,Reviewers can distinguish simulated views from source scans,P128.05,4156,optional
+R167.07,P128.07,Later review,Inspect a fine mark,Switch layers without changing the selected mark,All reference anchors remain aligned,P128.06,4157,optional
+R167.08,P128.08,Later review,Inspect a fine mark,Describe each visible feature in words,The description omits the proposed conclusion,P128.07,4158,optional
+R167.09,P128.09,Later review,Inspect a fine mark,Place two marks at the same diagram scale,Reference lengths agree across both views,P128.08,4159,optional
+R167.10,P128.10,Later review,Inspect a fine mark,Offer rotation with stepped controls,A known matching pair can be aligned precisely,P128.09,4160,optional
+R167.11,P128.11,Later review,Inspect a fine mark,Compare the pair with a third sample,The mismatching feature remains visible,P128.10,4161,optional
+R167.12,P128.12,Later review,Inspect a fine mark,Require a supporting feature before submission,A match selected without evidence is refused,P128.11,4162,optional
+R167.13,P128.13,Later review,Inspect a fine mark,Draw straight traces on a scaled elevation,A line through two points reaches its expected target,P128.12,4163,optional
+R167.14,P128.14,Later review,Inspect a fine mark,Supply a family of precomputed illustrative arcs,Every displayed path has a declared origin,P128.13,4164,optional
+R167.15,P128.15,Later review,Inspect a fine mark,Mark intersections within a writer-set tolerance,Boundary tests distinguish near and exact matches,P128.14,4165,optional
+R167.16,P128.16,Later review,Inspect a fine mark,Reject ambiguous or coincident reference points,The diagram requests another point without guessing,P128.15,4166,optional
+R167.17,P128.17,Later review,Inspect a fine mark,Specify plain Kotlin calculations for the 2D plan,Identical inputs always yield the same trace,P128.16,4167,optional
+R167.18,P128.18,Later review,Inspect a fine mark,Prepare 100 independently calculated reference cases,The set includes edge cases and incompatible marks,P128.17,4168,optional
+R167.19,P128.19,Later review,Inspect a fine mark,Compare the proposed evaluator with the references,All 100 expected results match,P128.18,4169,optional
+R167.20,P128.20,Later review,Inspect a fine mark,Cross-check baked overlays against coordinates,Each visible endpoint aligns within the chosen tolerance,P128.19,4170,optional
+R167.21,P128.21,Later review,Inspect a fine mark,Save a marked comparison as a pin,The proof view restores both original samples,P128.20,4171,optional
+R167.22,P128.22,Later review,Inspect a fine mark,Provide labeled alternatives for tracing controls,A reader can select points without dragging,P128.21,4172,optional
+R167.23,P128.23,Later review,Inspect a fine mark,Run the same deductions from accessible descriptions,The same evidence IDs satisfy both questions,P128.22,4173,optional
+R167.24,P128.24,Later review,Inspect a fine mark,Request a specialist review of fictional deductions,Disputed claims are revised or omitted from the study,P128.23,4174,optional
+R167.25,P128.25,Later review,Inspect a fine mark,Review P128 for closure. Inspect a fine mark.,"Magnification and labelled selection identify the same evidence. Match two marks, exclude a third and reconcile 100 diagram cases with hand calculations using identical answers in visual and descriptive modes.",P126.25 P127.25 P128.01 P128.02 P128.03 P128.04 P128.05 P128.06 P128.07 P128.08 P128.09 P128.10 P128.11 P128.12 P128.13 P128.14 P128.15 P128.16 P128.17 P128.18 P128.19 P128.20 P128.21 P128.22 P128.23 P128.24,4175,optional
+R168.01,P129.01,Later review,Connect an illustrated building,Select a fictional building for the trial,The study uses one location with twelve named zones,P126.25 P128.25,4176,optional
+R168.02,P129.02,Later review,Connect an illustrated building,Group zones by floor and wing,The index gives each zone a single home floor,P129.01,4177,optional
+R168.03,P129.03,Later review,Connect an illustrated building,Draw a small overview for each floor,Doors and stairs match across adjacent plans,P129.02,4178,optional
+R168.04,P129.04,Later review,Connect an illustrated building,Export near views only where details matter,Every close view links back to its overview,P129.03,4179,optional
+R168.05,P129.05,Later review,Connect an illustrated building,Define the allowed exits per zone,A disconnected test zone triggers a warning,P129.04,4180,optional
+R168.06,P129.06,Later review,Connect an illustrated building,Bind stairs to their destination landings,Moving up and back restores the starting floor,P129.05,4181,optional
+R168.07,P129.07,Later review,Connect an illustrated building,Preserve route-specific access restrictions,Locked rooms disclose no pictures or contents,P129.06,4182,optional
+R168.08,P129.08,Later review,Connect an illustrated building,Reopen after a zone change,"The saved floor, room and selected point agree",P129.07,4183,optional
+R168.09,P129.09,Later review,Connect an illustrated building,Display the player’s current location,A marker and text label identify the same zone,P129.08,4184,optional
+R168.10,P129.10,Later review,Connect an illustrated building,Mark searched locations separately from visits,Entering alone leaves the search indicator clear,P129.09,4185,optional
+R168.11,P129.11,Later review,Connect an illustrated building,Provide a list of reachable rooms,TalkBack can reach each eligible destination,P129.10,4186,optional
+R168.12,P129.12,Later review,Connect an illustrated building,Return to an earlier floor from a pin,The saved viewpoint and source label reappear,P129.11,4187,optional
+R168.13,P129.13,Later review,Connect an illustrated building,Keep plan thumbnails in the local chapter pack,Opening an overview needs no transfer,P129.12,4188,optional
+R168.14,P129.14,Later review,Connect an illustrated building,Prepare adjacent views from installed bytes,Changing floors never starts a chapter download,P129.13,4189,optional
+R168.15,P129.15,Later review,Connect an illustrated building,Release high-resolution crops after departure,Memory returns below the approved threshold,P129.14,4190,optional
+R168.16,P129.16,Later review,Connect an illustrated building,Stress rapid changes between distant zones,Older decode results never replace the active room,P129.15,4191,optional
+R168.17,P129.17,Later review,Connect an illustrated building,Test weak connectivity with a chosen network setting,The setting applies to the single active asset request,P129.16,4192,optional
+R168.18,P129.18,Later review,Connect an illustrated building,Report transferred bytes and retries per chapter,Informational counts never interrupt progression,P129.17,4193,optional
+R168.19,P129.19,Later review,Connect an illustrated building,Complete 25 synthetic chapters within one day,Sequential play continues without any cumulative transfer cap,P129.18,4194,optional
+R168.20,P129.20,Later review,Connect an illustrated building,Check the first game’s separate manifest,Its final chapter remains 15 with no extra download,P129.19,4195,optional
+R168.21,P129.21,Later review,Connect an illustrated building,Walk all twelve zones for twenty minutes,Mid-tier peak memory stays within the device budget,P129.20,4196,optional
+R168.22,P129.22,Later review,Connect an illustrated building,Measure every local zone transition,The slowest change takes at most one second,P129.21,4197,optional
+R168.23,P129.23,Later review,Connect an illustrated building,Compare plain stills with detailed crops,Both routes can select every evidence point,P129.22,4198,optional
+R168.24,P129.24,Later review,Connect an illustrated building,Weigh the location within its chapter package,The study flags totals over 25 MB and excludes builds above 35 MB,P129.23,4199,optional
+R168.25,P129.25,Later review,Connect an illustrated building,Review P129 for closure. Connect an illustrated building.,"An observer can retrace the path between zones without guessing. Traverse twelve zones for twenty minutes on mid-tier, keep every change at or below one second, respect the memory limit and reach every marked point from plain stills.",P126.25 P128.25 P129.01 P129.02 P129.03 P129.04 P129.05 P129.06 P129.07 P129.08 P129.09 P129.10 P129.11 P129.12 P129.13 P129.14 P129.15 P129.16 P129.17 P129.18 P129.19 P129.20 P129.21 P129.22 P129.23 P129.24,4200,optional
+R169.01,P130.01,Later review,Make a silhouette recognisable fairly,Choose one conversation needing visual emphasis,The study names the disputed beat and intended reaction,P126.25 P127.25 P129.25,4201,optional
+R169.02,P130.02,Later review,Make a silhouette recognisable fairly,Lock speaker references against the approved cast,Each pose matches the approved face and wardrobe,P130.01,4202,optional
+R169.03,P130.03,Later review,Make a silhouette recognisable fairly,Establish a fixed seating diagram,Screen direction remains consistent between speakers,P130.02,4203,optional
+R169.04,P130.04,Later review,Make a silhouette recognisable fairly,Prepare a background without figures,Props and light match the reference room,P130.03,4204,optional
+R169.05,P130.05,Later review,Make a silhouette recognisable fairly,Create a small set of speaker poses,Every pose has a named purpose in the script,P130.04,4205,optional
+R169.06,P130.06,Later review,Make a silhouette recognisable fairly,Check cutout edges against light and dark backgrounds,No fringe obscures hands or identifying marks,P130.05,4206,optional
+R169.07,P130.07,Later review,Make a silhouette recognisable fairly,Bake foreground and figures into complete images,Each shot displays independently on a basic phone,P130.06,4207,optional
+R169.08,P130.08,Later review,Make a silhouette recognisable fairly,Review scale and shadows across adjacent shots,The figures remain anchored to their seats,P130.07,4208,optional
+R169.09,P130.09,Later review,Make a silhouette recognisable fairly,Map each expression change to a line,The expression never anticipates a hidden answer,P130.08,4209,optional
+R169.10,P130.10,Later review,Make a silhouette recognisable fairly,Keep the current pose during a decision,Waiting causes no unintended expression change,P130.09,4210,optional
+R169.11,P130.11,Later review,Make a silhouette recognisable fairly,Branch to an appropriate reaction after selection,Opposing choices display their intended responses,P130.10,4211,optional
+R169.12,P130.12,Later review,Make a silhouette recognisable fairly,Restore an interrupted exchange,The correct image returns with its spoken line,P130.11,4212,optional
+R169.13,P130.13,Later review,Make a silhouette recognisable fairly,Use an anonymous silhouette for uncertain testimony,The image reveals only permitted details,P130.12,4213,optional
+R169.14,P130.14,Later review,Make a silhouette recognisable fairly,Inspect alternate crops and image labels,No hidden identity appears in metadata or descriptions,P130.13,4214,optional
+R169.15,P130.15,Later review,Make a silhouette recognisable fairly,Distinguish memory from a witnessed event,The scene label preserves the source’s uncertainty,P130.14,4215,optional
+R169.16,P130.16,Later review,Make a silhouette recognisable fairly,Test the later identity reveal,An earlier replay retains the original ambiguity,P130.15,4216,optional
+R169.17,P130.17,Later review,Make a silhouette recognisable fairly,"Prepare wide, speaker and detail views",A shot list records the intended focus changes,P130.16,4217,optional
+R169.18,P130.18,Later review,Make a silhouette recognisable fairly,Cut between views using dialogue cues,No camera simulation or video playback is required,P130.17,4218,optional
+R169.19,P130.19,Later review,Make a silhouette recognisable fairly,Align voice and captions with each pose,"Hindi, Hinglish and English captions fit each crop",P130.18,4219,optional
+R169.20,P130.20,Later review,Make a silhouette recognisable fairly,Describe visible reactions in the speaker order,TalkBack conveys the same observable information,P130.19,4220,optional
+R169.21,P130.21,Later review,Make a silhouette recognisable fairly,Replay the scene through the plain P30 view,Its full decision journal matches the staged version,P130.20,4221,optional
+R169.22,P130.22,Later review,Make a silhouette recognisable fairly,Profile picture changes on mid-tier,The frame trace meets the established target,P130.21,4222,optional
+R169.23,P130.23,Later review,Make a silhouette recognisable fairly,Scan the sample package for live models and movies,The inventory contains neither asset type,P130.22,4223,optional
+R169.24,P130.24,Later review,Make a silhouette recognisable fairly,Compare comprehension with the simpler version,Discard extra shots if they add no demonstrated benefit,P130.23,4224,optional
+R169.25,P130.25,Later review,Make a silhouette recognisable fairly,Review P130 for closure. Make a silhouette recognisable fairly.,"A disguised identity cannot be revealed by an accessible label. Match the staged and plain journals for one full scene, meet the mid-tier frame target and verify that the sample contains no live character models or video files.",P126.25 P127.25 P129.25 P130.01 P130.02 P130.03 P130.04 P130.05 P130.06 P130.07 P130.08 P130.09 P130.10 P130.11 P130.12 P130.13 P130.14 P130.15 P130.16 P130.17 P130.18 P130.19 P130.20 P130.21 P130.22 P130.23 P130.24,4225,optional
+R170.01,P131.01,Later review,Branch a sequence of stills,Choose one sample scene with a consequential fork,The branch sheet identifies both outcomes,P126.25 P130.25,4226,optional
+R170.02,P131.02,Later review,Branch a sequence of stills,Assign a stable ID to each picture,The shot list includes every branch entry,P131.01,4227,optional
+R170.03,P131.03,Later review,Branch a sequence of stills,Record the choice point and permitted replies,Each option resolves to a picture and state change,P131.02,4228,optional
+R170.04,P131.04,Later review,Branch a sequence of stills,Prepare a static view for every decision,The entire sample can play without video,P131.03,4229,optional
+R170.05,P131.05,Later review,Branch a sequence of stills,Preload local thumbnails of both possible replies,The preview adds no network request,P131.04,4230,optional
+R170.06,P131.06,Later review,Branch a sequence of stills,Decode the selected image only when needed,Unused high-resolution alternatives stay out of memory,P131.05,4231,optional
+R170.07,P131.07,Later review,Branch a sequence of stills,Keep the prior picture until the next is ready,A delayed decode produces no blank frame,P131.06,4232,optional
+R170.08,P131.08,Later review,Branch a sequence of stills,Inspect the cut on Lite and mid-tier,Neither device flashes an unrelated image,P131.07,4233,optional
+R170.09,P131.09,Later review,Branch a sequence of stills,Draw clue regions directly on each relevant still,Every region links to its own source picture,P131.08,4234,optional
+R170.10,P131.10,Later review,Branch a sequence of stills,Carry one object ID across changes in pose,Different positions preserve the same evidence identity,P131.09,4235,optional
+R170.11,P131.11,Later review,Branch a sequence of stills,Sample 30 picture and target combinations,All intended taps hit the correct object,P131.10,4236,optional
+R170.12,P131.12,Later review,Branch a sequence of stills,Try the previous picture’s obsolete coordinates,An unrelated target never grants the pin,P131.11,4237,optional
+R170.13,P131.13,Later review,Branch a sequence of stills,Allow a player to hold the current picture,Inspection leaves the selected frame stable,P131.12,4238,optional
+R170.14,P131.14,Later review,Branch a sequence of stills,Save a marked detail as evidence,The pin restores the exact crop and picture,P131.13,4239,optional
+R170.15,P131.15,Later review,Branch a sequence of stills,Offer a list of described regions,An accessible selection yields the same pin,P131.14,4240,optional
+R170.16,P131.16,Later review,Branch a sequence of stills,Return from inspection to the decision,No reply is committed by closing the image,P131.15,4241,optional
+R170.17,P131.17,Later review,Branch a sequence of stills,Define the timed response and missed branch,The boundary test selects exactly one result,P131.16,4242,optional
+R170.18,P131.18,Later review,Branch a sequence of stills,Provide an untimed equivalent for the decision,All meaningful outcomes remain available,P131.17,4243,optional
+R170.19,P131.19,Later review,Branch a sequence of stills,Resume after interruption at a branch,One journal entry records the chosen reply,P131.18,4244,optional
+R170.20,P131.20,Later review,Branch a sequence of stills,Traverse the full illustrated sequence automatically,Every reachable option appears in the report,P131.19,4245,optional
+R170.21,P131.21,Later review,Branch a sequence of stills,Add picture targets to the desktop editor,A writer can position a region and replay the choice,P131.20,4246,optional
+R170.22,P131.22,Later review,Branch a sequence of stills,Show incremental bytes for each added branch,Shared pictures are counted only once,P131.21,4247,optional
+R170.23,P131.23,Later review,Branch a sequence of stills,Measure the complete pack with sound and subtitles,Optional illustrations stay inside the chapter ceiling,P131.22,4248,optional
+R170.24,P131.24,Later review,Branch a sequence of stills,Compare trial scope with original video tests,The report leaves moving-frame and decoder joins open,P131.23,4249,optional
+R170.25,P131.25,Later review,Branch a sequence of stills,Review P131 for closure. Branch a sequence of stills.,"A response changes the next frame while the prior view remains retrievable. Verify 30 sampled picture targets, exercise every branch automatically and display clean cuts on mid-tier and Lite without invoking a video decoder.",P126.25 P130.25 P131.01 P131.02 P131.03 P131.04 P131.05 P131.06 P131.07 P131.08 P131.09 P131.10 P131.11 P131.12 P131.13 P131.14 P131.15 P131.16 P131.17 P131.18 P131.19 P131.20 P131.21 P131.22 P131.23 P131.24,4250,optional
+R171.01,P132.01,Later review,Check an alibi against space and time,List four fictional claims to test,"Each identifies a known place, observer and time",P127.25 P128.25 P129.25,4251,optional
+R171.02,P132.02,Later review,Check an alibi against space and time,Define named standing points on a scaled plan,Every point has a corresponding illustrated view,P132.01,4252,optional
+R171.03,P132.03,Later review,Check an alibi against space and time,Limit observation to approved positions,The selector contains no unsupported free viewpoint,P132.02,4253,optional
+R171.04,P132.04,Later review,Check an alibi against space and time,"Mark walls, windows and relevant obstructions",Plan symbols match the approved room views,P132.03,4254,optional
+R171.05,P132.05,Later review,Check an alibi against space and time,Select an observer and a target,Only two known positions are required,P132.04,4255,optional
+R171.06,P132.06,Later review,Check an alibi against space and time,"Classify each pair as visible, hidden or behind glass",The three sample cases return distinct descriptions,P132.05,4256,optional
+R171.07,P132.07,Later review,Check an alibi against space and time,Precompute permitted lines on the plan,Each overlay links its endpoints to the correct still,P132.06,4257,optional
+R171.08,P132.08,Later review,Check an alibi against space and time,Check 200 independently reviewed point pairs,The 2D table agrees with every reference,P132.07,4258,optional
+R171.09,P132.09,Later review,Check an alibi against space and time,Draw camera coverage on the same floor plan,Each outline names an authored camera,P132.08,4259,optional
+R171.10,P132.10,Later review,Check an alibi against space and time,Mark areas outside all camera views,The uncovered region matches the test drawing,P132.09,4260,optional
+R171.11,P132.11,Later review,Check an alibi against space and time,Join a selected camera to its P54 still,The opened picture shows the intended time and angle,P132.10,4261,optional
+R171.12,P132.12,Later review,Check an alibi against space and time,Present a blind-area pin as proof,A covered location fails the same claim,P132.11,4262,optional
+R171.13,P132.13,Later review,Check an alibi against space and time,Reuse the approved lighting states from P127,Times and lamp positions agree across views,P132.12,4263,optional
+R171.14,P132.14,Later review,Check an alibi against space and time,Compare a shadow with prepared hour samples,The matching image has an independent reference,P132.13,4264,optional
+R171.15,P132.15,Later review,Check an alibi against space and time,Handle more than one plausible hour,An ambiguous shadow never confirms a unique time,P132.14,4265,optional
+R171.16,P132.16,Later review,Check an alibi against space and time,Save a supported light-state deduction,The pin retains the source picture and chosen hour,P132.15,4266,optional
+R171.17,P132.17,Later review,Check an alibi against space and time,Trace travel along authored paths,Distance follows the permitted route around barriers,P132.16,4267,optional
+R171.18,P132.18,Later review,Check an alibi against space and time,Use writer-supplied walking and running estimates,Both durations agree with the reference table,P132.17,4268,optional
+R171.19,P132.19,Later review,Check an alibi against space and time,Test a sample ninety-second interval,A qualifying route passes and a slower route fails,P132.18,4269,optional
+R171.20,P132.20,Later review,Check an alibi against space and time,Record a travel-time pin with assumptions,"Its label includes path, pace and duration",P132.19,4270,optional
+R171.21,P132.21,Later review,Check an alibi against space and time,Provide text alternatives to all map controls,All four questions work without tracing gestures,P132.20,4271,optional
+R171.22,P132.22,Later review,Check an alibi against space and time,Verify the four claims on each device tier,Twelve recorded outcomes match the expected answers,P132.21,4272,optional
+R171.23,P132.23,Later review,Check an alibi against space and time,Compare images and tables after an artwork revision,A moved obstruction invalidates outdated table entries,P132.22,4273,optional
+R171.24,P132.24,Later review,Check an alibi against space and time,Document the limits of fixed viewpoints,No result claims arbitrary 3D ray or shadow accuracy,P132.23,4274,optional
+R171.25,P132.25,Later review,Check an alibi against space and time,Review P132 for closure. Check an alibi against space and time.,"Show the limits of sight and travel without pretending uncertainty is proof. Solve one claim each for visibility, camera coverage, light and walking time on all three tiers and match 200 point pairs against independent 2D reference results.",P127.25 P128.25 P129.25 P132.01 P132.02 P132.03 P132.04 P132.05 P132.06 P132.07 P132.08 P132.09 P132.10 P132.11 P132.12 P132.13 P132.14 P132.15 P132.16 P132.17 P132.18 P132.19 P132.20 P132.21 P132.22 P132.23 P132.24,4275,optional
+R172.01,P133.01,Later review,Reconstruct an interval from pictures,Select a fictional interval and floor plan,"The trial identifies its beginning, end and reference clock",P129.25 P131.25 P132.25,4276,optional
+R172.02,P133.02,Later review,Reconstruct an interval from pictures,Assign neutral markers to known characters,Labels match the people already discovered,P133.01,4277,optional
+R172.03,P133.03,Later review,Reconstruct an interval from pictures,Reserve unnamed markers for unresolved identities,Hidden names stay absent from accessibility labels,P133.02,4278,optional
+R172.04,P133.04,Later review,Reconstruct an interval from pictures,Describe permitted routes and timed stops,Every authored stop links to a valid plan position,P133.03,4279,optional
+R172.05,P133.05,Later review,Reconstruct an interval from pictures,Build a time selector for the observed interval,Changing time updates all visible markers together,P133.04,4280,optional
+R172.06,P133.06,Later review,Reconstruct an interval from pictures,Offer labeled steps beside the slider,Every decisive instant is reachable with TalkBack,P133.05,4281,optional
+R172.07,P133.07,Later review,Reconstruct an interval from pictures,Indicate two markers occupying the same location,The label preserves both identities without hiding either,P133.06,4282,optional
+R172.08,P133.08,Later review,Reconstruct an interval from pictures,Flag one person in incompatible places,The conflict points to the two source records,P133.07,4283,optional
+R172.09,P133.09,Later review,Reconstruct an interval from pictures,Let the player name an unknown marker,Only plausible discovered candidates appear,P133.08,4284,optional
+R172.10,P133.10,Later review,Reconstruct an interval from pictures,Offer a set of authorized movement paths,An impossible route cannot enter the draft,P133.09,4285,optional
+R172.11,P133.11,Later review,Reconstruct an interval from pictures,Preserve a hypothesis separately from proven facts,Editing leaves the original evidence untouched,P133.10,4286,optional
+R172.12,P133.12,Later review,Reconstruct an interval from pictures,Resume a saved reconstruction,The selected second and proposed assignments return,P133.11,4287,optional
+R172.13,P133.13,Later review,Reconstruct an interval from pictures,Check the proposal against every acquired pin,The result lists the evidence examined,P133.12,4288,optional
+R172.14,P133.14,Later review,Reconstruct an interval from pictures,Accept the single consistent test account,The journal records the intended deduction once,P133.13,4289,optional
+R172.15,P133.15,Later review,Reconstruct an interval from pictures,Reject a seeded identity conflict,The reason names the contradicting known observation,P133.14,4290,optional
+R172.16,P133.16,Later review,Reconstruct an interval from pictures,Reject a seeded timing conflict,The reason identifies the impossible interval,P133.15,4291,optional
+R172.17,P133.17,Later review,Reconstruct an interval from pictures,Prepare camera stills for selected instants,Each image records its camera and time,P133.16,4292,optional
+R172.18,P133.18,Later review,Reconstruct an interval from pictures,Match visible markers to the approved coverage table,Hidden positions stay outside the camera picture,P133.17,4293,optional
+R172.19,P133.19,Later review,Reconstruct an interval from pictures,Label reconstructed views distinctly from source evidence,A player cannot submit a hypothesis as a recorded fact,P133.18,4294,optional
+R172.20,P133.20,Later review,Reconstruct an interval from pictures,Open the corresponding plan from a camera still,The clock remains on the original second,P133.19,4295,optional
+R172.21,P133.21,Later review,Reconstruct an interval from pictures,Compare marker and picture states at ten sampled instants,Every sampled position and visibility result agrees,P133.20,4296,optional
+R172.22,P133.22,Later review,Reconstruct an interval from pictures,Repeat the reconstruction on plain stills,The same three verdicts occur without a video decoder,P133.21,4297,optional
+R172.23,P133.23,Later review,Reconstruct an interval from pictures,Check that revised paths invalidate affected images,A stale camera still is reported before packaging,P133.22,4298,optional
+R172.24,P133.24,Later review,Reconstruct an interval from pictures,Close the study with a separate 2D report,Original live camera and video checks remain unverified,P133.23,4299,optional
+R172.25,P133.25,Later review,Reconstruct an interval from pictures,Review P133 for closure. Reconstruct an interval from pictures.,"Permit a plausible alternative until an earned fact rules it out. Accept one consistent account, reject two seeded alternatives with specific reasons and reconcile plan markers with baked camera stills at ten sampled seconds.",P129.25 P131.25 P132.25 P133.01 P133.02 P133.03 P133.04 P133.05 P133.06 P133.07 P133.08 P133.09 P133.10 P133.11 P133.12 P133.13 P133.14 P133.15 P133.16 P133.17 P133.18 P133.19 P133.20 P133.21 P133.22 P133.23 P133.24,4300,optional
+R173.01,P136.01,Later review,Assess portability without committing to a port,Confirm permission for the private trial,Absent approval leaves Android unchanged,P100.25 P125.25,4301,optional
+R173.02,P136.02,Later review,Assess portability without committing to a port,Inventory Kotlin modules and Android imports,Counts distinguish shared and platform files,P136.01,4302,optional
+R173.03,P136.03,Later review,Assess portability without committing to a port,Review earlier portability checks,Missing build evidence is listed as a gap,P136.02,4303,optional
+R173.04,P136.04,Later review,Assess portability without committing to a port,Confirm authorized test hardware and access,No account or device purchase is implied,P136.03,4304,optional
+R173.05,P136.05,Later review,Assess portability without committing to a port,Compile shared engine modules for iOS,Kernel and rule checks pass on both systems,P136.04,4305,optional
+R173.06,P136.06,Later review,Assess portability without committing to a port,Load the same compiled story data,Android and iOS use matching content hashes,P136.05,4306,optional
+R173.07,P136.07,Later review,Assess portability without committing to a port,Replay reference journals for all chapters,All 15 checkpoint hashes match Android,P136.06,4307,optional
+R173.08,P136.08,Later review,Assess portability without committing to a port,Compare alternative endings and failures,No platform-specific choice result remains,P136.07,4308,optional
+R173.09,P136.09,Later review,Assess portability without committing to a port,Prototype the fictional lock screen,It remains inside the test application,P136.08,4309,optional
+R173.10,P136.10,Later review,Assess portability without committing to a port,Display the same pictures and conversation,Reading order matches the Android route,P136.09,4310,optional
+R173.11,P136.11,Later review,Assess portability without committing to a port,Exercise evidence pins and choices,The same IDs enter the journal,P136.10,4311,optional
+R173.12,P136.12,Later review,Assess portability without committing to a port,Record shared and native UI decisions,Every platform-specific component has a reason,P136.11,4312,optional
+R173.13,P136.13,Later review,Assess portability without committing to a port,Prepare a private Chapter 1 build,Only approved test accounts can open it,P136.12,4313,optional
+R173.14,P136.14,Later review,Assess portability without committing to a port,"Verify voice, caption and still playback",No optional clip is needed to finish,P136.13,4314,optional
+R173.15,P136.15,Later review,Assess portability without committing to a port,Observe five independent iPhone testers,All five reach the Chapter 1 boundary,P136.14,4315,optional
+R173.16,P136.16,Later review,Assess portability without committing to a port,Inspect crash and restart records,No crash occurs during the five runs,P136.15,4316,optional
+R173.17,P136.17,Later review,Assess portability without committing to a port,Estimate notification and delivery work,Each cost traces to a platform dependency,P136.16,4317,optional
+R173.18,P136.18,Later review,Assess portability without committing to a port,List optional sign-in and purchase gaps,Disabled services remain outside the baseline,P136.17,4318,optional
+R173.19,P136.19,Later review,Assess portability without committing to a port,Compare storage and media requirements,The picture-first package has a measured size,P136.18,4319,optional
+R173.20,P136.20,Later review,Assess portability without committing to a port,Check three-language layout and access,Remaining differences have effort estimates,P136.19,4320,optional
+R173.21,P136.21,Later review,Assess portability without committing to a port,Count reusable and new components,Totals reconcile with the module inventory,P136.20,4321,optional
+R173.22,P136.22,Later review,Assess portability without committing to a port,Price remaining work by phase,Each estimate cites files or a scoped quote,P136.21,4322,optional
+R173.23,P136.23,Later review,Assess portability without committing to a port,Identify conditions for another review,The record names minimum demand and cost limits,P136.22,4323,optional
+R173.24,P136.24,Later review,Assess portability without committing to a port,Request an owner decision on feasibility,The trial creates no full-edition commitment,P136.23,4324,optional
+R173.25,P136.25,Later review,Assess portability without committing to a port,Review P136 for closure. Assess portability without committing to a port.,"Separate measured platform gaps from assumptions. If approved, all 15 simulated chapters match Android, five iPhone testers finish Chapter 1 crash-free and every estimate has a source. Otherwise record deferral.",P100.25 P125.25 P136.01 P136.02 P136.03 P136.04 P136.05 P136.06 P136.07 P136.08 P136.09 P136.10 P136.11 P136.12 P136.13 P136.14 P136.15 P136.16 P136.17 P136.18 P136.19 P136.20 P136.21 P136.22 P136.23 P136.24,4325,optional
+R174.01,P137.01,Later review,Compare one staged 2D scene,Ask the writer to select one scene,Only one approved scene enters the trial,P100.25 P125.25,4326,optional
+R174.02,P137.02,Later review,Compare one staged 2D scene,Define the intended gain before work,The review names a specific player difficulty,P137.01,4327,optional
+R174.03,P137.03,Later review,Compare one staged 2D scene,Freeze the ordinary still version,The baseline preserves art and clue IDs,P137.02,4328,optional
+R174.04,P137.04,Later review,Compare one staged 2D scene,Bind both presentations to one script,No Kotlin story rule changes,P137.03,4329,optional
+R174.05,P137.05,Later review,Compare one staged 2D scene,Plan a short sequence of 2D stills,Each cut serves the stated difficulty,P137.04,4330,optional
+R174.06,P137.06,Later review,Compare one staged 2D scene,Reuse approved picture layers,The inventory contains no commissioned 3D,P137.05,4331,optional
+R174.07,P137.07,Later review,Compare one staged 2D scene,Keep movement optional and authored,Reduced motion shows stable picture cuts,P137.06,4332,optional
+R174.08,P137.08,Later review,Compare one staged 2D scene,Set accessible controls for each beat,Every action works with taps or keys,P137.07,4333,optional
+R174.09,P137.09,Later review,Compare one staged 2D scene,Check face and clothing continuity,All appearances match the cast references,P137.08,4334,optional
+R174.10,P137.10,Later review,Compare one staged 2D scene,Preserve the original voice performances,Line timing follows approved recordings,P137.09,4335,optional
+R174.11,P137.11,Later review,Compare one staged 2D scene,Align captions with each crop,Text never hides the intended clue,P137.10,4336,optional
+R174.12,P137.12,Later review,Compare one staged 2D scene,Match descriptions to visible details,Neither version gives away the inference,P137.11,4337,optional
+R174.13,P137.13,Later review,Compare one staged 2D scene,Count additional images and wire bytes,The package delta is measured from baseline,P137.12,4338,optional
+R174.14,P137.14,Later review,Compare one staged 2D scene,Estimate art and review effort,Every cost cites counted files or priced work,P137.13,4339,optional
+R174.15,P137.15,Later review,Compare one staged 2D scene,Loop the scene for ten minutes,Mid-tier frame times meet P100 limits,P137.14,4340,optional
+R174.16,P137.16,Later review,Compare one staged 2D scene,"Compare memory, heat and Lite behavior",The still fallback meets P135 if available,P137.15,4341,optional
+R174.17,P137.17,Later review,Compare one staged 2D scene,Assign fresh viewers to alternate orders,The review separates first and repeat views,P137.16,4342,optional
+R174.18,P137.18,Later review,Compare one staged 2D scene,Ask viewers to identify the evidence,Correct observations are counted per version,P137.17,4343,optional
+R174.19,P137.19,Later review,Compare one staged 2D scene,Compare suspense and confusion ratings,The same questions cover both treatments,P137.18,4344,optional
+R174.20,P137.20,Later review,Compare one staged 2D scene,Inspect failed and skipped interactions,Staging creates no additional dead end,P137.19,4345,optional
+R174.21,P137.21,Later review,Compare one staged 2D scene,Replay every choice in both versions,Final world and journal hashes match,P137.20,4346,optional
+R174.22,P137.22,Later review,Compare one staged 2D scene,Compare benefits with the measured costs,An inconclusive gain favors ordinary stills,P137.21,4347,optional
+R174.23,P137.23,Later review,Compare one staged 2D scene,Limit any recommendation to the tested scene,Other chapters require separate justification,P137.22,4348,optional
+R174.24,P137.24,Later review,Compare one staged 2D scene,"Record adopt, defer or decline",The owner receives no 3D commissioning request,P137.23,4349,optional
+R174.25,P137.25,Later review,Compare one staged 2D scene,Review P137 for closure. Compare one staged 2D scene.,"Measure its benefit against the ordinary still interaction before expanding. If selected, both versions end in identical states, mid-tier frames pass for ten minutes and every cost has evidence. Keep the still if benefit is unproven.",P100.25 P125.25 P137.01 P137.02 P137.03 P137.04 P137.05 P137.06 P137.07 P137.08 P137.09 P137.10 P137.11 P137.12 P137.13 P137.14 P137.15 P137.16 P137.17 P137.18 P137.19 P137.20 P137.21 P137.22 P137.23 P137.24,4350,optional
+R175.01,P138.01,Later review,Revisit only scenes that need improvement,Review the 15 chapters for specific issues,The writer names each candidate scene,P100.25 P134.25 P135.25,4351,optional
+R175.02,P138.02,Later review,Revisit only scenes that need improvement,Link each change to player evidence,Unsubstantiated additions are set aside,P138.01,4352,optional
+R175.03,P138.03,Later review,Revisit only scenes that need improvement,Agree a maximum build-size increase,The record states added package megabytes,P138.02,4353,optional
+R175.04,P138.04,Later review,Revisit only scenes that need improvement,Keep a no-change decision available,Declining leaves P100 content intact,P138.03,4354,optional
+R175.05,P138.05,Later review,Revisit only scenes that need improvement,Select approved picture staging where useful,Each addition has a reviewed comparison,P138.04,4355,optional
+R175.06,P138.06,Later review,Revisit only scenes that need improvement,Reuse the existing scene and choice IDs,The script stays identical across treatments,P138.05,4356,optional
+R175.07,P138.07,Later review,Revisit only scenes that need improvement,"Match face, clothing and voice references",P81 checks approve revised assets,P138.06,4357,optional
+R175.08,P138.08,Later review,Revisit only scenes that need improvement,Keep an ordinary still for each changed beat,Lite users retain the same interactions,P138.07,4358,optional
+R175.09,P138.09,Later review,Revisit only scenes that need improvement,Identify clues that readers struggled to see,The issue list points to marked regions,P138.08,4359,optional
+R175.10,P138.10,Later review,Revisit only scenes that need improvement,Try a closer crop before adding assets,The review compares clarity and file size,P138.09,4360,optional
+R175.11,P138.11,Later review,Revisit only scenes that need improvement,Improve local contrast without adding facts,Old and new versions support identical proof,P138.10,4361,optional
+R175.12,P138.12,Later review,Revisit only scenes that need improvement,Check plain mode and descriptions,P134 users receive the same evidence,P138.11,4362,optional
+R175.13,P138.13,Later review,Revisit only scenes that need improvement,Review any proposed optional clip,Absent evidence keeps the sequence static,P138.12,4363,optional
+R175.14,P138.14,Later review,Revisit only scenes that need improvement,Protect the original voice and captions,All language tracks remain synchronized,P138.13,4364,optional
+R175.15,P138.15,Later review,Revisit only scenes that need improvement,Disable optional media during an inspection,A local still supplies the same information,P138.14,4365,optional
+R175.16,P138.16,Later review,Revisit only scenes that need improvement,Compare chapter and retry meters,Added bytes are visible without blocking play,P138.15,4366,optional
+R175.17,P138.17,Later review,Revisit only scenes that need improvement,Revisit the two-minute introduction,Every shot can still be skipped,P138.16,4367,optional
+R175.18,P138.18,Later review,Revisit only scenes that need improvement,Recheck Chapter 1 against P82,The first choice meets the prior timing target,P138.17,4368,optional
+R175.19,P138.19,Later review,Revisit only scenes that need improvement,Compare new and old scenes with fresh readers,Fifty players rate both versions,P138.18,4369,optional
+R175.20,P138.20,Later review,Revisit only scenes that need improvement,Remove changes without a demonstrated gain,Each retained treatment earns a higher rating,P138.19,4370,optional
+R175.21,P138.21,Later review,Revisit only scenes that need improvement,Load every archived tester save,All resume at the proper story location,P138.20,4371,optional
+R175.22,P138.22,Later review,Revisit only scenes that need improvement,Rerun P85 and P94 on the selected version,Story and device suites both pass,P138.21,4372,optional
+R175.23,P138.23,Later review,Revisit only scenes that need improvement,Measure package growth and long-session cost,Agreed bytes and P135 targets hold,P138.22,4373,optional
+R175.24,P138.24,Later review,Revisit only scenes that need improvement,Repeat P100 and update the candidate record,Only reapproved changes remain eligible,P138.23,4374,optional
+R175.25,P138.25,Later review,Revisit only scenes that need improvement,Review P138 for closure. Revisit only scenes that need improvement.,"Preserve all old answers and saved progress across any approved refresh. If selected, 50 new players rate the changes higher, build size stays within the agreed increase and P85, P94 and P100 pass again. Otherwise retain the original.",P100.25 P134.25 P135.25 P138.01 P138.02 P138.03 P138.04 P138.05 P138.06 P138.07 P138.08 P138.09 P138.10 P138.11 P138.12 P138.13 P138.14 P138.15 P138.16 P138.17 P138.18 P138.19 P138.20 P138.21 P138.22 P138.23 P138.24,4375,optional

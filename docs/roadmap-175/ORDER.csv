@@ -1,0 +1,176 @@
+design_slot,phase,player_goal,review_question_or_evidence,scope_lead,release_dependencies,track,file
+R001,P01,Play the first contradiction,One inspectable clue leads to two replies with visibly different consequences. See FIRST-25.md.,Book 1,,core,01-opening.csv
+R002,C01,Stage the first decision,Make the first inspection change an immediate response and a later beat.,Opening direction,,cinema,01-opening.csv
+R003,P02,Give evidence a stable identity,"Change theme, crop and language. The same moment still identifies the same clue.",Book 1,P01,core,01-opening.csv
+R004,P03,Replace a scene without replacing the engine,"Switch between two synthetic scenes. No cast, styling or state crosses over.",Book 1,P01 P02,core,01-opening.csv
+R005,C02,Preserve a consequence across the first cut,The second chapter receives the right evidence even on a cold start.,Opening direction,,cinema,01-opening.csv
+R006,P04,Keep the writer’s timing intact,Parse an interruption between two lines without dropping a pause or shifting a reply.,Book 1,P02 P03,core,01-opening.csv
+R007,C03,Test whether the first clue still matters,A returning detail means something different without changing the original fact.,Opening direction,,cinema,01-opening.csv
+R008,P05,Find an impossible deduction early,Reject a route that asks about a view the player could not have seen.,Book 1,P02 P03 P04,core,01-opening.csv
+R009,C04,Keep identity stable without exposing it,"CAST-01 must survive framing, a changed outfit and a route that skipped the introduction.",Opening direction,C01 C02 C03,cinema,01-opening.csv
+R010,P06,Bind what the player can point at,"Select the intended detail after packing, then reject a stale source version.",Book 1,P02 P03 P04 P05,core,01-opening.csv
+R011,C05,Use the room as a witness,A changed detail stands out against an otherwise consistent spatial layout.,Opening direction,C04,cinema,01-opening.csv
+R012,P07,Make a replay tell the same truth,Play a reveal twice from a saved input trail. Facts and recipients agree.,Book 1,P02 P05 P06,core,01-opening.csv
+R013,C06,Keep the evidence inside the crop,"Zoom, labels and aspect ratios preserve every admissible target.",Opening direction,C01 C02 C03,cinema,01-opening.csv
+R014,P08,Let a mistake change the conversation,A believable wrong mark gives a different response and a fair recovery.,Book 1,P02 P05 P06 P07,core,01-opening.csv
+R015,C07,Choose a cut that earns attention,The cut directs the eye without forcing the answer or stealing a choice.,Opening direction,C04 C05 C06,cinema,01-opening.csv
+R016,P09,Let a pause carry suspense,Leave during a silence. Returning never fires an answer or repeats the sound.,Book 1,P02 P03 P05 P06 P07 P08,core,01-opening.csv
+R017,C08,Use silence to make a change audible,A visible equivalent exposes exactly the same timing.,Opening direction,C07,cinema,01-opening.csv
+R018,P10,Come back to exactly the same question,Interrupt a choice before and after confirmation. One committed branch survives.,Book 1,P01 P03 P06 P07 P09,core,01-opening.csv
+R019,C09,Caption the event without interpreting it,A silent player can place the beat correctly and still has to reason.,Opening direction,C08,cinema,01-opening.csv
+R020,P11,Explore the route a human might miss,Discover a deliberately unreachable clue and show the minimum steps to reproduce it.,Book 1,P01 P02 P03 P04 P05 P06 P07 P08 P09 P10,core,01-opening.csv
+R021,P12,Make the decisive detail legible,"Keep the key detail and action visible with larger text, no motion and muted audio.",Book 1,P01 P02 P03 P11,core,01-opening.csv
+R022,C10,Choose inside the image,"Inspect, act, refuse and revisit through the same rules using touch or a list.",Opening direction,C06 C07 C09,cinema,01-opening.csv
+R023,P13,Reach the first mystery from a clean start,First launch and resume lead to the right scene with no hidden information in previews.,Book 1,P01 P02 P10 P11 P12,core,01-opening.csv
+R024,P14,Recognise whose phone this is,An observer can identify the current viewpoint before opening a conversation.,Book 1,P03 P09 P10 P12 P13,core,01-opening.csv
+R025,P15,Let a notification change the stakes,An earned interruption changes the next choice. A locked notification leaks nothing.,Book 1,P09 P10 P11 P12 P14,core,01-opening.csv
+R026,P16,Make the conversation list tell time,Unread order reflects the last earned event across a restore.,Book 1,P03 P04 P06 P07 P09 P12 P13 P15,core,01-opening.csv
+R027,P17,Let the arrival of one line change a reading,Follow an older clue while new text arrives without losing its position.,Book 1,P09 P12 P13 P14 P16,core,01-opening.csv
+R028,P18,Respect the decision to hesitate,"Edit a draft, inspect a frame and return. Sending consumes exactly one reply.",Book 1,P08 P09 P11 P12 P13 P14 P15 P16 P17,core,01-opening.csv
+R029,P19,"Make a picture, a recording and a paper actionable",Open each from a message and return with the same evidence reference.,Book 1,P06 P09 P10 P12 P16 P17 P18,core,01-opening.csv
+R030,P20,Let the player defend a choice,Pin a detail and cite it in a reply. An unrelated detail changes the answer.,Book 1,P03 P06 P07 P08 P11 P12 P13 P14 P17 P18 P19,core,01-opening.csv
+R031,P21,Follow a lead outside the chat,Search from the selected detail and return without losing context or exposing future material.,Book 1,P02 P05 P06 P08 P09 P12 P13 P14 P16 P17 P18 P19 P20,core,01-opening.csv
+R032,P22,Reveal the inconsistency through comparison,Two sources placed together disclose a difference neither explains on its own.,Book 1,P03 P06 P08 P10 P12 P13 P14 P15 P17 P19 P20 P21,core,01-opening.csv
+R033,P23,Build tension without depending on volume,"Compare the audible, silent and reduced-stimulation versions for the same inference.",Book 1,P06 P09 P12 P13 P14 P15 P17 P18 P19 P22,core,01-opening.csv
+R034,P24,Make an object worth turning,"Each essential angle also exists in a flat, labelled view with identical actions.",Book 1,P01 P06 P13 P17 P19 P20 P23,core,01-opening.csv
+R035,P25,Prove the opening on an ordinary phone,"Observe inspection, reply, interruption and recall on one build. Separate phone, emulator and paper results.",Book 1,P01 P02 P03 P06 P09 P10 P11 P12 P13 P14 P17 P19 P20 P21 P22 P23 P24,core,01-opening.csv
+R036,P26,Select a clue instead of reading a hint,"Connect a crop to a phrase, accept an equivalent accessible selection and reject a near miss.",J / H / G / F,P01 P03 P05 P06 P08 P11 P12 P14 P17 P18 P19 P21 P22 P23 P25,core,02-investigation.csv
+R037,P36,Preserve the clue across every crop,"The marked region survives zoom, rotation, narrow windows and a lightweight still.",H,P03 P06 P12 P13 P14 P17 P19 P22 P23 P25 P30 P31 P32 P35,core,02-investigation.csv
+R038,P38,Let a sound contradict the picture,A caption exposes the same timing without explaining the contradiction.,H,P06 P13 P19 P23 P27 P28 P29 P30 P31 P33 P34 P35 P36,core,02-investigation.csv
+R039,P48,Use a moving frame as evidence,"Pause, step, cite and revisit the same instant. Missing video and skipping retain fair access.",K,P01 P03 P04 P05 P06 P08 P10 P11 P13 P14 P17 P19 P20 P21 P23 P24 P26 P28 P29 P31 P32 P35 P36 P38 P40 P41 P42 P43 P45 P46 P47,core,02-investigation.csv
+R040,P41,Make every decisive action reachable,Complete the choice at 360 dp and 1.5× text using sequential focus and no precise drag.,C,P01 P08 P10 P11 P12 P13 P15 P17 P22 P23 P25 P28 P29 P31 P32 P33 P34 P35 P38 P39 P40,core,02-investigation.csv
+R041,P32,Make two photos disagree,Find a changed region without being told its meaning. Wrong matches remain reversible.,G,P06 P08 P09 P11 P12 P14 P17 P19 P20 P21 P22 P26 P28 P29 P30 P31,core,02-investigation.csv
+R042,P27,Decide whether to leave a recording,"Try keeping, discarding and declining. A cancelled take never becomes evidence.",D,P03 P04 P05 P06 P07 P08 P09 P12 P13 P14 P15 P17 P18 P19 P20 P21 P23 P26,core,02-investigation.csv
+R043,P28,Take a call while investigating,"Return to the exact frame after answer, decline, timeout or interruption.",D,P03 P05 P06 P08 P09 P10 P12 P13 P14 P15 P16 P17 P18 P23 P25 P26 P27,core,02-investigation.csv
+R044,P29,Question the source of a message,A plausible sender can be challenged without exposing an identity too early.,F,P03 P05 P06 P08 P09 P11 P12 P14 P15 P16 P17 P18 P19 P20 P21 P23 P26 P27 P28,core,02-investigation.csv
+R045,P30,Let absence matter fairly,A missed event leaves a recoverable lead. App suspension never spends a decision.,F,P03 P04 P05 P06 P07 P09 P12 P14 P15 P19 P20 P21 P22 P23 P26 P27 P28 P29,core,02-investigation.csv
+R046,P31,Find a discrepancy in a document,"A selected line survives zoom, translation and a return from the picture.",G,P03 P04 P05 P06 P12 P16 P17 P19 P20 P21 P22 P23 P26 P29 P30,core,02-investigation.csv
+R047,P33,"Put pressure on the decision, not reading speed",Timed and self-paced play expose the same evidence and eligible actions.,C,P03 P05 P06 P09 P12 P13 P14 P15 P17 P20 P23 P26 P28 P29 P30 P31 P32,core,02-investigation.csv
+R048,P34,Build a case that can be revised,Moving one item changes the inference while keeping the original observations.,G,P02 P06 P09 P11 P17 P19 P20 P21 P22 P26 P29 P30 P31 P32 P33,core,02-investigation.csv
+R049,P35,Bring a consequence into tomorrow,Two histories with the same ending recall different earlier evidence even after an interrupted handover.,A,P04 P05 P06 P07 P08 P09 P10 P11 P12 P13 P15 P16 P17 P22 P25 P26 P27 P28 P29 P30 P31 P32 P33 P34,core,02-investigation.csv
+R050,P37,Let an object support competing theories,Inspect the same side by touch or a list. The game describes the mark without drawing a conclusion.,H,P06 P20 P22 P23 P24 P25 P31 P35 P36,core,02-investigation.csv
+R051,P39,Return to a changed situation,A later arrival refers to an earned decision exactly once after a cold start.,D,P02 P03 P06 P09 P11 P13 P15 P25 P26 P29 P35 P38,core,02-investigation.csv
+R052,P40,Teach inspection through a consequence,First-time players learn by trying a safe action and can skip any repeated guidance.,C,P06 P07 P08 P09 P10 P11 P13 P15 P17 P20 P21 P22 P25 P26 P27 P34 P35 P38,core,02-investigation.csv
+R053,P42,Keep uncertainty across three languages,"Hindi, Hinglish and English preserve names withheld, clue timing and feasible answers.",F,P02 P03 P04 P06 P09 P12 P20 P21 P26 P31 P34 P35 P36 P37 P38 P39 P40 P41,core,02-investigation.csv
+R054,P47,Protect tension on a small phone,Measure the busiest action on a target device and compare the still route under memory pressure.,K,P02 P03 P10 P12 P13 P17 P19 P23 P24 P25 P31 P32 P35 P36 P37 P38 P42 P43 P45 P46,core,02-investigation.csv
+R055,C11,Separate chapter data from engine state,A second synthetic chapter swaps in without engine edits.,Delivery design,C01 C02 C03,cinema,02-investigation.csv
+R056,C12,Put the opening in a small install,Reach the first meaningful choice offline with no background fetch blocking play.,Delivery design,C11,cinema,02-investigation.csv
+R057,C13,Recover media one file at a time,A retry resumes the failed file without restarting the chapter.,Delivery design,C11 C12 P43,cinema,02-investigation.csv
+R058,C14,Earn the next chapter,A cached file alone grants no story access.,Delivery design,C11 P26,cinema,02-investigation.csv
+R059,C15,Fetch one successor only,Entering N may request N+1. Nothing prefetches N+2 without the next real start.,Delivery design,C13 C14,cinema,02-investigation.csv
+R060,C16,Let the player continue without a daily wall,Disclose bytes and consent without a time or data lockout on an installed route.,Delivery design,C13 C15,cinema,02-investigation.csv
+R061,C17,Survive a broken connection,Resume safely after repeated interruptions and refuse mixed revisions.,Delivery design,C13 C16,cinema,02-investigation.csv
+R062,C18,Make space without losing a clue,Evict replaceable bytes while preserving progress and earned evidence.,Delivery design,C13 C15 C17,cinema,02-investigation.csv
+R063,C19,Switch editions safely,Keep a usable prior edition until the replacement is completely verified.,Delivery design,C11 C17 C18 P43,cinema,02-investigation.csv
+R064,P43,Keep the investigation moving offline,Starting a chapter queues only its successor. A partial file never unlocks a later chapter.,J,P01 P03 P06 P10 P13 P25 P26 P35 P36 P38 P39 P42,core,02-investigation.csv
+R065,P44,Carry the correct history between phones,Conflicting saves never combine incompatible facts. The player can preserve the original.,J,P07 P10 P26 P35 P40 P41 P42 P43,core,02-investigation.csv
+R066,C20,Finish an installed chapter offline,Test every reachable route without optional footage or network.,Accessibility and recovery,C09 C10 C14 C19 P43,cinema,02-investigation.csv
+R067,C21,Return to the same evidence,A restore never combines incompatible histories or grants an unseen choice.,Accessibility and recovery,C14 C19 C20 P44,cinema,02-investigation.csv
+R068,C22,Test the mystery without sight or sound,Assistive play exposes every required observation at the same earned point.,Accessibility and recovery,C09 C10 C20 P41,cinema,02-investigation.csv
+R069,P45,Keep a decision separate from payment,A decline or unavailable store never spends a clue or invents access.,L,P03 P25 P26 P39 P41 P42 P43 P44,core,02-investigation.csv
+R070,P46,Let a player refuse measurement,"Refusal leaves the entire path playable. No dialogue, image or private choice enters telemetry.",L,P01 P08 P10 P13 P26 P35 P39 P40 P41 P42 P43 P44 P45,core,02-investigation.csv
+R071,P49,Show the writer what a change breaks,Move a reveal by one beat and locate every affected route and saved selection.,K,P01 P02 P04 P06 P09 P10 P11 P13 P25 P31 P35 P36 P38 P40 P42 P45 P46 P48,core,02-investigation.csv
+R072,P50,Prove six connected days of consequences,An independent player can recover a prior choice after a restart and explain its later effect.,A,P13 P14 P25 P26 P35 P36 P39 P40 P41 P42 P43 P44 P45 P46 P47 P48 P49,core,02-investigation.csv
+R073,P51,Inspect the routes before binding content,An editor can trace when each fact becomes available and catch an impossible reveal.,S01,P06 P11 P36 P49 P50,core,03-consequences.csv
+R074,P52,Change hands without sharing knowledge,Switch devices at a permitted moment. Each view retains only its own notices and earned facts.,S02,P10 P14 P15 P29 P35 P51,core,03-consequences.csv
+R075,P54,Find a gap between cameras,Compare two offset clocks and a blind interval. A still strip exposes the same evidence.,S04,P32 P36 P47 P48 P51,core,03-consequences.csv
+R076,P53,Give the audience of a message consequences,Change who could see the reply. Later dialogue respects the actual audience.,S03,P20 P29 P30 P51 P52,core,03-consequences.csv
+R077,P58,Find the overlooked angle in a gallery,A restored album shows only earned pictures and returns to the selected detail.,S06,P21 P31 P32 P52 P53,core,03-consequences.csv
+R078,P59,Reconstruct a damaged record,Reordering pieces changes a readable claim identically on touch and accessible controls.,S07,P22 P31 P34 P36 P37 P51,core,03-consequences.csv
+R079,P61,Separate witnessing from knowing,Demonstrate a fact one viewpoint observed and another cannot cite yet.,S03,P31 P35 P53 P54 P58,core,03-consequences.csv
+R080,P62,Isolate a clue in a voice note,Loop a short interval and match its cue in text without giving away the answer.,S08,P27 P38 P41 P47 P51,core,03-consequences.csv
+R081,P63,Follow a changing public account inside fiction,"Expiration, edits and viewpoint changes preserve historical evidence without revealing future posts.",S09,P17 P20 P33 P36 P48 P51,core,03-consequences.csv
+R082,P64,Make an interruption consequential,Answer or miss a call. Restore the correct clock and allow earned recordings to reopen.,S10,P28 P33 P38 P48 P53 P63,core,03-consequences.csv
+R083,P65,Choose an action in a moving scene,One issued direction survives an interruption. A flat alternative resolves identically.,S11,P20 P30 P33 P38 P41 P51,core,03-consequences.csv
+R084,P67,Find the missing interval,Compare device records with uncertainty visible. Time corrections retain original references.,S12,P20 P31 P32 P54 P58 P61,core,03-consequences.csv
+R085,P68,Test a line of sight,Two positions support different observations. Labelled stills preserve the same spatial deduction.,S13,P24 P36 P37 P41 P47 P51,core,03-consequences.csv
+R086,P55,Bind the opening chapters without losing work,An interrupted import leaves a complete old or new edition. Refused inputs never show as playable.,S01,P42 P43 P50 P51 P52 P53 P54 C10,core,03-consequences.csv
+R087,P56,Earn attention through the entire opening,"Measure first action, recovery and comprehension after the final beat on approved material.",S04,P36 P38 P42 P47 P55 C20 C21 C22,core,03-consequences.csv
+R088,P57,Listen to a private rehearsal safely,Withdrawal removes future observation. The player can still complete the scene.,S05,P43 P46 P50 P55,core,03-consequences.csv
+R089,C23,Rehearse three linked chapters,Demonstrate real progression and recovery on a phone after P55 and P56.,Independent pilot,C20 C21 C22 P55 P56,cinema,03-consequences.csv
+R090,C24,Find the moment curiosity fades,"Record an unaided explanation for continuing, stopping or revisiting with consent.",Independent pilot,C23,cinema,03-consequences.csv
+R091,C25,Decide if the visual method should scale,"Keep production on hold until quality, rights, accessibility, cost and author decisions are recorded.",Independent pilot,C23 C24,cinema,03-consequences.csv
+R092,P60,Earn permission to repeat the format,Scale only after the first three chapters pass a private review and C25 is signed.,S05,P35 P39 P51 P55 P56 P57 P58 P59 C25,core,03-consequences.csv
+R093,P66,Bring a long-forgotten decision back,Revisit a choice after several chapters without rewriting the earlier history.,S06,P35 P51 P56 P60 P61 P62 P63 P64 P65,core,03-consequences.csv
+R094,P69,Pay off an earlier clue,An independent reviewer can trace the payoff back to an earned detail on every valid route.,S13,P48 P51 P56 P66 P67 P68,core,03-consequences.csv
+R095,P70,Challenge a claim with admissible evidence,Show a source at the right moment. A copy never counts as a second witness.,S14,P22 P31 P33 P61 P67 P68,core,03-consequences.csv
+R096,P71,Let a player assemble a statement,Reorder two earned quotations and check meaning and attribution after translation.,S14,P20 P31 P33 P42 P61 P70,core,03-consequences.csv
+R097,P72,Distinguish a suspicion from the record,A revised theory survives resume while the underlying observations stay intact.,S15,P20 P35 P46 P61 P67 P71,core,03-consequences.csv
+R098,P73,Give the ending a memory,Different journeys explain their outcomes without revealing branches never taken.,S15,P10 P35 P42 P61 P72,core,03-consequences.csv
+R099,P74,Close each promise the player earned,Every reachable ending resolves its required threads and keeps unseen alternatives private.,S12,P51 P56 P69 P70 P71 P72 P73,core,03-consequences.csv
+R100,P75,Prove a season without hand-waving,"Require exact-build reports, independent paths, release parity, outstanding debt and the P50 handoff.",S11,P47 P50 P56 P57 P60 P66 P69 P74,core,03-consequences.csv
+R101,P76,Start with a question the player can act on,Skipping the opening leaves every required fact reachable.,Later review,P75 P68 P48,core,04-rehearsal.csv
+R102,P80,Offer a gentler presentation,Respect a content preference without quietly erasing evidence.,Later review,P75 P41,core,04-rehearsal.csv
+R103,P77,Make silence an authored decision,Removing the score changes no deduction or response window.,Later review,P75 P38 P62,core,04-rehearsal.csv
+R104,P78,Control interruptions outside the app,A notification cannot leak a later event or demand an unwanted return.,Later review,P75 P39,core,04-rehearsal.csv
+R105,P79,Keep a comparison readable across screen sizes,Fold the screen mid-comparison and recover both selections.,Later review,P75 P41,core,04-rehearsal.csv
+R106,P81,Replace stand-ins with approved work,"Trace every delivered asset to an approved version, credit and fallback.",Later review,P75 P76 P77 P80,core,04-rehearsal.csv
+R107,P82,Reach a meaningful decision immediately,Measure from cold launch to a consequential choice on the target tier.,Later review,P81 P56 P72,core,04-rehearsal.csv
+R108,P83,Make an input feel deliberate,Verify one physical or accessible action creates one response under load.,Later review,P81 P82 P78,core,04-rehearsal.csv
+R109,P84,Protect the opening on low storage,Resume the smallest useful transfer and retain the active scene.,Later review,P81 P43 P47 C25,core,04-rehearsal.csv
+R110,P85,Exercise unseen branches,Report paths missed by simulation and reproduce a seeded failure.,Later review,P75 P81 P84,core,04-rehearsal.csv
+R111,P86,Test the phones people actually have,"Separate observed results by device, OS and playback mode.",Later review,P85 P79 P78,core,04-rehearsal.csv
+R112,P87,Measure the hardest final scene,"Reproduce jank, memory and heat measurements on the approved edition.",Later review,P85 P86 P84,core,04-rehearsal.csv
+R113,P88,Review image and sound together,"A second reviewer finds the same event across frames, voice and silence.",Later review,P81 P85 P86,core,04-rehearsal.csv
+R114,P89,Make every ending accessible,Reach all eligible endings with assistive controls on the certified build.,Later review,P88 P41 P80,core,04-rehearsal.csv
+R115,P90,Check what translation implies,An independent reader recovers the same uncertainty in every supported language.,Later review,P88 P89 P42,core,04-rehearsal.csv
+R116,P91,Finish without connectivity,Let a service fail between observation and decision. The installed path still works.,Later review,P85 P87 P46,core,04-rehearsal.csv
+R117,P92,Account for rights and privacy,Release review identifies any unapproved use or unneeded personal data.,Later review,P80 P81 P90 P91,core,04-rehearsal.csv
+R118,P94,Ask whether the answer was earned,Trace each decisive inference to observations available before the choice.,Later review,P85 P89 P90 P92,core,04-rehearsal.csv
+R119,P93,Show a preview without spoiling the mystery,A clean observer sees the premise without learning the answer.,Later review,P81 P82 P90 P92,core,04-rehearsal.csv
+R120,P95,Recover a broken save privately,Use an anonymised reproduction to recover progress without disclosing a route.,Later review,P85 P92 P94,core,04-rehearsal.csv
+R121,P96,Protect a player sharing progress,Inspect previews for hidden outcomes and disable return prompts on request.,Later review,P78 P92 P95 P72,core,04-rehearsal.csv
+R122,P97,Observe uninterrupted full-season play,"Keep voluntary, first-time feedback distinct from scripted runs.",Later review,P86 P87 P88 P89 P90 P91 P92 P94 P95 P96,core,04-rehearsal.csv
+R123,P98,Revise a weak decision and replay,Compare the original friction with a second unaided session.,Later review,P97 P94 P85,core,04-rehearsal.csv
+R124,P99,Freeze a reproducible private candidate,A clean rebuild resolves to the approved chapter and rule versions.,Later review,P98 P85 P95,core,04-rehearsal.csv
+R125,P100,Decide if the first game is ready for a private audience,Review outstanding evidence and unresolved player harms before proceeding.,Later review,P85 P87 P88 P89 P90 P91 P92 P93 P94 P95 P96 P97 P98 P99,core,04-rehearsal.csv
+R126,P101,Record the owner’s launch boundary,Document authorised private scope and stop conditions independently of public release.,Later review,P100,core,05-first-release.csv
+R127,P134,Play with minimal gestures,Finish the hard decisions using switch controls or spoken navigation.,Later review,P89 P100,core,05-first-release.csv
+R128,P135,Hold up over a long sitting,"Record real battery, memory and heat trends over the required duration.",Later review,P87 P100,core,05-first-release.csv
+R129,P139,Practice a defensive incident response,An assigned operator can contain a simulated fault and account for affected builds.,Later review,P100 P101 P134 P135,core,05-first-release.csv
+R130,P140,Restore a trusted build independently,Recover from a verified backup without exposing credentials.,Later review,P100 P101 P134 P135 P139,core,05-first-release.csv
+R131,P141,Hand the project to a new contributor,A fresh contributor follows the handbook and reproduces the intended outcome.,Later review,P100 P101 P134 P135 P139 P140,core,05-first-release.csv
+R132,P142,Make store claims match the build,Every advertised feature works on the stated tier and route.,Later review,P101 P139 P140 P141,core,05-first-release.csv
+R133,P143,Invite curiosity without showing the answer,"Check promotional claims, spoiler boundaries and measurement consent.",Later review,P93 P142,core,05-first-release.csv
+R134,P144,Put commercial choices before the owner,No price or offer goes live from a technical check.,Later review,P45 P92 P142,core,05-first-release.csv
+R135,P145,Observe the final private cohort,Separate real completion barriers from voluntary pauses.,Later review,P101 P142 P143 P144,core,05-first-release.csv
+R136,P146,Repair the most damaging friction,Repeat the reported journey and show that the player can now continue.,Later review,P83 P145,core,05-first-release.csv
+R137,P147,Verify the exact release configuration,"Tie approvals to the same build, content and enabled feature set.",Later review,P85 P86 P99 P140 P146,core,05-first-release.csv
+R138,P148,Soak the release candidate,"Report observed crashes, freezes and lost progress with exposure time.",Later review,P99 P147,core,05-first-release.csv
+R139,P149,Rehearse the release privately,Verify the stop and recovery procedure before any public action.,Later review,P142 P143 P144 P148,core,05-first-release.csv
+R140,P150,Make a deliberate release decision,Require dated owner approval and evidence against the actual candidate.,Later review,P101 P147 P148 P149,core,05-first-release.csv
+R141,P102,Give a new writer a clean starting point,A second title runs without bringing along the first title’s data.,Later review,P100,optional,06-reuse.csv
+R142,P103,Package two separate apps,A user cannot enter another app’s save through shared engine code.,Later review,P57 P99 P102,optional,06-reuse.csv
+R143,P104,Repair one engine and verify both apps,Replay saved journeys of both apps before promoting the repair.,Later review,P99 P103,optional,06-reuse.csv
+R144,P105,Recognise the device by its behaviour,Changing the era or appearance leaves evidence semantics unchanged.,Later review,P12 P52 P102,optional,06-reuse.csv
+R145,P106,Follow a lead through everyday apps,The same source survives a transition between an event and a document.,Later review,P31 P67 P102 P105,optional,06-reuse.csv
+R146,P107,Interpret a fictional device event,Separate what the sensor recorded from the player’s explanation.,Later review,P61 P67 P106,optional,06-reuse.csv
+R147,P108,Follow a public lead inside the fiction,A search exposes material only when the route permits it.,Later review,P15 P31 P106,optional,06-reuse.csv
+R148,P109,Use a map as evidence offline,Reproduce the deduction with a labelled route and no network.,Later review,P67 P102 P107,optional,06-reuse.csv
+R149,P110,Validate a second independent mystery,No first-app asset or access right crosses the installation boundary.,Later review,P103 P104 P105 P106 P107 P108 P109,optional,06-reuse.csv
+R150,P111,Let writers preview the decision they edited,The editor and phone agree on the next eligible action.,Later review,P49 P57 P102 P110,optional,06-reuse.csv
+R151,P112,Invite a reader without coaching,Separate defects in the tool from a clue that needs revision.,Later review,P51 P111,optional,06-reuse.csv
+R152,P113,Add an interaction with a safe fallback,Disable the extension and retain an equivalent choice.,Later review,P31 P106 P111,optional,06-reuse.csv
+R153,P114,Carry a performance across languages,Check perceived intent and entry timing alongside wording.,Later review,P38 P42 P90 P111,optional,06-reuse.csv
+R154,P115,Carry earned memories into a new season,A conflicting old branch can never be silently assumed.,Later review,P35 P73 P102,optional,06-reuse.csv
+R155,P116,Measure what an episode costs to deliver,Reconcile a sample with actual authorised measurements and flag unknowns.,Later review,P46 P104 P110,optional,06-reuse.csv
+R156,P117,Test the toolkit with an outside creator,An authorised independent team can produce a private sample without engine edits.,Later review,P103 P111 P112 P113,optional,06-reuse.csv
+R157,P118,Verify optional delivery under failure,Keep approved offline behaviour when the network endpoint is unavailable.,Later review,P43 P84 P91 P92 P103 C19,optional,06-reuse.csv
+R158,P119,Discover a second title safely,The catalogue reveals neither locked material nor cross-title access.,Later review,P82 P91 P103,optional,06-reuse.csv
+R159,P120,Explain optional access before a decision,"Check cancellation, restoration and unavailable offers without real charges.",Later review,P44 P45 P91 P92 P103 P115,optional,06-reuse.csv
+R160,P121,Suggest another story respectfully,Dismissing a suggestion leaves the ending and replay intact.,Later review,P73 P93 P119,optional,06-reuse.csv
+R161,P122,Make a premiere optional,Missing an event never invalidates an earned chapter.,Later review,P39 P91 P99,optional,06-reuse.csv
+R162,P123,Keep household profiles separate,Switch profiles during a saved choice and verify both histories.,Later review,P44 P91 P92 P103,optional,06-reuse.csv
+R163,P124,Set a safe service limit,Review cost and capacity with authorised fixtures before requesting any live trial.,Later review,P91 P116,optional,06-reuse.csv
+R164,P125,Demonstrate reuse on two private apps,Hold a failing second app independently from the first.,Later review,P104 P110 P116 P117,optional,06-reuse.csv
+R165,P126,Compare still-image techniques,"Measure readability, memory and time to first clue on the same scene.",Later review,P125,optional,07-experiments.csv
+R166,P127,Use light to support a deduction,A change in lighting cannot fabricate or erase a required observation.,Later review,P126,optional,07-experiments.csv
+R167,P128,Inspect a fine mark,Magnification and labelled selection identify the same evidence.,Later review,P126 P127,optional,07-experiments.csv
+R168,P129,Connect an illustrated building,An observer can retrace the path between zones without guessing.,Later review,P126 P128,optional,07-experiments.csv
+R169,P130,Make a silhouette recognisable fairly,A disguised identity cannot be revealed by an accessible label.,Later review,P126 P127 P129,optional,07-experiments.csv
+R170,P131,Branch a sequence of stills,A response changes the next frame while the prior view remains retrievable.,Later review,P126 P130,optional,07-experiments.csv
+R171,P132,Check an alibi against space and time,Show the limits of sight and travel without pretending uncertainty is proof.,Later review,P127 P128 P129,optional,07-experiments.csv
+R172,P133,Reconstruct an interval from pictures,Permit a plausible alternative until an earned fact rules it out.,Later review,P129 P131 P132,optional,07-experiments.csv
+R173,P136,Assess portability without committing to a port,Separate measured platform gaps from assumptions.,Later review,P100 P125,optional,07-experiments.csv
+R174,P137,Compare one staged 2D scene,Measure its benefit against the ordinary still interaction before expanding.,Later review,P100 P125,optional,07-experiments.csv
+R175,P138,Revisit only scenes that need improvement,Preserve all old answers and saved progress across any approved refresh.,Later review,P100 P134 P135,optional,07-experiments.csv

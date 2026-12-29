@@ -1,0 +1,376 @@
+design_id,source_id,scope_lead,player_goal,work,minimum_evidence,prior_ids_for_closure,proof_order,scope
+R126.01,P101.01,Later review,Record the owner’s launch boundary,Freeze the P100 candidate,Build and pack hashes match the certificate,P100.25,3126,core
+R126.02,P101.02,Later review,Record the owner’s launch boundary,Write the return and health targets,Owner signs thresholds before seeing results,P101.01,3127,core
+R126.03,P101.03,Later review,Record the owner’s launch boundary,Prepare three invitation versions,"Hindi, Hinglish and English pass a reader check",P101.02,3128,core
+R126.04,P101.04,Later review,Record the owner’s launch boundary,Issue marked single-use invites,Duplicate and uninvited access both fail,P101.03,3129,core
+R126.05,P101.05,Later review,Record the owner’s launch boundary,Recruit in closed groups,Each group maps to a private build,P101.04,3130,core
+R126.06,P101.06,Later review,Record the owner’s launch boundary,Separate strangers from known testers,Cohort totals reconcile to unique starters,P101.05,3131,core
+R126.07,P101.07,Later review,Record the owner’s launch boundary,Count starts at the first playable still,Installs alone contribute zero starts,P101.06,3132,core
+R126.08,P101.08,Later review,Record the owner’s launch boundary,Agree consent and deletion rules,Declining measurement leaves play intact,P101.07,3133,core
+R126.09,P101.09,Later review,Record the owner’s launch boundary,Define play days from first start,Boundary examples reproduce day assignment,P101.08,3134,core
+R126.10,P101.10,Later review,Record the owner’s launch boundary,"Count D1, D7 and D30 returns",Each rate includes its eligible denominator,P101.09,3135,core
+R126.11,P101.11,Later review,Record the owner’s launch boundary,Exclude incomplete observation windows,Late starters show as pending,P101.10,3136,core
+R126.12,P101.12,Later review,Record the owner’s launch boundary,Measure continuation within 48 hours,All 14 chapter transitions have counts,P101.11,3137,core
+R126.13,P101.13,Later review,Record the owner’s launch boundary,Separate stops from completed endings,Final choices never count as abandonment,P101.12,3138,core
+R126.14,P101.14,Later review,Record the owner’s launch boundary,Locate friction around clues and choices,Aggregate exits map to specific beats,P101.13,3139,core
+R126.15,P101.15,Later review,Record the owner’s launch boundary,Split crashes and freezes by device,Android versions and sample sizes are visible,P101.14,3140,core
+R126.16,P101.16,Later review,Record the owner’s launch boundary,Check health against P100 and store limits,All 30 days have a dated comparison,P101.15,3141,core
+R126.17,P101.17,Later review,Record the owner’s launch boundary,Select comparable mobile benchmarks,Each external measure has a dated source,P101.16,3142,core
+R126.18,P101.18,Later review,Record the owner’s launch boundary,Explain invitation bias,Decision page states limits on comparison,P101.17,3143,core
+R126.19,P101.19,Later review,Record the owner’s launch boundary,Ask price intent after the free portion,Survey results stay separate from purchases,P101.18,3144,core
+R126.20,P101.20,Later review,Record the owner’s launch boundary,Allow paid tests only with approval,Unapproved builds have no real checkout,P101.19,3145,core
+R126.21,P101.21,Later review,Record the owner’s launch boundary,Recompute every figure from raw counts,Independent totals match the page,P101.20,3146,core
+R126.22,P101.22,Later review,Record the owner’s launch boundary,Inspect access and distribution records,No build appears on a public track,P101.21,3147,core
+R126.23,P101.23,Later review,Record the owner’s launch boundary,Show both release routes,P139–150 can proceed without P102–138,P101.22,3148,core
+R126.24,P101.24,Later review,Record the owner’s launch boundary,Record the owner’s decision,Signed page names launch path or blockers,P101.23,3149,core
+R126.25,P101.25,Later review,Record the owner’s launch boundary,Review P101 for closure. Record the owner’s launch boundary.,"Document authorised private scope and stop conditions independently of public release. Verify at least 1,000 starters including 600 strangers, 30-day health within P100 limits, traceable counts and zero public leaks. Record the owner’s route.",P100.25 P101.01 P101.02 P101.03 P101.04 P101.05 P101.06 P101.07 P101.08 P101.09 P101.10 P101.11 P101.12 P101.13 P101.14 P101.15 P101.16 P101.17 P101.18 P101.19 P101.20 P101.21 P101.22 P101.23 P101.24,3150,core
+R127.01,P134.01,Later review,Play with minimal gestures,Map descriptions to picture IDs,Every essential detail has a cue,P100.25 P89.25,3151,core
+R127.02,P134.02,Later review,Play with minimal gestures,Approve a narrator and voice records,The P81 source ledger covers each take,P134.01,3152,core
+R127.03,P134.03,Later review,Play with minimal gestures,Fit descriptions between lines of dialogue,No voice or clue sound is masked,P134.02,3153,core
+R127.04,P134.04,Later review,Play with minimal gestures,Check narrative restraint with a blind reader,Descriptions reveal no hidden conclusion,P134.03,3154,core
+R127.05,P134.05,Later review,Play with minimal gestures,Define one-switch scanning groups,Every action has a reachable position,P134.04,3155,core
+R127.06,P134.06,Later review,Play with minimal gestures,Support a second switch for selection,Forward and select inputs stay distinct,P134.05,3156,core
+R127.07,P134.07,Later review,Play with minimal gestures,Map keyboard equivalents for gestures,"Zoom, pin and compare work without touch",P134.06,3157,core
+R127.08,P134.08,Later review,Play with minimal gestures,Restore focus after a panel closes,Scanning resumes at the initiating control,P134.07,3158,core
+R127.09,P134.09,Later review,Play with minimal gestures,Reduce visible controls in plain mode,The same actions remain discoverable,P134.08,3159,core
+R127.10,P134.10,Later review,Play with minimal gestures,Offer a recap on request,Only already known facts appear,P134.09,3160,core
+R127.11,P134.11,Later review,Play with minimal gestures,Carry extended time across chapter changes,No scene resets the player's preference,P134.10,3161,core
+R127.12,P134.12,Later review,Play with minimal gestures,Compare normal and plain-mode replays,Matched decisions produce identical journals,P134.11,3162,core
+R127.13,P134.13,Later review,Play with minimal gestures,Offer alternative reading fonts,All three languages retain full glyph coverage,P134.12,3163,core
+R127.14,P134.14,Later review,Play with minimal gestures,Adjust line and word spacing separately,Devanagari clusters remain intact,P134.13,3164,core
+R127.15,P134.15,Later review,Play with minimal gestures,Test enlarged captions beside pictures,No clue region is hidden permanently,P134.14,3165,core
+R127.16,P134.16,Later review,Play with minimal gestures,Remember reading settings on restart,The next chapter opens with the same layout,P134.15,3166,core
+R127.17,P134.17,Later review,Play with minimal gestures,Define meaningful vibration patterns,Each cue has a distinct documented purpose,P134.16,3167,core
+R127.18,P134.18,Later review,Play with minimal gestures,Pair vibrations with visual and text signals,Every meaning survives disabled haptics,P134.17,3168,core
+R127.19,P134.19,Later review,Play with minimal gestures,Provide a practice screen,Players can replay each cue without spoilers,P134.18,3169,core
+R127.20,P134.20,Later review,Play with minimal gestures,Test muted play on low-end devices,No deduction depends on motor hardware,P134.19,3170,core
+R127.21,P134.21,Later review,Play with minimal gestures,Arrange a full switch-only playthrough,One tester finishes without touch assistance,P134.20,3171,core
+R127.22,P134.22,Later review,Play with minimal gestures,Interview a blind player after the finale,The player identifies suspenseful moments,P134.21,3172,core
+R127.23,P134.23,Later review,Play with minimal gestures,Collect plain-mode and reading feedback,Affected users review each changed screen,P134.22,3173,core
+R127.24,P134.24,Later review,Play with minimal gestures,Update the P89 accessibility record,All new limitations and fixes are documented,P134.23,3174,core
+R127.25,P134.25,Later review,Play with minimal gestures,Review P134 for closure. Play with minimal gestures.,"Finish the hard decisions using switch controls or spoken navigation. A blind tester confirms suspense in the described story, a switch user finishes all 15 chapters and matched plain-mode journals are identical.",P100.25 P134.01 P134.02 P134.03 P134.04 P134.05 P134.06 P134.07 P134.08 P134.09 P134.10 P134.11 P134.12 P134.13 P134.14 P134.15 P134.16 P134.17 P134.18 P134.19 P134.20 P134.21 P134.22 P134.23 P134.24 P89.25,3175,core
+R128.01,P135.01,Later review,Hold up over a long sitting,Freeze the P100 reference build,"Device, tier and target values are recorded",P100.25 P87.25,3176,core
+R128.02,P135.02,Later review,Hold up over a long sitting,Compose six hours of representative play,"Reading, zoom, voices and decisions are covered",P135.01,3177,core
+R128.03,P135.03,Later review,Hold up over a long sitting,Match screen brightness and starting charge,Repeat runs share documented test conditions,P135.02,3178,core
+R128.04,P135.04,Later review,Hold up over a long sitting,Record frame times and heat throughout,Every tier has a time series and peak reading,P135.03,3179,core
+R128.05,P135.05,Later review,Hold up over a long sitting,Capture hour-one memory after warm-up,The sample uses a repeatable saved position,P135.04,3180,core
+R128.06,P135.06,Later review,Hold up over a long sitting,Revisit large picture sets repeatedly,Closed images no longer hold buffers,P135.05,3181,core
+R128.07,P135.07,Later review,Hold up over a long sitting,Compare retained memory at hour six,Drift stays within 5 percent of hour one,P135.06,3182,core
+R128.08,P135.08,Later review,Hold up over a long sitting,Investigate rising memory by activity,A corrected run returns inside the limit,P135.07,3183,core
+R128.09,P135.09,Later review,Hold up over a long sitting,Set an hourly reading limit before testing,The target names a mid-tier phone,P135.08,3184,core
+R128.10,P135.10,Later review,Hold up over a long sitting,Measure an hour of uninterrupted reading,Charge loss falls below the stated percentage,P135.09,3185,core
+R128.11,P135.11,Later review,Hold up over a long sitting,Measure clue inspection and voice playback,Each activity has a separate drain figure,P135.10,3186,core
+R128.12,P135.12,Later review,Hold up over a long sitting,Profile approved optional effects separately,Disabled features carry no background cost,P135.11,3187,core
+R128.13,P135.13,Later review,Hold up over a long sitting,Pause on an unanswered choice,Idle frames and processing fall to baseline,P135.12,3188,core
+R128.14,P135.14,Later review,Hold up over a long sitting,Let the screen sleep during a wait,No unnecessary wake lock remains,P135.13,3189,core
+R128.15,P135.15,Later review,Hold up over a long sitting,Trigger the approved thermal fallback,All evidence stays visible in still form,P135.14,3190,core
+R128.16,P135.16,Later review,Hold up over a long sitting,Resume after cooling and screen sleep,Frame limits hold and choices remain intact,P135.15,3191,core
+R128.17,P135.17,Later review,Hold up over a long sitting,"Create 1,000 days of synthetic history",No genuine player records enter the test,P135.16,3192,core
+R128.18,P135.18,Later review,Hold up over a long sitting,Time startup from a fresh installation,Repeated cold starts establish the reference,P135.17,3193,core
+R128.19,P135.19,Later review,Hold up over a long sitting,Repeat with the aged history,Startup increases by at most 10 percent,P135.18,3194,core
+R128.20,P135.20,Later review,Hold up over a long sitting,Reopen an early clue and recent save,Both resolve without rebuilding the journal,P135.19,3195,core
+R128.21,P135.21,Later review,Hold up over a long sitting,Separate typical drain from extreme use,The report labels each activity and device,P135.20,3196,core
+R128.22,P135.22,Later review,Hold up over a long sitting,Draft title-page battery guidance,Values cite measured conditions and build,P135.21,3197,core
+R128.23,P135.23,Later review,Hold up over a long sitting,Recheck every P100 performance limit,No frame or heat ceiling is exceeded,P135.22,3198,core
+R128.24,P135.24,Later review,Hold up over a long sitting,Record long-session regression thresholds,Later upgrades must rerun the same workload,P135.23,3199,core
+R128.25,P135.25,Later review,Hold up over a long sitting,Review P135 for closure. Hold up over a long sitting.,"Record real battery, memory and heat trends over the required duration. At six hours memory stays within 5 percent of hour one, frame limits hold, battery stays below its cap and startup with 1,000 days of history adds at most 10 percent.",P100.25 P135.01 P135.02 P135.03 P135.04 P135.05 P135.06 P135.07 P135.08 P135.09 P135.10 P135.11 P135.12 P135.13 P135.14 P135.15 P135.16 P135.17 P135.18 P135.19 P135.20 P135.21 P135.22 P135.23 P135.24 P87.25,3200,core
+R129.01,P139.01,Later review,Practice a defensive incident response,Inventory the selected candidate and tools,The scope includes the exact build hashes,P100.25 P101.25 P134.25 P135.25,3201,core
+R129.02,P139.02,Later review,Practice a defensive incident response,"Map saves, scripts and signing assets",Each protected item has a custodian,P139.01,3202,core
+R129.03,P139.03,Later review,Practice a defensive incident response,Identify trust boundaries and failure impacts,Offline storage and pack intake are covered,P139.02,3203,core
+R129.04,P139.04,Later review,Practice a defensive incident response,List optional components actually enabled,Every upgrade adds a review row,P139.03,3204,core
+R129.05,P139.05,Later review,Practice a defensive incident response,Agree independent review scope with the owner,Funding and reviewer roles are recorded,P139.04,3205,core
+R129.06,P139.06,Later review,Practice a defensive incident response,Provide sanitized evidence for review,Real player saves and secrets stay private,P139.05,3206,core
+R129.07,P139.07,Later review,Practice a defensive incident response,Inspect configuration and access records,Each finding cites a control and impact,P139.06,3207,core
+R129.08,P139.08,Later review,Practice a defensive incident response,Track corrections and accepted exceptions,All findings have signed dispositions,P139.07,3208,core
+R129.09,P139.09,Later review,Practice a defensive incident response,Generate a software inventory per candidate,Library versions match packaged artifacts,P139.08,3209,core
+R129.10,P139.10,Later review,Practice a defensive incident response,Check approved dependency advisory sources,The record identifies source and review date,P139.09,3210,core
+R129.11,P139.11,Later review,Practice a defensive incident response,Exercise the gate with a serious test flag,The candidate fails before promotion,P139.10,3211,core
+R129.12,P139.12,Later review,Practice a defensive incident response,Retest after an approved dependency update,The full story suite stays green,P139.11,3212,core
+R129.13,P139.13,Later review,Practice a defensive incident response,Identify credentials by purpose and owner,The register contains no secret values,P139.12,3213,core
+R129.14,P139.14,Later review,Practice a defensive incident response,Rehearse supported credential rotation,Each eligible credential changes without outage,P139.13,3214,core
+R129.15,P139.15,Later review,Practice a defensive incident response,Test recovery for fixed signing identities,The restored identity verifies the test build,P139.14,3215,core
+R129.16,P139.16,Later review,Practice a defensive incident response,Revoke obsolete test access,The alternate custodian retains valid access,P139.15,3216,core
+R129.17,P139.17,Later review,Practice a defensive incident response,Designate a private issue-reporting channel,The owner assigns a primary and backup,P139.16,3217,core
+R129.18,P139.18,Later review,Practice a defensive incident response,Draft acknowledgement expectations,Reviewers approve a realistic response target,P139.17,3218,core
+R129.19,P139.19,Later review,Practice a defensive incident response,Route a harmless sample report,The responsible reviewer receives the case,P139.18,3219,core
+R129.20,P139.20,Later review,Practice a defensive incident response,Limit sensitive report access,Only assigned staff can view private details,P139.19,3220,core
+R129.21,P139.21,Later review,Practice a defensive incident response,Prepare an incident contact sequence,Each step identifies its decision maker,P139.20,3221,core
+R129.22,P139.22,Later review,Practice a defensive incident response,Request qualified notification guidance,Reviewed duties and deadlines are recorded,P139.21,3222,core
+R129.23,P139.23,Later review,Practice a defensive incident response,Run a fictional exposure exercise,The team documents decisions without sending,P139.22,3223,core
+R129.24,P139.24,Later review,Practice a defensive incident response,Verify recovery and update the review,No unresolved blocker reaches sign-off,P139.23,3224,core
+R129.25,P139.25,Later review,Practice a defensive incident response,Review P139 for closure. Practice a defensive incident response.,"An assigned operator can contain a simulated fault and account for affected builds. Every finding is closed or accepted in writing, a serious dependency fixture blocks the build and rotation or recovery is demonstrated for every applicable credential.",P100.25 P101.25 P134.25 P135.25 P139.01 P139.02 P139.03 P139.04 P139.05 P139.06 P139.07 P139.08 P139.09 P139.10 P139.11 P139.12 P139.13 P139.14 P139.15 P139.16 P139.17 P139.18 P139.19 P139.20 P139.21 P139.22 P139.23 P139.24,3225,core
+R130.01,P140.01,Later review,Restore a trusted build independently,Classify signing and upload credentials,Each has a documented recovery method,P100.25 P101.25 P134.25 P135.25 P139.25,3226,core
+R130.02,P140.02,Later review,Restore a trusted build independently,Assign two responsible custodians,Both can locate approved recovery instructions,P140.01,3227,core
+R130.03,P140.03,Later review,Restore a trusted build independently,Check protected backup availability,The inventory identifies independent storage,P140.02,3228,core
+R130.04,P140.04,Later review,Restore a trusted build independently,Verify restored test signing identity,The expected application identity matches,P140.03,3229,core
+R130.05,P140.05,Later review,Restore a trusted build independently,Inventory store and operational accounts,Only active services appear as requirements,P140.04,3230,core
+R130.06,P140.06,Later review,Restore a trusted build independently,Check organization ownership records,No required account depends on personal ownership,P140.05,3231,core
+R130.07,P140.07,Later review,Restore a trusted build independently,Assign a second authorized administrator,Each critical account has backup access,P140.06,3232,core
+R130.08,P140.08,Later review,Restore a trusted build independently,Rehearse lost-device recovery,A second administrator regains test access,P140.07,3233,core
+R130.09,P140.09,Later review,Restore a trusted build independently,"Archive engine, scripts and build inputs",Version records match the P100 candidate,P140.08,3234,core
+R130.10,P140.10,Later review,Restore a trusted build independently,Preserve picture and audio masters,Each source maps to the P81 manifest,P140.09,3235,core
+R130.11,P140.11,Later review,Restore a trusted build independently,Include selected upgrade sources,All enabled changes can be reproduced,P140.10,3236,core
+R130.12,P140.12,Later review,Restore a trusted build independently,Verify two independent archive locations,A sampled restore matches recorded file hashes,P140.11,3237,core
+R130.13,P140.13,Later review,Restore a trusted build independently,Choose a custodian who did not write the guide,The drill begins on an empty test machine,P140.12,3238,core
+R130.14,P140.14,Later review,Restore a trusted build independently,Time a rebuild from the written steps,The app installs and opens without coaching,P140.13,3239,core
+R130.15,P140.15,Later review,Restore a trusted build independently,Restore a saved route and play offline,Pins and next actions match the reference,P140.14,3240,core
+R130.16,P140.16,Later review,Restore a trusted build independently,Restore enabled services in isolation,P91 passes or offline absence is documented,P140.15,3241,core
+R130.17,P140.17,Later review,Restore a trusted build independently,Index source permissions and agreements,One restricted index covers every asset class,P140.16,3242,core
+R130.18,P140.18,Later review,Restore a trusted build independently,Link each record to the relevant version,The recovered build uses approved sources,P140.17,3243,core
+R130.19,P140.19,Later review,Restore a trusted build independently,Check renewal and contact ownership,Every necessary follow-up has an assignee,P140.18,3244,core
+R130.20,P140.20,Later review,Restore a trusted build independently,Retrieve a sampled record from backup,The alternate finds the exact reviewed copy,P140.19,3245,core
+R130.21,P140.21,Later review,Restore a trusted build independently,List tasks known to only one person,Each gap has a named backup owner,P140.20,3246,core
+R130.22,P140.22,Later review,Restore a trusted build independently,Write one recovery page per gap,A non-author follows each critical procedure,P140.21,3247,core
+R130.23,P140.23,Later review,Restore a trusted build independently,Record elapsed time and failed steps,The drill report distinguishes assisted actions,P140.22,3248,core
+R130.24,P140.24,Later review,Restore a trusted build independently,Repeat failed steps independently,The final recovery run needs no author help,P140.23,3249,core
+R130.25,P140.25,Later review,Restore a trusted build independently,Review P140 for closure. Restore a trusted build independently.,"Recover from a verified backup without exposing credentials. A non-author completes a timed clean rebuild, all required accounts have organizational custody and any restored service passes its approved load test.",P100.25 P101.25 P134.25 P135.25 P139.25 P140.01 P140.02 P140.03 P140.04 P140.05 P140.06 P140.07 P140.08 P140.09 P140.10 P140.11 P140.12 P140.13 P140.14 P140.15 P140.16 P140.17 P140.18 P140.19 P140.20 P140.21 P140.22 P140.23 P140.24,3250,core
+R131.01,P141.01,Later review,Hand the project to a new contributor,Generate the Kotlin module map,Dependencies match the selected source version,P100.25 P101.25 P134.25 P135.25 P139.25 P140.25,3251,core
+R131.02,P141.02,Later review,Hand the project to a new contributor,Mark engine and story boundaries,No story-specific code is prescribed in core,P141.01,3252,core
+R131.03,P141.03,Later review,Hand the project to a new contributor,Trace choices through journal and saves,The diagram identifies each data owner,P141.02,3253,core
+R131.04,P141.04,Later review,Hand the project to a new contributor,Regenerate the map twice,The second run needs no manual edits,P141.03,3254,core
+R131.05,P141.05,Later review,Hand the project to a new contributor,Document how to add a fictional phone app,The example opens in the sample title,P141.04,3255,core
+R131.06,P141.06,Later review,Hand the project to a new contributor,Walk through a new evidence tool,The sample accepts and rejects known proof,P141.05,3256,core
+R131.07,P141.07,Later review,Hand the project to a new contributor,Explain adding a language,The example passes layout and clue checks,P141.06,3257,core
+R131.08,P141.08,Later review,Hand the project to a new contributor,Describe private candidate preparation,Steps finish before external distribution,P141.07,3258,core
+R131.09,P141.09,Later review,Hand the project to a new contributor,Provide a tiny original practice title,No first-game story material is required,P141.08,3259,core
+R131.10,P141.10,Later review,Hand the project to a new contributor,"Include stills, voice and two endings",Both routes work without a network,P141.09,3260,core
+R131.11,P141.11,Later review,Hand the project to a new contributor,Keep practice data in its own namespace,The exercise never touches real saves,P141.10,3261,core
+R131.12,P141.12,Later review,Hand the project to a new contributor,Mark optional features separately,Single-app setup needs no later expansion,P141.11,3262,core
+R131.13,P141.13,Later review,Hand the project to a new contributor,Index decisions by the question answered,Search finds the current approved rule,P141.12,3263,core
+R131.14,P141.14,Later review,Hand the project to a new contributor,Link records to phase and build versions,Retired instructions are clearly identified,P141.13,3264,core
+R131.15,P141.15,Later review,Hand the project to a new contributor,Explain chapter transfer and access rules,Metering informs and progression controls entry,P141.14,3265,core
+R131.16,P141.16,Later review,Hand the project to a new contributor,Link backup and review procedures,The index points to P139 and P140,P141.15,3266,core
+R131.17,P141.17,Later review,Hand the project to a new contributor,Set a practice task with a known result,Expected changes and tests are explicit,P141.16,3267,core
+R131.18,P141.18,Later review,Hand the project to a new contributor,Observe a newcomer on a clean setup,The practice merge takes under eight hours,P141.17,3268,core
+R131.19,P141.19,Later review,Hand the project to a new contributor,Ask a writer to bind a sample scene,A playable choice works in one afternoon,P141.18,3269,core
+R131.20,P141.20,Later review,Hand the project to a new contributor,Revise steps that required coaching,A fresh reader completes them independently,P141.19,3270,core
+R131.21,P141.21,Later review,Hand the project to a new contributor,Run documented commands in isolation,Every local example exits successfully,P141.20,3271,core
+R131.22,P141.22,Later review,Hand the project to a new contributor,Compile each Kotlin snippet in context,Missing imports or outdated calls fail review,P141.21,3272,core
+R131.23,P141.23,Later review,Hand the project to a new contributor,Check handbook links and generated diagrams,Broken anchors or stale maps block approval,P141.22,3273,core
+R131.24,P141.24,Later review,Hand the project to a new contributor,Retest guides for each enabled upgrade,Selected options have passing instructions,P141.23,3274,core
+R131.25,P141.25,Later review,Hand the project to a new contributor,Review P141 for closure. Hand the project to a new contributor.,"A fresh contributor follows the handbook and reproduces the intended outcome. A newcomer completes the practice change in under eight hours, a writer plays a scene in one afternoon, every example passes and the map regenerates unchanged.",P100.25 P101.25 P134.25 P135.25 P139.25 P140.25 P141.01 P141.02 P141.03 P141.04 P141.05 P141.06 P141.07 P141.08 P141.09 P141.10 P141.11 P141.12 P141.13 P141.14 P141.15 P141.16 P141.17 P141.18 P141.19 P141.20 P141.21 P141.22 P141.23 P141.24,3275,core
+R132.01,P142.01,Later review,Make store claims match the build,Confirm the P101 route with the owner,A hold decision keeps public steps closed,P101.25 P139.25 P140.25 P141.25,3276,core
+R132.02,P142.02,Later review,Make store claims match the build,Verify company control of the store account,Recovery contacts match the P140 register,P142.01,3277,core
+R132.03,P142.03,Later review,Make store claims match the build,Check current production eligibility,Applicable account requirements are recorded,P142.02,3278,core
+R132.04,P142.04,Later review,Make store claims match the build,Audit internal and closed track history,Private test evidence matches release records,P142.03,3279,core
+R132.05,P142.05,Later review,Make store claims match the build,"Write title, short and long descriptions",Each claim maps to a playable feature,P142.04,3280,core
+R132.06,P142.06,Later review,Make store claims match the build,Localize the listing for each launch language,Native reviewers approve every version,P142.05,3281,core
+R132.07,P142.07,Later review,Make store claims match the build,"Capture real stills, clues and choices",Each frame identifies its approved build,P142.06,3282,core
+R132.08,P142.08,Later review,Make store claims match the build,Review any optional trailer,Still previews stand alone without motion,P142.07,3283,core
+R132.09,P142.09,Later review,Make store claims match the build,Check every screenshot for spoilers,Only owner-cleared scenes appear,P142.08,3284,core
+R132.10,P142.10,Later review,Make store claims match the build,Confirm device and pack requirements,Listing sizes match the tested delivery path,P142.09,3285,core
+R132.11,P142.11,Later review,Make store claims match the build,Describe all 15 chapters accurately,Availability and access conditions are clear,P142.10,3286,core
+R132.12,P142.12,Later review,Make store claims match the build,Inspect final store previews,Titles and artwork survive device crops,P142.11,3287,core
+R132.13,P142.13,Later review,Make store claims match the build,Repeat the P92 rights review,"Names, likenesses and licences are covered",P142.12,3288,core
+R132.14,P142.14,Later review,Make store claims match the build,Reassess rating and advisories,Final scenes match the submitted disclosures,P142.13,3289,core
+R132.15,P142.15,Later review,Make store claims match the build,Trace network use across enabled features,Data-safety answers match observed traffic,P142.14,3290,core
+R132.16,P142.16,Later review,Make store claims match the build,Obtain legal approval per launch title,New features have signed coverage,P142.15,3291,core
+R132.17,P142.17,Later review,Make store claims match the build,Keep pre-registration separately gated,No public page opens without authorization,P142.16,3292,core
+R132.18,P142.18,Later review,Make store claims match the build,Check any cosmetic sign-up reward,"It changes no evidence, choice or ending",P142.17,3293,core
+R132.19,P142.19,Later review,Make store claims match the build,Map each campaign link to a listing,Wrong market and package tests fail safely,P142.18,3294,core
+R132.20,P142.20,Later review,Make store claims match the build,Test anonymous referral counts,Approved test reports within one day,P142.19,3295,core
+R132.21,P142.21,Later review,Make store claims match the build,Prepare a one-page press kit,"Art, facts, preview and contact are cleared",P142.20,3296,core
+R132.22,P142.22,Later review,Make store claims match the build,Compare submitted language versions,Every intended listing has a review record,P142.21,3297,core
+R132.23,P142.23,Later review,Make store claims match the build,Record unresolved review comments,Pending approval prevents public release,P142.22,3298,core
+R132.24,P142.24,Later review,Make store claims match the build,Archive the owner’s visibility decision,Store approval alone changes no launch state,P142.23,3299,core
+R132.25,P142.25,Later review,Make store claims match the build,Review P142 for closure. Make store claims match the build.,"Every advertised feature works on the stated tier and route. Require review evidence for every listing language, signed clearances and a matching data-safety trace. If approved, verify pre-registration reporting within one day.",P101.25 P139.25 P140.25 P141.25 P142.01 P142.02 P142.03 P142.04 P142.05 P142.06 P142.07 P142.08 P142.09 P142.10 P142.11 P142.12 P142.13 P142.14 P142.15 P142.16 P142.17 P142.18 P142.19 P142.20 P142.21 P142.22 P142.23 P142.24,3300,core
+R133.01,P143.01,Later review,Invite curiosity without showing the answer,Collect owner-approved hooks,Each hook identifies an allowed story beat,P142.25 P93.25,3301,core
+R133.02,P143.02,Later review,Invite curiosity without showing the answer,Select intended channels and placements,Every format has an output specification,P143.01,3302,core
+R133.03,P143.03,Later review,Invite curiosity without showing the answer,"Map languages, lengths and crops",Batch table lists 100 intended variants,P143.02,3303,core
+R133.04,P143.04,Later review,Invite curiosity without showing the answer,Set campaign spend to zero by default,No channel can spend without approval,P143.03,3304,core
+R133.05,P143.05,Later review,Invite curiosity without showing the answer,Export frames from the capture studio,Each asset traces to an actual play session,P143.04,3305,core
+R133.06,P143.06,Later review,Invite curiosity without showing the answer,Start with still-led advertisements,Choices remain legible on a small phone,P143.05,3306,core
+R133.07,P143.07,Later review,Invite curiosity without showing the answer,Require proof for any motion variant,Every approved cut retains a still alternative,P143.06,3307,core
+R133.08,P143.08,Later review,Invite curiosity without showing the answer,Render all variants in one operation,One run yields 100 outputs without hand edits,P143.07,3308,core
+R133.09,P143.09,Later review,Invite curiosity without showing the answer,Whitelist owner-cleared scene IDs,Only marked frames enter the export set,P143.08,3309,core
+R133.10,P143.10,Later review,Invite curiosity without showing the answer,Insert a deliberately unmarked moment,Batch refuses the offending variant,P143.09,3310,core
+R133.11,P143.11,Later review,Invite curiosity without showing the answer,Inspect captions and thumbnail spoilers,Hidden answers and future choices are absent,P143.10,3311,core
+R133.12,P143.12,Later review,Invite curiosity without showing the answer,Review the campaign’s final frames,No unseen ending is revealed by a crop,P143.11,3312,core
+R133.13,P143.13,Later review,Invite curiosity without showing the answer,Check feature claims against the app,Every shown interaction is reproducible,P143.12,3313,core
+R133.14,P143.14,Later review,Invite curiosity without showing the answer,Review generated-media disclosures,Applicable labels appear on approved outputs,P143.13,3314,core
+R133.15,P143.15,Later review,Invite curiosity without showing the answer,Compare voices with the cast register,Any spoken excerpt uses cleared material,P143.14,3315,core
+R133.16,P143.16,Later review,Invite curiosity without showing the answer,Read localized copy aloud,All three versions promise the same experience,P143.15,3316,core
+R133.17,P143.17,Later review,Invite curiosity without showing the answer,Assign one link per creative and channel,Each link resolves to its intended listing,P143.16,3317,core
+R133.18,P143.18,Later review,Invite curiosity without showing the answer,Count installs and first choices separately,Test counts match approved aggregate records,P143.17,3318,core
+R133.19,P143.19,Later review,Invite curiosity without showing the answer,Count first-chapter completions,Known fixture totals reconcile by channel,P143.18,3319,core
+R133.20,P143.20,Later review,Invite curiosity without showing the answer,Inspect reporting payloads,No personal profile joins app and campaign,P143.19,3320,core
+R133.21,P143.21,Later review,Invite curiosity without showing the answer,Trial variants on a private listing preview,Audience results identify weak variants,P143.20,3321,core
+R133.22,P143.22,Later review,Invite curiosity without showing the answer,Remove misleading or ineffective versions,Only reviewed items remain eligible,P143.21,3322,core
+R133.23,P143.23,Later review,Invite curiosity without showing the answer,Draft first-week channel budgets,Spend limits and stop thresholds are explicit,P143.22,3323,core
+R133.24,P143.24,Later review,Invite curiosity without showing the answer,Test a spending stop in simulation,Over-limit activity halts without a real buy,P143.23,3324,core
+R133.25,P143.25,Later review,Invite curiosity without showing the answer,Review P143 for closure. Invite curiosity without showing the answer.,"Check promotional claims, spoiler boundaries and measurement consent. Generate 100 variants across Hindi, Hinglish and English in one batch. Reject an unapproved scene and reconcile each test link to aggregate counts before authorizing any campaign.",P142.25 P143.01 P143.02 P143.03 P143.04 P143.05 P143.06 P143.07 P143.08 P143.09 P143.10 P143.11 P143.12 P143.13 P143.14 P143.15 P143.16 P143.17 P143.18 P143.19 P143.20 P143.21 P143.22 P143.23 P143.24 P93.25,3325,core
+R134.01,P144.01,Later review,Put commercial choices before the owner,Define free and paid options separately,The default build contains no live checkout,P142.25 P45.25 P92.25,3326,core
+R134.02,P144.02,Later review,Put commercial choices before the owner,Choose initial research markets,Each market has an owner-approved scope,P144.01,3327,core
+R134.03,P144.03,Later review,Put commercial choices before the owner,Review comparable local offers,"Research records source, region and date",P144.02,3328,core
+R134.04,P144.04,Later review,Put commercial choices before the owner,Draft two or three test price points,Each is clearly labeled as research only,P144.03,3329,core
+R134.05,P144.05,Later review,Put commercial choices before the owner,Show private players randomized mock offers,Participants face no real charge,P144.04,3330,core
+R134.06,P144.06,Later review,Put commercial choices before the owner,Measure willingness after the free section,Intent includes response counts and sample,P144.05,3331,core
+R134.07,P144.07,Later review,Put commercial choices before the owner,Check perceived fairness in both groups,Reader concerns are grouped by offer,P144.06,3332,core
+R134.08,P144.08,Later review,Put commercial choices before the owner,Keep stated intent distinct from revenue,No survey response is counted as a sale,P144.07,3333,core
+R134.09,P144.09,Later review,Put commercial choices before the owner,Set prices locally if authorized,Each proposed amount has market evidence,P144.08,3334,core
+R134.10,P144.10,Later review,Put commercial choices before the owner,Check currency and tax handling,Unresolved markets remain unavailable,P144.09,3335,core
+R134.11,P144.11,Later review,Put commercial choices before the owner,Prepare a store experiment if permitted,Experiment stays inactive pending approval,P144.10,3336,core
+R134.12,P144.12,Later review,Put commercial choices before the owner,Record the owner’s choice per market,No price appears by automatic conversion,P144.11,3337,core
+R134.13,P144.13,Later review,Put commercial choices before the owner,Define pass contents in one sentence,Included chapters and exclusions are clear,P144.12,3338,core
+R134.14,P144.14,Later review,Put commercial choices before the owner,"Compare title, listing and receipt text",All three state the same entitlement,P144.13,3339,core
+R134.15,P144.15,Later review,Put commercial choices before the owner,Review one optional introductory offer,A real expiry and normal price are visible,P144.14,3340,core
+R134.16,P144.16,Later review,Put commercial choices before the owner,Simulate the expiry boundary,Old terms disappear at the approved cutoff,P144.15,3341,core
+R134.17,P144.17,Later review,Put commercial choices before the owner,Complete a sandbox purchase on one phone,Only the intended entitlement is recorded,P144.16,3342,core
+R134.18,P144.18,Later review,Put commercial choices before the owner,Restore on another Android phone,Eligible chapters return without manual claims,P144.17,3343,core
+R134.19,P144.19,Later review,Put commercial choices before the owner,Reject a mismatched product receipt,No extra chapter or title is unlocked,P144.18,3344,core
+R134.20,P144.20,Later review,Put commercial choices before the owner,Test refunds and interrupted checkout,Prior valid ownership remains intact,P144.19,3345,core
+R134.21,P144.21,Later review,Put commercial choices before the owner,Scan scripts and products under Law 15,"Hints, skips and altered endings are absent",P144.20,3346,core
+R134.22,P144.22,Later review,Put commercial choices before the owner,Replay a shared chapter with both audiences,Evidence and outcomes follow identical rules,P144.21,3347,core
+R134.23,P144.23,Later review,Put commercial choices before the owner,Try to buy past a locked chapter,Prior completion is still required,P144.22,3348,core
+R134.24,P144.24,Later review,Put commercial choices before the owner,Verify the no-commerce release route,Owner can keep all sales features off,P144.23,3349,core
+R134.25,P144.25,Later review,Put commercial choices before the owner,Review P144 for closure. Put commercial choices before the owner.,"No price or offer goes live from a technical check. Record the owner’s free or paid decision. For a paid route require market evidence, second-phone restore and zero products selling clues, altered outcomes or shorter waits.",P142.25 P144.01 P144.02 P144.03 P144.04 P144.05 P144.06 P144.07 P144.08 P144.09 P144.10 P144.11 P144.12 P144.13 P144.14 P144.15 P144.16 P144.17 P144.18 P144.19 P144.20 P144.21 P144.22 P144.23 P144.24 P45.25 P92.25,3350,core
+R135.01,P145.01,Later review,Observe the final private cohort,Freeze the finished configuration,Enabled features match the release manifest,P101.25 P142.25 P143.25 P144.25,3351,core
+R135.02,P145.02,Later review,Observe the final private cohort,Approve a capped invitation pool,Owner names the permitted private audience,P145.01,3352,core
+R135.03,P145.03,Later review,Observe the final private cohort,Invite in controlled groups,Every invitation maps to a closed track,P145.02,3353,core
+R135.04,P145.04,Later review,Observe the final private cohort,Count distinct first playable starts,"Only 3,000 or more starters qualify",P145.03,3354,core
+R135.05,P145.05,Later review,Observe the final private cohort,Use a three-week observation window,Test exposure and missing days are visible,P145.04,3355,core
+R135.06,P145.06,Later review,Observe the final private cohort,Group crashes by phone and Android version,Reports include affected players and totals,P145.05,3356,core
+R135.07,P145.07,Later review,Observe the final private cohort,Measure freezes separately from crashes,Both compare with P100 and current store bars,P145.06,3357,core
+R135.08,P145.08,Later review,Observe the final private cohort,Require 14 consecutive compliant days,A breach resets the qualifying health window,P145.07,3358,core
+R135.09,P145.09,Later review,Observe the final private cohort,Count installs and opening still views,The initial drop has an eligible denominator,P145.08,3359,core
+R135.10,P145.10,Later review,Observe the final private cohort,Measure the first meaningful choice,Preview taps never count as decisions,P145.09,3360,core
+R135.11,P145.11,Later review,Observe the final private cohort,Track chapter entries through each ending,Fifteen chapters reconcile by language,P145.10,3361,core
+R135.12,P145.12,Later review,Observe the final private cohort,Measure checkout only when enabled,Free cohorts show no invented conversion,P145.11,3362,core
+R135.13,P145.13,Later review,Observe the final private cohort,Meter enabled catalog and delivery traffic,Observed usage is separate from forecasts,P145.12,3363,core
+R135.14,P145.14,Later review,Observe the final private cohort,Check aggregate counts and receipt load,Disabled services show as out of scope,P145.13,3364,core
+R135.15,P145.15,Later review,Observe the final private cohort,Reconcile actual service charges,Observed costs match the billing records,P145.14,3365,core
+R135.16,P145.16,Later review,Observe the final private cohort,Inspect chapter data and retry totals,No usage lockout prevents continuous play,P145.15,3366,core
+R135.17,P145.17,Later review,Observe the final private cohort,Keep real purchases off unless cleared,Owner and store approval are both required,P145.16,3367,core
+R135.18,P145.18,Later review,Observe the final private cohort,Limit any approved offer to its test group,Excluded players see no paid test,P145.17,3368,core
+R135.19,P145.19,Later review,Observe the final private cohort,Separate sandbox and real receipts,Only verified transactions count as sales,P145.18,3369,core
+R135.20,P145.20,Later review,Observe the final private cohort,Test refusal and recovery,Declining an offer preserves current play,P145.19,3370,core
+R135.21,P145.21,Later review,Observe the final private cohort,Tag and answer every private report,Each issue maps to a responsible phase,P145.20,3371,core
+R135.22,P145.22,Later review,Observe the final private cohort,Rank the three largest losses in progression,Each has evidence for its likely cause,P145.21,3372,core
+R135.23,P145.23,Later review,Observe the final private cohort,Retest fixes or obtain written acceptance,All three losses have signed dispositions,P145.22,3373,core
+R135.24,P145.24,Later review,Observe the final private cohort,Inspect distribution and access records,No build or unreleased chapter leaked publicly,P145.23,3374,core
+R135.25,P145.25,Later review,Observe the final private cohort,Review P145 for closure. Observe the final private cohort.,"Separate real completion barriers from voluntary pauses. Require at least 3,000 invited starters, two consecutive weeks inside crash and freeze limits, written closure of the three largest drop-offs and zero public leaks.",P101.25 P142.25 P143.25 P144.25 P145.01 P145.02 P145.03 P145.04 P145.05 P145.06 P145.07 P145.08 P145.09 P145.10 P145.11 P145.12 P145.13 P145.14 P145.15 P145.16 P145.17 P145.18 P145.19 P145.20 P145.21 P145.22 P145.23 P145.24,3375,core
+R136.01,P146.01,Later review,Repair the most damaging friction,"Collect comments, reports and confusion taps",Each record retains its chapter and version,P145.25 P83.25,3376,core
+R136.02,P146.02,Later review,Repair the most damaging friction,Remove personal details from quotations,Reviewers see the player’s own words safely,P146.01,3377,core
+R136.03,P146.03,Later review,Repair the most damaging friction,Group reports by underlying cause,Repeated reports do not inflate player counts,P146.02,3378,core
+R136.04,P146.04,Later review,Repair the most damaging friction,Rank by distinct affected players,The top 100 can be independently reproduced,P146.03,3379,core
+R136.05,P146.05,Later review,Repair the most damaging friction,Give the owner the original excerpts,Owner reviews each ranked concern,P146.04,3380,core
+R136.06,P146.06,Later review,Repair the most damaging friction,"Choose fix, restage, explain or retain",Every issue has an explicit disposition,P146.05,3381,core
+R136.07,P146.07,Later review,Repair the most damaging friction,Require a second view on matters of taste,Both reviewers record their reasoning,P146.06,3382,core
+R136.08,P146.08,Later review,Repair the most damaging friction,Assign responsibility for accepted fixes,No selected complaint lacks an owner,P146.07,3383,core
+R136.09,P146.09,Later review,Repair the most damaging friction,Read every interface message aloud,Core languages have separate review notes,P146.08,3384,core
+R136.10,P146.10,Later review,Repair the most damaging friction,Rewrite unclear labels and errors,New players can explain the next action,P146.09,3385,core
+R136.11,P146.11,Later review,Repair the most damaging friction,Improve empty screens and help text,A stalled player can find a recovery step,P146.10,3386,core
+R136.12,P146.12,Later review,Repair the most damaging friction,"Check voice, caption and still alignment",Revised cues preserve speaker and meaning,P146.11,3387,core
+R136.13,P146.13,Later review,Repair the most damaging friction,Measure startup and visible waits,Each delay has an observed duration,P146.12,3388,core
+R136.14,P146.14,Later review,Repair the most damaging friction,Shorten the worst scene transitions,Before and after timings show the change,P146.13,3389,core
+R136.15,P146.15,Later review,Repair the most damaging friction,Explain large chapter fetches and retries,Players can see progress without a lockout,P146.14,3390,core
+R136.16,P146.16,Later review,Repair the most damaging friction,Check reduced motion and slow connections,Wait feedback is readable in both cases,P146.15,3391,core
+R136.17,P146.17,Later review,Repair the most damaging friction,Recruit 50 previously unexposed players,No participant overlaps the original test,P146.16,3392,core
+R136.18,P146.18,Later review,Repair the most damaging friction,Replay the opening five minutes,Readers locate the first meaningful choice,P146.17,3393,core
+R136.19,P146.19,Later review,Repair the most damaging friction,Review the final five minutes in context,Fresh readers explain their ending,P146.18,3394,core
+R136.20,P146.20,Later review,Repair the most damaging friction,Count recurring issues against the old list,Fewer than one in ten complaints return,P146.19,3395,core
+R136.21,P146.21,Later review,Repair the most damaging friction,Replay the complete season after changes,All expected endings remain reachable,P146.20,3396,core
+R136.22,P146.22,Later review,Repair the most damaging friction,"Compare facts, choices and pinned evidence",No approved story fact has changed,P146.21,3397,core
+R136.23,P146.23,Later review,Repair the most damaging friction,Recheck P83 and affected certificates,All measured values stay within target,P146.22,3398,core
+R136.24,P146.24,Later review,Repair the most damaging friction,Sign the complaint register,Every listed issue has evidence or a reason,P146.23,3399,core
+R136.25,P146.25,Later review,Repair the most damaging friction,Review P146 for closure. Repair the most damaging friction.,Repeat the reported journey and show that the player can now continue. Record a decision for each of the top 100 complaints. Require 50 new players to rediscover fewer than 10% of the original issues and all certificates to stay valid.,P145.25 P146.01 P146.02 P146.03 P146.04 P146.05 P146.06 P146.07 P146.08 P146.09 P146.10 P146.11 P146.12 P146.13 P146.14 P146.15 P146.16 P146.17 P146.18 P146.19 P146.20 P146.21 P146.22 P146.23 P146.24 P83.25,3400,core
+R137.01,P147.01,Later review,Verify the exact release configuration,Freeze the launch feature list,Owner approves the exact included features,P140.25 P146.25 P85.25 P86.25 P99.25,3401,core
+R137.02,P147.02,Later review,Verify the exact release configuration,Identify every build and pack digest,Each certificate names the tested artifact,P147.01,3402,core
+R137.03,P147.03,Later review,Verify the exact release configuration,Scope tests to actual launch apps,Unreleased pilots add no launch dependency,P147.02,3403,core
+R137.04,P147.04,Later review,Verify the exact release configuration,Update the supported device matrix,Newest supported Android is represented,P147.03,3404,core
+R137.05,P147.05,Later review,Verify the exact release configuration,Run the full season on each device class,Every ending completes on supported phones,P147.04,3405,core
+R137.06,P147.06,Later review,Verify the exact release configuration,Check still-only play on Lite devices,Evidence and outcomes match full mode,P147.05,3406,core
+R137.07,P147.07,Later review,Verify the exact release configuration,Run a one-day 25-chapter synthetic journey,No cumulative usage limit blocks progress,P147.06,3407,core
+R137.08,P147.08,Later review,Verify the exact release configuration,Track consecutive passing runs,Any failure restarts the 14-night count,P147.07,3408,core
+R137.09,P147.09,Later review,Verify the exact release configuration,List installed private build versions,Every supported upgrade source has a row,P147.08,3409,core
+R137.10,P147.10,Later review,Verify the exact release configuration,Seed saved games on each version,Snapshots cover choices and partial chapters,P147.09,3410,core
+R137.11,P147.11,Later review,Verify the exact release configuration,Upgrade each build to the candidate,"Language, clue state and progress survive",P147.10,3411,core
+R137.12,P147.12,Later review,Verify the exact release configuration,Try an interrupted pack migration,Last verified local content remains readable,P147.11,3412,core
+R137.13,P147.13,Later review,Verify the exact release configuration,Repeat performance and build-size checks,"Startup, memory and footprint meet targets",P147.12,3413,core
+R137.14,P147.14,Later review,Verify the exact release configuration,Review still continuity and voice identity,Image and audio certificates are current,P147.13,3414,core
+R137.15,P147.15,Later review,Verify the exact release configuration,Retest TalkBack and silent play,All decisions and clues remain accessible,P147.14,3415,core
+R137.16,P147.16,Later review,Verify the exact release configuration,Repeat launch-language certification,Each approved language has a signed result,P147.15,3416,core
+R137.17,P147.17,Later review,Verify the exact release configuration,Model concurrent release events privately,"Enabled sale, premiere and delivery overlap",P147.16,3417,core
+R137.18,P147.18,Later review,Verify the exact release configuration,Trace peak service errors and latency,Observed values stay within agreed limits,P147.17,3418,core
+R137.19,P147.19,Later review,Verify the exact release configuration,Check degraded and offline behavior,Verified local chapters remain available,P147.18,3419,core
+R137.20,P147.20,Later review,Verify the exact release configuration,Audit every platform law against the build,Each rule links to evidence or a blocker,P147.19,3420,core
+R137.21,P147.21,Later review,Verify the exact release configuration,Time a clean recovery from backup,Restore meets the approved recovery target,P147.20,3421,core
+R137.22,P147.22,Later review,Verify the exact release configuration,Rehearse authorized key rotation,Signing and delivery remain available,P147.21,3422,core
+R137.23,P147.23,Later review,Verify the exact release configuration,Rehearse withdrawal of a bad update,Last good build returns inside the target,P147.22,3423,core
+R137.24,P147.24,Later review,Verify the exact release configuration,Time a private content takedown,Affected content is isolated within target,P147.23,3424,core
+R137.25,P147.25,Later review,Verify the exact release configuration,Review P147 for closure. Verify the exact release configuration.,"Tie approvals to the same build, content and enabled feature set. Require 14 consecutive passing nights, all supported upgrades, four drills inside their targets and signed certificates tied to the exact candidate for each launch app.",P140.25 P146.25 P147.01 P147.02 P147.03 P147.04 P147.05 P147.06 P147.07 P147.08 P147.09 P147.10 P147.11 P147.12 P147.13 P147.14 P147.15 P147.16 P147.17 P147.18 P147.19 P147.20 P147.21 P147.22 P147.23 P147.24 P85.25 P86.25 P99.25,3425,core
+R138.01,P148.01,Later review,Soak the release candidate,Consolidate the P100 health thresholds,Crash and freeze limits are explicit,P147.25 P99.25,3426,core
+R138.02,P148.02,Later review,Soak the release candidate,Set progress integrity requirements,No lost save or unresolved blocked path,P148.01,3427,core
+R138.03,P148.03,Later review,Soak the release candidate,Confirm startup and build-size targets,Actual measurements have pass criteria,P148.02,3428,core
+R138.04,P148.04,Later review,Soak the release candidate,Obtain owner approval before the run,Targets cannot move to fit the results,P148.03,3429,core
+R138.05,P148.05,Later review,Soak the release candidate,Freeze the release candidate for testing,"Build, pack and settings hashes are fixed",P148.04,3430,core
+R138.06,P148.06,Later review,Soak the release candidate,Restrict changes to release blockers,No new feature enters the candidate,P148.05,3431,core
+R138.07,P148.07,Later review,Soak the release candidate,Track changes against P147 evidence,Changed builds repeat affected certification,P148.06,3432,core
+R138.08,P148.08,Later review,Soak the release candidate,Restart the soak after a binary change,Results never mix candidate versions,P148.07,3433,core
+R138.09,P148.09,Later review,Soak the release candidate,Exercise devices for seven days and nights,Logs cover the full uninterrupted week,P148.08,3434,core
+R138.10,P148.10,Later review,Soak the release candidate,Cycle low memory and process restarts,Every interrupted choice restores correctly,P148.09,3435,core
+R138.11,P148.11,Later review,Soak the release candidate,"Vary network, storage and power states",Partial assets never replace verified ones,P148.10,3436,core
+R138.12,P148.12,Later review,Soak the release candidate,Replay the hardest narrative routes,No reachable state traps the player,P148.11,3437,core
+R138.13,P148.13,Later review,Soak the release candidate,Reconcile device crash records,Zero crashes appear across the whole soak,P148.12,3438,core
+R138.14,P148.14,Later review,Soak the release candidate,Compare save snapshots after each cycle,Zero lost or corrupted saves appear,P148.13,3439,core
+R138.15,P148.15,Later review,Soak the release candidate,Review freezes and startup distributions,No approved stability target is exceeded,P148.14,3440,core
+R138.16,P148.16,Later review,Soak the release candidate,Review the store pre-launch report,All blocking findings are resolved,P148.15,3441,core
+R138.17,P148.17,Later review,Soak the release candidate,Retest every supported upgrade source,All archived saves load on this candidate,P148.16,3442,core
+R138.18,P148.18,Later review,Soak the release candidate,Review each remaining reported defect,Severity and player impact are documented,P148.17,3443,core
+R138.19,P148.19,Later review,Soak the release candidate,Block exceptions to hard release criteria,A failed threshold cannot be waived,P148.18,3444,core
+R138.20,P148.20,Later review,Soak the release candidate,Request sign-off on remaining minor issues,Owner records the reason for each acceptance,P148.19,3445,core
+R138.21,P148.21,Later review,Soak the release candidate,Select the last known-good recovery build,Its saves and pack versions are compatible,P148.20,3446,core
+R138.22,P148.22,Later review,Soak the release candidate,Rehearse rollback on the internal track,Recovery finishes in under one hour,P148.21,3447,core
+R138.23,P148.23,Later review,Soak the release candidate,Resume a saved game after recovery,"Clues, chosen branch and language survive",P148.22,3448,core
+R138.24,P148.24,Later review,Soak the release candidate,Seal the candidate evidence packet,Owner can verify all results by build ID,P148.23,3449,core
+R138.25,P148.25,Later review,Soak the release candidate,Review P148 for closure. Soak the release candidate.,"Report observed crashes, freezes and lost progress with exposure time. Require zero crashes and lost saves in seven days and nights, clean pre-launch results, every upgrade passing, signed known issues and internal rollback within one hour.",P147.25 P148.01 P148.02 P148.03 P148.04 P148.05 P148.06 P148.07 P148.08 P148.09 P148.10 P148.11 P148.12 P148.13 P148.14 P148.15 P148.16 P148.17 P148.18 P148.19 P148.20 P148.21 P148.22 P148.23 P148.24 P99.25,3450,core
+R139.01,P149.01,Later review,Rehearse the release privately,Draft a checklist from the frozen candidate,Each action names an owner and reversal,P142.25 P143.25 P144.25 P148.25,3451,core
+R139.02,P149.02,Later review,Rehearse the release privately,Ask the owner to choose a launch window,Market events and audience conflicts are noted,P149.01,3452,core
+R139.03,P149.03,Later review,Rehearse the release privately,Verify current store rollout controls,Plan uses supported first-release options,P149.02,3453,core
+R139.04,P149.04,Later review,Rehearse the release privately,Keep public actions locked during rehearsal,Only private destinations are selectable,P149.03,3454,core
+R139.05,P149.05,Later review,Rehearse the release privately,Define eligible audiences at each step,Each stage names its approved scope,P149.04,3455,core
+R139.06,P149.06,Later review,Rehearse the release privately,Specify observation requirements,Expansion requires enough health evidence,P149.05,3456,core
+R139.07,P149.07,Later review,Rehearse the release privately,Set numerical halt and rollback triggers,Thresholds match the signed P148 targets,P149.06,3457,core
+R139.08,P149.08,Later review,Rehearse the release privately,Prepare a hold if staged rollout is absent,No unsupported percentage plan is assumed,P149.07,3458,core
+R139.09,P149.09,Later review,Rehearse the release privately,Build one release monitoring view,"Installs, crashes and freezes are visible",P149.08,3459,core
+R139.10,P149.10,Later review,Rehearse the release privately,Include enabled purchases and server load,Inactive services show as disabled,P149.09,3460,core
+R139.11,P149.11,Later review,Rehearse the release privately,Surface reviews and urgent player reports,Critical issues reach a named responder,P149.10,3461,core
+R139.12,P149.12,Later review,Rehearse the release privately,Simulate missing or delayed measurements,Unreliable readings stop expansion,P149.11,3462,core
+R139.13,P149.13,Later review,Rehearse the release privately,Use authorized accounts on a closed track,Candidate identity matches P148,P149.12,3463,core
+R139.14,P149.14,Later review,Rehearse the release privately,Rehearse release and announcement steps,Only private test destinations receive drafts,P149.13,3464,core
+R139.15,P149.15,Later review,Rehearse the release privately,Inject a failing test candidate,The stop threshold detects the seeded fault,P149.14,3465,core
+R139.16,P149.16,Later review,Rehearse the release privately,Run rollback and recovery checks,Last good state returns with saves intact,P149.15,3466,core
+R139.17,P149.17,Later review,Rehearse the release privately,Prepare store notes for every language,Localized claims match the candidate,P149.16,3467,core
+R139.18,P149.18,Later review,Rehearse the release privately,Draft launch messages without spoilers,Owner approves each intended message,P149.17,3468,core
+R139.19,P149.19,Later review,Rehearse the release privately,Prepare replies for five likely problems,Every language has five usable responses,P149.18,3469,core
+R139.20,P149.20,Later review,Rehearse the release privately,Verify links and support contacts,All approved destinations resolve correctly,P149.19,3470,core
+R139.21,P149.21,Later review,Rehearse the release privately,Assign coverage for the first 72 hours,Every handover has a primary and backup,P149.20,3471,core
+R139.22,P149.22,Later review,Rehearse the release privately,Record every step and elapsed time,Checklist has no untested actions,P149.21,3472,core
+R139.23,P149.23,Later review,Rehearse the release privately,Correct and repeat failed rehearsal steps,Each failure has fresh passing evidence,P149.22,3473,core
+R139.24,P149.24,Later review,Rehearse the release privately,Present a separate release decision,Rehearsal completion never triggers launch,P149.23,3474,core
+R139.25,P149.25,Later review,Rehearse the release privately,Review P149 for closure. Rehearse the release privately.,"Verify the stop and recovery procedure before any public action. Time every rehearsal step, catch and roll back a seeded bad candidate, verify every launch language and cover 72 hours of support. Public release remains disabled.",P142.25 P143.25 P144.25 P148.25 P149.01 P149.02 P149.03 P149.04 P149.05 P149.06 P149.07 P149.08 P149.09 P149.10 P149.11 P149.12 P149.13 P149.14 P149.15 P149.16 P149.17 P149.18 P149.19 P149.20 P149.21 P149.22 P149.23 P149.24,3475,core
+R140.01,P150.01,Later review,Make a deliberate release decision,Present the release evidence to the owner,All mandatory approvals identify one build,P101.25 P147.25 P148.25 P149.25,3476,core
+R140.02,P150.02,Later review,Make a deliberate release decision,"Confirm markets, languages and audience",Written authorization defines the full scope,P150.01,3477,core
+R140.03,P150.03,Later review,Make a deliberate release decision,Verify separate price and campaign choices,Unapproved sales and spending remain off,P150.02,3478,core
+R140.04,P150.04,Later review,Make a deliberate release decision,Check for an explicit public release order,Missing or withdrawn approval means hold,P150.03,3479,core
+R140.05,P150.05,Later review,Make a deliberate release decision,Release only the authorized candidate,Production identity matches the signed record,P150.04,3480,core
+R140.06,P150.06,Later review,Make a deliberate release decision,Use the rehearsed distribution controls,Each available stage follows the approved plan,P150.05,3481,core
+R140.07,P150.07,Later review,Make a deliberate release decision,Compare live health against stop triggers,Any threshold breach pauses expansion,P150.06,3482,core
+R140.08,P150.08,Later review,Make a deliberate release decision,Verify full authorized availability,All selected markets reach intended coverage,P150.07,3483,core
+R140.09,P150.09,Later review,Make a deliberate release decision,Staff the first 72 hours of support,Handover log covers every monitoring period,P150.08,3484,core
+R140.10,P150.10,Later review,Make a deliberate release decision,"Check crashes, freezes and lost progress",Urgent reports have owners and decisions,P150.09,3485,core
+R140.11,P150.11,Later review,Make a deliberate release decision,Respond using approved localized guidance,Replies reveal no hidden clues or endings,P150.10,3486,core
+R140.12,P150.12,Later review,Make a deliberate release decision,Invoke recovery on a critical incident,Rollback preserves verified player saves,P150.11,3487,core
+R140.13,P150.13,Later review,Make a deliberate release decision,Select a small justified first update,Scope has owner approval and a test record,P150.12,3488,core
+R140.14,P150.14,Later review,Make a deliberate release decision,Test upgrades from the public build,Saved choices and unlocked chapters survive,P150.13,3489,core
+R140.15,P150.15,Later review,Make a deliberate release decision,Release the approved first-week update,Track receipt identifies the tested version,P150.14,3490,core
+R140.16,P150.16,Later review,Make a deliberate release decision,Compare health after updating,No save loss or new threshold breach,P150.15,3491,core
+R140.17,P150.17,Later review,Make a deliberate release decision,Report installs and chapter completion,Each rate has its eligible denominator,P150.16,3492,core
+R140.18,P150.18,Later review,Make a deliberate release decision,Separate paid results from free access,Disabled commerce generates no invented sales,P150.17,3493,core
+R140.19,P150.19,Later review,Make a deliberate release decision,Summarize stability and service cost,Sources distinguish measured and estimated,P150.18,3494,core
+R140.20,P150.20,Later review,Make a deliberate release decision,Check report privacy and missing samples,No identifying detail or guessed total appears,P150.19,3495,core
+R140.21,P150.21,Later review,Make a deliberate release decision,Write a review within two weeks of launch,Every claim links to evidence or uncertainty,P150.20,3496,core
+R140.22,P150.22,Later review,Make a deliberate release decision,Compare actual results with the P101 case,Differences and causes are documented,P150.21,3497,core
+R140.23,P150.23,Later review,Make a deliberate release decision,Collect priorities from players and writers,Requests are grouped by demonstrated need,P150.22,3498,core
+R140.24,P150.24,Later review,Make a deliberate release decision,Return the next commission to the owner,Separate apps and optional media need approval,P150.23,3499,core
+R140.25,P150.25,Later review,Make a deliberate release decision,Review P150 for closure. Make a deliberate release decision.,"Require dated owner approval and evidence against the actual candidate. Only after written approval, reach 100% of the authorized audience inside health limits, verify the first update preserves saves and complete a labeled review within two weeks.",P101.25 P147.25 P148.25 P149.25 P150.01 P150.02 P150.03 P150.04 P150.05 P150.06 P150.07 P150.08 P150.09 P150.10 P150.11 P150.12 P150.13 P150.14 P150.15 P150.16 P150.17 P150.18 P150.19 P150.20 P150.21 P150.22 P150.23 P150.24,3500,core

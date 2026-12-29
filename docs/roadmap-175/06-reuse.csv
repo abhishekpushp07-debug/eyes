@@ -1,0 +1,601 @@
+design_id,source_id,scope_lead,player_goal,work,minimum_evidence,prior_ids_for_closure,proof_order,scope
+R141.01,P102.01,Later review,Give a new writer a clean starting point,Reconcile the P100 build ledger,Recorded versions match the tested app,P100.25,3501,optional
+R141.02,P102.02,Later review,Give a new writer a clean starting point,Review private test findings,Each contract gap has a real example,P102.01,3502,optional
+R141.03,P102.03,Later review,Give a new writer a clean starting point,Test the Android toolchain update,Old and new builds pass the same journeys,P102.02,3503,optional
+R141.04,P102.04,Later review,Give a new writer a clean starting point,Pin reviewed library versions,Clean builds resolve identical dependencies,P102.03,3504,optional
+R141.05,P102.05,Later review,Give a new writer a clean starting point,"Define title, season and chapter IDs",Duplicate identifiers fail validation,P102.04,3505,optional
+R141.06,P102.06,Later review,Give a new writer a clean starting point,Make case grouping optional,"Serial, anthology and weekly examples load",P102.05,3506,optional
+R141.07,P102.07,Later review,Give a new writer a clean starting point,Separate story and app manifests,Store identifiers stay outside story data,P102.06,3507,optional
+R141.08,P102.08,Later review,Give a new writer a clean starting point,List required rights and rating fields,Incomplete declarations block certification,P102.07,3508,optional
+R141.09,P102.09,Later review,Give a new writer a clean starting point,"Describe cast, phones and app modules",Unknown character and app IDs fail,P102.08,3509,optional
+R141.10,P102.10,Later review,Give a new writer a clean starting point,Bind stills to choices and clue regions,An unbound clue reports its source line,P102.09,3510,optional
+R141.11,P102.11,Later review,Give a new writer a clean starting point,Require voice and language references,Missing speaker or locale has a clear fix,P102.10,3511,optional
+R141.12,P102.12,Later review,Give a new writer a clean starting point,Declare optional media alternatives,A clip without a still route is rejected,P102.11,3512,optional
+R141.13,P102.13,Later review,Give a new writer a clean starting point,Create the starter with one command,Fresh folder contains a playable chapter,P102.12,3513,optional
+R141.14,P102.14,Later review,Give a new writer a clean starting point,Include one clue and two outcomes,Both paths finish on the test phone,P102.13,3514,optional
+R141.15,P102.15,Later review,Give a new writer a clean starting point,Run all content checks together,"Results identify file, line and correction",P102.14,3515,optional
+R141.16,P102.16,Later review,Give a new writer a clean starting point,Seed malformed story references,Validator catches all deliberate defects,P102.15,3516,optional
+R141.17,P102.17,Later review,Give a new writer a clean starting point,Version the script grammar explicitly,Unsupported versions fail before packing,P102.16,3517,optional
+R141.18,P102.18,Later review,Give a new writer a clean starting point,Keep old compiler examples,Published scripts retain instruction hashes,P102.17,3518,optional
+R141.19,P102.19,Later review,Give a new writer a clean starting point,Compare migrated first-game instructions,All chapter outputs match byte for byte,P102.18,3519,optional
+R141.20,P102.20,Later review,Give a new writer a clean starting point,Test a rejected migration,Original files remain recoverable,P102.19,3520,optional
+R141.21,P102.21,Later review,Give a new writer a clean starting point,Scan the engine for first-game constants,"No cast, chapter or ending is hardcoded",P102.20,3521,optional
+R141.22,P102.22,Later review,Give a new writer a clean starting point,Move title defaults into data,Changing the starter requires no Kotlin edit,P102.21,3522,optional
+R141.23,P102.23,Later review,Give a new writer a clean starting point,Have a newcomer follow the guide,Timed phone run finishes inside one hour,P102.22,3523,optional
+R141.24,P102.24,Later review,Give a new writer a clean starting point,Archive the starter and contract,Recreation from the archive passes checks,P102.23,3524,optional
+R141.25,P102.25,Later review,Give a new writer a clean starting point,Review P102 for closure. Give a new writer a clean starting point.,A second title runs without bringing along the first title’s data. A newcomer plays the starter on Android within one hour. All 15 chapters of the first game compile to byte-identical instructions under the revised contract.,P100.25 P102.01 P102.02 P102.03 P102.04 P102.05 P102.06 P102.07 P102.08 P102.09 P102.10 P102.11 P102.12 P102.13 P102.14 P102.15 P102.16 P102.17 P102.18 P102.19 P102.20 P102.21 P102.22 P102.23 P102.24,3525,optional
+R142.01,P103.01,Later review,Package two separate apps,Pin one shared Kotlin engine artifact,Both build receipts show the same digest,P102.25 P57.25 P99.25,3526,optional
+R142.02,P103.02,Later review,Package two separate apps,Define each app’s configuration folder,Only title-specific settings differ,P103.01,3527,optional
+R142.03,P103.03,Later review,Package two separate apps,Reserve owner-approved package IDs,A reused ID stops the build,P103.02,3528,optional
+R142.04,P103.04,Later review,Package two separate apps,Separate local storage by package,Side-by-side installs create isolated saves,P103.03,3529,optional
+R142.05,P103.05,Later review,Package two separate apps,Collect distinct names and key art,Owner signs each identity sheet,P103.04,3530,optional
+R142.06,P103.06,Later review,Package two separate apps,Generate icon and splash assets,Android preview crops preserve key details,P103.05,3531,optional
+R142.07,P103.07,Later review,Package two separate apps,Apply app colour and type settings,Both launch screens match approved designs,P103.06,3532,optional
+R142.08,P103.08,Later review,Package two separate apps,Draft each listing from its own manifest,No other title appears in the copy,P103.07,3533,optional
+R142.09,P103.09,Later review,Package two separate apps,Map apps to the studio store account,Private destinations match package IDs,P103.08,3534,optional
+R142.10,P103.10,Later review,Package two separate apps,Assign separate signing and upload keys,Key references differ across apps,P103.09,3535,optional
+R142.11,P103.11,Later review,Package two separate apps,Follow P57 key custody controls,Build logs contain no key material,P103.10,3536,optional
+R142.12,P103.12,Later review,Package two separate apps,Try a mismatched signing identity,Release stops before track submission,P103.11,3537,optional
+R142.13,P103.13,Later review,Package two separate apps,Automate private candidate generation,One command yields signed artifacts,P103.12,3538,optional
+R142.14,P103.14,Later review,Package two separate apps,Require a valid story certificate,Expired evidence blocks packaging,P103.13,3539,optional
+R142.15,P103.15,Later review,Package two separate apps,Route only to approved private tracks,A public target fails this workflow,P103.14,3540,optional
+R142.16,P103.16,Later review,Package two separate apps,Time an approved starter build,Private receipt arrives in under one hour,P103.15,3541,optional
+R142.17,P103.17,Later review,Package two separate apps,Inventory every bundled file,All entries belong to engine or chosen title,P103.16,3542,optional
+R142.18,P103.18,Later review,Package two separate apps,Plant another title’s still,Build fails and names the foreign asset,P103.17,3543,optional
+R142.19,P103.19,Later review,Package two separate apps,"Check stray names, flags and audio",Injected references fail isolation checks,P103.18,3544,optional
+R142.20,P103.20,Later review,Package two separate apps,Apply the distinct-season review,Short pilots stay private by design,P103.19,3545,optional
+R142.21,P103.21,Later review,Package two separate apps,Rebuild the first game with the factory,Hand-built and new pack digests match,P103.20,3546,optional
+R142.22,P103.22,Later review,Package two separate apps,Open saved games from the old build,Progress and language selections survive,P103.21,3547,optional
+R142.23,P103.23,Later review,Package two separate apps,"Replay 1,000 recorded journeys",All final world hashes match,P103.22,3548,optional
+R142.24,P103.24,Later review,Package two separate apps,Archive both candidate receipts,"App ID, engine and signing identity are clear",P103.23,3549,optional
+R142.25,P103.25,Later review,Package two separate apps,Review P103 for closure. Package two separate apps.,"A user cannot enter another app’s save through shared engine code. Build the first game and the starter on one engine. Match 1,000 first-game journals, catch a planted foreign file and reach a private track in under one hour.",P102.25 P103.01 P103.02 P103.03 P103.04 P103.05 P103.06 P103.07 P103.08 P103.09 P103.10 P103.11 P103.12 P103.13 P103.14 P103.15 P103.16 P103.17 P103.18 P103.19 P103.20 P103.21 P103.22 P103.23 P103.24 P57.25 P99.25,3550,optional
+R143.01,P104.01,Later review,Repair one engine and verify both apps,Define engine release versions,Every version has notes and migration impact,P103.25 P99.25,3551,optional
+R143.02,P104.02,Later review,Repair one engine and verify both apps,Pin the version in each app,Unapproved updates leave builds unchanged,P104.01,3552,optional
+R143.03,P104.03,Later review,Repair one engine and verify both apps,List active and frozen apps,Each app has a named release owner,P104.02,3553,optional
+R143.04,P104.04,Later review,Repair one engine and verify both apps,Record a known-good rollback version,Both apps can reproduce the prior build,P104.03,3554,optional
+R143.05,P104.05,Later review,Repair one engine and verify both apps,Run each title suite on engine changes,One result appears per supported title,P104.04,3555,optional
+R143.06,P104.06,Later review,Repair one engine and verify both apps,Repeat suites against the latest engine,Automated report names stale test runs,P104.05,3556,optional
+R143.07,P104.07,Later review,Repair one engine and verify both apps,Plant a failure unique to app two,Merge is refused despite the first game passing,P104.06,3557,optional
+R143.08,P104.08,Later review,Repair one engine and verify both apps,Remove the deliberate regression,All title reports return to passing,P104.07,3558,optional
+R143.09,P104.09,Later review,Repair one engine and verify both apps,Keep a save archive per package,Coverage includes all shipped save versions,P104.08,3559,optional
+R143.10,P104.10,Later review,Repair one engine and verify both apps,Load each archive after the update,"World, clues and choices match expectations",P104.09,3560,optional
+R143.11,P104.11,Later review,Repair one engine and verify both apps,Compare frozen chapter digests,An altered published still fails the check,P104.10,3561,optional
+R143.12,P104.12,Later review,Repair one engine and verify both apps,Isolate migrations by app,Updating one leaves the other’s files intact,P104.11,3562,optional
+R143.13,P104.13,Later review,Repair one engine and verify both apps,Inject a shared engine fault in a lab,Both apps reproduce the same failure,P104.12,3563,optional
+R143.14,P104.14,Later review,Repair one engine and verify both apps,Apply one general repair,One engine revision clears both failures,P104.13,3564,optional
+R143.15,P104.15,Later review,Repair one engine and verify both apps,Build independent release candidates,Each carries its own keys and pack set,P104.14,3565,optional
+R143.16,P104.16,Later review,Repair one engine and verify both apps,Rerun all required certificates,No app inherits another app’s result,P104.15,3566,optional
+R143.17,P104.17,Later review,Repair one engine and verify both apps,Deliver each approved candidate privately,Both track receipts fall within 24 hours,P104.16,3567,optional
+R143.18,P104.18,Later review,Repair one engine and verify both apps,Rehearse a single-app rollback,Other app stays on the repaired engine,P104.17,3568,optional
+R143.19,P104.19,Later review,Repair one engine and verify both apps,Test a delayed app approval,Its older version remains supported,P104.18,3569,optional
+R143.20,P104.20,Later review,Repair one engine and verify both apps,Check post-update journal replay,No scene or ending changes unexpectedly,P104.19,3570,optional
+R143.21,P104.21,Later review,Repair one engine and verify both apps,Show deployed and candidate versions,Fleet view matches private track receipts,P104.20,3571,optional
+R143.22,P104.22,Later review,Repair one engine and verify both apps,Display certificate status and version lag,A pinned older build is visible,P104.21,3572,optional
+R143.23,P104.23,Later review,Repair one engine and verify both apps,Document maintenance for frozen titles,Security and Android updates remain covered,P104.22,3573,optional
+R143.24,P104.24,Later review,Repair one engine and verify both apps,Archive the repair drill,"One report links fault, patch and both receipts",P104.23,3574,optional
+R143.25,P104.25,Later review,Repair one engine and verify both apps,Review P104 for closure. Repair one engine and verify both apps.,"Replay saved journeys of both apps before promoting the repair. One fix reaches two private tracks within 24 hours. All archived saves load, frozen chapter hashes match and a regression unique to app two blocks release.",P103.25 P104.01 P104.02 P104.03 P104.04 P104.05 P104.06 P104.07 P104.08 P104.09 P104.10 P104.11 P104.12 P104.13 P104.14 P104.15 P104.16 P104.17 P104.18 P104.19 P104.20 P104.21 P104.22 P104.23 P104.24 P99.25,3575,optional
+R144.01,P105.01,Later review,Recognise the device by its behaviour,Confirm the second title’s design brief,"Owner records era, tone and reference limits",P102.25 P12.25 P52.25,3576,optional
+R144.02,P105.02,Later review,Recognise the device by its behaviour,Define per-title design tokens,"Colour, shape and type change from data",P105.01,3577,optional
+R144.03,P105.03,Later review,Recognise the device by its behaviour,"Bind icons, tones and movement",No skin-specific engine changes appear,P105.02,3578,optional
+R144.04,P105.04,Later review,Recognise the device by its behaviour,Review originality with the designer,No borrowed maker identity remains,P105.03,3579,optional
+R144.05,P105.05,Later review,Recognise the device by its behaviour,Prepare a keypad-era layout,All clues work with focus keys,P105.04,3580,optional
+R144.06,P105.06,Later review,Recognise the device by its behaviour,Prepare an early touch layout,Small displays retain reachable choices,P105.05,3581,optional
+R144.07,P105.07,Later review,Recognise the device by its behaviour,Prepare a current phone layout,Insets leave picture evidence visible,P105.06,3582,optional
+R144.08,P105.08,Later review,Recognise the device by its behaviour,Restrict apps by fictional era,A modern feed in a period phone fails checks,P105.07,3583,optional
+R144.09,P105.09,Later review,Recognise the device by its behaviour,Specify noir timing and grain,Clue detail survives the treatment,P105.08,3584,optional
+R144.10,P105.10,Later review,Recognise the device by its behaviour,Specify a suspense effect,Reduced motion removes disruptive movement,P105.09,3585,optional
+R144.11,P105.11,Later review,Recognise the device by its behaviour,Specify a clean investigation mode,Quick navigation preserves reading time,P105.10,3586,optional
+R144.12,P105.12,Later review,Recognise the device by its behaviour,Replay one branch in each mood,Journal entries remain identical,P105.11,3587,optional
+R144.13,P105.13,Later review,Recognise the device by its behaviour,Draw matching phone bodies as stills,Body and screen agree in each view,P105.12,3588,optional
+R144.14,P105.14,Later review,Recognise the device by its behaviour,Keep evidence outside decorative edges,Safe-area captures show every hotspot,P105.13,3589,optional
+R144.15,P105.15,Later review,Recognise the device by its behaviour,Trial depth only for a measured benefit,Review records benefit and device cost,P105.14,3590,optional
+R144.16,P105.16,Later review,Recognise the device by its behaviour,Disable optional depth on weak devices,Flat image gives the same answer,P105.15,3591,optional
+R144.17,P105.17,Later review,Recognise the device by its behaviour,Switch skins for a flashback,Past phone opens with its own apps,P105.16,3592,optional
+R144.18,P105.18,Later review,Recognise the device by its behaviour,Return to the current phone,Original focus and unfinished choice survive,P105.17,3593,optional
+R144.19,P105.19,Later review,Recognise the device by its behaviour,Check the shared clock after switching,No event fires twice or vanishes,P105.18,3594,optional
+R144.20,P105.20,Later review,Recognise the device by its behaviour,Restore a save inside the flashback,Correct skin and chapter reopen,P105.19,3595,optional
+R144.21,P105.21,Later review,Recognise the device by its behaviour,Review three-language screenshots,"No Hindi, Hinglish or English text clips",P105.20,3596,optional
+R144.22,P105.22,Later review,Recognise the device by its behaviour,Measure contrast and touch targets,All three skins meet accessibility limits,P105.21,3597,optional
+R144.23,P105.23,Later review,Recognise the device by its behaviour,Walk focus order with TalkBack,Every action has one spoken label,P105.22,3598,optional
+R144.24,P105.24,Later review,Recognise the device by its behaviour,Measure each compressed skin separately,Per-skin addition stays below 1 MB,P105.23,3599,optional
+R144.25,P105.25,Later review,Recognise the device by its behaviour,Review P105 for closure. Recognise the device by its behaviour.,Changing the era or appearance leaves evidence semantics unchanged. Three starter skins pass visual and accessibility checks without engine edits. Each adds under 1 MB and mood changes leave journals identical.,P102.25 P105.01 P105.02 P105.03 P105.04 P105.05 P105.06 P105.07 P105.08 P105.09 P105.10 P105.11 P105.12 P105.13 P105.14 P105.15 P105.16 P105.17 P105.18 P105.19 P105.20 P105.21 P105.22 P105.23 P105.24 P12.25 P52.25,3600,optional
+R145.01,P106.01,Later review,Follow a lead through everyday apps,Choose fictional banks and services,Clearance record covers names and artwork,P102.25 P105.25 P31.25 P67.25,3601,optional
+R145.02,P106.02,Later review,Follow a lead through everyday apps,Set a combined app build-size target,Build size is checked before acceptance,P106.01,3602,optional
+R145.03,P106.03,Later review,Follow a lead through everyday apps,Define the common app contract,"Skin, search, pins and test hooks are listed",P106.02,3603,optional
+R145.04,P106.04,Later review,Follow a lead through everyday apps,Check app switches by title,Disabled apps and their assets are absent,P106.03,3604,optional
+R145.05,P106.05,Later review,Follow a lead through everyday apps,Build a threaded inbox,Reply order matches the supplied timestamps,P106.04,3605,optional
+R145.06,P106.06,Later review,Follow a lead through everyday apps,Open document attachments,Attachment view preserves the sender link,P106.05,3606,optional
+R145.07,P106.07,Later review,Follow a lead through everyday apps,Distinguish drafts from sent mail,An unsent message proves no delivery,P106.06,3607,optional
+R145.08,P106.08,Later review,Follow a lead through everyday apps,Hide a useful item in junk,Its pin retains the original folder,P106.07,3608,optional
+R145.09,P106.09,Later review,Follow a lead through everyday apps,Set up events and invitations,Invitees appear only on relevant events,P106.08,3609,optional
+R145.10,P106.10,Later review,Follow a lead through everyday apps,Separate acceptance from attendance,An accepted invite proves no sighting,P106.09,3610,optional
+R145.11,P106.11,Later review,Follow a lead through everyday apps,Show a moved appointment,Both old and revised times are readable,P106.10,3611,optional
+R145.12,P106.12,Later review,Follow a lead through everyday apps,Pin the revision to the timeline,The correct version resolves a time conflict,P106.11,3612,optional
+R145.13,P106.13,Later review,Follow a lead through everyday apps,Keep note versions separately,Earlier text remains retrievable,P106.12,3613,optional
+R145.14,P106.14,Later review,Follow a lead through everyday apps,Show shared list contributors,Each edit has its own author,P106.13,3614,optional
+R145.15,P106.15,Later review,Follow a lead through everyday apps,Insert a late line in the test note,Comparison reveals the added words,P106.14,3615,optional
+R145.16,P106.16,Later review,Follow a lead through everyday apps,Pin the added line,Proof points to its revision and editor,P106.15,3616,optional
+R145.17,P106.17,Later review,Follow a lead through everyday apps,Draw a fictional wallet history,No payment service or real account opens,P106.16,3617,optional
+R145.18,P106.18,Later review,Follow a lead through everyday apps,"Show payer, payee, time and place",Receipt and timeline fields agree,P106.17,3618,optional
+R145.19,P106.19,Later review,Follow a lead through everyday apps,Follow an amount through three accounts,Trace identifies both transfers in order,P106.18,3619,optional
+R145.20,P106.20,Later review,Follow a lead through everyday apps,Distinguish counter and remote purchases,Remote payment alone gives no location proof,P106.19,3620,optional
+R145.21,P106.21,Later review,Follow a lead through everyday apps,Index all four apps together,Search omits locked records and future clues,P106.20,3621,optional
+R145.22,P106.22,Later review,Follow a lead through everyday apps,Resolve one proof from each app,Four source pins complete four checks,P106.21,3622,optional
+R145.23,P106.23,Later review,Follow a lead through everyday apps,Review screenshots and TalkBack order,Every app works in all three core languages,P106.22,3623,optional
+R145.24,P106.24,Later review,Follow a lead through everyday apps,Measure the enabled app bundle,Combined byte increase fits the fixed limit,P106.23,3624,optional
+R145.25,P106.25,Later review,Follow a lead through everyday apps,Review P106 for closure. Follow a lead through everyday apps.,The same source survives a transition between an event and a document. Each of four apps supplies a pin that resolves a proof. All four pass screenshot and TalkBack checks and their combined size stays under the agreed cap.,P102.25 P105.25 P106.01 P106.02 P106.03 P106.04 P106.05 P106.06 P106.07 P106.08 P106.09 P106.10 P106.11 P106.12 P106.13 P106.14 P106.15 P106.16 P106.17 P106.18 P106.19 P106.20 P106.21 P106.22 P106.23 P106.24 P31.25 P67.25,3625,optional
+R146.01,P107.01,Later review,Interpret a fictional device event,Define fictional device ownership,Each source maps to a character and clock,P106.25 P61.25 P67.25,3626,optional
+R146.02,P107.02,Later review,Interpret a fictional device event,List what each device can witness,Writer approves limits for every device,P107.01,3627,optional
+R146.03,P107.03,Later review,Interpret a fictional device event,Record clock offsets and confidence,Incorrect device time is visibly flagged,P107.02,3628,optional
+R146.04,P107.04,Later review,Interpret a fictional device event,Audit Android permissions,"No sensor, microphone or camera access is added",P107.03,3629,optional
+R146.05,P107.05,Later review,Interpret a fictional device event,Create door events for rings and motion,Event cards lead to time-stamped stills,P107.04,3630,optional
+R146.06,P107.06,Later review,Interpret a fictional device event,Match camera angle to the doorway,Approved frame shows consistent placement,P107.05,3631,optional
+R146.07,P107.07,Later review,Interpret a fictional device event,Include an obscured visitor,Back-facing image grants no identity proof,P107.06,3632,optional
+R146.08,P107.08,Later review,Interpret a fictional device event,Offer video only after a value test,Still sequence retains the same evidence,P107.07,3633,optional
+R146.09,P107.09,Later review,Interpret a fictional device event,Lay out a car journey as key frames,"Road, speed and time match the journey table",P107.08,3634,optional
+R146.10,P107.10,Later review,Interpret a fictional device event,Export timed points for P109,Route fixture replays every stop in order,P107.09,3635,optional
+R146.11,P107.11,Later review,Interpret a fictional device event,Compare media and route clocks,Approved clip drift stays within one second,P107.10,3636,optional
+R146.12,P107.12,Later review,Interpret a fictional device event,Try a missing optional clip,Still strip and route remain fully usable,P107.11,3637,optional
+R146.13,P107.13,Later review,Interpret a fictional device event,Plot fictional watch readings,"Heart rate, steps and sleep follow source rows",P107.12,3638,optional
+R146.14,P107.14,Later review,Interpret a fictional device event,Write equivalent text for each graph,TalkBack names values and time intervals,P107.13,3639,optional
+R146.15,P107.15,Later review,Interpret a fictional device event,Mark gaps as unknown,Missing data never counts as stillness,P107.14,3640,optional
+R146.16,P107.16,Later review,Interpret a fictional device event,Select a spike as a pin,Pin cites the actual interval and source,P107.15,3641,optional
+R146.17,P107.17,Later review,Interpret a fictional device event,Log lock events and light changes,Timeline distinguishes entry from power state,P107.16,3642,optional
+R146.18,P107.18,Later review,Interpret a fictional device event,Separate a key ID from a person,Unknown key use cannot identify a visitor,P107.17,3643,optional
+R146.19,P107.19,Later review,Interpret a fictional device event,Add fictional speaker requests,Each transcript has a time and device ID,P107.18,3644,optional
+R146.20,P107.20,Later review,Interpret a fictional device event,Check approved voice excerpts,Text-only play preserves every spoken clue,P107.19,3645,optional
+R146.21,P107.21,Later review,Interpret a fictional device event,Index only discovered entries,Locked records stay out of search,P107.20,3646,optional
+R146.22,P107.22,Later review,Interpret a fictional device event,Trace each pin through custody,Original device and edit history are visible,P107.21,3647,optional
+R146.23,P107.23,Later review,Interpret a fictional device event,"Combine door, watch and lock pins",Exactly one story minute satisfies all three,P107.22,3648,optional
+R146.24,P107.24,Later review,Interpret a fictional device event,Replay with one clock misaligned,False agreement fails until corrected,P107.23,3649,optional
+R146.25,P107.25,Later review,Interpret a fictional device event,Review P107 for closure. Interpret a fictional device event.,"Separate what the sensor recorded from the player’s explanation. Door, watch and lock evidence agree on one minute. Every graph has text. Any approved car clip stays within one second of the P109 route.",P106.25 P107.01 P107.02 P107.03 P107.04 P107.05 P107.06 P107.07 P107.08 P107.09 P107.10 P107.11 P107.12 P107.13 P107.14 P107.15 P107.16 P107.17 P107.18 P107.19 P107.20 P107.21 P107.22 P107.23 P107.24 P61.25 P67.25,3650,optional
+R147.01,P108.01,Later review,Follow a public lead inside the fiction,Clear invented publication names,Owner and reviewer approve each identity,P106.25 P15.25 P31.25,3651,optional
+R147.02,P108.02,Later review,Follow a public lead inside the fiction,Define a closed list of story addresses,Unknown destinations stay inside the fiction,P108.01,3652,optional
+R147.03,P108.03,Later review,Follow a public lead inside the fiction,Render pages using document layouts,Pages open without a browser dependency,P108.02,3653,optional
+R147.04,P108.04,Later review,Follow a public lead inside the fiction,Build a 30-page test collection,Each page has an ID and source timestamp,P108.03,3654,optional
+R147.05,P108.05,Later review,Follow a public lead inside the fiction,Limit completion to authored queries,Suggestions reveal no future facts,P108.04,3655,optional
+R147.06,P108.06,Later review,Follow a public lead inside the fiction,Map queries to available results,Each unlocked search reaches its intended page,P108.05,3656,optional
+R147.07,P108.07,Later review,Follow a public lead inside the fiction,Handle a wrong search fairly,Retry remains possible without losing evidence,P108.06,3657,optional
+R147.08,P108.08,Later review,Follow a public lead inside the fiction,Check spelling across core languages,Equivalent terms reach equivalent results,P108.07,3658,optional
+R147.09,P108.09,Later review,Follow a public lead inside the fiction,Seed a character’s browsing history,Visit order and local times match the script,P108.08,3659,optional
+R147.10,P108.10,Later review,Follow a public lead inside the fiction,Distinguish tabs from saved pages,Closing a tab preserves bookmarks,P108.09,3660,optional
+R147.11,P108.11,Later review,Follow a public lead inside the fiction,Represent a cleared interval explicitly,Deleted visits do not reappear in search,P108.10,3661,optional
+R147.12,P108.12,Later review,Follow a public lead inside the fiction,Reopen the app after process death,Tab position and history are preserved,P108.11,3662,optional
+R147.13,P108.13,Later review,Follow a public lead inside the fiction,Capture one address at two times,Both revisions keep independent IDs,P108.12,3663,optional
+R147.14,P108.14,Later review,Follow a public lead inside the fiction,Compare original and revised text,The changed passage is highlighted,P108.13,3664,optional
+R147.15,P108.15,Later review,Follow a public lead inside the fiction,Offer a spoken comparison,TalkBack reads old and new wording,P108.14,3665,optional
+R147.16,P108.16,Later review,Follow a public lead inside the fiction,Bind a pin to the edited claim,Proof retains the correct capture time,P108.15,3666,optional
+R147.17,P108.17,Later review,Follow a public lead inside the fiction,Create a bulletin as captioned stills,Headline and ticker remain legible when paused,P108.16,3667,optional
+R147.18,P108.18,Later review,Follow a public lead inside the fiction,Assess motion only for added clarity,Unproven video is left out of the pack,P108.17,3668,optional
+R147.19,P108.19,Later review,Follow a public lead inside the fiction,Open a page with an unavailable clip,All page evidence survives in stills,P108.18,3669,optional
+R147.20,P108.20,Later review,Follow a public lead inside the fiction,Set headline timing and intensity,A quiet setting suppresses sound only,P108.19,3670,optional
+R147.21,P108.21,Later review,Follow a public lead inside the fiction,Open all pages by three entry routes,Ninety visits match expected page IDs,P108.20,3671,optional
+R147.22,P108.22,Later review,Follow a public lead inside the fiction,Capture traffic with network denied,Page display generates zero network calls,P108.21,3672,optional
+R147.23,P108.23,Later review,Follow a public lead inside the fiction,Advance to the headline minute,One in-story lock screen alert appears,P108.22,3673,optional
+R147.24,P108.24,Later review,Follow a public lead inside the fiction,Reload just after delivery,No duplicate alert or early spoiler appears,P108.23,3674,optional
+R147.25,P108.25,Later review,Follow a public lead inside the fiction,Review P108 for closure. Follow a public lead inside the fiction.,"A search exposes material only when the route permits it. Thirty pages open by search, history and links with zero network requests. Players identify an edited page and receive a headline at the scripted minute.",P106.25 P108.01 P108.02 P108.03 P108.04 P108.05 P108.06 P108.07 P108.08 P108.09 P108.10 P108.11 P108.12 P108.13 P108.14 P108.15 P108.16 P108.17 P108.18 P108.19 P108.20 P108.21 P108.22 P108.23 P108.24 P15.25 P31.25,3675,optional
+R148.01,P109.01,Later review,Use a map as evidence offline,Choose real or renamed streets,Owner signs the setting decision,P102.25 P107.25 P67.25,3676,optional
+R148.02,P109.02,Later review,Use a map as evidence offline,Check rights for the map source,Licence and attribution are archived,P109.01,3677,optional
+R148.03,P109.03,Later review,Use a map as evidence offline,Draw the story area as local map tiles,All required streets render offline,P109.02,3678,optional
+R148.04,P109.04,Later review,Use a map as evidence offline,Inspect the Android manifest,No location permission or live map service,P109.03,3679,optional
+R148.05,P109.05,Later review,Use a map as evidence offline,Assign place IDs to scenes,Map pins match approved scene stills,P109.04,3680,optional
+R148.06,P109.06,Later review,Use a map as evidence offline,Move a shared location for 15 story minutes,The last point stops updating on expiry,P109.05,3681,optional
+R148.07,P109.07,Later review,Use a map as evidence offline,"Show pickup, drop and ride receipt",Receipt times match both endpoints,P109.06,3682,optional
+R148.08,P109.08,Later review,Use a map as evidence offline,Connect the P107 journey strip,Route highlights match each frame timestamp,P109.07,3683,optional
+R148.09,P109.09,Later review,Use a map as evidence offline,Load writer-approved travel tables,"Walking, driving and rail rows are present",P109.08,3684,optional
+R148.10,P109.10,Later review,Use a map as evidence offline,Resolve time by departure hour,Peak and quiet examples use distinct rows,P109.09,3685,optional
+R148.11,P109.11,Later review,Use a map as evidence offline,Handle unknown routes explicitly,Missing data gives no invented estimate,P109.10,3686,optional
+R148.12,P109.12,Later review,Use a map as evidence offline,Test an impossible journey,Travel duration contradicts the stated alibi,P109.11,3687,optional
+R148.13,P109.13,Later review,Use a map as evidence offline,Draw tower coverage as sectors,Boundary and uncertainty are explained,P109.12,3688,optional
+R148.14,P109.14,Later review,Use a map as evidence offline,Place a call inside its sector,Evidence names an area without a precise pin,P109.13,3689,optional
+R148.15,P109.15,Later review,Use a map as evidence offline,Compare two calls in sequence,Overlapping coverage narrows possible places,P109.14,3690,optional
+R148.16,P109.16,Later review,Use a map as evidence offline,Test incompatible device sightings,Player can challenge the single-phone claim,P109.15,3691,optional
+R148.17,P109.17,Later review,Use a map as evidence offline,Offer route and tower text summaries,TalkBack conveys the same timing limits,P109.16,3692,optional
+R148.18,P109.18,Later review,Use a map as evidence offline,Set accessible map targets,Crowded pins remain separately selectable,P109.17,3693,optional
+R148.19,P109.19,Later review,Use a map as evidence offline,Evaluate optional landmark depth,A recorded usability gain justifies inclusion,P109.18,3694,optional
+R148.20,P109.20,Later review,Use a map as evidence offline,Force flat mode in a low-memory run,Every route and tower answer still matches,P109.19,3695,optional
+R148.21,P109.21,Later review,Use a map as evidence offline,Pin a route calculation,Source table and departure time are retained,P109.20,3696,optional
+R148.22,P109.22,Later review,Use a map as evidence offline,Pin a tower comparison,Both call IDs survive save and reload,P109.21,3697,optional
+R148.23,P109.23,Later review,Use a map as evidence offline,Recheck car media against the real map,Any clip drift stays within one second,P109.22,3698,optional
+R148.24,P109.24,Later review,Use a map as evidence offline,Replay the case in airplane mode,No download or device location is needed,P109.23,3699,optional
+R148.25,P109.25,Later review,Use a map as evidence offline,Review P109 for closure. Use a map as evidence offline.,Reproduce the deduction with a labelled route and no network. A route disproves an alibi and a tower sector bounds a call offline. No location permission is present. Flat views and any approved depth view agree.,P102.25 P107.25 P109.01 P109.02 P109.03 P109.04 P109.05 P109.06 P109.07 P109.08 P109.09 P109.10 P109.11 P109.12 P109.13 P109.14 P109.15 P109.16 P109.17 P109.18 P109.19 P109.20 P109.21 P109.22 P109.23 P109.24 P67.25,3700,optional
+R149.01,P110.01,Later review,Validate a second independent mystery,Confirm the second writer and brief,Owner approves an independent pilot,P103.25 P104.25 P105.25 P106.25 P107.25 P108.25 P109.25,3701,optional
+R149.02,P110.02,Later review,Validate a second independent mystery,Choose a different lead and phone era,Design sheet distinguishes both titles,P110.01,3702,optional
+R149.03,P110.03,Later review,Validate a second independent mystery,Select an unused investigation tool,One new clue depends on this tool,P110.02,3703,optional
+R149.04,P110.04,Later review,Validate a second independent mystery,Limit the pilot to private distribution,No public listing or release is created,P110.03,3704,optional
+R149.05,P110.05,Later review,Validate a second independent mystery,Create a project from P102,No first-game content enters the new folder,P110.04,3705,optional
+R149.06,P110.06,Later review,Validate a second independent mystery,Outline three connected chapters,Each has a playable question and choice,P110.05,3706,optional
+R149.07,P110.07,Later review,Validate a second independent mystery,Map choices to later consequences,Two routes produce distinguishable outcomes,P110.06,3707,optional
+R149.08,P110.08,Later review,Validate a second independent mystery,Check fair access to every proof,Required clues precede dependent decisions,P110.07,3708,optional
+R149.09,P110.09,Later review,Validate a second independent mystery,Lock a separate cast and place guide,Recurring faces and rooms match references,P110.08,3709,optional
+R149.10,P110.10,Later review,Validate a second independent mystery,Approve voice samples by character,Returning speakers keep the assigned voice,P110.09,3710,optional
+R149.11,P110.11,Later review,Validate a second independent mystery,Stage evidence in objects and places,Every spatial clue works in a still,P110.10,3711,optional
+R149.12,P110.12,Later review,Validate a second independent mystery,Require evidence for video or depth,Only measured improvements survive review,P110.11,3712,optional
+R149.13,P110.13,Later review,Validate a second independent mystery,Log each writer obstacle,Diary links each issue to a reproducible step,P110.12,3713,optional
+R149.14,P110.14,Later review,Validate a second independent mystery,Classify content and engine issues,Counts separate author fixes from tool gaps,P110.13,3714,optional
+R149.15,P110.15,Later review,Validate a second independent mystery,Generalize any necessary engine repair,Both title suites pass the change,P110.14,3715,optional
+R149.16,P110.16,Later review,Validate a second independent mystery,Scan for pilot-specific conditions,No pilot ID appears in engine modules,P110.15,3716,optional
+R149.17,P110.17,Later review,Validate a second independent mystery,Build a uniquely signed private app,Factory receipt names the new package,P110.16,3717,optional
+R149.18,P110.18,Later review,Validate a second independent mystery,Install both titles on one device,Each opens its own launch screen,P110.17,3718,optional
+R149.19,P110.19,Later review,Validate a second independent mystery,Test simultaneous progress and restore,Neither app can load the other’s saves,P110.18,3719,optional
+R149.20,P110.20,Later review,Validate a second independent mystery,Check packs and simulated purchases,Pilot access grants no first-game content,P110.19,3720,optional
+R149.21,P110.21,Later review,Validate a second independent mystery,Apply identical certification commands,Both pass device and accessibility checks,P110.20,3721,optional
+R149.22,P110.22,Later review,Validate a second independent mystery,Review three-language play and budgets,"Voice, still and text evidence is complete",P110.21,3722,optional
+R149.23,P110.23,Later review,Validate a second independent mystery,Send one shared fix through P104,Both private builds show one engine version,P110.22,3723,optional
+R149.24,P110.24,Later review,Validate a second independent mystery,Publish the internal pilot findings,Counts include every forced engine change,P110.23,3724,optional
+R149.25,P110.25,Later review,Validate a second independent mystery,Review P110 for closure. Validate a second independent mystery.,"No first-app asset or access right crosses the installation boundary. Both private apps pass their suites on the same engine. Publish the count of general fixes and verify zero title-specific engine lines, shared saves or shared purchases.",P103.25 P104.25 P105.25 P106.25 P107.25 P108.25 P109.25 P110.01 P110.02 P110.03 P110.04 P110.05 P110.06 P110.07 P110.08 P110.09 P110.10 P110.11 P110.12 P110.13 P110.14 P110.15 P110.16 P110.17 P110.18 P110.19 P110.20 P110.21 P110.22 P110.23 P110.24,3725,optional
+R150.01,P111.01,Later review,Let writers preview the decision they edited,Rank obstacles from the second pilot,Each design choice links to a writer issue,P102.25 P110.25 P49.25 P57.25,3726,optional
+R150.02,P111.02,Later review,Let writers preview the decision they edited,Start a project from the approved template,A new folder opens without manual setup,P111.01,3727,optional
+R150.03,P111.03,Later review,Let writers preview the decision they edited,"Show chapters, branches and assets",Every entry links to its source,P111.02,3728,optional
+R150.04,P111.04,Later review,Let writers preview the decision they edited,Preview the selected scene,Play opens on the highlighted still,P111.03,3729,optional
+R150.05,P111.05,Later review,Let writers preview the decision they edited,Drop in an approved image set,"Crop, size and rights checks run automatically",P111.04,3730,optional
+R150.06,P111.06,Later review,Let writers preview the decision they edited,Import speech against a speaker ID,Wrong voice assignments raise a warning,P111.05,3731,optional
+R150.07,P111.07,Later review,Let writers preview the decision they edited,Check optional clips and models,Missing still equivalents block acceptance,P111.06,3732,optional
+R150.08,P111.08,Later review,Let writers preview the decision they edited,Try malformed and duplicate assets,Existing approved files remain intact,P111.07,3733,optional
+R150.09,P111.09,Later review,Let writers preview the decision they edited,Combine story checks in one action,One report lists all failed validators,P111.08,3734,optional
+R150.10,P111.10,Later review,Let writers preview the decision they edited,Flag unreachable clues and outcomes,Each error opens the offending choice,P111.09,3735,optional
+R150.11,P111.11,Later review,Let writers preview the decision they edited,Measure media and device budgets,Report shows excess bytes by asset,P111.10,3736,optional
+R150.12,P111.12,Later review,Let writers preview the decision they edited,Check reading order and translations,Missing labels identify affected languages,P111.11,3737,optional
+R150.13,P111.13,Later review,Let writers preview the decision they edited,Offer a paired local preview session,Only the selected test phone connects,P111.12,3738,optional
+R150.14,P111.14,Later review,Let writers preview the decision they edited,Push one revised scene to Android,Phone shows the revised image and text,P111.13,3739,optional
+R150.15,P111.15,Later review,Let writers preview the decision they edited,Disconnect during transfer,Last playable version remains usable,P111.14,3740,optional
+R150.16,P111.16,Later review,Let writers preview the decision they edited,Compare phone and desktop choices,Both runs end with identical clue state,P111.15,3741,optional
+R150.17,P111.17,Later review,Let writers preview the decision they edited,Generate a marked reader build,P57 mark survives installation,P111.16,3742,optional
+R150.18,P111.18,Later review,Let writers preview the decision they edited,Exclude notes and unpublished chapters,Inspection finds only assigned test content,P111.17,3743,optional
+R150.19,P111.19,Later review,Let writers preview the decision they edited,Expose the same operations by command,Both interfaces invoke the same checks,P111.18,3744,optional
+R150.20,P111.20,Later review,Let writers preview the decision they edited,Compare the resulting reports,Error IDs and packaged content agree,P111.19,3745,optional
+R150.21,P111.21,Later review,Let writers preview the decision they edited,Embed the handbook beside each task,Help opens at the relevant operation,P111.20,3746,optional
+R150.22,P111.22,Later review,Let writers preview the decision they edited,Walk through a five-minute sample,Tutorial ends with a playable choice,P111.21,3747,optional
+R150.23,P111.23,Later review,Let writers preview the decision they edited,Observe one or two outside writers,"Trials log time, errors and interventions",P111.22,3748,optional
+R150.24,P111.24,Later review,Let writers preview the decision they edited,Retest the hardest step unaided,Writer reaches a phone build within one day,P111.23,3749,optional
+R150.25,P111.25,Later review,Let writers preview the decision they edited,Review P111 for closure. Let writers preview the decision they edited.,The editor and phone agree on the next eligible action. An outside writer gets a five-minute story onto a phone within one working day without command-line help. Desktop and command checks produce equivalent results.,P102.25 P110.25 P111.01 P111.02 P111.03 P111.04 P111.05 P111.06 P111.07 P111.08 P111.09 P111.10 P111.11 P111.12 P111.13 P111.14 P111.15 P111.16 P111.17 P111.18 P111.19 P111.20 P111.21 P111.22 P111.23 P111.24 P49.25 P57.25,3750,optional
+R151.01,P112.01,Later review,Invite a reader without coaching,Document the owner’s reader process,Editor approves the questionnaire flow,P111.25 P51.25,3751,optional
+R151.02,P112.02,Later review,Invite a reader without coaching,Save immutable draft snapshots,Old versions can be reopened independently,P112.01,3752,optional
+R151.03,P112.03,Later review,Invite a reader without coaching,Compare branch maps between drafts,Added and removed decisions are marked,P112.02,3753,optional
+R151.04,P112.04,Later review,Invite a reader without coaching,Restore a prior version safely,Newer work stays available in history,P112.03,3754,optional
+R151.05,P112.05,Later review,Invite a reader without coaching,Anchor comments to dialogue IDs,Reordering lines preserves each thread,P112.04,3755,optional
+R151.06,P112.06,Later review,Invite a reader without coaching,Attach tasks to pins and scenes,Assigned reviewer can open the exact item,P112.05,3756,optional
+R151.07,P112.07,Later review,Invite a reader without coaching,Record reasons for editorial changes,Resolved notes link to the revised draft,P112.06,3757,optional
+R151.08,P112.08,Later review,Invite a reader without coaching,Test two conflicting edits,Neither contribution is silently lost,P112.07,3758,optional
+R151.09,P112.09,Later review,Invite a reader without coaching,"Set writer, editor and translator access",Each role sees only permitted material,P112.08,3759,optional
+R151.10,P112.10,Later review,Invite a reader without coaching,Restrict readers to one assigned draft,Season outline cannot be opened,P112.09,3760,optional
+R151.11,P112.11,Later review,Invite a reader without coaching,Remove production notes and swap names,Reader copy contains no internal annotations,P112.10,3761,optional
+R151.12,P112.12,Later review,Invite a reader without coaching,Check expired and forwarded links,Unapproved access shows no draft content,P112.11,3762,optional
+R151.13,P112.13,Later review,Invite a reader without coaching,Keep the questionnaire wording fixed,Identical prompt IDs appear in both rounds,P112.12,3763,optional
+R151.14,P112.14,Later review,Invite a reader without coaching,Score suspicion by character,Results are bound to the right scene,P112.13,3764,optional
+R151.15,P112.15,Later review,Invite a reader without coaching,Collect pacing and fairness ratings,Missing answers stay distinct from zero,P112.14,3765,optional
+R151.16,P112.16,Later review,Invite a reader without coaching,Separate human and automated readings,Neither group changes the other’s totals,P112.15,3766,optional
+R151.17,P112.17,Later review,Invite a reader without coaching,Offer an optional browser reader,Invited reader can play without installation,P112.16,3767,optional
+R151.18,P112.18,Later review,Invite a reader without coaching,Export only the assigned chapter,Package inspection finds no future story,P112.17,3768,optional
+R151.19,P112.19,Later review,Invite a reader without coaching,Run every route on browser and phone,"World, choice and clue hashes match",P112.18,3769,optional
+R151.20,P112.20,Later review,Invite a reader without coaching,Test a disconnected browser session,No unpublished material is fetched,P112.19,3770,optional
+R151.21,P112.21,Later review,Invite a reader without coaching,Compare two rounds side by side,Each score includes sample size and draft,P112.20,3771,optional
+R151.22,P112.22,Later review,Invite a reader without coaching,Connect differences to edited branches,Editorial notes distinguish guesses from facts,P112.21,3772,optional
+R151.23,P112.23,Later review,Invite a reader without coaching,Check translated prompt meanings,Second reader confirms scale consistency,P112.22,3773,optional
+R151.24,P112.24,Later review,Invite a reader without coaching,Export a redacted review packet,Editor can reproduce totals without identities,P112.23,3774,optional
+R151.25,P112.25,Later review,Invite a reader without coaching,Review P112 for closure. Invite a reader without coaching.,"Separate defects in the tool from a clue that needs revision. Compare two drafts on one scale, expose no notes or future chapters through the reader link and match Android world state on every browser route.",P111.25 P112.01 P112.02 P112.03 P112.04 P112.05 P112.06 P112.07 P112.08 P112.09 P112.10 P112.11 P112.12 P112.13 P112.14 P112.15 P112.16 P112.17 P112.18 P112.19 P112.20 P112.21 P112.22 P112.23 P112.24 P51.25,3775,optional
+R152.01,P113.01,Later review,Add an interaction with a safe fallback,Select the existing first app,Original journeys and screens are archived,P106.25 P111.25 P31.25,3776,optional
+R152.02,P113.02,Later review,Add an interaction with a safe fallback,Select an existing evidence instrument,Original pin and proof results are recorded,P113.01,3777,optional
+R152.03,P113.03,Later review,Add an interaction with a safe fallback,List only necessary host operations,Every public method has a demonstrated use,P113.02,3778,optional
+R152.04,P113.04,Later review,Add an interaction with a safe fallback,Keep extensions in approved builds,Content packs contain no executable modules,P113.03,3779,optional
+R152.05,P113.05,Later review,Add an interaction with a safe fallback,Define typed app entry points,Navigation returns a valid kernel action,P113.04,3780,optional
+R152.06,P113.06,Later review,Add an interaction with a safe fallback,Define instrument inputs and results,Invalid evidence types fail validation,P113.05,3781,optional
+R152.07,P113.07,Later review,Add an interaction with a safe fallback,Define document rendering hooks,Text fallback preserves document meaning,P113.06,3782,optional
+R152.08,P113.08,Later review,Add an interaction with a safe fallback,Define effect limits,Animation cannot change narrative state,P113.07,3783,optional
+R152.09,P113.09,Later review,Add an interaction with a safe fallback,Use a restricted data interface,Only declared story fields cross the boundary,P113.08,3784,optional
+R152.10,P113.10,Later review,Add an interaction with a safe fallback,Keep storage inside the extension scope,Cross-title access fails a controlled test,P113.09,3785,optional
+R152.11,P113.11,Later review,Add an interaction with a safe fallback,Deny network-capable extensions,A forbidden dependency blocks the build,P113.10,3786,optional
+R152.12,P113.12,Later review,Add an interaction with a safe fallback,Reject direct changes to saved worlds,Mutation outside the kernel is refused,P113.11,3787,optional
+R152.13,P113.13,Later review,Add an interaction with a safe fallback,Require automated interaction hooks,Test player can activate every action,P113.12,3788,optional
+R152.14,P113.14,Later review,Add an interaction with a safe fallback,Capture reference screenshots,All states match the approved appearance,P113.13,3789,optional
+R152.15,P113.15,Later review,Add an interaction with a safe fallback,Check keyboard and TalkBack access,Every control has a reachable label,P113.14,3790,optional
+R152.16,P113.16,Later review,Add an interaction with a safe fallback,Run with optional effects disabled,Clue and choice results remain equal,P113.15,3791,optional
+R152.17,P113.17,Later review,Add an interaction with a safe fallback,Rebuild the selected app as an extension,Navigation and evidence match the baseline,P113.16,3792,optional
+R152.18,P113.18,Later review,Add an interaction with a safe fallback,Rebuild the selected instrument,All original proof cases still resolve,P113.17,3793,optional
+R152.19,P113.19,Later review,Add an interaction with a safe fallback,Replay both archived journey sets,No journal differences remain,P113.18,3794,optional
+R152.20,P113.20,Later review,Add an interaction with a safe fallback,Disable either extension independently,Unrelated chapters continue to play,P113.19,3795,optional
+R152.21,P113.21,Later review,Add an interaction with a safe fallback,Declare interface compatibility rules,Support period and upgrade path are written,P113.20,3796,optional
+R152.22,P113.22,Later review,Add an interaction with a safe fallback,Load a version-one title beside version two,Older title completes without conversion,P113.21,3797,optional
+R152.23,P113.23,Later review,Add an interaction with a safe fallback,Separate shared and title-only packages,Private modules stay out of other apps,P113.22,3798,optional
+R152.24,P113.24,Later review,Add an interaction with a safe fallback,Publish a verified sample internally,A new project adds it without engine edits,P113.23,3799,optional
+R152.25,P113.25,Later review,Add an interaction with a safe fallback,Review P113 for closure. Add an interaction with a safe fallback.,Disable the extension and retain an equivalent choice. One rebuilt app and one instrument reproduce their original journals. A network-enabled extension fails the build and version-one content still runs with version two available.,P106.25 P111.25 P113.01 P113.02 P113.03 P113.04 P113.05 P113.06 P113.07 P113.08 P113.09 P113.10 P113.11 P113.12 P113.13 P113.14 P113.15 P113.16 P113.17 P113.18 P113.19 P113.20 P113.21 P113.22 P113.23 P113.24 P31.25,3800,optional
+R153.01,P114.01,Later review,Carry a performance across languages,Keep the three core language baselines,"Core text, captions and voices still pass",P111.25 P38.25 P42.25 P90.25,3801,optional
+R153.02,P114.02,Later review,Carry a performance across languages,Request audience evidence for expansion,Owner records four language choices,P114.01,3802,optional
+R153.03,P114.03,Later review,Carry a performance across languages,Separate tool readiness from final delivery,Unconfirmed languages stay marked pending,P114.02,3803,optional
+R153.04,P114.04,Later review,Carry a performance across languages,Lock each chapter before final translation,Each export names an approved source version,P114.03,3804,optional
+R153.05,P114.05,Later review,Carry a performance across languages,Give each line a stable context ID,Translator sees scene and speaker together,P114.04,3805,optional
+R153.06,P114.06,Later review,Carry a performance across languages,Attach the approved scene still,Screen context shows available text space,P114.05,3806,optional
+R153.07,P114.07,Later review,Carry a performance across languages,Write a glossary for fixed terms,Names and clue words have reviewed forms,P114.06,3807,optional
+R153.08,P114.08,Later review,Carry a performance across languages,Limit translator access by assignment,Unassigned endings remain hidden,P114.07,3808,optional
+R153.09,P114.09,Later review,Carry a performance across languages,Offer prior translations as suggestions,Editor can inspect source and context,P114.08,3809,optional
+R153.10,P114.10,Later review,Carry a performance across languages,Flag stale lines after a source change,Affected text and recordings reopen,P114.09,3810,optional
+R153.11,P114.11,Later review,Carry a performance across languages,Stress layouts with expanded test text,Overflow report points to exact controls,P114.10,3811,optional
+R153.12,P114.12,Later review,Carry a performance across languages,Try an extra language on the starter,New locale loads without Kotlin edits,P114.11,3812,optional
+R153.13,P114.13,Later review,Carry a performance across languages,Approve a voice reference per role,Casting sheet covers each dubbed language,P114.12,3813,optional
+R153.14,P114.14,Later review,Carry a performance across languages,Align speech to the original beat,No voice overlaps a required choice,P114.13,3814,optional
+R153.15,P114.15,Later review,Carry a performance across languages,Time captions against the actual dub,Captions follow the spoken lines,P114.14,3815,optional
+R153.16,P114.16,Later review,Carry a performance across languages,Test silent and still-only play,Every spoken clue remains recoverable,P114.15,3816,optional
+R153.17,P114.17,Later review,Carry a performance across languages,Rebuild the P90 clue table per language,All clue IDs have equivalent meanings,P114.16,3817,optional
+R153.18,P114.18,Later review,Carry a performance across languages,Review with an independent native reader,Second reader records clarity and tone,P114.17,3818,optional
+R153.19,P114.19,Later review,Carry a performance across languages,Replay branches in each added locale,The same evidence unlocks the same endings,P114.18,3819,optional
+R153.20,P114.20,Later review,Carry a performance across languages,Check script shaping and spoken labels,Small phone and TalkBack results pass,P114.19,3820,optional
+R153.21,P114.21,Later review,Carry a performance across languages,Package optional voice and picture assets,Each locale has a separate byte inventory,P114.20,3821,optional
+R153.22,P114.22,Later review,Carry a performance across languages,Fetch only selected assets via P43,Unselected locales consume zero extra bytes,P114.21,3822,optional
+R153.23,P114.23,Later review,Carry a performance across languages,Interrupt a language pack install,Prior language remains playable offline,P114.22,3823,optional
+R153.24,P114.24,Later review,Carry a performance across languages,Record four separate certificates,Any incomplete locale stays unavailable,P114.23,3824,optional
+R153.25,P114.25,Later review,Carry a performance across languages,Review P114 for closure. Carry a performance across languages.,Check perceived intent and entry timing alongside wording. Add a test language without code edits. Certify all four additions under P90 only after source lock and independent review. Unselected extra packs use zero bytes.,P111.25 P114.01 P114.02 P114.03 P114.04 P114.05 P114.06 P114.07 P114.08 P114.09 P114.10 P114.11 P114.12 P114.13 P114.14 P114.15 P114.16 P114.17 P114.18 P114.19 P114.20 P114.21 P114.22 P114.23 P114.24 P38.25 P42.25 P90.25,3825,optional
+R154.01,P115.01,Later review,Carry earned memories into a new season,Test season two on a trial title,The first game’s approved ending stays unchanged,P102.25 P35.25 P73.25,3826,optional
+R154.02,P115.02,Later review,Carry earned memories into a new season,List the facts allowed to cross seasons,Writer signs each ID and meaning,P115.01,3827,optional
+R154.03,P115.03,Later review,Carry earned memories into a new season,Type and version every carried fact,Unknown fields fail import,P115.02,3828,optional
+R154.04,P115.04,Later review,Carry earned memories into a new season,Check facts deliberately left behind,Unlisted clues are absent in season two,P115.03,3829,optional
+R154.05,P115.05,Later review,Carry earned memories into a new season,Record a final save per ending,All first-season outcomes are represented,P115.04,3830,optional
+R154.06,P115.06,Later review,Carry earned memories into a new season,Map choices to second-season openings,Every opening has an expected fact set,P115.05,3831,optional
+R154.07,P115.07,Later review,Carry earned memories into a new season,Test contradictory transferred facts,Invalid combinations stop with a clear fix,P115.06,3832,optional
+R154.08,P115.08,Later review,Carry earned memories into a new season,Preserve the first season’s final save,New-season play never alters its snapshot,P115.07,3833,optional
+R154.09,P115.09,Later review,Carry earned memories into a new season,Offer short newcomer questions,Each answer maps to declared history,P115.08,3834,optional
+R154.10,P115.10,Later review,Carry earned memories into a new season,Provide a default start for skipped setup,A complete valid world opens immediately,P115.09,3835,optional
+R154.11,P115.11,Later review,Carry earned memories into a new season,Compile every newcomer combination,No combination leaves a required fact empty,P115.10,3836,optional
+R154.12,P115.12,Later review,Carry earned memories into a new season,Gate newcomer entry by approved setup,Direct links cannot skip locked chapters,P115.11,3837,optional
+R154.13,P115.13,Later review,Carry earned memories into a new season,Select recap stills from witnessed events,Unseen branches are omitted,P115.12,3838,optional
+R154.14,P115.14,Later review,Carry earned memories into a new season,Match recap speech to approved voices,Each returning speaker retains identity,P115.13,3839,optional
+R154.15,P115.15,Later review,Carry earned memories into a new season,Show recap clues for prior choices,A player can explain the past decision,P115.14,3840,optional
+R154.16,P115.16,Later review,Carry earned memories into a new season,Skip or replay the recap,Opening facts and choices stay identical,P115.15,3841,optional
+R154.17,P115.17,Later review,Carry earned memories into a new season,Show season packs on the title page,The right chapter resumes from each season,P115.16,3842,optional
+R154.18,P115.18,Later review,Carry earned memories into a new season,Simulate a pass with billing disabled,Only listed chapters gain access rights,P115.17,3843,optional
+R154.19,P115.19,Later review,Carry earned memories into a new season,Start chapter n to queue n+1 only,Prefetch never chains or starts on a preview,P115.18,3844,optional
+R154.20,P115.20,Later review,Carry earned memories into a new season,Lock prefetched chapters until completion,A deep link before finishing n is denied,P115.19,3845,optional
+R154.21,P115.21,Later review,Carry earned memories into a new season,Share one global asset request slot,"Unmetered by default, no parallel transfers",P115.20,3846,optional
+R154.22,P115.22,Later review,Carry earned memories into a new season,Play a 25-chapter test season in one day,No accumulated usage blocks later chapters,P115.21,3847,optional
+R154.23,P115.23,Later review,Carry earned memories into a new season,Patch season one beside season two,Archived saves retain all declared facts,P115.22,3848,optional
+R154.24,P115.24,Later review,Carry earned memories into a new season,Run every ending into the new opener,Writer signs every resulting fact set,P115.23,3849,optional
+R154.25,P115.25,Later review,Carry earned memories into a new season,Review P115 for closure. Carry earned memories into a new season.,A conflicting old branch can never be silently assumed. Every prior ending opens the trial second season with the right facts. All newcomer paths compile and a simulated season pass unlocks exactly its listed chapters.,P102.25 P115.01 P115.02 P115.03 P115.04 P115.05 P115.06 P115.07 P115.08 P115.09 P115.10 P115.11 P115.12 P115.13 P115.14 P115.15 P115.16 P115.17 P115.18 P115.19 P115.20 P115.21 P115.22 P115.23 P115.24 P35.25 P73.25,3850,optional
+R155.01,P116.01,Later review,Measure what an episode costs to deliver,Select five measures with the owner,The summary contains exactly five priorities,P104.25 P110.25 P46.25,3851,optional
+R155.02,P116.02,Later review,Measure what an episode costs to deliver,Separate private and public reports,Test starts never inflate public numbers,P116.01,3852,optional
+R155.03,P116.03,Later review,Measure what an episode costs to deliver,Map each app to its releases,Version badges match the release records,P116.02,3853,optional
+R155.04,P116.04,Later review,Measure what an episode costs to deliver,Link certificate status and next release,Unapproved dates display as undecided,P116.03,3854,optional
+R155.05,P116.05,Later review,Measure what an episode costs to deliver,Count crashes by build,Test incidents appear under the correct app,P116.04,3855,optional
+R155.06,P116.06,Later review,Measure what an episode costs to deliver,Track freezes separately,Freeze totals never duplicate crash totals,P116.05,3856,optional
+R155.07,P116.07,Later review,Measure what an episode costs to deliver,Group reports of blocked progress,Each group points to the affected chapter,P116.06,3857,optional
+R155.08,P116.08,Later review,Measure what an episode costs to deliver,Flag incomplete samples,Missing reports never display as zero failures,P116.07,3858,optional
+R155.09,P116.09,Later review,Measure what an episode costs to deliver,Define starts from playable scene entry,Install counts stay outside starts,P116.08,3859,optional
+R155.10,P116.10,Later review,Measure what an episode costs to deliver,Count completions by chapter,Ending variants reconcile with totals,P116.09,3860,optional
+R155.11,P116.11,Later review,Measure what an episode costs to deliver,Group exits at decisions and clues,Low-count paths reveal no individuals,P116.10,3861,optional
+R155.12,P116.12,Later review,Measure what an episode costs to deliver,Compare adjacent chapter entries,The 15-chapter funnel has 14 transitions,P116.11,3862,optional
+R155.13,P116.13,Later review,Measure what an episode costs to deliver,Collect production costs by chapter,"Art, voice and review subtotals reconcile",P116.12,3863,optional
+R155.14,P116.14,Later review,Measure what an episode costs to deliver,Split shared costs by an agreed rule,Engine costs are counted once,P116.13,3864,optional
+R155.15,P116.15,Later review,Measure what an episode costs to deliver,Show service expenses by app,Allocated costs match the invoice total,P116.14,3865,optional
+R155.16,P116.16,Later review,Measure what an episode costs to deliver,Separate paid income from test activity,Market and week totals exclude sandbox sales,P116.15,3866,optional
+R155.17,P116.17,Later review,Measure what an episode costs to deliver,Label measurements and estimates,Every figure states its origin and units,P116.16,3867,optional
+R155.18,P116.18,Later review,Measure what an episode costs to deliver,Expose one-step source links,Aggregate evidence opens without raw identities,P116.17,3868,optional
+R155.19,P116.19,Later review,Measure what an episode costs to deliver,Test missing and delayed inputs,Stale readings carry visible warning labels,P116.18,3869,optional
+R155.20,P116.20,Later review,Measure what an episode costs to deliver,Check the dashboard request trace,"No player names, IDs or free text appear",P116.19,3870,optional
+R155.21,P116.21,Later review,Measure what an episode costs to deliver,Set alert limits and owners,Each threshold has a response instruction,P116.20,3871,optional
+R155.22,P116.22,Later review,Measure what an episode costs to deliver,Inject a test crash spike,Assigned owner receives it within one hour,P116.21,3872,optional
+R155.23,P116.23,Later review,Measure what an episode costs to deliver,Clear the incident and replay duplicate data,Alert closes without repeated notifications,P116.22,3873,optional
+R155.24,P116.24,Later review,Measure what an episode costs to deliver,Verify an offline-only title row,No data is shown when consent is absent,P116.23,3874,optional
+R155.25,P116.25,Later review,Measure what an episode costs to deliver,Review P116 for closure. Measure what an episode costs to deliver.,Reconcile a sample with actual authorised measurements and flag unknowns. Each figure opens its source in one step. A planted crash spike alerts the assigned owner within one hour and a full request trace contains no player identity.,P104.25 P110.25 P116.01 P116.02 P116.03 P116.04 P116.05 P116.06 P116.07 P116.08 P116.09 P116.10 P116.11 P116.12 P116.13 P116.14 P116.15 P116.16 P116.17 P116.18 P116.19 P116.20 P116.21 P116.22 P116.23 P116.24 P46.25,3875,optional
+R156.01,P117.01,Later review,Test the toolkit with an outside creator,Engage an outside writer and artist,Owner records both roles and the brief,P103.25 P111.25 P112.25 P113.25,3876,optional
+R156.02,P117.02,Later review,Test the toolkit with an outside creator,"Set rights, credit and payment terms",Reviewed agreement covers both contributors,P117.01,3877,optional
+R156.03,P117.03,Later review,Test the toolkit with an outside creator,Check voice and artwork permissions,Source register includes every contributor,P117.02,3878,optional
+R156.04,P117.04,Later review,Test the toolkit with an outside creator,Limit access to their project,Other titles and release credentials stay hidden,P117.03,3879,optional
+R156.05,P117.05,Later review,Test the toolkit with an outside creator,Provide the studio and starter handbook,Team receives no engineering setup,P117.04,3880,optional
+R156.06,P117.06,Later review,Test the toolkit with an outside creator,Choose a distinct lead and visual language,Approved concept differs from prior apps,P117.05,3881,optional
+R156.07,P117.07,Later review,Test the toolkit with an outside creator,Draft a clue and a consequential choice,Branch map shows its later effect,P117.06,3882,optional
+R156.08,P117.08,Later review,Test the toolkit with an outside creator,Preview the first chapter independently,No engineer edits or operates the project,P117.07,3883,optional
+R156.09,P117.09,Later review,Test the toolkit with an outside creator,Track every question and blocker,Diary names the task and missing guidance,P117.08,3884,optional
+R156.10,P117.10,Later review,Test the toolkit with an outside creator,Separate training gaps from tool defects,Every finding has a category and owner,P117.09,3885,optional
+R156.11,P117.11,Later review,Test the toolkit with an outside creator,Reproduce failures with generic content,Private story material stays in its project,P117.10,3886,optional
+R156.12,P117.12,Later review,Test the toolkit with an outside creator,Count interventions in equal work windows,First and last question counts are comparable,P117.11,3887,optional
+R156.13,P117.13,Later review,Test the toolkit with an outside creator,Fix common issues in the shared tools,Same fix works on the starter project,P117.12,3888,optional
+R156.14,P117.14,Later review,Test the toolkit with an outside creator,Document recurring author mistakes,Handbook exercise reproduces the correction,P117.13,3889,optional
+R156.15,P117.15,Later review,Test the toolkit with an outside creator,Use P113 for a new instrument if needed,No title-specific engine change is required,P117.14,3890,optional
+R156.16,P117.16,Later review,Test the toolkit with an outside creator,Have the outside team retry the task,The blocked action succeeds unaided,P117.15,3891,optional
+R156.17,P117.17,Later review,Test the toolkit with an outside creator,Review cast and location continuity,All returning images match approved sheets,P117.16,3892,optional
+R156.18,P117.18,Later review,Test the toolkit with an outside creator,Check multilingual dialogue and voices,Each speaker keeps an approved identity,P117.17,3893,optional
+R156.19,P117.19,Later review,Test the toolkit with an outside creator,Certify all clues on stills alone,Optional motion adds no exclusive answer,P117.18,3894,optional
+R156.20,P117.20,Later review,Test the toolkit with an outside creator,Generate a separate private Android app,Factory receipt identifies the third package,P117.19,3895,optional
+R156.21,P117.21,Later review,Test the toolkit with an outside creator,Run the established season suite,All endings and replay checks pass,P117.20,3896,optional
+R156.22,P117.22,Later review,Test the toolkit with an outside creator,Repeat care and access reviews,"No ratings, language or access exceptions",P117.21,3897,optional
+R156.23,P117.23,Later review,Test the toolkit with an outside creator,Compare engine versions before and after,First chapter required zero core edits,P117.22,3898,optional
+R156.24,P117.24,Later review,Test the toolkit with an outside creator,Close the outside-team report,Questions fall or remain zero across windows,P117.23,3899,optional
+R156.25,P117.25,Later review,Test the toolkit with an outside creator,Review P117 for closure. Test the toolkit with an outside creator.,An authorised independent team can produce a private sample without engine edits. The first chapter plays with zero engine edits and the complete pilot passes unchanged certificates. Questions decline from the first to last review window or stay at zero.,P103.25 P111.25 P112.25 P113.25 P117.01 P117.02 P117.03 P117.04 P117.05 P117.06 P117.07 P117.08 P117.09 P117.10 P117.11 P117.12 P117.13 P117.14 P117.15 P117.16 P117.17 P117.18 P117.19 P117.20 P117.21 P117.22 P117.23 P117.24,3900,optional
+R157.01,P118.01,Later review,Verify optional delivery under failure,Confirm a need beyond store delivery,Owner records the reason or keeps CDN off,C19.25 P103.25 P43.25 P84.25 P91.25 P92.25,3901,optional
+R157.02,P118.02,Later review,Verify optional delivery under failure,Review current distribution rules,Approved scope excludes executable content,P118.01,3902,optional
+R157.03,P118.03,Later review,Verify optional delivery under failure,Keep opening content on the store path,Installed scenes still work without the CDN,P118.02,3903,optional
+R157.04,P118.04,Later review,Verify optional delivery under failure,Connect the existing P43 delivery states,Store and CDN screens behave alike,P118.03,3904,optional
+R157.05,P118.05,Later review,Verify optional delivery under failure,Choose hosted storage and a CDN,Account and recurring charges are reviewed,P118.04,3905,optional
+R157.06,P118.06,Later review,Verify optional delivery under failure,Publish a signed asset inventory,"Each asset has ID, size, version and digest",P118.05,3906,optional
+R157.07,P118.07,Later review,Verify optional delivery under failure,Fetch an individual still or voice line,Unrelated pack assets are never requested,P118.06,3907,optional
+R157.08,P118.08,Later review,Verify optional delivery under failure,Verify each asset independently,Wrong signature or digest prevents activation,P118.07,3908,optional
+R157.09,P118.09,Later review,Verify optional delivery under failure,Resume from verified byte ranges,Restart requests only the missing range,P118.08,3909,optional
+R157.10,P118.10,Later review,Verify optional delivery under failure,Interrupt one test download 100 times,Final file verifies after all retries,P118.09,3910,optional
+R157.11,P118.11,Later review,Verify optional delivery under failure,Keep incomplete assets out of play,A partial file never replaces a valid file,P118.10,3911,optional
+R157.12,P118.12,Later review,Verify optional delivery under failure,Test stale versions and mixed manifests,Mismatched content is refused consistently,P118.11,3912,optional
+R157.13,P118.13,Later review,Verify optional delivery under failure,Use one global active asset request,Competing channels show peak concurrency one,P118.12,3913,optional
+R157.14,P118.14,Later review,Verify optional delivery under failure,Use unmetered networks by default,Metered transfer waits for explicit consent,P118.13,3914,optional
+R157.15,P118.15,Later review,Verify optional delivery under failure,Queue n+1 only on actual start of n,"Preview, install and resume cannot cascade",P118.14,3915,optional
+R157.16,P118.16,Later review,Verify optional delivery under failure,Keep n+1 locked until n is complete,Deep links and cached files cannot bypass it,P118.15,3916,optional
+R157.17,P118.17,Later review,Verify optional delivery under failure,Show data used for each chapter,Foreground and background bytes are visible,P118.16,3917,optional
+R157.18,P118.18,Later review,Verify optional delivery under failure,Report retry traffic separately,Usage information never blocks play,P118.17,3918,optional
+R157.19,P118.19,Later review,Verify optional delivery under failure,Replay the first game’s 15 chapters in one day,No usage lockout delays an eligible chapter,P118.18,3919,optional
+R157.20,P118.20,Later review,Verify optional delivery under failure,Play a synthetic 25-chapter title in a day,Usage never delays the next unlocked chapter,P118.19,3920,optional
+R157.21,P118.21,Later review,Verify optional delivery under failure,Compare identical store and CDN fixtures,Every journal and evidence pin matches,P118.20,3921,optional
+R157.22,P118.22,Later review,Verify optional delivery under failure,"Meter storage, delivery and request costs",Monthly alarm fires at the agreed threshold,P118.21,3922,optional
+R157.23,P118.23,Later review,Verify optional delivery under failure,"Model 100,000 players with retries",Forecast remains under the owner’s ceiling,P118.22,3923,optional
+R157.24,P118.24,Later review,Verify optional delivery under failure,Disable the second channel in a drill,Verified local play and store recovery work,P118.23,3924,optional
+R157.25,P118.25,Later review,Verify optional delivery under failure,Review P118 for closure. Verify optional delivery under failure.,"Keep approved offline behaviour when the network endpoint is unavailable. Verify store and CDN play parity, 100 interruptions, rejection of invalid assets, 25 synthetic chapters in one day and the 100,000-player cost ceiling before activation.",C19.25 P103.25 P118.01 P118.02 P118.03 P118.04 P118.05 P118.06 P118.07 P118.08 P118.09 P118.10 P118.11 P118.12 P118.13 P118.14 P118.15 P118.16 P118.17 P118.18 P118.19 P118.20 P118.21 P118.22 P118.23 P118.24 P43.25 P84.25 P91.25 P92.25,3925,optional
+R158.01,P119.01,Later review,Discover a second title safely,Obtain approval for discovery features,Disabled mode makes no catalog requests,P103.25 P82.25 P91.25,3926,optional
+R158.02,P119.02,Later review,Discover a second title safely,Collect cleared poster artwork,Common crops preserve each title’s identity,P119.01,3927,optional
+R158.03,P119.03,Later review,Discover a second title safely,Define minimal listing metadata,No foreign story bundle enters an app,P119.02,3928,optional
+R158.04,P119.04,Later review,Discover a second title safely,Version and sign catalog entries,A known-good list passes verification,P119.03,3929,optional
+R158.05,P119.05,Later review,Discover a second title safely,Reject an altered list,Previously verified content stays intact,P119.04,3930,optional
+R158.06,P119.06,Later review,Discover a second title safely,Reject older revisions,Replayed metadata cannot reverse a release,P119.05,3931,optional
+R158.07,P119.07,Later review,Discover a second title safely,Cache the last valid catalog,Server outage still shows approved entries,P119.06,3932,optional
+R158.08,P119.08,Later review,Discover a second title safely,Test first use without a connection,Current story opens with no catalog required,P119.07,3933,optional
+R158.09,P119.09,Later review,Discover a second title safely,Place the current story first,Continue reaches the saved scene in one tap,P119.08,3934,optional
+R158.10,P119.10,Later review,Discover a second title safely,Design an accessible flat poster grid,Lite mode exposes every listed action,P119.09,3935,optional
+R158.11,P119.11,Later review,Discover a second title safely,Require evidence for any 3D shelf,Retain flat mode unless testing shows a gain,P119.10,3936,optional
+R158.12,P119.12,Later review,Discover a second title safely,Check keyboard and TalkBack order,Every poster has a useful spoken label,P119.11,3937,optional
+R158.13,P119.13,Later review,Discover a second title safely,Show release state and availability,Coming and released titles are distinct,P119.12,3938,optional
+R158.14,P119.14,Later review,Discover a second title safely,"List languages, size and advisories",Metadata agrees with each app’s manifest,P119.13,3939,optional
+R158.15,P119.15,Later review,Discover a second title safely,Present a still preview first,Any approved trailer has a static alternative,P119.14,3940,optional
+R158.16,P119.16,Later review,Discover a second title safely,Detect only approved installed targets,Unrelated package information is absent,P119.15,3941,optional
+R158.17,P119.17,Later review,Discover a second title safely,Open the installed destination app,Verified package receives the intended link,P119.16,3942,optional
+R158.18,P119.18,Later review,Discover a second title safely,Route missing apps to their own listing,Unavailable titles offer only valid actions,P119.17,3943,optional
+R158.19,P119.19,Later review,Discover a second title safely,Check optional pre-registration,Unsupported regions see no broken control,P119.18,3944,optional
+R158.20,P119.20,Later review,Discover a second title safely,Reject unrelated destinations,Tampered links cannot open foreign apps,P119.19,3945,optional
+R158.21,P119.21,Later review,Discover a second title safely,Require two publishers for visibility edits,One approval leaves the catalog unchanged,P119.20,3946,optional
+R158.22,P119.22,Later review,Discover a second title safely,"Test regions, dates and logged undo",Only eligible users see the test listing,P119.21,3947,optional
+R158.23,P119.23,Later review,Discover a second title safely,Add a listing without a binary update,Cached view opens in under one second,P119.22,3948,optional
+R158.24,P119.24,Later review,Discover a second title safely,Persist the player’s opt-out,Restart shows no room or background fetch,P119.23,3949,optional
+R158.25,P119.25,Later review,Discover a second title safely,Review P119 for closure. Discover a second title safely.,"The catalogue reveals neither locked material nor cross-title access. Add a listing without updating the app, reject a forged list and open the cached catalog in under one second on a mid-tier phone. Current play survives an outage.",P103.25 P119.01 P119.02 P119.03 P119.04 P119.05 P119.06 P119.07 P119.08 P119.09 P119.10 P119.11 P119.12 P119.13 P119.14 P119.15 P119.16 P119.17 P119.18 P119.19 P119.20 P119.21 P119.22 P119.23 P119.24 P82.25 P91.25,3950,optional
+R159.01,P120.01,Later review,Explain optional access before a decision,Keep commerce disabled by default,Base story still runs without a billing call,P103.25 P115.25 P44.25 P45.25 P91.25 P92.25,3951,optional
+R159.02,P120.02,Later review,Explain optional access before a decision,Map products to package and season IDs,Each product has one explicit scope,P120.01,3952,optional
+R159.03,P120.03,Later review,Explain optional access before a decision,Define chapter and season access,Product table lists exactly what opens,P120.02,3953,optional
+R159.04,P120.04,Later review,Explain optional access before a decision,Use approved store billing paths,Private tests cannot accidentally charge,P120.03,3954,optional
+R159.05,P120.05,Later review,Explain optional access before a decision,Collect owner-set prices per market,Missing approval hides the offer,P120.04,3955,optional
+R159.06,P120.06,Later review,Explain optional access before a decision,Display localized price and currency,Store test response matches the screen,P120.05,3956,optional
+R159.07,P120.07,Later review,Explain optional access before a decision,Review tax responsibilities,Accountant records unresolved markets,P120.06,3957,optional
+R159.08,P120.08,Later review,Explain optional access before a decision,Check disabled or unsupported regions,No checkout appears outside approval,P120.07,3958,optional
+R159.09,P120.09,Later review,Explain optional access before a decision,Check receipts on device and server,A valid test purchase grants one entitlement,P120.08,3959,optional
+R159.10,P120.10,Later review,Explain optional access before a decision,Submit an invalid receipt fixture,Server rejects it with no grant,P120.09,3960,optional
+R159.11,P120.11,Later review,Explain optional access before a decision,Replay an already handled confirmation,No duplicate purchase or entitlement,P120.10,3961,optional
+R159.12,P120.12,Later review,Explain optional access before a decision,Recover a pending purchase after restart,Access changes only on verified completion,P120.11,3962,optional
+R159.13,P120.13,Later review,Explain optional access before a decision,Scope ownership by app and product,A pilot receipt never opens the first game,P120.12,3963,optional
+R159.14,P120.14,Later review,Explain optional access before a decision,Use account restore only with consent,Guest play remains available,P120.13,3964,optional
+R159.15,P120.15,Later review,Explain optional access before a decision,Restore a season on a second phone,Only its eligible chapters become accessible,P120.14,3965,optional
+R159.16,P120.16,Later review,Explain optional access before a decision,Disable cross-app bundles until cleared,No unapproved shared purchase appears,P120.15,3966,optional
+R159.17,P120.17,Later review,Explain optional access before a decision,Define launch and returning-player offers,Each offer has an approved end time,P120.16,3967,optional
+R159.18,P120.18,Later review,Explain optional access before a decision,Test a store-issued offer code,Invalid or expired code changes no price,P120.17,3968,optional
+R159.19,P120.19,Later review,Explain optional access before a decision,Process a partial refund,Unrelated chapter rights survive,P120.18,3969,optional
+R159.20,P120.20,Later review,Explain optional access before a decision,Reconcile overlapping ownership,Another valid grant keeps content open,P120.19,3970,optional
+R159.21,P120.21,Later review,Explain optional access before a decision,Scan each product against Law 15,"No clue, answer or time advantage is sold",P120.20,3971,optional
+R159.22,P120.22,Later review,Explain optional access before a decision,Compare identical paid and test journeys,Choices and endings follow the same rules,P120.21,3972,optional
+R159.23,P120.23,Later review,Explain optional access before a decision,Try to skip an unfinished chapter,Ownership alone cannot bypass story locks,P120.22,3973,optional
+R159.24,P120.24,Later review,Explain optional access before a decision,Reconcile grants and refunds by app,Private ledger matches store test records,P120.23,3974,optional
+R159.25,P120.25,Later review,Explain optional access before a decision,Review P120 for closure. Explain optional access before a decision.,"Check cancellation, restoration and unavailable offers without real charges. Restore a test season on a second phone, reject a forged receipt and confirm zero products sell answers, advantages, shorter waits or altered outcomes.",P103.25 P115.25 P120.01 P120.02 P120.03 P120.04 P120.05 P120.06 P120.07 P120.08 P120.09 P120.10 P120.11 P120.12 P120.13 P120.14 P120.15 P120.16 P120.17 P120.18 P120.19 P120.20 P120.21 P120.22 P120.23 P120.24 P44.25 P45.25 P91.25 P92.25,3975,optional
+R160.01,P121.01,Later review,Suggest another story respectfully,Confirm the owner’s recommendation order,Approved list excludes private pilots,P119.25 P73.25 P93.25,3976,optional
+R160.02,P121.02,Later review,Suggest another story respectfully,Place the card after the actual ending,Unfinished chapters show no promotion,P121.01,3977,optional
+R160.03,P121.03,Later review,Suggest another story respectfully,Write one spoiler-free reason per title,Editor clears each localized line,P121.02,3978,optional
+R160.04,P121.04,Later review,Suggest another story respectfully,Keep replay and exit available,No card blocks the player’s own story,P121.03,3979,optional
+R160.05,P121.05,Later review,Suggest another story respectfully,Create a still preview from approved art,The card works without a video decoder,P121.04,3980,optional
+R160.06,P121.06,Later review,Suggest another story respectfully,Assess whether a trailer adds value,Only proven cuts enter optional delivery,P121.05,3981,optional
+R160.07,P121.07,Later review,Suggest another story respectfully,Use one approved capture master,"Catalog, listing and end card agree",P121.06,3982,optional
+R160.08,P121.08,Later review,Suggest another story respectfully,Check captions and poster alternatives,All three core languages retain meaning,P121.07,3983,optional
+R160.09,P121.09,Later review,Suggest another story respectfully,Use the shared asset request slot,A preview cannot start parallel downloads,P121.08,3984,optional
+R160.10,P121.10,Later review,Suggest another story respectfully,Honor the player’s network choice,A metered preview requires permission,P121.09,3985,optional
+R160.11,P121.11,Later review,Suggest another story respectfully,Play a verified preview offline,Network loss leaves local assets usable,P121.10,3986,optional
+R160.12,P121.12,Later review,Suggest another story respectfully,Handle a missing trailer,Still card appears with no loading loop,P121.11,3987,optional
+R160.13,P121.13,Later review,Suggest another story respectfully,Rank eligible titles on the device,No preference profile appears in requests,P121.12,3988,optional
+R160.14,P121.14,Later review,Suggest another story respectfully,Check age and market exclusions,Unavailable titles are absent,P121.13,3989,optional
+R160.15,P121.15,Later review,Suggest another story respectfully,Open the approved app or store page,One tap reaches only the intended package,P121.14,3990,optional
+R160.16,P121.16,Later review,Suggest another story respectfully,Check that no story assets cross apps,Destination story stays in its own app,P121.15,3991,optional
+R160.17,P121.17,Later review,Suggest another story respectfully,Ask separately for shared references,Refusal changes no playable outcome,P121.16,3992,optional
+R160.18,P121.18,Later review,Suggest another story respectfully,Read only consented completion flags,No ending or clue history is requested,P121.17,3993,optional
+R160.19,P121.19,Later review,Suggest another story respectfully,Test all four completion combinations,A reference requires both finished titles,P121.18,3994,optional
+R160.20,P121.20,Later review,Suggest another story respectfully,Withdraw consent and revisit,The optional line disappears safely,P121.19,3995,optional
+R160.21,P121.21,Later review,Suggest another story respectfully,Limit each promotion to one showing,Replaying an ending produces no repeat,P121.20,3996,optional
+R160.22,P121.22,Later review,Suggest another story respectfully,Persist permanent dismissal,Process restart and resume respect the choice,P121.21,3997,optional
+R160.23,P121.23,Later review,Suggest another story respectfully,Count permitted referrals in aggregate,No device identity joins two apps,P121.22,3998,optional
+R160.24,P121.24,Later review,Suggest another story respectfully,Disable discovery features together,"No end card, fetch or referral event remains",P121.23,3999,optional
+R160.25,P121.25,Later review,Suggest another story respectfully,Review P121 for closure. Suggest another story respectfully.,"Dismissing a suggestion leaves the ending and replay intact. A cached preview works offline, permanent dismissal survives restart and a shared reference appears only after consent and both completions. No preference profile leaves the phone.",P119.25 P121.01 P121.02 P121.03 P121.04 P121.05 P121.06 P121.07 P121.08 P121.09 P121.10 P121.11 P121.12 P121.13 P121.14 P121.15 P121.16 P121.17 P121.18 P121.19 P121.20 P121.21 P121.22 P121.23 P121.24 P73.25 P93.25,4000,optional
+R161.01,P122.01,Later review,Make a premiere optional,Obtain owner approval for live mode,Offline titles keep normal progression,P39.25 P91.25 P99.25,4001,optional
+R161.02,P122.02,Later review,Make a premiere optional,Encode regional release times,Each local time maps to one approved instant,P122.01,4002,optional
+R161.03,P122.03,Later review,Make a premiere optional,Load a weekly release calendar as data,A revised entry needs no engine edit,P122.02,4003,optional
+R161.04,P122.04,Later review,Make a premiere optional,Check ambiguous clock changes,Boundary tests give one release per region,P122.03,4004,optional
+R161.05,P122.05,Later review,Make a premiere optional,Stage only eligible next-chapter assets,Actual chapter start triggers no cascade,P122.04,4005,optional
+R161.06,P122.06,Later review,Make a premiere optional,Use one asset request at a time,Preload follows the chosen network setting,P122.05,4006,optional
+R161.07,P122.07,Later review,Make a premiere optional,Show a localized countdown,TalkBack announces meaningful changes,P122.06,4007,optional
+R161.08,P122.08,Later review,Make a premiere optional,Separate release time from progression,Unfinished prior chapter keeps the lock,P122.07,4008,optional
+R161.09,P122.09,Later review,Make a premiere optional,Use trusted event time for opening,A phone clock alone grants no access,P122.08,4009,optional
+R161.10,P122.10,Later review,Make a premiere optional,Set a test device ahead,Early opening is refused,P122.09,4010,optional
+R161.11,P122.11,Later review,Make a premiere optional,Simulate loss of time service,Existing offline chapters remain playable,P122.10,4011,optional
+R161.12,P122.12,Later review,Make a premiere optional,Rejoin after a missed premiere,Eligible content opens without duplicate events,P122.11,4012,optional
+R161.13,P122.13,Later review,Make a premiere optional,Keep live rooms outside story play,Declining a room loses no clue or choice,P122.12,4013,optional
+R161.14,P122.14,Later review,Make a premiere optional,Review any hosted extra for value,Only approved optional footage is offered,P122.13,4014,optional
+R161.15,P122.15,Later review,Make a premiere optional,Provide stills and a text alternative,Players can review extras without streaming,P122.14,4015,optional
+R161.16,P122.16,Later review,Make a premiere optional,Test a failed hosted session,The story and local saves remain available,P122.15,4016,optional
+R161.17,P122.17,Later review,Make a premiere optional,Apply a two-day spoiler window,Share cards conceal unreleased outcomes,P122.16,4017,optional
+R161.18,P122.18,Later review,Make a premiere optional,Check community previews at the boundary,Spoilers stay hidden for the full 48 hours,P122.17,4018,optional
+R161.19,P122.19,Later review,Make a premiere optional,Define entry rules for a one-night story,Only eligible accounts or guests can enter,P122.18,4019,optional
+R161.20,P122.20,Later review,Make a premiere optional,Explain expiry and replay rights,Before and after expiry match the notice,P122.19,4020,optional
+R161.21,P122.21,Later review,Make a premiere optional,Rehearse privately on 50 phones,All eligible opens occur within one minute,P122.20,4021,optional
+R161.22,P122.22,Later review,Make a premiere optional,Measure the simultaneous request burst,Peak stays under the rehearsed ceiling,P122.21,4022,optional
+R161.23,P122.23,Later review,Make a premiere optional,Rehearse event cancellation,No countdown persists after rollback,P122.22,4023,optional
+R161.24,P122.24,Later review,Make a premiere optional,Archive the regional rehearsal,"Owner can verify timing, load and fallback",P122.23,4024,optional
+R161.25,P122.25,Later review,Make a premiere optional,Review P122 for closure. Make a premiere optional.,"Missing an event never invalidates an earned chapter. Across 50 private test phones, a premiere opens within one minute of its authorized time. A fast phone clock opens nothing early and peak load stays within the tested limit.",P122.01 P122.02 P122.03 P122.04 P122.05 P122.06 P122.07 P122.08 P122.09 P122.10 P122.11 P122.12 P122.13 P122.14 P122.15 P122.16 P122.17 P122.18 P122.19 P122.20 P122.21 P122.22 P122.23 P122.24 P39.25 P91.25 P99.25,4025,optional
+R162.01,P123.01,Later review,Keep household profiles separate,Review family rules by market,Uncleared markets remain disabled,P103.25 P44.25 P91.25 P92.25,4026,optional
+R162.02,P123.02,Later review,Keep household profiles separate,Keep sign-in optional,Guest completes the story without an account,P123.01,4027,optional
+R162.03,P123.03,Later review,Keep household profiles separate,Separate history and purchase permissions,Refusal of one does not grant the other,P123.02,4028,optional
+R162.04,P123.04,Later review,Keep household profiles separate,Describe retained records to the player,Each data category has a declared purpose,P123.03,4029,optional
+R162.05,P123.05,Later review,Keep household profiles separate,Create two local player profiles,Each receives a distinct save area,P123.04,4030,optional
+R162.06,P123.06,Later review,Keep household profiles separate,Switch profiles from the hub,Active chapter reflects the selected player,P123.05,4031,optional
+R162.07,P123.07,Later review,Keep household profiles separate,Check recent screens and cached thumbnails,No other player’s clue or image appears,P123.06,4032,optional
+R162.08,P123.08,Later review,Keep household profiles separate,Restart during a profile switch,Only the authorized profile resumes,P123.07,4033,optional
+R162.09,P123.09,Later review,Keep household profiles separate,Apply parent-approved rating limits,Restricted titles stay hidden or locked,P123.08,4034,optional
+R162.10,P123.10,Later review,Keep household profiles separate,Protect purchases with a parent check,Child cannot authorize a test transaction,P123.09,4035,optional
+R162.11,P123.11,Later review,Keep household profiles separate,Try a direct link to restricted content,Rating and progression checks still apply,P123.10,4036,optional
+R162.12,P123.12,Later review,Keep household profiles separate,Test an unavailable approval service,No restricted action becomes available,P123.11,4037,optional
+R162.13,P123.13,Later review,Keep household profiles separate,Sync approved completion summaries,Only selected titles appear in history,P123.12,4038,optional
+R162.14,P123.14,Later review,Keep household profiles separate,Display endings and achievements privately,Profile switch clears the previous result,P123.13,4039,optional
+R162.15,P123.15,Later review,Keep household profiles separate,Reconcile verified ownership if enabled,No grant crosses a package boundary,P123.14,4040,optional
+R162.16,P123.16,Later review,Keep household profiles separate,Withdraw sharing consent,New cross-app history updates stop,P123.15,4041,optional
+R162.17,P123.17,Later review,Keep household profiles separate,Offer one restore decision per app,Unselected apps receive no save data,P123.16,4042,optional
+R162.18,P123.18,Later review,Keep household profiles separate,Compare local and incoming progress,Conflicts require a deliberate selection,P123.17,4043,optional
+R162.19,P123.19,Later review,Keep household profiles separate,Move to another Android phone,"Clues, decisions and settings survive",P123.18,4044,optional
+R162.20,P123.20,Later review,Keep household profiles separate,Interrupt the transfer and retry,Original local progress remains intact,P123.19,4045,optional
+R162.21,P123.21,Later review,Keep household profiles separate,Show an in-app data inventory,Player sees the records eligible for export,P123.20,4046,optional
+R162.22,P123.22,Later review,Keep household profiles separate,Export only the active profile,Second profile is absent from the archive,P123.21,4047,optional
+R162.23,P123.23,Later review,Keep household profiles separate,Request deletion from inside the app,Confirmation states scope and deadline,P123.22,4048,optional
+R162.24,P123.24,Later review,Keep household profiles separate,Verify removal and backup handling,Audit covers each store within the promise,P123.23,4049,optional
+R162.25,P123.25,Later review,Keep household profiles separate,Review P123 for closure. Keep household profiles separate.,"Switch profiles during a saved choice and verify both histories. Two profiles share no saves, restricted titles stay blocked, guest play works and deletion is verified across covered stores within the promised interval.",P103.25 P123.01 P123.02 P123.03 P123.04 P123.05 P123.06 P123.07 P123.08 P123.09 P123.10 P123.11 P123.12 P123.13 P123.14 P123.15 P123.16 P123.17 P123.18 P123.19 P123.20 P123.21 P123.22 P123.23 P123.24 P44.25 P91.25 P92.25,4050,optional
+R163.01,P124.01,Later review,Set a safe service limit,Inventory only approved services,Disabled features have no live dependency,P116.25 P91.25,4051,optional
+R163.02,P124.02,Later review,Set a safe service limit,Estimate launch traffic by endpoint,Forecast states request volumes and assumptions,P124.01,4052,optional
+R163.03,P124.03,Later review,Set a safe service limit,"Set latency, error and recovery limits",Owner approves measurable targets first,P124.02,4053,optional
+R163.04,P124.04,Later review,Set a safe service limit,Record a monthly spending ceiling,Budget includes storage and delivery,P124.03,4054,optional
+R163.05,P124.05,Later review,Set a safe service limit,Use an isolated synthetic test environment,No player records or public targets are used,P124.04,4055,optional
+R163.06,P124.06,Later review,Set a safe service limit,Model catalog and aggregate count traffic,Test mix matches enabled read and write paths,P124.05,4056,optional
+R163.07,P124.07,Later review,Set a safe service limit,Exercise receipt and premiere bursts,Duplicate confirmations create no extra grants,P124.06,4057,optional
+R163.08,P124.08,Later review,Set a safe service limit,Raise simulated load to 100× forecast,Results include peak latency and error rates,P124.07,4058,optional
+R163.09,P124.09,Later review,Set a safe service limit,Inventory backups for each data store,Restore owner and recovery point are listed,P124.08,4059,optional
+R163.10,P124.10,Later review,Set a safe service limit,Restore into an empty environment,Elapsed time meets the declared target,P124.09,4060,optional
+R163.11,P124.11,Later review,Set a safe service limit,Check saved progress and purchase counts,Restored totals match the known fixture,P124.10,4061,optional
+R163.12,P124.12,Later review,Set a safe service limit,Replay deletion and retention records,Removed profiles do not return on recovery,P124.11,4062,optional
+R163.13,P124.13,Later review,Set a safe service limit,Price each operation and stored byte,Rate sheet identifies expensive calls,P124.12,4063,optional
+R163.14,P124.14,Later review,Set a safe service limit,"Calculate cost per 1,000 players",Recomputed sample matches the model,P124.13,4064,optional
+R163.15,P124.15,Later review,Set a safe service limit,Reduce duplicate catalog requests,New trace shows fewer calls with equal results,P124.14,4065,optional
+R163.16,P124.16,Later review,Set a safe service limit,Reprice expected and peak traffic,Monthly forecast fits the agreed ceiling,P124.15,4066,optional
+R163.17,P124.17,Later review,Set a safe service limit,Reject invalid requests in controlled tests,No unauthorized state change occurs,P124.16,4067,optional
+R163.18,P124.18,Later review,Set a safe service limit,Check rate limits on synthetic bursts,Valid low-volume traffic remains usable,P124.17,4068,optional
+R163.19,P124.19,Later review,Set a safe service limit,Review catalog access logging,No personal reading history is retained,P124.18,4069,optional
+R163.20,P124.20,Later review,Set a safe service limit,Route only actionable alerts,Each page names an owner and recovery step,P124.19,4070,optional
+R163.21,P124.21,Later review,Set a safe service limit,Document an exit for each provider,"Export format, replacement and cost are listed",P124.20,4071,optional
+R163.22,P124.22,Later review,Set a safe service limit,Test a sample data export,Alternate reader opens the expected records,P124.21,4072,optional
+R163.23,P124.23,Later review,Set a safe service limit,Simulate loss of one rented service,Installed chapters remain playable offline,P124.22,4073,optional
+R163.24,P124.24,Later review,Set a safe service limit,Approve the cost and recovery report,Only services with verified results may run,P124.23,4074,optional
+R163.25,P124.25,Later review,Set a safe service limit,Review P124 for closure. Set a safe service limit.,Review cost and capacity with authorised fixtures before requesting any live trial. The 100× test meets declared service limits and the modeled budget. A clean restore meets its target and every rented service has a documented exit route.,P116.25 P124.01 P124.02 P124.03 P124.04 P124.05 P124.06 P124.07 P124.08 P124.09 P124.10 P124.11 P124.12 P124.13 P124.14 P124.15 P124.16 P124.17 P124.18 P124.19 P124.20 P124.21 P124.22 P124.23 P124.24 P91.25,4075,optional
+R164.01,P125.01,Later review,Demonstrate reuse on two private apps,Identify the two private candidates,Distinct packages and approved titles are listed,P104.25 P110.25 P116.25 P117.25,4076,optional
+R164.02,P125.02,Later review,Demonstrate reuse on two private apps,Pin the shared Kotlin engine build,Both release receipts show the same digest,P125.01,4077,optional
+R164.03,P125.03,Later review,Demonstrate reuse on two private apps,Regenerate each app through the factory,Reproducible content inventories match,P125.02,4078,optional
+R164.04,P125.04,Later review,Demonstrate reuse on two private apps,Inspect for cross-title leakage,"No foreign pack, key or save is included",P125.03,4079,optional
+R164.05,P125.05,Later review,Demonstrate reuse on two private apps,Run both complete season suites,All approved routes reach valid endings,P125.04,4080,optional
+R164.06,P125.06,Later review,Demonstrate reuse on two private apps,Repeat the device and performance matrix,Each app meets its signed limits,P125.05,4081,optional
+R164.07,P125.07,Later review,Demonstrate reuse on two private apps,"Check access, languages and media",All clues work with stills and captions,P125.06,4082,optional
+R164.08,P125.08,Later review,Demonstrate reuse on two private apps,Compare the first game against P100,All 15 chapters retain the original quality bar,P125.07,4083,optional
+R164.09,P125.09,Later review,Demonstrate reuse on two private apps,Carry one engine fix to both tracks,Receipts are within 24 hours of the repair,P125.08,4084,optional
+R164.10,P125.10,Later review,Demonstrate reuse on two private apps,Restore archived saves on each app,"All worlds, pins and decisions survive",P125.09,4085,optional
+R164.11,P125.11,Later review,Demonstrate reuse on two private apps,Check frozen published chapter hashes,Every recorded digest matches,P125.10,4086,optional
+R164.12,P125.12,Later review,Demonstrate reuse on two private apps,Exercise rollback for one app only,The other app’s state remains intact,P125.11,4087,optional
+R164.13,P125.13,Later review,Demonstrate reuse on two private apps,Open the outside team’s first chapter,Third pilot runs without an engine edit,P125.12,4088,optional
+R164.14,P125.14,Later review,Demonstrate reuse on two private apps,Check the team’s creator studio records,Work is traceable to its own project,P125.13,4089,optional
+R164.15,P125.15,Later review,Demonstrate reuse on two private apps,Have two staff publish a private chapter,Both approve without engineering assistance,P125.14,4090,optional
+R164.16,P125.16,Later review,Demonstrate reuse on two private apps,Attempt the same action with one approver,Private publication is refused,P125.15,4091,optional
+R164.17,P125.17,Later review,Demonstrate reuse on two private apps,Reconcile each title’s production cost,Dashboard totals match invoices and ledgers,P125.16,4092,optional
+R164.18,P125.18,Later review,Demonstrate reuse on two private apps,Check monthly service expenses,Shared charges appear exactly once,P125.17,4093,optional
+R164.19,P125.19,Later review,Demonstrate reuse on two private apps,Test enabled catalog and CDN paths,Skipped options are marked disabled,P125.18,4094,optional
+R164.20,P125.20,Later review,Demonstrate reuse on two private apps,Review enabled account and sales features,Only approved services have active endpoints,P125.19,4095,optional
+R164.21,P125.21,Later review,Demonstrate reuse on two private apps,Audit each platform law against evidence,Every finding has a decision and owner,P125.20,4096,optional
+R164.22,P125.22,Later review,Demonstrate reuse on two private apps,Record unfinished or declined options,Deferred work receives no false certificate,P125.21,4097,optional
+R164.23,P125.23,Later review,Demonstrate reuse on two private apps,Hand the verified ledger to Book 6,Actual builds and known gaps replace estimates,P125.22,4098,optional
+R164.24,P125.24,Later review,Demonstrate reuse on two private apps,Separate the second public app decision,Owner may launch the first game alone via P139–150,P125.23,4099,optional
+R164.25,P125.25,Later review,Demonstrate reuse on two private apps,Review P125 for closure. Demonstrate reuse on two private apps.,"Hold a failing second app independently from the first. Two apps pass on one engine with P100 intact. One repair reaches both within 24 hours, the third pilot runs without core edits and costs reconcile. This gate cannot block the first game alone.",P104.25 P110.25 P116.25 P117.25 P125.01 P125.02 P125.03 P125.04 P125.05 P125.06 P125.07 P125.08 P125.09 P125.10 P125.11 P125.12 P125.13 P125.14 P125.15 P125.16 P125.17 P125.18 P125.19 P125.20 P125.21 P125.22 P125.23 P125.24,4100,optional
