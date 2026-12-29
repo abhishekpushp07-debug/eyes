@@ -125,7 +125,11 @@ internal class WatchDraft(
                             lastGood = next
                             selected = before
                         }
-                        lines.forEach(printLine)
+                        for ((index, line) in lines.withIndex()) {
+                            // Printing a diagnostic can yield to another save or retire this grant.
+                            if (index > 0 && (live() != before || dirty)) break
+                            printLine(line)
+                        }
                     }
                 }
             }

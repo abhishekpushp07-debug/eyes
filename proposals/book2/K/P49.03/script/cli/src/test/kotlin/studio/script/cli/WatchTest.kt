@@ -166,4 +166,27 @@ class WatchTest {
         generation.pack("a").fill(4)
         assertArrayEquals(byteArrayOf(1, 2), generation.pack("a"))
     }
+
+    @Test fun editDuringFirstDiagnosticSuppressesTheRestAndRebuildsOnce() {
+        val first = Diagnostic("a", 1, 1, "?", "invalid", "Remove the marker.")
+        val second = first.copy(line = 2)
+        var builds = 0
+        var initial = true
+        watch.run({ timeout ->
+            when {
+                initial -> Event.SAVE.also { initial = false }
+                timeout != null -> Event.QUIET
+                else -> Event.CLOSED
+            }
+        }, {
+            if (++builds == 1) Failed(listOf(first, second)) else built()
+        }, { line ->
+            output += line
+            if (output.size == 1) watch.saved()
+        }, { 0L })
+
+        assertEquals(listOf(first.render(), "Rebuilt a in 0 ms"), output)
+        assertEquals(2, builds)
+        assertEquals(1L, watch.lastGood?.number)
+    }
 }

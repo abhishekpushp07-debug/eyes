@@ -4,7 +4,7 @@ Isolated Kotlin/JVM draft for `:script:cli`. Use one serialized owner. `WatchDra
 a null timeout and restarts its quiet window after every save. Supply a monotonic clock, a
 complete ordered result from the incremental compiler and a live independent grant. Enroll
 before any producer reads. Call `saved()` for edits during a callback, including identical saves.
-A superseded result is silent. A failed compile retains the preceding in-memory generation.
+If a save or withdrawal arrives while printing diagnostics, the remaining lines are suppressed. A failed compile retains the preceding in-memory generation.
 
 The authority must advance its epoch for every withdrawal and return, independently of pack
 contents and local events. Missing or conflicting evidence retires the observed epoch. A later
