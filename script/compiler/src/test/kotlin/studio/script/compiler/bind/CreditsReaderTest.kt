@@ -101,8 +101,8 @@ internal class CreditsReaderTest {
             listOf(
                 "Voices: Ada Brook, Brae | Ion Pell, Lodd",
                 "Music: The Depot Quartet, The song of the last stop",
-                "Pictures: Wilhelmina Featherstonehaugh-Cholmondeley of the Society for the Preservation of Omnibuses and their " +
-                    "Timetables, null",
+                "Pictures: Wilhelmina Featherstonehaugh-Cholmondeley of the Society for the Preservation of " +
+                    "Omnibuses and their Timetables, null",
             )
         val WRITTEN =
             """

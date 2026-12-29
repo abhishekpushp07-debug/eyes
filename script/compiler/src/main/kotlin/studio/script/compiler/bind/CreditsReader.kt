@@ -7,6 +7,7 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.lower.Written
 import studio.script.model.story.Credits
 import studio.script.model.story.StoryTable
 
