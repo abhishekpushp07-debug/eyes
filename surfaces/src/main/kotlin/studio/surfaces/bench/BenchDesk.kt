@@ -1,5 +1,6 @@
 package studio.surfaces.bench
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,8 @@ internal class BenchDesk(
     var hands: Hands by mutableStateOf(Hands())
         private set
 
+    /** How far the words are scrolled. A place that is high enough for them never needs it. */
+    val said = ScrollState(FIRST)
     private var misses: Set<Target> by mutableStateOf(emptySet())
 
     /** An hour the player knows, laid on a sound of this recording. */

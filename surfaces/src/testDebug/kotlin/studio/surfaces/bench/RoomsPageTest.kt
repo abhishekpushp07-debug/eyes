@@ -132,7 +132,8 @@ internal class RoomsPageTest {
         assertEquals(9_000L, met(20_000L, 0L..7_880L, 10_120L..12_000L, 13_000L..20_000L), "the longest pause")
         assertEquals(5_000L, met(20_000L, 6_120L..20_000L), "only what lies far enough from the end counts")
         assertEquals(4_500L, met(9_000L, 0L..9_000L), "somebody talks all the time")
-        assertEquals(3_000L..6_000L, office.bench.copy(lengthMs = 9_000L, marks = emptyList()).meets())
+        val short = SoundBench(office.bench.note, office.bench.file, 9_000L, office.bench.layers, emptyList())
+        assertEquals(3_000L..6_000L to 4_500L, short.meets() to short.meetsAt())
     }
 
     @Test

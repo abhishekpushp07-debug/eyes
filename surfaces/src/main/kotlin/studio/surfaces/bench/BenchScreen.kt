@@ -20,12 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
@@ -112,7 +110,47 @@ internal fun benchScreen(
     val words = phone.words()
     val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN, mute = desk.mute)
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
-    val hands = { desk.hands }
+    val side = Modifier.padding(horizontal = Studio.dimens.space16)
+    val parts =
+        Shelves(
+            recording = { tape(desk, scene) },
+            words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
+            map = {
+                Column(side) {
+                    if (reasons.lost) whyMute()
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        playKey(desk)
+                        Column(Modifier.weight(WHOLE)) {
+                            stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
+                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
+                        }
+                        wordsSwitch(reasons, { words.ask(!reasons.shown) })
+                    }
+                }
+            },
+            tools = { tools(desk, hours, side) },
+            key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
+        )
+    val slip = figuresHigh() + Studio.dimens.space8
+    shelves(figuresHigh() + maxOf(LEAST.dp, slip), parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
+}
+
+@Composable
+private fun tape(
+    desk: BenchDesk,
+    scene: StripScene,
+) {
+    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize()) { desk.mark }
+    laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
+}
+
+/** What the thumb moves: known hours and the faders. */
+@Composable
+private fun tools(
+    desk: BenchDesk,
+    hours: PersistentList<SoundHour>,
+    side: Modifier,
+) {
     val kinds =
         remember(desk) {
             desk.bench.layers
@@ -120,46 +158,9 @@ internal fun benchScreen(
                 .sorted()
                 .toPersistentList()
         }
-    val side = Modifier.padding(horizontal = Studio.dimens.space16)
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        recording(Modifier.weight(WHOLE), {
-            strip(scene, desk.reel, hands, Modifier.fillMaxSize()) { desk.mark }
-            laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
-        }) { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) }
-        if (reasons.lost) whyMute(side)
-        Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            playKey(desk)
-            Column(Modifier.weight(WHOLE)) {
-                stripMap(scene, desk.reel, hands) { desk.mark }
-                if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
-            }
-            wordsSwitch(reasons, { words.ask(!reasons.shown) })
-        }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
         hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
-        faders(kinds, hands, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
-        Column(side.padding(bottom = Studio.dimens.space12)) { bar() }
-    }
-}
-
-/** The strip takes what the words leave, but never less than a finger needs. Then the two of them scroll, and only they. */
-@Composable
-private fun recording(
-    modifier: Modifier,
-    strip: @Composable () -> Unit,
-    words: @Composable () -> Unit,
-) = Layout(
-    {
-        Box { strip() }
-        Box { words() }
-    },
-    modifier.verticalScroll(rememberScrollState()),
-) { (above, below), room ->
-    val said = below.measure(Constraints.fixedWidth(room.maxWidth))
-    val high = (room.minHeight - said.height).coerceAtLeast(LEAST.dp.roundToPx())
-    val tape = above.measure(Constraints.fixed(room.maxWidth, high))
-    layout(room.maxWidth, high + said.height) {
-        tape.place(FIRST, FIRST)
-        said.place(FIRST, high)
+        faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
     }
 }
 
@@ -185,12 +186,12 @@ private fun sounding(
         derivedStateOf { desk.bench.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
-    writtenSound(desk.bench, page, aloud, modifier)
+    writtenSound(desk.bench, page, aloud, modifier, desk.said)
 }
 
 /** The strip runs and the ear gets nothing. Without this line a listener would think that there is nothing to hear. */
 @Composable
-internal fun whyMute(modifier: Modifier) =
+internal fun whyMute(modifier: Modifier = Modifier) =
     Text(
         Studio.lexicon.text(P62Words.MUTED),
         modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -215,4 +216,5 @@ private fun figuresHigh() =
             .toDp()
     }
 
-private const val LEAST = 64
+/** So much of the picture can still be read, and a slip that is laid on it needs its own height. */
+private const val LEAST = 40

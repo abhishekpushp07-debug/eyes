@@ -136,15 +136,15 @@ internal fun answerKey(
     }
 }
 
-/** As high without a pin as with one: enlarged, the answer takes two lines, and no fader may move for it. */
+/** As high without a key as with one: enlarged, the answer takes its [lines], and no fader may move for it. */
 @Composable
-internal fun barHeight(): Dp =
+internal fun barHeight(lines: Int = ANSWER_LINES): Dp =
     with(LocalDensity.current) {
         val line =
             Studio.type.label.lineHeight
                 .toDp()
-        val two = if (fontScale > WHOLE) line + line + Studio.dimens.space12 + Studio.dimens.space12 else line
-        maxOf(two, Studio.dimens.minTouchTarget)
+        val key = line * (if (fontScale > WHOLE) lines else NEXT) + Studio.dimens.space12 + Studio.dimens.space12
+        maxOf(key, Studio.dimens.minTouchTarget)
     }
 
 @Composable
@@ -200,3 +200,4 @@ private const val OPEN_AT = 40f
 private const val OPEN_FOR = 320f
 private const val WIDE_POINT = 1.3f
 private const val FLAT = 0.6f
+private const val ANSWER_LINES = 2

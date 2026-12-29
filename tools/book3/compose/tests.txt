@@ -44,3 +44,4 @@
 :surfaces studio/surfaces/RoomShotsTest.kt
 :surfaces studio/surfaces/TableShotsTest.kt
 :surfaces studio/surfaces/bench/TurnTest.kt
+:surfaces studio/surfaces/bench/LargeLettersTest.kt
