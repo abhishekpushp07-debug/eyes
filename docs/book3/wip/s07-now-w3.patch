@@ -1,0 +1,560 @@
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w3, saved 20:44:47 UTC, not all of it compiled
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+index 0bd80f496..317fdb66b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+@@ -31,6 +31,7 @@ import studio.ui.phone.paper.says
+ internal fun PaperDesk.layerSurface(
+     strength: Int = BackLamp.DARK,
+     first: String? = null,
++    pose: SheetPose = remember(key) { SheetPose() },
+ ) {
+     val layers = question.held.layers ?: return
+     val lamp = rememberSaveable(key, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
+index fb127c7ac..7d1c4a891 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
+@@ -61,7 +61,7 @@ internal fun PaperDesk.sheetView(
+             .clipToBounds()
+             .background(Studio.colors.surface1)
+             .onSizeChanged { pose.lie(it.toSize(), ratio) }
+-            .pointerInput(pose) { detectTransformGestures { centre, pan, zoom, _ -> pose.move(centre, pan, zoom) } }
++            .sheetHands(pose)
+             .pointerInput(pose) { detectTapGestures { if (!ask(it)) scope.launch { ring.show(it) } } }
+             .drawWithContent {
+                 drawContent()
+@@ -75,13 +75,8 @@ internal fun PaperDesk.sheetView(
+             Modifier
+                 .wrapContentHeight(Alignment.Top, unbounded = true)
+                 .fillMaxWidth()
+-                .graphicsLayer {
+-                    transformOrigin = TransformOrigin(START, START)
+-                    scaleX = pose.scale
+-                    scaleY = pose.scale
+-                    translationX = pose.at.x
+-                    translationY = pose.at.y
+-                }.drawWithContent {
++                .brought(pose)
++                .drawWithContent {
+                     drawContent()
+                     holes.forEach { hole(it, table, shade) }
+                 }.aspectRatio(ratio),
+@@ -89,6 +84,25 @@ internal fun PaperDesk.sheetView(
+     }
+ }
+ 
++/** Two fingers make the sheet larger and one moves it. Its window may begin at a [corner] of the room that the hands have. */
++internal fun Modifier.sheetHands(
++    pose: SheetPose,
++    corner: () -> Offset = { Offset.Zero },
++): Modifier =
++    pointerInput(pose) {
++        detectTransformGestures { centre, pan, zoom, _ -> pose.move(centre - corner(), pan, zoom) }
++    }
++
++/** Draws the sheet where the hands have brought it. */
++internal fun Modifier.brought(pose: SheetPose): Modifier =
++    graphicsLayer {
++        transformOrigin = TransformOrigin(START, START)
++        scaleX = pose.scale
++        scaleY = pose.scale
++        translationX = pose.at.x
++        translationY = pose.at.y
++    }
++
+ /** One character out of its page, as high as [modifier] makes it and as wide as it is. */
+ @Composable
+ internal fun PaperDesk.inkCut(
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
+index 4da8eb9ee..0a17247b3 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
+@@ -1,11 +1,24 @@
+ package studio.surfaces.paper
+ 
++import android.graphics.Bitmap
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.width
++import androidx.compose.ui.graphics.asAndroidBitmap
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.layout.onSizeChanged
++import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.runBlocking
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.script.model.story.PaperBox
++import studio.surfaces.spokenScreen
+ import studio.ui.phone.paper.Cut
++import studio.ui.phone.paper.Laid
++import studio.ui.phone.paper.PairLooks
++import studio.ui.phone.paper.PairStrip
++import studio.ui.phone.paper.PairStripView
+ import kotlin.math.abs
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+@@ -32,6 +45,45 @@ internal class InkFitTest {
+         }
+     }
+ 
++    /** Also when the second picture has another shape: both sheets are as wide as their window. */
++    @Test
++    fun twoCutsOfDifferentHeightLieAtTheTrueRatio() =
++        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { notes ->
++            val table = HandTable(notes.desk().question)
++            val (mine, other) = listOf(false, true).map { second -> table.spots(second).map { it.box } }
++            val (first, second) = HandNotes.picture("note-a") to HandNotes.picture("note-c")
++            val one = mine.first()
++            val upper = other.filter { it.y + it.height < 0.5 }
++            for (two in listOf(upper.maxBy { it.height }, upper.minBy { it.height })) {
++                val inked = two.height * second.height / (one.height * first.height)
++                assertTrue(abs(inked - 1) > 0.05, "They differ: $inked")
++                assertEquals(inked.toFloat(), runBlocking { lie(first, second, one to two) {} }.height, 0.001f)
++                val low = second.asAndroidBitmap().let { Bitmap.createBitmap(it, 0, 0, it.width, it.height / 2) }
++                val high = PaperBox(two.x, two.y * 2, two.width, two.height * 2)
++                val laid = runBlocking { lie(first, low.asImageBitmap(), one to high) {} }
++                assertEquals(inked.toFloat(), laid.height, 0.001f)
++            }
++        }
++
++    /** The eye compares two letters on the strip before a finger lays them over one another. */
++    @Test
++    fun theStripDrawsBothCutsAtTheirTrueRatio() {
++        val strip = PairStrip<String>().tap("tail", false).tap("tail", true)
++        for (height in listOf(0.7f, 1f, 1.5f)) {
++            val seen = mutableMapOf<Boolean, Int>()
++            spokenScreen({
++                PairStripView(strip, PairLooks("", { it }, { "" }) { Laid(height = height) }, {}) { cut, size ->
++                    Box(size.width(20.dp).onSizeChanged { seen[cut.second] = it.height })
++                }
++            }) {
++                nodes()
++                val (first, second) = listOf(false, true).map(seen::getValue)
++                assertEquals(56, maxOf(first, second), "The taller one fills the strip")
++                assertTrue(abs(second - first * height) <= 1, "$height: $first, $second")
++            }
++        }
++    }
++
+     private fun lay(
+         other: String,
+         index: Int,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
+new file mode 100644
+index 000000000..c79ef13ac
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
+@@ -0,0 +1,345 @@
++package studio.surfaces.paper
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.view.View
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.DpSize
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.kernel.AssetId
++import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.PaperBox
++import studio.script.model.story.PaperLayer
++import studio.script.model.story.PaperLayers
++import studio.surfaces.SpokenScreen
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++import kotlin.math.abs
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A page before the light in two hands. Its marks are spots of plain colour, so the test looks for them on the glass as a player does. */
++@Suppress("MagicNumber") // Places on a small screen. One point is one pixel here.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LayerHandsTest {
++    private val red = Mark("red", Color.Red, PaperBox(0.35, 0.38, 0.15, 0.05))
++    private val blue = Mark("blue", Color.Blue, PaperBox(0.5, 0.5, 0.15, 0.05))
++    private val whole = Mark("whole", Color.Red, PaperBox(0.0, 0.0, 1.0, 1.0))
++    private val sent = mutableListOf<Target>()
++    private var room by mutableStateOf(SMALL)
++    private lateinit var view: View
++
++    @Test
++    fun twoFingersBringThePageCloserAndNothingElse() {
++        room = TALL
++        val high = Mark("high", Color.Red, PaperBox(0.4, 0.2, 0.15, 0.05))
++        play(high) {
++            val far = seen(high)
++            val before = picture()
++            pinch(far.center)
++            val near = seen(high)
++            assertTrue(near.width > far.width * 2, "$far, $near")
++            assertTrue((near.center - far.center).getDistance() < 6, "It stays between the fingers: $far, $near")
++            val top = nodes().single { it.label == PROMPT }.boundsInRoot.bottom
++            val lamp = nodes().single { SemanticsActions.SetProgress in it.config }.boundsInRoot.top
++            val changed = before.changes(picture())
++            assertTrue(changed.any { it.y < page.top - 20 }, "The page takes the room above it")
++            assertEquals(emptyList(), changed.filter { it.y < top || it.y > lamp })
++        }
++    }
++
++    /** Also on a small phone with large letters, and when the phone is turned with the page in the hand. */
++    @Test
++    fun aFingerFindsAPlaceWhereItIsSeen() {
++        for (font in listOf(1f, 1.5f)) {
++            room = SMALL
++            play(red, blue, font = font) {
++                finds("whole page")
++                pinch(page.center)
++                finds("closer")
++                val before = seen(red)
++                drag(Offset(30f, 40f))
++                val way = seen(red).center - before.center
++                assertTrue((way - Offset(30f, 40f)).getDistance() < SLOP, "One finger moves it: $way")
++                finds("moved")
++                room = LYING
++                finds("turned")
++            }
++        }
++    }
++
++    @Test
++    fun theChosenPlaceStaysChosenUntilItIsUsed() =
++        play(red, blue) {
++            tap(seen(red).center)
++            val steps =
++                listOf<Pair<String, () -> Unit>>(
++                    "closer" to { pinch(page.center) },
++                    "moved" to { drag(Offset(-40f, 30f)) },
++                    "turned" to { room = LYING },
++                    "back" to { pinch(page.center, FAR, NEAR) },
++                )
++            for ((name, step) in steps) {
++                step()
++                assertEquals("red", chosen(), name)
++            }
++            pick("Use this place")
++            assertEquals(listOf<Target>(Target.Hotspot(PaperSample.lit.held.file, "red")), sent)
++        }
++
++    @Test
++    fun ofTwoPlacesOverOneAnotherTheSmallerIsMeant() {
++        val sheet = Mark("sheet", null, PaperBox(0.05, 0.05, 0.9, 0.9))
++        for (marks in listOf(listOf(sheet, red), listOf(red, sheet))) {
++            play(*marks.toTypedArray()) {
++                for (step in listOf("whole page", "closer")) {
++                    tap(seen(red).center)
++                    assertEquals("red", chosen(), "$step, ${marks.map { it.id }}")
++                    tap(seen(red).run { bottomRight + Offset(FINGER * 2f, FINGER * 2f) })
++                    assertEquals("sheet", chosen(), "$step, ${marks.map { it.id }}")
++                    pinch(page.center)
++                }
++            }
++        }
++    }
++
++    @Test
++    fun aPlaceIsAsLargeAsItIsSeenAndNeverTooSmallForAFinger() {
++        val dot = Mark("dot", null, PaperBox(0.5, 0.45, 0.01, 0.01))
++        val corner = Mark("corner", null, PaperBox(0.0, 0.0, 0.01, 0.01))
++        play(red, dot, corner) {
++            val finger = Size(48f, 48f)
++            assertEquals(finger, place(corner).size)
++            assertEquals(page.topLeft, place(corner).topLeft, "It does not reach over the edge")
++            for (step in listOf("whole page", "closer", "as close as it gets")) {
++                assertEquals(finger, place(dot).size, step)
++                val (touched, seen) = place(red) to seen(red)
++                assertTrue(abs(touched.width - maxOf(seen.width, 48f)) < 3, "$step: $touched, $seen")
++                assertTrue(abs(touched.height - maxOf(seen.height, 48f)) < 3, "$step: $touched, $seen")
++                pinch(seen.center)
++            }
++        }
++    }
++
++    @Test
++    fun thePageIsNeverLostAndComesBack() =
++        play(whole) {
++            val before = picture()
++            val window = seen(whole)
++            pinch(window.center)
++            for (way in listOf(Offset(0f, 300f), Offset(300f, 0f), Offset(0f, -300f), Offset(-300f, 0f))) {
++                repeat(3) { drag(way, window.center - way / 2f) }
++                val page = seen(whole)
++                val covered = page.contains(window.topLeft + EDGE) && page.contains(window.bottomRight - EDGE)
++                assertTrue(covered, "$way: $page, $window")
++            }
++            assertNull(chosen(), "Pushing the page is no choice")
++            repeat(2) { pinch(window.center, FAR, NEAR) }
++            assertEquals(0, before.changes(picture()).size)
++        }
++
++    /** Whoever hears the page finds every place and what it says, also one that is pushed out of the window. */
++    @Test
++    fun theReaderHasTheSameWordsAndActionsOnALargerPage() =
++        play(red, blue) {
++            fun said() = nodes().map { it.description to it.label }
++            val before = said()
++            repeat(2) { pinch(page.topLeft + Offset(40f, 40f)) }
++            assertTrue(place(blue).isEmpty, "Out of the window")
++            assertEquals(before, said())
++            nodes().single { it.clickable && it.description == blue.says }.activate()
++            assertEquals("blue", chosen())
++        }
++
++    /** The rubbed-out line, brought closer. What its picture shows is told in words beside it. */
++    @Test
++    fun theRubbedOutLineIsBroughtCloser() {
++        fun closer() =
++            SheetPose().apply {
++                lie(Size(336f, 420f), 0.8f)
++                move(Offset(150f, 250f), Offset(6f, -30f), 1.8f)
++            }
++        val desk = PaperSample.desk(PaperSample.lit)
++        spokenScreen({ english { desk.layerSurface(100, "line", closer()) } }) {
++            val line = nodes().single { it.clickable && it.description == "Rubbed out: Take it back on Tuesday" }
++            assertEquals(true, line.config.getOrNull(SemanticsProperties.Selected))
++            assertTrue(nodes().any { it.label == "Take it back on Tuesday" })
++        }
++        Shot.capture("paper-layers-closer", ShotConfig.PhoneSmall) {
++            StudioTheme(dark = false, reduceMotion = true) {
++                english { desk.layerSurface(100, "line", closer()) }
++            }
++        }
++    }
++
++    /** A place of the page with its colour. Without one it cannot be seen. */
++    private class Mark(
++        val id: String,
++        val colour: Color?,
++        val box: PaperBox,
++    ) {
++        val says = "In another ink: $id"
++
++        val layer = PaperLayer(id, PaperLayer.Kind.SECOND_INK, AssetId(id), id, box, 0, 50)
++
++        val picture by lazy {
++            val sheet = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888)
++            val across = (box.x * WIDE).toInt() until ((box.x + box.width) * WIDE).toInt()
++            val down = (box.y * HIGH).toInt() until ((box.y + box.height) * HIGH).toInt()
++            if (colour != null) for (y in down) for (x in across) sheet.setPixel(x, y, colour.toArgb())
++            sheet.asImageBitmap()
++        }
++    }
++
++    private fun play(
++        vararg marks: Mark,
++        font: Float = 1f,
++        game: SpokenScreen.() -> Unit,
++    ) {
++        val held = PaperSample.lit.held
++        val layers = PaperLayers(marks.map { it.layer })
++        val question = Papers.Question("layers", Papers.Sheet(held.file, held.source, held.size, layers = layers))
++        val desk =
++            PaperDesk(PROMPT, "layers", question, { name ->
++                marks.firstOrNull { it.id == name }?.picture ?: PaperSample.picture(name)
++            }, { _, _ -> null }, { sent += it })
++        spokenScreen({
++            view = LocalView.current
++            Box(Modifier.fillMaxSize()) {
++                Box(Modifier.size(room)) {
++                    CompositionLocalProvider(LocalDensity provides Density(1f, font)) { english { desk.paperTool() } }
++                }
++            }
++        }) {
++            check(nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetProgress)?.action }(100f))
++            game()
++        }
++    }
++
++    @Composable
++    private fun english(content: @Composable () -> Unit) =
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), content)
++
++    private fun SpokenScreen.finds(step: String) {
++        for (mark in listOf(red, blue)) {
++            tap(seen(mark).center)
++            assertEquals(mark.id, chosen(), step)
++        }
++    }
++
++    private fun SpokenScreen.pinch(
++        middle: Offset,
++        from: Float = NEAR,
++        to: Float = FAR,
++    ) = fingers(listOf(-from, from).map { middle + Offset(it, 0f) }, listOf(-to, to).map { middle + Offset(it, 0f) })
++
++    private fun SpokenScreen.drag(
++        way: Offset,
++        from: Offset = page.center,
++    ) = fingers(listOf(from), listOf(from + way))
++
++    private fun SpokenScreen.tap(point: Offset) = fingers(listOf(point))
++
++    private fun SpokenScreen.fingers(
++        from: List<Offset>,
++        to: List<Offset> = from,
++    ) {
++        nodes()
++        PaperHand(view).run {
++            down(from)
++            if (to != from) move(to)
++            up()
++        }
++        advance(100)
++    }
++
++    private fun SpokenScreen.chosen(): String? =
++        nodes()
++            .singleOrNull { it.clickable && it.config.getOrNull(SemanticsProperties.Selected) == true }
++            ?.description
++            ?.substringAfter(": ")
++
++    private fun SpokenScreen.place(mark: Mark): Rect =
++        nodes().single { it.clickable && it.description == mark.says }.boundsInRoot
++
++    /** The window of the page: where the whole sheet lies as long as nobody has made it larger. */
++    private val SpokenScreen.page: Rect get() = nodes().single { it.description == "Receipt" }.boundsInRoot
++
++    /** Where the glass shows the colour of a mark. */
++    private fun SpokenScreen.seen(mark: Mark): Rect {
++        nodes()
++        val glass = picture()
++        val found =
++            (0 until glass.height).flatMap { y ->
++                (0 until glass.width)
++                    .filter { x -> glass.getPixel(x, y).like(mark.colour) }
++                    .map { Offset(it.toFloat(), y.toFloat()) }
++            }
++        assertNotNull(found.firstOrNull(), "${mark.id} is not to be seen")
++        return Rect(found.minOf { it.x }, found.minOf { it.y }, found.maxOf { it.x } + 1, found.maxOf { it.y } + 1)
++    }
++
++    /** The lamp tints every colour. A mark is still far from the yellow of the paper. */
++    private fun Int.like(colour: Color?): Boolean {
++        val mine = Color(this)
++        val (one, other) = if (colour == Color.Red) mine.red to mine.blue else mine.blue to mine.red
++        return one > maxOf(other, mine.green) * PURE
++    }
++
++    private fun picture(): Bitmap =
++        Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
++
++    private companion object {
++        const val PROMPT = "What was taken out?"
++        val SMALL = DpSize(360.dp, 640.dp)
++        val TALL = DpSize(412.dp, 880.dp)
++        val LYING = DpSize(400.dp, 460.dp)
++
++        /** Half the way between two fingers, together and apart. */
++        const val NEAR = 40f
++        const val FAR = 110f
++
++        /** A hand moves this much before the page follows it. */
++        const val SLOP = 20f
++        val EDGE = Offset(2f, 2f)
++        const val WIDE = 240
++        const val HIGH = 300
++        const val PURE = 1.7f
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt
+new file mode 100644
+index 000000000..a8476e195
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt
+@@ -0,0 +1,60 @@
++package studio.surfaces.paper
++
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import org.junit.Test
++import studio.script.model.story.PaperBox
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A sheet in a window that changes under it. */
++@Suppress("MagicNumber") // Windows in pixels and places on the sheet.
++internal class SheetPoseTest {
++    @Test
++    fun aSheetThatHasNoWindowYetLiesAtItsCorner() {
++        for (window in listOf(Size.Zero, Size(336f, 420f))) {
++            val pose = SheetPose().apply { lie(window, 0.8f) }
++            assertEquals(Offset.Zero to 1f, pose.at to pose.scale)
++        }
++    }
++
++    /** In a split screen a window can lose all its room for a moment. */
++    @Test
++    fun aWindowThatVanishesDoesNotTakeTheSheetAlong() {
++        val pose = SheetPose().apply { lie(TALL, 0.8f) }
++        pose.move(Offset(200f, 100f), Offset.Zero, 3f)
++        pose.lie(Size.Zero, 0.8f)
++        pose.lie(TALL, 0.8f)
++        val whole = pose.box(PaperBox(0.0, 0.0, 1.0, 1.0))
++        assertTrue(whole.left <= 0 && whole.right >= TALL.width && whole.top <= 0 && whole.bottom >= TALL.height, "$whole")
++    }
++
++    @Test
++    fun whatLiesInTheMiddleStaysThereWhenThePhoneIsTurned() {
++        for ((window, turned) in listOf(TALL to WIDE, WIDE to TALL)) {
++            val pose = SheetPose().apply { lie(window, 0.8f) }
++            pose.move(Offset.Zero, Offset.Zero, 4f)
++            val looked = PaperBox(0.6, 0.55, 0.02, 0.02)
++            pose.move(Offset.Zero, window.middle() - pose.box(looked).center, 1f)
++            assertTrue((pose.box(looked).center - window.middle()).getDistance() < 1f)
++            pose.lie(turned, 0.8f)
++            val away = (pose.box(looked).center - turned.middle()).getDistance()
++            assertTrue(away < 1f, "$window to $turned: $away")
++        }
++    }
++
++    /** Room taken from below, by a bar that comes late, does not push the first line of a page out of its window. */
++    @Test
++    fun aLowerWindowStillShowsTheFirstLine() {
++        val pose = SheetPose().apply { lie(Size(336f, 250f), 1.2f) }
++        pose.lie(Size(336f, 190f), 1.2f)
++        assertEquals(Offset.Zero, pose.at)
++    }
++
++    private fun Size.middle() = Offset(width / 2, height / 2)
++
++    private companion object {
++        val TALL = Size(336f, 420f)
++        val WIDE = Size(600f, 150f)
++    }
++}

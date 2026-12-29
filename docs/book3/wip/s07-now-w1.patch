@@ -1,0 +1,531 @@
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w1, saved 20:44:47 UTC, not all of it compiled
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+index 46984c211..c44829bcc 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+@@ -39,6 +39,7 @@ public object P59Words {
+     public const val HABIT_WORN: String = "paper.habit.worn"
+     public const val HABIT_NUMBERS: String = "paper.habit.numbers"
+     public const val HABIT_PLAIN: String = "paper.habit.plain"
++    public const val HABIT_UNSEEN: String = "paper.habit.unseen"
+     public const val LAMP: String = "paper.lamp"
+     public const val LAMP_OVERHEAD: String = "paper.lamp.overhead"
+     public const val LAMP_LEFT: String = "paper.lamp.left"
+@@ -176,6 +177,7 @@ public object P59Words {
+                     "अक्षर {value} बाक़ी जैसा ही है",
+                     "The letter {value} looks like the others",
+                 ),
++            HABIT_UNSEEN to Line("Naapne ko kuch nahi", "नापने को कुछ नहीं", "Nothing to measure"),
+             LAMP to Line("Lamp", "लैंप", "Lamp"),
+             LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
+             LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
+index 4d3a617e0..95c2f1162 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
+@@ -33,6 +33,7 @@ import studio.ui.kit.Studio
+ import studio.ui.phone.paper.CutPair
+ import studio.ui.phone.paper.TypedCut
+ import studio.ui.phone.paper.TypedPaper
++import studio.ui.phone.paper.shown
+ 
+ /** Two pages and one habit. The row says what each page does and never whether they agree. */
+ @Immutable
+@@ -41,8 +42,15 @@ internal class HabitRow(
+     val first: TypedPaper,
+     val second: TypedPaper,
+ ) {
+-    fun says(lex: Lexicon): String =
+-        lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to first.does(lex), "second" to second.does(lex))
++    /** Of a page in [bare] it only says that there is nothing to judge the habit by, for nobody can see it there either. */
++    fun says(
++        lex: Lexicon,
++        bare: List<TypedPaper> = emptyList(),
++    ): String {
++        val (one, other) =
++            listOf(first, second).map { if (it in bare) lex.text(P59Words.HABIT_UNSEEN) else it.does(lex) }
++        return lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to one, "second" to other)
++    }
+ 
+     private fun TypedPaper.does(lex: Lexicon): String {
+         val habit =
+@@ -105,12 +113,11 @@ internal fun habitRow(
+             Arrangement.spacedBy(PAD.dp),
+         ) {
+             BasicText(lex.text(row.name()), Modifier.clearAndSetSemantics {}, label)
+-            val height = if (row.id == TypeHabits.LEADING) TALL.dp else LOW.dp
+             CutPair(
+                 over,
+                 Modifier.clearAndSetSemantics {},
+-                first = { TypedCut(row.first, row.id, height, Modifier.fillMaxWidth()) },
+-                second = { TypedCut(row.second, row.id, height, Modifier.fillMaxWidth()) },
++                first = { TypedCut(row.first, row.id, Modifier.fillMaxWidth(), row.second) },
++                second = { TypedCut(row.second, row.id, Modifier.fillMaxWidth(), row.first) },
+             )
+         }
+         keepBox(row.name(), kept, keep)
+@@ -149,6 +156,4 @@ private fun keepBox(
+ 
+ private const val FILL = 1f
+ private const val PAD = 8
+-private const val LOW = 40
+-private const val TALL = 72
+ private const val TOUCH = 48
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+index 59b38c829..2a07ab95c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+@@ -187,7 +187,7 @@ internal fun PaperDesk.verdict(
+     val lex = Studio.lexicon
+     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+     var few by remember(proof) { mutableStateOf(false) }
+-    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
++    val told = if (few) P59Words.FEW else start
+     BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
+         for ((claim, word) in listOf(SAME to same, APART to apart)) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
+index 41e447201..d08505245 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
+@@ -1,5 +1,7 @@
+ package studio.surfaces.paper
+ 
++import androidx.compose.foundation.layout.Column
++import androidx.compose.runtime.CompositionLocalProvider
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertTrue
+@@ -13,7 +15,12 @@ import studio.script.model.ir.ClaimId
+ import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+ import studio.script.model.story.TypeHabits
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.phone.paper.TypedCut
+ 
++@Suppress("MagicNumber") // Habits of invented machines.
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class MachineSurfaceTest {
+@@ -44,6 +51,49 @@ internal class MachineSurfaceTest {
+         }
+     }
+ 
++    /** What nobody can see on a page is not said about it either. */
++    @Test
++    fun aPageOfOneRowHasNoGapToBeMeasured() {
++        val gap = TypeHabits(leading = 200, afterStop = 2)
++        PaperPlay.of(PaperSample.machines(gap, gap, PaperSample.letter.take(1))) {
++            fun row(name: String) = spoken().single { "$name. On the first" in it }
++            for (name in listOf("Line gap", "After a full stop")) {
++                assertTrue(row(name), row(name).trim().endsWith("On the second: Nothing to measure."))
++                assertEquals(1, Regex("Nothing").findAll(row(name)).count())
++            }
++            assertFalse("Nothing" in row("Left margin"))
++        }
++    }
++
++    /** What is written in the pictures of the gap. A picture alone does not prove a word. */
++    @Test
++    fun theCutsOfTheGapSayTwoRowsOfOneParagraphOrThatThereAreNone() {
++        val close = TypeHabits(leading = 100, afterStop = 2)
++        val wide = TypeHabits(leading = 200, afterStop = 2)
++        val pages = PaperSample.machines(close, wide).pages()
++        val bare = PaperSample.machines(close, wide, PaperSample.letter.take(1)).pages().last()
++        val rows = listOf("The grey parce\nhad signed for", "The weather is\nthe day shift.", "Nothing to measure")
++        spokenScreen(
++            {
++                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                    Column { for (page in pages + bare) TypedCut(page, TypeHabits.LEADING) }
++                }
++            },
++        ) { assertEquals(rows, nodes().map { it.label }.filter(String::isNotEmpty)) }
++    }
++
++    /** Whoever holds a proof knows how it is done, and the line is gone until nothing is held again. */
++    @Test
++    fun aBeginnerIsToldHowToStartUntilSomethingIsHeldAsProof() =
++        PaperPlay.of(PaperSample.machines) {
++            val start = "Touch a habit and look at both pages"
++            assertTrue(says(start))
++            keep("Left margin")
++            assertFalse(says(start))
++            keep("Left margin")
++            assertTrue(says(start))
++        }
++
+     @Test
+     fun tooLittleIsNoMissAndEnoughIsSentWithItsPlaces() =
+         PaperPlay.of(PaperSample.machines) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+index 7c5fe02b9..0b4fd6fd8 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+@@ -130,11 +130,12 @@ internal object PaperSample {
+     fun machines(
+         first: TypeHabits,
+         second: TypeHabits,
++        other: List<String> = letter.reversed(),
+     ): Papers.Question =
+         Papers.Question(
+             "machine",
+             sheet("first", "Letter", letter, machine = first),
+-            listOf(sheet("second", "Statement", letter.reversed(), machine = second)),
++            listOf(sheet("second", "Statement", other, machine = second)),
+             owed = listOf("same", "apart").associate { ClaimId(it) to 2 },
+         )
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperShotsTest.kt
+index b2eb5c943..a84f653f0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperShotsTest.kt
+@@ -94,11 +94,23 @@ internal class PaperShotsTest {
+         shots("paper-machine") { desk.machineSurface() }
+         shots("paper-machine-sinks", large = true) { desk.machineSurface(KEPT) }
+         shots("paper-machine-margin") { desk.machineSurface(listOf(TypeHabits.MARGIN)) }
++        val gap = listOf(TypeHabits.LEADING)
++        val close = TypeHabits(leading = SINGLE, afterStop = STOP)
++        val wide = TypeHabits(leading = DOUBLE, afterStop = STOP)
++        val large = ShotConfig.PhoneSmall.copy(fontScale = LARGE)
++        shot("paper-machine-gap") { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
++        shot("paper-machine-gap", large) { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
++        shot("paper-machine-gap-none") {
++            PaperSample.desk(PaperSample.machines(close, wide, PaperSample.letter.take(LATER))).machineSurface(gap)
++        }
+     }
+ 
+     private companion object {
+         const val LATER = 1
+         const val LARGE = 1.5f
++        const val SINGLE = 100
++        const val DOUBLE = 200
++        const val STOP = 2
+         val KEPT = listOf(TypeHabits.MARGIN, TypeHabits.LEADING, TypeHabits.SINKS)
+     }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
+index abad7c7cb..1178fb7ea 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
+@@ -3,7 +3,7 @@ package studio.ui.phone.paper
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.unit.Dp
+@@ -18,8 +19,14 @@ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import studio.kernel.Graphemes
+ import studio.script.model.story.TypeHabits
++import studio.script.model.words.P59Words
+ import studio.ui.kit.Studio
+ 
++/** What a cut of this habit shows, or null when the page has nothing to judge it by. */
++@Composable
++public fun TypedPaper.shown(trait: String): String? =
++    if (trait == TypeHabits.LEADING) twoRows()?.text else remember(this, trait) { cut(trait) }
++
+ /** The words of the page that show the habit best, or null when the page never comes to it. */
+ public fun TypedPaper.cut(trait: String): String? {
+     val written = lines.filter(String::isNotBlank)
+@@ -38,14 +45,7 @@ public fun TypedPaper.cut(trait: String): String? {
+         }
+ 
+         TypeHabits.LEADING -> {
+-            written.take(ROWS).joinToString("\n") { it.trim().letters(SHORT) }.takeIf {
+-                written.size >
+-                    ONE
+-            }
+-        }
+-
+-        TypeHabits.NUMBERS -> {
+-            first.letters(SHORT).takeIf { habits.numbers != null }
++            written.map(String::trim).firstRows()
+         }
+ 
+         else -> {
+@@ -69,6 +69,10 @@ private fun String.bare(): String =
+         .dropLastWhile { !it.first().isLetterOrDigit() }
+         .joinToString("")
+ 
++/** The beginning of two rows that follow each other, or null when there is only one. */
++internal fun List<String>.firstRows(): String? =
++    if (size < ROWS) null else take(ROWS).joinToString("\n") { it.letters(SHORT) }
++
+ private fun String.letters(count: Int): String = Graphemes.take(this, count)
+ 
+ /** The end of one sentence and the beginning of the next. */
+@@ -78,17 +82,20 @@ private fun String.roundTheStop(): String? {
+     return before.joinToString("") + " " + drop(room.max).substringBefore(' ').letters(BESIDE)
+ }
+ 
+-/** One habit cut out of the page and held close. Cuts of two pages have the same scale and can be laid side by side. */
++/**
++ * One habit cut out of the page and held close. Cuts of two pages have the same scale and can be laid side by side: each is as
++ * high as the one [beside] it, and both are high enough for their rows, however large somebody needs his letters.
++ */
+ @Composable
+ public fun TypedCut(
+     paper: TypedPaper,
+     trait: String,
+-    height: Dp,
+     modifier: Modifier = Modifier,
++    beside: TypedPaper = paper,
+ ) {
+     val habits = paper.habits
+     val machine = remember(habits) { MachineText(habits) }
+-    val text = remember(paper, trait) { paper.cut(trait) }
++    val text = paper.shown(trait)
+     val leading = SINGLE * habits.leading / WHOLE
+     val margin = trait == TypeHabits.MARGIN
+     val type = if (margin) SMALL else SIZE
+@@ -103,13 +110,15 @@ public fun TypedCut(
+     val edge = if (margin) (type / TYPE * habits.margin / WHOLE).dp else SIDE.dp
+     Box(
+         modifier
+-            .height(height)
++            .heightIn(TALL.dp, TALL.dp)
+             .background(Studio.colors.paper)
+             .clipToBounds()
+             .padding(start = edge),
+         Alignment.CenterStart,
+     ) {
+-        if (text != null) {
++        if (text == null) {
++            BasicText(Studio.lexicon.text(P59Words.HABIT_UNSEEN), style = Studio.type.meta.copy(style.color))
++        } else {
+             Row {
+                 if (trait == TypeHabits.NUMBERS) machine.count(ONE)?.let { BasicText("$it ", style = style) }
+                 TypedLine(text, machine, style, wraps = false)
+@@ -118,6 +127,17 @@ public fun TypedCut(
+     }
+ }
+ 
++/** The first row is as high as its letters, and every other one stands as far below it as this machine turns its roller. */
++@Composable
++private fun TypedPaper.height(trait: String): Dp {
++    val row = with(LocalDensity.current) { SIZE.sp.toDp() } * SINGLE
++    return if (trait == TypeHabits.LEADING) {
++        maxOf(TALL.dp, row + row * habits.leading / WHOLE + AROUND.dp)
++    } else {
++        maxOf(LOW.dp, row + AROUND.dp)
++    }
++}
++
+ private const val ONE = 1
+ private const val ROWS = 2
+ private const val SHORTEST = 5
+@@ -126,6 +146,9 @@ private const val WHOLE = 100
+ private const val SINGLE = 1.15f
+ private const val SIZE = 19
+ private const val SIDE = 8
++private const val AROUND = 16
++private const val LOW = 40
++private const val TALL = 72
+ 
+ /** A margin is judged from the edge of the paper, so more of the page has to be seen. */
+ private const val SMALL = 11
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedRows.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedRows.kt
+index 621fe4707..140226dc7 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedRows.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedRows.kt
+@@ -11,8 +11,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.sp
++import studio.script.model.story.TypeHabits
+ 
+-/** Two rows that follow each other: the place of their paragraph on the page, and what they say. */
++/** Two rows that follow each other: the place of their paragraph on the page, and how they begin. */
+ @Immutable
+ internal class TwoRows(
+     val paragraph: Int,
+@@ -29,12 +30,11 @@ internal fun TypedPaper.twoRows(): TwoRows? {
+     return remember(this, measurer) {
+         val written = lines.indices.filter { lines[it].isNotBlank() }
+         written.firstNotNullOfOrNull { at -> measurer.rows(this, lines[at]).pair(at) }
+-            ?: written.map { lines[it].trim() }.pair(written.firstOrNull())
++            ?: cut(TypeHabits.LEADING)?.let { TwoRows(written.first(), it) }
+     }
+ }
+ 
+-private fun List<String>.pair(at: Int?): TwoRows? =
+-    if (at == null || size < ROWS) null else TwoRows(at, take(ROWS).joinToString("\n"))
++private fun List<String>.pair(at: Int): TwoRows? = firstRows()?.let { TwoRows(at, it) }
+ 
+ /**
+  * Measured on a sheet of its own size, for the letters of Hindi come out of a font in which not all are equally wide. A small
+@@ -56,5 +56,4 @@ private val PLAIN = Density(EVEN)
+ private const val EVEN = 1f
+ private const val WIDE = 1_000
+ private const val WHOLE = 100
+-private const val ROWS = 2
+ private const val NONE = 0
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedSheet.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedSheet.kt
+index b35e60c83..d15ac9fdf 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedSheet.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedSheet.kt
+@@ -78,7 +78,7 @@ public fun TypedSheet(
+     val machine = remember(habits) { MachineText(habits) }
+     val pen = Studio.colors.pen
+     val marks = Marks(paper.sought, marked, pen)
+-    val gap = paper.twoRows()?.paragraph
++    val gap = if (marked == TypeHabits.LEADING) paper.twoRows()?.paragraph else null
+     BoxWithConstraints(
+         modifier
+             .fillMaxWidth()
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedCutTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedCutTest.kt
+new file mode 100644
+index 000000000..6d88bc121
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedCutTest.kt
+@@ -0,0 +1,136 @@
++package studio.ui.phone.paper
++
++import android.os.Looper
++import android.view.View.MeasureSpec
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.After
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.story.PaperSize
++import studio.script.model.story.TypeHabits
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.shellNodes
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++@Suppress("MagicNumber") // Line gaps in per cent and the letter sizes of a phone.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class TypedCutTest {
++    private val long = "The depot closes at six. Every parcel after that waits for the morning desk and for the van."
++    private val pages =
++        mapOf(
++            persistentListOf("The depot closes at six.", "", "Two boxes went to town.") to
++                "The depot clos\nTwo boxes went",
++            persistentListOf(
++                "पिता की चाबी यहाँ है।",
++                "दूसरी लाइन यहाँ है।",
++            ) to "पिता की चाबी यहाँ है।\nदूसरी लाइन यहाँ है।",
++            persistentListOf(long) to "The depot clos\nthat waits for",
++        )
++
++    @After
++    fun letters() = RuntimeEnvironment.setFontScale(1f)
++
++    /** One row alone says nothing about the gap, however large somebody needs his letters. */
++    @Test
++    fun theCutOfTheGapShowsBothRowsWhole() {
++        for (size in listOf(1f, 1.5f, 2f)) {
++            for (leading in listOf(100, 200, 250)) {
++                for ((lines, seen) in pages) {
++                    val page = TypedPaper(lines, PaperSize(), TypeHabits(leading = leading))
++                    val (text, bounds) = drawn(size) { Cut(page, TypeHabits.LEADING) }.single()
++                    val told = "$leading per cent at $size: ${text.layoutInput.text}"
++                    assertEquals(seen, text.layoutInput.text.text, told)
++                    assertFalse(text.didOverflowHeight, told)
++                    assertTrue(bounds.height >= text.size.height, "$told, $bounds of ${text.size}")
++                }
++            }
++        }
++    }
++
++    @Test
++    fun aPageWithoutASecondRowOrSentenceSaysThatNothingCanBeMeasured() {
++        val page = TypedPaper(persistentListOf("The gate"), PaperSize(), TypeHabits(leading = 200, afterStop = 2))
++        for (trait in listOf(TypeHabits.LEADING, TypeHabits.AFTER_STOP)) {
++            val (text) = drawn(1f) { Cut(page, trait) }.single()
++            assertEquals("Nothing to measure", text.layoutInput.text.text)
++        }
++    }
++
++    /** A cut that is lower than its neighbour would tell which machine leaves less room, before anybody has looked at the rows. */
++    @Test
++    fun twoCutsBesideEachOtherAreEquallyHigh() {
++        val (close, wide) =
++            listOf(100, 250).map { TypedPaper(persistentListOf(long), PaperSize(), TypeHabits(leading = it)) }
++        for (size in listOf(1f, 1.5f, 2f)) {
++            fun high(
++                page: TypedPaper,
++                beside: TypedPaper,
++            ) = drawn(size) {
++                Cut(page, TypeHabits.LEADING, beside)
++                BasicText("Under the cut")
++            }.last().second.top
++            assertEquals(high(wide, close), high(close, wide), "at $size")
++        }
++    }
++
++    @Composable
++    private fun Cut(
++        page: TypedPaper,
++        trait: String,
++        beside: TypedPaper = page,
++    ) = TypedCut(page, trait, Modifier.width(140.dp), beside)
++
++    private fun drawn(
++        size: Float,
++        content: @Composable () -> Unit,
++    ): List<Pair<TextLayoutResult, Rect>> {
++        RuntimeEnvironment.setFontScale(size)
++        return Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
++            val view = ComposeView(owner.get())
++            owner.get().setContentView(view)
++            view.setContent {
++                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                    StudioTheme(dark = false, reduceMotion = true) {
++                        Column(Modifier.verticalScroll(rememberScrollState())) { content() }
++                    }
++                }
++            }
++            shadowOf(Looper.getMainLooper()).idle()
++            view.measure(
++                MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(640, MeasureSpec.EXACTLY),
++            )
++            view.layout(0, 0, 360, 640)
++            view.shellNodes().mapNotNull { node ->
++                val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
++                val texts = mutableListOf<TextLayoutResult>()
++                if (read?.invoke(texts) == true) texts.first() to node.boundsInRoot else null
++            }
++        }
++    }
++}
