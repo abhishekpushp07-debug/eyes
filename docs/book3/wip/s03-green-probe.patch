@@ -1,0 +1,81 @@
+base 597cd3d64e021c16b3ef81f2b37f0f522554d52b
+A probe, never to be landed: walks episode one and prints every control under 48 dp and every row kept without a place. Ran green three times. Apply: tail -n +3 FILE | git apply
+diff --git a/app/src/test/kotlin/studio/app/GhostProbeTest.kt b/app/src/test/kotlin/studio/app/GhostProbeTest.kt
+new file mode 100644
+index 000000000..a47167ba4
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/GhostProbeTest.kt
+@@ -0,0 +1,73 @@
++package studio.app
++
++import android.view.View
++import android.view.ViewGroup
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.engine.session.SessionStatus
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
++internal class GhostProbeTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test fun one() = probe(1f)
++
++    @Test fun large() = probe(1.3f)
++
++    @Test fun double() = probe(2f)
++
++    private fun roots(v: View): List<RootForTest> =
++        (if (v is RootForTest) listOf(v) else emptyList()) +
++            (if (v is ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList())
++
++    private fun chain(n: SemanticsNode) =
++        generateSequence(n.layoutInfo) { it.parentInfo }.map { info ->
++            (if (info.isPlaced) "+" else "-") +
++                info.getModifierInfo().joinToString(",") { it.modifier.javaClass.simpleName.take(14) }.take(60) + "@" +
++                (if (info.isAttached) info.coordinates.size.toString() else "det")
++        }.take(14).joinToString(" < ")
++
++    private fun probe(scale: Float) {
++        RuntimeEnvironment.setFontScale(scale)
++        var o = 0
++        SlicePlayer(frames) { stage, root ->
++            o++
++            for (r in roots(root)) {
++                r.measureAndLayoutForTest()
++                val owner = r.semanticsOwner
++                val frame = owner.rootSemanticsNode.boundsInRoot
++                for (n in owner.getAllSemanticsNodes(true)) {
++                    if (n.boundsInRoot.isEmpty) continue
++                    val c = n.config
++                    val custom = c.getOrNull(SemanticsActions.CustomActions).orEmpty()
++                    val acts = SemanticsActions.OnClick in c || SemanticsActions.OnLongClick in c || custom.isNotEmpty()
++                    if (!acts) continue
++                    val t = n.touchBoundsInRoot.intersect(frame)
++                    val there = generateSequence(n.layoutInfo) { it.parentInfo }.all { it.isPlaced }
++                    val found = android.graphics.Rect()
++                    (r as View).accessibilityNodeProvider?.createAccessibilityNodeInfo(n.id)?.getBoundsInScreen(found)
++                    if (!there) println("GONE $scale $o $stage id=${n.id} b=${n.boundsInRoot} found=$found keys=${c.map { it.key.name }}")
++                    if (t.height >= 47.9f && t.width >= 47.9f) continue
++                    val placed = generateSequence(n.layoutInfo) { it.parentInfo }.all { it.isPlaced }
++                    val info = (r as View).accessibilityNodeProvider?.createAccessibilityNodeInfo(n.id)
++                    val said = c.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString("|").take(40)
++                    val text = c.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("|") { it.text }.take(40)
++                    println("PROBE $scale $o $stage id=${n.id} placed=$placed tb=${info != null} b=${n.boundsInRoot} t=$t cust=${custom.map { it.label }} say=$said text=$text")
++                    println("PROBE   ${chain(n)}")
++                }
++            }
++        }.use { it.playEpisodeOne { check(state.status == SessionStatus.EPISODE_ENDED) } }
++        RuntimeEnvironment.setFontScale(1f)
++    }
++}

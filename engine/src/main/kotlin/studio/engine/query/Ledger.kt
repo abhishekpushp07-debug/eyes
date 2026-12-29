@@ -60,7 +60,8 @@ internal class Ledger(
     ): Ledgers.Version? {
         val thread = row.on ?: return null
         val bubble = frame.view.row(OpContext.InThread(thread), seq) as? Item.Bubble
-        val words = bubble?.body as? Body.Text ?: return null
+        // Whoever showed a thing wrote nothing. What comes first is the answer of the other.
+        val words = bubble?.takeIf { it.from == row.by }?.body as? Body.Text ?: return null
         return Ledgers.Version(thread, seq, words.text)
     }
 

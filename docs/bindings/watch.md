@@ -18,6 +18,8 @@ The player can only cut what stands open on the phone in his hand, that is throu
 not at all: then `told` names the line that tells him, and the check refuses a plot that hangs on a window nobody could notice.
 
 `[[watch]]` is one window. `[[device]]` is a second device of the player's own: it stands on the same page, so a row there is no verdict.
+"Last active" is the minute at which whoever holds a row last read or wrote, never the minute of somebody else's message. Where a line of the
+script names a device and a minute, the check warns when the page would say another one.
 
 | Block | Key | Meaning |
 |---|---|---|
@@ -39,6 +41,7 @@ not at all: then `told` names the line that tells him, and the check refuses a p
 | `device` | `from` | The line at which it appears. |
 | `device` | `until` | The line at which it is gone. |
 | `device` | `given` | On the page only while this holds. |
+| `device` | `by` | Who holds it, a contact. The page says it was last active when he last wrote anything. Left out, the page knows no minute for it, and the row stands out among the others. |
 | `quote` | `at` | A line that repeats another one without quotation marks. |
 | `quote` | `of` | The line it repeats. Left out, the words between quotation marks at `at` are nobody's, and nothing is asked. |
 
@@ -50,7 +53,8 @@ the file is refused and `given` has to say it.
 Four or more words between quotation marks that stand in an earlier line are a quotation, if at least two of them are no everyday words
 and no names. The words must have come to whoever says them: he wrote them, he was in that conversation then, he stood there when they were
 said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
-cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
+cannot be: "not if CUT". A message under a note `# TICKS: one, then two` was only delivered: whoever sits in that conversation has its words
+from the moment he comes online there, types or writes, not before. A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
 show, or are a saying, write `[[quote]]` with `at` alone.
 
 ## One message, two ways

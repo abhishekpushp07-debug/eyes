@@ -32,6 +32,8 @@ internal class Speech(
     /** Who stands near when it is spoken. Null when the script names nobody there. */
     val near: Set<ContactId>?,
     val words: List<String>,
+    /** It has come to the phones of the others, and nobody has opened it yet. The writer says so with `TICKS`. */
+    val delivered: Boolean = false,
 )
 
 /** What lets somebody read: a seat in a conversation, or a window onto the account of somebody else. */
@@ -79,6 +81,8 @@ internal class Talk(
     /** Everybody who ever sits in a conversation. */
     val seats: Set<Door.Seat>,
     val turns: Map<Door, List<DoorTurn>>,
+    /** When somebody is seen in a conversation: he comes online there, types or writes. In the order of the script. */
+    val wakes: Map<Door.Seat, List<Moment>>,
     private val steps: List<Step>,
     private val lines: Map<SourceRef, Moment>,
     private val answers: Map<SourceRef, List<Speech>>,
@@ -105,6 +109,10 @@ internal class Talk(
 
     /** Every answer that settles the question at this line, without words: who is there when it is given, and who reads along. */
     fun settled(question: SourceRef): List<Speech> = answers[question].orEmpty()
+
+    /** The same for one answer: empty when it settles nothing. */
+    fun settled(answer: Moment): List<Speech> =
+        answers.values.flatten().filter { it.at?.op == answer.op && it.at.option == answer.option }
 
     /** Where a line begins. Null when it is never played, such as a line of an old conversation. */
     fun moment(line: SourceRef): Moment? = lines[line]

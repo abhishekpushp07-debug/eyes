@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +31,7 @@ import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
@@ -78,7 +80,7 @@ public class TitleSession(
             gate,
             episodes,
             storage,
-            archive::showed,
+            archive,
         )
     private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
@@ -254,6 +256,17 @@ public class TitleSession(
      */
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
+
+    /** The finished evenings, each as the last frame of its own, oldest first. They stay the same while a playback runs. */
+    @JvmSynthetic
+    internal suspend fun evenings(frame: SessionState): List<SessionState> = past.evenings(frame)
+
+    /** Whom he had met when this evening began. The first question of a playback waits for the past, later ones do not. */
+    @JvmSynthetic
+    internal suspend fun met(frame: SessionState): PersistentSet<ContactId> = past.met(frame)
+
+    @JvmSynthetic
+    internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
 
     /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
