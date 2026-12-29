@@ -11,6 +11,7 @@ import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -28,6 +29,30 @@ internal class FirstChoiceTest {
         assertTrue(way.ms in 5_000..45_000, way.report(45_000))
         assertTrue(way.ms > checkNotNull(firstChoice(pack, Pace.FAST)).ms)
     }
+
+    /** The reader's own 24 letters a second, once for every line he waits behind, and the pauses of the profile. */
+    @Test
+    fun theTimeIsTheSumByHand() {
+        val lines =
+            listOf(
+                "West Library",
+                "alone on the closing shift",
+                "A slip curls out of the return slot. The book cart is empty.",
+                "Count the returns before midnight",
+                "One missing title. The Record of Names.",
+            )
+        val scene = 300 + lines.sumOf { it.length } * 1_000L / 24 + 4_200
+        near(scene, firstChoice(pack))
+        // Without that question a message comes: a minute passes, Nell types, a hand opens it, three signs, a pause, one more.
+        val minute = 901L
+        val message = minute + 38 * 1_000L / 26 + 1_000 + 3 * 300 + 650 + minute + 49 * 1_000L / 26
+        near(scene + message, firstChoice(pack.with(pack.ops - pack.ops.first { it is Op.Ask })))
+    }
+
+    private fun near(
+        byHand: Long,
+        way: FirstChoice?,
+    ) = assertTrue(way != null && abs(way.ms - byHand) <= 50, "${way?.ms} and by hand $byHand")
 
     @Test
     fun aLineThatTakesTooLongIsNamedFirst() {

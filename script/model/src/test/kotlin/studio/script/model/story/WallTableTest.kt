@@ -28,17 +28,18 @@ internal class WallTableTest {
             ),
         )
     private val films = FilmTable(listOf(film))
-    private val exit = FeedExit("left", "The left edge", listOf(0.0, 0.2, 0.1, 0.8), listOf("gate"))
+    private val exit = FeedExit("left", "The left edge", listOf(0.0, 0.2, 0.1, 0.8), listOf("roof", "gate"))
     private val yard =
         WallFeed(
             "yard",
             "Yard",
             FeedCamera(AssetId("yard-quiet"), fastMs = 4_000),
             FeedRecord(listOf(FeedFilm(film.id, 10_000)), listOf(DarkSpan(20_000, 30_000))),
-            listOf(exit),
         )
     private val gate = WallFeed("gate", "Gate", FeedCamera(AssetId("gate-quiet")))
-    private val wall = WallSpec("north", 12, WallSpan(StoryInstant(1_000), 60_000), listOf(yard, gate))
+    private val roof = WallFeed("roof", "Roof", FeedCamera(AssetId("roof-quiet"), fastMs = -59_999))
+    private val leaving = yard.copy(exits = listOf(exit))
+    private val wall = WallSpec("north", 12, WallSpan(StoryInstant(1_000), 60_000), listOf(leaving, gate, roof))
 
     @Test
     fun bothTablesSurviveTheTripThroughJson() {
@@ -47,6 +48,9 @@ internal class WallTableTest {
         assertEquals(walls, assertIs<Outcome.Ok<WallTable>>(WallTable.read(walls.encode())).value)
         assertEquals(WallTable(), assertIs<Outcome.Ok<WallTable>>(WallTable.read(null)).value)
         assertIs<Outcome.Err>(WallTable.read(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
+        val later = "later" to JsonPrimitive(true)
+        assertIs<Outcome.Err>(WallTable.read(JsonObject(walls.encode() + later)))
+        assertIs<Outcome.Err>(FilmTable.read(JsonObject(films.encode() + later)))
         assertEquals(emptyList(), films.faults() + walls.faults(films))
     }
 
@@ -119,9 +123,39 @@ internal class WallTableTest {
         assertEquals(emptyList(), faults(told.copy(record = FeedRecord(dark = listOf(DarkSpan(0, 60_000)))), gate))
         val lost = yard.copy(record = FeedRecord(listOf(FeedFilm(AssetId("none"), 0))))
         assertEquals("camera 'yard': there is no film 'none'", faults(lost, gate).single())
-        val home = yard.copy(exits = listOf(exit.copy(to = listOf("yard"))))
-        assertEquals("camera 'yard': the way out 'left' leads to no other camera", faults(home, gate).single())
+        val nowhere = "camera 'yard': the way out 'left' does not lead to two other cameras"
+        for (to in listOf(
+            emptyList(),
+            listOf("gate"),
+            listOf("gate", "gate"),
+            listOf("yard", "gate"),
+            listOf("gate", "x"),
+        )) {
+            assertEquals(nowhere, faults(yard.copy(exits = listOf(exit.copy(to = to))), gate, roof).single(), "$to")
+        }
         val out = yard.copy(exits = listOf(exit.copy(coords = listOf(0.95, 0.2, 0.1, 0.8))))
-        assertEquals("camera 'yard': the way out 'left' lies outside the picture", faults(out, gate).single())
+        assertEquals("camera 'yard': the way out 'left' lies outside the picture", faults(out, gate, roof).single())
+        assertEquals(
+            "camera 'yard': two ways out are called 'left'",
+            faults(yard.copy(exits = listOf(exit, exit)), gate, roof).single(),
+        )
+    }
+
+    /** An answer names the wall as an asset, and a save that holds an impossible id cannot be read again. */
+    @Test
+    fun aWallNobodyCouldAnswerIsNamed() {
+        assertEquals(
+            "its id has to be a short name in small letters",
+            wall.copy(id = "North wall").faults(films).single(),
+        )
+        val far = roof.copy(camera = roof.camera.copy(fastMs = -60_000))
+        assertEquals(
+            "camera 'roof': its clock is further off than the wall is long",
+            wall.copy(feeds = listOf(gate, far)).faults(films).single(),
+        )
+        assertEquals(
+            "camera 'roof': it has no name",
+            wall.copy(feeds = listOf(gate, roof.copy(label = " "))).faults(films).single(),
+        )
     }
 }

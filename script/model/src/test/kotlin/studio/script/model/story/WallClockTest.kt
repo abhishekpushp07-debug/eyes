@@ -101,6 +101,54 @@ internal class WallClockTest {
     }
 
     @Test
+    fun aWrongClockHidesTheHole() {
+        val a = feed("a", dark = listOf(DarkSpan(8 * MINUTE, 12 * MINUTE)))
+        val b = a.copy(id = "b", camera = a.camera.copy(fastMs = 4 * MINUTE))
+        val clock = WallClock(wall(listOf(a, b)), films)
+        assertEquals(emptyList(), WallLanes(clock).holes)
+        assertEquals(
+            8L..12L,
+            WallLanes(clock.right())
+                .holes
+                .single()
+                .minutes(),
+        )
+    }
+
+    @Test
+    fun aCameraWithNothingAtAllIsQuietAndLeadsNowhere() {
+        val bare = listOf(feed("a"), feed("b"))
+        val lanes = WallLanes(WallClock(wall(bare), films))
+        assertEquals(emptyList(), lanes[bare.first()] + lanes.holes)
+        assertEquals(null to null, lanes.next(0) to lanes.before(20 * MINUTE))
+        val broken = WallClock(wall(emptyList(), 0), films)
+        assertEquals(emptyList(), WallLanes(broken).holes)
+        assertEquals(FeedPicture.Outside, broken.shifted(bare.first(), 5).picture(bare.first(), 0))
+    }
+
+    @Test
+    fun aJumpLeavesTheFilmItStandsOn() {
+        val film = films.films[0].id
+        val feeds = listOf(feed("a", films = listOf(FeedFilm(film, MINUTE), FeedFilm(film, 3 * MINUTE))), feed("b"))
+        val lanes = WallLanes(WallClock(wall(feeds), films))
+        assertEquals(listOf(MINUTE, 3 * MINUTE, null), listOf(0, MINUTE, 3 * MINUTE).map(lanes::next))
+        assertEquals(listOf(null, MINUTE, 3 * MINUTE), listOf(MINUTE, 3 * MINUTE, 3 * MINUTE + 1).map(lanes::before))
+    }
+
+    @Test
+    fun aFilmThatTheEdgeCutsGoesOnWhereItIs() {
+        val film = films.films[1] // Twenty seconds at 24 frames.
+        val feed = feed("a", fast = MINUTE, films = listOf(FeedFilm(film.id, 0)))
+        val clock = WallClock(wall(listOf(feed, feed("b"))), films)
+        val early = clock.shifted(feed, MINUTE + 5_000)
+        assertEquals(LanePart(0, 15_000, film.id, cut = 5_000), WallLanes(early)[feed].single())
+        assertEquals(FeedPicture.Film(film.id, 120), early.picture(feed, 0))
+        val late = clock.shifted(feed, MINUTE - 20 * MINUTE + 8_000)
+        assertEquals(LanePart(20 * MINUTE - 8_000, 20 * MINUTE, film.id), WallLanes(late)[feed].single())
+        assertEquals(FeedPicture.Film(film.id, 191), late.picture(feed, 20 * MINUTE - 1))
+    }
+
+    @Test
     fun aCameraWhoseRecordIsOverMakesNoHole() {
         val a = feed("a", dark = listOf(DarkSpan(15 * MINUTE, 20 * MINUTE)))
         val b = feed("b", fast = 3 * MINUTE, dark = listOf(DarkSpan(15 * MINUTE, 17 * MINUTE)))
@@ -162,6 +210,12 @@ internal class WallClockTest {
         assertEquals(listOf(a, b), way.back().steps.map { it.feed })
         assertNull(way.back().back().answer)
         assertEquals(listOf(c, a), way.follow(c, 12, a).steps.map { it.feed })
+        val ring = (feeds + feed("e") + feed("f")).let { it + it.first() }
+        val round =
+            ring.zipWithNext().fold(
+                WallTrail(wall(ring.dropLast(1))),
+            ) { trail, (from, to) -> trail.follow(from, 1, to) }
+        assertEquals(ring, round.steps.map { it.feed })
         assertEquals(listOf(a, b, d, a), way.follow(d, 12, a).steps.map { it.feed })
     }
 

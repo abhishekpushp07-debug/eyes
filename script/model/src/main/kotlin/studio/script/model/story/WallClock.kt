@@ -45,7 +45,10 @@ public class WallClock private constructor(
     public fun shifted(
         feed: WallFeed,
         ms: Long,
-    ): WallClock = WallClock(wall, films, shifts + (feed.id to ms.coerceIn(-places.last, places.last)))
+    ): WallClock {
+        val most = places.last.coerceAtLeast(START)
+        return WallClock(wall, films, shifts + (feed.id to ms.coerceIn(-most, most)))
+    }
 
     /** The wall as it is once the player has found every error. */
     public fun right(): WallClock = WallClock(wall, films, wall.feeds.associate { it.id to it.camera.fastMs })
