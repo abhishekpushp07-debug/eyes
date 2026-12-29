@@ -106,12 +106,16 @@ internal class SeasonRules(
                 PhoneCheck,
                 SameCheck, // 52
                 // 53
+                WatchBooks,
+                WatcherQuoteCheck,
+                Channels,
                 // 54
                 // 57
                 // 58
                 PhotoCheck,
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64
@@ -134,11 +138,14 @@ internal class SeasonRules(
             listOf<TableMaker>(
                 PhoneTurnsMaker, // 52
                 // 53
+                WatchBooks,
+                Channels,
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64

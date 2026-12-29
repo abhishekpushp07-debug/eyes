@@ -2,5 +2,31 @@ package studio.script.model.words
 
 /** Channels and watchers: who reads what. Owner S03. */
 public object P53Words {
-    internal val words = PhaseWords("watch.")
+    /** One row of the chat list, spoken: its unread messages were opened on another device. */
+    public const val ROW_OPENED: String = "watch.row.opened"
+    public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
+    public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
+
+    internal val words =
+        PhaseWords(
+            "watch.",
+            ROW_OPENED to
+                Line(
+                    "{title}, {preview}, {count} naye, khul chuke hain",
+                    "{title}, {preview}, {count} नए, खुल चुके हैं",
+                    "{title}, {preview}, {count} new, already opened",
+                ),
+            ROW_OPENED_ONE to
+                Line(
+                    "{title}, {preview}, {count} naya, khul chuka hai",
+                    "{title}, {preview}, {count} नया, खुल चुका है",
+                    "{title}, {preview}, {count} new, already opened",
+                ),
+            ROW_PARTLY_OPENED to
+                Line(
+                    "{title}, {preview}, {count} naye, {opened} khul chuke hain",
+                    "{title}, {preview}, {count} नए, {opened} खुल चुके हैं",
+                    "{title}, {preview}, {count} new, {opened} already opened",
+                ),
+        )
 }
