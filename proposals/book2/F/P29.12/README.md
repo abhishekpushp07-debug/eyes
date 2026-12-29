@@ -14,11 +14,13 @@ Use `slot.isPresented(source)` for progress feedback on either mounted site. It 
 
 The isolated check applies `check/SessionControls.patch` to temporary copies of ChatPlayback, LiveConversation, SessionControls and OptionTray. LiveConversation observes the playback's timed binding and rebuilds the projection on a new frame or binding. Disposal retires that tray. A queued action cannot follow a new binding, route or tray. An ordinary question still uses playFrom.
 
-Key both the session frame and deadline collections by ChatPlayback. A replacement can
-reuse the lifecycle, playback number, thread and option indices. Start both collections
-from the replacement's values even while old emissions are queued. Give each playback
-and lifecycle pair its own visit flow. Disposing its observer clears only that flow and
-invalidates any queued press even if the previous session and timer are still alive.
+Key the frame collection by SessionControls and the deadline collection by its sender.
+Both change on playback replacement and on a new foreground visit. A replacement can
+reuse the session and mount while paused, with the old frame still visible during a save
+or replies held pending confirmation. Resume from both current values before projecting
+the first tray. Delayed updates from the paused visit belong to its old collections.
+Keep one visit flow per playback and lifecycle pair. Disposing its observer clears only
+that flow and invalidates any queued press even if the old session and timer remain live.
 
 ## Publishing and retiring replies
 
@@ -83,8 +85,12 @@ The JVM check executes the patched rememberSessionControls body and extracts the
 LiveConversation collectors. ReplyMount supplies a synthetic lifecycle, keyed memory,
 an effect applied after render and delayed StateFlow updates. Replace playback on
 the same resumed owner and deliver the previous frame and deadline in either order.
-Only the new tray can act at 39,999 ms or expire at 40,000 ms. One observer remains
-until disposal. The fixture does not emulate the Android scheduler.
+Also mount a paused replacement on the same session during a held zero-input save and,
+separately, after a successful reply hold. Queue a press before replacement and deliver
+it while paused. On resume check the first frame and binding before delivering the paused
+updates. Only the new tray can act at 39,999 ms or expire at 40,000 ms. One observer remains
+until disposal. The fixture models a sender per controls instance for a fixed host and thread.
+It does not emulate the Android scheduler.
 The fixture uses ordinary lists and fields in place of persistent collections and Compose
 state. The remaining LiveConversation layout stays a patch check. Boot, scheduling, frame data, body lookup,
 IO, idle decision acceptance and the host that supplies a binding remain synthetic.

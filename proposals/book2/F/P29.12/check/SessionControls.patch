@@ -15,7 +15,7 @@
 -    val controls = rememberSessionControls(playback)
 -    val frame = playback.session.state.collectAsState()
 +    val controls = rememberSessionControls(playback, playback.deadline)
-+    val frame = key(playback) { playback.session.state.collectAsState() }
++    val frame = key(controls) { playback.session.state.collectAsState() }
      val viewer = LocalViewerCoverage.current ?: remember(host, thread) { ViewerCoverage() }
      val actions =
          remember(host, controls, thread, viewer) {
@@ -23,7 +23,7 @@
  ) {
      val request = remember(host, sender) { host.requestFor(sender.thread) }
      val state = frame.value
-+    val deadline = key(sender.playback) { sender.playback.deadline.collectAsState().value }
++    val deadline = key(sender) { sender.playback.deadline.collectAsState().value }
      val projected =
 -        remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
 +        remember(sender, state, deadline) {

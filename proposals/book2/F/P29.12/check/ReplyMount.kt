@@ -54,7 +54,8 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
     lateinit var observedDeadline: ReplyPublication
     private val queued = mutableMapOf<StateFlow<*>, () -> Unit>()
 
-    fun deliver(flow: StateFlow<*>) = checkNotNull(queued.remove(flow)).invoke()
+    fun takeDelivery(flow: StateFlow<*>) = checkNotNull(queued.remove(flow))
+    fun deliver(flow: StateFlow<*>) = takeDelivery(flow).invoke()
 
     // A new keyed collection starts from the flow's current value even while updates are queued.
     fun <T> StateFlow<T>.collectAsState(): StateFlow<T> {
@@ -95,10 +96,12 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
 
     fun onDispose(block: () -> Unit) = block
 
+    class Sender(val playback: ChatPlayback)
+
     fun render(playback: ChatPlayback): SessionControls {
         cursor = 0
         val controls = rememberSessionControls(playback, playback.deadline)
-        observe(playback)
+        observe(playback, controls)
         attach?.invoke()
         attach = null
         return controls

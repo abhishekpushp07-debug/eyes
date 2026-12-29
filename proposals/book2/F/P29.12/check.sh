@@ -106,10 +106,11 @@ sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.cha
     sed 's/^internal fun rememberSessionControls(/internal fun ReplyMount.rememberSessionControls(/' > "$out/Mount.kt"
 # Exercise both live collectors in their original order, without the rendering tree.
 {
-    echo 'internal fun ReplyMount.observe(playback: ChatPlayback) {'
+    echo 'internal fun ReplyMount.observe(playback: ChatPlayback, controls: SessionControls) {'
+    echo '    val sender = remember(controls) { ReplyMount.Sender(playback) }'
     sed -n '/^    val frame = .*session.state.collectAsState/p; /^    val deadline .*deadline.collectAsState/p' \
         "$out/$path/LiveConversation.kt" |
-        sed 's/sender\.playback/playback/g; s/val deadline by \(.*\)/val deadline = \1.value/'
+        sed 's/val deadline by \(.*\)/val deadline = \1.value/'
     echo '    observedFrame = frame.value'
     echo '    observedDeadline = deadline'
     echo '}'

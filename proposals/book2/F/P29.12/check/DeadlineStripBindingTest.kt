@@ -490,6 +490,87 @@ internal class DeadlineStripBindingTest {
         }
     }
 
+    @Test fun pausedReplacementReadsTheCommittedFrameOnItsFirstResumedRender() {
+        verifyPausedReplacement(mountDuringSave = true)
+    }
+
+    @Test fun pausedReplacementDropsTheHeldReplyPublicationOnItsFirstResumedRender() {
+        verifyPausedReplacement(mountDuringSave = false)
+    }
+
+    private fun verifyPausedReplacement(mountDuringSave: Boolean) {
+        for (at in listOf(39_999L, 40_000L)) {
+            val host = mountedHost()
+            val mount = ReplyMount()
+            val old = host.playback
+            val actor = old.session.actor
+            val shown = actor.state.value
+            val previous = mount.render(old)
+            val stale = assertNotNull(host.projected(previous))
+            assertTrue(stale.pick(1, 0))
+            val next = shown.copy(playback = shown.playback + 1)
+            actor.output.beginRun(replacement = true)
+            actor.output.offer(next, 0)
+            assertSame(shown, actor.state.value)
+            host.playback = ChatPlayback(old.session, next.playback)
+            val playback = host.playback
+            mount.delayCollection = true
+            fun commitReplacement() {
+                actor.output.acknowledge(next, 0, SaveHealth.OK)
+                assertTrue(playback.owns(actor.state.value))
+                assertFalse(old.owns(actor.state.value))
+            }
+            if (!mountDuringSave) {
+                commitReplacement()
+                val source = assertNotNull(host.strip)
+                val run = assertNotNull(host.timer?.run)
+                assertTrue(playback.holdReplies(playback.deadline.value, actor.state.value, source, run) { true })
+                assertNull(host.projection())
+            }
+            mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+            host.lifecycle(0, DeadlinePause.APP)
+            val paused = mount.render(playback)
+            assertSame(actor.state.value, mount.observedFrame)
+            assertSame(playback.deadline.value, mount.observedDeadline)
+            assertNull(host.projected(paused))
+            assertEquals(1, mount.lifecycle.count)
+            host.deliver(0)
+            assertTrue(host.inputs.isEmpty())
+            assertTrue(actor.world.reads.isEmpty())
+            assertTrue(host.confirmed.isEmpty())
+            assertEquals(0, host.exits)
+
+            val lateFrame = mount.takeDelivery(actor.state)
+            val lateDeadline = mount.takeDelivery(playback.deadline)
+            if (mountDuringSave) commitReplacement()
+            mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+            host.lifecycle(0)
+            host.show(host.header()).retire()
+            val fresh = mount.render(playback)
+            assertNotSame(paused, fresh)
+            assertSame(actor.state.value, mount.observedFrame)
+            assertSame(playback.deadline.value, mount.observedDeadline)
+            assertNull(host.projected(previous))
+            assertNull(host.projected(paused))
+            assertFalse(stale.pick(1, at))
+            val tray = fresh.project(mount.observedFrame, BottomRequest(host.room), host.room) {
+                host.confirmed.add(it)
+            }.tray
+            assertTrue(assertNotNull(tray).pick(1, at))
+            val deliveries = listOf(lateFrame, lateDeadline)
+            for (deliver in if (at == 39_999L) deliveries else deliveries.reversed()) {
+                deliver()
+                assertSame(fresh, mount.render(playback))
+                assertSame(actor.state.value, mount.observedFrame)
+                assertSame(playback.deadline.value, mount.observedDeadline)
+                assertEquals(1, mount.lifecycle.count)
+            }
+            host.verifyBoundary(tray, at)
+            mount.dispose()
+            assertEquals(0, mount.lifecycle.count)
+        }
+    }
+
     @Test fun disposalAndReattachmentCannotRescueAQueuedTapAtExpiry() {
         val host = mountedHost()
         val mount = ReplyMount()
