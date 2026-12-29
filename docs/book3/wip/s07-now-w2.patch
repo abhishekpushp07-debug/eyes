@@ -1,4 +1,4 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 20:44:47 UTC, not all of it compiled
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 20:48:25 UTC, not all of it compiled
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
 new file mode 100644
 index 000000000..693c1153b
@@ -649,10 +649,10 @@ index ff63dcb10..33c4c6d7b 100644
 +internal const val REACH: Int = 14
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
 new file mode 100644
-index 000000000..9a73d9dc4
+index 000000000..e22db62ea
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,207 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
@@ -766,6 +766,27 @@ index 000000000..9a73d9dc4
 +        }
 +    }
 +
++    /** Too short a way to be a drag. The paper goes with it all the same, and what the finger does there is still a tap. */
++    @Test
++    fun theSlipFollowsFromTheFirstStepOfTheFinger() {
++        for (still in listOf(true, false)) {
++            play(one, still) {
++                val home = name("Lee")
++                val hand = PaperHand(view)
++                hand.down(listOf(home.center))
++                for (way in listOf(Offset(2f, -1f), Offset(3f, -5f))) {
++                    hand.move(listOf(home.center + way))
++                    advance(16)
++                    assertTrue("$way", (name("Lee").center - home.center - way).getDistance() < 1f)
++                }
++                hand.up()
++                advance(400)
++                assertEquals(home, name("Lee"))
++                assertTrue(says("Lee is too short by 3"))
++            }
++        }
++    }
++
 +    /** What is scrolled out of the page is not under any finger, though it would lie behind the names. */
 +    @Test
 +    fun aBarThatIsScrolledAwayTakesNoName() {
@@ -863,20 +884,28 @@ index 7c5fe02b9..b028d0ca4 100644
          val before = receipt.map { it.replace("██████", "Norton") }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
 new file mode 100644
-index 000000000..daf5f8c64
+index 000000000..e46bf25c4
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,371 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
 +import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.geometry.Rect
 +import androidx.compose.ui.platform.LocalView
 +import androidx.compose.ui.semantics.SemanticsNode
 +import androidx.compose.ui.semantics.SemanticsProperties
 +import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.awaitCancellation
++import kotlinx.coroutines.launch
 +import org.junit.Assert.assertEquals
 +import org.junit.Assert.assertFalse
 +import org.junit.Assert.assertNull
@@ -1074,6 +1103,82 @@ index 000000000..daf5f8c64
 +            }
 +        }
 +
++    /** It makes room for the second one from where it was seen last. Without motion it is on its side at once. */
++    @Test
++    fun theHeldHalfGoesToItsSideInSmallSteps() {
++        for (question in listOf(PaperSample.torn, PaperSample.upright(TornEdge.Side.LEFT))) {
++            for (still in listOf(true, false)) {
++                play(question, still) {
++                    val alone = held()
++                    val from = thumb(NEAR).center
++                    val hand = PaperHand(view)
++                    hand.down(listOf(from))
++                    hand.move(listOf(from - Offset(0f, 30f)))
++                    val seen =
++                        List(20) {
++                            advance(FRAME)
++                            held(initialNodes())
++                        }
++                    hand.up()
++                    val whole = (seen.last().center - alone.center).getDistance()
++                    val steps = (listOf(alone) + seen).zipWithNext { a, b -> (b.center - a.center).getDistance() }
++                    assertTrue("$alone ${seen.last()}", whole > 50f)
++                    if (still) {
++                        assertEquals(seen.last(), seen.first())
++                    } else {
++                        assertTrue("$steps of $whole", steps.all { it < whole / 3 })
++                    }
++                }
++            }
++        }
++    }
++
++    /** Back at the tray while the piece before still grows: only the new one is in the hand, and it grows from its own size. */
++    @Test
++    fun aHandQuickerThanThePaperHoldsOnlyTheNewPiece() =
++        play(PaperSample.torn, still = false) {
++            val thumb = thumb(FAR)
++            PaperHand(view).run {
++                val from = thumb(NEAR).center
++                down(listOf(from))
++                move(listOf(from - Offset(0f, 150f)))
++                advance(5 * FRAME)
++                initialNodes()
++                up()
++            }
++            val hand = PaperHand(view)
++            hand.down(listOf(thumb.center))
++            val widths =
++                (30..240 step 15).map { way ->
++                    hand.move(listOf(thumb.center - Offset(0f, way.toFloat())))
++                    advance(FRAME)
++                    checkNotNull(loose(initialNodes())).boundsInRoot.width
++                }
++            hand.up()
++            assertTrue("$widths of ${thumb.width}", widths.first() < 2 * thumb.width)
++            assertTrue("$widths", widths.zipWithNext().all { (before, next) -> next - before in -1f..widths.last() / 3 })
++        }
++
++    /** The piece before is still sliding to its rest when the next one is taken. */
++    @Test
++    fun thePieceInTheHandIsOverEverythingUntilItRests() {
++        val hand = TornHand()
++        spokenScreen({
++            view = LocalView.current
++            Box(Modifier.size(80.dp).tornTaken(hand, NEAR) { })
++        }) {
++            nodes()
++            val before = CoroutineScope(Dispatchers.Unconfined).launch { hand.rest { awaitCancellation() } }
++            val finger = PaperHand(view)
++            finger.down(listOf(Offset(40f, 60f)))
++            finger.move(listOf(Offset(40f, 20f)))
++            before.cancel()
++            assertEquals(1f, hand.height)
++            finger.up()
++            assertEquals(0f, hand.height)
++        }
++    }
++
 +    private fun play(
 +        question: Papers.Question,
 +        still: Boolean = true,
@@ -1126,7 +1231,8 @@ index 000000000..daf5f8c64
 +            "Half from" in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) != null
 +        }
 +
-+    private fun SpokenScreen.held(): Rect = nodes().single { "Upper half" in it.description }.boundsInRoot
++    private fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
++        on.single { "Upper half" in it.description }.boundsInRoot
 +
 +    private fun SpokenScreen.state(): String =
 +        loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()

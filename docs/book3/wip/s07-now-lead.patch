@@ -1,4 +1,128 @@
-# base e8c29d0bb6838e166f64b71e5fe83dc9f24c71ea · work in progress of lead, saved 20:44:47 UTC, not all of it compiled
+# base 34d52d18cce1f57ab83c9867ef03a94a393b7324 · work in progress of the lead, not run yet
+diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+new file mode 100644
+index 000000000..4e16f37b3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+@@ -0,0 +1,118 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.app.select
++import studio.engine.session.SessionStatus
++import studio.kernel.PinId
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = FrameApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class GreyParcelTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun everyPaperIsAnsweredOnThePhoneAndTheParcelGetsItsSignature() =
++        SlicePlayer(frames).use { player ->
++            player.advanceUntil("catalog") { player.host.startup.value != null }
++            player.advanceUntil("library") { player.nodes().any { it.action() != null } }
++            player.select("library", "The Grey Parcel")
++            player.tap("play", "Play")
++            player.advanceUntil("player") { player.host.state.value is RootState.InTitle && player.host.title.value != null }
++            for ((form, road) in roads) {
++                player.reachDecision()
++                val question = assertNotNull(player.state.interaction, form).index
++                road(player)
++                player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
++            }
++            assertTrue(PinId("P02") in player.state.view.raw.inventory.pins, "The whole night page")
++            player.reachDecision()
++            player.tap("evidence", "Tray")
++            player.tap("card", "The whole night page")
++            player.tap("counter", "Show to Wren")
++            player.reachDecision()
++            assertEquals(SessionStatus.EPISODE_ENDED, player.state.status)
++        }
++
++    private companion object {
++        /** What the thing with this name does when a reader presses it, or the first of its further actions with this name. */
++        fun SlicePlayer.press(words: String) {
++            var act: (() -> Boolean)? = null
++            advanceUntil(words) {
++                val here = nodes()
++                act =
++                    here.lastOrNull { node -> node.labels().any { words in it } && node.action() != null }?.action()
++                        ?: here
++                            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++                            .firstOrNull { words in it.label }
++                            ?.action
++                act != null
++            }
++            check(checkNotNull(act)()) { "$words does nothing" }
++            settle()
++        }
++
++        fun SlicePlayer.slide(
++            words: String,
++            to: Float,
++        ) {
++            advanceUntil(words) { nodes().any { node -> node.labels().any { words in it } } }
++            val rail = nodes().single { SemanticsActions.SetProgress in it.config }
++            check(rail.config[SemanticsActions.SetProgress].action?.invoke(to) == true)
++            settle()
++        }
++
++        val roads: List<Pair<String, SlicePlayer.() -> Unit>> =
++            listOf(
++                "hand" to {
++                    for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) repeat(2) { press(trait) }
++                    press("One hand")
++                },
++                "machine" to {
++                    for (habit in listOf("Left margin", "After a full stop", "A low letter")) press("Keep: $habit")
++                    press("Two machines")
++                },
++                "light" to {
++                    press("Low lamp on the left")
++                    press("Pressed into the paper: No 3864")
++                    press("Use this place")
++                },
++                "layers" to {
++                    slide("Light behind the page", 100f)
++                    press("Do not ring")
++                    press("Use this place")
++                },
++                "fit" to {
++                    press("Loose piece")
++                    press("Lay it against the tear")
++                    press("Use this piece")
++                },
++                "bars" to {
++                    press("Covered, letters: 4")
++                    press("Wren")
++                    press("Use this bar")
++                },
++            )
++    }
++}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt b/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
 index 4bc5212d8..6b0042f2a 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
