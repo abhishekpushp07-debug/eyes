@@ -3676,10 +3676,10 @@ index 00000000..daaf289a
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
 new file mode 100644
-index 00000000..efbde89e
+index 00000000..081ec50e
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,170 @@
 +package studio.engine
 +
 +import studio.engine.HandOverStory.Companion.ASH
@@ -3691,6 +3691,7 @@ index 00000000..efbde89e
 +import studio.engine.director.RevealedWorld
 +import studio.engine.director.banners
 +import studio.engine.night.HIDDEN
++import studio.engine.night.NEIGHBOUR
 +import studio.engine.night.Night
 +import studio.engine.night.nightPack
 +import studio.engine.night.nightTitle
@@ -3814,7 +3815,10 @@ index 00000000..efbde89e
 +            assertEquals(listOf("home"), night.reach())
 +            night.keep("home")
 +            night.goOn()
-+            assertEquals(listOf("home", (unkept as Op.Say).words()), night.reach())
++            // The next line came and was not kept, and then the phone went out of his hand.
++            val said = night.frame.texts(OpContext.InThread(NEIGHBOUR))
++            assertEquals(listOf("home", (unkept as Op.Say).words()), said)
++            assertEquals(listOf("home"), night.reach())
 +            night.session.intent(Intent.Unlock())
 +            night.focus(OpContext.InThread(HIDDEN))
 +            assertEquals(KIT, held(night.frame))
@@ -4111,7 +4115,7 @@ index d65291d7..0c2339a0 100644
          val road = Road(episode())
 diff --git a/engine/src/test/kotlin/studio/engine/TwoPhones.kt b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
 new file mode 100644
-index 00000000..8a5e0034
+index 00000000..348cf477
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
 @@ -0,0 +1,173 @@
@@ -4192,7 +4196,7 @@ index 00000000..8a5e0034
 +                Device(LEE, ContactId(LEE.value), listOf(third.id))
 +        val like = hour.threads.first { it.id == hour.old.id }
 +        val from = like.members.first { it != hour.me }
-+        val chat = ThreadDef(third.id, "Lee", ThreadKind.CHAT, "Lee", like.host, like.members)
++        val chat = ThreadDef(third.id, "Lee", ThreadKind.CHAT, "Lee", like.host, like.members, preexisting = true)
 +        val cast = hour.fixture.first.cast
 +        val seeds = SeedHistory(listOf(SeedEntry(-MINUTE, third.id, MIDNIGHT, from, SECRET)))
 +        val title =

@@ -282,10 +282,10 @@ index c961e3af..8c1fb0f1 100644
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 new file mode 100644
-index 00000000..4d1f5e9c
+index 00000000..b9e53d72
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,123 @@
 +package studio.script.compiler.check
 +
 +import studio.kernel.FlagId
@@ -303,8 +303,8 @@ index 00000000..4d1f5e9c
 +import studio.script.model.ir.parts
 +
 +/**
-+ * Two pieces that the player may read in either order: neither needs what the other brings. A message of the other piece is
-+ * on a phone that he does not hold, so [PhoneReach] has refused it already.
++ * Two pieces that the player may read in either order: neither needs what the other brings. A message of the other piece
++ * is on a phone that he does not hold, so [PhoneReach] has refused it already.
 + */
 +internal class PhoneOrder(
 +    input: SeasonInput,
@@ -328,7 +328,9 @@ index 00000000..4d1f5e9c
 +                }
 +            val shared =
 +                here.intersect(there).map {
-+                    val message = "The phone '$it' is in both pieces, and it has one clock. Let one of them happen on another phone."
++                    val message =
++                        "The phone '$it' is in both pieces, and it has one clock. " +
++                            "Let one of them happen on another phone."
 +                    fault(ProblemCode.STORY_PHONE_ORDER, message, pair.second.note.ref)
 +                }
 +            shared + first.needs(second) + second.needs(first) + pair.pieces.flatMap { open(scene, it.lines) }
@@ -543,10 +545,10 @@ index 4286cc7c..b4135421 100644
          }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
 new file mode 100644
-index 00000000..ff1a39f1
+index 00000000..d07508f1
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,163 @@
 +package studio.script.compiler.lower
 +
 +import studio.kernel.FlagExpr
@@ -563,8 +565,9 @@ index 00000000..ff1a39f1
 +import studio.script.model.ir.Target
 +
 +/**
-+ * `# PHONE: Asha or Kit`: the player takes up one of two phones first and then the other. The engine only goes forward, so the
-+ * piece written first stands before the second one and once more behind it, and every road comes by one of its two places.
++ * `# PHONE: Asha or Kit`: the player takes up one of two phones first and then the other. The engine only goes forward,
++ * so the piece written first stands before the second one and once more behind it, and every road comes by one of its
++ * two places.
 + */
 +internal class PhoneChoice(
 +    private val episode: SeasonEpisode,
@@ -700,8 +703,9 @@ index 00000000..ff1a39f1
 +        private const val TURNED = "_PHONE_E"
 +        private const val SECOND = 1
 +        private const val FORM =
-+            "Under this line stand the two notes, each with its hour, '# PHONE: Kit, from 09:05', and behind the second piece " +
-+                "the note of the phone that comes next. All of it stands outside every IF, with a phone in the hand before."
++            "Under this line stand the two notes, each with its hour, '# PHONE: Kit, from 09:05', and behind the " +
++                "second piece the note of the phone that comes next. All of it stands outside every IF, with a phone " +
++                "in the hand before."
 +        private const val PAGE = "A page of the day book has one place only. Write the piece with the page second."
 +
 +        /** Whether this flag only says which phone he took up first. */
@@ -1442,3 +1446,30 @@ index 00000000..818ba905
 +            )
 +    }
 +}
+diff --git a/docs/book3/wip/s02-tools/one-kc.sh b/docs/book3/wip/s02-tools/one-kc.sh
+new file mode 100644
+index 00000000..59e91803
+--- /dev/null
++++ b/docs/book3/wip/s02-tools/one-kc.sh
+@@ -0,0 +1,21 @@
++#!/usr/bin/env bash
++# one.sh <module> <TestFile...>: compiles main of one pure module and only these test files, and runs them. About a minute, no Gradle.
++#   Everything else comes compiled from the last Gradle run in $BASE (its classes and its title packs), so it is right only for a module nobody below it changed.
++#   MAIN=0 leaves main as it was compiled last.
++BASE=/tmp/claude-0/s/312586872466/scratchpad/base
++cd "$(git rev-parse --show-toplevel)" || exit 1
++m=$1; shift; M=~/.gradle/caches/modules-2/files-2.1; out=/home/user/w/one/$(basename "$PWD")/$m; mkdir -p $out/main $out/test build
++j() { find $M -name "$1" | grep -v sources | head -1; }
++K=$(j 'kotlin-compiler-embeddable-2.5.0.jar'):$(j 'kotlin-stdlib-2.5.0.jar'):$(j 'kotlin-script-runtime-2.5.0.jar'):$(j 'kotlin-reflect-*.jar'):$(j 'kotlinx-coroutines-core-jvm-1.8.0.jar'):$(j 'annotations-13.0.jar'):$(j 'kotlin-daemon-embeddable-2.5.0.jar')
++P=$(j 'kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar')
++L=$(find $M -name '*.jar' | grep -E 'kotlinx-(serialization-(core|json)-jvm-1.13|collections-immutable-jvm-0.5.2|coroutines-(core|test)-jvm-1.11)|/junit-4|hamcrest-core|tomlj-2.2|antlr4-runtime|checker-qual|kotlin-test(-junit)?-2.5|kotlin-stdlib-2.5.0.jar' | grep -v sources | paste -sd:)
++B=$(ls -d $BASE/{kernel,script/model,script/compiler,script/cli,panel,engine,sim,testkit}/build/{classes/kotlin/main,resources/main} 2>/dev/null | paste -sd:)
++export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
++kt() { java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -module-name $(basename $m) "$@" 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20; return ${PIPESTATUS[0]}; }
++[ "$MAIN" = 0 ] || kt -cp "$B:$L" -d $out/main $m/src/main/kotlin || exit 1
++files=$(for t in "$@"; do find $m/src/test/kotlin -name "$t.kt"; done)
++T=$BASE/$m/build/classes/kotlin/test
++kt -Xfriend-paths=$out/main,$T -cp "$out/main:$B:$T:$L" -d $out/test $files || exit 1
++[ -e build/titles/three ] || { rm -rf build/titles; cp -r $BASE/build/titles build/titles; }  # a copy: Gradle writes into it
++c=$(for f in $files; do grep -q "@Test" $f && echo ${f#$m/src/test/kotlin/} | sed 's#/#.#g; s#\.kt$##'; done)
++cd $m && java -Xmx1500m -cp "$out/test:$out/main:$PWD/src/test/resources:$B:$T:$BASE/$m/build/resources/test:$L" org.junit.runner.JUnitCore $c 2>&1 | grep -vE "^\s+at (org.junit|java|jdk|kotlin)" | tail -${LINES_:-40}

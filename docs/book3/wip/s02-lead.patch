@@ -1,4 +1,4 @@
-base fb0f429fd2842595800747e5d58371540d91dc15 (the question sheet, lead)
+base fa3e0aeae1d1fbecebde1738d805e4e8d1dab0cb (the question sheet, lead)
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index 56742563..9ebdeed3 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -902,17 +902,19 @@ index 937dc339..f5d43e87 100644
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
 new file mode 100644
-index 00000000..e04877f8
+index 00000000..f4e67492
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,221 @@
 +package studio.ui.phone
 +
 +import android.accessibilityservice.AccessibilityServiceInfo
 +import android.os.SystemClock
 +import android.view.MotionEvent
 +import android.view.accessibility.AccessibilityManager
++import androidx.compose.foundation.layout.Column
 +import androidx.compose.runtime.Composable
++import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.platform.ComposeView
 +import androidx.compose.ui.semantics.LiveRegionMode
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -1028,13 +1030,13 @@ index 00000000..e04877f8
 +            view.press { it.spoken()?.endsWith(QUESTION) == true }
 +            view.tapShell(WORD)
 +            val button = view.shellNodes().single { it.says(WRONG) }.boundsInRoot
-+            view.touch(button.center.y)
++            view.touch(button.center)
 +            val hint = view.refusal().single().boundsInRoot
 +            assertTrue(hint.bottom <= button.center.y && button.center.y - hint.bottom < NEAR)
 +            assertEquals(button, view.shellNodes().single { it.says(WRONG) }.boundsInRoot)
 +            view.settleShell(FRAMES_TO_READ * 2)
 +            assertEquals(1, view.refusal().size)
-+            view.touch(EDGE)
++            view.touch(Offset(EDGE, EDGE))
 +            assertTrue(view.refusal().isEmpty())
 +        }
 +
@@ -1043,7 +1045,7 @@ index 00000000..e04877f8
 +        phone { _, view ->
 +            view.press { it.spoken()?.endsWith(QUESTION) == true }
 +            view.tapShell(WORD)
-+            view.tapShell("Minimize")
++            view.tapShell(ASIDE)
 +            assertEquals(0, view.bars())
 +            assertEquals(1, view.shellText().count { it == QUESTION })
 +            assertEquals(1, view.shellText().count { it == WORD })
@@ -1081,10 +1083,10 @@ index 00000000..e04877f8
 +        settleShell()
 +    }
 +
-+    private fun ComposeView.touch(y: Float) {
-+        val at = SystemClock.uptimeMillis()
++    private fun ComposeView.touch(at: Offset) {
++        val since = SystemClock.uptimeMillis()
 +        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-+            val event = MotionEvent.obtain(at, SystemClock.uptimeMillis(), action, width / 2f, y, 0)
++            val event = MotionEvent.obtain(since, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
 +            dispatchTouchEvent(event)
 +            event.recycle()
 +            settleShell()
@@ -1105,7 +1107,10 @@ index 00000000..e04877f8
 +            host: SurfaceHost<Target>,
 +        ) {
 +            val miss = LocalAnswerMiss.current
-+            PrimaryButton(WRONG, { miss(owner.state.value) })
++            Column {
++                PrimaryButton(WRONG, { miss(owner.state.value) })
++                PrimaryButton(ASIDE, { host.pin(true) })
++            }
 +        }
 +    }
 +
@@ -1113,6 +1118,7 @@ index 00000000..e04877f8
 +        const val WORD = "LOOK"
 +        const val QUESTION = "Which bill is false?"
 +        const val WRONG = "This one"
++        const val ASIDE = "Put aside"
 +        const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
 +
 +        // 79 letters at 24 in a second, in frames of 16 ms
