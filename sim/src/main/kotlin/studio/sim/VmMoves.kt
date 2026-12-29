@@ -5,6 +5,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.firstMessageSequence
+import studio.engine.vm.messageSequences
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -124,7 +125,12 @@ internal object VmMoves {
         }
 
     private fun World.heldSet(target: SetOf): Target? {
-        val held = target.items.mapNotNull { sequenceItem(it) }.toSet()
+        val rows = messageSequences(target.items.filterIsInstance<Target.Message>())
+        val held =
+            target.items
+                .mapNotNull {
+                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(it)
+                }.toSet()
         return held.takeIf { it.size >= target.enough }?.let { SetOf(it) }
     }
 

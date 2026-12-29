@@ -120,4 +120,18 @@ internal class RobotTargetsTest {
             assertEquals(false, solved(Target.Against(ClaimId("x"), part), "nothing here"), "$part")
         }
     }
+
+    /** One bubble holds both loose parts, and one is enough. */
+    @Test
+    fun oneBubbleIsEnoughWhenOneIsAsked() {
+        val declared = SetOf(linkedSetOf(said("lamp"), said("the lamp was off")), enough = 1)
+        assertTrue(solved(declared, "the lamp was off"))
+    }
+
+    /** Three parts, two asked, two bubbles: the robot hands in two things and not three. */
+    @Test
+    fun twoBubblesForThreeLooseParts() {
+        val declared = SetOf(linkedSetOf(said("lamp"), said("the lamp was off"), said("door")), enough = 2)
+        assertTrue(solved(declared, "the lamp was off", "the door"))
+    }
 }

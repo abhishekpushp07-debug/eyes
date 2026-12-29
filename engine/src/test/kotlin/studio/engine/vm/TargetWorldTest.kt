@@ -135,9 +135,9 @@ internal class TargetWorldTest {
     /** The first row may have to give up what it took, or the last one finds nothing. */
     @Test
     fun aRowMovesOnWhenAnotherNeedsItsChoice() {
-        assertEquals(listOf(2, 1, 0), pairUp(listOf(listOf(0, 1, 2), listOf(0, 1), listOf(0))))
-        assertEquals(null, pairUp(listOf(listOf(0, 1), listOf(0), listOf(1))))
-        assertEquals(emptyList(), pairUp(emptyList()))
+        assertEquals(mapOf(0 to 2, 1 to 1, 2 to 0), pairUp(listOf(listOf(0, 1, 2), listOf(0, 1), listOf(0))))
+        assertEquals(2, pairUp(listOf(listOf(0, 1), listOf(0), listOf(1))).size)
+        assertEquals(emptyMap(), pairUp(emptyList()))
     }
 
     @Test
