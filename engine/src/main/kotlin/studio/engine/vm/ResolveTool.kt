@@ -28,7 +28,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     val number = target as? Target.Pick ?: def.settledBy(target)
     if (number != null) return pickNumbered(def, number, input)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.matchingOption(it) }
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
     if (option != null) return pick(Input.Choose(index, option), world.given(def, option, selected))
     val pending = world.pending
     val previous = pending.attempt(index)

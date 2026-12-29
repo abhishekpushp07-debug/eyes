@@ -138,7 +138,9 @@ internal class WorldEncoding {
             list(record.tried.sorted()) { value(it.toString()) }
             list(record.pins) { value(it.value) }
             // Forms that no older title has, so every earlier hash stays what it was.
-            record.answer?.takeIf { it is ClauseTarget || it.table() != null }?.let { value(it.address) }
+            for (answer in record.answers) {
+                answer.given?.takeIf { it is ClauseTarget || it.table() != null }?.let { value(it.address) }
+            }
         }
     }
 
