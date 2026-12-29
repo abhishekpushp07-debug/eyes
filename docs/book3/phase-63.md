@@ -91,13 +91,13 @@ Done when:
 
 ## P63.04 [S] :engine: Everybody's page
 
-Builder A. Depends on: P63.02. Files: `engine/.../social/Pages.kt`, `engine/src/test/kotlin/studio/engine/social/PagesTest.kt`
+Builder L. Depends on: P63.02. Files: `engine/.../social/Accounts.kt`, `engine/src/test/kotlin/studio/engine/social/SocialAccountTest.kt`
 
-A person's page: about, picture, followers at this minute, number of posts that stand there now, posts grouped by story day, newest day first. The
-number falls when a post is taken down: a careful player can notice it. Nobody without a revealed line or an account row has a page.
+What a page says beside the posts: about, picture, followers at this minute. The posts, their number and their days are the feed's own, drawn in P63.16. The
+number falls when a post is taken down: a careful player can notice it. A row of the writer opens no page before its owner has said a revealed word.
 
 Done when:
-- [JVM] PagesTest: three days with a day missing between; a deletion lowers the number by one; an account whose first line is not revealed is absent
+- [JVM] SocialAccountTest: the number of followers at six minutes over two episodes; without a clock none; an account whose first line is not revealed is absent
 
 ## P63.05 [U] :engine: Edited, taken down
 
@@ -247,7 +247,8 @@ Builder A. Depends on: P63.04, P63.13. Files: `apps/social/.../profile/ProfileSc
 A diary: a tile with the day, then that day's pictures, so a missing day is something one can see. Kept things on a shelf of their own.
 
 Done when:
-- [SHOT] ProfileShots: many days, a gap, nobody, kept shelf
+- [SHOT] ProfileShotsTest: many days, a gap, nobody, kept shelf
+- [JVM] the same file or its neighbour: a deletion lowers the number of posts by one
 
 ## P63.17 [U] :apps:social: Small print
 
@@ -261,14 +262,17 @@ Done when:
 
 ## P63.18 [U] :apps:social: Reels, one decoder
 
-Builder C. Depends on: P63.13, S04's seam. Files: `apps/social/.../reel/{ReelPager,ReelPanel}.kt`, `apps/social/src/test/.../ReelPagerTest.kt`
+Builder L. Depends on: P63.13, S04's seam. Files: `apps/social/.../reel/{ReelDeck,ReelPager,ReelStage,ReelPanel}.kt`,
+`apps/social/src/test/kotlin/studio/apps/social/reel/{ReelPagerTest,ReelScreenTest,ReelShotsTest}.kt`
 
 The clip above, its words below on paper, never over the picture. One playback in `MAIN`; the next is opened paused in `NEXT` when the page settles, only if two decoders are
-permitted, else its poster waits. Leaving, a lock, a call and a hand-over close both. Without video: poster, still strip and words, the same story.
+permitted, else its poster waits. Leaving closes both. Without video: poster, still strip and words, the same story. It plays once and stands on its
+last picture: no loop, it is there to be looked at. With a screen reader or without motion the player starts it.
 
 Done when:
 - [JVM] ReelPagerTest: 30 fast swipes never hold more playbacks than permitted (0, 1, 2); the next one is ready before the swipe ends when two are permitted
-- [SHOT] ReelShots: playing, paused, poster only, failed
+- [JVM] ReelScreenTest: a touch holds it, the hands come and step, without motion nothing starts by itself, without a player the hands move the stills
+- [SHOT] ReelShotsTest: playing, held, strip without a decoder, failed, poster only
 
 ## P63.19 [U] :apps:social: One frame, kept
 

@@ -1,0 +1,13 @@
+{
+  "after": 2,
+  "epilogue": true,
+  "endings": [
+    {
+      "id": "home",
+      "name": "Home by the bell",
+      "whenAny": [{"flags": "HUNG", "chose": [{"episode": 1, "interaction": 0, "option": 0}]}]
+    },
+    {"id": "hammer", "name": "A mile too far south", "whenAny": [{"flags": "HUNG-CLAPPER"}]},
+    {"id": "adrift", "name": "The boat in the next bay", "whenAny": [{"flags": "-HUNG"}]}
+  ]
+}
