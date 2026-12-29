@@ -25,6 +25,28 @@ internal object DeliverBinding {
         ) : Step
     }
 
+    /** Validated option tables paired with resolved zero-based AST indices. */
+    fun bind(
+        choice: Item.Choice,
+        options: List<Pair<Int, BindingBlock>>,
+        player: ContactId,
+        resolve: (String) -> ContactId?,
+        members: Map<ThreadId, Set<ContactId>>,
+    ): Outcome<Map<Int, List<Step>>> {
+        val deliveries = mutableMapOf<Int, List<Request>>()
+        for ((index, option) in options) {
+            if (index in deliveries) return Outcome.Err(listOf(invalid(option.ref, "BIND_DELIVER_DUPLICATE_OPTION")))
+            deliveries[index] = option.children("deliver").map { row ->
+                val beat = row["beat"]?.toIntOrNull()?.takeIf { it > 0 }
+                    ?: return Outcome.Err(listOf(invalid(row.ref, "BIND_DELIVER_BEAT")))
+                val thread = row["thread"]?.let { ThreadId.of(it).getOrNull() }
+                    ?: return Outcome.Err(listOf(invalid(row.ref, "BIND_DELIVER_THREAD")))
+                Request(beat, thread, row.ref)
+            }
+        }
+        return plan(choice, deliveries, player, resolve, members)
+    }
+
     /** Compile all bound options together. An absent index stays with ordinary lowering. */
     fun plan(
         choice: Item.Choice,

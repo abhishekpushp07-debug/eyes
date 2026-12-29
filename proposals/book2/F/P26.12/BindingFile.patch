@@ -1,0 +1,17 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -74,5 +74,6 @@
+                     ),
+                 "choice.claim" to setOf("id", "from"),
+-                "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph"),
++                "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "deliver"),
++                "choice.option.deliver" to setOf("beat", "thread"),
+                 "model" to
+                     setOf(
+@@ -231,5 +232,5 @@
+                 }
+ 
+-                "missLimit", "deadline", "nth", "forwardedCount" -> {
++                "missLimit", "deadline", "nth", "forwardedCount", "beat" -> {
+                     positiveInteger(raw)
+                 }
