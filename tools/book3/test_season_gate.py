@@ -93,6 +93,12 @@ class SeasonGateTest(unittest.TestCase):
             found = self.run_gate(panel=report({"players": players, "ended": ended, "playing": playing}))
             self.assertEqual(word, found[-1].claim.word, (players, ended, playing))
 
+    def test_the_counts_of_the_panel_give_the_three_answers(self):
+        """SeasonReachTest makes these very reports out of 30, 30 and 14 people."""
+        samples = json.loads((gate.season_limits.ROOT / "panel/src/test/resources/season-reach.json").read_text())
+        found = {word: gate.reached(gate.reports.judge("panel", json.dumps(one), "p75", "abc"), FOUND).word for word, one in samples.items()}
+        self.assertEqual({word: word for word in (PASSED, FAILED, WAITING)}, found)
+
     def test_the_report_of_the_robots_has_the_form_that_is_read(self):
         """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
         sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()

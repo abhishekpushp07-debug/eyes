@@ -40,3 +40,4 @@ engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
 surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
+panel/src/main/kotlin/studio/panel/SeasonReach.kt S11's counts of the panel for the gate of Phase 75, written out by S05's command of P57.14.
