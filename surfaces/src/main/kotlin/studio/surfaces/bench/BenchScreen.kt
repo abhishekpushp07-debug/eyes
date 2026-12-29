@@ -17,9 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -34,18 +32,29 @@ import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.icons.Icons
 
+/**
+ * What the app remembers of the player, for every later day and every title: whether "Aa" was [asked] for or sent away, null
+ * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice.
+ */
+@Immutable
+public class BenchWords(
+    internal val asked: Boolean?,
+    internal val readsNotes: Boolean,
+    internal val ask: (Boolean) -> Unit,
+)
+
 /** What the phone lends to a bench. [titleSilent] is true while the player has turned off the voices of the game. */
 @Stable
 public class BenchPhone(
     internal val sounds: @Composable () -> BenchSounds,
     internal val pictures: BenchPictures,
     internal val titleSilent: @Composable () -> Boolean,
+    internal val words: @Composable () -> BenchWords,
 )
 
-/** What stays while the episode is played: every recording as it was left, and "Aa". */
+/** What stays while the episode is played: every recording as it was left. */
 @Stable
 internal class BenchMemory {
-    var wordsAsked: Boolean by mutableStateOf(false)
     private val desks = mutableMapOf<AssetId, BenchDesk>()
 
     /** [shown] is asked only for a recording that was never on the bench. What was shown once stays shown. */
@@ -71,7 +80,6 @@ internal class BenchForm(
 internal fun benchScreen(
     desk: BenchDesk,
     phone: BenchPhone,
-    memory: BenchMemory,
     form: BenchForm,
 ) {
     val sounds = phone.sounds()
@@ -80,7 +88,8 @@ internal fun benchScreen(
         onDispose { desk.close() }
     }
     LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
-    val reasons = rememberWordReasons(phone.titleSilent(), memory.wordsAsked)
+    val words = phone.words()
+    val reasons = rememberWordReasons(phone.titleSilent(), words)
     val scene = rememberScene(desk, phone.pictures)
     val hands = { desk.hands }
     val kinds =
@@ -102,7 +111,7 @@ internal fun benchScreen(
                 stripMap(scene, desk.reel, hands) { desk.mark }
                 form.rail()
             }
-            wordsSwitch(reasons, { memory.wordsAsked = !memory.wordsAsked })
+            wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }
         faders(kinds, hands, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
         Column(side.padding(bottom = Studio.dimens.space12)) { form.bar() }
@@ -151,7 +160,7 @@ private fun sounding(
     val page by remember(desk) {
         derivedStateOf { desk.bench.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
-    val aloud = desk.run != BenchRun.RUNS || reasons.titleSilent || reasons.phoneSilent
+    val aloud = desk.run != BenchRun.RUNS || reasons.titleSilent || reasons.phone.silent
     writtenSound(desk.bench, page, aloud, modifier)
 }
 

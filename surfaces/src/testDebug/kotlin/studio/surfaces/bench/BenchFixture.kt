@@ -2,7 +2,10 @@ package studio.surfaces.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -74,6 +77,10 @@ internal object BenchFixture {
             { sounds },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
             { false },
+            {
+                var asked by remember { mutableStateOf<Boolean?>(true) }
+                BenchWords(asked, false) { asked = it }
+            },
         )
 
     private fun Column.voice(at: Float) {
