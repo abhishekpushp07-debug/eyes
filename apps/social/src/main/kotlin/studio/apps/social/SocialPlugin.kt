@@ -46,7 +46,7 @@ private class SocialPlugin(
         if (session == null || route.app !in apps) return
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(route.app, session) { SocialDesk(route.app, host, session) }
+            key(route.app, session) { SocialDesk(route, host, session) }
         }
     }
 }

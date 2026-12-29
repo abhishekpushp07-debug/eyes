@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
+import studio.apps.social.Heading
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
 import studio.apps.social.rememberWords
@@ -38,13 +39,17 @@ private const val NONE = 0
 private const val SINGLE = 1
 private const val FULL = 1f
 
-/** Where a touch leads. Each takes the id of what was touched. Without [search] there is no button for it. */
+/**
+ * Where a touch leads. Each takes the id of what was touched. Without [search] there is no button for it.
+ * [returned] is called once the card of [FeedFace.back] is in sight again.
+ */
 @Stable
 internal class FeedActs(
     val open: (String) -> Unit,
     val page: (String) -> Unit,
     val story: (String) -> Unit,
     val search: (() -> Unit)? = null,
+    val returned: () -> Unit = {},
 )
 
 /** What came in while he reads waits above, and a word says so. */
@@ -120,13 +125,13 @@ private fun FeedRowView(
                 StripFace(feed.stories, feed.back),
                 style.words,
                 style.picture,
-                acts.story,
+                acts,
                 modifier,
             )
         }
 
         is FeedRow.Day -> {
-            DayHeading(row.label, modifier)
+            Heading(row.label, modifier)
         }
 
         is FeedRow.Post -> {
@@ -141,23 +146,6 @@ private fun FeedRowView(
             FeedEnd(feed.entries.isEmpty(), style, modifier)
         }
     }
-}
-
-@Composable
-private fun DayHeading(
-    label: String,
-    modifier: Modifier,
-) {
-    val size = Studio.dimens
-    Text(
-        label,
-        modifier
-            .fillMaxWidth()
-            .padding(start = size.space16, end = size.space16, top = size.space24, bottom = size.space8)
-            .heading(),
-        Studio.type.label,
-        Studio.colors.onSurfaceMedium,
-    )
 }
 
 @Composable

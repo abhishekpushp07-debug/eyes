@@ -110,6 +110,13 @@ internal class SittingBindingTest {
     }
 
     @Test
+    fun aVoiceIsAPersonOrAPaper() {
+        for (voices in listOf("caller = \"P01\"", "hidden = \"kit\"")) {
+            assertEquals(emptyList(), room(SITTING.replace("P01 = \"kit\"", voices)).problems, voices)
+        }
+    }
+
+    @Test
     fun everyMistakeOfASittingIsToldAtOnce() {
         val text = SITTING.replace("who = \"kit\"", "who = \"kat\"").replace("What do you show?", "What else?")
         assertEquals(TWO, room(text).problems.size)
@@ -151,6 +158,11 @@ internal class SittingBindingTest {
                 Triple("29 Feb 2028, 06:00", "Tuesday", "Expected"),
                 Triple("29 Feb 2028", "2 Mar 2028", "Custody ends before it begins"),
                 Triple("The bench rises", "Kit: \"Sit down", "until is the first line that no longer belongs to it"),
+                Triple(
+                    "until = 'event(\"The bench",
+                    "until = 'event(\"All rise\")' #",
+                    "until is the first line that no longer",
+                ),
                 Triple("at = \"She breathes in\"", "at = 'event(\"Kit: \"Sit\")'", "at is the start of a question"),
                 Triple("kind = \"exhibit\"", "kind = \"plea\"", "opens the table of exhibit. Write kind = \"exhibit\""),
                 Triple(

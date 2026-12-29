@@ -96,7 +96,7 @@ internal class MoveRules(
         ask: Int,
         question: InteractionDef,
     ): List<Problem> =
-        question.options.flatMap { it.targets }.flatMap(::proofs).distinct().filterNot { roads.holds(it, ask) }.map {
+        question.options.flatMap { it.targets }.flatMap(::proofs).filterNot { roads.holds(it, ask) }.map {
             val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
             fault(".at", text, ProblemCode.STORY_ANSWER_ABSENT)
         }
@@ -109,7 +109,7 @@ internal class MoveRules(
                 .flatMap { it.targets }
                 .flatMap { it.parts() }
                 .filterIsInstance<SetOf>()
-        val pairs = sets.flatMap { set -> set.items.map { it to voices.of(it) }.pairs() }.distinct()
+        val pairs = sets.flatMap { set -> set.items.map { it to voices.of(it) }.pairs() }
         return pairs.filter { (one, other) -> one.second.person == other.second.person }.map { (one, other) ->
             val proofs = "${one.first.written()} and ${other.first.written()}"
             val text = "This question counts $proofs as two voices, and both are ${one.second.person}"

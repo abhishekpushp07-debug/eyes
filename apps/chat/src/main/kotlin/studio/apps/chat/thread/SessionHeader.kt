@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -83,8 +84,10 @@ internal fun ChatPlugin.sessionHeader(
             val frame = if (kind.indicator() && LocalChatSkin.current.typing) typing.visibleFrame(anonymous) else null
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
             val pips = host.proofPips(definition)
-            actions.threadHeader(value, frame?.style(base) ?: base, words.header, pips) {
-                host.chatOptions(thread, words, base, search)
+            CompositionLocalProvider(LocalSign provides host.signed(thread)) {
+                actions.threadHeader(value, frame?.style(base) ?: base, words.header, pips) {
+                    host.chatOptions(thread, words, base, search)
+                }
             }
         }
     }
