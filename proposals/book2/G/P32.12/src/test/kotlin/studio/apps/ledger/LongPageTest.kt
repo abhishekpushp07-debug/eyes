@@ -3,6 +3,7 @@ package studio.apps.ledger
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.apps.ledger.page.LongPage
@@ -62,6 +63,73 @@ internal class LongPageTest {
             assertEquals(0, boxes[1].offsetPx)
             assertEquals(190, boxes[2].offsetPx)
         }
+    }
+
+    @Test
+    fun dockAndPaperEdgesClipBothDrawingAndInputDuringScroll() {
+        val page = page(input = List(13) { Blank(it) }, width = 130)
+        page.scrollBy(16)
+        for (bankTop in listOf(480, 320)) {
+            page.dragBankBy(bankTop - page.bankTopPx)
+            page.panBy(bankTop, Int.MAX_VALUE)
+            val visible = mutableListOf<Int>()
+            page.place { index, start, top, left, upper, right, bottom ->
+                visible.add(index)
+                assertEquals(0, start)
+                assertEquals(index * 64 - 16, top)
+                assertEquals(0, left)
+                assertEquals(130, right)
+                assertEquals(maxOf(top, 0), upper)
+                assertEquals(minOf(top + 64, bankTop), bottom)
+                assertEquals(index, page.blankAt(left, upper))
+                assertEquals(index, page.blankAt(right - 1, bottom - 1))
+                assertNull(page.blankAt(right, upper))
+            }
+            assertEquals((0..(bankTop + 15) / 64).toList(), visible)
+            assertNull(page.blankAt(0, bankTop))
+            assertNull(page.blankAt(-1, 0))
+            assertNull(page.blankAt(0, -1))
+        }
+    }
+
+    @Test
+    fun overflowingRowsPanIndependentlyAndNavigationRevealsTheStartAgain() {
+        val page = page(input = listOf(Blank(0), Text("."), Blank(1)), width = 130)
+        fun frame() = buildList {
+            page.place { index, start, _, left, _, right, _ -> add(listOf(index, start, left, right)) }
+        }
+        val initial = listOf(listOf(0, 0, 0, 130), listOf(2, 0, 0, 130))
+        assertEquals(initial, frame())
+        page.panBy(63, Int.MAX_VALUE)
+        page.panBy(63, Int.MAX_VALUE)
+        assertEquals(listOf(listOf(0, -68, 0, 122), listOf(1, 122, 122, 130), initial.last()), frame())
+        assertEquals(0, page.blankAt(121, 63))
+        assertNull(page.blankAt(122, 63))
+        assertEquals(1, page.blankAt(122, 64))
+        assertTrue(page.previous())
+        assertTrue(page.previous())
+        assertEquals(initial, frame())
+        page.panBy(64, 25)
+        assertEquals(listOf(2, -25, 0, 130), frame().last())
+        page.panBy(64, Int.MIN_VALUE)
+        assertEquals(initial, frame())
+    }
+
+    @Test
+    fun changingPlacementInsideACallbackStopsTheOldFrame() {
+        val page = page(input = List(13) { Blank(it) }, width = 130)
+        val changes = listOf<() -> Unit>(
+            { page.scrollBy(50) }, { page.dragBankBy(-160) }, { page.panBy(0, 30) }, { page.focus(12) },
+        )
+        for (change in changes) {
+            var calls = 0
+            page.place { _, _, _, _, _, _, _ ->
+                calls++
+                change()
+            }
+            assertEquals(1, calls)
+        }
+        assertEquals(12, page.blankAt(0, page.bankTopPx - 1))
     }
 
     @Test
