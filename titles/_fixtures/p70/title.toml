@@ -1,0 +1,48 @@
+id = "p70"
+name = "The Last Word"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "One lost parcel, five papers, and a witness who cannot leave a silence alone."
+
+[[seasons]]
+id = "s1"
+name = "Counter Two"
+episodes = [
+  { id = "e1", number = 1, file = "e1.story", name = "Room Four" },
+  { id = "e2", number = 2, file = "e2.story", name = "Until Six" },
+]
+
+[vocab]
+me = "ME"
+tools = {}
+replyPrompts = ["Reply"]
+appNames = ["Parcels"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Envelope"
+[[apps]]
+id = "parcels"
+kind = "external"
+label = "Parcels"
+
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · (?:Room Four|Quay Street station) · .+$'
+
+[phone]
+owner = "Pell"

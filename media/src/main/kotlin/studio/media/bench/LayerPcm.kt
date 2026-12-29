@@ -83,7 +83,7 @@ internal class LayerPcm(
         /** Up to 9 kHz everything stays, above 12 kHz nothing. The picture of a layer ends at 8. */
         const val RATE = 24_000
 
-        /** Frames in 20 ms, the grain of the picture, of the file and of every answer. */
+        /** Frames in 20 ms, the grain of the picture, of the file and of what a player marks. */
         const val HOP = 480
         private const val NOTHING = 0
         private const val TWO = 2

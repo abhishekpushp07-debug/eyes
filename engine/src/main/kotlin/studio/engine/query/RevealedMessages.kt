@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
@@ -15,6 +17,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -159,6 +162,7 @@ internal fun TitleSession.permitsAnswer(
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
+    if (prompt.tool == BENCH && !visibleSound(frame, input.target)) return false
     return targets.any { it::class == input.target::class } && validMessage(frame, input)
 }
 
@@ -182,5 +186,5 @@ private fun SessionState.holdsRow(
     val world = view.raw
     val episode = world.episode.episode
     if (input.episode != null && input.episode != episode) return false
-    return world.inventory.playerPins.any { it.episode == episode && it.thread == thread && it.seq == seq }
+    return PlayerPin(thread, seq, episode) in world.inventory.playerPins
 }

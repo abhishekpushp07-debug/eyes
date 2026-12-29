@@ -40,6 +40,8 @@ one file in [book3](../../app/src/main/kotlin/studio/app/book3/PhaseWiring.kt),
 for example `P58Wiring.kt`. Return the app from `apps(at)` and the same kind
 from `catalog(title)`. `at` holds the title, the episode, the session, the
 playback tools and the verified media. Badge and routes come with the plugin.
+A film plays through `at.tools.media?.video`, the one player of the phone. While
+it is null, show stills. Never open a player of your own.
 
 Run against the default debug catalog. Omit any solo or title selection.
 

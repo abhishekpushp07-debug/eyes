@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 import studio.kernel.AssetId
 import studio.script.model.CanonicalJson
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -64,6 +65,31 @@ class FieldTest {
         }
         assertFailsWith<IllegalArgumentException> {
             Json.decodeFromString(FieldScene.serializer(), """{"brief":{"type":"raid"},"truth":{"type":"raid"}}""")
+        }
+    }
+
+    @Test
+    fun `a post with something else than a word spoils the whole order`() {
+        val good = Order(listOf(Order.Move("front", "one"))).target()
+        val other = Target.Against(ClaimId("back"), Target.Pick(NEAR))
+        assertNull(Order.of(Target.Sequence(good.items + other)))
+    }
+
+    @Test
+    fun `the last word counts when a post was given twice`() {
+        assertEquals("two", Order(listOf(Order.Move("front", "one"), Order.Move("front", "two")))["front"])
+    }
+
+    @Test
+    fun `what a title may leave out survives the pack where it stands`() {
+        val sight = FieldBrief.Sight(SEEN, "A van stops.", still = AssetId("van"))
+        val turn = FieldTruth.Turn("left", crowded = false, eyes = "the seller")
+        val helper = FieldTruth.Runner("a helper", TWO, listOf("back"), NEAR, matters = false)
+        val call = RadioCall("held.back", "Unit 1", "We have him.", voice = AssetId("have-him"))
+        for (truth in listOf(FieldTruth.Follow(listOf(turn), TWO, TWO), FieldTruth.Raid(listOf(helper)))) {
+            val scene = FieldScene(FieldBrief.Watch(AssetId("gate-view"), FAR, listOf(sight)), truth, listOf(call))
+            val bytes = CanonicalJson.encode(FieldScene.serializer(), scene).decodeToString()
+            assertEquals(scene, Json.decodeFromString(FieldScene.serializer(), bytes))
         }
     }
 

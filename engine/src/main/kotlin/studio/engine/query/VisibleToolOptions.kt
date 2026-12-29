@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -12,6 +14,7 @@ import studio.engine.vm.choiceDirection
 import studio.engine.vm.matches
 import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.ir.withParts
@@ -97,10 +100,10 @@ private fun TitleSession.concrete(
     frame: SessionState,
     pattern: Target,
 ): Target? =
-    if (pattern is Target.Message) {
-        visibleMessage(frame, pattern)
-    } else {
-        pattern.withParts { concrete(frame, it) }
+    when (pattern) {
+        is Target.Message -> visibleMessage(frame, pattern)
+        is Grounds -> OpenCase.of(this, frame)?.papersFor(pattern)
+        else -> pattern.withParts { concrete(frame, it) }
     }
 
 private fun TitleSession.visibleMessage(
@@ -121,9 +124,11 @@ private fun TitleSession.visibleInput(
     input: Input.Submit,
 ): Boolean =
     when {
+        prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
+        prompt.tool == BENCH -> visibleSound(frame, input.target)
         else -> false
     }
 

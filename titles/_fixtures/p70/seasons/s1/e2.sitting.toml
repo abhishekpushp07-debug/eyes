@@ -1,0 +1,72 @@
+# The interrogation. Goes to the end of e2.bind.toml as soon as the compiler reads [[sitting]].
+
+[[sitting]]
+id = "until-six"
+kind = "interrogation"
+name = "I. Odell, Quay Street station"
+from = 'event("05:14 · Dunne switches")'
+until = 'event("The door stands open")'
+custody = { who = "odell", since = "3 Mar 2028 06:00", until = "4 Mar 2028 06:00" }
+
+[[sitting.seat]]
+who = "dunne"
+role = "Inspector"
+side = "theirs"
+mark = "Q-"
+[[sitting.seat]]
+who = "odell"
+role = "Held since yesterday"
+side = "ours"
+[[sitting.seat]]
+who = "pell"
+role = "At her side"
+side = "ours"
+mark = "R-"
+[[sitting.seat]]
+who = "ollis"
+role = "Keeps the custody sheet"
+side = "bench"
+
+[[sitting.floor]]
+from = 'event("05:14 · Dunne switches")'
+who = "dunne"
+[[sitting.floor]]
+from = 'event("05:34 · Dunne:")'
+who = "pell"
+[[sitting.floor]]
+from = 'event("05:47 · Dunne:")'
+who = "dunne"
+
+[[sitting.move]]
+at = "She looks at you"
+kind = "objection"
+strikes = ["Object"]
+[[sitting.move]]
+at = "What do you show the inspector?"
+kind = "exhibit"
+[[sitting.move]]
+at = "What do you say to him?"
+kind = "question"
+[[sitting.move]]
+at = "Which paper does she sign?"
+kind = "plea"
+
+[[sitting.degree]]
+id = "charged"
+words = "Charged, at one minute to six."
+when = "SIGNED"
+[[sitting.degree]]
+id = "cleared"
+words = "Six o'clock. Released. The slip stays with the inspector."
+when = "CHAIR"
+[[sitting.degree]]
+id = "monday"
+words = "Six o'clock. Released until Monday."
+when = "TALKED"
+[[sitting.degree]]
+id = "released"
+words = "Six o'clock. Released."
+
+[sitting.voices]
+P06 = "ollis"
+P07 = "dunne"

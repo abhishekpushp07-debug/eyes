@@ -72,6 +72,7 @@ internal class SessionActor(
     private val indexes = mutableListOf<SessionIndex>()
     val mediaOrigins = SessionMediaIndex().also(indexes::add)
     val files = SessionFileIndex(title).also(indexes::add)
+    private val story = SessionStoryIndex().also(indexes::add)
     val mailbox = sessionMailbox()
     val output =
         SessionPublication(
@@ -208,8 +209,8 @@ internal class SessionActor(
     ) {
         val previous = output.current
         val screen = loop.state.value
-        val visible = if (screen.gate == null) world else opening
-        val next = previous.advance(screen, visible, episode, restart, accepted).restoring(storage?.boot, restoredRecap)
+        val visible = RevealedWorld(if (screen.gate == null) world else opening, screen.revealed, episode, story.rows)
+        val next = previous.advance(screen, visible, restart, accepted).restoring(storage?.boot, restoredRecap)
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)

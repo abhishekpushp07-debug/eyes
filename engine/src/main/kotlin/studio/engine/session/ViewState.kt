@@ -1,4 +1,5 @@
 @file:UseSerializers(
+    SavedPhoneId::class,
     SavedThreadId::class,
 )
 
@@ -6,25 +7,27 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.jsonPrimitive
 import studio.engine.director.ItemsPrefix
+import studio.engine.save.SavedDraftIndex
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
+import studio.engine.save.SavedPhoneId
+import studio.engine.save.SavedSet
 import studio.engine.save.SavedThreadId
 import studio.engine.world.EpisodeKey
+import studio.kernel.PhoneId
 import studio.kernel.ThreadId
 import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 
 @Serializable
@@ -120,7 +123,105 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val dismissedNotices: PersistentList<Int> = persistentListOf(),
-    )
+        /** Where the player laid each phone down. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val phones: PersistentMap<PhoneId, PhoneView> = persistentMapOf(),
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val rowPins: PersistentList<LogRowTarget> = persistentListOf(),
+        /** Posts of other people's day that were opened, by their id. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedSet::class)
+        val watched: PersistentSet<String> = persistentSetOf(),
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val reelAt: Int? = null,
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val callsThrough: Int? = null,
+        /** What the player opened on somebody's phone, in order. No flag and no right answer may depend on it. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val looks: PersistentList<Look> = persistentListOf(),
+        /** Papers that lie on the case before they are handed in. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val laid: PersistentList<Target> = persistentListOf(),
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val writing: Writing? = null,
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val ordering: Ordering? = null,
+    ) {
+        // The codec reads any exception here as a damaged file, so the backup can take over.
+        init {
+            require(maxOf(phones.size, rowPins.size, watched.size) <= MAX_ENTRIES)
+            require(maxOf(looks.size, laid.size) <= MAX_ENTRIES)
+            require(rowPins.all { it.number > START } && watched.all { it.isName() })
+            require((reelAt ?: START) >= START && (callsThrough ?: START) >= START)
+        }
+    }
+
+    /** The app stands in [route], as in the view itself. */
+    @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
+    public data class PhoneView(
+        val route: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val thread: ThreadId? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val look: Target? = null,
+    ) {
+        init {
+            require(route.isName())
+        }
+    }
+
+    @Serializable
+    public data class Look(
+        val season: String,
+        val episode: Int,
+        val phone: PhoneId,
+        val target: Target,
+    ) {
+        init {
+            require(season.isName() && episode > START)
+        }
+    }
+
+    /** A statement that is not signed yet. [picked] has the form of the paper itself. */
+    @Serializable
+    public data class Writing(
+        val ask: Int,
+        @Serializable(with = SavedList::class)
+        val picked: PersistentList<String>,
+    ) {
+        init {
+            require(ask >= START && picked.size <= MAX_ENTRIES && picked.all { it.isName() })
+        }
+    }
+
+    /** An order in the field: half finished without [given], else what was given and whether it went out. */
+    @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
+    public data class Ordering(
+        val ask: Int,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val target: Target? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val given: Boolean? = null,
+    ) {
+        init {
+            require(ask >= START)
+        }
+    }
 
     public val coached: PersistentList<String> get() = player.coached
     public val draft: Draft? get() = player.draft
@@ -151,7 +252,10 @@ public class ViewState(
 
     internal fun starting(key: EpisodeKey): ViewState {
         val prior = pagePins.filter { it.season == key.season.value && it.episode < key.episode }
-        return ViewState(player = Player(coached, pagePins = prior.distinct().toPersistentList()))
+        val pages = prior.distinct().toPersistentList()
+        val looks = player.looks.removingAll { it.season == key.season.value && it.episode >= key.episode }
+        // All else points into one episode: its questions, its papers, its rows. What was seen stays seen.
+        return ViewState(Player(coached, pagePins = pages, watched = player.watched, looks = looks))
     }
 
     public fun markRead(
@@ -175,15 +279,7 @@ public class ViewState(
 
 private const val START = 0
 private const val FACTOR = 31
+internal const val MAX_ENTRIES = 4_096
+private const val MAX_TEXT = 1_000
 
-// Read the original integer token so oversized JSON indices cannot wrap to a valid page or blank.
-private object SavedDraftIndex : KSerializer<Int> by Int.serializer() {
-    override fun deserialize(decoder: Decoder): Int {
-        if (decoder !is JsonDecoder) return decoder.decodeInt()
-        val token = decoder.decodeJsonElement().jsonPrimitive
-        require(!token.isString)
-        val index = token.content.toInt()
-        require(token.content == index.toString() || token.content == "-0")
-        return index
-    }
-}
+private fun String.isName(): Boolean = isNotBlank() && length <= MAX_TEXT

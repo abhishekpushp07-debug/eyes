@@ -1,0 +1,120 @@
+# Olin, Bram and Tess hold the phone in turn. ME is whoever holds it.
+[[contacts]]
+id = "me"
+name = "Clerk"
+kind = "ME"
+aliases = ["ME"]
+
+[[contacts]]
+id = "olin"
+name = "Olin"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[contacts]]
+id = "bram"
+name = "Bram"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[contacts]]
+id = "tess"
+name = "Tess"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[contacts]]
+id = "nora"
+name = "Nora"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[contacts]]
+id = "pell"
+name = "Pell"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[contacts]]
+id = "dorn"
+name = "Dorn"
+kind = "PERSON"
+brushOffs = ["That is not it.", "Look again."]
+exhausted = "Leave it for today."
+
+[[threads]]
+id = "olin"
+written = "Olin"
+title = "Olin"
+kind = "CHAT"
+host = "chat"
+members = ["me", "olin"]
+
+[[threads]]
+id = "bram"
+written = "Bram"
+title = "Bram"
+kind = "CHAT"
+host = "chat"
+members = ["me", "bram"]
+
+[[threads]]
+id = "tess"
+written = "Tess"
+title = "Tess"
+kind = "CHAT"
+host = "chat"
+members = ["me", "tess"]
+
+[[threads]]
+id = "nora"
+written = "Nora"
+title = "Nora"
+kind = "CHAT"
+host = "chat"
+members = ["me", "nora"]
+
+[[threads]]
+id = "pell"
+written = "Pell"
+title = "Pell"
+kind = "CHAT"
+host = "chat"
+members = ["me", "pell"]
+
+[[threads]]
+id = "dorn"
+written = "Dorn"
+title = "Dorn"
+kind = "CHAT"
+host = "chat"
+members = ["me", "dorn"]
+
+[[threads]]
+id = "floor"
+written = "GROUP · Stock Floor"
+title = "Stock Floor"
+kind = "GROUP"
+host = "chat"
+members = ["me", "olin", "bram", "tess", "nora", "pell", "dorn"]
+
+[[threads]]
+id = "sms-dorn"
+written = "SMS · Dorn"
+title = "Dorn"
+kind = "SMS"
+host = "messages"
+members = ["me", "dorn"]
+
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["me"]

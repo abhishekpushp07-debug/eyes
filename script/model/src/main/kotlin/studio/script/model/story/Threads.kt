@@ -39,8 +39,8 @@ public data class Threads private constructor(
     }
 
     public companion object {
-        /** The name of this table in a title pack. */
-        public const val TABLE: String = "threads"
+        /** This table in a title pack. */
+        public val TABLE: StoryTable<Threads> = StoryTable("threads", serializer())
     }
 }
 

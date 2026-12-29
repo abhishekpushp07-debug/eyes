@@ -7,8 +7,8 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.script.model.AssetIdSerializer
@@ -31,19 +31,20 @@ public data class Clause(
 /** What the paper itself insists on before it can be signed. [why] is the sentence the player reads when it does not hold. */
 @Serializable
 public sealed interface ClauseRule {
+    public val says: String
     public val why: String
 
     @Serializable
     @SerialName("needs")
     public data class Needs(
-        val says: String,
+        override val says: String,
         override val why: String,
     ) : ClauseRule
 
     @Serializable
     @SerialName("bars")
     public data class Bars(
-        val says: String,
+        override val says: String,
         override val why: String,
     ) : ClauseRule
 }
@@ -93,14 +94,6 @@ public data class Statement(
 
 /** Table `clauses` of an episode: one [Statement] for each composed answer, by its id. */
 public object Clauses {
-    public const val TABLE: String = "clauses"
-
-    /** A record this build cannot read is left out: its question then plays through the option list. */
-    public fun read(tables: Map<String, JsonObject>): Map<String, Statement> =
-        buildMap {
-            for ((id, record) in tables[TABLE].orEmpty()) {
-                val statement = runCatching { Json.decodeFromJsonElement(Statement.serializer(), record) }
-                statement.getOrNull()?.let { put(id, it) }
-            }
-        }
+    public val TABLE: StoryTable<Map<String, Statement>> =
+        StoryTable("clauses", MapSerializer(String.serializer(), Statement.serializer()))
 }
