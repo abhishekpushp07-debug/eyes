@@ -1,13 +1,30 @@
 # P33.08 · Broadcast projection
 
-An isolated JVM proposal. From this folder use Bash, Kotlin 2.5, a JDK and the
-existing engine coroutines jar. Set COROUTINES to that jar's absolute path.
+An isolated JVM draft. Run from this folder with Bash, Kotlin/JVM 2.5, JDK,
+Python 3, patch and the existing coroutines jar (COROUTINES). Set TECH to
+the technical source tree at 5318a2bce38e7d2a08aaed51390d89613e977155.
+P33.07 checks all 17 inputs before preparing the serialization-free test slice.
 
 ```sh
-kotlinc -classpath "$COROUTINES" ../P33.06/{Streams,StreamCue}.kt \
-  *.kt -include-runtime -d /tmp/stream-selector.jar
-java -cp "/tmp/stream-selector.jar:$COROUTINES" studio.engine.StreamSelectorTestKt
+set -e
+host=$(mktemp -d)
+python3 ../P33.07/prepare_stream_host.py "$TECH" "$host"
+kotlinc -classpath "$COROUTINES" "$host"/*.kt ../P33.06/{Streams,StreamCue}.kt \
+  ../P33.07/StreamBinding.kt *.kt -include-runtime -d "$host/selector.jar"
+java -cp "$host/selector.jar:$COROUTINES" studio.engine.StreamSelectorTestKt
 ```
+
+TypedStream.kt is a **test source only**. Compile it beside the binder for
+the JVM probe. The engine does not import the compiler. The bridge rebinds
+from typed notices and narration, compares cues and freezes evidence from
+the very same ops. The host must supply trusted UTF-16 title and account
+ranges within the opening text. Blank, invalid and split-surrogate slices
+fail. The default grammar has no separate account or title fields. Production
+metadata resolution and pack identity remain host responsibilities.
+
+Mark a caption inScene when the scene owns the narration. Its words and
+derived evidence stay off the stream, previous words clear, existing counts
+persist and ordered effects and ends still apply.
 
 Supply one verified stream and one source lookup internal to the engine. Read
 metadata from the opening event and indexed count and reaction evidence from

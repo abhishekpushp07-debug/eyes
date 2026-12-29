@@ -5,6 +5,13 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import studio.engine.session.*
 import studio.engine.session.StreamProjection.*
+import studio.script.compiler.bind.StreamWords
+import studio.script.compiler.bind.bindStream
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.Narration
+import studio.script.model.AppDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.script.model.AppId
 import studio.script.model.StreamDef
 import studio.script.model.ir.StreamCue
@@ -12,6 +19,7 @@ import studio.script.model.ir.StreamCueKind.*
 import studio.script.model.ir.StreamEffect.Cut
 
 fun main() = runBlocking {
+    typed()
     val app = AppId("a")
     val beats = mutableListOf("A", "chat \"☆\"", "9 viewers")
     val items = listOf(
@@ -82,4 +90,46 @@ fun main() = runBlocking {
     beats[0] = "changed"
     check(hidden == one)
     println("P33.08 synthetic, 11 snapshots, 8 distinct states, 11 prefix restores, hidden beat and mutation checks")
+}
+
+private fun typed() {
+    val app = AppId("a")
+    val apps = listOf(AppDef(app, "stream", "Frame.+"))
+    val grammar = EventGrammar(apps)
+    val notice = grammar.classify("Frame.+ · T A 8 viewers")
+    val source = Narration().read(grammar.classify("X · chat \"☆\" · 0 viewers")).beats
+    val ops = mutableListOf<Op>(
+        Op.Sys(SysEvent(notice.kind, notice.fields)), Op.Narrate(listOf("B")),
+        Op.Narrate(source), Op.Hold(0), Op.Narrate(listOf("C"))
+    )
+    val words = StreamWords("viewers", "chat")
+    val bound = bindStream("s", app, apps, ops, words, 0, setOf(1, 2, 4), mapOf(2 to listOf(Cut)), 3).getOrThrow()
+    fun resolve(items: List<Op> = ops, name: IntRange = 0..0) = bound.selector(apps, items, words, name, 2..2)
+    val view = checkNotNull(resolve())
+    val symbol = grammar.classify("Frame.+ · T 🔹 8 viewers")
+    val emoji = listOf(Op.Sys(SysEvent(symbol.kind, symbol.fields))) + ops.drop(1)
+    check(bound.selector(apps, emoji, words, 0..0, 2..2) == null)
+    check(bound.selector(apps, emoji, words, 0..0, 3..3) == null)
+    check(bound.selector(apps, emoji, words, 0..0, 2..3) != null)
+    check(resolve(name = -1..1) == null && resolve(name = 1..1) == null && resolve(name = 0..99) == null)
+    check(resolve(ops.take(2) + Op.Hold(0) + ops.drop(3)) == null)
+    check(resolve(ops.take(2) + Op.Narrate(listOf("X")) + ops.drop(3)) == null)
+    check(resolve(ops.drop(1) + ops.first()) == null)
+    check(bound.selector(listOf(apps.single().copy(label = "Other")), ops, words, 0..0, 2..2) == null)
+    ops.clear()
+    val open = StreamReveal(0, 1, 1)
+    val earlier = StreamReveal(1, 1, 2)
+    fun state(n: Int, scene: Boolean = false, vararg rest: StreamReveal<Int>) = view.project(
+        StreamPrefix(listOf(open, earlier, StreamReveal(2, n, 3, scene)) + rest)
+    )
+    val live = Live("s", app, "T", "A", 1, 8L, listOf("B"))
+    check(state(0) == live)
+    check(state(1) == live.copy(caption = listOf("X"), effect = Cut))
+    check(state(2) == live.copy(caption = source.take(2), reactions = "☆", effect = Cut))
+    check(state(3) == live.copy(caption = source, reactions = "☆", viewers = 0L, effect = Cut))
+    check(state(3, true) == live.copy(caption = emptyList(), effect = Cut))
+    val alternate = StreamReveal(4, 1, 5)
+    check(state(3, false, StreamReveal(3, 0, 4), alternate) == Ended("s", 4))
+    check(state(3, false, alternate) == live.copy(caption = listOf("C"), viewers = 0L, effect = Cut))
+    println("P33.08 typed notice, 9 source rejections, 4 beat boundaries, scene suppression, 2 paths")
 }

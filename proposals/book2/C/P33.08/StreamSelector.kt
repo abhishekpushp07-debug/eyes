@@ -19,7 +19,7 @@ internal data class StreamSource(
 )
 
 /** One entry per revealed op, in reveal order. Times come from the session, including after a restore. */
-internal data class StreamReveal<T : Any>(val item: Int, val visibleBeats: Int, val at: T)
+internal data class StreamReveal<T : Any>(val item: Int, val visibleBeats: Int, val at: T, val inScene: Boolean = false)
 internal data class StreamPrefix<T : Any>(val items: List<StreamReveal<T>>, val implicitEnd: T? = null)
 
 internal sealed interface StreamProjection<out T> {
@@ -39,7 +39,7 @@ internal sealed interface StreamProjection<out T> {
 }
 
 /** A projection of one stream's active prefix. No retained reveal cursor, timer or presentation state. */
-internal class StreamSelector(private val stream: StreamDef, private val source: (Int) -> StreamSource) {
+internal class StreamSelector(val stream: StreamDef, private val source: (Int) -> StreamSource) {
     private val cues = stream.cues.groupBy { it.item }
 
     fun <T : Any> states(prefixes: Flow<StreamPrefix<T>>): Flow<StreamProjection<T>> =
@@ -54,7 +54,11 @@ internal class StreamSelector(private val stream: StreamDef, private val source:
             val shown = step.visibleBeats
             if (shown !in 0..item.beats.size) return StreamProjection.None
             if (shown == 0 && item.beats.isNotEmpty()) continue
+            // Scene-hosted narration keeps its stage effects and end, never duplicate words or their evidence.
+            val sceneCaption = step.inScene && bound.any { it.kind == Caption }
+            if (sceneCaption) live = live?.copy(caption = emptyList(), reactions = null)
             for (cue in bound) {
+                if (sceneCaption && cue.kind != Effect && cue.kind != End) continue
                 live = when (cue.kind) {
                     Open -> StreamProjection.Live(
                         stream.id, stream.app,
@@ -66,12 +70,16 @@ internal class StreamSelector(private val stream: StreamDef, private val source:
                         caption = Collections.unmodifiableList(item.beats.take(shown)),
                         reactions = null
                     )
-                    Count -> item.count?.takeIf { it.index in 0 until shown }?.let {
-                        live?.copy(viewers = it.value)
-                    } ?: live
-                    Reaction -> item.reaction?.takeIf { it.index in 0 until shown }?.let {
-                        live?.copy(reactions = it.value)
-                    } ?: live
+                    Count -> {
+                        val count = item.count ?: return StreamProjection.None
+                        if (count.index !in item.beats.indices || count.value < 0) return StreamProjection.None
+                        if (count.index < shown) live?.copy(viewers = count.value) else live
+                    }
+                    Reaction -> {
+                        val reaction = item.reaction ?: return StreamProjection.None
+                        if (reaction.index !in item.beats.indices || reaction.value.isBlank()) return StreamProjection.None
+                        if (reaction.index < shown) live?.copy(reactions = reaction.value) else live
+                    }
                     Effect -> live?.copy(effect = cue.effect)
                     End -> if (shown == item.beats.size) return StreamProjection.Ended(stream.id, step.at) else live
                 }
