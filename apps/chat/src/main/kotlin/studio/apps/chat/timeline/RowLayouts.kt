@@ -7,9 +7,15 @@ import kotlin.math.roundToInt
 private const val EMPTY = 0
 private const val INITIAL_CAPACITY = 16
 private const val LOAD_FACTOR = 0.75f
-internal const val META_CLOCK_DP = 12
+internal const val META_CLOCK_SP = 12
 private const val META_CLOCK_GAP_DP = 2
 private const val CENTER_DIVISOR = 2
+
+/** The clock grows with the minute beside it. */
+internal fun clockSide(
+    density: Float,
+    fontScale: Float,
+): Int = (META_CLOCK_SP * density * fontScale).roundToInt()
 
 internal object TickBounds {
     const val WIDTH_DP = 18
@@ -131,11 +137,12 @@ internal class RowLayouts<T : Any>(
         val name = input.name?.let { glyphs(TextKey(it, TextRole.NAME, input.style), inner) }
         val tick = if (ticks) TickBounds.reserve(window.density) else absent
         val available = (inner - tick.width).coerceAtLeast(EMPTY)
-        val iconWidth =
-            if (input.mark != null) ((META_CLOCK_DP + META_CLOCK_GAP_DP) * window.density).roundToInt() else EMPTY
+        val side = clockSide(window.density, window.fontScale)
+        val gap = (META_CLOCK_GAP_DP * window.density).roundToInt()
+        val iconWidth = if (input.mark != null) side + gap else EMPTY
         val clock = iconWidth > EMPTY && iconWidth < available
         val leading = if (clock) iconWidth else EMPTY
-        val icon = if (clock) (META_CLOCK_DP * window.density).roundToInt() else EMPTY
+        val icon = if (clock) side else EMPTY
         val meta = glyphs(TextKey(input.meta, TextRole.META, input.style), available - leading)
         val stamp = meta.bounds.size
         val height = maxOf(stamp.height, tick.height, icon)

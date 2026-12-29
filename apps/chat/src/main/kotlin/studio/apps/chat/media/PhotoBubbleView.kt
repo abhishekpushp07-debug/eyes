@@ -34,13 +34,14 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.PressBounds
 import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.LocalPhotoRoute
-import studio.apps.chat.timeline.META_CLOCK_DP
+import studio.apps.chat.timeline.META_CLOCK_SP
 import studio.apps.chat.timeline.PhotoRoute
 import studio.apps.chat.timeline.TickBounds
 import studio.apps.chat.timeline.TickLayer
@@ -213,7 +214,8 @@ private fun photoStamp(
     // Only a stored fallback needs to recompose when the first live status appears.
     val stored = bubble.receipt?.takeIf { show && layer?.hasLiveStamp() != true }
     Row(modifier, Arrangement.spacedBy(MediaTokens.small), Alignment.CenterVertically) {
-        bubble.mark?.let { Icon(it.glyph, null, Modifier.size(META_CLOCK_DP.dp), Color.White) }
+        val clock = with(LocalDensity.current) { META_CLOCK_SP.sp.toDp() }
+        bubble.mark?.let { Icon(it.glyph, null, Modifier.size(clock), Color.White) }
         mediaText(bubble.time, style = MediaTokens.detail, color = Color.White)
         if (stored != null) {
             val tint = if (stored == Receipt.READ) Color.Cyan else Color.White

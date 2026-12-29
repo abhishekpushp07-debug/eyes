@@ -32,7 +32,6 @@ import studio.apps.chat.withMessageActions
 import studio.engine.director.Typing
 import studio.engine.world.Item
 import studio.kernel.StoryDate
-import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
@@ -76,7 +75,7 @@ internal fun messengerTimeline(
     val space = Modifier.threadNoticeSpace()
     conversationViewport { width, content ->
         val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
-        val messages = remember(current.timeline.items, earlier) { RevealedRows(current.timeline, earlier) }
+        val messages = remember(current.timeline.items, earlier) { current.timeline.rows(earlier, playback, thread) }
         val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
         messageActions(host, selected, painter, messages) { modal ->
             liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
@@ -136,7 +135,7 @@ private class Display(
         area.history(follow, words, edges.modifier) {
             val watch = visit.viewport.then(follow.watch())
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            timelineRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
+            wordedRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
                 val item = rows[index]
                 if (item == null) {
                     val prefix = frame.releasing
@@ -216,7 +215,7 @@ private class Display(
                 if (shown is Item.Bubble) {
                     graphics.groupRow(shown, first, last) {
                         withMessageActions({ visit.shows(host, key) }) {
-                            gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                            gestures.bubble(shown, outgoing) { enter(shown, row, batch) }
                         }
                     }
                 } else {
@@ -248,10 +247,8 @@ private class Display(
     @Composable
     private fun enter(
         item: Item.Bubble,
-        first: Boolean,
-        last: Boolean,
+        row: MessageRow,
         batch: ArrivalBatch,
-        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
         val replacesDots = remember(swap, key) { swap?.replacementFor(key) != null }
@@ -259,27 +256,27 @@ private class Display(
             val label = Studio.type.label.copy(color = Studio.colors.accent)
             val pill = PillStyle(Studio.colors.bubbleIn, label)
             val style = TypingStyle(pill, Studio.colors.accent, words.typing)
-            typingArrival(swap, key, style) { bubble(item, first, last, it, typed) }
+            typingArrival(swap, key, style) { bubble(item, row, it) }
         } else {
-            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it, typed) }
+            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, row, it) }
         }
     }
 
     @Composable
     private fun bubble(
         item: Item.Bubble,
-        first: Boolean,
-        last: Boolean,
+        row: MessageRow,
         layer: Modifier,
-        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
+        val first = row.first
+        val typed = row.previous.typedAt()
         val panel = if (item.body is Body.Text) layer else layer.messageBounds()
         forwardedPanel(item, panel.evidenceSource(thread.id, item.seq)) { source ->
             if (item.body is Body.Text) {
                 val modifier = source.selectMessage(key, selection.state, menu)
-                val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
-                graphics.drawMessage(item, input, last, modifier, selection)
+                val input = remember(item, first, typed, row.edit) { graphics.cast.input(item, first, typed, row.edit) }
+                graphics.drawMessage(item, input, row.last, modifier, selection)
             } else {
                 Box(source) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
             }

@@ -32,8 +32,10 @@ import studio.engine.query.mediaPreview
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.words.P63Words
 
 private const val EMPTY = 0
 private const val UNSET = -1
@@ -62,7 +64,7 @@ internal fun announceArrivals(
     LaunchedEffect(playback, thread, queue, player) {
         val feed = SpokenRows(playback, thread, words, player)
         snapshotFlow { frame }.collect { rows ->
-            if (feed.display(rows.items, queue, DisplayClock.monotonicMs())) {
+            if (feed.display(rows.items, queue, DisplayClock.monotonicMs(), rows.edited)) {
                 launch {
                     delay(ANNOUNCEMENT_WINDOW_MS)
                     queue.advance(DisplayClock.monotonicMs(), playback.visibleHere(thread))
@@ -73,7 +75,7 @@ internal fun announceArrivals(
     Box(Modifier.size(ANNOUNCEMENT_DP.dp).announcement(announcement))
 }
 
-/** Seed the visit with history, then read only appended messages from other people. */
+/** Seed the visit with history, then read only appended messages from other people, and new words of any message, once. */
 internal class SpokenRows(
     private val playback: ChatPlayback,
     private val thread: ThreadId,
@@ -82,13 +84,17 @@ internal class SpokenRows(
 ) {
     private var count = UNSET
     private var tail: Int? = null
+    private var reads = emptyMap<Int, String?>()
+    private val heard = mutableMapOf<Int, String>()
 
     fun display(
         rows: List<Item>,
         queue: IncomingAnnouncements,
         now: Long,
+        edited: Set<Int> = emptySet(),
     ): Boolean {
         val first = count
+        val other = reworded(edited)
         val continues = first == EMPTY || (first > EMPTY && rows.getOrNull(first.dec())?.seq == tail)
         count = rows.size
         tail = rows.lastOrNull()?.seq
@@ -100,7 +106,7 @@ internal class SpokenRows(
         for (index in first until count) {
             if (speak(rows[index], queue, now)) added = true
         }
-        return added
+        return other.count { tell(rows, it, queue, now) } > EMPTY || added
     }
 
     private fun speak(
@@ -110,8 +116,39 @@ internal class SpokenRows(
     ): Boolean {
         if (item !is Item.Bubble || item.from == player || said(item.seq) == null) return false
         val sender = words.cast.mediaSender(thread, item.from) ?: return false
-        queue.add(now, true, sender) { said(item.seq) }
+        queue.add(now, true) { line(LexKeys.LIVE_ANNOUNCE, item.seq, sender) }
         return true
+    }
+
+    /** The messages that stood here already and read differently now. */
+    private fun reworded(edited: Set<Int>): List<Int> {
+        val last = tail ?: UNSET
+        val before = reads
+        reads = edited.associateWith(::latest)
+        return reads.filter { (seq, body) -> seq <= last && body != before[seq] }.keys.toList()
+    }
+
+    private fun tell(
+        rows: List<Item>,
+        seq: Int,
+        queue: IncomingAnnouncements,
+        now: Long,
+    ): Boolean {
+        val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
+        val sender = words.cast.mediaSender(thread, item.from) ?: return false
+        queue.add(now, true) { line(P63Words.A11Y_MESSAGE_EDITED, seq, sender) }
+        return true
+    }
+
+    /** A message that changes before it was read out is read out once, with the words it has then. */
+    private fun line(
+        key: String,
+        seq: Int,
+        sender: String,
+    ): String? {
+        val body = said(seq)?.takeIf { it != heard[seq] } ?: return null
+        heard[seq] = body
+        return words.lexicon.text(key, "sender" to sender, "body" to body)
     }
 
     private fun description(item: Item.Bubble): String? {
@@ -124,8 +161,9 @@ internal class SpokenRows(
     }
 
     /** What the message says now. Null once it is hidden or taken down. */
-    private fun said(seq: Int): String? {
-        if (!playback.visibleHere(thread)) return null
+    private fun said(seq: Int): String? = if (playback.visibleHere(thread)) latest(seq) else null
+
+    private fun latest(seq: Int): String? {
         val rows =
             playback.session.state.value.view
                 .worded(OpContext.InThread(thread))
