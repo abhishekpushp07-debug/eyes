@@ -30,6 +30,49 @@ internal data class SceneBinding(
     )
 
     companion object {
+        private val required = setOf("from", "to", "place", "phone", "attention", "heading")
+        private val allowed = required + "spot"
+
+        /** Pass the same episode's original items and Anchors::at. Never match by data-class equality. */
+        fun decode(
+            items: List<Item>,
+            fields: Map<String, String?>,
+            ref: SourceRef,
+            resolve: (String, SourceRef) -> Outcome<Item>,
+        ): Outcome<SceneBinding> {
+            if (!fields.keys.containsAll(required) || fields.any { (k, v) -> k !in allowed || v.isNullOrBlank() }) {
+                return fail(ref, "BIND_SCENE_FIELDS")
+            }
+            val place = PlaceId.of(fields.getValue("place")!!).getOrNull() ?: return fail(ref, "BIND_SCENE_PLACE")
+            fun endpoint(value: String): Outcome<Int> {
+                if (value == "context-end") return fail(ref, "BIND_SCENE_RANGE")
+                // Anchors.at strips optional suffixes. Do not let truncated calls bind a prefix.
+                if (value.startsWith("event(\"") && (!value.endsWith("\")") || value.length <= 9) ||
+                    value.startsWith("pin(") && (!value.endsWith(")") || value.length <= 5)
+                ) {
+                    return fail(ref, "BIND_SCENE_ANCHOR")
+                }
+                return resolve(value, ref).flatMap { item ->
+                    val index = items.indexOfFirst { it === item }
+                    if (index < 0 || index != items.indexOfLast { it === item }) {
+                        fail(ref, "BIND_SCENE_ANCHOR")
+                    } else {
+                        Outcome.Ok(index)
+                    }
+                }
+            }
+            return endpoint(fields.getValue("from")!!).flatMap { start ->
+                val to = fields.getValue("to")!!
+                val end = if (to == "context-end") Outcome.Ok(null) else endpoint(to)
+                end.map { last ->
+                    SceneBinding(
+                        start, last, place, fields["spot"], fields.getValue("phone")!!,
+                        fields.getValue("attention")!!, fields.getValue("heading")!!, ref,
+                    )
+                }
+            }
+        }
+
         fun bind(
             items: List<Item>,
             places: Map<PlaceId, PlaceDef>,

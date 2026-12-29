@@ -6,10 +6,18 @@ Resolve anchors to original item indices before calling bind. Use null only for 
 
 For example, a decoded block with phone `away`, attention `follow`, heading `first-beat` and end `context-end` stops before the next thread switch. Notices and ledger answers are treated conservatively as phone content.
 
-TOML and anchor wiring, classification of other delivery events, lowered pack sequence verification and chapter checks remain open.
+TOML table registration and compiler entry wiring, classification of other delivery events, lowered pack sequence verification and chapter checks remain open.
 A static heading cannot come from a nested conditional branch. Such a run needs an explicit place or no heading until selection is route-aware.
 
 Supply the absolute AST indices of resolved choices with a tool in toolChoices.
 For a span 0..2 with a tool at 2, away fails at that question with BIND_SCENE_AWAY_TOOL
 even with an explicit thread route. Ending at 1 or using in-hand keeps the route legal.
 Omit the set only for episodes without tools. Resolution from the binding file is still pending.
+
+Decode one validated string table with SceneBinding.decode(anchors.items, fields,
+block.ref, anchors::at). Keep every key, including invalid or null entries.
+For example, use from = 'event("Entry")', to = 'message(box, 08:00, "No")',
+place = "room", phone = "in-hand", attention = "free" and heading = "place".
+Pass all successful results to bind together. Discard the batch on any failure.
+The isolated harness runs the pinned Anchors.at with a minimal season container,
+extracted Context and a placeholder for the unused choice-block overload.
