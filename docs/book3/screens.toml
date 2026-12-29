@@ -4,7 +4,7 @@
 # Your screen takes more than its line? Say so on your hand page with the number you saw. The line changes there, not in the code.
 
 # Text, lists and drawn lines only. They fall under these rows of docs/budgets.md and get no line of their own.
-plain = ["case", "chain", "channel", "clock", "compare", "cross", "exhibit", "field", "leak", "search", "timeline"]
+plain = ["case", "chain", "channel", "clock", "compare", "cross", "devices", "exhibit", "field", "leak", "search", "timeline"]
 plain_memory = "Memory (PSS) in a chat"
 ceiling = "Memory (PSS) with 3D viewer open"
 
