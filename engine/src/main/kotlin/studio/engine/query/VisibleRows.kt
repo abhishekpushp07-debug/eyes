@@ -2,9 +2,14 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.engine.director.DirectorState
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 
 // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
@@ -20,6 +25,23 @@ internal fun SessionState.releasingBeats(ctx: OpContext.InThread): PersistentLis
     val prefix = director.threadBeats ?: return null
     if (ctx.id != prefix.thread || director.focus != ctx) return null
     return prefix.released.takeUnless { director.locked || director.gate != null }
+}
+
+internal fun Flow<SessionState>.header(thread: ThreadId): Flow<Pair<Timeline, DirectorState.PeerStatus?>> {
+    val context = OpContext.InThread(thread)
+    return map { state -> state.timeline(context) to state.director.presence[thread] }
+        .distinctUntilChanged { old, next -> old.second == next.second && sameTimeline(old.first, next.first) }
+}
+
+internal fun SessionState.conversation(context: OpContext.InThread): Selectors.Conversation =
+    Selectors.Conversation(timeline(context), releasingBeats(context))
+
+internal fun Flow<SessionState>.conversation(thread: ThreadId): Flow<Selectors.Conversation> {
+    val context = OpContext.InThread(thread)
+    return map { it.conversation(context) }
+        .distinctUntilChanged { old, next ->
+            old.releasing === next.releasing && sameTimeline(old.timeline, next.timeline)
+        }
 }
 
 internal fun SessionState.visiblePins(): Pins {

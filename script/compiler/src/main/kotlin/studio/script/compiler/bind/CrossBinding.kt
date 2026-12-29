@@ -12,11 +12,13 @@ internal data class CrossOption<C, T>(
     val openTail: Boolean = false,
 )
 
-internal enum class CrossIssue {
-    BIND_CLAIM_NOT_IN_SCRIPT,
-    UNKNOWN_CLAIM,
-    SEQUENCE_TOO_SHORT,
-    BIND_SEQUENCE_SHADOWED,
+internal enum class CrossIssue(
+    val text: String,
+) {
+    BIND_CLAIM_NOT_IN_SCRIPT("A [[choice.claim]] has to quote the script of this episode word for word."),
+    UNKNOWN_CLAIM("An option names a sentence that no [[choice.claim]] of this question gives."),
+    SEQUENCE_TOO_SHORT("A sequence needs two things or more."),
+    BIND_SEQUENCE_SHADOWED("An option above takes every sequence that this one waits for."),
 }
 
 private const val MIN_SEQUENCE = 2
@@ -88,7 +90,7 @@ internal fun BindingBlock.checkArgument(
             CrossIssue.BIND_SEQUENCE_SHADOWED -> ProblemCode.BIND_SEQUENCE_SHADOWED
             else -> ProblemCode.BIND_INVALID
         }
-    return invalid(ref, "Check argument: " + issue.name, code)
+    return invalid(ref, issue.text, code)
 }
 
 private fun Target.validEvidence(): Boolean =
@@ -112,7 +114,7 @@ private fun Item.claimSource(): String? =
         is Item.Message -> text
         is Item.Event -> text
         is Item.Pin -> description
-        is Item.Choice -> prompt
+        is Item.Choice -> options.joinToString("\n", prompt + "\n") { it.label }
         is Item.Notif -> text
         else -> null
     }
