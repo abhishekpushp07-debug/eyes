@@ -119,7 +119,8 @@ internal object LedgerBooks : SeasonCheck, TableMaker {
         val book = input.books.of(LedgerBook.TABLE) ?: return emptyList()
         val faults = LedgerReading(input, book).read().problemsOrEmpty()
         if (faults.isNotEmpty()) return faults
-        return LedgerLines(input, book).problems
+        val lines = LedgerLines(input, book)
+        return lines.problems.ifEmpty { KnowledgeCheck(lines).check() }
     }
 
     override fun make(
