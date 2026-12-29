@@ -15,12 +15,15 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. Expose the switch on narrow layouts. Bind playback requests
-  to the player and feed its current state to the question before redrawing. Keep the play control
-  on both tabs if audio exists. Without audio, read the same transcript. Note.highlighted gives
-  the zero-based indices of the visible sentences highlighted at the last playback sample.
-  Refresh after each change. Pass a localized playbackState formatter to announce play and pause
-  transitions on the current view. The first reading, a request alone and subsequent ticks are
-  silent. Audio controls leave document confirmation intact. Switching tabs cancels it.
+  to the player. Capture Note.sample from the displayed page for its callbacks on the UI thread.
+  Rebind on redraw. Never redirect a late callback to the newest page. A false result leaves
+  playback unchanged. Keep the play control on both tabs if audio exists. Without audio, read the
+  same transcript. Note.highlighted gives the zero-based indices of the visible sentences
+  highlighted at the last playback sample. Refresh after each change. Pass a localized playbackState
+  formatter to announce play and pause transitions. The first reading after opening, restoring or
+  interrupting a preview is silent, as are requests and subsequent ticks. Use a fresh live preview
+  identity on restore even for the same note. Audio controls leave document confirmation intact.
+  Switching tabs cancels it.
   Mark playback separately from the document radio selection and leave document focus in place.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the

@@ -157,6 +157,7 @@ class CaseA11yTest {
         val host = case(false)
         val silent = host.read(HeardAgainstRead(lines, notes, audio = false))
         assertNull(silent.note.control)
+        assertFalse(silent.note.sample(true, 1))
         assertEquals(notes, silent.note.sentences)
         assertTrue(silent.note.highlighted.isEmpty())
         val question = HeardAgainstRead(lines, notes)
@@ -164,6 +165,61 @@ class CaseA11yTest {
         assertTrue(question.playback(true, 7))
         assertFalse(old.perform())
         assertEquals("Pause", host.read(question).note.control?.label)
+    }
+
+    @Test fun restoredNoteDropsRetiredSamplesAndStartsFromTheRestoredPlaybackState() {
+        val note = HeardAgainstRead(lines, notes, listOf(10L, 20L))
+        var occurrence: Any? = Any()
+        val reader = ForensicsA11y(words, false, speech::add) { occurrence }
+        val host = CaseA11y(reader)
+        fun read() = host.hearing(
+            note, "Document", "Note", "Play", "Pause", { true }, chosen::add,
+            playbackState = { if (it) "Playing" else "Paused" },
+        ).note
+        val old = read()
+        assertTrue(old.sample(true, 10L))
+        occurrence = Any()
+        assertFalse(old.sample(false, 20L))
+        val restored = read()
+        assertEquals(listOf(0), restored.highlighted)
+        assertTrue(speech.isEmpty())
+        assertFalse(old.sample(true, 20L))
+        assertTrue(note.highlighted(0))
+        assertTrue(restored.sample(false, 10L))
+        val paused = read()
+        assertEquals(listOf("Paused"), speech)
+        assertFalse(restored.sample(true, 20L))
+        assertTrue(paused.sample(true, 20L))
+        reader.cancel()
+        assertFalse(paused.sample(false, 20L))
+        val resumed = read()
+        assertEquals(listOf(1), resumed.highlighted)
+        assertEquals(listOf("Paused"), speech)
+        occurrence = null
+        assertFalse(resumed.sample(false, 0L))
+        assertFalse(read().sample(false, 0L))
+        assertTrue(note.playing)
+        assertEquals(listOf("Paused"), speech)
+    }
+
+    @Test fun liveSamplesLeaveConfirmationUsableAndAnAcceptedAnswerRetiresPlayback() {
+        val note = HeardAgainstRead(lines, notes, listOf(10L, 20L))
+        val host = case(true)
+        val first = host.read(note)
+        assertTrue(requireNotNull(first.document?.radios?.last()?.choose).perform())
+        assertFalse(first.note.sample(true, 20L))
+        assertTrue(requireNotNull(host.read(note).answer).perform())
+        val armed = host.read(note)
+        assertFalse(armed.note.sample(true, -1L))
+        assertTrue(armed.note.sample(true, 20L))
+        assertTrue(note.highlighted(1))
+        val confirm = requireNotNull(armed.answer)
+        assertEquals("Confirm", confirm.label)
+        assertTrue(confirm.perform())
+        assertFalse(armed.note.sample(false, 10L))
+        assertFalse(host.read(note).note.sample(false, 10L))
+        assertTrue(note.playing)
+        assertEquals(listOf(3), chosen)
     }
 
     @Test fun mergedListKeepsSourceNamesAndOnlyTheAnswerLaneHasControls() {
@@ -381,6 +437,34 @@ class CaseA11yTest {
         }
         assertEquals("Day only", read(2).single().heading)
         assertTrue(read(3).isEmpty())
+    }
+
+    @Test fun replacingThePreviewRetiresLaneActionsAndHeadingsEvenWhenTheModelsAreReused() {
+        var preview = Any()
+        val host = CaseA11y(ForensicsA11y(words, true, speech::add) { preview })
+        val lanes = host.Lanes(LaneAnswer(model, answerOn = 1), sent::add)
+        val first = lanes.read().statements.first().actions.single()
+        preview = Any()
+        assertFalse(first.perform())
+        assertTrue(lanes.read().statements.first().actions.single().perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        val confirm = requireNotNull(lanes.read().answer)
+        preview = Any()
+        assertFalse(confirm.perform())
+        assertEquals("Send", lanes.read().answer?.label)
+        assertTrue(sent.isEmpty())
+
+        val row = Row(Source.MESSAGE, "Source", "Text", 1)
+        val search = DaySearch(listOf(DayHit(7, 2, 2021, row)))
+        search.groups(7, 2)
+        fun section() = host.daySearch(search, "Day only") { "Year $it" }.single()
+        val old = section()
+        preview = Any()
+        assertFalse(old.speakHeading())
+        val current = section()
+        assertSame(old.group, current.group)
+        assertTrue(current.speakHeading())
+        assertEquals(listOf("Final", "Year 2021"), speech)
     }
 
     @Test fun enteringEvenAnEmptySearchRetiresConfirmationAndPreservesTheBoard() {

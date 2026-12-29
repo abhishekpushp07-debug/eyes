@@ -53,6 +53,7 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         val control: Action?,
         val sentences: List<String>,
         val highlighted: List<Int>,
+        val sample: (playing: Boolean, positionMs: Long) -> Boolean,
     )
     class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
 
@@ -86,7 +87,9 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
             question.playing == playing && question.playPause(request)
         }
         val sentences = if (transcript) question.sentences else emptyList()
-        val note = Note(noteTitle, control, sentences, sentences.indices.filter(question::highlighted))
+        val note = Note(noteTitle, control, sentences, sentences.indices.filter(question::highlighted)) { active, ms ->
+            page.observe { question.playback(active, ms) }
+        }
         val switch = when {
             !document -> page.action(documentTitle) { question.tab(Panel.DOCUMENT) }
             !transcript -> page.action(noteTitle) { question.tab(Panel.TRANSCRIPT) }
@@ -94,7 +97,7 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         }
         val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
         // Only a changed player sample warrants speech. A request may be refused or delayed.
-        val changed = lastNote === question && lastPlaying != playing
+        val changed = page.continued && lastNote === question && lastPlaying != playing
         lastNote = question
         lastPlaying = playing
         if (changed && playbackState != null) page.speak(playbackState(playing))
