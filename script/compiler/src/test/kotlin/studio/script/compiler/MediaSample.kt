@@ -102,11 +102,12 @@ internal object MediaSample {
             listOf(touch("room", touched, "lamp"), touch("elsewhere", "door"), touch("box", side)),
             direction = mapOf("model.0" to Json.parseToJsonElement(box) as JsonObject),
         ).withTables(
+            emptyMap(),
             mapOf(
                 FilmTable.TABLE.run { name to encode(FilmTable(films)) },
                 WallTable.TABLE.run { name to encode(WallTable(listOf(wall))) },
+                PlaceTable.TABLE.run { name to encode(PlaceTable(listOf(PlaceEntry(PinId("P05"), place)))) },
             ),
-            mapOf(PlaceTable.TABLE.run { name to encode(PlaceTable(listOf(PlaceEntry(PinId("P05"), place)))) }),
         )
 
     fun header(
