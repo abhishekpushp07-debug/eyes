@@ -14,6 +14,9 @@ public object P53Words {
     public const val SEND_HERE: String = "watch.send.here"
     public const val SEND_ANOTHER: String = "watch.send.another"
 
+    /** The button that leads back to the words from anywhere else on the phone. */
+    public const val WAYS: String = "watch.ways"
+
     /** The last line of the way that needs no phone. The other ways name their app there. */
     public const val IN_PERSON: String = "watch.in.person"
 
@@ -66,6 +69,7 @@ public object P53Words {
                     "किसी और तरह भेजें, {count} और",
                     "Send another way, {count} more",
                 ),
+            WAYS to Line("Kaise batayein", "कैसे बताएँ", "How to tell it"),
             IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),
             NOT_READ to Line("nahin padha", "नहीं पढ़ा", "not read"),
             LIST_OPTIONS to Line("Aur vikalp", "और विकल्प", "More options"),
