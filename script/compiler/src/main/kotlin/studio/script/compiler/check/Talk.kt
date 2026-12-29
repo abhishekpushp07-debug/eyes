@@ -34,6 +34,8 @@ internal class Speech(
     val words: List<String>,
     /** It has come to the phones of the others, and nobody has opened it yet. The writer says so with `TICKS`. */
     val delivered: Boolean = false,
+    /** Whoever holds the phone it stands on. In a title of several phones he is the player here, and nowhere else. */
+    val holder: ContactId? = null,
 )
 
 /** What lets somebody read: a seat in a conversation, or a window onto the account of somebody else. */

@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -32,11 +33,14 @@ internal class Ledger(
         return told.sortedBy { it.seq }.toPersistentList()
     }
 
+    /** Another lead's words are not his own, although both are the player. */
     fun versions(fact: FactId): PersistentList<Ledgers.Version> {
         val player = frame.view.raw.player
+        val lead = Phones.inHand(frame)?.holder
         return table.told
             .filter { it.fact == fact && it.by == player && it.on != null }
             .mapNotNull { row -> moment(row)?.let { version(row, it) } }
+            .filter { Phones.handAt(frame, it.seq)?.holder == lead }
             .distinctBy { it.seq }
             .sortedBy { it.seq }
             .toPersistentList()

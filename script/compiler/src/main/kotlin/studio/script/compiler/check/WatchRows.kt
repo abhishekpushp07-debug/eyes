@@ -152,7 +152,7 @@ internal object WatchBooks : SeasonCheck, TableMaker {
                 .getOrNull()
                 .orEmpty()
                 .mapValues { it.value.table }
-        return Readable(input.source.cast, input.tree, input.episodes, rules)
+        return Readable(input.source.cast, input.tree, input.episodes, rules, input.source.phones)
     }
 
     private fun lower(input: SeasonInput): Outcome<Map<Int, EpisodeWatch>> {

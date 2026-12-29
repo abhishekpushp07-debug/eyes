@@ -231,7 +231,7 @@ internal class Worlds(
     ): World {
         if (watched != null && line.thread != null) return next(line, line.thread, op, watched)
         val hears =
-            person == line.from || person == talk.player ||
+            person == line.from || person == line.holder || person == talk.player ||
                 if (line.thread == null) line.near == null || person in line.near else reads(line, line.thread, op)
         if (hears) return knowing()
         val his = line.thread?.takeIf { Door.Seat(it, person) in open }

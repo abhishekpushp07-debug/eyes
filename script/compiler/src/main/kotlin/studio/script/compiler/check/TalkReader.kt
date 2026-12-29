@@ -8,6 +8,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.blocks
 import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.StoryNote
@@ -27,12 +28,14 @@ internal class TalkReader(
     private val cast: Cast,
     private val season: SeasonTree,
     private val watch: Map<Int, WatchTable>,
+    private val phones: PhoneCast? = null,
 ) {
     /** A line and the conversation it stands in, if it stands in one. */
     private class Place(
         val ref: SourceRef,
         val thread: ThreadId?,
         val near: Set<ContactId>?,
+        val holder: ContactId?,
     )
 
     private val faces = Faces(cast)
@@ -97,16 +100,18 @@ internal class TalkReader(
         chapters.add(chapter)
         val blocks = pack.ops.blocks()
         val halls = Halls(faces, pack, blocks)
+        val story = season.episodes.first { it.number == pack.header.episode }.story
         for ((pc, op) in pack.ops.withIndex()) {
             val question = (op as? Op.Ask)?.let { pack.interactions[it.interaction] }
             steps.add(Step(op, blocks[pc]?.plus(base), question, lapses(pack.direction["choice.$pc"])))
             if (op is Op.Enter) continue
             val ref = lowered.sources.refs[pc]
             val thread = (halls.contexts[pc] as? OpContext.InThread)?.id
-            line(Moment(base + pc), Place(ref, thread, halls.near(pc, null)), listOf(op))
+            val holder = phones?.turnAt(story, ref.line)?.holder
+            line(Moment(base + pc), Place(ref, thread, halls.near(pc, null), holder), listOf(op))
             question?.options?.forEachIndexed { index, option ->
                 val own = options[ref]?.getOrNull(index) ?: ref
-                val place = Place(own, thread, halls.near(pc, index))
+                val place = Place(own, thread, halls.near(pc, index), holder)
                 line(Moment(base + pc, index), place, option.outcome)
                 if (question.settles(index)) {
                     answers.getOrPut(ref) { mutableListOf() }.add(place.silent(Moment(base + pc, index, AT_ONCE)))
@@ -115,7 +120,8 @@ internal class TalkReader(
         }
     }
 
-    private fun Place.silent(at: Moment) = Speech(ref, at, player, thread, near.takeIf { thread == null }, emptyList())
+    private fun Place.silent(at: Moment) =
+        Speech(ref, at, player, thread, near.takeIf { thread == null }, emptyList(), holder = holder)
 
     private fun line(
         at: Moment,
@@ -136,7 +142,16 @@ internal class TalkReader(
                 place.thread?.let { people.getOrPut(it) { mutableSetOf() }.add(op.from) }
                 val near = place.near.takeIf { place.thread == null }
                 speeches.add(
-                    Speech(place.ref, at, op.from, place.thread, near, op.body.words, place.ref in delivered),
+                    Speech(
+                        place.ref,
+                        at,
+                        op.from,
+                        place.thread,
+                        near,
+                        op.body.words,
+                        place.ref in delivered,
+                        place.holder,
+                    ),
                 )
                 place.thread?.let { wakes.getOrPut(Door.Seat(it, op.from)) { mutableListOf() }.add(at) }
             }

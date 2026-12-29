@@ -20,7 +20,7 @@ internal class ReadRoads(
         val here = talk.given(at)
         val inside =
             speech.readers().flatMap { person ->
-                val thread = speech.thread?.takeIf { person != speech.from && person != talk.player }
+                val thread = speech.thread?.takeIf { person !in setOf(speech.from, speech.holder, talk.player) }
                 val seat = thread?.let { Door.Seat(it, person) }
                 val ways = (seat?.let { standing(it, at) } ?: everywhere).map { here + it }
                 if (seat == null || !speech.delivered) ways.roads(person, at, null) else ways.opened(seat, at, here)
@@ -45,7 +45,7 @@ internal class ReadRoads(
     private val first = talk.chapters.firstOrNull()?.number ?: BEFORE_EPISODE
 
     private fun Speech.readers(): Set<ContactId> =
-        setOfNotNull(from, talk.player) + near.orEmpty() + seats[thread].orEmpty()
+        setOfNotNull(from, holder, talk.player) + near.orEmpty() + seats[thread].orEmpty()
 
     private fun watchers(
         thread: ThreadId,

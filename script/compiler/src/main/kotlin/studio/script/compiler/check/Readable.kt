@@ -4,6 +4,7 @@ import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.Cast
 import studio.script.model.story.BEFORE_EPISODE
@@ -72,7 +73,8 @@ internal class Readable(
         season: SeasonTree,
         episodes: List<LoweredEpisode>,
         watch: Map<Int, WatchTable> = emptyMap(),
-    ) : this(TalkReader(cast, season, watch).read(episodes))
+        phones: PhoneCast? = null,
+    ) : this(TalkReader(cast, season, watch, phones).read(episodes))
 
     private val roads = ReadRoads(talk)
 
