@@ -92,6 +92,15 @@ val loadedTitle = runs("loadedTitle", ":script:compiler", true, "studio.script.c
     repo.resolve("titles/$first").path, loaded.resolve("loaded-title.json").path) { doFirst { loaded.mkdirs() } }
 val traces = runs("traces", ":script:compiler", true, "studio.script.compiler.EngineSourceMapKt", loaded.resolve("engine-level-zero"),
     repo.resolve("titles/$first").path, loaded.resolve("engine-level-zero").path)
+val rules = tasks.register<Exec>("rules") {
+    val out = repo.resolve("script/compiler/build/private-rules")
+    val tool = repo.resolve("script/compiler/src/test/python/private_rules.py")
+    val reference = repo.resolve("tools/reference/ref_check.py")
+    inputs.files(tool, reference)
+    outputs.dir(out)
+    commandLine("python3", "-I", tool.path, reference.path, out.path)
+}
+project(":script:compiler").tasks.withType<Test>().configureEach { dependsOn(rules) }
 for (path in listOf(":engine", ":sim", ":script:cli")) project(path).tasks.withType<Test>().configureEach { dependsOn(titles, traces) }
 project(":script:model").tasks.withType<Test>().configureEach {
     dependsOn(loadedTitle)
