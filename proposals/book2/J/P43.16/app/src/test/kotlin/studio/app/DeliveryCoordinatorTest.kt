@@ -27,6 +27,9 @@ class DeliveryCoordinatorTest {
     private val cells = mutableMapOf<UnitId, MutableStateFlow<DeliveryState>>()
     private val generations = mutableMapOf<UnitId, Long>()
     private var installations = InstallationReceipts<ForegroundAttempts.Dispatch>()
+    private var bound = emptyList<ForegroundAttempts.Pending>()
+    private var afterCheck: (UnitId) -> Unit = {}
+    private var afterStart: () -> Unit = {}
     private var interruptScan = false
     private val starts = mutableListOf<UnitId>()
     private var free = 51_000_000L
@@ -65,10 +68,12 @@ class DeliveryCoordinatorTest {
             return issued.transfer === attempt && transport.settle(issued, failure, now)
         }
         override lateinit var receipts: DispatchReceipts
-        override fun generation(id: UnitId) = installations.generation(id, generations[id])
+        override fun generation(id: UnitId) =
+            if (transport.matchesPending(bound)) installations.generation(id, generations[id]) else null
         override fun state(unit: UnitId) = cells.getValue(unit)
         override val discards get() = installations.discards
         override fun recordDiscard(event: Discard): Boolean {
+            if (!transport.matchesPending(bound)) return false
             val id = event.attempt.id
             val settled = installations.discard(event, generations[id], now) { issued ->
                 transport.discard(issued, event.generation, event.at) { original, generation ->
@@ -78,16 +83,19 @@ class DeliveryCoordinatorTest {
                 }
             }
             if (!settled) return false
+            bound = bound.filterNot { it.attempt.id == id }
             generations.remove(id)
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             return true
         }
         override fun recordVerification(id: UnitId, generation: Long, valid: Boolean): Boolean {
-            if (state(id).value != DeliveryState.Installed) return false
+            if (!transport.matchesPending(bound) || state(id).value != DeliveryState.Installed) return false
             val settled = installations.verify(id, generation, generations[id]) { issued ->
                 transport.verify(issued, generation, valid, now)
             }
             if (!settled) return false
+            bound = bound.filterNot { it.attempt.id == id }
+            afterCheck(id)
             if (!valid) {
                 generations.remove(id)
                 state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
@@ -107,6 +115,7 @@ class DeliveryCoordinatorTest {
                     active = transfer
                     state(unit).value = DeliveryState.Pending
                     starts.add(unit)
+                    afterStart()
                 }
                 reply
             }
@@ -135,13 +144,20 @@ class DeliveryCoordinatorTest {
         DispatchReceipts(temp.root.toPath()).provision()
     }
 
-    private fun restore() {
+    private fun restore() = check(restore(port.transport.pending()))
+
+    private fun restore(input: List<ForegroundAttempts.Pending>): Boolean {
+        val entries = input.toList()
+        if (!port.transport.matchesPending(entries)) return false
         val fresh = InstallationReceipts<ForegroundAttempts.Dispatch>()
-        for (snapshot in port.transport.pending()) {
+        for (snapshot in entries) {
             val issued = snapshot.attempt
-            check(fresh.bind(issued.id, issued.client, issued.transfer, issued, snapshot.generation, snapshot.discardedAt))
+            if (!fresh.bind(issued.id, issued.client, issued.transfer, issued,
+                    snapshot.generation, snapshot.discardedAt)) return false
         }
+        bound = entries
         installations = fresh
+        return true
     }
 
     private fun terminal(attempt: Attempt, generation: Long): Discard {
@@ -819,5 +835,85 @@ class DeliveryCoordinatorTest {
         check(!book.discard(Discard(transfer, 2, 3), 2, 3) { error("copy") })
         check(book.discard(event, 2, 3) { it === dispatch })
         check(!book.discard(event, 2, 3) { error("duplicate") })
+    }
+
+    @Test fun incompleteOrStaleInventoryCannotPublishOrSettleACharge() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val stale = port.transport.pending()
+        val charge = stale.single()
+        check(!restore(emptyList()) && !restore(stale + stale))
+        check(port.transport.pinDiscard(charge.attempt, charge.generation, now))
+        check(!restore(stale))
+        check(port.generation(id) == null && !port.recordVerification(id, charge.generation, true))
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
+        check(checked == 0 && port.transport.pending().single().attempt === charge.attempt)
+        restore()
+        check(port.discards.single().attempt === charge.attempt.transfer)
+        check(!port.beginForeground(1))
+    }
+
+    @Test fun replacingAnEarlierPartDuringVerificationCannotPublishTheOldChapter() = runBlocking {
+        val first = file(1)
+        val second = file(1, name = "part2")
+        val app = open()
+        arrive(first)
+        arrive(second)
+        afterCheck = { if (it == second) generations[first] = ++epoch }
+        check(app.reconcile(select(first, Trigger.CurrentRequested)) == null)
+        check(checked == 2 && starts.isEmpty())
+        afterCheck = {}
+        arrive(first)
+        check(app.reconcile(select(first, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+    }
+
+    @Test fun replacedEntryCannotStageTheNextChapterOrReuseTheOldPress() = runBlocking {
+        val first = file(1)
+        val second = file(2)
+        val app = open()
+        arrive(first)
+        afterCheck = { generations.remove(first) }
+        val entry = select(second, Trigger.Entered)
+        check(app.reconcile(entry) == null && starts.isEmpty())
+        afterCheck = {}
+        arrive(first)
+        app.reconcile(entry)
+        check(starts.isEmpty())
+        afterStart = { generations.remove(first) }
+        check(app.reconcile(select(second, Trigger.Entered)) == null)
+        check(starts == listOf(second))
+    }
+
+    @Test fun staleSourceAndNetworkLossStillStopOnlyTheReservedTransfer() = runBlocking {
+        val first = file(1)
+        val second = file(2)
+        val app = open()
+        arrive(first)
+        app.reconcile(select(second, Trigger.Entered))
+        val original = checkNotNull(port.reserved)
+        link.set(Link.None)
+        afterCheck = { generations.remove(first) }
+        val request = select(second, Trigger.Entered)
+        repeat(2) { check(app.reconcile(request) == null) }
+        check(stops == 1 && stopping && port.reserved === original && port.active === original)
+        drain()
+        check(port.reserved == null && !stopping && starts == listOf(second))
+    }
+
+    @Test fun staleEntryKeepsAnIndependentEligibleForegroundTransfer() = runBlocking {
+        val first = file(1)
+        val second = file(2)
+        val third = file(3)
+        completed.add("demo" to 1)
+        completed.add("demo" to 2)
+        val app = open()
+        arrive(first)
+        app.reconcile(select(third, Trigger.CurrentRequested))
+        val original = checkNotNull(port.reserved)
+        afterCheck = { generations.remove(first) }
+        check(app.reconcile(select(second, Trigger.Entered)) == null)
+        check(original.current && port.active === original && !stopping && stops == 0 && starts == listOf(third))
     }
 }

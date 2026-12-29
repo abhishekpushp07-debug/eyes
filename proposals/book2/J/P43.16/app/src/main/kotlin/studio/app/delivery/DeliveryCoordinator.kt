@@ -172,17 +172,17 @@ internal class DeliveryCoordinator(
         return true
     }
 
-    private fun checked(file: File): Boolean {
+    private fun checked(file: File): Long? {
         val id = file.id
-        if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return false
-        val generation = port.generation(id) ?: return false
+        if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return null
+        val generation = port.generation(id) ?: return null
         var failure: DeliveryFailure? = null
         val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
             failure = verifyUnit(path, hash, supported, inspect)
             failure == null
         }
-        if (!ok && failure != DeliveryFailure.Integrity) return false
-        return port.recordVerification(id, generation, ok) && ok
+        if (!ok && failure != DeliveryFailure.Integrity) return null
+        return generation.takeIf { port.recordVerification(id, generation, ok) && ok }
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
@@ -214,8 +214,18 @@ internal class DeliveryCoordinator(
             return EpisodeAccess.Unavailable(AccessBlock.InvalidManifest)
         }
 
-        val verified = if (r.appTooOld) emptySet() else
-            (source + target).distinctBy { it.id }.filter(::checked).map { it.id }.toSet()
+        val inventory = if (r.appTooOld) emptyMap() else
+            (source + target).distinctBy { it.id }.mapNotNull { file ->
+                checked(file)?.let { file.id to it }
+            }.toMap()
+        val verified = inventory.keys
+        fun stillVerified(): Boolean {
+            val discarded = port.discards
+            return inventory.all { (unit, generation) ->
+                port.generation(unit) == generation && port.state(unit).value == DeliveryState.Installed &&
+                    discarded.none { it.attempt.id == unit }
+            }
+        }
         val states = target.associate { it.id to port.state(it.id).value }
         val network = when (connectivity.link.value) {
             Link.None -> Network.Offline
@@ -246,11 +256,17 @@ internal class DeliveryCoordinator(
         val obsolete = active != null && !active.current &&
             (desired !is Fetch || desired.file != active.id.key())
         if (!current(r) || active !== port.active || receipt !== port.reserved) return null
+        val cancel = !eligible || obsolete || decision is CancelPartial
+        if (!stillVerified()) {
+            port.receipts.consume(r.epoch)
+            if (active != null && (!active.current || cancel)) stop(active)
+            return null
+        }
         if (active != null || r.once != null && (network != Network.Metered || decision !is Fetch)) {
             port.receipts.consume(r.epoch)
         }
         when {
-            active != null && (!eligible || obsolete || decision is CancelPartial) -> stop(active)
+            active != null && cancel -> stop(active)
             active != null && decision is Promote -> port.promote(active)
             eligible && active == null && decision is Fetch && port.receipts.consume(r.epoch) &&
                 (r.trigger != Trigger.Retry || decision.file == id.key()) -> {
@@ -268,6 +284,6 @@ internal class DeliveryCoordinator(
         val chapter = ChapterDelivery(id, target.map { RequiredFile(it.id, it.bytes) },
             target.associate { it.id to port.state(it.id).value }, verified,
             r.appTooOld, r.released, r.owned, short)
-        return access.access(r.title, id, r.completed, chapter).takeIf { current(r) }
+        return access.access(r.title, id, r.completed, chapter).takeIf { stillVerified() && current(r) }
     }
 }
