@@ -79,7 +79,9 @@ class LooseCheckTest {
         }
         assertEquals((scripts + packaging).toSet(), remaining.toSet())
         val audit = EmojiAudit.write(wholeTitle, temporary.newFolder().toPath())
-        val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
+        // What answers a question is said in the bindings, and a loose chapter has none.
+        val readable = scripts - scripts.single { it.code == ProblemCode.STORY_ANSWER_ABSENT }
+        val expected = (readable + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
         assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })
         val loose =

@@ -65,17 +65,18 @@ public class BranchMap private constructor(
          * The flags of a condition, then those of every other one that decides whether it is reached with them: the passages
          * it stands in, those that set one of the flags, and those that end the episode before it.
          */
-        private fun related(
+        internal fun related(
             asked: FlagExpr,
             episodes: List<LoweredEpisode>,
             player: ContactId?,
+            most: Int = TOGETHER,
         ): List<FlagId> {
             var found = asked.flags
             do {
                 val before = found
                 found = found + episodes.flatMap { it.guards(asked, found, player) }
-            } while (found.size > before.size && found.size < TOGETHER)
-            return found.take(maxOf(TOGETHER, asked.flags.size))
+            } while (found.size > before.size && found.size < most)
+            return found.take(maxOf(most, asked.flags.size))
         }
 
         private fun uses(

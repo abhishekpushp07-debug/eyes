@@ -103,8 +103,11 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
+                FairPlay,
+                Continuity,
+                // 52
                 PhoneCheck,
-                SameCheck, // 52
+                SameCheck,
                 // 53
                 WatchBooks,
                 WatcherQuoteCheck,
