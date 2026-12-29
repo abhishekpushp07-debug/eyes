@@ -14,6 +14,7 @@ internal object ToolKinds {
     // One line for each kind. A later phase adds its own line here and nowhere else in the engine.
     private val table =
         mapOf(
+            "case" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "clock" to Kind(counted = true),
             "compare" to Kind(argued = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),

@@ -6,8 +6,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import studio.kernel.EndingId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.script.model.EndingIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
 import studio.script.model.ir.FlagExprSerializer
@@ -40,12 +42,13 @@ public data class EndingTable private constructor(
     @Serializable
     @ConsistentCopyVisibility
     public data class Ending private constructor(
-        val id: String,
+        @Serializable(with = EndingIdSerializer::class)
+        val id: EndingId,
         val name: String,
         @Serializable(with = FrozenListSerializer::class)
         val whenAny: List<Row>,
     ) {
-        public constructor(id: String, name: String, whenAny: Collection<Row>) : this(id, name, whenAny.frozenList())
+        public constructor(id: EndingId, name: String, whenAny: Collection<Row>) : this(id, name, whenAny.frozenList())
     }
 
     /** Holds when [flags] hold and every choice of [chose] was made. An empty row always holds. */
@@ -102,7 +105,7 @@ public data class EndingTable private constructor(
     ): Ending? = matching(flags, settled).singleOrNull()
 
     public companion object {
-        /** The name of this table in a title pack. */
-        public const val TABLE: String = "endings"
+        /** This table in a title pack. */
+        public val TABLE: StoryTable<EndingTable> = StoryTable("endings", serializer())
     }
 }

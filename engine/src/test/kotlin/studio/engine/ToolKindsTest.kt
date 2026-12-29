@@ -56,6 +56,7 @@ internal class ToolKindsTest {
     fun everyReaderKeepsItsAnswerForEveryKind() {
         val expected =
             mapOf(
+                "case" to (DEFAULT_LIMIT to Reader.entries.toSet()),
                 "clock" to (null to setOf(Reader.LIST_BY_MISSES, Reader.LIST_BY_DELAY)),
                 "compare" to (DEFAULT_LIMIT to setOf(Reader.ARGUES, Reader.LIST_BY_DELAY)),
                 "cross" to (DEFAULT_LIMIT to Reader.entries.toSet()),
