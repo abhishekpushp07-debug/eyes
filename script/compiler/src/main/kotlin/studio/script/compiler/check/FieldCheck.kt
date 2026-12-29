@@ -67,11 +67,17 @@ private class FieldRules(
 
     fun check(): List<Problem> {
         val played = rows.mapNotNull { episode.asked(it.at) }
+        // Without a scene and without an order it is a list of answers, as every tool is that nobody has bound.
         val bare =
             episode.pack.interactions.indices
-                .filter { isScene(it) && it !in played }
+                .filter { isScene(it) && it !in played && hasOrders(it) }
         return rows.indices.flatMap(::row).ifEmpty { bare.map { broken(question(it), BARE) } }
     }
+
+    private fun hasOrders(index: Int): Boolean =
+        episode.pack.interactions[index]
+            .options
+            .any { option -> option.targets.any { it !is Target.Pick } }
 
     private fun isScene(question: Int) = episode.pack.interactions[question].tool == TOOL
 
