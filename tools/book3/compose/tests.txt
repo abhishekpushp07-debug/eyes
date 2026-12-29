@@ -8,3 +8,6 @@
 :surfaces studio/surfaces/field/StreetSample.kt
 :surfaces studio/surfaces/field/FollowSceneTest.kt
 :surfaces studio/surfaces/field/FollowShotsTest.kt
+:surfaces studio/surfaces/field/HouseSample.kt
+:surfaces studio/surfaces/field/RaidSceneTest.kt
+:surfaces studio/surfaces/field/RaidShotsTest.kt

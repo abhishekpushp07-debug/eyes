@@ -29,3 +29,4 @@ media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's open
 script/compiler/src/main/kotlin/studio/script/compiler/check/SittingCheck.kt S14 lists its check among S01's season rules in Phase 71.
 surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt S14's page of the record, mounted with the tool of Phase 71.
 surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt P65.17 shows it through the FieldPlugin and takes this line out.
+surfaces/src/main/kotlin/studio/surfaces/field/RaidScene.kt P65.17 shows it through the FieldPlugin and takes this line out.
