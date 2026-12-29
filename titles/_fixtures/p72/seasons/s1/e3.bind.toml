@@ -15,3 +15,19 @@ targets = ["lacks(2)"]
 [[choice.option]]
 at = "Nothing that points at him"
 targets = ["lacks(3)"]
+[[choice]]
+at = "CASE · Say it once"
+present = "tool"
+tool = "case"
+[[choice.claim]]
+id = "self"
+from = 'text("He took it for himself")'
+[[choice.claim]]
+id = "other"
+from = 'text("He took it for somebody")'
+[[choice.option]]
+at = "He took it for himself"
+targets = ["against(self, grounds(*))"]
+[[choice.option]]
+at = "He took it for somebody"
+targets = ["against(other, grounds(*))"]

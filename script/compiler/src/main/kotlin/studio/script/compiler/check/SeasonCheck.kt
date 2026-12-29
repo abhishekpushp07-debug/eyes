@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
@@ -100,7 +101,8 @@ internal class SeasonRules(
                 // 70
                 // 71
                 // 72
-                SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
+                SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
+                SeasonCheck(::sealProblems),
                 // 73
                 // 74
             )
@@ -124,6 +126,7 @@ internal class SeasonRules(
                 // 70
                 // 71
                 // 72
+                TableMaker(::makeSeals),
                 // 73
             )
 

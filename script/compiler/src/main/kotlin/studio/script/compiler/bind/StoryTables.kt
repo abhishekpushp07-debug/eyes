@@ -4,6 +4,7 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.SealBook
 import studio.script.model.story.StoryTable
 
 /** A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else. */
@@ -76,6 +77,7 @@ internal class StoryTables(
                 // 70
                 // 71
                 // 72
+                WriterTable(SealBook.TABLE, packed = false),
                 // 73
             )
 

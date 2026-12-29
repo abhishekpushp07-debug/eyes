@@ -98,10 +98,10 @@ internal class GroundsBindingTest {
     @Test
     fun aChosenSentenceKeepsItsOwnGrounds() {
         val title =
-            withSentences(
+            thirdCase(
                 "self, grounds(*)" to "self, grounds(pin(P07))",
                 "other, grounds(*)" to "other, grounds(pin(P08))",
-            )
+            ).remove(SEALS)
         assertEquals(emptyList(), title.faults())
         val first =
             title
@@ -110,20 +110,6 @@ internal class GroundsBindingTest {
                 .first()
                 .single()
         assertEquals(Target.Against(ClaimId("self"), Grounds(listOf(SetOf(setOf(paper("P07")))))), first)
-    }
-
-    @Test
-    fun aSealedCaseTakesAnything() {
-        val title = withSentences()
-        val season = title.season()
-        val last = season.targets(THREE, "Say it once").last()
-        assertEquals(listOf(Target.Against(ClaimId("other"), Grounds(emptyList()))), last)
-        val me =
-            title.source.cast.contacts
-                .single { it.kind == ContactKind.ME }
-                .id
-        val rules = CaseRules(season.tree, season.episodes, me)
-        assertEquals(emptyList(), rules.check(sealed = setOf(THREE to ONE)))
     }
 
     /** A paper that lies in the files holds a ground from the moment it can be seen there. */

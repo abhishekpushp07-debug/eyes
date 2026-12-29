@@ -81,10 +81,10 @@ internal class BadGroundsTest {
             "comes later" to firstCase(SECOND_GROUND to "pin(P05)"),
             "left lying" to
                 firstCase(SECOND_GROUND to "pin(P02)", "\"lacks(2)\"]" to "\"lacks(2)\"]\n${offered("P02")}"),
-            "not sealed" to withSentences(),
+            "not sealed" to WrittenTitle().remove(SEALS),
             "a sentence nobody wrote" to
-                withSentences("(\"He took it for himself" to "(\"He gave it back", "*" to "pin(P07)"),
-            "one without its sentence" to withSentences("against(other, grounds(*))" to "grounds(pin(P07))"),
+                thirdCase("(\"He took it for himself" to "(\"He gave it back"),
+            "one without its sentence" to thirdCase("against(other, grounds(*))" to "grounds(pin(P07))"),
             "not a paper" to firstCase(SECOND_GROUND to "text(\\\"Friday\\\")"),
             "not a case" to firstCase("lacks(2)" to "pin(P02)"),
             "nothing right" to firstCase("\"grounds(pin(P01), $SECOND_GROUND)\"" to ""),
