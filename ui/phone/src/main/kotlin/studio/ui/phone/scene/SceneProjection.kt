@@ -2,6 +2,7 @@ package studio.ui.phone.scene
 
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorState
+import studio.engine.director.ItemsPrefix
 import studio.engine.director.RevealedWorld
 import studio.engine.director.SceneStarts
 import studio.engine.session.Intent
@@ -90,7 +91,7 @@ private fun SysEvent.sceneText(): String? {
 
 /** For a visit without a header the director records the sequence of the first scene item itself. */
 private fun SceneStarts.opening(
-    items: List<Item>,
+    items: ItemsPrefix,
     revealed: Int,
 ): Int? {
     val sequence = headerSeq ?: return null
@@ -103,5 +104,5 @@ private fun SceneStarts.opening(
     if (items.indexOfLast { it is Item.SceneHeader } > index) return null
     if (first is Item.SceneHeader) return index.takeIf { first.place == place }
     // A gap means playback left this visit for a different timeline.
-    return index.takeIf { place.value == "scene" && revealed - sequence == items.lastIndex - index }
+    return index.takeIf { place.value == "scene" && items.unbrokenFrom(index) }
 }
