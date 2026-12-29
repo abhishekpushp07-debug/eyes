@@ -15,6 +15,7 @@ import studio.surfaces.WallSample.MINUTE
 import studio.surfaces.WallSample.SECOND
 import studio.surfaces.film.FilmPictures
 import studio.surfaces.film.LocalFilmPictures
+import studio.surfaces.wall.WallAnswers
 import studio.surfaces.wall.WallPage
 import studio.surfaces.wall.WallState
 import studio.surfaces.wall.rememberWallLook
@@ -51,6 +52,23 @@ internal class WallShotsTest {
         shot("wall-front", 4) {
             go(424 * SECOND)
             bring(clock.wall.feeds[2])
+        }
+    }
+
+    @Test
+    fun aHoleByDayAndASetClockWithLargeLetters() {
+        val (yard, _, _, gate) = WallSample.wrong().wall.feeds
+        val day = SMALL.copy(dark = false)
+        val marked: WallState.() -> Unit = {
+            go(862 * SECOND)
+            set(gate, 4 * MINUTE)
+            mark(lanes.holes.single())
+        }
+        shot("hole", 4, config = day, clock = WallSample.wrong(), prepare = marked)
+        shot("hole-largest", 4, letters = LARGEST, clock = WallSample.wrong(), prepare = marked)
+        shot("slide-largest", 4, letters = LARGEST, clock = WallSample.wrong()) {
+            slide.step(yard, 4 * MINUTE)
+            slide.lift(yard)
         }
     }
 
@@ -109,7 +127,7 @@ internal class WallShotsTest {
             ) {
                 StudioTheme(dark = config.dark, reduceMotion = true) {
                     val state = remember { WallState(clock).apply(prepare) }
-                    WallPage(QUESTION.getValue(language), state, rememberWallLook(), give = {})
+                    WallPage(QUESTION.getValue(language), state, rememberWallLook(), answers = WallAnswers({}, {}))
                 }
             }
         }

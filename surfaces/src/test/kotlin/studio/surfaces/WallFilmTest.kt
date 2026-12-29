@@ -18,6 +18,7 @@ import studio.surfaces.WallSample.SECOND
 import studio.surfaces.wall.WallState
 import kotlin.math.abs
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -76,6 +77,37 @@ internal class WallFilmTest {
             pass(100)
             assertEquals(listOf("yard-film", "stairs-film"), opened)
             assertEquals(PlaybackState.Playing, playback?.state?.value)
+        }
+
+    @Test
+    fun afterAStandstillOfThePhoneTheFilmComesBackToTheLine() =
+        hands {
+            state.go(402 * SECOND)
+            show(state, video = video)
+            pass(200)
+            tap("Play")
+            pass(200)
+            SystemClock.sleep(2_000)
+            pass(100)
+            val wanted = (state.place - 401 * SECOND) / 40
+            assertTrue(abs((playback?.frame() ?: 0) - wanted) <= 6, "${playback?.frame()} and $wanted")
+        }
+
+    @Test
+    fun aFilmThatEndsBeforeTheLineDoesNotBeginAgain() =
+        hands {
+            state.go(408_500)
+            show(state, video = video)
+            pass(200)
+            tap("Play")
+            SystemClock.sleep(200)
+            val states = mutableListOf<PlaybackState?>()
+            repeat(40) {
+                pass(16)
+                states += playback?.state?.value
+            }
+            assertTrue(PlaybackState.Ended in states, "$states")
+            assertFalse(PlaybackState.Playing in states.dropWhile { it == PlaybackState.Playing }, "$states")
         }
 
     @Test

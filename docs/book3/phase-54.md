@@ -389,7 +389,7 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt`
 
-Beside them in the same folders: Walk, LaneLine, WallHands.
+Beside them in the same folders: Walk, LaneLine, WallHands, WayLookTest, HeldAnswerTest.
 
 Builder A.
 
@@ -409,6 +409,8 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/LaneSlide.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/LaneSlideTest.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt`, `WallPage.kt`, `WallLane.kt`, `LaneLine.kt`, `Walk.kt`, `WayOut.kt`, `TrailBar.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallHands.kt`, `WallSample.kt`, `WallShotsTest.kt`, `WallFilmTest.kt`, `WallPageTest.kt`, `WayOutTest.kt`
 
 Builder A.
 

@@ -11,6 +11,7 @@ import studio.script.model.story.LanePart
 import studio.script.model.story.WallClock
 import studio.script.model.story.WallFeed
 import studio.script.model.story.WallLanes
+import studio.script.model.story.WallSpec
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.math.sign
@@ -23,6 +24,9 @@ import kotlin.math.sign
 internal class WallState(
     clock: WallClock,
 ) {
+    /** As the wall opened. The wall itself never changes: compose from it, and from [clock] only while drawing. */
+    val opened: WallClock = clock
+    val wall: WallSpec = clock.wall
     var clock by mutableStateOf(clock)
         private set
     val lanes: WallLanes by derivedStateOf { WallLanes(this.clock) }
@@ -42,6 +46,11 @@ internal class WallState(
     var hurrying by mutableStateOf(false)
         private set
     val walk = Walk(this)
+    val slide = LaneSlide(this)
+
+    /** A place inside the hole that was touched. The lanes may slide on, and then it is still the hole around it. */
+    private var inHole by mutableStateOf<Long?>(null)
+    val marked: LanePart? get() = inHole?.let { at -> lanes.holes.firstOrNull { it.holds(at) } }
     private var showing: Showing? = null
 
     /**
@@ -54,10 +63,36 @@ internal class WallState(
     /** Where the finger would have brought the line, had nothing caught it. */
     private var finger = place.toDouble()
 
+    /**
+     * A touch on a lane. The one in front lifts, and goes down again with the next touch: whoever cannot hold a lane
+     * gets its clock this way.
+     */
+    fun touch(feed: WallFeed) {
+        when {
+            walk.now is Way.Out -> walk.choose(feed)
+            slide.lifted == feed -> slide.drop()
+            front == feed -> slide.lift(feed)
+            else -> walk.choose(feed)
+        }
+    }
+
     /** Another camera comes to the front. The line stays where it is. */
     fun bring(feed: WallFeed) {
         front = feed
         tell()
+    }
+
+    /** Sets the clock of one camera. The line stays, so the lane slides under it. */
+    fun set(
+        feed: WallFeed,
+        shiftMs: Long,
+    ) {
+        clock = clock.shifted(feed, shiftMs)
+    }
+
+    /** The same touch again takes the mark away. */
+    fun mark(hole: LanePart) {
+        inHole = (hole.from + (hole.until - hole.from) / TWICE).takeIf { hole != marked }
     }
 
     fun go(to: Long) {
@@ -115,9 +150,8 @@ internal class WallState(
         val was = place
         val event = event()
         val off = finger - (event ?: place)
-        val slack = maxOf(NOTHING, abs(off) * TWICE - reach)
         val held = event != null && abs(off) < reach
-        place = if (held) event + (sign(off) * slack).roundToLong() else finger.roundToLong()
+        place = if (held) softly(finger, event, reach) else finger.roundToLong()
         return held && place == event && was != event
     }
 
@@ -177,8 +211,6 @@ internal class WallState(
     }
 
     private companion object {
-        const val NOTHING = 0.0
-        const val TWICE = 2
         const val FIRST = 0
         const val VISIBLE = 4
         const val LEAD_MS = 460L
@@ -188,3 +220,16 @@ internal class WallState(
         const val FRAME_MS = 40L
     }
 }
+
+/** Stands still at [event] for half the way of [reach] and is where the finger is at the end of it, without a jump. */
+internal fun softly(
+    finger: Double,
+    event: Long,
+    reach: Double,
+): Long {
+    val off = finger - event
+    return event + (sign(off) * maxOf(NOTHING, abs(off) * TWICE - reach)).roundToLong()
+}
+
+private const val NOTHING = 0.0
+private const val TWICE = 2

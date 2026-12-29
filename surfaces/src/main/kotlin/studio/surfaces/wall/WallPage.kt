@@ -3,10 +3,12 @@ package studio.surfaces.wall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +26,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import studio.script.model.ir.Target
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
@@ -40,7 +41,7 @@ internal fun WallPage(
     state: WallState,
     look: WallLook,
     modifier: Modifier = Modifier,
-    give: ((Target) -> Unit)? = null,
+    answers: WallAnswers = WallAnswers(),
 ) {
     val motion = remember { WayMotion() }
     val asked = remember { Asked() }
@@ -66,14 +67,32 @@ internal fun WallPage(
         Column {
             Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
                 Text(question, style = Studio.type.body)
-                TrailBar(state, look, asked, give)
+                TrailBar(state, look, asked, answers.give)
             }
             FrontCamera(state, look, motion)
             CameraStrip(state, look)
             WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
-            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
+            Lanes(state, look, motion, Modifier.weight(WHOLE)) { HoleBar(state, asked, answers, it) }
         }
         ComingCamera(state, look, motion)
+    }
+}
+
+@Composable
+private fun Lanes(
+    state: WallState,
+    look: WallLook,
+    motion: WayMotion,
+    modifier: Modifier,
+    below: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        // With the largest letters a lane still shows, or nobody could take the mark away again.
+        val most = maxHeight - LANE_SEEN.dp
+        Column {
+            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
+            below(Modifier.heightIn(max = most))
+        }
     }
 }
 
@@ -145,3 +164,4 @@ private const val SHADE = 0.6f
 private const val MINUTE_MS = 60_000L
 private const val SINGLE = 1
 private const val WHOLE = 1f
+private const val LANE_SEEN = 72

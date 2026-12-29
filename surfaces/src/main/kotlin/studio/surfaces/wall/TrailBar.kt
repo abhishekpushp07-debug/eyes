@@ -45,7 +45,7 @@ internal fun TrailBar(
 ) {
     val out = state.walk.now is Way.Out
     val walks =
-        state.clock.wall.feeds
+        state.wall.feeds
             .any { it.exits.isNotEmpty() }
     val answer = state.walk.trail.answer
     Row(
@@ -54,7 +54,7 @@ internal fun TrailBar(
         Alignment.CenterVertically,
     ) {
         if (answer == null && !out) {
-            Text(state.clock.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+            Text(state.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
         } else {
             Trail(state, look, Modifier.weight(ALL))
         }
