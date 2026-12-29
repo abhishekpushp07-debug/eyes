@@ -105,7 +105,14 @@ internal fun Modifier.warmedBy(
     return drawWithCache {
         val number = Offset(look.margin.toPx() / 2, size.height * ROW)
         val high = size.height / 2
-        val glow = Brush.radialGradient(START to warm, CORE to warm, END to warm.copy(alpha = START), center = number, radius = high)
+        val glow =
+            Brush.radialGradient(
+                START to warm,
+                CORE to warm,
+                END to warm.copy(alpha = START),
+                center = number,
+                radius = high,
+            )
         onDrawBehind {
             // As wide as the margin at first, and at the end beyond the far edge of the page.
             val wide = look.margin.toPx() + size.width * REACH * spent
@@ -148,14 +155,25 @@ private fun RowScope.word(
     val label = Studio.lexicon.text(key)
     val senses = rememberUpdatedState(LocalHapticPlayer.current)
     val still = Studio.reduceMotion
-    val touch = remember(breath, objects) { { breath.touch(objects).also { if (it) senses.value?.invoke(Haptics.tick) } } }
+    val touch =
+        remember(breath, objects) { { breath.touch(objects).also { if (it) senses.value?.invoke(Haptics.tick) } } }
     val own = if (breath.over) lerp(ink.own, ink.words, SUNK) else ink.own
     Box(
         Modifier
             .weight(if (objects) END else PASSING)
             .fillMaxHeight()
-            .graphicsLayer { alpha = if (breath.ready < END) if (still) DIM else DIM + (END - DIM) * breath.ready else END }
-            .background(if (objects) own else ink.paper, PAPER_EDGE)
+            .graphicsLayer {
+                alpha =
+                    if (breath.ready < END) {
+                        if (still) {
+                            DIM
+                        } else {
+                            DIM + (END - DIM) * breath.ready
+                        }
+                    } else {
+                        END
+                    }
+            }.background(if (objects) own else ink.paper, PAPER_EDGE)
             .pointerInput(breath) {
                 awaitEachGesture {
                     awaitFirstDown().consume()

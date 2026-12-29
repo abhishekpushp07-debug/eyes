@@ -34,7 +34,10 @@ internal class ObjectionShotsTest {
     @Test
     fun hindi() =
         everyWay("breath-hindi", HearingWords.HINDI) {
-            room(BreathTime(WHOLE, untimed = true), said.copy(who = "थियो", words = "तो फाटक पर तुमने ड्राइवर को ही देखा था?"))
+            room(
+                BreathTime(WHOLE, untimed = true),
+                said.copy(who = "थियो", words = "तो फाटक पर तुमने ड्राइवर को ही देखा था?"),
+            )
         }
 
     @Composable

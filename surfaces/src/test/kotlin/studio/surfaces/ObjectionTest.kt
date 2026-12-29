@@ -123,7 +123,10 @@ internal class ObjectionTest {
             pass(READY + FRAME)
             val before = places(::isLine)
             val hand = places { it.label == OBJECT }.single()
-            assertTrue(table.top <= hand.top && hand.bottom == table.bottom && hand.overlaps(table), "$hand is not over $table")
+            assertTrue(
+                table.top <= hand.top && hand.bottom == table.bottom && hand.overlaps(table),
+                "$hand is not over $table",
+            )
             val composed = changes()
             pass(WHOLE - READY - SECOND)
             assertEquals(composed, changes())
@@ -248,7 +251,8 @@ internal class ObjectionTest {
         val OBJECT = words("hearing.breath.object")
         val PASS = words("hearing.breath.pass")
         val ALL = words("hearing.table.all")
-        val question = RecordRow(lines.size + ONE, "Theo", "So it was the driver you saw at the gate?", spokenMs = 1_800L)
+        val question =
+            RecordRow(lines.size + ONE, "Theo", "So it was the driver you saw at the gate?", spokenMs = 1_800L)
         val answer = RecordRow(question.number + ONE, "Nell", "It was him.")
         val page = RecordSheet(TITLE, lines.adding(question))
 

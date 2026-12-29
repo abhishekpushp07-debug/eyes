@@ -225,8 +225,8 @@ upheld. Episode 2 is an interrogation with a custody clock that runs out on the 
 it again.
 
 Done when:
-- [SIM] it compiles without a warning and level 0 (without bindings) plays to the end
-- [SIM] every option of every question is reached by some road
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt`: it compiles without a warning and level 0 (without bindings) plays to the end
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt`: every option of every question is reached by some road
 
 ## P70.12 [U] :sim: The robot goes to the hearing
 
@@ -379,17 +379,17 @@ Done when:
 
 Depends on: P70.05, S06, S02 `History.papers`
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, S02's two doors (`docs/book3/hand/s14-papers.patch`)
+Files: `engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt`, S02's two doors (`docs/book3/hand/s14-papers.patch`)
 
 `WrittenPapers` for a session: this episode's papers at this frame, and those of finished episodes rebuilt by replay. The record can be opened from the
 files at any time, also while the sitting runs, and its lines can be answers later.
 
 Decided while building: a written paper is no `FileContent`. The directory is data of the title, and a paper out of play has no folder, no date and no gate there. The
-files app (S06) lists `SessionPapers.now` and `earlier` beside its folders and opens the record page. The key is the episode and the id together, for every evening can
+files app (S06) lists `WrittenPapers.now` and `earlier` beside its folders and opens the record page. The key is the episode and the id together, for every evening can
 have a `record.first`.
 
 Done when:
-- [JVM] SessionPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
+- [JVM] WrittenPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
   codes still gives a record, with the option's first paper in place of the exact one
 
 ## P70.23 [S] The road without eyes, ears or a steady hand
