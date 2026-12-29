@@ -97,6 +97,10 @@ internal fun TitlePack.chapter(
     val end = Replayer.replay(pack, start, journal, fold::add) as? ReplayResult.Finished ?: return null
     return fold.chapter().takeIf {
         end.step.world.result
-            ?.attempts == result.attempts
+            .tells(result)
     }
 }
+
+/** Attempts know an option only by its number. What it left behind shows that the script still means the same by it. */
+internal fun EpisodeResult?.tells(old: EpisodeResult): Boolean =
+    this != null && attempts == old.attempts && flags == old.flags

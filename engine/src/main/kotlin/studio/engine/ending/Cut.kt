@@ -3,6 +3,7 @@ package studio.engine.ending
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
+import studio.engine.casefile.tells
 import studio.engine.director.DirectorSnapshot
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
@@ -80,8 +81,9 @@ private fun TitlePack.before(
             inputs++
         }
     val same =
-        replay is ReplayResult.Finished && replay.step.world.result
-            ?.attempts == result.attempts
+        replay is ReplayResult.Finished &&
+            replay.step.world.result
+                .tells(result)
     return found.takeIf { same }
 }
 
