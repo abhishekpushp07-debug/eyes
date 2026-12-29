@@ -1,7 +1,9 @@
 package studio.services.core
 
 import studio.services.core.consent.AppConsentStore
+import studio.services.core.consent.ConsentDecision
 import studio.services.core.consent.ConsentSettings
+import studio.services.core.consent.ConsentSnapshot
 import studio.services.core.consent.ConsentState.Declined
 import studio.services.core.consent.ConsentState.Granted
 import studio.services.core.consent.ConsentState.Unknown
@@ -84,6 +86,112 @@ object ConsentTest {
             check(pending.isEmpty() && next.minor)
             next.grant(Usage, true)
             check(next.state(Usage) == Declined)
+        }
+        var saved = ConsentSnapshot()
+        val writes = mutableListOf<ConsentSnapshot>()
+        val cleared = mutableListOf<Purpose>()
+        var failWrite = false
+        var failClear = false
+        fun freshStore(): AppConsentStore {
+            val fresh = ConsentSettings(saved) {
+                if (failWrite) error("write interrupted")
+                writes.add(it)
+                saved = it
+            }
+            return AppConsentStore(fresh, { usageVersion }, { 14 }) {
+                if (failClear && it == Usage) error("purge interrupted")
+                cleared.add(it)
+            }
+        }
+        case {
+            val first = freshStore()
+            failWrite = true
+            check(runCatching { first.grant(Usage, true) }.exceptionOrNull()?.message == "write interrupted")
+            check(first.state(Usage) == Unknown && saved == ConsentSnapshot())
+            failWrite = false
+            first.grant(Usage, true)
+            first.grant(Diagnostics, false)
+            check(freshStore().state(Usage) == Granted(2, 14))
+        }
+        case {
+            failClear = true
+            check(runCatching { freshStore().decline(Usage) }.exceptionOrNull()?.message == "purge interrupted")
+            check(saved.usage == ConsentDecision(Declined, pendingClear = true))
+            check(saved.diagnostics == ConsentDecision(Granted(2, 14)))
+            failClear = false
+            val next = freshStore()
+            check(cleared == listOf(Usage) && saved.usage == ConsentDecision(Declined))
+            next.grant(Usage, true)
+            check(freshStore().state(Usage) == Granted(2, 14))
+        }
+        case {
+            val first = freshStore()
+            failWrite = true
+            check(runCatching { first.decline(Usage) }.exceptionOrNull()?.message == "write interrupted")
+            check(first.state(Usage) == Declined && cleared == listOf(Usage, Usage))
+            check(runCatching { first.grant(Usage, true) }.isFailure && first.state(Usage) == Declined)
+            failWrite = false
+            first.decline(Usage)
+            check(freshStore().state(Usage) == Declined)
+        }
+        case {
+            freshStore().grant(Usage, true)
+            usageVersion++
+            failClear = true
+            check(runCatching { freshStore().state(Usage) }.exceptionOrNull()?.message == "purge interrupted")
+            check(saved.usage == ConsentDecision(Unknown, pendingClear = true))
+            failClear = false
+            val next = freshStore()
+            check(next.state(Usage) == Unknown && saved.usage == ConsentDecision())
+            next.grant(Usage, true)
+            next.grant(Diagnostics, false)
+            check(saved.diagnostics == ConsentDecision(Granted(3, 14)))
+        }
+        case {
+            writes.clear()
+            cleared.clear()
+            failClear = true
+            check(runCatching { freshStore().answerMinor() }.exceptionOrNull()?.message == "purge interrupted")
+            val blocked = ConsentDecision(Declined, pendingClear = true)
+            check(writes.first() == ConsentSnapshot(blocked, blocked, minor = true))
+            check(cleared == listOf(Diagnostics))
+            check(saved == writes.first().copy(diagnostics = ConsentDecision(Declined)))
+            failClear = false
+            val next = freshStore()
+            check(cleared == listOf(Diagnostics, Usage) && next.minor)
+            Purpose.entries.forEach { next.grant(it, true) }
+            check(Purpose.entries.all { next.state(it) == Declined })
+            check(saved.usage == ConsentDecision(Declined) && saved.minor)
+        }
+        case {
+            val granted = ConsentDecision(Granted(1, 1))
+            check(runCatching { granted.copy(pendingClear = true) }.isFailure)
+            check(runCatching { saved.copy(usage = granted) }.isFailure)
+        }
+        case {
+            val original = ConsentSnapshot(usage = ConsentDecision(Granted(1, 9)))
+            var disk = original
+            var unavailable = true
+            val waiting = mutableListOf(Usage, Diagnostics, Usage)
+            val authority = ConsentSettings(disk) {
+                if (unavailable) error("settings unavailable")
+                disk = it
+            }
+            fun retry() = AppConsentStore(authority, { 1 }, { 9 }) { purpose ->
+                if (unavailable) error("queue unavailable")
+                waiting.removeAll { it == purpose }
+            }
+            val first = retry()
+            check(runCatching { first.decline(Usage) }.isFailure)
+            check(first.state(Usage) == Declined && disk == original && Usage in waiting)
+            check(runCatching { first.grant(Usage, true) }.isFailure)
+            check(runCatching { retry() }.isFailure)
+            check(first.state(Usage) == Declined)
+            unavailable = false
+            val next = retry()
+            check(waiting == listOf(Diagnostics) && disk.usage == ConsentDecision(Declined))
+            next.grant(Usage, true)
+            check(disk == original && waiting == listOf(Diagnostics))
         }
         println("ConsentTest passed $cases cases")
     }

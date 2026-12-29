@@ -1,23 +1,33 @@
-# P46.02 • Consent per purpose
+# P46.02 · Consent per purpose
 
-Isolated JVM proposal. P46.01 and P41.02 remain prerequisites. From the directory containing P46.02,
-with KC set to the existing local Kotlin distribution, run
+JVM proposal. P46.01, P41.02 and all holds remain open. Run from the directory containing
+P46.02 with JARS pointing at the existing Kotlin 2.5.0 compiler and companion jars.
 
 ```sh
 mkdir -p build/l2
-"$KC/bin/kotlinc" P46.02/services/core/src -d build/l2/consent.jar &&
-java -cp "build/l2/consent.jar:$KC/lib/kotlin-stdlib.jar" studio.services.core.ConsentTest
+java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib \
+  -cp "$JARS/kotlin-stdlib-2.5.0.jar" P46.02/services/core/src -d build/l2/consent.jar &&
+java -cp "build/l2/consent.jar:$JARS/kotlin-stdlib-2.5.0.jar" studio.services.core.ConsentTest
 ```
 
-Use one app-wide settings object, one writer and a non-reentrant synchronous queue purge.
-A missing adult statement refuses usage. An explicit under-18 answer calls `answerMinor()`.
-Reopening the store on the same settings retries unfinished purges. Check the current grant
-before every enqueue and final admission. Do not reuse a detached batch after withdrawal,
-including when a player grants again the same day. A change of consent wording version
-invalidates the old grant on its next read. Bump this version on any widening of terms.
+Use a single app-wide ConsentSettings instance on one non-reentrant writer. Supply the
+last committed ConsentSnapshot and a callback that atomically replaces that whole setting
+or throws. Keep it outside saves. An empty constructor is for in-memory tests. A grant
+becomes visible only after a successful write. Usage requires an adult statement. An
+explicit under-18 answer calls answerMinor() and records both declines and the permanent
+lock together. Bump the words version on any widening. The next read invalidates the grant.
 
-The in-memory settings fixture models screen or store recreation only. The real SettingsV2
-adapter must atomically persist decisions, the minor lock and pending purges outside saves,
-then recover after process death before any work is admitted. P46.06 must discard queued work
-for that purpose. P46.20 separately handles references for previously sent items. Real storage,
-cross-module integration, process recovery and release gates remain open.
+A withdrawal immediately blocks admission in memory. The writer marks the affected queue
+for clearing, attempts a synchronous idempotent purge even on a failed write, then retires
+the marker after success. On restart, construct AppConsentStore before starting queue work.
+It retries pending purges. If creation or a withdrawal fails, keep the settings instance,
+pause work and retry. Never report success on an exception. Recheck consent on the writer
+before enqueue and final send. Never reuse detached bodies after a same-day regrant.
+References for previously sent items go through P46.20 separately.
+
+The tests use synthetic snapshots and fresh store instances. They simulate interrupted
+writes, interrupted purges, both failures together, a changed words version and a minor
+answer. If no withdrawal write can commit before process death, disk can retain the old
+grant. If the purge also fails, old payloads can survive. The host needs a recovery policy
+for this case before enabling sends. Real SettingsV2 persistence, migration, corruption
+handling, process-death testing and integration remain unverified.
