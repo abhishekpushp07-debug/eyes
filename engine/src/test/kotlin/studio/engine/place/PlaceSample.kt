@@ -81,7 +81,10 @@ internal object PlaceSample {
         )
 
     /** A step to take, the key, one question, the later pin and one more step. */
-    fun episode(question: InteractionDef): EngineFixture {
+    fun episode(
+        question: InteractionDef,
+        place: PlaceRef = cell,
+    ): EngineFixture {
         val (title, source) = sample()
         val step = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("On")))
         val ops =
@@ -93,7 +96,7 @@ internal object PlaceSample {
             pack.withTables(
                 emptyMap(),
                 PlaceTable.TABLE.run {
-                    mapOf(name to encode(PlaceTable(listOf(PlaceEntry(key, cell)))))
+                    mapOf(name to encode(PlaceTable(listOf(PlaceEntry(key, place)))))
                 },
             )
     }
