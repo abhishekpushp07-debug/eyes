@@ -6,6 +6,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.ui.phone.speech.PoliteReader
+import studio.ui.phone.speech.PoliteReader.Event
 import studio.ui.phone.speech.SpokenA11y
 import studio.ui.phone.speech.SpokenA11yHost
 import studio.ui.phone.speech.SpokenA11yHost.Signal
@@ -740,5 +742,116 @@ class SpokenSurfaceTest {
         held = null
         cut()
         assertEquals(listOf("call polite Speaker B • Three"), events.drop(3))
+    }
+}
+
+class PoliteReaderTest {
+    private val line = Line(1, "A • one", voiced = true, sounds = listOf("[tone]"))
+    private val log = mutableListOf<String>()
+    private val posted = mutableMapOf<ReadPolitely, (Event) -> Unit>()
+    private val evidence = mutableMapOf<ReadPolitely, Set<Event>>()
+    private val cancelled = mutableListOf<ReadPolitely>()
+    private var accept = true
+    private var inline = false
+    private val reader = PoliteReader(
+        post = { token, receive ->
+            if (accept) {
+                log.add("read ${token.text}")
+                posted[token] = receive
+                receive(Event.POSTED)
+                if (inline) {
+                    receive(Event.FINISHED)
+                    receive(Event.DRAINED)
+                }
+            }
+            accept
+        },
+        cancel = { cancelled.add(it) },
+        probe = { evidence[it].orEmpty() },
+    )
+
+    private fun surface(name: String) = SpokenOutput(
+        show = { log.add("$name ${it.text}") },
+        readPolitely = reader::read,
+        speak = { id, _ ->
+            log.add("$name play $id")
+            SpokenOutput.Request { fade, silent ->
+                log.add("fade $fade")
+                silent()
+            }
+        },
+    )
+
+    private val host = SpokenA11yHost(true, true, surface("rec"))
+
+    @Test fun repeatedSoundsNeedTheirOwnTerminalResultAndDrainInEitherOrder() {
+        host.present(line.copy(sounds = listOf("[tone]", "[tone]")))
+        val first = posted.values.single()
+        first(Event.STARTED)
+        repeat(2) { first(Event.FINISHED) }
+        host.reconcile()
+        assertEquals(listOf("rec [tone]", "read [tone]"), log)
+        first(Event.DRAINED)
+        val second = posted.values.last()
+        first(Event.CANCELLED)
+        repeat(2) { second(Event.DRAINED) }
+        assertEquals(listOf("rec [tone]", "read [tone]", "rec [tone]", "read [tone]"), log)
+        second(Event.FINISHED)
+        host.present(line)
+        assertEquals(listOf("rec A • one", "rec play 1"), log.drop(4))
+        assertTrue(cancelled.isEmpty())
+    }
+
+    @Test fun cancellationMustDrainBeforeAnotherSurfaceCanReadTheMutedLine() {
+        host.present(line)
+        val old = posted.keys.single()
+        host.output(true, false)
+        host.present(line.copy(occurrence = 2), surface("call"))
+        posted.getValue(old)(Event.CANCELLED)
+        assertEquals(listOf(old), cancelled)
+        assertEquals(2, log.size)
+        evidence[old] = setOf(Event.DRAINED)
+        repeat(2) { host.reconcile() }
+        posted.getValue(old)(Event.FINISHED)
+        assertEquals(listOf("call [tone]", "read [tone]"), log.drop(2))
+        val sound = posted.keys.last()
+        evidence[sound] = setOf(Event.DRAINED, Event.FINISHED)
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("call A • one", "read A • one"), log.drop(4))
+    }
+
+    @Test fun failureCancelsOnceAndWaitsForDrainBeforePlayingVoice() {
+        host.present(line)
+        val old = posted.keys.single()
+        repeat(2) {
+            posted.getValue(old)(Event.FAILED)
+            host.reconcile()
+        }
+        assertEquals(listOf(old), cancelled)
+        assertEquals(2, log.size)
+        posted.getValue(old)(Event.DRAINED)
+        assertEquals(listOf("rec A • one", "rec play 1"), log.drop(2))
+    }
+
+    @Test fun skippingTheReaderRetiresTheLineEvenAfterSuccessfulCompletion() {
+        host.present(line)
+        val old = posted.keys.single()
+        repeat(2) { host.skip(1) }
+        posted.getValue(old)(Event.DRAINED)
+        posted.getValue(old)(Event.FINISHED)
+        host.present(line)
+        assertEquals(listOf(old), cancelled)
+        assertEquals(listOf("rec [tone]", "read [tone]"), log)
+    }
+
+    @Test fun inlineCompletionReadsTheUnvoicedCaptionOnceAndRejectionDoesNotWait() {
+        inline = true
+        repeat(2) { host.present(line.copy(voiced = false)) }
+        assertEquals(listOf("rec [tone]", "read [tone]", "rec A • one", "read A • one"), log)
+        accept = false
+        host.present(line.copy(occurrence = 2))
+        host.skip(2)
+        assertEquals(listOf("rec [tone]", "rec A • one", "rec play 2", "fade 30"), log.drop(4))
+        assertTrue(cancelled.isEmpty())
     }
 }

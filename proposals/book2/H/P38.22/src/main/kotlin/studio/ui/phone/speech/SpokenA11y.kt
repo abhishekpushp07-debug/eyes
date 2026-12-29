@@ -320,3 +320,38 @@ internal class SpokenOutput(
         request = null
     }
 }
+
+/** One UI-thread listener per polite utterance. Only a terminal result plus a drained output proves silence. */
+internal class PoliteReader(
+    private val post: (SpokenA11y.ReadPolitely, (Event) -> Unit) -> Boolean,
+    private val cancel: (SpokenA11y.ReadPolitely) -> Unit,
+    private val probe: (SpokenA11y.ReadPolitely) -> Set<Event> = { emptySet() },
+) {
+    enum class Event { POSTED, STARTED, FINISHED, CANCELLED, FAILED, DRAINED }
+
+    fun read(token: SpokenA11y.ReadPolitely, report: (Signal) -> Unit): SpokenOutput.Request? {
+        // Keep evidence local to the request, even for identical descriptions on the same line.
+        val seen = mutableSetOf<Event>()
+        fun status(): Signal? = when {
+            Event.DRAINED in seen -> when {
+                Event.CANCELLED in seen || Event.FAILED in seen -> Signal.CANCELLED
+                Event.FINISHED in seen -> Signal.FINISHED
+                else -> null
+            }
+            Event.FAILED in seen -> Signal.FAILED
+            else -> null
+        }
+
+        val accepted = post(token) { event ->
+            if (seen.add(event)) status()?.let(report)
+        }
+        if (!accepted) return null
+        return SpokenOutput.Request(status = {
+            seen.addAll(probe(token))
+            status()
+        }) { _, _ ->
+            // The same listener confirms cancellation and drain. Returning from cancel proves neither.
+            cancel(token)
+        }
+    }
+}
