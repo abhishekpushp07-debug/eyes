@@ -10,6 +10,7 @@ import studio.script.compiler.bind.SeasonPoint
 import studio.script.compiler.bind.WatchRow
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.check.WatchCodes
+import studio.script.compiler.check.opposite
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Op
 import studio.script.model.story.BEFORE_EPISODE
@@ -141,7 +142,11 @@ internal class WatchLowering(
                 lowered.sources.refs[it] == point.line &&
                     ops[it] !is Op.Enter
             }
-        if (pc != null) return Border(point, pc, ops.conditions()[pc]?.terms.orEmpty())
+        if (pc !=
+            null
+        ) {
+            return Border(point, pc, ops.blocks()[pc]?.let { (ops[it] as Op.JumpUnless).expr.terms }.orEmpty())
+        }
         problems.add(
             invalid(row.ref, "Line ${point.line.line} is never played, so nothing can begin or end there", CODE),
         )
@@ -162,8 +167,6 @@ internal class WatchLowering(
             "This window $verb inside a branch, and a later episode cannot see which one was taken. Say it with 'given'"
         problems.add(invalid(row.ref, message, CODE))
     }
-
-    private fun FlagExpr.Term.opposite() = copy(negated = !negated)
 
     private companion object {
         const val FIRST_OP = 0

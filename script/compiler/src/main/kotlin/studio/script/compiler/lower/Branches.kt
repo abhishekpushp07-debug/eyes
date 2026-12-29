@@ -1,6 +1,5 @@
 package studio.script.compiler.lower
 
-import studio.kernel.FlagExpr
 import studio.script.model.ir.Op
 
 /** Branch blocks are flat and their closing marker names the next main-timeline offset. */
@@ -28,12 +27,12 @@ internal class Branches {
     }
 }
 
-/** For each op the condition of the branch it stands in. Blocks are flat, so one look ahead is enough. */
-internal fun List<Op>.conditions(): List<FlagExpr?> {
-    var block: Op.JumpUnless? = null
+/** For each op the `JumpUnless` of the branch it stands in. Blocks are flat, so one look back is enough. */
+internal fun List<Op>.blocks(): List<Int?> {
+    var block: Int? = null
     return mapIndexed { pc, op ->
-        val open = block?.takeIf { pc < it.to }
-        block = op as? Op.JumpUnless ?: open
-        open?.expr
+        val open = block?.takeIf { pc < (this[it] as Op.JumpUnless).to }
+        block = if (op is Op.JumpUnless) pc else open
+        open
     }
 }

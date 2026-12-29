@@ -19,18 +19,19 @@ internal fun Watching.devices(): PersistentList<Watch.Device> {
         .map(::window)
         .filter { it.opened != null }
         .sortedBy { it.opened }
-        .map(::device)
+        .mapNotNull(::device)
         .toPersistentList()
 }
 
-private fun Watching.device(window: Window): Watch.Device {
+/** A row for which the writer gave no name is no row. */
+private fun Watching.device(window: Window): Watch.Device? {
     val words =
         frame.view.pack
             ?.direction
             ?.get("watch.${window.rule.id}")
     val word = { key: String -> (words?.get(key) as? JsonPrimitive)?.content }
     return Watch.Device(
-        name = word("name").orEmpty(),
+        name = word("name") ?: return null,
         place = word("place"),
         active = lastActive(window),
         app = window.rule.way == WatchWay.GRANTED,
