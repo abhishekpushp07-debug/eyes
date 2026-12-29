@@ -49,6 +49,20 @@ class SceneBindingTest {
     }
 
     @Test
+    fun awayRejectsToolsOnlyInsideItsSpanEvenWhenRoutedToAThread() {
+        val question = ask.copy(ref = ref.copy(line = 12))
+        val items = listOf(beat, ask, question)
+        fun resolve(block: SceneBinding) = SceneBinding.bind(
+            items, places, listOf(block), mapOf(2 to ThreadId("chat")), setOf(2),
+        ) { it.text }
+        val failure = resolve(scene).problemsOrEmpty().single()
+        assertEquals("BIND_SCENE_AWAY_TOOL", failure.message)
+        assertEquals(question.ref, failure.ref)
+        assertEquals(mapOf(1 to null), resolve(scene.copy(to = 1)).getOrNull()!!.single().choices)
+        assertEquals(ThreadId("chat"), resolve(scene.copy(phone = "in-hand")).getOrNull()!!.single().choices[2])
+    }
+
+    @Test
     fun inclusiveOverlapInReversedOrder() {
         val items = listOf(beat, beat, beat)
         val error = bind(items, scene.copy(from = 1), scene.copy(to = 1)).problemsOrEmpty().single()

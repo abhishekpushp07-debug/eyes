@@ -8,3 +8,8 @@ For example, a decoded block with phone `away`, attention `follow`, heading `fir
 
 TOML and anchor wiring, classification of other delivery events, lowered pack sequence verification and chapter checks remain open.
 A static heading cannot come from a nested conditional branch. Such a run needs an explicit place or no heading until selection is route-aware.
+
+Supply the absolute AST indices of resolved choices with a tool in toolChoices.
+For a span 0..2 with a tool at 2, away fails at that question with BIND_SCENE_AWAY_TOOL
+even with an explicit thread route. Ending at 1 or using in-hand keeps the route legal.
+Omit the set only for episodes without tools. Resolution from the binding file is still pending.

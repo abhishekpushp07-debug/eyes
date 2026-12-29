@@ -35,6 +35,7 @@ internal data class SceneBinding(
             places: Map<PlaceId, PlaceDef>,
             scenes: List<SceneBinding>,
             threads: Map<Int, ThreadId>,
+            toolChoices: Set<Int> = emptySet(),
             firstBeat: (Item.Event) -> String?,
         ): Outcome<List<Run>> {
             val stack = ArrayDeque<Int>()
@@ -77,7 +78,12 @@ internal data class SceneBinding(
                             is Item.Message, is Item.Notif, is Item.LedgerLine -> if (scene.phone == "away") {
                                 return fail(ref, "BIND_SCENE_AWAY_HAS_MESSAGE")
                             }
-                            is Item.Choice -> put(i, threads[i])
+                            is Item.Choice -> {
+                                if (scene.phone == "away" && i in toolChoices) {
+                                    return fail(items[i].ref, "BIND_SCENE_AWAY_TOOL")
+                                }
+                                put(i, threads[i])
+                            }
                             else -> Unit
                         }
                     }
