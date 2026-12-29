@@ -60,7 +60,7 @@ internal class PlaceSessionTest {
     @Test
     fun aGoodPhoneShowsTheHouseAndAPlainOneTheRoomAndThePlan() {
         val good = session.open(all)
-        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.MODEL, "a", "ground")), good)
+        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.MODEL, "a", "ground", been = false)), good)
         val weak = session.open(plain)
         assertEquals(PlaceState(PlaceTier.STILL, Whereabouts(Showing.ROOM, "a", "ground")), weak)
         assertEquals(Showing.PLAN, session.show(weak, Showing.MODEL).at.showing)
@@ -167,16 +167,39 @@ internal class PlaceSessionTest {
 
     @Test
     fun whatANewVersionOfTheTitleNoLongerHasIsLeftOut() {
-        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "true", "ghost", "left", "right")
+        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "true", "true", "ghost", "left", "right")
         val state = session.restore(old, all)
         assertEquals(
             PlaceState(PlaceTier.ROUND, Whereabouts(Showing.ROOM, "a", "ground"), null, listOf("left", "right")),
             state,
         )
-        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false", "false")
+        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false", "false", "false")
         assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), session.restore(moved, all).at, "the stand has moved up")
         for (torn in listOf(emptyList(), listOf("FULL"), listOf("BEST") + old.drop(1))) {
             assertEquals(session.open(all), session.restore(torn, all))
+        }
+    }
+
+    /** The plan says "You came from ..." of a stand he has stood on, and of no other. */
+    @Test
+    fun whereHeHasBeenIsTrueAfterADeadProcessToo() {
+        val outside = session.show(session.open(all), Showing.PLAN)
+        val inside = session.show(session.go(outside, "b"), Showing.PLAN)
+        assertEquals(false to true, outside.at.been to inside.at.been)
+        for (state in listOf(outside, inside)) {
+            assertEquals(state, session.restore(session.save(state), all))
+            assertEquals(state.at, session.again(state.at, all).at)
+        }
+        assertEquals(Whereabouts(Showing.ROOM, "a", "ground"), session.show(outside, Showing.ROOM).at)
+        val gone = session.save(inside).map { if (it == "b") "cellar" else it }
+        assertEquals(Whereabouts(Showing.PLAN, "a", "loft", been = false), session.restore(gone, all).at)
+    }
+
+    @Test
+    fun aStateFromBeforeHeHadBeenAnywhereStartsFresh() {
+        val before = listOf("FULL", "PLAN", "b", "loft", "box", "true", "true")
+        for (tape in listOf(emptyList(), listOf("left"), listOf("left", "right"))) {
+            assertEquals(session.open(all), session.restore(before + tape, all))
         }
     }
 }

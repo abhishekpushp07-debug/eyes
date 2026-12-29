@@ -15,7 +15,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -85,12 +84,11 @@ internal fun PlacePicture(
     val plan = rememberCover(drawn, arrives = ready)
     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
-    val from = rememberFrom(page)
     Moves(page, model, pictures, shot, waits)
     Box(modifier.clipToBounds()) {
         if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
-        if (!gone || drawn) PlanView(page, drawn, from, Modifier.graphicsLayer { alpha = plan.value })
+        if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
     }
 }
 
@@ -122,15 +120,6 @@ private fun rememberCover(
         if (calm) cover.snapTo(to) else cover.animateTo(to, tween(FADE_MS, if (drawn && arrives) ABOVE_MS else AT_ONCE))
     }
     return cover
-}
-
-/** The stand he took last, or null as long as he has only looked in from outside: the state names one from the start. */
-@Composable
-private fun rememberFrom(page: PlacePage): String? {
-    val at = page.hand.state.at
-    var stood by rememberSaveable(page.place.id.value) { mutableStateOf(false) }
-    if (at.showing == Showing.ROOM) SideEffect { stood = true }
-    return at.stand.takeIf { stood }
 }
 
 /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
@@ -200,11 +189,11 @@ private fun BoxScope.StandView(
 private fun BoxScope.PlanView(
     page: PlacePage,
     drawn: Boolean,
-    from: String?,
     modifier: Modifier,
 ) {
     val state = page.hand.state
     val floor = page.place.floors.find { it.id == state.at.level } ?: return
+    val from = state.at.stand.takeIf { state.at.been }
     val pins =
         remember(page, floor, state.thing, from) {
             PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing), from)
