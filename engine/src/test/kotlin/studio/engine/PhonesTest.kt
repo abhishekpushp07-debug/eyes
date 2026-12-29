@@ -30,6 +30,7 @@ internal class PhonesTest {
     private val kit = ContactId("kit")
     private val first = PhoneId("ash")
     private val second = PhoneId("kit")
+    private val nine = StoryInstant(fixture.second.header.date, StoryClock(NINE))
 
     @Test
     fun aTitleWithoutPhonesIsOnePhone() {
@@ -41,9 +42,9 @@ internal class PhonesTest {
     fun theHandChangesAtItsRowAndOldRowsKeepTheirHolder() {
         play(episode(PhoneTurns(first, ash))) { frame ->
             val now = assertNotNull(Phones.inHand(frame))
-            assertEquals(listOf(second, kit), listOf(now.phone, now.holder))
+            assertEquals(Phones.Hand(second, kit, now.since, nine), now)
             val before = assertNotNull(Phones.handAt(frame, now.since.dec()))
-            assertEquals(listOf(first, ash), listOf(before.phone, before.holder))
+            assertEquals(Phones.Hand(first, ash, START, null), before)
             assertEquals(now, Phones.handAt(frame, now.since))
             assertEquals(now, Phones.handAt(frame, Int.MAX_VALUE))
         }
@@ -77,12 +78,11 @@ internal class PhonesTest {
         fields: Map<String, String> = mapOf("phone" to "kit", "holder" to "kit"),
     ): EpisodePack {
         val from = thread.members.last()
-        val at = StoryInstant(fixture.second.header.date, StoryClock(NINE))
         val ops =
             listOf(
                 Op.Enter(chat),
                 Op.Say(from, Body.Text("Before")),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, fields), at),
+                Op.Sys(SysEvent(StoryEvents.HANDOVER, fields), nine),
                 Op.Say(from, Body.Text("After")),
                 Op.Lock("End", true),
             )
@@ -110,5 +110,6 @@ internal class PhonesTest {
 
     private companion object {
         const val NINE = 540
+        const val START = 0
     }
 }
