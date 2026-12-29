@@ -6,6 +6,7 @@ internal class FinalAnswer(
     warning: String,
     twoPress: Boolean = false,
     screenReader: Boolean = false,
+    private val currentPreview: () -> Any? = { Unbound },
 ) {
     enum class Mode { TAP, HOLD, TWO_PRESS }
 
@@ -20,6 +21,8 @@ internal class FinalAnswer(
 
     class Hold
     private var hold: Hold? = null
+    private var captured: Any? = null
+    private var revision = 0L
     private var started = 0L
     private var last = 0L
     private var complete: (() -> Boolean)? = null
@@ -32,7 +35,9 @@ internal class FinalAnswer(
         private set
 
     fun cancel() {
+        revision++
         armed = false
+        captured = null
         hold = null
         complete = null
         ring = 0f
@@ -43,20 +48,44 @@ internal class FinalAnswer(
         cancel()
     }
 
+    /** Use a fresh identity on every edit or return from an overlay. Null means no live preview. */
+    private fun current(shown: Any?): Boolean {
+        if (writing) return false
+        val before = revision
+        writing = true
+        val live = try {
+            currentPreview()
+        } catch (failure: Throwable) {
+            cancel()
+            throw failure
+        } finally {
+            writing = false
+        }
+        if (before != revision) return false
+        if (captured != null && captured !== live) cancel()
+        return shown != null && shown === live
+    }
+
+    fun press(send: () -> Boolean) = press(Unbound, send)
+
     /** One completed activation, never a key repeat or a pointer down. */
-    fun press(send: () -> Boolean): Boolean {
-        if (closed || writing || mode == Mode.HOLD) return false
+    fun press(preview: Any, send: () -> Boolean): Boolean {
+        if (closed || mode == Mode.HOLD || !current(preview)) return false
         if (mode == Mode.TWO_PRESS && !armed) {
+            captured = preview
             armed = true
             return true
         }
-        armed = false
+        cancel()
         return submit(send)
     }
 
+    fun down(nowMs: Long, heavy: () -> Unit, send: () -> Boolean) = down(Unbound, nowMs, heavy, send)
+
     /** Capture this preview at pointer down. The host supplies monotonic elapsed milliseconds. */
-    fun down(nowMs: Long, heavy: () -> Unit, send: () -> Boolean): Hold? {
-        if (closed || writing || mode != Mode.HOLD || hold != null || nowMs < 0) return null
+    fun down(preview: Any, nowMs: Long, heavy: () -> Unit, send: () -> Boolean): Hold? {
+        if (closed || mode != Mode.HOLD || nowMs < 0 || !current(preview) || hold != null) return null
+        captured = preview
         started = nowMs
         last = nowMs
         complete = {
@@ -69,7 +98,7 @@ internal class FinalAnswer(
 
     /** Tick while held and once on release. A stale pointer cannot cancel or finish a newer hold. */
     fun advance(ticket: Hold, nowMs: Long, released: Boolean = false): Boolean {
-        if (ticket !== hold) return false
+        if (ticket !== hold || !current(captured)) return false
         val elapsed = nowMs - started
         if (nowMs < last || (released && elapsed < HOLD_MS)) {
             cancel()
@@ -79,6 +108,7 @@ internal class FinalAnswer(
         ring = elapsed.coerceAtMost(HOLD_MS).toFloat() / HOLD_MS
         if (elapsed < HOLD_MS) return false
         val finish = checkNotNull(complete)
+        captured = null
         hold = null
         complete = null
         return finish()
@@ -92,6 +122,8 @@ internal class FinalAnswer(
         writing = false
         return accepted
     }
+
+    private object Unbound
 
     private companion object {
         const val HOLD_MS = 400L

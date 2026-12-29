@@ -7,6 +7,18 @@ from the lexicon. Render warning only when present. Use one guarded send path fo
 marked words, gathered sets, ties and closing a paper. Pass a callback for the exact displayed answer
 and verify that the preview and question are still current at dispatch.
 
+Supply currentPreview with the live identity of the displayed answer or null when inactive, expired
+or covered by another sheet. Pass that exact identity to press(preview, send) or down(preview, ...).
+Use a new object on every replacement or return, even for equal contents. Never reuse a row number,
+text or target as an identity. Each tick and completed action checks ownership. A new preview requires
+fresh confirmation. With this guard enabled calls without an identity cannot confirm. Older single-owner
+callers without the guard remain responsible for cancellation on every change.
+
+Process expiry and visibility changes before gesture callbacks at the same timestamp. A fuse sheet
+owns its own confirmation and deadline. Cancel this bar when the sheet takes over and never route a
+fuse press through the bar. A returning answer needs a new identity. The host still owns scheduling,
+current question checks, the one writer and reconciliation of uncertain outcomes.
+
 - TAP sends on one activation. TWO_PRESS arms then sends. Use one press per distinct completed action
   and suppress key repeats. A screen reader defaults to TWO_PRESS for commit mode.
 - HOLD ignores ordinary clicks. Capture the token from down and call advance with monotonic elapsed
