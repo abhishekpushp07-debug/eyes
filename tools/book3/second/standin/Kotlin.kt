@@ -19,6 +19,15 @@ inline fun <R> synchronized(lock: Any, block: () -> R): R = block()
 
 class StackOverflowError : Error()
 
+/** On another system its own arithmetic must give the very same numbers: saves are measured with them. */
+object StrictMath {
+    fun atan2(y: Double, x: Double): Double = standIn()
+
+    fun toDegrees(angle: Double): Double = standIn()
+
+    fun rint(value: Double): Double = standIn()
+}
+
 object Character {
     const val NON_SPACING_MARK: Byte = 6
     const val ENCLOSING_MARK: Byte = 7
