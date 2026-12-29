@@ -118,7 +118,10 @@ fun lint(name: String, tool: String, main: String, build: JavaExec.(List<String>
         jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
     }
 
-lint("ktlint", "com.pinterest.ktlint:ktlint-cli:1.8.0:all@jar", "com.pinterest.ktlint.Main") { args(it) }
+lint("ktlint", "com.pinterest.ktlint:ktlint-cli:1.8.0:all@jar", "com.pinterest.ktlint.Main") {
+    if (providers.gradleProperty("format").isPresent) args("--format")
+    args(it)
+}
 lint("detekt", "io.gitlab.arturbosch.detekt:detekt-cli:1.23.8:all@jar", "io.gitlab.arturbosch.detekt.cli.Main") { files ->
     val rules = project(":rules").tasks.named<Jar>("jar")
     dependsOn(rules)
