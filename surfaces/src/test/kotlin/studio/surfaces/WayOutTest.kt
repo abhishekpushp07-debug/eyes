@@ -2,11 +2,7 @@ package studio.surfaces
 
 import android.graphics.Bitmap
 import android.view.MotionEvent
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,8 +14,6 @@ import studio.surfaces.WallSample.SECOND
 import studio.surfaces.card.HeavyChoice
 import studio.surfaces.wall.WallState
 import studio.surfaces.wall.Way
-import studio.ui.testkit.Shot
-import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -249,12 +243,7 @@ internal class WayOutTest {
                 pictures += paint()
             }
         }
-        val across = minOf(5, pictures.size)
-        val rows = pictures.chunked(across)
-        val size = ShotConfig.PhoneSmall.copy(360 * across, 640 * rows.size, dark = true)
-        Shot.capture(name, size) {
-            Column { for (row in rows) Row { for (picture in row) Image(picture.asImageBitmap(), null) } }
-        }
+        sideBySide(name, pictures)
     }
 
     private fun Bitmap.besideTheLine(): List<Int> =

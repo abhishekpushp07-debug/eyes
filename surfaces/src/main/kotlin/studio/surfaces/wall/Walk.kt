@@ -30,7 +30,7 @@ internal class Walk(
 ) {
     var now by mutableStateOf<Way>(Way.None)
         private set
-    var trail by mutableStateOf(WallTrail(wall.clock.wall))
+    var trail by mutableStateOf(WallTrail(wall.wall))
         private set
 
     /** The cameras behind the way out that was touched. Which one is right is not known here. */
@@ -39,6 +39,7 @@ internal class Walk(
     /** Somebody goes out here. The clock waits for the player. The same touch again takes it back. */
     fun leave(exit: FeedExit) {
         wall.pause()
+        wall.slide.drop()
         now = if (now == Way.Out(exit)) Way.None else Way.Out(exit)
     }
 

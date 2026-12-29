@@ -43,7 +43,7 @@ internal object WallSample {
             listOf(100, 401, 860),
             listOf(250, 409, 700),
             listOf(418, 660),
-            listOf(20, 940),
+            listOf(20, 860),
             listOf(130, 420),
             listOf(530),
         )
@@ -57,10 +57,17 @@ internal object WallSample {
 
     val films by lazy { FilmTable(names.map(::film)) }
 
+    /** Four cameras, the last four minutes ahead. Set right, it shows that nobody saw the minutes 15 to 18. */
+    fun wrong(): WallClock {
+        val hole = DarkSpan(15 * MINUTE, 18 * MINUTE)
+        return clock(4, listOf(hole), mapOf("gate" to 4 * MINUTE), hole)
+    }
+
     fun clock(
         cameras: Int,
         dark: List<DarkSpan> = emptyList(),
         fast: Map<String, Long> = emptyMap(),
+        hole: DarkSpan? = null,
     ): WallClock {
         val ids = names.take(cameras).map(String::lowercase)
         val feeds =
@@ -71,7 +78,7 @@ internal object WallSample {
                     id,
                     name,
                     FeedCamera(AssetId("$id-quiet"), fast[id] ?: 0),
-                    FeedRecord(films, if (index == cameras - 2) dark else emptyList()),
+                    FeedRecord(films, if (index == cameras - 2) dark else listOfNotNull(hole)),
                     listOfNotNull(exits[id]?.takeIf { exit -> exit.to.all { to -> to in ids } }),
                 )
             }

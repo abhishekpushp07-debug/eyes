@@ -3,12 +3,12 @@ package studio.surfaces.wall
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,14 +36,15 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.script.model.story.WallFeed
+import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Pressable
-import studio.ui.kit.components.Text
 
 /** All cameras on one line of time, from the first to the last minute. A finger anywhere on them moves the line. */
 @Composable
@@ -54,31 +56,58 @@ internal fun CameraLanes(
 ) {
     val scroll = rememberScrollState()
     ShowBehind(state, scroll)
-    val player = LocalHapticPlayer.current
-    val tick = Studio.haptics.tick
-    val names =
-        state.clock.wall.feeds
-            .map { it.label }
+    val tick = rememberTick()
+    val words = Studio.lexicon
     BoxWithConstraints(modifier) {
-        val room = with(LocalDensity.current) { (maxWidth - (LINE_START + SIDE + GAP).dp).toPx() }
+        val density = LocalDensity.current
+        val scale = remember(state, maxWidth, density) { state.wall.scale(density, maxWidth) }
+        // A lane that is lifted says there how far it has been set.
+        val names = state.wall.feeds.map { it.label } + words.setBy(LONGEST_SET)
+        val room = with(density) { (maxWidth - (LINE_START + SIDE + GAP).dp).toPx() }
         val beside = remember(look, names, room) { look.besideTime(names, room) }
         Box(
-            Modifier.verticalScroll(scroll).padding(top = KNOB.dp).pointerInput(state, player) {
-                val line = size.width - (LINE_START + SIDE).dp.toPx()
-                val perPixel = state.clock.wall.span.lengthMs / line.coerceAtLeast(WHOLE).toDouble()
+            Modifier.verticalScroll(scroll).padding(top = KNOB.dp).pointerInput(state, scale, tick) {
                 detectHorizontalDragGestures { change, moved ->
                     change.consume()
-                    if (state.drag(moved * perPixel, REACH.dp.toPx() * perPixel)) player?.invoke(tick)
+                    if (state.drag(moved * scale.perPixel, scale.reach)) tick()
                 }
             },
         ) {
+            val line = Modifier.matchParentSize().padding(start = LINE_START.dp, end = SIDE.dp)
+            HoleBands(state, line)
             Column {
-                for (feed in state.clock.wall.feeds) CameraLane(state, look, motion, feed, beside)
+                for (feed in state.wall.feeds) CameraLane(state, look, motion, feed, LaneRules(beside, scale, tick))
             }
-            TheLine(state, motion, Modifier.matchParentSize().padding(start = LINE_START.dp, end = SIDE.dp))
+            HoleNames(state, line)
+            TheLine(state, motion, line)
         }
     }
 }
+
+/** What is the same for every lane of a page. */
+@Immutable
+private data class LaneRules(
+    val beside: Boolean,
+    val scale: LaneScale,
+    val tick: () -> Unit,
+)
+
+@Composable
+private fun rememberTick(): () -> Unit {
+    val player = LocalHapticPlayer.current
+    val spec = Studio.haptics.tick
+    return remember(player, spec) { { player?.invoke(spec) } }
+}
+
+private fun WallSpec.scale(
+    density: Density,
+    wide: Dp,
+): LaneScale =
+    with(density) {
+        val line = (wide - (LINE_START + SIDE).dp).toPx().coerceAtLeast(WHOLE)
+        val perPixel = span.lengthMs / line.toDouble()
+        LaneScale(perPixel, REACH.dp.toPx() * perPixel)
+    }
 
 /** With more cameras than fit, the ones behind a way out have to be seen to be chosen. */
 @Composable
@@ -87,7 +116,7 @@ private fun ShowBehind(
     scroll: ScrollState,
 ) {
     LaunchedEffect(state.walk.now) {
-        val feeds = state.clock.wall.feeds
+        val feeds = state.wall.feeds
         val rows = state.walk.behind.map(feeds::indexOf)
         if (rows.isEmpty()) return@LaunchedEffect
         val high = (scroll.maxValue + scroll.viewportSize) / feeds.size
@@ -102,78 +131,89 @@ private fun CameraLane(
     look: WallLook,
     motion: WayMotion,
     feed: WallFeed,
-    beside: Boolean,
+    rules: LaneRules,
 ) {
     val front = state.front.id == feed.id
     val asked = state.walk.now is Way.Out
     val lit = asked && feed in state.walk.behind
-    val pale by animateFloatAsState(if (asked && !lit) PALE else WHOLE, label = "lane")
+    val lifted = state.slide.lifted == feed
     Pressable(
-        onClick = { state.walk.choose(feed) },
+        onClick = { state.touch(feed) },
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = LANE.dp)
                 .padding(horizontal = CARD.dp)
-                .graphicsLayer { alpha = pale }
-                .background(if (lit) Studio.colors.surface2 else Color.Transparent, Lifted)
+                .card(state, feed)
+                .slidesBySteps(state.slide, state, feed)
                 .semantics { selected = front },
         enabled = lit || !asked,
         description = if (lit) Studio.lexicon.text(P54Words.LOOK_IN, "name" to feed.label) else feed.label,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = (SIDE - CARD).dp),
-            horizontalArrangement = Arrangement.spacedBy(GAP.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LanePicture(state, look, feed, Modifier.onPlaced { motion.lanes[feed.id] = it })
-            Column(Modifier.weight(WHOLE)) {
-                val tone = if (front || lit) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceMedium
-                LaneHead(state, look.small, feed, tone, beside)
-                LaneEvents(state, feed, Modifier.onPlaced { motion.rails[feed.id] = it })
+        Column(Modifier.slides(state.slide, feed, rules.scale, rules.tick)) {
+            LaneRow(state, look, motion, feed, rules.beside)
+            if (lifted && !state.slide.held) {
+                SlideButtons(
+                    state.slide,
+                    feed,
+                    Modifier.padding(start = (LINE_START - CARD).dp, end = CARD.dp).onPlaced { motion.buttons = it },
+                )
             }
         }
     }
 }
 
-/** Name and time. Where one name leaves no room for it, the time of every lane stands under the name. */
 @Composable
-private fun ColumnScope.LaneHead(
+private fun LaneRow(
     state: WallState,
-    face: ClockFace,
+    look: WallLook,
+    motion: WayMotion,
     feed: WallFeed,
-    color: Color,
     beside: Boolean,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(GAP.dp)) {
-        Text(
-            feed.label,
-            Modifier.weight(WHOLE),
-            Studio.type.meta,
-            color,
-            maxLines = SINGLE,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (beside) LaneTime(state, face, feed, color)
+    val bright = state.front.id == feed.id || feed in state.walk.behind
+    val tone = if (bright) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceMedium
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = LANE.dp)
+            .marks(state, (LINE_START - CARD).dp, (SIDE - CARD).dp)
+            .padding(horizontal = (SIDE - CARD).dp),
+        horizontalArrangement = Arrangement.spacedBy(GAP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LanePicture(state, look, feed, Modifier.onPlaced { motion.lanes[feed.id] = it })
+        Column(Modifier.weight(WHOLE)) {
+            LaneHead(state, look.small, feed, tone, beside)
+            LaneEvents(state, feed, Modifier.onPlaced { motion.rails[feed.id] = it })
+        }
     }
-    if (!beside) LaneTime(state, face, feed, color, Modifier.align(Alignment.End))
 }
 
-/** The time this camera prints, under those of the others and for each of them, so that only comparing tells. */
+/** Lit behind a way out, pale beside one, lifted off the wall while its clock can be set. */
 @Composable
-private fun LaneTime(
+private fun Modifier.card(
     state: WallState,
-    face: ClockFace,
     feed: WallFeed,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val size = with(LocalDensity.current) { face.size.toDpSize() }
-    Spacer(
-        modifier.size(size).graphicsLayer().drawBehind {
-            with(face) { print(state.clock.secondOfDay(feed, state.place), color) }
-        },
-    )
+): Modifier {
+    val asked = state.walk.now is Way.Out
+    val lit = asked && feed in state.walk.behind
+    val up = state.slide.lifted == feed
+    val pale by animateFloatAsState(if (asked && !lit) PALE else WHOLE, label = "lane")
+    val rise by animateFloatAsState(if (up) WHOLE else FLAT, label = "lift")
+    // What is lifted lets the band behind it through: a hole goes through every lane.
+    val color =
+        when {
+            up -> Studio.colors.surface2.copy(alpha = SHEER)
+            lit -> Studio.colors.surface2
+            else -> Color.Transparent
+        }
+    val edge = if (up) Studio.colors.accent else Color.Transparent
+    return graphicsLayer {
+        alpha = pale
+        // Never larger: its marks have to stay in line with those of the others, and its touches as long as theirs.
+        translationY = -rise * RISE.dp.toPx()
+    }.background(color, Lifted).border(Studio.dimens.outline, edge, Lifted)
 }
 
 @Composable
@@ -213,3 +253,9 @@ private const val REACH = 7
 private const val SINGLE = 1
 private const val PALE = 0.35f
 private const val WHOLE = 1f
+private const val FLAT = 0f
+private const val RISE = 3
+private const val SHEER = 0.55f
+
+/** Ten minutes and more are as wide as a camera can say it. */
+private const val LONGEST_SET = 659L

@@ -54,6 +54,7 @@ internal class WayMotion {
     var page: LayoutCoordinates? = null
     var front: LayoutCoordinates? = null
     var line: LayoutCoordinates? = null
+    var buttons: LayoutCoordinates? = null
     val lanes = mutableMapOf<String, LayoutCoordinates>()
     val rails = mutableMapOf<String, LayoutCoordinates>()
 

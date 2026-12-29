@@ -1,9 +1,6 @@
 package studio.surfaces
 
 import android.view.MotionEvent
-import androidx.compose.runtime.Composer
-import androidx.compose.runtime.CompositionTracer
-import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,7 +23,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 @Suppress("MagicNumber") // Minutes and frames of an invented wall.
-@OptIn(InternalComposeTracingApi::class)
 internal class WallPageTest {
     private val state = WallState(WallSample.clock(4))
 
@@ -259,35 +255,6 @@ internal class WallPageTest {
         return lanes.map { box ->
             (0 until 26).flatMap { y -> (270 until 350).map { x -> paper.getPixel(x, box.top.toInt() + y) } }
         }
-    }
-
-    private fun composed(play: () -> Unit): Set<String> {
-        val names = Composed()
-        Composer.setTracer(names)
-        try {
-            play()
-        } finally {
-            Composer.setTracer(null)
-        }
-        return names.names
-    }
-
-    /** The name of every composable that runs while this listens. */
-    private class Composed : CompositionTracer {
-        val names = mutableSetOf<String>()
-
-        override fun isTraceInProgress() = true
-
-        override fun traceEventStart(
-            key: Int,
-            dirty1: Int,
-            dirty2: Int,
-            info: String,
-        ) {
-            names += info
-        }
-
-        override fun traceEventEnd() = Unit
     }
 
     private class CountingStills(
