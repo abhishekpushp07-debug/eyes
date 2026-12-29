@@ -147,16 +147,16 @@ internal object ExamSample {
                     Op.Ask(1),
                     Op.Lock("End", true),
                 )
-        val tables =
+        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)))
+        val shown =
             mapOf(
-                PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)),
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
             base.second.header.copy(assetRefs = art, episode = number)
         val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
-        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
+        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables, shown)
     }
 
     private fun questions(): List<InteractionDef> {

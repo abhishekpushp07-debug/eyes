@@ -42,11 +42,7 @@ internal class ExamStoryTest {
                 assertNotNull(right.targets.single() as? Target.Text).folded
             }
         assertEquals(listOf("1407", "14789"), codes)
-        val tables =
-            first.pack.tables.toString() +
-                season.episodes
-                    .last()
-                    .pack.tables
+        val tables = season.episodes.joinToString { "${it.pack.tables}${it.pack.direction}" }
         assertEquals(emptyList(), codes.filter { it in tables })
     }
 

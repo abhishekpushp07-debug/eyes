@@ -23,8 +23,8 @@ import studio.script.model.story.StoryTable
 import studio.script.model.story.thing
 
 /** `[[exam]]` and `[[lock]]`, as the writer types them. */
-internal val examRows: StoryTable<ExamTable> = StoryTable(ExamTable.TABLE.name, ExamTable.serializer())
-internal val lockRows: StoryTable<LockTable> = StoryTable(LockTable.TABLE.name, LockTable.serializer())
+internal val examRows: StoryTable<ExamTable> = ExamTable.TABLE.rows(ExamTable.serializer())
+internal val lockRows: StoryTable<LockTable> = LockTable.TABLE.rows(LockTable.serializer())
 
 /**
  * One episode as the rules of an examination read it: its questions, and whose phone the player holds at each line. It

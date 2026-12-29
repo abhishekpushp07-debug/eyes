@@ -92,7 +92,7 @@ class PictureDetailsUiTest {
         val said = PictureFacts(made = made, device = "Old camera", place = "The yard", edited = true)
         val photo = Photo(AssetId("wide"), made = made, device = said.device, place = said.place, edited = true)
         val table = PhotoTable.TABLE.encode(PhotoTable(emptyList(), listOf(photo)))
-        val pack = plain.withTables(plain.tables + (PhotoTable.TABLE.name to table)).withHashes()
+        val pack = plain.withTables(plain.tables, mapOf(PhotoTable.TABLE.name to table)).withHashes()
         episode.playing(pack).use { time ->
             episode.unlock(time)
             val graph = InstalledChat(time.director, episode.title, pack)
