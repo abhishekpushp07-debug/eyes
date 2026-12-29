@@ -33,6 +33,7 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/big/*.toml",
                     "_fixtures/big/seasons/s*/e*.story",
                     "_fixtures/big/seasons/s*/e*.bind.toml",
+                    "_fixtures/heads/**",
                     "_fixtures/three/*.toml",
                     "_fixtures/three/book/*.toml",
                     "_fixtures/three/seasons/s*/e*",

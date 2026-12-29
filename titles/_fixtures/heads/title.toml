@@ -1,0 +1,26 @@
+id = "heads"
+name = "Every Answer"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "One question that takes every kind of answer. For tests only."
+[[seasons]]
+id = "s1"
+name = "One Morning"
+episodes = [{ id = "e1", number = 1, file = "e1.story", name = "The Slip" }]
+
+[vocab]
+me = "ME"
+tools = {}
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chat"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+
+[phone]
+owner = "Ash"

@@ -1,0 +1,19 @@
+[[contacts]]
+id = "ash"
+name = "Ash"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "kit"
+name = "Kit"
+[[contacts]]
+id = "anna"
+name = "Anna"
+
+[[threads]]
+id = "contact"
+written = "Kit"
+title = "Kit"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "kit"]
