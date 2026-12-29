@@ -27,7 +27,7 @@ prefix, no key twice, Hindi in Devanagari, the other two not. A new word does no
 - Hindi the same voice in Devanagari, not office Hindi. Times, sums and counts keep the digits 0 to 9: they are evidence.
 - Move the places where the sentence wants them. One and many are two keys: `.one` and the other with `{count}`.
 - `checkGenericity` reads these files: a name or a tool of any title is refused. Take another word. Plain grammar
-  ("se", "ke", "hai") is allowed.
+  ("se", "ke", "hai") passes here and nowhere else, not even in a test: `config/genericity/hinglish.txt` lists the 46 words.
 - A word of a story, an answer or a clue does not belong here. It stays in the title.
 
 ## Which language
