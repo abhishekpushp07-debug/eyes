@@ -49,7 +49,7 @@ public class SimStudio(
         val result = playtest.run(request.runs, request.seed)
         val report = directory ?: root.resolve("build/reports/sim").resolve(id)
         result.write(report, request)
-        val torn = selected.indices.count { !inputs.agree(it.inc(), Rng(request.seed)) }
+        val torn = (FIRST..end).count { !inputs.agree(it, Rng(request.seed)) }
         val summary = result.summary(request)
         return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
     }

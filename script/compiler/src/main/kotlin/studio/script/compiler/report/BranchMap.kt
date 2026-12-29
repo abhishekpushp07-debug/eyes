@@ -48,7 +48,7 @@ public class BranchMap private constructor(
             for ((flags, together) in groups) {
                 val states = RoadStates(flags, player)
                 for (episode in episodes) {
-                    states.play(episode.pack.ops, episode.pack.interactions) { pc, found ->
+                    states.play(episode.pack.ops, episode.pack.interactions, episode.pack.direction) { pc, found ->
                         if ((episode.pack.ops[pc] as Op.JumpUnless).expr in together) reach[episode to pc] = found
                     }
                 }

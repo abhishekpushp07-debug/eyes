@@ -64,7 +64,7 @@ public data class Device(
     val profile: PhoneProfile? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenMapSerializer::class)
-    val names: Map<ContactId, String> = emptyMap(),
+    @Words val names: Map<ContactId, String> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
     val guests: List<ContactId> = emptyList(),
