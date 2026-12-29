@@ -13,6 +13,7 @@ import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
 import studio.engine.world.World
 import studio.kernel.ThreadId
+import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -41,12 +42,31 @@ internal class ReplayCodes(
         for (input in inputs) {
             val step = before?.let { checkNotNull(Vm.applyRecorded(pack, it, input).getOrNull()) }
             when (input) {
-                is Input.Act, is Input.Submit -> compact.selection(checkNotNull(before), checkNotNull(step))
+                is Input.Act -> compact.selection(checkNotNull(before), checkNotNull(step))
+                is Input.Submit -> compact.submission(input, checkNotNull(before), checkNotNull(step))
                 else -> compact.write(input)
             }
             before = step?.world
         }
         return Replay(episode.seed, compact.toPersistentList())
+    }
+
+    /** A composed paper is kept clause by clause: a later episode quotes it, and the option alone cannot say it. */
+    private fun MutableList<Int>.submission(
+        input: Input.Submit,
+        before: World,
+        after: Step,
+    ) {
+        val paper = input.target as? ClauseTarget
+        if (paper == null) {
+            selection(before, after)
+        } else {
+            addAll(listOf(COMPOSED, input.interaction, paper.picked.size))
+            for (clause in paper.picked) {
+                add(clause.length)
+                clause.mapTo(this) { it.code }
+            }
+        }
     }
 
     private fun MutableList<Int>.selection(
@@ -131,6 +151,8 @@ internal class ReplayCodes(
 
             FILL -> fill(limit)
 
+            COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
+
             // The VM treats an empty, unaddressed message fragment as an unmatched target.
             MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
 
@@ -139,10 +161,12 @@ internal class ReplayCodes(
 
     private fun Iterator<Int>.fill(limit: Int): Input.Fill {
         val page = next()
-        val size = next()
-        require(size in ZERO..limit)
-        return Input.Fill(page, List(size) { next() })
+        return Input.Fill(page, List(size(limit)) { next() })
     }
+
+    private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
+
+    private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
 
     private companion object {
         const val ZERO = 0
@@ -157,5 +181,6 @@ internal class ReplayCodes(
         const val DISMISS = -9
         const val FILL = -10
         const val MISS = -11
+        const val COMPOSED = -12
     }
 }
