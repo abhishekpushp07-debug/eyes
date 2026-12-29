@@ -6,6 +6,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.render.scene3d.api.PlaceLook
+import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.api.PlaceStand
 import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.api.ScenePoint
@@ -33,7 +34,8 @@ internal class PlaceStepsTest {
         camera.zoom(0.8)
         camera.zoom(1.5)
         camera.frames(0.01)
-        assertEquals(stands.last().still, camera.sight())
+        assertEquals(stands.last().eye, camera.sight().eye)
+        assertEquals(PlaceLook(0.0), camera.sight().look)
         camera.turn(WIDTH, 0.0)
         val heading = camera.sight().look.heading
         camera.zoom(0.5)
@@ -44,6 +46,22 @@ internal class PlaceStepsTest {
         camera.frames(0.01)
         assertEquals(heading, camera.sight().look.heading, EDGE)
         assertTrue(camera.sight().holds(corners()))
+    }
+
+    @Test
+    fun aPinchKeepsTheHeadingAndAChosenStandLooksTheWayOfItsStill() {
+        for (heading in 0..350 step 50) {
+            val camera = camera()
+            camera.go(PlaceView.Outside, PlaceLook(heading.toDouble(), -35.0))
+            camera.frames(0.01)
+            camera.zoom(0.5)
+            camera.frames(0.01)
+            val stand = room.stands.first { PlaceView.Inside(it.id) == camera.view }
+            assertEquals(PlaceSight(stand.eye, PlaceLook(heading.toDouble()), 75.0, 0.75), camera.sight())
+            camera.reset()
+            camera.frames(0.01)
+            assertEquals(stand.still, camera.sight())
+        }
     }
 
     @Test

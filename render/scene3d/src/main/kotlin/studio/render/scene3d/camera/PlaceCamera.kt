@@ -124,14 +124,20 @@ internal class PlaceCamera(
     private fun grow(factor: Double) {
         val next = closeness * factor
         closeness = next.coerceIn(STEP_IN, WHOLE)
-        val into = if (next < STEP_IN) inTheMiddle() else null
-        if (into == null) stance.cut(aimed()) else go(PlaceView.Inside(into.id))
+        if (next >= STEP_IN || !stepIn()) stance.cut(aimed())
     }
 
     private fun step(factor: Double) {
         pinched = if (view is PlaceView.Inside) maxOf(WHOLE, pinched * factor) else pinched * factor
         if (pinched > STEP_OUT) go(PlaceView.Outside)
-        if (pinched < WHOLE / STEP_OUT) inTheMiddle()?.let { go(PlaceView.Inside(it.id)) }
+        if (pinched < WHOLE / STEP_OUT) stepIn()
+    }
+
+    /** The hand says closer to what I look at, not turn me round: only a chosen stand looks the way of its still. */
+    private fun stepIn(): Boolean {
+        val into = inTheMiddle() ?: return false
+        go(PlaceView.Inside(into.id), PlaceLook(gaze.now[HEADING]))
+        return true
     }
 
     /** Return whether another frame is needed. */
