@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.ui.phone.shell.QuestionBar
+import studio.ui.phone.shell.wordFor
 
 class QuestionBarTest {
     @Test
@@ -14,5 +15,14 @@ class QuestionBarTest {
         val visible = checkNotNull(QuestionBar.visible(prompt, "symbol", locked = false))
         assertEquals("one", visible.headline)
         assertEquals(prompt, visible.spokenPrompt)
+    }
+
+    @Test
+    fun aToolWithSeveralWordsIsCalledByTheOneInItsQuestion() {
+        val words = mapOf("BARS" to "compare", "HAND" to "compare", "CLOCK" to "clock")
+        assertEquals("HAND", words.wordFor("compare", "HAND · Did one person write both?"))
+        assertEquals("BARS", words.wordFor("compare", "Did one person write both?"))
+        assertEquals("CLOCK", words.wordFor("clock", "HAND · When was it?"))
+        assertNull(words.wordFor("cross", "HAND · Who was it?"))
     }
 }

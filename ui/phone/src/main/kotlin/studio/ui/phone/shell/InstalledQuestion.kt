@@ -47,7 +47,9 @@ internal fun installedQuestion(
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-    val tool = installation.toolLabel(kind, options)
+    val tool =
+        installation.title.manifest.vocab.tools
+            .wordFor(kind, prompt?.prompt.orEmpty()) ?: kind.ifBlank { options }
     val dismiss = { if (prompt != null) seen.value += prompt.index }
     val open = { selected: String ->
         if (prompt != null) {
@@ -157,13 +159,14 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
 }
 
-private fun PhoneInstallation.toolLabel(
+/** A writer may have several words for one tool. The one that begins the question is meant, else the first of them. */
+internal fun Map<String, String>.wordFor(
     kind: String,
-    fallback: String,
-): String =
-    title.manifest.vocab.tools.entries
-        .firstOrNull { it.value == kind }
-        ?.key ?: kind.ifBlank { fallback }
+    question: String,
+): String? {
+    val words = filterValues { it == kind }.keys
+    return words.firstOrNull { question.substringBefore('·').trim() == it } ?: words.firstOrNull()
+}
 
 private fun introSheet(
     question: String,
