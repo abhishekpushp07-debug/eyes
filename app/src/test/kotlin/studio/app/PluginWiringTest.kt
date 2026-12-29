@@ -42,8 +42,11 @@ internal class PluginWiringTest {
     private val plugins = PluginWiring.build()
 
     // Tools of Book 3 that a fixture title asks for already and no phase draws yet: the card asks instead. Whoever
-    // brings the tool in its PxxWiring takes the line out.
-    private val waitingTools = emptySet<String>()
+    // brings the tool in its PxxWiring takes the line out. place: S13, Phase 68.
+    private val waitingTools = setOf("place")
+
+    /** The phone app of a call is P64.17. */
+    private val waitingApps = setOf("calls")
 
     @Test
     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
@@ -61,7 +64,7 @@ internal class PluginWiringTest {
             namedTools.addAll(manifest.vocab.tools.values)
         }
         addTemplate(namedApps, namedTools)
-        assertEquals(PluginWiring.pendingApps, namedApps - plugins.apps.keys.toSet())
+        assertEquals(PluginWiring.pendingApps + waitingApps, namedApps - plugins.apps.keys.toSet())
         val added = installed.flatMap { phaseTools(it) }.toSet()
         assertEquals(PluginWiring.pendingTools + waitingTools, namedTools - plugins.surfaces.keys.toSet() - added)
         assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))

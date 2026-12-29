@@ -45,7 +45,7 @@ internal class EndingRows(
             }
         }
         if (chosen.distinctBy { it.question }.size < chosen.size) {
-            return fault(ref, "A question has one answer. Write the second one as a row of its own")
+            return fault(ref, "A question has one answer: write the second one as a row of its own")
         }
         val first = parts.first().trim()
         if (first.isEmpty() && chosen.isNotEmpty()) return Outcome.Ok(Row(chose = chosen))
@@ -80,7 +80,7 @@ internal class EndingRows(
         ref: SourceRef,
     ): Outcome<Settled> {
         val (number, question, answer) =
-            place.matchEntire(text)?.destructured ?: return fault(ref, "'chose $text' names no answer. $EXAMPLE")
+            place.matchEntire(text)?.destructured ?: return fault(ref, "'chose $text' names no answer: $EXAMPLE")
         val here = asked.filter { "${it.episode}" == number }
         if (number.toInt() >
             last
@@ -122,7 +122,7 @@ internal class EndingRows(
     private companion object {
         val chose = Regex("""(?:^|,)\s*chose\s+""")
 
-        /** The question itself may hold a dot, `CASE · Who had the key?`, so the last one parts it from the answer. */
+        /** The question itself may hold a dot, `CASE · Who had the key?`, so the last one parts it from what he answered. */
         val place = Regex("""e(\d+)\s+(.+)\s+·\s+(.+)""")
     }
 }

@@ -55,7 +55,8 @@ internal class FieldBindingTest {
         assertEquals(setOf("Which minute do you keep?", "Where does he go?", "Who stands where?"), scenes.keys)
 
         val watch = scenes.getValue("Which minute do you keep?")
-        assertEquals(AssetId("lane-view"), assertIs<FieldBrief.Watch>(watch.brief).clip)
+        val brief = assertIs<FieldBrief.Watch>(watch.brief)
+        assertEquals(AssetId("lane-view") to FPS, brief.clip to brief.fps)
         val walk = scenes.getValue("Where does he go?")
         assertEquals(listOf("shop", "bridge"), assertIs<FieldBrief.Follow>(walk.brief).corners.map { it.at })
         val turns = assertIs<FieldTruth.Follow>(walk.truth).corners
@@ -167,6 +168,7 @@ internal class FieldBindingTest {
     private companion object {
         const val ONCE = 1
         const val FOURTH = 4
+        const val FPS = 24
         const val TENTH = 10
         const val FILE = "seasons/s1/e1.bind.toml"
         const val BUS = "! 08:59 · Bus · Line 7 is late again."

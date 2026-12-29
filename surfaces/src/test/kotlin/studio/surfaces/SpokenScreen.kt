@@ -1,6 +1,8 @@
 package studio.surfaces
 
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentActivity
@@ -8,6 +10,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -107,6 +110,33 @@ internal class SpokenScreen(
         val action = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnLongClick)?.action }.single()
         check(action())
         advance(SIGN)
+    }
+
+    /** A finger comes down on the first point, rests, goes to the others and lifts at the last. */
+    fun touch(
+        points: List<Offset>,
+        restMs: Long = FRAME,
+    ) {
+        nodes()
+        val start = SystemClock.uptimeMillis()
+        send(start, MotionEvent.ACTION_DOWN, points.first())
+        advance(restMs)
+        for (point in points.drop(ONE)) {
+            send(start, MotionEvent.ACTION_MOVE, point)
+            advance(FRAME)
+        }
+        send(start, MotionEvent.ACTION_UP, points.last())
+        advance(FRAME)
+    }
+
+    private fun send(
+        start: Long,
+        action: Int,
+        point: Offset,
+    ) {
+        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, FIRST)
+        screen.dispatchTouchEvent(event)
+        event.recycle()
     }
 
     private companion object {

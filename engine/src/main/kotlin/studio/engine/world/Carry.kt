@@ -52,8 +52,8 @@ public data class Carry(
 )
 
 @Serializable
-@OptIn(ExperimentalSerializationApi::class)
 @Suppress("LongParameterList")
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class EpisodeResult(
     val carry: Carry,
     val stats: Stats,
@@ -62,7 +62,12 @@ public data class EpisodeResult(
     val playSeconds: Long = 0L,
     val journalHash: Long = 0L,
     val replay: Replay = Replay(),
+    /** The structure of the edition in which he played it, so that he can look back at it after a correction. */
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val edition: String = "",
     /** Null for an evening that was finished before there were such facts. */
+    @IntroducedAt("1.2")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val facts: SeasonFacts? = null,
 ) {

@@ -56,7 +56,9 @@ internal class SlicePlayer(
                     ?.single { it.entry.id == reference }
                     ?.entry
                     ?.name
-            tap("library", checkNotNull(label))
+            // Every crew's test title stands in this library, so the first title may lie below the edge.
+            advanceUntil("library") { nodes().any { it.action() != null } }
+            select("library", checkNotNull(label))
             tap("play", "Play")
         }
         advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }

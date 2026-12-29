@@ -185,9 +185,9 @@ internal class EndingsReaderTest {
                     "endings.toml:7 \"Take the\" may mean \"Take the last bus\" in line 6 or \"Take the " +
                     "car\" in line 6. Write more of its words, or read a flag",
                 "no answer named" to
-                    "endings.toml:12 'chose e3 the last bus' names no answer. $AS_IN",
+                    "endings.toml:12 'chose e3 the last bus' names no answer: $AS_IN",
                 "two answers to one question" to
-                    "endings.toml:12 A question has one answer. Write the second one as a row of its own",
+                    "endings.toml:12 A question has one answer: write the second one as a row of its own",
                 "a question of the epilogue" to
                     "endings.toml:12 Episode 5 comes after the end. It cannot decide which end he has",
                 "one name for two" to

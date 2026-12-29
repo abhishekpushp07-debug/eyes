@@ -61,6 +61,16 @@ class PanelBookTest {
     }
 
     @Test
+    fun afterTheLastDoorOfTheSeasonNobodyComesIn() {
+        invite("Quartz")
+        val used = Files.readString(file).replace("\"lastDoor\": 1", "\"lastDoor\": ${Invitation.DOORS}")
+        Files.writeString(file, used)
+        val (code, said) = invite("Basalt")
+        assertEquals(CONTENT_ERROR to true, code to ("none is given twice" in said), said)
+        assertEquals(used, Files.readString(file))
+    }
+
+    @Test
     fun afterLeaveNoByteOfThatPersonIsInTheFolder() {
         invite("Quartz", "--phone", "Violet Nine")
         invite("Basalt")
