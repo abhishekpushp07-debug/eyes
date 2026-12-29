@@ -11,6 +11,7 @@ import studio.kernel.StoryInstant
  * The case as this player holds it tonight: only what his own road has shown him, in words he has already read.
  * It is made new from the season and the live session on every reading and is never saved.
  */
+@Suppress("LongParameterList")
 public data class CaseFile(
     val people: PersistentList<Person> = persistentListOf(),
     val days: PersistentList<Day> = persistentListOf(),
@@ -43,6 +44,7 @@ public data class CaseFile(
     public enum class MomentKind { FOUND, PROVED, DECIDED, SEALED, OPENED }
 
     /** [number] is given once, in the order in which he received them. Papers and hearings may quote it. */
+    @Suppress("LongParameterList")
     public data class Exhibit(
         val number: Int,
         val pin: PinId,
@@ -53,14 +55,19 @@ public data class CaseFile(
         val at: StoryInstant?,
     )
 
-    /** He was asked [asked], he answered [said], and it held. [exhibits] are the numbers it stands on. */
-    public data class Fact(
+    /** He was asked [asked] and he said [said], both in the words that stood on his screen. */
+    public data class Answer(
         val episode: Int,
         val interaction: Int,
         val asked: String,
         val said: String,
-        val exhibits: PersistentList<Int>,
         val at: StoryInstant?,
+    )
+
+    /** An answer that held. [exhibits] are the numbers it stands on. */
+    public data class Fact(
+        val answer: Answer,
+        val exhibits: PersistentList<Int>,
     )
 
     /** Something the story still owes him, or a question he left lying. */

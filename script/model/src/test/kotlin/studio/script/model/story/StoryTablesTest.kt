@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class StoryTablesTest {
@@ -16,10 +17,15 @@ internal class StoryTablesTest {
 
     private val endings =
         EndingTable(
-            after = 3,
+            after = FINALE,
             endings =
                 listOf(
-                    EndingTable.Ending("open", "The open door", listOf(holds("A-B"), holds("C")), epilogue = 4),
+                    EndingTable.Ending(
+                        "open",
+                        "The open door",
+                        listOf(holds("A-B"), holds("C")),
+                        epilogue = EPILOGUE,
+                    ),
                     EndingTable.Ending("shut", "The shut door", listOf(holds("-A-C"))),
                 ),
         )
@@ -35,7 +41,7 @@ internal class StoryTablesTest {
     @Test
     fun anUnsoundTableNamesNoEnding() {
         assertNull(endings.of(flags("A", "B")), "no row holds")
-        val twice = EndingTable(3, endings.endings + EndingTable.Ending("both", "Both", listOf(holds("A"))))
+        val twice = EndingTable(FINALE, endings.endings + EndingTable.Ending("both", "Both", listOf(holds("A"))))
         assertEquals(listOf("open", "both"), twice.matching(flags("A")).map { it.id })
         assertNull(twice.of(flags("A")), "two rows hold")
     }
@@ -46,10 +52,10 @@ internal class StoryTablesTest {
             Threads.Promise(
                 "key",
                 "I will bring the key",
-                listOf(Mark.Reached(1, 40)),
+                listOf(Mark.Reached(FINALE, OP)),
                 listOf(Mark.Holds(holds("K"))),
             )
-        val seal = CaseTable.Seal("first", 7, listOf(Mark.Reached(4, 12)))
+        val seal = CaseTable.Seal("first", QUESTION, listOf(Mark.Reached(FINALE, OP)))
         val section = Credits.Section("Voices", listOf(Credits.Line("One", "Two", "Three"), Credits.Line("Four")))
         roundTrip(EndingTable.serializer(), endings)
         roundTrip(Threads.serializer(), Threads(listOf(promise)))
@@ -60,7 +66,7 @@ internal class StoryTablesTest {
     @Test
     fun anOmittedEpilogueAndRightsLineTakeNoRoom() {
         val shut = json(EndingTable.serializer(), endings).getValue("endings").toString()
-        assertEquals(1, Regex("epilogue").findAll(shut).count())
+        assertNotNull(Regex("epilogue").findAll(shut).singleOrNull())
         val line = json(Credits.Line.serializer(), Credits.Line("Four"))
         assertEquals(setOf("name"), line.keys)
     }
@@ -74,4 +80,11 @@ internal class StoryTablesTest {
         serializer: kotlinx.serialization.KSerializer<T>,
         value: T,
     ) = assertEquals(value, Json.decodeFromJsonElement(serializer, json(serializer, value)))
+
+    private companion object {
+        const val FINALE = 3
+        const val EPILOGUE = 4
+        const val OP = 40
+        const val QUESTION = 7
+    }
 }
