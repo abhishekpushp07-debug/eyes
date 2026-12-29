@@ -33,10 +33,10 @@ internal class LayerPcm(
     /** The name goes at once, so that nothing can stay behind, whatever happens to the app. */
     fun open(dir: File) {
         if (dir.usableSpace < frames.toLong() * width + SPARE) throw IOException("No room for the layers")
-        val name = File(dir, "bench.pcm")
+        // Two recordings may open at the same moment, and each needs a file of its own.
+        val name = File.createTempFile("bench", null, dir)
         file = RandomAccessFile(name, "rw")
         if (!name.delete()) throw IOException("The layers would stay behind")
-        opened().setLength(NOTHING.toLong())
     }
 
     /** Whole frames. What is longer than the recording is left away. */

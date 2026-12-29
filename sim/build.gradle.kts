@@ -31,6 +31,7 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/mini/seasons/s*/e*.story",
                     "_fixtures/mini/seasons/s*/e*.bind.toml",
                 )
+                include("_fixtures/p62/**")
                 exclude("**/builders/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

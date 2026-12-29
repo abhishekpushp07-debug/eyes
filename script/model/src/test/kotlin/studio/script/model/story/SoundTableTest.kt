@@ -44,6 +44,13 @@ class SoundTableTest {
     }
 
     @Test
+    fun twoHoursMayBearTheSameWordsButNotTheSameName() {
+        val again = hour.copy(id = "second")
+        val table = SoundTable(emptyList(), listOf(hour, again, hour.copy(text = "Twice")))
+        assertEquals(listOf(hour, again), read(SoundTable.TABLE.encode(table)).hours)
+    }
+
+    @Test
     fun oneDamagedEntryNeverTakesTheOthersWithIt() {
         val good = SoundTable.TABLE.encode(SoundTable(listOf(bench("one"), bench("two"), bench("three")), listOf(hour)))
         val rows = good.getValue("benches").jsonArray

@@ -32,8 +32,8 @@ public data class Settings(
     val soundEnabled: Boolean = true,
     val lightHaptics: Boolean = false,
     val objects3d: Boolean = true,
-    /** Sounds that a title lets the player take apart stand there in words too, on every later day and in every title. */
-    val soundWords: Boolean = false,
+    /** Sounds that a title lets the player take apart stand there in words too, or not. Null: he never said. */
+    val soundWords: Boolean? = null,
 ) {
     init {
         require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
@@ -48,13 +48,13 @@ public data class Settings(
             put("soundEnabled", soundEnabled)
             put("lightHaptics", lightHaptics)
             put("objects3d", objects3d)
-            put("soundWords", soundWords)
             put("interfaceVolume", interfaceVolume)
             put("voiceVolume", voiceVolume)
             put("ambienceVolume", ambienceVolume)
             put("reduceMotion", reduceMotion)
             put("textSizeStep", textSizeStep)
             put("quality", quality.name)
+            soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
         }
 }
@@ -67,7 +67,7 @@ internal fun JsonObject.settings(): Settings =
         soundEnabled = optionalFlag("soundEnabled", true),
         lightHaptics = optionalFlag("lightHaptics", false),
         objects3d = optionalFlag("objects3d", true),
-        soundWords = optionalFlag("soundWords", false),
+        soundWords = get("soundWords")?.let { requireNotNull(it.jsonPrimitive.booleanOrNull) },
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,
