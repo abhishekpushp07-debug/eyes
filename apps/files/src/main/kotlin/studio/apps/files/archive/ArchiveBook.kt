@@ -99,11 +99,13 @@ internal class ArchiveBook(
     }
 }
 
-/** A book in the reader's hand. Its place outlives the page, not the playback. */
+/** A book in the reader's hand, with its own search. Its place outlives the page, not the playback. */
 internal class ArchiveReading(
     val archive: RevealedArchive,
     val book: ArchiveBook,
+    background: CoroutineContext,
 ) {
+    val search = BookSearch(book.lines, background)
     var place: ScrollAnchor? = null
 }
 
@@ -125,7 +127,7 @@ internal class ArchiveShelf(
     ): ArchiveReading? {
         books[file.id]?.let { return it }
         val bound = bind(file, alive) ?: return null
-        val reading = ArchiveReading(bound, bound.book ?: return null)
+        val reading = ArchiveReading(bound, bound.book ?: return null, background)
         return books.putIfAbsent(file.id, reading) ?: reading
     }
 }

@@ -26,7 +26,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.launch
 import studio.apps.files.readerColumn
@@ -34,8 +35,12 @@ import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.shell.PageBackHandler
 
 /** What is known of a conversation before its pages are ready. */
 internal class ArchiveCover(
@@ -61,8 +66,15 @@ internal fun archiveScreen(
     actions: ArchiveActions,
     initialSelection: Long? = null,
 ) {
+    var searching by remember(reading) { mutableStateOf(false) }
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.paper)) {
-        archiveHeader(cover)
+        val toggle = {
+            reading?.search?.clear()
+            searching = !searching
+        }
+        // Back leaves the search first, then the book.
+        if (searching) PageBackHandler(toggle)
+        archiveHeader(cover, searching.takeIf { reading != null }, toggle)
         if (reading != null) {
             val list =
                 remember(reading) {
@@ -73,9 +85,11 @@ internal fun archiveScreen(
                     )
                 }
             keepPlace(reading, list)
+            if (searching) bookSearchBar(reading, list)
             if (reading.book.months.size > ONE) monthStrip(reading.book, list)
             var selection by remember(reading) { mutableStateOf(initialSelection?.let(::ArchiveSelection)) }
-            pages(ArchivePages(reading, list, player, actions.matchedLine), { selection?.seq }) { seq ->
+            val marks = if (searching) reading.search else null
+            pages(ArchivePages(reading, list, player, marks, actions.matchedLine), { selection?.seq }) { seq ->
                 selection = ArchiveSelection(seq)
             }
             selection?.let { displayed ->
@@ -86,9 +100,13 @@ internal fun archiveScreen(
     }
 }
 
-/** The name and the date stand from the first frame on. */
+/** The name and the date stand from the first frame on. The search waits for the pages. */
 @Composable
-private fun archiveHeader(cover: ArchiveCover) {
+private fun archiveHeader(
+    cover: ArchiveCover,
+    searching: Boolean?,
+    toggle: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16),
         verticalAlignment = Alignment.CenterVertically,
@@ -105,6 +123,13 @@ private fun archiveHeader(cover: ArchiveCover) {
                 style = Studio.type.meta,
                 color = Studio.colors.onSurfaceMedium,
             )
+        }
+        if (searching != null) {
+            Pressable(
+                toggle,
+                Modifier.semantics { selected = searching },
+                description = Studio.lexicon.text(LexKeys.CHAT_SEARCH_THREAD),
+            ) { Icon(if (searching) Icons.Close else Icons.Search, null) }
         }
     }
 }
@@ -153,6 +178,7 @@ private class ArchivePages(
     val reading: ArchiveReading,
     val list: LazyListState,
     val player: ContactId,
+    val search: BookSearch?,
     val matched: Int?,
 )
 
@@ -182,9 +208,9 @@ private fun ColumnScope.pages(
 
                 is BookRow.Message -> {
                     val chosen = selection()
-                    val found = chosen == null && row.line == pages.matched
+                    val found = pages.search == null && chosen == null && row.line == pages.matched
                     val style = RowStyle(row.entry.sender == pages.player, chosen == row.key, found)
-                    archiveRow(row.entry, AnnotatedString(row.entry.text), style) { select(row.key) }
+                    archiveRow(row.entry, marked(row, pages.search), style) { select(row.key) }
                 }
             }
         }

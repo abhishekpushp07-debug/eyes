@@ -9,6 +9,7 @@ import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.SeedEntry
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** One open conversation without a session behind it. */
 internal fun reading(entries: List<SeedEntry>): ArchiveReading {
@@ -17,5 +18,5 @@ internal fun reading(entries: List<SeedEntry>): ArchiveReading {
     val file = FileDef(AssetId("box"), details, FileContent.OldChat(first.thread), FileVisibility.Always)
     val listed = FilesList.project(listOf(file), FileDef::id) { true }
     val archive = checkNotNull(RevealedArchive.open(file.id, { listed }) { entries })
-    return ArchiveReading(archive, checkNotNull(archive.book))
+    return ArchiveReading(archive, checkNotNull(archive.book), EmptyCoroutineContext)
 }
