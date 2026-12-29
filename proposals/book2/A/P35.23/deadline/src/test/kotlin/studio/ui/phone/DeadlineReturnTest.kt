@@ -10,6 +10,8 @@ import studio.engine.director.DeadlineState
 import studio.engine.query.OptionView
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
+import studio.ui.phone.shell.Lifecycle
+import studio.ui.phone.shell.ResumeAccess
 import studio.ui.phone.lock.AccessibleTimedReturn
 import studio.ui.phone.lock.MemoryA11y.Action
 import studio.ui.phone.lock.MemoryA11y.Button
@@ -23,13 +25,25 @@ internal class DeadlineReturnTest {
     private val saved = Saved(question = Question(listOf(3), listOf(null, 4)), windows = Windows(20_000))
     private val returnAt = 3 * 86_400_000L
 
-    private fun Host.gate(start: () -> Any? = { lifecycle(returnAt); owner.run }): AccessibleTimedReturn<Any> {
+    private fun Host.gate(
+        resumed: () -> Boolean = { true },
+        confirm: (Any) -> Boolean = { true },
+        start: () -> Any? = {
+            now = returnAt
+            owner.lifecycle(returnAt, emptySet())
+            owner.run
+        },
+    ): AccessibleTimedReturn<Any> {
         val receipt = current
-        return checkNotNull(AccessibleTimedReturn.deadline(saved, labels, {
-            owner.snapshot?.remainingMs?.takeIf {
-                owner.run == null && current == receipt && receipt.wait == owner.snapshot
-            }
-        }, view::holdForReturn, { if (owner.run === it) lifecycle(returnAt, DeadlinePause.APP) }, start))
+        return checkNotNull(AccessibleTimedReturn.deadline(saved, labels, resumed, {
+            owner.snapshot?.remainingMs?.takeIf { current == receipt && receipt.wait == owner.snapshot }
+        }, view::holdForReturn, owner::run, {
+            assertSame(it, owner.run)
+            lifecycle(returnAt, DeadlinePause.APP)
+        }, {
+            view.anchor(returnAt, checkNotNull(owner.snapshot).remainingMs, it)
+            confirm(it)
+        }, start))
     }
 
     private fun AccessibleTimedReturn<*>.read(line: String): Button {
@@ -133,7 +147,8 @@ internal class DeadlineReturnTest {
         for (window in listOf(Windows(), Windows(0), Windows(19_999), Windows(20_000, 1),
             Windows(20_000, ring = Ring(0, 2, 3)))) {
             assertNull(AccessibleTimedReturn.deadline(saved.copy(windows = window), labels,
-                { host.owner.snapshot?.remainingMs }, host.view::holdForReturn, {}) { error("invalid") })
+                { true }, { host.owner.snapshot?.remainingMs }, host.view::holdForReturn, host.owner::run,
+                { error("pause") }, { error("confirm") }) { error("invalid") })
         }
         assertTrue(original.perform(button))
         assertNotNull(host.owner.run)
@@ -186,6 +201,141 @@ internal class DeadlineReturnTest {
         assertSame(Closed, gate.screen)
         assertFalse(gate.perform(press))
         assertNull(host.owner.run)
+        assertNull(host.queue(Site.HEADER).present())
+    }
+
+    @Test fun aPauseAndReturnBetweenSpeechAndCompletionRetiresTheWarning() {
+        val life = Lifecycle()
+        val access = ResumeAccess(life).also { it.onRemembered() }
+        val host = Host(wait, restored = true)
+        val gate = host.gate(access.current)
+        assertTrue(gate.perform(gate.read(labels.question)))
+        val warning = checkNotNull(gate.takeSpeech())
+        life.cycle()
+        assertTrue(access.current())
+        assertFalse(gate.finish(warning, true))
+        assertSame(Closed, gate.screen)
+        assertNull(gate.button)
+        assertNull(host.queue(Site.HEADER).present())
+        assertNull(host.owner.run)
+    }
+
+    @Test fun pauseAndReturnAfterTheWarningRequiresANewPressForTheSameReceipt() {
+        val life = Lifecycle()
+        val access = ResumeAccess(life).also { it.onRemembered() }
+        val host = Host(wait, restored = true)
+        val gate = host.gate(access.current) { error("retired visit") }
+        val button = gate.warning()
+        life.cycle()
+        assertNull(gate.button)
+        assertFalse(gate.perform(button))
+        assertSame(Closed, gate.screen)
+        val next = host.gate(access.current)
+        assertFalse(next.perform(button))
+        assertTrue(next.perform(next.warning()))
+        assertEquals(wait.wait, host.owner.snapshot)
+    }
+
+    @Test fun replacementDuringActivationPausesOnlyTheUnchangedRun() {
+        val life = Lifecycle()
+        val access = ResumeAccess(life).also { it.onRemembered() }
+        val host = Host(wait, restored = true)
+        val receipt = host.current
+        val gate = host.gate(access.current, confirm = {
+            life.cycle()
+            assertNull(host.queue(Site.HEADER).present())
+            true
+        })
+        assertFalse(gate.perform(gate.warning()))
+        assertSame(Closed, gate.screen)
+        assertNull(host.owner.run)
+        assertSame(receipt, host.current)
+        assertNull(host.queue(Site.HEADER).present())
+        assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun aNewRunAtTheSameSampleCannotBeAcceptedByThePreviousVisit() {
+        val host = Host(wait, restored = true)
+        val receipt = host.current
+        lateinit var next: Any
+        val gate = host.gate(confirm = { captured ->
+            host.lifecycle(returnAt, DeadlinePause.APP)
+            host.lifecycle(returnAt)
+            next = checkNotNull(host.owner.run)
+            assertNotSame(captured, next)
+            true
+        })
+        assertFalse(gate.perform(gate.warning()))
+        assertSame(Closed, gate.screen)
+        assertNull(gate.host)
+        assertSame(next, host.owner.run)
+        assertSame(receipt, host.current)
+        assertNull(host.queue(Site.HEADER).present())
+        assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun refusalCannotPauseTheNextRunOrStealItsNavigationHold() {
+        val host = Host(wait, restored = true)
+        val receipt = host.current
+        var visible: String? = null
+        lateinit var nextRun: Any
+        lateinit var publish: () -> Boolean
+        val gate = host.gate(confirm = { captured ->
+            host.lifecycle(returnAt, DeadlinePause.APP)
+            val next = host.view.PhoneReturn({ visible }) {
+                host.header(listOf(OptionView(0, "Current", false)))
+            }
+            next.opened("question")
+            publish = next::afterNavigation
+            host.lifecycle(returnAt)
+            nextRun = checkNotNull(host.owner.run)
+            assertNotSame(captured, nextRun)
+            false
+        })
+        val button = gate.warning()
+        assertFalse(gate.perform(button))
+        assertSame(nextRun, host.owner.run)
+        assertSame(receipt, host.current)
+        assertFalse(publish())
+        assertNull(host.queue(Site.HEADER).present())
+        visible = "question"
+        assertTrue(publish())
+        assertFalse(gate.perform(button))
+        assertFalse(publish())
+        assertTrue(host.actions.options.single().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+    }
+
+    @Test fun replacingTheWholeHostAtTheSameSampleLeavesOnlyItsActions() {
+        val host = Host(wait, restored = true)
+        lateinit var next: Host
+        lateinit var nextRun: Any
+        val gate = host.gate(confirm = {
+            next = Host(wait, restored = true, slot = host.slot)
+            next.lifecycle(returnAt)
+            nextRun = checkNotNull(next.owner.run)
+            next.header(emptyList())
+            true
+        })
+        assertFalse(gate.perform(gate.warning()))
+        assertEquals(host.current, next.current)
+        assertNull(host.owner.run)
+        assertNull(host.view.actions)
+        assertSame(nextRun, next.owner.run)
+        assertTrue(next.actions.letTimePass.invoke())
+        assertEquals(close to Input.Timeout(0), next.inputs.single())
+        assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun throwingAfterActivationClosesTheVisitAndPausesItsRun() {
+        val host = Host(wait, restored = true)
+        val gate = host.gate(confirm = { error("during confirmation") })
+        val button = gate.warning()
+        assertThrows(IllegalStateException::class.java) { gate.perform(button) }
+        assertSame(Closed, gate.screen)
+        assertFalse(gate.perform(button))
+        assertNull(host.owner.run)
+        assertEquals(wait.wait, host.owner.snapshot)
         assertNull(host.queue(Site.HEADER).present())
     }
 }
