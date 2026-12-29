@@ -18,6 +18,8 @@ The player can only cut what stands open on the phone in his hand, that is throu
 not at all: then `told` names the line that tells him, and the check refuses a plot that hangs on a window nobody could notice.
 
 `[[watch]]` is one window. `[[device]]` is a second device of the player's own: it stands on the same page, so a row there is no verdict.
+"Last active" is the minute at which whoever holds a row last read or wrote, never the minute of somebody else's message. Where a line of the
+script names a device and a minute, the check warns when the page would say another one.
 
 | Block | Key | Meaning |
 |---|---|---|
@@ -39,6 +41,7 @@ not at all: then `told` names the line that tells him, and the check refuses a p
 | `device` | `from` | The line at which it appears. |
 | `device` | `until` | The line at which it is gone. |
 | `device` | `given` | On the page only while this holds. |
+| `device` | `by` | Who holds it, a contact. The page says it was last active when he last wrote anything. Left out, the page knows no minute for it, and the row stands out among the others. |
 | `quote` | `at` | A line that repeats another one without quotation marks. |
 | `quote` | `of` | The line it repeats. Left out, the words between quotation marks at `at` are nobody's, and nothing is asked. |
 

@@ -54,6 +54,11 @@ internal class WatchRowsTest {
         assertEquals(ids("tove", "rask", "sms-tove", "yard", "old"), everything.threads, "never her own chat")
         assertEquals(WatchWay.IN_HAND to ids("tove", "sms-tove"), hand.way to hand.threads)
         assertEquals(WatchRule("tablet", ona, ona, emptySet(), WatchWay.LINKED), tablet)
+        assertEquals(
+            tove to ona,
+            second.last().run { reader to through },
+            "she holds it, and it is on the player's account",
+        )
         val names = assertNotNull(DeviceNames.TABLE.of(checked.episodes.first().pack)).device
         assertEquals(DeviceName("Night Light", "may read notifications"), names["everything"])
         assertEquals(setOf("everything", "tablet"), names.keys, "a name never comes before its window")
@@ -92,6 +97,8 @@ internal class WatchRowsTest {
                 bad(2, "id = \"My Laptop\"").copy(first = 1),
                 bad(8, good.joinToString("\n"), ProblemCode.BIND_DUPLICATE_KEY),
                 bad(8, "[[device]]\nid = 'laptop'\nname = 'Lamp'"),
+                bad(8, "[[device]]\nid = 'tablet'\nname = 'Lamp'\nby = 'ona'").copy(first = 11),
+                bad(8, "[[device]]\nid = 'tablet'\nname = 'Lamp'\nby = 'nils'", shape).copy(first = 11),
                 Triple(1, "[[window]]\nid = \"a\"", shape),
             )
         for ((line, text, code) in cases) {
@@ -141,6 +148,7 @@ internal class WatchRowsTest {
             [[device]]
             id = "work"
             name = "Desk"
+            by = "tove"
             from = 'e2 event("You are at")'
             given = "-CUT"
             """

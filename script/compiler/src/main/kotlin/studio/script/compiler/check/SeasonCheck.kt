@@ -112,6 +112,7 @@ internal class SeasonRules(
                 WatcherQuoteCheck,
                 Channels,
                 FairWatch,
+                DeviceMinutes,
                 // 54
                 // 57
                 // 58

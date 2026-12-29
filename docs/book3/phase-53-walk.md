@@ -61,7 +61,8 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
    Mended:
 4. **Misleads me. 19:01, "last active 19:01".** That is the minute Rask writes, so I took the tablet for his. The
    script says 18.13, the minute of Papa's "big letters". P53.12, P53.19.
-   Mended:
+   Mended: "last active" is the minute at which whoever holds the device last wrote (`by` in
+   `book/watch.toml`), so the tablet says 18:14, Papa's last line; the check warns when a line says another minute.
 5. **Misleads me. 00:04, after "I threw it out".** Evening 2 still says "The laptop is awake. Our chat is still open
    on it." Then every row is dimmed, right above "He was there the whole time". Fixture, P53.14, P53.21.
    Mended:
