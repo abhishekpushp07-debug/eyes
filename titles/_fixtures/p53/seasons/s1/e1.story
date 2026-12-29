@@ -80,7 +80,7 @@
 % END
 % IF CUT | He has noticed
 @ Rask
-21:33 Rask: My screen has gone white.
+21:33 Rask: It has stopped in the middle. Nothing comes any more.
 21:34 Rask: I thought you and I were friends too.
 % END
 % IF SAID | Six minutes

@@ -65,7 +65,8 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
    `book/watch.toml`), so the tablet says 18:14, Papa's last line; the check warns when a line says another minute.
 5. **Misleads me. 00:04, after "I threw it out".** Evening 2 still says "The laptop is awake. Our chat is still open
    on it." Then every row is dimmed, right above "He was there the whole time". Fixture, P53.14, P53.21.
-   Mended:
+   Mended: evening 2 says "stops on it in the middle of my break" and "until I threw him out" once she
+   shut it, and `WatchWorldsTest` holds every such line against its window on every road through both evenings.
 6. **Misleads me. 00:08, his view.** It shows evening 2 only. The shoe and the key are missing. On the watched road
    nothing is dimmed, and it looks like my own chat. P53.21.
    Mended:
