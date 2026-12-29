@@ -104,7 +104,8 @@ class SeasonGateTest(unittest.TestCase):
                 less = {other: number for other, number in NUMBERS[name].items() if other != key}
                 if not key.startswith(endings.RUNS):
                     self.only(name, WAITING, f"{key} is not measured", 2, **{name.replace("-", "_"): report(less)})
-        self.assertEqual(2, gate.code(self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))))
+        nameless = self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))
+        self.assertEqual({"campaign": WAITING, "by-hand": WAITING}, {one.name: one.claim.word for one in nameless if one.claim.word != PASSED})
 
     def test_one_over_or_under_the_limit_fails(self):
         for key in gate.PHONE:
@@ -119,6 +120,18 @@ class SeasonGateTest(unittest.TestCase):
         }.items():
             found = self.run_gate(panel=report({"players": players, "ended": ended, "playing": playing}))
             self.assertEqual(word, found[-1].claim.word, (players, ended, playing))
+
+    def test_the_counts_of_the_panel_give_the_three_answers(self):
+        """SeasonReachTest makes these very reports out of 30, 30 and 14 people."""
+        samples = json.loads((gate.season_limits.ROOT / "panel/src/test/resources/season-reach.json").read_text())
+        found = {word: gate.reached(gate.reports.judge("panel", json.dumps(one), "p75", "abc", "e1"), FOUND).word for word, one in samples.items()}
+        self.assertEqual({word: word for word in (PASSED, FAILED, WAITING)}, found)
+
+    def test_the_report_of_the_robots_has_the_form_that_is_read(self):
+        """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
+        sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()
+        claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc", "e1"), {"seasons": 200, "stuck": 0})
+        self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no_ending", "campaign: no robot reached adrift")), claim[:2])
 
     def test_the_real_limits_have_every_number_the_gate_asks_for(self):
         found, faults = gate.season_limits.load()
