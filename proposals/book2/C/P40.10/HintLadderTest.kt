@@ -1,0 +1,105 @@
+package studio.surfaces
+
+import studio.engine.query.GuidanceTable
+import studio.engine.query.StuckFacts
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
+import studio.script.model.lexicon.HintWords
+import studio.script.model.lexicon.KindWord
+import studio.script.model.lexicon.PlaceWord
+import studio.surfaces.guide.*
+import studio.surfaces.tool.ToolFallback
+
+internal val baseFacts = StuckFacts(0, 0, 0, 0, 0)
+internal val group = ShapeHint(KindWord.Group, 3, HintPlace(7, "A7", PlaceWord.Paper, "P8"))
+internal val labels = Lexicon(mapOf(
+    LexKeys.HINT_TITLE to "Hints",
+    LexKeys.HINT_LINK to "Need a nudge?",
+    LexKeys.HINT_NEXT to "Show next hint",
+    LexKeys.HINT_REMAINING to "Hints remaining: {count}",
+    LexKeys.DECISION_SHOW_OPTIONS to "Show options",
+))
+
+internal fun HintLadder.view(
+    facts: StuckFacts = baseFacts,
+    words: HintWords = HintWords(),
+    send: (HintTaken) -> Boolean = { true },
+) = sheet(facts, GuidanceTable(3), words, labels, send)
+
+fun main() {
+    val source = mutableListOf("  W0", "W1\n")
+    val ladder = HintLadder(9, 12L, source, group, true, ToolFallback.Always)
+    source.clear()
+    val events = mutableListOf<HintTaken>()
+    lateinit var tap: () -> Unit
+    fun shown(facts: StuckFacts = baseFacts) = checkNotNull(ladder.view(facts) {
+        events.add(it)
+        tap() // Reentrant delivery cannot take a second step.
+        true
+    })
+    val first = shown()
+    check(first.line == null && first.action == null && first.link == HintLink.Overflow)
+    check(first.remaining == "Hints remaining: 5" && events.isEmpty())
+    check(shown(baseFacts.copy(misses = 1)).link == HintLink.Bar)
+    check(shown(baseFacts.copy(waitingMs = 25_000)).link == HintLink.Bar)
+    val stale = checkNotNull(first.request)
+    val kinds = listOf(HintType.Written, HintType.Written, HintType.Kind, HintType.Place, HintType.Options)
+    val expected = listOf(
+        "  W0", "W1\n", HintWords().kind(KindWord.Group, 3), HintWords().place(PlaceWord.Paper, "P8"), null,
+    )
+    for ((index, type) in kinds.withIndex()) {
+        tap = checkNotNull(shown().request)
+        tap()
+        stale()
+        check(events.size == index + 1 && events.last() == HintTaken(9, 12L, index, type))
+        val sheet = shown()
+        check(sheet.line == expected[index] && sheet.remaining == "Hints remaining: ${4 - index}")
+        val action = when (type) {
+            HintType.Place -> HintAction.OpenApp(7, "A7")
+            HintType.Options -> HintAction.Options(9, "Show options")
+            else -> null
+        }
+        check(sheet.action == action)
+    }
+    check(shown().request == null && shown().next == null)
+
+    fun route(shape: ShapeHint?, allowed: Boolean, written: List<String> = emptyList()): List<HintType> {
+        val policy = if (allowed) ToolFallback.Always else ToolFallback.Never
+        val test = HintLadder(9, 13L, written, shape, true, policy)
+        val result = mutableListOf<HintType>()
+        repeat(6) {
+            test.view { result.add(it.kind) }?.request?.invoke() ?: return result
+        }
+        error("No terminal step")
+    }
+    check(route(group, true) == kinds.drop(2))
+    check(route(group.copy(place = null), true) == listOf(HintType.Kind, HintType.Options))
+    check(route(group, false) == listOf(HintType.Kind, HintType.Place))
+    check(route(null, true, listOf("W")) == listOf(HintType.Options))
+    check(route(null, false, listOf("W")).isEmpty())
+    val delayed = HintLadder(1, 5, emptyList(), null, true, ToolFallback.Always, ToolFallback.AfterMisses(2))
+    check(delayed.view(baseFacts.copy(misses = 1)) == null)
+    check(delayed.view(baseFacts.copy(misses = 2))?.request != null)
+    val revoked = checkNotNull(delayed.view(baseFacts.copy(misses = 2)) { error("Revoked") }?.request)
+    check(delayed.view(baseFacts.copy(misses = 1)) == null)
+    revoked()
+    check(delayed.view(baseFacts.copy(misses = 2))?.request != null)
+    revoked()
+    check(HintLadder(1, 6, emptyList(), null, false, ToolFallback.Never).view() == null)
+    check(route(group.copy(count = null), true) == listOf(HintType.Options))
+    check(route(group.copy(kind = KindWord.File), true) == listOf(HintType.Options))
+    val fallback = HintLadder(1, 6, emptyList(), group, false, ToolFallback.Never)
+    check(fallback.view()?.remaining == "Hints remaining: 3")
+    val retry = HintLadder(1, 7, emptyList(), group, true, ToolFallback.Always)
+    checkNotNull(retry.view { false }?.request).invoke()
+    check(retry.view()?.line == null)
+    val late = checkNotNull(retry.view { error("Closed occurrence dispatched") }?.request)
+    checkNotNull(retry.view()?.request).invoke()
+    check(retry.view()?.line == expected[2])
+    val next = checkNotNull(retry.view { error("Closed occurrence dispatched") }?.request)
+    retry.close()
+    late()
+    next()
+    check(retry.view() == null)
+    println("P40.10 PASS 5 taps, 5 ordered events, 3/2/1/0 alternatives, stale and rejected actions, fallback")
+}
