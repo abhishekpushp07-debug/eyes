@@ -77,7 +77,8 @@ class SeasonGateTest(unittest.TestCase):
                 less = {other: number for other, number in NUMBERS[name].items() if other != key}
                 if not key.startswith(endings.RUNS):
                     self.only(name, WAITING, f"{key} is not measured", 2, **{name.replace("-", "_"): report(less)})
-        self.assertEqual(2, gate.code(self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))))
+        nameless = self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))
+        self.assertEqual({"campaign": WAITING, "by-hand": WAITING}, {one.name: one.claim.word for one in nameless if one.claim.word != PASSED})
 
     def test_one_over_or_under_the_limit_fails(self):
         for key, number in PHONE.items():
