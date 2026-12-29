@@ -1,0 +1,85 @@
+package studio.surfaces.place
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import studio.script.model.LexKeys
+import studio.script.model.scene.PlaceRef
+import studio.ui.kit.Studio
+import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
+import studio.ui.phone.plan.PlanDrawing
+
+private const val COVER_DP = 168
+private const val WHOLE = 1f
+
+/**
+ * A room on the page of its pin: the drawing of its floor, small and bare, as one takes it out of a case file.
+ * A touch opens [page] over the whole screen, and there the walls rise out of the same drawing.
+ */
+@Composable
+public fun PlaceCover(
+    place: PlaceRef,
+    modifier: Modifier = Modifier,
+    page: @Composable () -> Unit,
+) {
+    var open by rememberSaveable(place.id.value) { mutableStateOf(false) }
+    val first =
+        place.stands
+            .first()
+            .eye.floor
+    val floor = place.floors.find { it.id == first } ?: place.floors.first()
+    PlanDrawing(
+        floor,
+        modifier
+            .fillMaxWidth()
+            .height(COVER_DP.dp)
+            .clip(Studio.shapes.card)
+            .background(Studio.colors.surface1)
+            .clickable(role = Role.Button) { open = true }
+            .semantics { contentDescription = place.label },
+    )
+    if (open) PlaceDialog(place.label, { open = false }, page)
+}
+
+@Composable
+private fun PlaceDialog(
+    title: String,
+    close: () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(Studio.colors.surface0).safeDrawingPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, Modifier.weight(WHOLE).semantics { heading() }, Studio.type.header)
+                QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
+            }
+            Box(Modifier.fillMaxWidth().weight(WHOLE)) { page() }
+        }
+    }
+}

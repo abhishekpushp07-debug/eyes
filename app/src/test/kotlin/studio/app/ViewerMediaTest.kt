@@ -11,7 +11,11 @@ import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
 import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.PlaceLevel
+import studio.render.scene3d.api.PlaceScene
+import studio.render.scene3d.api.PlaceStand
 import studio.render.scene3d.api.Scene3d
+import studio.render.scene3d.api.ScenePoint
 import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -170,6 +174,28 @@ internal class ViewerMediaTest {
         scene.close()
         assertEquals(listOf(DeviceTier.LOW, DeviceTier.HIGH, DeviceTier.STANDARD), created)
         assertEquals(created, released)
+    }
+
+    /** Whoever forgets to pass this on gets the answer of a scene without rooms, and every phone turns pictures. */
+    @Test
+    @Suppress("MagicNumber") // Two metres each way.
+    fun aRoomOpensInTheSceneOfTheTierToo() {
+        val scenes = mutableMapOf<DeviceTier, FakeScene3d>()
+        var tier = DeviceTier.LOW
+        val scene =
+            TierScene({ tier }) { selected ->
+                val drawn = FakeScene3d().also { scenes[selected] = it }
+                object : Scene3d by drawn, AutoCloseable {
+                    override fun close() = Unit
+                }
+            }
+        tier = DeviceTier.HIGH
+        val stand = PlaceStand("a", ScenePoint(1.0, 1.0, -1.0), 0.0)
+        val levels = listOf(PlaceLevel("low", 0.0, 2.0))
+        val room = PlaceScene(AssetId("room"), ScenePoint(2.0, 2.0, 2.0), levels, listOf(stand), emptyList())
+        val opened = scene.openPlace(room)
+        assertSame<Any?>(opened, scenes.getValue(DeviceTier.HIGH).lastPlace)
+        assertNull(scenes.getValue(DeviceTier.LOW).lastPlace)
     }
 
     private companion object {
