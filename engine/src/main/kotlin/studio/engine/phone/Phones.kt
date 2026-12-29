@@ -4,9 +4,11 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
+import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.script.model.story.PhoneTurns
@@ -49,11 +51,16 @@ public object Phones {
     internal fun handAt(
         episode: RevealedWorld,
         seq: Int,
+    ): Hand? = episode.pack?.let { handAt(it, episode.raw, minOf(seq, episode.revealed)) }
+
+    /** For the story itself, which knows rows that the player has not seen yet. */
+    internal fun handAt(
+        pack: EpisodePack,
+        world: World,
+        seq: Int,
     ): Hand? {
-        val first = episode.pack?.let(PhoneTurns.TABLE::of) ?: return null
-        val row = minOf(seq, episode.revealed)
-        return episode.raw.hands
-            .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
+        val first = PhoneTurns.TABLE.of(pack) ?: return null
+        return world.hands.lastOrNull { it.since <= seq } ?: Hand(first.phone, first.holder, NO_ROW, null)
     }
 
     /** Every phone the player held in [episode] so far, one after another. */

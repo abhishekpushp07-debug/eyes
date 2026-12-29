@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.phone.standsIn
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.world.World
@@ -23,11 +24,11 @@ internal fun Playback.enqueueInput(step: Step) {
 
         is Block.NeedsChoice -> {
             val question = step.world.pending.attempt(block.interaction)
-            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL)
+            enqueueDecision(step.world, question.context, onPhone = question.presentation == Presentation.TOOL)
         }
 
         is Block.NeedsPage -> {
-            enqueueDecision(step.world.context, onPhone = true)
+            enqueueDecision(step.world, step.world.context, onPhone = true)
         }
 
         Block.Faulted, Block.Ended -> {
@@ -37,9 +38,11 @@ internal fun Playback.enqueueInput(step: Step) {
 }
 
 private fun Playback.enqueueDecision(
-    ctx: OpContext,
+    world: World,
+    context: OpContext,
     onPhone: Boolean,
 ) {
+    val ctx = world.standsIn(context, pack)
     if (ctx != OpContext.InScene) {
         queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
         return

@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
 import studio.engine.phone.looks
+import studio.engine.phone.standsIn
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -145,7 +146,7 @@ public fun World.interactionView(
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
         actTargets = pack.actTargets(index, attempt.tried).filter { allowsInfo(pack, it) }.toPersistentSet(),
-        context = attempt.context,
+        context = standsIn(attempt.context, pack),
     )
 }
 
@@ -231,10 +232,8 @@ private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index) ?: return null
-    val tried =
-        frame.view.raw.pending
-            .attempt(question.index)
-            .tried
+    val pending = frame.view.raw.pending
+    val tried = pending.attempt(question.index).tried
     return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
 }
 

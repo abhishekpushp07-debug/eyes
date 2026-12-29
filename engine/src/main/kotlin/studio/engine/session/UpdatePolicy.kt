@@ -53,7 +53,7 @@ internal fun restoreCurrent(
             }
         val step = replay.step
         if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
-            val point = current.director.wording(title, step)
+            val point = current.director.wording(title, pack, step)
             return Restored(pack, file, current.carry, current.seed, step, point, null, files, media, story.build())
         }
     }

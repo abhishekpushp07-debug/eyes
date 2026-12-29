@@ -48,7 +48,10 @@ private fun Playback.enqueueHandOver(
     queue.add { layDown(step, change) }
 }
 
-/** The new phone and everything on it appear in one frame. Only an unlock goes on from here. */
+/**
+ * The new phone and everything on it appear in one frame. Only an unlock goes on from here. What rang on somebody else's
+ * phone while it was examined stays on that phone.
+ */
 private fun Playback.layDown(
     step: Step,
     change: Item,
@@ -63,6 +66,7 @@ private fun Playback.layDown(
         arrived(step).copy(
             locked = true,
             focus = null,
+            notices = current.notices.removingAll { it.seq?.let(examined) == true },
             mode = DirectorMode.IDLE,
             lockText = null,
             scene = null,

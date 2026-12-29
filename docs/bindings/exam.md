@@ -27,6 +27,7 @@ custodian = "nell"
 While the phone is examined:
 
 - No question may be a `reply` or an `action`, and the player sends no message. Ask with a card, a proof or a tool.
+- A message that comes now rings and lies there as a notice. The story never waits until he opens it, because that costs minutes. A question stands over every page and in no chat.
 - With `minutes`, each question that the story waits for has one option with `onTimeout = true`. It is played when the time is over, or when the player picks it and gives up, and needs
   no `deadline`. Write there what happens when the phone is taken away.
 - `minutes` is at least twice what the right answers need, clues for a second lock included. Whoever knows the way must still have time for

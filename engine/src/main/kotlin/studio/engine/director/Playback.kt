@@ -57,6 +57,7 @@ internal class Playback(
     var restoredDraft: Int? = null
     var typingMs = ZERO_MS
     var midLock = false
+    var examined: (Int) -> Boolean = { false }
     val cueBus = CueBus()
     var lastContext: Ctx? = null
     val composer = ComposerTrack()

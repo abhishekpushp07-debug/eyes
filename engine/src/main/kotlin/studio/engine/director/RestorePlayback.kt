@@ -2,6 +2,7 @@ package studio.engine.director
 
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.phone.cameAway
+import studio.engine.phone.examined
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.vm.away
@@ -53,6 +54,7 @@ private fun Playback.replay(
 internal fun Playback.scheduleEmits(step: Step) {
     val point = progress.restored
     progress.restored = null
+    examined = { row -> step.world.examined(pack, row) }
     val lockIndex = point?.displayedLockIndex(step.emits)
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
@@ -147,6 +149,6 @@ private fun Playback.legacyReply(items: List<Emit.ItemAdded>): Notice? {
     val next = current.revealed.toLong().inc()
     if (notices.any { it.seq?.toLong() == next }) return null
     val event = items.firstOrNull { it.item.seq.toLong() == next } ?: return null
-    if (!title.attention(event.context, event.item, current.focus).waitForFocus) return null
+    if (!attention(event).waitForFocus) return null
     return title.notice(event.context, event.item)
 }
