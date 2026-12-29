@@ -60,6 +60,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
 internal class CallActions(
     val keep: ((CallAct.Keep) -> Unit)? = null,
     val answer: ((Target) -> Unit)? = null,
+    val room: Boolean = true,
 )
 
 @Composable
@@ -70,7 +71,7 @@ internal fun callRows(
 ) {
     val record = paper.record
     val asked = actions.answer != null || LocalArgumentLinks.current?.offer(record.target(FIRST)) != null
-    val state = CallState(paper.touched, kept.takeIf { actions.keep != null }, asked)
+    val state = CallState(paper.touched, kept.takeIf { actions.keep != null }, asked, actions.room)
     val tick = tick()
     val perform: (CallAct) -> Unit = { act ->
         tick()

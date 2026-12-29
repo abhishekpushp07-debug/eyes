@@ -67,11 +67,15 @@ internal sealed interface CallAct {
     ) : CallAct
 }
 
-/** What the player has done with the paper. [kept] is null where nothing can be kept, [asked] while a row can be handed in. */
+/**
+ * What the player has done with the paper. [kept] is null where nothing can be kept, [asked] while a row can be handed
+ * in. Without [room] in his notebook he can only let go.
+ */
 internal data class CallState(
     val touched: PersistentList<Cell> = persistentListOf(),
     val kept: ImmutableSet<Int>? = null,
     val asked: Boolean = false,
+    val room: Boolean = true,
 )
 
 /** An operator's list of calls. It never changes; what the player has touched says which rows are left. */
@@ -120,15 +124,21 @@ internal class CallRecord private constructor(
     ): PersistentList<Cell> =
         touched.firstOrNull { it.column == cell.column }?.let { touched.removing(it) } ?: touched.adding(cell)
 
-    /** Everything that is left, in one act. A paper nobody has folded is not kept whole, and one row has its own mark. */
+    /**
+     * Everything that is left, in one act. One row has its own mark, and more than a handful is no find: it would fill
+     * the notebook with one touch.
+     */
     fun keepLeft(state: CallState): CallAct.Keep? {
         val left = left(state.touched)
-        if (state.kept == null || state.touched.isEmpty() || left.size == ALONE) return null
-        return left.keep(state.kept)
+        if (state.touched.isEmpty() || left.size !in PAIR..HANDFUL) return null
+        return left.keep(state)
     }
 
-    private fun List<CallRow>.keep(kept: Set<Int>) =
-        CallAct.Keep(map { target(it.number) }.toPersistentList(), keep = any { it.number !in kept })
+    private fun List<CallRow>.keep(state: CallState): CallAct.Keep? {
+        val kept = state.kept ?: return null
+        val more = any { it.number !in kept }
+        return CallAct.Keep(map { target(it.number) }.toPersistentList(), more).takeIf { state.room || !more }
+    }
 
     /** Which rows of this paper are among the kept ones. */
     fun kept(rows: Collection<LogRowTarget>): ImmutableSet<Int> =
@@ -139,7 +149,7 @@ internal class CallRecord private constructor(
         row: CallRow,
         state: CallState,
     ): ImmutableList<Pair<String, CallAct>> {
-        val keep = state.kept?.let { listOf(row).keep(it) }?.let { words.text(it) to it }
+        val keep = listOf(row).keep(state)?.let { words.text(it) to it }
         val hold = CallAct.Hold(row.number).takeIf { state.asked }?.let { words.text(LexKeys.EVIDENCE_USE) to it }
         val folds =
             row.cells.indices.filter(row::says).map { column ->
@@ -256,4 +266,6 @@ private const val BLANK = "–"
 private const val HOUR = 60
 private const val NOTHING = 0
 private const val ALONE = 1
+private const val PAIR = 2
+private const val HANDFUL = 12
 private const val WRAP = 12

@@ -64,6 +64,7 @@ internal fun LazyItemScope.callRow(
     val record = paper.record
     val words = Studio.lexicon
     val acts = remember(record, row, state) { record.acts(row, state) }
+    val keep = acts.firstOrNull { it.second is CallAct.Keep }
     val kept = state.kept?.contains(row.number)
     withRowChoice(untouched) { open ->
         val act = { wanted: CallAct -> open(false).also { if (it) perform(wanted) } }
@@ -83,12 +84,12 @@ internal fun LazyItemScope.callRow(
                 ).clearAndSetSemantics {
                     contentDescription = record.heard(row)
                     if (kept == true) stateDescription = words.text(P67Words.KEPT)
-                    acts.firstOrNull { it.second is CallAct.Keep }?.let { (name, keep) -> onClick(name) { act(keep) } }
+                    keep?.let { (name, wanted) -> onClick(name) { act(wanted) } }
                     customActions = acts.map { (name, wanted) -> CustomAccessibilityAction(name) { act(wanted) } }
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            mark(kept) { touch(acts.first().second) }
+            mark(kept.takeIf { keep != null }) { keep?.let { touch(it.second) } }
             print(record, row, state, touch)
         }
     }

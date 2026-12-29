@@ -5,8 +5,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
@@ -33,7 +34,10 @@ internal fun callPage(
     otherwise: @Composable () -> Unit,
 ) {
     val words = Studio.lexicon
-    val threads by session.selectors.threadRows.collectAsState(persistentListOf())
+    val scope = rememberCoroutineScope()
+    val frame by session.state.collectAsState()
+    val selectors = remember(session) { session.selectors }
+    val threads by selectors.threadRows.collectAsState(persistentListOf())
     val people = remember(cast, threads) { cast.people(threads.map { it.id }) }
     val record =
         remember(source.file, source.log, words, people) { CallRecord.read(source.file, source.log, words, people) }
@@ -41,8 +45,15 @@ internal fun callPage(
     val marks = remember(session) { visits.getOrPut(session, ::mutableMapOf) }
     key(source.file) {
         val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
-        callRows(paper, persistentSetOf(), CallActions(answer = answer))
+        val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
+        val actions = CallActions(keep, answer, room = selectors.canSavePin())
+        callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
     }
+}
+
+/** One row after the other, each on the frame that the last one made. A row that is there already changes nothing. */
+internal suspend fun TitleSession.keep(act: CallAct.Keep) {
+    for (row in act.rows) setRowPin(state.value, row, act.keep)
 }
 
 /** He narrows sixty rows to four, looks something up in another app and comes back. An app he leaves is taken down. */

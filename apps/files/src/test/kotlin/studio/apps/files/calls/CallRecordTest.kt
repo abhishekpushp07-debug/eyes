@@ -146,6 +146,20 @@ class CallRecordTest {
         assertNull(paper.keepLeft(CallState(touched)))
     }
 
+    /** His notebook has sixty places. A touch on a common tower must not take them all, and a full one only gives back. */
+    @Test
+    fun aNotebookIsNotFilledByOneTouch() {
+        val canal = CallState(persistentListOf(Cell(FIRST, TOWER)), persistentSetOf())
+        assertEquals("57 rows left", words.left(paper.left(canal.touched).size))
+        assertNull(paper.keepLeft(canal))
+        val shop = CallState(persistentListOf(Cell(FIRST, NUMBER_CELL)), persistentSetOf(FIRST), room = false)
+        assertNull(paper.keepLeft(shop))
+        val (kept, other) = paper.left(shop.touched).map { row -> paper.acts(row, shop).first().first }
+        assertEquals("Let go, Only Out", "$kept, $other")
+        val all = paper.kept(paper.left(shop.touched).map { paper.target(it.number) })
+        assertEquals("Let these 4 go", paper.keepLeft(shop.copy(kept = all))?.let(words::text))
+    }
+
     @Test
     fun theColumnsShareTheWidthByTheirLongestWord() {
         assertEquals("6 6 6 12", record("missed 101 – MillStreetExchange").widths.joinToString(" "))
