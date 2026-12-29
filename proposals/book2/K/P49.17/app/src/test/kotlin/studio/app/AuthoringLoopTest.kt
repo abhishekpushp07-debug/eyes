@@ -38,7 +38,7 @@ class AuthoringLoopTest {
     private val episode = "s1/e01.pack"
     private val original = "q1=A\nq2=B\nrow=one"
     private val journal = listOf(Entry("q1", 1, "A"), Entry("q2", 2, "B"))
-    private var grant = WatchDraft.Grant(1)
+    private var grant: WatchDraft.Grant? = WatchDraft.Grant(1)
     private val watch = WatchDraft({ grant })
     private val installation = DevPacks.Installation()
     private var enrolled: Prepare? = null
@@ -51,6 +51,19 @@ class AuthoringLoopTest {
     private fun evict() {
         installation.evict()
         enrolled = null
+    }
+
+    private fun changeGrant(next: WatchDraft.Grant?) {
+        grant = next
+        watch.grantChanged(next)
+        // An incomplete marker can end observation without another selection check.
+        if (watch.pending?.let(watch::isCurrent) != true) evict()
+    }
+
+    private fun resolve(attempt: Prepare) {
+        val answer = WatchDraft.Grant(attempt.epoch + 1, attempt)
+        changeGrant(answer)
+        assertTrue(watch.voidUndispatched(answer))
     }
 
     private fun watchSaves(
@@ -135,8 +148,7 @@ class AuthoringLoopTest {
         assertNull(observer.changed("generation"))
         assertNull(observer.changed("generation"))
         assertEquals(2, markers)
-        grant = WatchDraft.Grant(2, attempt)
-        assertTrue(watch.voidUndispatched(grant))
+        resolve(attempt)
         pin = assertNotNull(install(prepareCopy()))
         assertEquals(2L, pin.generation)
         assertSame(pin, observer.changed("generation"))
@@ -169,7 +181,7 @@ class AuthoringLoopTest {
         val answer = WatchDraft.Grant(2, first)
         assertFalse(watch.voidUndispatched(answer))
         assertSame(first, watch.pending)
-        grant = answer
+        changeGrant(answer)
         assertTrue(watch.voidUndispatched(answer))
         assertNull(watch.prepare())
         val fresh = prepareCopy(fixed)
@@ -183,6 +195,46 @@ class AuthoringLoopTest {
         val redraw = assertNotNull(HotReload.changed(next, ::current, old) { decode(it.file(episode)) })
         assertEquals("two", redraw.active.frame.rows[redraw.active.frame.shown - 1].words)
         assertEquals(old.frame.hash, redraw.active.frame.hash)
+    }
+
+    @Test fun grantLossOnAnIncompleteRetryMarkerRetiresTheInstallationEvenIfTheGrantReturns() {
+        val first = prepareCopy()
+        assertNotNull(install(first))
+        failedSave(first)
+        val fixed = original.replace("one", "two")
+        successfulSave(fixed)
+        assertNull(watch.prepare())
+        resolve(first)
+        val retry = prepareCopy(fixed)
+        val prior = assertNotNull(grant)
+        var pin = assertNotNull(install(retry))
+        assertEquals(3L, pin.generation)
+        var markers = 0
+        val observer = DevPacks(::current, { name ->
+            if (name != "generation") pin.file(name)
+            else if (++markers == 2) {
+                changeGrant(null)
+                null
+            } else pin.generation.toString().encodeToByteArray()
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        assertNull(observer.changed("generation"))
+        assertEquals(2, markers)
+        assertNull(installation.current)
+        assertNull(enrolled)
+        changeGrant(prior)
+        assertNull(install(retry))
+        assertNull(observer.changed("generation"))
+        assertEquals(2, markers)
+        assertSame(retry, watch.pending)
+        assertEquals(3L, watch.lastGood?.number)
+
+        resolve(retry)
+        assertNull(watch.prepare())
+        pin = assertNotNull(install(prepareCopy(fixed)))
+        assertEquals(4L, pin.generation)
+        assertSame(pin, observer.changed("generation"))
+        assertNull(observer.changed("generation"))
+        assertEquals(4, markers)
     }
 
     @Test fun failedSaveDuringHistoryDiscardsTheRedrawAndBlocksAnotherLoad() {
@@ -215,8 +267,7 @@ class AuthoringLoopTest {
         val pack = decode(accepted.file(episode))
         val old = Active(pack.edition, journal, assertNotNull(pack.advance(1, 2)).frame)
         val stale = HotReload.changed(accepted, ::current, old) {
-            grant = WatchDraft.Grant(2, first)
-            assertTrue(watch.voidUndispatched(grant))
+            resolve(first)
             prepareCopy()
             pack
         }
@@ -336,8 +387,7 @@ class AuthoringLoopTest {
                 // The fake observer only inspected a copy. No receiver or real dispatch exists.
                 evict()
                 assertNull(current())
-                grant = WatchDraft.Grant(grant.epoch + 1, attempt)
-                assertTrue(watch.voidUndispatched(grant))
+                resolve(attempt)
                 return redraw.notice
             }
 
