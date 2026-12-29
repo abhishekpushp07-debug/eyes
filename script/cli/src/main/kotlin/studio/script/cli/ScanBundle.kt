@@ -15,8 +15,9 @@ internal data class BundleHit(
  */
 internal class BundleTextScan(
     lines: Sequence<String>,
+    shortest: Int = MIN_LENGTH,
 ) {
-    private val words = FoldedWords(lines)
+    private val words = FoldedWords(lines, shortest)
 
     fun inspect(bundle: File): List<BundleHit> =
         buildList {

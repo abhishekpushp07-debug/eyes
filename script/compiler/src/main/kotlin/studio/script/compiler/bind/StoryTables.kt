@@ -9,6 +9,7 @@ import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
 
 /** A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else. */
@@ -66,6 +67,7 @@ internal class StoryTables(
                 // 67
                 // 68
                 // 70
+                WriterTable(Sittings.TABLE),
                 // 71
                 // 72
                 // 73

@@ -145,7 +145,7 @@ internal class ExamSessionTest {
             goOn(session)
         }
 
-    private fun minute(entry: LookEntry) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
+    private fun minute(entry: Examination.Seen) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
         const val LOCK = 0

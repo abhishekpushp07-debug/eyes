@@ -18,6 +18,9 @@ internal class FocusPolicy {
     private var speakerBlocked = false
     private var clipInterrupted = false
     private var speech = false
+
+    /** What speaks wants no music beside it, not even low. Over with the speech. */
+    var alone: Boolean = false
     private var rampMs = MIX_RAMP_MS
 
     fun focus(change: FocusChange) {
@@ -27,6 +30,7 @@ internal class FocusPolicy {
     }
 
     fun speaking(active: Boolean) {
+        alone = alone && active
         if (clipInterrupted) return
         speech = active
         rampMs = DUCK_MS
@@ -62,8 +66,8 @@ internal class FocusPolicy {
     fun plan(bus: Bus): BusPlan {
         val transport = transportFor(bus)
         val duck = speech && (bus == Bus.AMBIENT || bus == Bus.TENSION)
-        val gain = if (duck) MINUS_TWELVE_DB else UNITY
-        return BusPlan(transport, gain, if (transport == Transport.PLAY) rampMs else IMMEDIATE)
+        val low = if (alone) SILENT else MINUS_TWELVE_DB
+        return BusPlan(transport, if (duck) low else UNITY, if (transport == Transport.PLAY) rampMs else IMMEDIATE)
     }
 
     private fun transportFor(bus: Bus): Transport =

@@ -4,6 +4,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.builtins.MapSerializer
@@ -14,13 +15,16 @@ import studio.kernel.StoryInstant
 import studio.script.model.ContactIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.FrozenMapSerializer
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FlagExprSerializer
 import studio.script.model.ir.InstantSerializer
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 
 /**
  * A hearing or an interrogation: a stretch of the episode under rules, with a record of its own.
- * [from] is its first instruction and [until] the first one after it. Questions are named by their index.
+ * [from] is its first line and [until] the first one after it. The writer types it as it stands here, docs/bindings/sittings.md.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -28,8 +32,8 @@ import studio.script.model.ir.Target
 public data class Sitting(
     val name: String,
     val kind: Kind,
-    val from: Int,
-    val until: Int,
+    val from: StoryLine,
+    val until: StoryLine,
     @Serializable(with = FrozenListSerializer::class)
     val seats: List<Seat>,
     @Serializable(with = FrozenListSerializer::class)
@@ -48,10 +52,28 @@ public data class Sitting(
     val voices: Map<String, String> = emptyMap(),
 ) {
     @Serializable
-    public enum class Kind { HEARING, INTERROGATION }
+    public enum class Kind {
+        @SerialName("hearing")
+        HEARING,
+
+        @SerialName("interrogation")
+        INTERROGATION,
+    }
 
     @Serializable
-    public enum class Side { BENCH, OURS, THEIRS, WITNESS }
+    public enum class Side {
+        @SerialName("bench")
+        BENCH,
+
+        @SerialName("ours")
+        OURS,
+
+        @SerialName("theirs")
+        THEIRS,
+
+        @SerialName("witness")
+        WITNESS,
+    }
 
     /** [mark] numbers the papers this side puts in, for example `D-`. */
     @OptIn(ExperimentalSerializationApi::class)
@@ -62,31 +84,28 @@ public data class Sitting(
         val side: Side,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val mark: String = "",
-        /** How the script calls this person. In a room `Name: "words"` is speech and not prose. */
-        @EncodeDefault(EncodeDefault.Mode.NEVER)
-        @Serializable(with = FrozenListSerializer::class)
-        val names: List<String> = emptyList(),
     )
 
-    /** From this instruction on, [who] may ask and show. Everybody else may only object. */
+    /** From this line on, [who] may ask and show. Everybody else may only object. */
     @Serializable
     public data class Floor(
-        val from: Int,
+        val from: StoryLine,
         val who: ContactId,
     )
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     public data class Move(
-        val ask: Int,
+        /** The question itself. [question] finds it in the pack. */
+        val at: StoryLine,
         val kind: MoveKind,
         /** Proofs from this many different voices, for a [MoveKind.CHAIN]. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val voices: Int = 1,
-        /** Options after which the last thing the other side said is struck from the record. */
+        /** The first words of the options after which the last thing the other side said is struck from the record. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
-        val strikes: List<Int> = emptyList(),
+        val strikes: List<String> = emptyList(),
         /** What the other side puts in after an option. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
@@ -94,11 +113,27 @@ public data class Sitting(
     )
 
     @Serializable
-    public enum class MoveKind { QUESTION, EXHIBIT, CHAIN, OBJECTION, PLEA }
+    public enum class MoveKind {
+        @SerialName("question")
+        QUESTION,
+
+        @SerialName("exhibit")
+        EXHIBIT,
+
+        @SerialName("chain")
+        CHAIN,
+
+        @SerialName("objection")
+        OBJECTION,
+
+        @SerialName("plea")
+        PLEA,
+    }
 
     @Serializable
     public data class Answer(
-        val option: Int,
+        /** The first words of the option it follows. */
+        val option: String,
         val by: ContactId,
         val item: Target,
     )
@@ -115,6 +150,7 @@ public data class Sitting(
     public data class Degree(
         val id: String,
         val words: String,
+        @SerialName("when")
         val whenever: FlagExpr? = null,
     )
 }
@@ -124,3 +160,10 @@ public object Sittings {
     public val TABLE: StoryTable<Map<String, Sitting>> =
         StoryTable("sittings", MapSerializer(String.serializer(), Sitting.serializer()))
 }
+
+/** The question of a move, by its index in the pack. Null when the line is something else. */
+public fun EpisodePack.question(move: Sitting.Move): Int? = (ops.getOrNull(move.at.pc) as? Op.Ask)?.interaction
+
+/** The one option that begins with these words of the writer. */
+public fun InteractionDef.option(words: String): Int? =
+    options.indices.singleOrNull { words.isNotBlank() && options[it].label.startsWith(words) }

@@ -1,6 +1,6 @@
 package studio.script.cli
 
-private const val MIN_LENGTH = 24
+internal const val MIN_LENGTH = 24
 private const val EMPTY_MATCH = 0
 private const val RING_START = 0
 private const val SPACE = ' '.code
@@ -12,6 +12,7 @@ internal const val NO_HIT = -1L
  */
 internal class FoldedWords(
     lines: Sequence<String>,
+    private val shortest: Int = MIN_LENGTH,
 ) {
     private class Node {
         val edges = mutableMapOf<Int, Node>()
@@ -24,7 +25,7 @@ internal class FoldedWords(
 
     init {
         for (line in lines) add(line)
-        require(longest >= MIN_LENGTH) { "Missing eligible private scan input" }
+        require(longest >= shortest) { "Missing eligible private scan input" }
         connect()
     }
 
@@ -35,7 +36,7 @@ internal class FoldedWords(
             if (symbol != SPACE || (folded.isNotEmpty() && folded.last() != SPACE)) folded.add(symbol)
         }
         if (folded.lastOrNull() == SPACE) folded.removeLast()
-        if (folded.size < MIN_LENGTH) return
+        if (folded.size < shortest) return
         var node = root
         for (value in folded) node = node.edges.getOrPut(value) { Node() }
         node.length = folded.size

@@ -13,7 +13,7 @@ class StrangerLockTest {
     fun `only what nobody has read lies on the glass, the newest first`() {
         val rows = listOf(StrangerSample.row(0, 3), StrangerSample.row(1, 0), StrangerSample.row(2))
         assertEquals(
-            listOf(Triple("Ravi", "Call kar lena", 1), Triple("Asha", "Kahan ho?", 3)),
+            listOf(Triple("Ravi", "Call kar lena", 1), Triple("Asha", "Kidhar gaye?", 3)),
             shown(StrangerSample.phone(rows)),
         )
     }
@@ -22,7 +22,7 @@ class StrangerLockTest {
     fun `a message on another phone stays there`() {
         val rows = listOf(StrangerSample.row(0), StrangerSample.row(2))
         assertEquals(
-            listOf(Triple("Asha", "Kahan ho?", 1)),
+            listOf(Triple("Asha", "Kidhar gaye?", 1)),
             shown(StrangerSample.phone(rows, threads = listOf(ThreadId("t0")))),
         )
     }
