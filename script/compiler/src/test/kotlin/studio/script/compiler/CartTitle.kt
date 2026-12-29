@@ -65,7 +65,7 @@ internal object CartTitle {
             val name = more.film.id.value
             val ref = beat?.let { AssetRef(name, "clip", placeholder = film == null, hash = film?.sha256, op = it) }
             withAssets(header.release, header.assetRefs + listOfNotNull(ref))
-                .withTables(tables + FilmTable.TABLE.run { name to encode(FilmTable(listOf(more.film))) })
+                .withTables(tables, mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(listOf(more.film)))))
         }.let(PackCodec.V1::encode)
 
     /** What `[[film]]` will say, and the first words of the message that the film hangs on. */
