@@ -60,7 +60,7 @@ private fun SittingReading.interrupted(): ContactId? {
 
 /** One voice speaking twice is never two proofs, whatever was asked for. */
 private fun SittingReading.verdict(items: List<Target>): ChainVerdict {
-    val voices = frame.voices(sitting)
+    val voices = frame.voices(sitting, names.opened)
     val spoken = items.flatMap(voices::each)
     val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
     if (verdict !is ChainVerdict.SameVoice) return verdict
