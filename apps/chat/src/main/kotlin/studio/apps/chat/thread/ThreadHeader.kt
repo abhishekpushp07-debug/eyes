@@ -138,7 +138,7 @@ internal fun HeaderActions.threadHeader(
     }
 }
 
-// Keep the same two disabled targets. During a scroll their glyphs share the
+// Keep the same two targets, also while there is nobody to call. During a scroll their glyphs share the
 // 48 dp header with the date, leaving every pixel of the history draggable.
 @Composable
 private fun HeaderActions.callControls(style: RowStyle) {
@@ -146,7 +146,8 @@ private fun HeaderActions.callControls(style: RowStyle) {
     val day = chip?.day
     Box(contentAlignment = Alignment.BottomCenter) {
         Row {
-            control(Icons.Phone, callDisabled, style, null, raised = day != null)
+            val call = LocalHeaderCall.current
+            control(Icons.Phone, call?.label ?: callDisabled, style, call?.place, raised = day != null)
             control(Icons.Video, videoDisabled, style, null, raised = day != null)
         }
         if (day != null) {

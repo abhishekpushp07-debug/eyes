@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,8 +22,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import studio.engine.session.TitleSession
+import studio.kernel.ContactId
 import studio.script.model.ContactKind
-import studio.script.model.pack.TitlePack
+import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeTop
 import studio.ui.phone.plugin.AppPluginHost
@@ -44,6 +46,12 @@ public typealias CallSlot = @Composable (host: AppPluginHost, open: Boolean, lea
 /** The one call screen of the title. Without it a phone has no calls. */
 public val LocalCallSlot: ProvidableCompositionLocal<CallSlot?> = staticCompositionLocalOf { null }
 
+/**
+ * How a page calls somebody, such as the header of a chat. Null for whom he cannot call now: the story waits for no call
+ * there, and nobody of that name is on the line.
+ */
+public val LocalCalling: ProvidableCompositionLocal<(ContactId) -> (() -> Unit)?> = compositionLocalOf { { null } }
+
 /** Over apps, tools and the lock screen. The phone underneath stays as it was left, silent to a screen reader. */
 @Composable
 internal fun callLayer(
@@ -61,25 +69,28 @@ internal fun callLayer(
     val motion = Studio.motion
     LaunchedEffect(place.open) { light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec) }
     val seen by remember { derivedStateOf { place.open || light.value > AWAY } }
-    CompositionLocalProvider(LocalCallPlace provides place) {
+    CompositionLocalProvider(LocalCallPlace provides place, LocalCalling provides place.calling) {
         Box(if (place.open) Modifier.clearAndSetSemantics {} else Modifier) { phone() }
     }
     if (!place.heard) return
     Box(Modifier.fillMaxSize().comes { light.value }) { slot(host, seen, place::leave) }
     Box(Modifier.fillMaxSize().safeTop(), Alignment.TopCenter) {
-        if (place.open) place.Alerts() else chip(place, host.title)
+        if (place.open) place.Alerts() else chip(place, host)
     }
 }
 
 @Composable
 private fun BoxScope.chip(
     place: CallPlace,
-    title: TitlePack,
+    host: AppPluginHost,
 ) {
     val small = place.small ?: return
-    val contact = title.cast.contacts.firstOrNull { it.id == small.who } ?: return
+    val contact =
+        host.title.cast.contacts
+            .firstOrNull { it.id == small.who } ?: return
     val name = if (contact.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(contact.name) else contact.name
-    callChip(name, small.asks, place::back)
+    val word = if (small.asks) P64Words.CALL_NOW else P64Words.BACK_TO_CALL
+    callChip(name, host.lex.text(word, "name" to name), place::back)
 }
 
 /** [light] is read while drawing. */

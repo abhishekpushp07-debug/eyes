@@ -22,9 +22,11 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Pressable
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.call.CallSlot
 import studio.ui.phone.call.LocalCallSlot
+import studio.ui.phone.call.LocalCalling
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -39,12 +41,13 @@ import studio.ui.phone.shell.StoryPhone
 import kotlin.test.assertEquals
 
 internal const val CALL_ROOM = "The room of the call"
+internal const val CALL_BUTTON = "Call Jo"
 internal const val OPEN_CHAT = "Conversation"
 private const val TURNS = 6
 private const val FRAMES = 4
 private const val STEP_MS = 50L
 private const val NOW = 0L
-private const val BACK = "<call.a11y.back>"
+private const val BACK = "Back to the call with Jo Carter"
 internal const val A_MINUTE_MS = 60_000L
 private const val TOO_LONG_MS = 120_000L
 
@@ -151,7 +154,11 @@ private object Inbox : AppPlugin {
     override fun Screen(
         route: AppRoute,
         host: AppPluginHost,
-    ) = BasicText(if (route.thread == NoticePlayback.chat.id) OPEN_CHAT else "Inbox")
+    ) {
+        BasicText(if (route.thread == NoticePlayback.chat.id) OPEN_CHAT else "Inbox")
+        val call = LocalCalling.current(NoticePlayback.sender) ?: return
+        Pressable(call, description = CALL_BUTTON) { BasicText(CALL_BUTTON) }
+    }
 }
 
 private object Services : PlaybackServices {

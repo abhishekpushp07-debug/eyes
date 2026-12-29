@@ -47,6 +47,10 @@ internal class CallPlace(
         private set
     var small by mutableStateOf<SmallCall?>(null)
         private set
+    private var within by mutableStateOf<ContactId?>(null)
+
+    /** For a page: how to call this person. The story decides whom, and a call that is small is come back to. */
+    val calling: (ContactId) -> (() -> Unit)? = { who -> if (who == within) ::back else null }
     private var before: Ctx? = null
     private var last = OnLine()
     private var alerts by mutableStateOf<Alerts?>(null)
@@ -58,6 +62,7 @@ internal class CallPlace(
         if (!now.there) before = frame.director.focus
         open = now.opens(last, open)
         last = now
+        within = now.who
         small = now.small.takeIf { heard && !open }
         // The phone underneath reports its own page when it wakes up. He is still on the line.
         if (open && !now.there && now.call is CallState.Connected && now.line != null) {
@@ -128,7 +133,7 @@ private class OnLine(
     val line: Ctx? = null,
     val there: Boolean = false,
     val tired: Boolean = false,
-    who: ContactId? = null,
+    val who: ContactId? = null,
 ) {
     /** Nobody is on the line and the story waits for him to call: it says so once it has waited long enough. */
     val small: SmallCall? =
