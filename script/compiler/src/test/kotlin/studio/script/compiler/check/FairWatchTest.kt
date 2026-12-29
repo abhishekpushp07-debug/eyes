@@ -55,7 +55,7 @@ internal class FairWatchTest {
         val chat = "09:01 ME: Are you there?"
         assertContains(unfair(chat, watch("in-hand", "tove")).orEmpty(), "cannot know it.")
         assertContains(
-            unfair(chat, watch("linked", "sms-tove")).orEmpty(),
+            unfair("@ SMS · Tove\n$chat\n@ Tove", watch("linked", "sms-tove")).orEmpty(),
             "'sms-tove'",
             message = "a text has no ticks",
         )
