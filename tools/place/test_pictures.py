@@ -111,7 +111,36 @@ class PicturesTest(unittest.TestCase):
             for at in ((0.1, 0.2), (0.5, 1 / 3), (0.93, 0.97)):
                 back = pictures.place_of(kind, 262, pictures.ways(kind, 262)(*at) * 3)
                 self.assertLess(max(abs(a - b) for a, b in zip(at, back)), 1e-5, (kind, at))
-        self.assertIsNone(pictures.place_of("still", 0, Vector((0, -1, 0))))
+        for kind, way in (("still", (0, -1, 0)), ("still", (2, 1, 0)), ("round", (0, 0.1, 3)), ("round", (0, 0, -1))):
+            self.assertIsNone(pictures.place_of(kind, 0, Vector(way)), (kind, way))
+
+    def test_a_region_across_the_seam_takes_its_larger_part(self):
+        for near, far, left in ((range(2, 40, 3), [2870], 0), ([2], range(2840, 2878, 3), 1 - FINGER["round"])):
+            at = np.array([(column, 400) for column in (*near, *far)])
+            x, y, wide, high = pictures.region(at, SIZES["round"], 0.13 * 600)
+            self.assertAlmostEqual(left, x, delta=0.0002)
+            self.assertAlmostEqual(FINGER["round"], wide, delta=0.0002)
+            self.assertLessEqual(x + wide, 1)
+        cupboard = np.array([(column, 700) for column in range(20, 1000, 3)])
+        self.assertGreater(pictures.region(cupboard, SIZES["still"], 0.13 * 1080)[2], 0.9, "a still has no seam")
+
+    def test_the_reader_adds_and_stays_in_the_picture(self):
+        for finger in range(60, 900):
+            left, top, wide, high = pictures.region(np.array([(1078, 1438)]), SIZES["still"], finger)
+            self.assertLessEqual(max(left + wide, top + high), 1, finger)
+
+    def test_a_large_thing_gives_way_to_a_spot_that_lies_on_it(self):
+        def patch(left, top, side):
+            return np.array([(x, y) for x in range(left, left + side, 3) for y in range(top, top + side, 3)])
+        names = {"thing.ladder": patch(200, 200, 600), "spot.ladder": patch(210, 210, 30),
+                 "spot.lamp": patch(600, 600, 30), "thing.crate": patch(850, 850, 200),
+                 "spot.crate": patch(860, 860, 30), "wall": patch(0, 0, 900), "tape.far": patch(0, 0, 6)}
+        found = pictures.regions(names, SIZES["still"], SIZES["still"][0], {})
+        boxes = {region["id"]: region["coords"] for region in found}
+        self.assertEqual({"ladder", "lamp", "crate"}, set(boxes), "a wall is no answer, and four pixels are not seen")
+        self.assertEqual("crate", found[-1]["id"], "the smallest is met first")
+        self.assertGreater(boxes["crate"][2], 0.18, "touched on the whole thing")
+        self.assertLess(boxes["ladder"][2], 0.14, "touched at its plate only")
 
     def test_two_spots_share_less_than_a_third(self):
         spots = [thing["id"] for thing in self.place["things"]["spots"]]
