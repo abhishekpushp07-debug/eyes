@@ -41,6 +41,19 @@ class PriceTest(unittest.TestCase):
         self.assertIn("MB, 2 hours by hand, at least 0 generated seconds, 0 tries", text)
         self.assertIn("Nobody wrote down money</b> for 1: lamp", text)
 
+    def test_a_poster_is_part_of_its_film_and_no_picture_of_its_own(self):
+        clip, img = self.folder / "assets/clip/e1", self.folder / "assets/img/e1"
+        clip.mkdir(parents=True)
+        img.mkdir(parents=True)
+        self.put("assets/clip/e1/yard", 'money = "9.00"\ncurrency = "INR"', "mp4", 500)
+        (img / "yard.poster.webp").write_bytes(b"x" * 40)
+        (img / "yard.asset.toml").write_text('part_of = "assets/clip/e1/yard.mp4"\n')
+        row, = price.read(self.folder)
+        self.assertEqual(("yard", "film", 540, Decimal(9)), (row["name"], row["kind"], row["bytes"], row["money"]))
+        (img / "yard.asset.toml").write_text('part_of = "assets/clip/e1/gate.mp4"\n')
+        with self.assertRaisesRegex(price.Refused, "gate.mp4"):
+            price.read(self.folder)
+
     def test_a_file_without_a_record_is_unknown_and_not_left_out(self):
         self.put("door", 'hours = 1\ntries = 1\nseconds = 0\nmoney = "10.00"\ncurrency = "INR"')
         (self.folder / "lost.mp4").write_bytes(b"x" * 300)
@@ -127,7 +140,7 @@ class PriceTest(unittest.TestCase):
 
     def test_a_film_counts_once_with_all_its_files(self):
         self.put("yard", 'money = "1"\ncurrency = "INR"', "large.mp4", 500)
-        (self.folder / "yard.small.mp4").write_bytes(b"x" * 300)
+        (self.folder / "yard.mp4").write_bytes(b"x" * 300)
         (self.folder / "yard-two.webp").write_bytes(b"x" * 9)
         self.assertEqual([("yard", "film", 800, Decimal(1)), ("yard-two", "picture", 9, None)],
                          [(r["name"], r["kind"], r["bytes"], r["money"]) for r in price.read(self.folder)])
