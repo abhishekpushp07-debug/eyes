@@ -139,7 +139,9 @@ internal class SignLabelShotsTest {
             val before = title()
             signed.value = true
             view.settleChat()
-            assertTrue(view.lines().any { it.layoutInput.text.text == "online  online" })
+            // At 1.5 a phone draws 14 sp as 22 dp, not 21: with the wide gap the pair is one pixel too long for a line.
+            val pair = Regex("online {1,2}online")
+            assertTrue(view.lines().any { pair.matches(it.layoutInput.text.text) })
             assertEquals(before, title())
         }
     }
