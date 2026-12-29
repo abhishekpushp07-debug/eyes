@@ -111,13 +111,10 @@ private class LoweringRun(
             }
         }
         if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
-        val timeline =
-            PackTimeline(
-                branches.resolve(ops),
-                interactions.toList(),
-                pages.toList(),
-                firstAuthoredTime = firstAuthoredTime,
-            ).direct(overrides, refs, player)
+        val resolved = branches.resolve(ops)
+        val written =
+            PackTimeline(resolved, interactions.toList(), pages.toList(), firstAuthoredTime = firstAuthoredTime)
+        val timeline = written.direct(overrides, refs, player)
         val timed = timeline.withClocks(overrides, refs, season.pacing, problems) ?: return Outcome.Err(problems)
         return tables(timed.ops).flatMap { tables ->
             val full = timed.copy(direction = timed.direction + tables.pictures)

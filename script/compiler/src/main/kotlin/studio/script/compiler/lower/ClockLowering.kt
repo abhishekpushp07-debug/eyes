@@ -73,7 +73,8 @@ private class ClockLowering(
         choice: InteractionBinding,
         resolve: Resolution,
     ) {
-        val open = resolve == Resolution.COMMIT && choice.onTimeout == null
+        // The field has an answer to silence of its own and says itself what is missing.
+        val open = resolve == Resolution.COMMIT && choice.onTimeout == null && choice.block["tool"] != "field"
         if (resolve == Resolution.RETRY) {
             val message = "A question that waits for the right answer cannot run out"
             refuse(choice.block, ProblemCode.BIND_CALL_INVALID, message)

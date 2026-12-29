@@ -23,7 +23,11 @@ internal class SessionPast(
     }
 
     suspend fun pages(frame: SessionState): PersistentList<NotebookPage> =
-        if (frame.status != SessionStatus.PLAYING) persistentListOf() else list(frame) { archive.pages(frame.episode, it) }
+        if (frame.status == SessionStatus.PLAYING) {
+            list(frame) { archive.pages(frame.episode, it) }
+        } else {
+            persistentListOf()
+        }
 
     suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
         list(frame) { archive.episodes(frame.episode, it) }
