@@ -1,0 +1,49 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -130,6 +130,8 @@
+ 
+         internal fun readWithLanes(path: Path): Outcome<BindingFile> = read(path, false, true)
+ 
++        internal fun readWithLists(path: Path): Outcome<BindingFile> = read(path, false, lanes = true, lists = true)
++
+         /** The standalone page reader accepts files that contain unrelated tables. */
+         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+ 
+@@ -137,6 +139,7 @@
+             path: Path,
+             infoOnly: Boolean,
+             lanes: Boolean = false,
++            lists: Boolean = false,
+         ): Outcome<BindingFile> =
+             TomlSource.read(path).flatMap { source ->
+                 val name = path.fileName.toString()
+@@ -160,7 +163,9 @@
+                                 BindingBlock(data, at, input.getOrNull())
+                             } else if (lanes && kind == "choice" && data["artifact"] is JsonArray) {
+                                 val block = BindingBlock(data, at)
+-                                if (block["tool"] != "clock" || block["present"] != "tool") {
++                                if (block["tool"] != "clock" || block["present"] != "tool" ||
++                                    block["form"] == "lists"
++                                ) {
+                                     problems.add(invalid(block.ref, "BIND_CLOCK_PRESENTATION"))
+                                 }
+                                 if ("span" in data && data["span"] != JsonPrimitive("days")) {
+@@ -169,6 +174,18 @@
+                                 val rest = JsonObject(data - "artifact" - "span")
+                                 validate(kind, BindingBlock(rest, block.ref), problems)
+                                 block
++                            } else if (lists && kind == "choice" && data["form"] == JsonPrimitive("lists")) {
++                                val block = BindingBlock(data, at)
++                                if (data["kind"] != JsonPrimitive("compare") || block["present"] != "tool" ||
++                                    "tool" in data || "compare" in data || "artifact" in data
++                                ) problems.add(invalid(block.ref, "BIND_LISTS_PRESENTATION"))
++                                val rest = JsonObject(data - "kind" - "ties" - "columns")
++                                validate(kind, BindingBlock(rest, block.ref), problems)
++                                val columns = data["columns"]
++                                if (columns !is JsonArray || !columns.all(::text)) {
++                                    problems.add(invalid(block.ref, "BIND_LISTS_COLUMNS"))
++                                }
++                                block
+                             } else {
+                                 BindingBlock(data, at).also { validate(kind, it, problems) }
+                             }
