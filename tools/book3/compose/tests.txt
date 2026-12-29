@@ -1,3 +1,5 @@
 # Test files of the real modules that also run on the desktop:  :module path/of/the/Test.kt
 :surfaces studio/surfaces/CrossShotsTest.kt
 :surfaces studio/surfaces/ArgumentSample.kt
+:surfaces studio/surfaces/WallSample.kt
+:surfaces studio/surfaces/WallShotsTest.kt
