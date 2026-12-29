@@ -147,12 +147,13 @@ internal class GivenNumberTest {
         val pack = pack(listOf(ClauseTarget(listOf("saw"), ClauseTerms(listOf(listOf("saw"))))), "x")
         val waiting = Vm.run(pack, World.start(title, pack)).world
 
-        fun after(vararg clauses: String): String {
-            val step = Vm.apply(pack, waiting, Input.Submit(0, ClauseTarget(clauses.toList())))
-            return WorldHash.of(assertNotNull(step.getOrNull()).world)
-        }
-        assertNotEquals(after("saw"), after("saw", "rain"))
-        assertEquals(after("saw"), after("saw"))
+        fun after(target: Target) =
+            WorldHash.of(assertNotNull(Vm.apply(pack, waiting, Input.Submit(0, target)).getOrNull()).world)
+
+        fun paper(vararg clauses: String) = after(ClauseTarget(clauses.toList()))
+        assertNotEquals(paper("saw"), paper("saw", "rain"))
+        assertEquals(paper("saw"), paper("saw"))
+        assertEquals(paper("saw"), after(Target.Pick(0)), "the same paper, taken from the list")
     }
 
     @Test

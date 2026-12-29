@@ -56,6 +56,7 @@ internal class SavedPlayerTest {
             writing = Writing(TWO, persistentListOf("saw", "~nine")),
             ordering = Ordering(ONE, LINE, given = false),
             creditsSeen = true,
+            kept = persistentListOf(Target.Hotspot(AssetId("room"), "door")),
         )
 
     @Test
@@ -71,6 +72,7 @@ internal class SavedPlayerTest {
                 "laid" to Player(laid = full.laid),
                 "writing" to Player(writing = full.writing),
                 "ordering" to Player(ordering = full.ordering),
+                "kept" to Player(kept = full.kept),
             )
         assertFalse("\"player\"" in json(Player()))
         for ((field, player) in alone) {
@@ -99,6 +101,7 @@ internal class SavedPlayerTest {
                 "\"since\":$MANY" to "\"since\":-1",
                 "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
                 "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
+                "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
                 "\"type\":\"text\"" to "\"type\":\"unheard\"",
                 "\"~nine\"" to "\"\"",
                 "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
@@ -159,6 +162,7 @@ internal class SavedPlayerTest {
         assertFalse(room(Player(rowPins = rows)))
         assertTrue(room(Player(rowPins = rows.removingAt(rows.lastIndex))))
         assertFalse(room(Player(rowPins = rows.removingAt(rows.lastIndex), linePins = persistentListOf(LINE))))
+        assertFalse(room(Player(rowPins = rows.removingAt(rows.lastIndex), kept = full.kept)))
     }
 
     private fun json(player: Player): String =

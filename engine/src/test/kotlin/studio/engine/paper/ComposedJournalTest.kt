@@ -116,6 +116,49 @@ internal class ComposedJournalTest {
         }
     }
 
+    private fun option(
+        vararg example: String,
+        terms: ClauseTerms = ClauseTerms(),
+    ) = OptionDef("Page", targets = listOf(ClauseTarget(example.toList(), terms)))
+
+    /** Signed is signed: an update may ask more of the next page, not of the one that was taken. */
+    @Test
+    fun aPageThatWasTakenIsNeverJudgedAgain() =
+        runTest {
+            val day = ClauseTerms(needs = listOf(listOf("monday")))
+            val before = Desk.episode(options = listOf(option("opened")))
+            val played = before.play(page("opened"))
+            val taken = RevealedWorld(played.first, played.first.seq, before.second).words()
+            val (journal, season) = before.saved(played)
+            val key = played.first.episode
+            for ((name, options) in mapOf(
+                "stricter" to listOf(option("monday", terms = day)),
+                "another option takes it now" to listOf(option("monday", terms = day), option("opened")),
+            )) {
+                val later = Desk.episode(options = options)
+                val world = later.play(*journal.inputs.toTypedArray()).first
+                assertEquals(taken, RevealedWorld(world, world.seq, later.second).words(), "running, $name")
+                assertEquals(
+                    NONE,
+                    world.pending
+                        .attempt(NONE)
+                        .answers
+                        .single()
+                        .option,
+                    "running, $name",
+                )
+                val past = History(later.first) { later.second }.episodes(key.copy(episode = key.episode.inc()), season)
+                assertEquals(taken, past.single().words(), "finished, $name")
+                val answers =
+                    past
+                        .single()
+                        .raw.pending
+                        .attempt(NONE)
+                        .answers
+                assertEquals(NONE, answers.single().option, "finished, $name")
+            }
+        }
+
     private companion object {
         const val NONE = 0
         const val ONE = 1
