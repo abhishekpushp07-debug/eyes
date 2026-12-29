@@ -12,7 +12,13 @@ import studio.surfaces.clockLabel
 internal fun SittingView.sheet(cast: Cast): RecordSheet {
     val ours = seats.filter { it.side == Sitting.Side.OURS }.map { it.who }
     val rows = record.lines.mapIndexed { at, line -> line.row(at + ONE, cast, line.by in ours) }
-    return RecordSheet(name, rows.toPersistentList())
+    return RecordSheet(name, rows.toPersistentList(), asked())
+}
+
+private fun SittingView.asked(): Int? {
+    val against = seats.filter { it.side == Sitting.Side.THEIRS || it.side == Sitting.Side.WITNESS }.map { it.who }
+    val at = record.lines.indexOfLast { it.mark == null && it.by in against }
+    return if (at < NONE) null else at + ONE
 }
 
 /** The room of a sitting. In an interrogation nobody sits at a bench. */
@@ -38,7 +44,8 @@ private fun WrittenPaper.Line.row(
         stamp = mark.orEmpty(),
         struck = struck,
         ours = ours,
-        spokenMs = minOf(text.length * LETTER_MS, LONGEST_MS),
+        // Nobody speaks the line of a paper: it is there, and the stamp falls on it.
+        spokenMs = if (mark == null) minOf(text.length * LETTER_MS, LONGEST_MS) else AT_ONCE,
     )
 
 /** As in the chats: a number he does not know stays a number. */

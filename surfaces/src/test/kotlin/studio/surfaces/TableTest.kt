@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.SessionState
 import studio.engine.sitting.Tender
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import studio.surfaces.hearing.HearingActs
 import studio.surfaces.hearing.HearingPlugin
@@ -43,7 +44,7 @@ internal class TableTest {
             pull(GATE_BOOK)
             assertTrue(nodes().none { it.description.startsWith("Line ") }, "Covered lines are read")
             pick(VAN)
-            pick(LAY)
+            lay()
             assertEquals(listOf<Target>(Target.Against(atHome, vanLine)), laid)
         }
 
@@ -53,7 +54,7 @@ internal class TableTest {
             pull(GATE_BOOK)
             pick(VAN)
             pick(VAN)
-            pick(LAY)
+            lay()
             assertEquals(listOf<Target>(Target.Against(atHome, whole)), laid)
         }
 
@@ -62,7 +63,7 @@ internal class TableTest {
         sit(paperQuestion(Target.File(ticket))) {
             pull(GATE_BOOK)
             pick(VAN)
-            pick(LAY)
+            lay()
             assertEquals(emptyList(), laid)
             assertEquals(ONCE, misses.size)
             assertNull(nodes().find(LAY))
@@ -78,21 +79,37 @@ internal class TableTest {
             val lines = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) != null }
             lines.single { it.description.startsWith("Line $CHAIR.") }.activate()
             pull(GATE_BOOK)
-            pick(LAY)
+            lay()
             assertEquals(emptyList(), laid)
             nodes().single { it.description.startsWith("Line $WITNESS.") }.activate()
             pull(GATE_BOOK)
-            assertNotNull(nodes().firstOrNull { "Against line $WITNESS" in it.label })
-            pick(LAY)
+            lay()
             assertEquals(ONCE, laid.size)
         }
+
+    @Test
+    fun theStripShowsTheLineThatThePaperIsPutTo() {
+        val asked = ClaimId("asked")
+        val claims = mapOf(asked to ASKED, atHome to AT_HOME)
+        for (held in listOf(null, ASKED, AT_HOME)) {
+            sit(paperQuestion(whole, claims = claims), paperQuestion(whole)) {
+                if (held != null) nodes().single { it.description.contains(held) && it.clickable }.activate()
+                pull(GATE_BOOK)
+                val strip = nodes().single { it.description.startsWith("Against line ") }.description
+                lay()
+                val claim = (laid.single() as Target.Against).claim
+                assertTrue(strip.endsWith(claims.getValue(claim)), "$strip, but it was put to $claim")
+                assertEquals(held ?: AT_HOME, claims.getValue(claim))
+            }
+        }
+    }
 
     @Test
     fun theBenchSaysWhoseTurnItIsAndHeKeepsHisPaper() =
         HearingSession(talk).use { hearing ->
             val state = HearingState(talk.size).apply { table.has(papers) }
             val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan(hearing.cast) }
-            spokenScreen({ hearingDesk { hearing(sheet, plan, state, HearingActs({ _, _ -> }, {})) } }) {
+            spokenScreen({ hearingDesk { hearing(sheet, plan, state, HearingActs({ _, _, _ -> }, {})) } }) {
                 state.table.pull(papers.first().id)
                 state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.cast)
                 assertEquals(papers.first(), state.table.reading)
@@ -108,7 +125,7 @@ internal class TableTest {
             pick(words("hearing.table.all"))
             nodes()
             assertEquals(true, attach?.invoke(vanLine))
-            pick(LAY)
+            lay()
             assertEquals(listOf<Target>(Target.Against(atHome, vanLine)), laid)
         }
 
@@ -131,7 +148,7 @@ internal class TableTest {
         for ((_, sheet, plan) in views) {
             everyWay("table-window") {
                 val state = remember { HearingState(sheet.rows.size).apply { table.has(papers) } }
-                hearing(sheet, plan, state, HearingActs({ _, _ -> }, {}))
+                hearing(sheet, plan, state, HearingActs({ _, _, _ -> }, {}))
             }
         }
     }
@@ -147,6 +164,12 @@ internal class TableTest {
         fun nodes() = screen.nodes()
 
         fun pick(label: String) = screen.pick(label)
+
+        /** Lays the paper down and waits until the room answers. */
+        fun lay() {
+            pick(LAY)
+            screen.advance(QUIET)
+        }
 
         fun pull(paper: String) = checkNotNull(nodes().find(paper)) { "No '$paper' on the table" }.activate()
 
@@ -204,30 +227,34 @@ internal class TableTest {
         }
     }
 
-    private object NoSitting : SurfacePlugin {
-        override val kind = "none"
-
-        @Composable
-        override fun Surface(
-            request: SurfaceRequest,
-            host: SurfaceHost<Target>,
-        ) = error(NO_SITTING)
-    }
-
     private companion object {
         val talk =
             listOf(
-                spoken("Theo: \"Where were you that evening?\"", "10:02"),
+                spoken("Theo: \"$ASKED\"", "10:02"),
                 spoken("Nell: \"$AT_HOME\"", "10:03"),
                 spoken("Kit: \"Thank you.\"", "10:04"),
             )
+        const val ASKED = "Where were you that evening?"
+        const val QUIET = 700L
         const val WITNESS = 2
         const val CHAIR = 3
         const val ONCE = 1
-        const val NO_SITTING = "The sitting is open"
         const val VAN = "21:12, in, one van"
         val LAY = words("hearing.paper.lay")
 
         fun words(key: String): String = HearingWords.ENGLISH.lexicon.text(key)
     }
 }
+
+/** Where no sitting is open somebody else draws the question. That never happens in here. */
+internal object NoSitting : SurfacePlugin {
+    override val kind = "none"
+
+    @Composable
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) = error(NO_SITTING)
+}
+
+private const val NO_SITTING = "The sitting is open"
