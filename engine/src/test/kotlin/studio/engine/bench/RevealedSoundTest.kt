@@ -115,6 +115,20 @@ class RevealedSoundTest {
     }
 
     @Test
+    fun aRecordingBearsTheNameOfWhoeverSentItFirst() =
+        story.sessionClock().use { time ->
+            val session = time.director
+            time.begin(Pace.INSTANT)
+            val sent = assertNotNull(Bench.sent(session.state.value, AssetId("one")))
+            val row =
+                session.state.value.view
+                    .items(chat)
+                    .first()
+            assertEquals("A" to row.at, sent.name to sent.at)
+            assertNull(Bench.sent(session.state.value, AssetId("later")), "Nobody has sent it yet")
+        }
+
+    @Test
     fun anHourAppearsWithTheVeryRowThatShowsItsSource() {
         story.sessionClock().use { time ->
             val session = time.director

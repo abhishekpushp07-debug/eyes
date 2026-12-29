@@ -28,6 +28,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.bench.Bench
 import studio.kernel.AssetId
+import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundHour
 import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
@@ -51,6 +52,7 @@ public class BenchWords(
 @Stable
 public class BenchPhone(
     internal val sounds: @Composable () -> BenchSounds,
+    internal val rooms: @Composable () -> RoomSounds,
     internal val pictures: BenchPictures,
     internal val titleSilent: @Composable () -> Boolean,
     internal val words: @Composable () -> BenchWords,
@@ -60,6 +62,7 @@ public class BenchPhone(
 @Stable
 internal class BenchMemory {
     private val desks = mutableMapOf<AssetId, BenchDesk>()
+    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
     private val forms = mutableMapOf<Int, Bench.Form>()
     private var shown = SoundTable(emptyList(), emptyList())
 
@@ -71,6 +74,10 @@ internal class BenchMemory {
             .firstOrNull { it.note == note }
             ?.let(::BenchDesk)
             ?.also { desks[note] = it }
+
+    fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
+
+    fun beside(here: BenchDesk): List<BenchDesk> = here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
 
     /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
     fun form(
@@ -151,13 +158,14 @@ private fun recording(
 }
 
 @Composable
-private fun rememberScene(
+internal fun rememberScene(
     desk: BenchDesk,
     pictures: BenchPictures,
+    bench: SoundBench = desk.bench,
 ): StripScene {
-    val inks = rememberInks(desk.bench, desk.reel, pictures)
+    val inks = rememberInks(bench, desk.reel, pictures)
     val colors = Studio.colors
-    return remember(inks, colors) { StripScene(desk.bench, inks, colors.surface1, colors.outline) }
+    return remember(inks, colors) { StripScene(bench, inks, colors.surface1, colors.outline) }
 }
 
 /** Read apart from the screen: while the strip runs only these words are written anew, and only when they change. */

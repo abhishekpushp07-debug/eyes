@@ -15,18 +15,23 @@ import studio.app.StudioApp
 import studio.apps.chat.media.LocalVoiceMuted
 import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
+import studio.media.bench.benchPair
 import studio.media.bench.benchPlayer
 import studio.surfaces.bench.BenchPhone
 import studio.surfaces.bench.BenchPlugin
 import studio.surfaces.bench.BenchSounds
 import studio.surfaces.bench.BenchWords
+import studio.surfaces.bench.RoomSounds
 import studio.ui.phone.plugin.SurfacePlugin
 
 /** Phase 62: the sound bench. Where the files of the title cannot be read it goes on without sound, in words. */
 internal object P62Wiring : PhaseWiring {
     override fun tools(at: PlayingTitle): List<SurfacePlugin> {
         val files = BenchFiles(at.title, at.tools.media?.packs, at.tools.background)
-        val phone = BenchPhone({ rememberVoice(files) }, files, { LocalVoiceMuted.current }) { rememberWords(at.owner) }
+        val phone =
+            BenchPhone({ rememberVoice(files) }, { rememberRooms(files) }, files, { LocalVoiceMuted.current }) {
+                rememberWords(at.owner)
+            }
         return listOf(BenchPlugin(at.owner, at.pack, phone, at.card) { Bench.revealed(at.owner, it) })
     }
 }
@@ -42,6 +47,27 @@ private fun rememberVoice(files: BenchFiles): BenchSounds {
         }
     WhileSeen(player, player::rest)
     return remember(player) { BenchSounds { bench, atMs -> BenchVoice(player, bench, atMs) } }
+}
+
+/** Two recordings on one track, so that they are as loud as each other. */
+@Composable
+private fun rememberRooms(files: BenchFiles): RoomSounds {
+    val context = LocalContext.current
+    val audio = LocalTitleFeedback.current?.audio
+    val pair =
+        remember(files, context, audio) {
+            benchPair(context, files::open) { silence, volume -> audio?.lease(silence, volume) }
+        }
+    WhileSeen(pair, pair::rest)
+    return remember(pair) {
+        RoomSounds { here, hereMs, other, otherMs ->
+            BenchTurns(
+                pair,
+                here to hereMs,
+                other to otherMs,
+            )
+        }
+    }
 }
 
 /** A sound rests while its page is behind another app or a dark screen, and ends with the page. */

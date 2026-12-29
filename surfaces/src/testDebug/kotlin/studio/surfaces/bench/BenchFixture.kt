@@ -72,9 +72,13 @@ internal object BenchFixture {
     }
 
     /** A phone that shows the painted pictures and makes no sound. */
-    fun phone(sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) }): BenchPhone =
+    fun phone(
+        sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
+        rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
+    ): BenchPhone =
         BenchPhone(
             { sounds },
+            { rooms },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
             { false },
             {
@@ -170,6 +174,34 @@ internal class QuietAudio(
 
     override fun close() {
         told += "closed"
+    }
+}
+
+/** Two rooms in turn without a sound. The test says which of them the ear has. */
+internal class QuietTurns : RoomTurns {
+    override val heard = MutableStateFlow<Int?>(null)
+    var places = START to START
+        private set
+    var open = true
+        private set
+
+    override fun play() {
+        heard.value = Heard.HERE.ordinal
+    }
+
+    override fun stop() {
+        heard.value = null
+    }
+
+    override fun move(
+        hereMs: Long,
+        otherMs: Long,
+    ) {
+        places = hereMs to otherMs
+    }
+
+    override fun close() {
+        open = false
     }
 }
 

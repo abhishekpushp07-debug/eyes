@@ -17,12 +17,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
 import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundMark
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.questionFrame
 
 /** A room with a hum at [low] and its double. Somebody speaks in it all the time, which two rooms side by side never show. */
 internal class HumRoom(
@@ -55,7 +62,7 @@ internal class HumRoom(
         }
     }
 
-    private fun picture(): ImageBitmap {
+    fun picture(): ImageBitmap {
         val columns = (LENGTH / SoundBench.FRAME_MS).toInt()
         val image = ImageBitmap(columns, 128)
         val pen = Canvas(image)
@@ -80,6 +87,14 @@ internal val roomFrames: Map<String, @Composable () -> Unit> =
         "rooms-same" to { roomsFrame(officeAgain) },
         "rooms-different" to { roomsFrame(garage, Heard.OTHER) },
         "rooms-none-yet" to { roomsFrame(null) },
+        "rooms-page" to { roomsPageFrame { choose(it.first()) } },
+        "rooms-page-miss" to {
+            roomsPageFrame {
+                choose(it.last())
+                missed(Target.File(it.last().bench.note))
+            }
+        },
+        "rooms-page-open" to { roomsPageFrame {} },
     )
 
 @Composable
@@ -88,7 +103,7 @@ private fun roomsFrame(
     heard: Heard? = null,
 ) {
     val here = office.side(HERE, 8_000L)
-    val there = other?.side(THERE.first(), 12_000L)
+    val there = other?.side(THERE.first().name, 12_000L)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         twoRooms(here, there, { heard }, words = true, Modifier.fillMaxWidth().height(300.dp))
         roomNames(THERE, if (there == null) null else 0, {})
@@ -96,5 +111,47 @@ private fun roomsFrame(
     }
 }
 
-private const val HERE = "Mira, Monday 21:14"
-private val THERE = persistentListOf("Kabir, Tuesday 09:02", "Mira, Friday 18:40")
+/** The rooms as a question asks about them, with the pictures of all three. */
+@Composable
+private fun roomsPageFrame(play: RoomsDesk.(List<BenchDesk>) -> Unit) {
+    val rooms = listOf(office, officeAgain, garage)
+    val phone = remember { roomsPhone() }
+    val desks = remember { rooms.map { BenchDesk(it.bench, 8_000L) } }
+    val desk = remember { RoomsDesk(desks.first()).apply { play(desks.drop(1)) } }
+    questionFrame(SAME, "bench") {
+        roomsPage(desk, desks.drop(1).toPersistentList(), phone, ::sentBy) {}
+    }
+}
+
+internal fun roomsPhone(turns: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() }): BenchPhone {
+    val pictures =
+        listOf(office, officeAgain, garage).associate {
+            it.bench.layers
+                .last()
+                .picture to it.picture()
+        }
+    return BenchPhone({
+        BenchSounds {
+            _,
+            at,
+            ->
+            QuietAudio(at)
+        }
+    }, { turns }, { picture, _, _ -> pictures[picture] }, { false }) {
+        BenchWords(true, false) {}
+    }
+}
+
+internal fun sentBy(note: AssetId): Bench.Sent {
+    val (name, day, hour) =
+        when (note.value) {
+            "office" -> Triple("Mira", 1, 21)
+            "garage" -> Triple("Kabir", 2, 9)
+            else -> Triple("Mira", 5, 18)
+        }
+    return Bench.Sent(name, StoryInstant(StoryDate(2024, 1, day), StoryClock(hour * 60 + 14)))
+}
+
+private const val SAME = "Which one was recorded in the same place?"
+private const val HERE = "Mira, 1 Jan, 21:14"
+private val THERE = persistentListOf(RoomChoice("Kabir, 2 Jan, 09:02"), RoomChoice("Mira, 5 Jan, 18:40", wrong = true))

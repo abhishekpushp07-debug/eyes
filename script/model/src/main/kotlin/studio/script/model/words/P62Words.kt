@@ -27,6 +27,7 @@ public object P62Words {
     public const val BEGAN: String = "sound.hour.began"
     public const val SPAN: String = "sound.hour.span"
     public const val OTHER: String = "sound.rooms.pick"
+    public const val SENT: String = "sound.rooms.sent"
     public const val IN_TURN: String = "sound.rooms.turn"
     public const val STOP: String = "sound.rooms.stop"
     public const val PLAY: String = "sound.play"
@@ -73,6 +74,7 @@ public object P62Words {
                     "Began {from}, ended {to}",
                 ),
             OTHER to Line("Doosri recording chuno", "दूसरी रिकॉर्डिंग चुनो", "Pick another recording"),
+            SENT to Line("{name}, {day}, {time}", "{name}, {day}, {time}", "{name}, {day}, {time}"),
             IN_TURN to Line("Baari baari suno", "बारी-बारी सुनो", "Hear them in turn"),
             STOP to Line("Bas", "बस", "Stop"),
             PLAY to Line("Chalao", "चलाओ", "Play"),
