@@ -9,10 +9,10 @@ import studio.kernel.SourceRef
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
 import studio.script.compiler.resolve.Context
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ContactKind
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -29,11 +29,7 @@ import studio.script.model.ir.parts
 internal object FairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
         val things = Things(input)
-        val player =
-            input.source.cast.contacts
-                .find { it.kind == ContactKind.ME }
-                ?.id
-        val roads = RoadsWithout(input.episodes, player)
+        val roads = RoadsWithout(input.episodes, input.source.player)
         return input.episodes.flatMapIndexed { index, episode ->
             episode.pack.ops.mapIndexedNotNull { pc, op ->
                 val ways = (op as? Op.Ask)?.let { things.ways(index, episode.pack.interactions[it.interaction]) }

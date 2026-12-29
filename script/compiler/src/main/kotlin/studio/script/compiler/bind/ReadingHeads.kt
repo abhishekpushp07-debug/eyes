@@ -84,12 +84,12 @@ internal object ReadingHeads {
     fun comment(call: TargetCall): Target? = call.arg.word()?.let(::CommentTarget)
 
     private fun String.kebab(): String = replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
+}
 
-    /** Whole words with every sign they carry, as the player marks them: पिता is not पति and ₹500 is not $500. */
-    private fun String.holds(words: String): Boolean {
-        val sought = Regex.escape(Fold.asItStands(words))
-        return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(Fold.asItStands(this))
-    }
+private const val LETTER = """[\p{L}\p{M}\p{N}]"""
 
-    private const val LETTER = """[\p{L}\p{M}\p{N}]"""
+/** Whole words with every sign they carry, as the player marks them: पिता is not पति and ₹500 is not $500. */
+internal fun String.holds(words: String): Boolean {
+    val sought = Regex.escape(Fold.asItStands(words))
+    return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(Fold.asItStands(this))
 }

@@ -18,7 +18,7 @@ import studio.script.model.ir.Resolution
  */
 internal class RoadsWithout(
     private val episodes: List<LoweredEpisode>,
-    private val player: ContactId?,
+    private val player: ContactId,
 ) {
     /** Each road as its condition, as short as it can be said. An empty one means every road. None: the question is fair. */
     fun find(
@@ -30,7 +30,13 @@ internal class RoadsWithout(
         val spots = things.flatMap { it.from }.filter { it.before(question) } + question
         val conditions = spots.flatMap { episodes[it.episode].around(it.pc) }.distinct()
         // The empty one brings the conditions around the ends of the episodes.
-        val flags = (conditions + FlagExpr(emptyList())).flatMap { BranchMap.related(it, episodes, player, MOST) }.distinct()
+        val flags =
+            (
+                conditions +
+                    FlagExpr(
+                        emptyList(),
+                    )
+            ).flatMap { BranchMap.related(it, episodes, player, MOST) }.distinct()
         if (flags.size >= MOST) return emptyList()
         val asked = conditions.flatMap { it.flags }.distinct()
         val sides = sides(asked.take(NAMED))
