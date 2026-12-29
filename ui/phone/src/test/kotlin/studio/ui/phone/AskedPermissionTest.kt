@@ -101,8 +101,7 @@ internal class AskedPermissionTest {
             direction =
                 DeviceNames.TABLE.run {
                     mapOf(name to encode(DeviceNames(mapOf("ticket" to DeviceName("Ticket", "reads your texts")))))
-                },
-            tables = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(listOf(rule)))) },
+                } + WatchTable.TABLE.run { mapOf(name to encode(WatchTable(listOf(rule)))) },
         ).withHashes()
     }
 

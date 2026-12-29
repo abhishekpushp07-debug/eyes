@@ -54,8 +54,9 @@ internal class DevicesFixture(
                 Op.Lock("Done", true),
             ),
             listOf(question, next),
-            direction = DeviceNames.TABLE.run { mapOf(name to encode(DeviceNames(names))) },
-            tables = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
+            direction =
+                DeviceNames.TABLE.run { mapOf(name to encode(DeviceNames(names))) } +
+                    WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
         ).withHashes()
 
     private fun ask(

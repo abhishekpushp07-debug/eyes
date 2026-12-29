@@ -49,7 +49,7 @@ internal class WatchedConversation(
         EpisodePack(
             ArtworkEpisode().pack.header,
             ops,
-            tables = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
+            direction = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
         ).withHashes()
 
     val route = AppRoute(AppId("chat"), chat)
