@@ -408,4 +408,57 @@ class ReadingBindingTest {
         assertTrue(!ReadingBinding({ Item(LogRowTarget(file, 1)) }).accepts("line(note,1)"))
         assertTrue(!binder.accepts("row(note, 1)"))
     }
+
+    private val tag = Target.Pin(PinId("tag"))
+    private val pins = ReadingBinding.fromDirectory(emptyList(), listOf(Item(tag)))
+    private val pinned = choice.copy(options = choice.options.mapIndexed { i, option ->
+        if (i == 0) option.copy(pins = listOf(tag.id)) else option
+    })
+
+    @Test fun speechOnlyAndOmittedRowsRetainPinOwnership() {
+        val line = SourceRef("bindings", 40)
+        val direct = Override("Other", listOf("pin(tag)"), binding, targetRefs = listOf(line))
+        val speech = Override("Blue.", null, binding)
+        for (rows in listOf(listOf(direct), listOf(speech, direct), listOf(direct, speech))) {
+            val error = pins.bySource(pinned, rows, null, null).problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_TARGET_SHARED, error.code)
+            assertEquals(line, error.ref)
+            assertTrue(error.message.endsWith("script line 3"))
+        }
+    }
+
+    @Test fun sourceOverridesReleasePinsWithoutDroppingEmptyOrZero() {
+        val direct = Override("Other", listOf("pin(tag)"), binding)
+        for (replacement in listOf(emptyList(), listOf("nothing()"))) {
+            val rows = listOf(direct, Override("Blue.", replacement, binding))
+            val expected = if (replacement.isEmpty()) emptyList() else listOf(EmptyAnswer)
+            assertEquals(mapOf(refs[0] to expected, refs[2] to listOf(tag)),
+                pins.bySource(pinned, rows, null, null).getOrNull())
+        }
+    }
+
+    @Test fun twoInheritedPinsMustNotShareAnAnswer() {
+        val shared = pinned.copy(options = pinned.options.map { it.copy(pins = listOf(tag.id)) })
+        val issue = pins.bySource(shared, emptyList(), null, null).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_TARGET_SHARED, issue.code)
+        assertEquals(refs[1], issue.ref)
+    }
+
+    @Test fun repeatedSourceCannotOverwriteAnotherAnswer() {
+        val duplicate = pinned.copy(options = pinned.options + pinned.options.first())
+        assertTrue(pins.bySource(duplicate, emptyList(), null, null).problemsOrEmpty().isNotEmpty())
+    }
+
+    @Test fun inheritedPinCannotMixWithAGatheredAnswer() {
+        val empty = Override("Other", listOf("nothing()"), binding)
+        val speech = Override("Blue.", null, binding)
+        for (tool in listOf(null, "cross")) {
+            val issue = pins.bySource(pinned, listOf(empty, speech), tool, "cross").problemsOrEmpty().single()
+            assertEquals(binding, issue.ref)
+            assertTrue(issue.message.startsWith("BIND_CROSS_MIXED"))
+            assertTrue(issue.message.endsWith("script line 1"))
+        }
+        val clear = speech.copy(targets = emptyList())
+        assertTrue(pins.bySource(pinned, listOf(clear, empty), "cross", null).getOrNull() != null)
+    }
 }

@@ -211,7 +211,38 @@ internal class ReadingBinding(
             }
             row.targets?.let { options.add(Option(index, it, row.binding, row.targetRefs)) }
         }
-        return bindChoice(options, choice.options.map { it.ref }, tool, inferredTool)
+        val inherited = mutableMapOf<Target.Pin, Int>()
+        val replaced = options.mapTo(mutableSetOf()) { it.index }
+        for ((index, option) in choice.options.withIndex()) {
+            if (index in replaced) continue
+            for (pin in option.pins) {
+                val prior = inherited.put(Target.Pin(pin), index)
+                if (prior != null && prior != index) {
+                    return Input(index, "", option.ref, option.ref).fail("BIND_TARGET_SHARED")
+                }
+            }
+        }
+        return bindChoice(options, choice.options.map { it.ref }, tool, inferredTool, inherited)
+    }
+
+    /** Keep empty overrides and omit inherited answers when constructing Overrides.targets. */
+    fun bySource(
+        choice: Choice,
+        overrides: List<Override>,
+        tool: String?,
+        inferredTool: String?,
+    ): Outcome<Map<SourceRef, List<Target>>> {
+        val seen = mutableSetOf<SourceRef>()
+        for (option in choice.options) {
+            if (!seen.add(option.ref)) {
+                return Outcome.Err(listOf(Problem(
+                    ProblemCode.BIND_INVALID, Severity.ERROR, "Duplicate option source", option.ref,
+                )))
+            }
+        }
+        return bindChoice(choice, overrides, tool, inferredTool).map { bound ->
+            bound.mapKeys { (index, _) -> choice.options[index].ref }
+        }
     }
 
     /** Supply all decoded overrides and the ordered script option refs, including unbound options. */
@@ -220,6 +251,7 @@ internal class ReadingBinding(
         script: List<SourceRef>,
         tool: String?,
         inferredTool: String?,
+        inherited: Map<Target.Pin, Int> = emptyMap(),
     ): Outcome<Map<Int, List<Target>>> {
         val seen = mutableSetOf<Int>()
         val inputs = mutableListOf<Input>()
@@ -233,19 +265,27 @@ internal class ReadingBinding(
                 inputs.add(Input(index, target, option.targetRefs.getOrNull(i) ?: option.binding, ref))
             }
         }
-        return bind(inputs).flatMap { bound ->
+        return bind(inputs, inherited).flatMap { bound ->
             if ((tool ?: inferredTool) == "cross") {
                 val gathered = bound.values.any { targets -> targets.any { it is SetOf || it == EmptyAnswer } }
                 val mixed = inputs.firstOrNull { it.expression.trim().substringBefore('(') !in setOf("nothing", "set") }
                 if (gathered && mixed != null) return@flatMap mixed.fail("BIND_CROSS_MIXED")
+                if (gathered && inherited.isNotEmpty()) {
+                    val index = inherited.values.first()
+                    return@flatMap inputs.first().copy(script = script[index]).fail("BIND_CROSS_MIXED")
+                }
             }
             Outcome.Ok(seen.associateWith { bound[it].orEmpty() })
         }
     }
 
     /** One invocation per choice. An invalid entry never returns partially accepted answers. */
-    fun bind(inputs: List<Input>): Outcome<Map<Int, List<Target>>> {
+    fun bind(
+        inputs: List<Input>,
+        inherited: Map<Target.Pin, Int> = emptyMap(),
+    ): Outcome<Map<Int, List<Target>>> {
         val owners = mutableMapOf<Target, Int>()
+        owners.putAll(inherited)
         val answers = mutableListOf<Target>()
         for (input in inputs) {
             if (input.option < 0) return input.fail("BIND_READING_OPTION")
