@@ -6,6 +6,7 @@ import studio.surfaces.card.FuseChoice.Position
 import studio.surfaces.card.FuseChoice.Sample
 
 fun main() {
+    replacement()
     fun timed(age: Long, duration: Long = 8_000) = Sample(age, maxOf(0, duration - age), duration)
     fun manual(age: Long) = Sample(age, 8_000, 8_000, untimed = true)
     fun sheet(start: Sample = timed(0)) = FuseChoice(listOf("A", "B"), "Pass", Position.SheetTop, start)
@@ -89,4 +90,53 @@ fun main() {
     check(finalHost.up(1, finalRow, timed(8_000)) == Timeout)
     check(finalHost.update(timed(8_000)) == null && last.rows.isEmpty())
     println("P33.13 single exit, deadline tie, pass, replacement, cancel, pointer and 600/1200 ms touch-down")
+}
+
+private fun replacement() {
+    for (reader in listOf(false, true)) {
+        val gate = if (reader) 1_200L else 600L
+        // One nominal 8 s budget. First 199 ms at 1x, then three real ms per nominal ms.
+        fun sample(age: Long) = Sample(age, 48_000 - 199 * 6 - (age - 199) * 2, 48_000)
+        val original = FuseChoice(listOf("A"), "Pass", Position.SceneRowsTop, sample(199))
+        val oldHost = original.bind(reader)
+        val prior = original.rows.single()
+        val saved = sample(gate - 1)
+        check(oldHost.update(saved) == null)
+        oldHost.pause()
+        val returned = checkNotNull(original.replace())
+        check(original.replace() == null && original.rows.isEmpty())
+        check(original.bind().update(Sample(630_000, 0, 48_000)) == null)
+        check(oldHost.update(Sample(630_000, 0, 48_000)) == null)
+        val after = returned.rows.single()
+        val paints = mutableListOf<Float>()
+        returned.draw { anchor, fraction ->
+            check(anchor == Position.SceneRowsTop)
+            paints.add(fraction)
+        }
+        check(paints.single() == saved.remaining.toFloat() / 48_000)
+        check(returned.tap(after, gate - 1, saved) == null)
+        check(returned.tap(prior, gate, sample(gate)) == null)
+        val controller = returned.bind()
+        val row = returned.rows.single()
+        check(controller.down(1, row, sample(gate)) == null)
+        val ready = checkNotNull(returned.replace())
+        val current = ready.bind()
+        val fresh = ready.rows.single()
+        check(controller.up(1, row, sample(gate)) == null)
+        check(current.up(1, fresh, sample(gate)) == null)
+        check(current.down(2, fresh, sample(gate)) == null)
+        check(current.up(2, fresh, sample(gate)) == Choose(0))
+        check(ready.replace() == null)
+    }
+
+    val waiting = FuseChoice(listOf("A"), "Pass", Position.SheetTop, Sample(1_200, 13, 24, true), true)
+    val manual = checkNotNull(waiting.replace())
+    manual.draw { _, _ -> error("Unexpected line") }
+    check(manual.rows.last().label == "Pass")
+    check(manual.tap(manual.rows.last(), 1_200, Sample(1_200, 13, 24, true)) == Timeout)
+    val edge = FuseChoice(listOf("A"), "Pass", Position.SheetTop, Sample(7_999, 1, 48_000))
+    val last = checkNotNull(edge.replace())
+    check(last.tap(last.rows.first(), 7_999, Sample(8_000, 0, 48_000)) == Timeout)
+    check(edge.replace() == null && last.replace() == null)
+    println("P33.13 six controller transfers, both first-touch gates, exact scaled budget, pass and tie")
 }

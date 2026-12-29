@@ -38,3 +38,13 @@ line callback. The model emits no numeric text. The pass row replaces the line
 in Untimed. Synthetic frame commands cover both positions. Actual decision sheet
 wiring, durable restoration, accessibility confirmation, Android SHOT
 and the host's time-policy and decision processing remain open.
+
+When the controller itself changes, the lifecycle writer can call replace()
+once on the current sheet. First send the final foreground sample through
+Host.update and handle any expiry. For a pause call Host.pause, then replace
+only after the recap and notice. The successor starts at the saved prompt
+age with the exact same ratio, mode and reader gate. Bind its callbacks with
+bind() or supply the new reader setting. Age comes from the director, never
+from time since reconstruction. A fresh down is required. Discard external
+confirmation state. A closed or already transferred sheet returns null.
+This is an in-memory transfer. The director remains the authority on expiry.

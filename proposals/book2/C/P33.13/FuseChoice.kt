@@ -5,7 +5,8 @@ class FuseChoice(
     labels: List<String>,
     private val passLabel: String,
     private val position: Position,
-    initial: Sample
+    initial: Sample,
+    private var reader: Boolean = false
 ) {
     enum class Position { SheetTop, SceneRowsTop }
     class Row internal constructor(val label: String)
@@ -35,11 +36,20 @@ class FuseChoice(
     }
 
     /** Replace on return, owner change or a change of screen reader. */
-    fun bind(reader: Boolean = false) = Host(if (reader) 1_200L else 600L).also {
+    fun bind(reader: Boolean = this.reader) = Host(if (reader) 1_200L else 600L).also {
         if (!closed) {
+            this.reader = reader
             selected = it
             refresh()
         }
+    }
+
+    /** Lifecycle writer only. Transfer the last sampled prompt, never a contact or confirmation. */
+    fun replace(): FuseChoice? {
+        if (closed) return null
+        val next = FuseChoice(options, passLabel, position, current, reader)
+        retire()
+        return next
     }
 
     private fun refresh() {
@@ -116,10 +126,14 @@ class FuseChoice(
         return finish(if (index == options.size) Exit.Timeout else Exit.Choose(index))
     }
 
-    private fun finish(exit: Exit): Exit {
+    private fun retire() {
         closed = true
         selected = null
         rows = emptyList()
+    }
+
+    private fun finish(exit: Exit): Exit {
+        retire()
         return exit
     }
 }
