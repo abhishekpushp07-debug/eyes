@@ -5,12 +5,14 @@ import studio.engine.phone.ExamSample
 import studio.engine.session.SessionState
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.PictureDetails
 import studio.script.model.story.LockDef
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PictureFacts
+import studio.script.model.story.StoryLine
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +29,7 @@ internal class GalleryViewTest {
         id: String,
         album: String? = null,
         after: Int? = null,
-    ) = Photo(AssetId(id), sample.spare, album, after = after)
+    ) = Photo(AssetId(id), sample.spare, album, at = after?.let { StoryLine(SeasonId("s1"), 1, it) })
 
     private fun table(
         vararg photos: Photo,
@@ -35,8 +37,7 @@ internal class GalleryViewTest {
         made: Map<String, Int> = emptyMap(),
     ) = PhotoTable(
         albums,
-        photos.toList(),
-        made.entries.associate { AssetId(it.key) to PictureFacts(made = sample.at(it.value)) },
+        photos.map { row -> row.copy(made = made[row.asset.value]?.let(sample::at)) },
     ).also { assertEquals(emptyList(), it.faults()) }
 
     private fun gallery(
@@ -133,7 +134,7 @@ internal class GalleryViewTest {
     fun theFactsOfAPictureAreTheSameEverywhere() {
         val details = PictureDetails(device = "Shutter 3")
         val art = AssetRef("loose", "image", placeholder = true, details = details)
-        val pack = sample.episode(photos = table(made = mapOf("listed" to 10)))
+        val pack = sample.episode(photos = table(photo("listed"), made = mapOf("listed" to 10)))
         val came = sample.at(20)
         assertEquals(PictureFacts(sent = came, device = "Shutter 3"), pack.pictureFacts(art, came))
         assertEquals(PictureFacts(device = "Shutter 3"), pack.pictureFacts(art, null))
