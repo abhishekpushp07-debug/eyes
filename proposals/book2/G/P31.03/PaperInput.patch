@@ -1,0 +1,28 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -21,6 +21,7 @@
+ public class BindingBlock internal constructor(
+     internal val data: JsonObject,
+     public val ref: SourceRef,
++    internal val paper: PaperInput? = null,
+ ) {
+     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
+ 
+@@ -143,9 +144,14 @@
+                             problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
+                         }
+                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+-                            val block = BindingBlock(data, SourceRef(name, source.line("$kind[$i]")))
+-                            validate(kind, block, problems)
+-                            block
++                            val at = SourceRef(name, source.line("$kind[$i]"))
++                            if (kind == "doc" && "block" in data) {
++                                val input = readPaper(data, at) { source.line("doc[$i].$it") }
++                                problems.addAll(input.problemsOrEmpty())
++                                BindingBlock(data, at, input.getOrNull())
++                            } else {
++                                BindingBlock(data, at).also { validate(kind, it, problems) }
++                            }
+                         }
+                     }
+                 if (problems.isEmpty()) Outcome.Ok(BindingFile(entries, header(path))) else Outcome.Err(problems)
