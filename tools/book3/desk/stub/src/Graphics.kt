@@ -64,6 +64,7 @@ class Bitmap(val image: BufferedImage) {
     enum class Config { ARGB_8888 }
 
     companion object {
+        @JvmStatic fun createBitmap(colors: IntArray, width: Int, height: Int, config: Config) = createBitmap(width, height, config).apply { image.setRGB(0, 0, width, height, colors, 0, width) }
         @JvmStatic fun createBitmap(width: Int, height: Int, config: Config) = Bitmap(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB))
     }
 }
