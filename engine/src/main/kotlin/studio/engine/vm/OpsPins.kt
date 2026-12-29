@@ -51,8 +51,8 @@ internal fun Execution.offerActionPin(index: Int) {
 
 internal fun Execution.acceptPin(pin: PinId): String? {
     val pending = world.pending
-    val offer = pending.offers[pin] ?: return "No open offer for pin $pin"
-    if (offer.until != null && world.cursor.pc >= offer.until) return "The pin offer has expired"
+    // An update may hand him by itself what he had to take before.
+    val offer = pending.offers[pin] ?: return "No open offer for pin $pin".takeIf { pin !in world.inventory }
     val waiting = world.context
     val remaining = pending.copy(offers = pending.offers.removing(pin))
     world = world.copy(context = offer.context, pending = remaining)

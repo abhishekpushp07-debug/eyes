@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.engine.world.World
 import studio.engine.world.drop
 import studio.engine.world.save
 import studio.kernel.AssetId
@@ -54,8 +55,7 @@ internal fun addressed(raw: String): Target? =
 
 internal fun Execution.save(input: Input.SavePin): String? {
     val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    val row = items.firstOrNull { it.seq == input.seq } ?: return "Item does not exist"
-    if (input.part?.let { row.yields(input.thread, it) } == false) return "The part is not in the item"
+    if (items.none { it.seq == input.seq }) return "Item does not exist"
     val pin = PlayerPin(input.thread, input.seq, world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
     if (saved === world.inventory) {
@@ -63,6 +63,12 @@ internal fun Execution.save(input: Input.SavePin): String? {
     }
     world = world.copy(inventory = saved)
     return null
+}
+
+/** Whether he marks what is not there. A row that is missing altogether is refused where the pin is saved. */
+internal fun World.lacks(input: Input.SavePin): Boolean {
+    val row = threads[input.thread]?.items?.firstOrNull { it.seq == input.seq } ?: return false
+    return input.part?.let { row.yields(input.thread, it) } == false
 }
 
 /** Whether [part] can have come out of this row. What feeds and papers hold is known only to the screen that shows them. */

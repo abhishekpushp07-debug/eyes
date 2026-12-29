@@ -1,0 +1,117 @@
+package studio.engine.session
+
+import studio.engine.session.ReplayCodes.Companion.ANSWER
+import studio.engine.session.ReplayCodes.Companion.BOOKMARK
+import studio.engine.session.ReplayCodes.Companion.BOOKMARK_PART
+import studio.engine.session.ReplayCodes.Companion.COMPOSED
+import studio.engine.session.ReplayCodes.Companion.DISMISS
+import studio.engine.session.ReplayCodes.Companion.DROP
+import studio.engine.session.ReplayCodes.Companion.DROP_PART
+import studio.engine.session.ReplayCodes.Companion.FILE
+import studio.engine.session.ReplayCodes.Companion.FILL
+import studio.engine.session.ReplayCodes.Companion.HINT
+import studio.engine.session.ReplayCodes.Companion.LAID
+import studio.engine.session.ReplayCodes.Companion.MISS
+import studio.engine.session.ReplayCodes.Companion.PIN
+import studio.engine.session.ReplayCodes.Companion.PROOF
+import studio.engine.session.ReplayCodes.Companion.SAVE
+import studio.engine.session.ReplayCodes.Companion.SAVE_PART
+import studio.engine.session.ReplayCodes.Companion.SEND
+import studio.engine.session.ReplayCodes.Companion.SIGNED
+import studio.engine.session.ReplayCodes.Companion.SILENCE
+import studio.engine.session.ReplayCodes.Companion.TIMEOUT
+import studio.engine.vm.Input
+import studio.engine.vm.UNMATCHED
+import studio.engine.vm.addressed
+import studio.engine.world.PlayerPin
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+
+/** Reads what [ReplayCodes] wrote. It throws where the codes and the script no longer fit together. */
+internal class CodeReader(
+    private val title: TitlePack,
+    private val choices: List<Input.Choose>,
+    private val pins: List<PinId>,
+    private val episode: Int,
+    private val codes: List<Int>,
+) {
+    private val source = codes.iterator()
+
+    fun inputs(): List<Input> =
+        buildList {
+            while (source.hasNext()) add(read())
+        }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun read(): Input =
+        when (val tag = next()) {
+            SEND -> Input.Send
+            PROOF -> Input.Present(next(), pins[next()])
+            BOOKMARK -> Input.Present(next(), PlayerPin(thread(), next(), episode))
+            PIN -> Input.PinIt(pins[next()])
+            SAVE -> Input.SavePin(thread(), next())
+            DROP -> Input.DropPin(thread(), next())
+            BOOKMARK_PART -> Input.Present(next(), PlayerPin(thread(), next(), episode, part()))
+            SAVE_PART -> Input.SavePin(thread(), next(), part())
+            DROP_PART -> Input.DropPin(thread(), next(), part())
+            HINT -> Input.Hint(next())
+            TIMEOUT -> Input.Timeout(next())
+            DISMISS -> Input.Dismiss(next())
+            FILL -> fill()
+            COMPOSED -> answer { ClauseTarget(List(size()) { word() }) }
+            ANSWER -> answer { option -> Target.Pick(next(), option) }
+            LAID -> answer { SetOf(List(size()) { paper() }.filterNotNull().toSet()) }
+            MISS -> Input.Submit(next(), UNMATCHED, option = Input.UNANSWERED)
+            SIGNED -> Input.Fill.signed(next(), List(size()) { word() })
+            SILENCE -> Input.Timeout(next(), next())
+            else -> choices[tag]
+        }
+
+    private fun answer(given: (Int) -> Target): Input.Submit {
+        val interaction = next()
+        val option = next()
+        return Input.Submit(interaction, given(option), option = option)
+    }
+
+    /** A file that an update took away has left the table. */
+    private fun paper(): Target? =
+        when (next()) {
+            ANSWER -> next().let { option -> Target.Pick(next(), option) }
+            PIN -> Target.Pin(pins[next()])
+            FILE -> file(next())
+            else -> Target.Sequence(listOf(Target.Thread(thread()), Target.Pick(next())))
+        }
+
+    private fun file(code: Int): Target.File? =
+        title.files
+            ?.files
+            ?.firstOrNull { it.id.value.code == code }
+            ?.let { Target.File(it.id) }
+
+    /** The saves of the first book hold its place in the list. */
+    private fun thread(): ThreadId {
+        val code = next()
+        return (if (code < ZERO) title.cast.threads.first { it.id.value.code == code } else title.cast.threads[code]).id
+    }
+
+    private fun fill(): Input.Fill {
+        val page = next()
+        return Input.Fill(page, List(size()) { next() })
+    }
+
+    private fun word(): String = String(CharArray(size()) { next().toChar() })
+
+    private fun part(): Target = requireNotNull(addressed(word()))
+
+    private fun size(): Int = next().also { require(it in ZERO..codes.size) }
+
+    private fun next(): Int = source.next()
+
+    private companion object {
+        const val ZERO = 0
+    }
+}

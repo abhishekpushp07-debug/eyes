@@ -107,7 +107,7 @@ private fun TitleSession.concrete(
         else -> pattern.withParts { concrete(frame, it) }
     }
 
-/** As many parts as he can see, when they are enough. Each is a thing of its own, however loose two of them are. */
+/** As many parts as he can hand in now, when they are enough. Each is a thing of its own, however loose two of them are. */
 private fun TitleSession.shownSet(
     frame: SessionState,
     pattern: SetOf,
@@ -117,7 +117,7 @@ private fun TitleSession.shownSet(
     val rows = pairUp(lines.map { line -> sources.indices.filter { line.matches(sources[it]) } })
     val shown =
         rows.values.map { sources[it] } +
-            pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) }
+            partsAtHand(frame, pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) })
     return shown.toSet().takeIf { it.size >= pattern.enough }?.let { SetOf(it) }
 }
 

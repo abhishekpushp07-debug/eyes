@@ -11,6 +11,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.storyTime
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
@@ -68,6 +69,7 @@ internal class Playback(
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     var previous: Item? = null
+    var read: Map<ThreadId, Int> = emptyMap()
 
     // Keep the authored duration separate from the running pause, gap or typing timer.
     var paidHoldMs = ZERO_MS

@@ -4,6 +4,7 @@ import org.junit.Test
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
+import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
@@ -30,6 +31,7 @@ internal class InputFuzzTest {
             val bursts = steps.burstCounts(rng.fork("invalid"))
             var next = Vm.run(pack, initial)
             var journal = Journal()
+            var quiet = Journal()
 
             fun submit(input: Input) =
                 Vm.apply(pack, next.world, input).also { result ->
@@ -52,10 +54,12 @@ internal class InputFuzzTest {
                     assertEquals(length, journal.inputs.size)
                     rejected++
                 }
-                assertIs<Outcome.Ok<*>>(submit(accepted))
+                val before = next.world
+                val after = assertIs<Outcome.Ok<Step>>(submit(accepted)).value
+                quiet = quiet.append(accepted, before, after)
             }
             assertEquals(Block.Ended, next.block)
-            assertEquals(clean.journal, journal.inputs)
+            assertEquals(quiet, journal)
             assertEquals(WorldHash.of(clean.world), WorldHash.of(next.world))
         }
         assertEquals(RUNS * PER_RUN, rejected)
