@@ -95,6 +95,46 @@ class StoryGate(unittest.TestCase):
         (self.root / sums).unlink()
         self.red("titles/lamp/seasons/s1/e1.txt")
 
+    def test_a_chapter_without_any_sum_is_no_green(self):
+        (self.root / "titles/lamp/seasons/s1/SHA256SUMS").unlink()
+        self.git("rm", "-q", "--cached", "titles/lamp/seasons/s1/SHA256SUMS")
+        self.git("commit", "-q", "-m", "x")
+        self.git("branch", "-f", "main")
+        self.red("titles/lamp/seasons/s1/SHA256SUMS")
+
+    def test_the_letters_that_git_holds_are_looked_at_too(self):
+        self.write(".gitattributes", "* text=auto eol=lf\n")
+        self.write(REPORT, "- `.gitattributes`: as in the studio\n")
+        chapter = b"one\r\ntwo\r\n"
+        sums = self.root / "titles/lamp/seasons/s1/SHA256SUMS"
+        with sums.open("a") as rows:
+            rows.write(f"{hashlib.sha256(chapter).hexdigest()}  e2.txt\n")
+        (sums.parent / "e2.txt").write_bytes(chapter)
+        self.commit()
+        self.red("titles/lamp/seasons/s1/e2.txt")
+
+    def test_a_chapter_with_windows_line_ends_goes_through_our_git_as_it_came(self):
+        ours = GATE.parents[2] / ".gitattributes"
+        self.write(".gitattributes", ours.read_text())
+        self.write(REPORT, "- `.gitattributes`: as in the studio\n")
+        season = self.root / "titles/lamp/seasons/s1"
+        for name in ("e2.txt", "e3.story"):
+            chapter = f"{name}\r\ntwo\n".encode()
+            (season / name).write_bytes(chapter)
+            with (season / "SHA256SUMS").open("a") as rows:
+                rows.write(f"{hashlib.sha256(chapter).hexdigest()}  {name}\n")
+        self.commit()
+        self.assertEqual(0, self.gate()[0])
+        other = self.root / "other checkout"
+        self.git("-c", "core.autocrlf=true", "clone", "-q", str(self.root), str(other))
+        for name in ("e2.txt", "e3.story"):
+            self.assertEqual((season / name).read_bytes(), (other / "titles/lamp/seasons/s1" / name).read_bytes())
+        said = subprocess.run(
+            ["git", "check-attr", "text", "--", "titles/any/seasons/s1/e1.txt", "titles/any/seasons/s2/e10.story", "docs/a.txt"],
+            cwd=ours.parent, check=True, capture_output=True, text=True,
+        ).stdout.splitlines()
+        self.assertEqual(["unset", "unset", "auto"], [line.split(": ")[-1] for line in said])
+
     def test_a_reason_lets_one_path_through_and_no_other(self):
         self.write("engine/Vm.kt", "2")
         self.write("engine/Vm.kt.bak", "2")

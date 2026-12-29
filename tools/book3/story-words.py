@@ -10,21 +10,26 @@ import re
 import subprocess
 import sys
 import tomllib
+import unicodedata
 from pathlib import Path
 
-SHORT = 4  # letters; checkGenericity leaves shorter names alone as well
+SHORT = 4  # letters and vowel signs; checkGenericity leaves shorter names alone as well
 CODE = {".kt", ".kts", ".java", ".py", ".sh", ".xml", ".toml", ".json", ".properties", ".html", ".css", ".js", ".tsv", ".agsl", ".glsl", ".pro"}
 # Stories, papers and the lists themselves; the tests of the compiler and the robot, which read real scripts; what a test holds
 # a real title against; and the second reader of title one, by which the compiler was proved.
 ELSEWHERE = re.compile(r"(titles|docs|builders|\.agents|config/genericity|tools/reference)/|(script/compiler|sim)/src/test/|.*/src/test/(golden|fixtures)/")
 PIN = re.compile(r"^\+ P\d+ \| ([^|]+)")
 PLACE = re.compile(r"You are at (?:the |an? )?([^·.]+)")
-WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+# Python takes the vowel signs of Hindi for no part of a word, and a name would fall into single letters.
+SIGNS = "".join(sign for sign in map(chr, range(0x10000)) if unicodedata.category(sign) in ("Mn", "Mc"))
+LETTERS = rf"(?:[^\W\d_][{SIGNS}]*)+"
+WORD = re.compile(rf"{LETTERS}(?:['’]{LETTERS})*")
 HUMP = re.compile(r"(?<=[^\W\d_A-Z])(?=[A-Z])|_")
 
 
 def words(text):
-    return tuple(word.lower() for word in WORD.findall(HUMP.sub(" ", text)))
+    """In small letters, and an accent written in two pieces is the same as one written in one."""
+    return tuple(word.lower() for word in WORD.findall(HUMP.sub(" ", unicodedata.normalize("NFC", text))))
 
 
 def people(cast):
