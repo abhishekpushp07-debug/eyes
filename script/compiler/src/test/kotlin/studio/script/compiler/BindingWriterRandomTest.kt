@@ -41,6 +41,7 @@ class BindingWriterRandomTest {
         number: Int,
     ): Boolean? {
         val text = if (random.rarely()) plain.first else worn(plain.first, random)
+        assertTrue(dataOf(text) == plain.second, "edit $number begins with a file that says something else")
         val case = case(plain.second, random)
         val outcome = BindingWriter.put(text, case.edit)
         val written = outcome.getOrNull()
@@ -246,7 +247,7 @@ class BindingWriterRandomTest {
     ): List<String> {
         val (key, items) = list.destructured
         val close = if (random.nextBoolean()) "  ]" else "]"
-        val lines = items.split(BETWEEN).map { "    $it," }
+        val lines = ITEM.findAll(items).map { "    ${it.value}," }.toList()
         return listOf("$key = [") + lines.dropLast(ONE) + (lines.last().removeSuffix(",") + note()) + close
     }
 
@@ -279,7 +280,7 @@ class BindingWriterRandomTest {
         const val NOTE = " #~"
         const val LETTERS = "aB1 '\"\\#=[]{},.\n\té٤"
         val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
-        val BETWEEN = Regex("""(?<=["']), (?=["'])|(?<=\d), (?=\d)""")
+        val ITEM = Regex("""'[^']*'|"(?:[^"\\]|\\.)*"|[^,\s'"]+""")
         val KEY = Regex("""^(\[.*|]|\w+ =)""")
         val NEXT = Regex("""\n[ \t]*([\w"'-]+[ \t]*=|\[\[)|[,{]\s*[\w-]+[ \t]*=""")
     }

@@ -15,6 +15,7 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/bindings.md"))
     inputs.file(rootProject.file("tools/book3/make_big.py"))
     inputs.dir(rootProject.file("docs/bindings"))
+    inputs.dir(layout.projectDirectory.dir("src/test/fixtures"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")

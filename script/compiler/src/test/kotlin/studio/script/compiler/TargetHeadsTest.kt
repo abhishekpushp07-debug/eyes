@@ -1,22 +1,39 @@
 package studio.script.compiler
 
+import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.TargetHeads
 import studio.script.compiler.bind.TargetScope
+import studio.script.compiler.bind.fileDeclarations
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.Control
 import studio.script.model.ir.ControlTarget
+import studio.script.model.ir.DetailTarget
+import studio.script.model.ir.Details
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Nothing
 import studio.script.model.ir.Phrase
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.story.Order
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
@@ -27,6 +44,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** The title in which every example of the guide names something. */
+internal val headsScope by lazy {
+    val source = storySource("_fixtures/heads")
+    val tree = bindSeason(source, source.manifest.seasons.single(), false)
+    val episode = tree.episodes.single()
+    val file = assertNotNull(episode.bindings.overrides.file, "${tree.problems}")
+    TargetScope(Anchors(tree, episode, source.fileDeclarations().getOrNull()), file, tree.apps)
+}
+
 @Suppress("MagicNumber")
 class TargetHeadsTest {
     private val scope = TargetScope(firstAnchors, bindingFile(""), firstAnchors.tree.apps)
@@ -34,6 +60,44 @@ class TargetHeadsTest {
     private val message = """message(rhea-dmello,11.41,"[voice note")"""
 
     private fun read(raw: String): Target? = scope.target(raw, ref)
+
+    private val slip = Target.Pin(PinId("P01"))
+    private val receipt = AssetId("receipt")
+    private val clip = AssetId("clip")
+    private val said = Target.Message(ThreadId("contact"), "i found it")
+    private val night = StoryInstant(StoryDate(2028, 2, 28), StoryClock(23 * 60 + 49))
+    private val both = SetOf(setOf(slip, Target.Pin(PinId("P02")), Target.File(receipt)), 2)
+    private val expected =
+        mapOf(
+            "sequence" to Target.Sequence(listOf(slip, Target.File(receipt)), true),
+            "against" to Target.Against(ClaimId("arrival"), slip),
+            "message" to said,
+            "text" to Target.Text("early"),
+            "hotspot" to Target.Hotspot(AssetId("note-photo"), "folder"),
+            "time" to Target.Time(StoryClock(6 * 60), StoryClock(6 * 60 + 5)),
+            "pin" to slip,
+            "info" to InfoTarget(ThreadId("contact"), "notice"),
+            "thread" to Target.Thread(ThreadId("contact")),
+            "app" to Target.App(AppId("files")),
+            "file" to Target.File(receipt),
+            "line" to Target.Line(receipt, 2),
+            "row" to LogRowTarget(AssetId("calls"), 2),
+            "phrase" to Phrase(said, "found it"),
+            "set" to both,
+            "nothing" to Nothing,
+            "details" to Details(Target.File(receipt)),
+            "detail" to DetailTarget(receipt, "made"),
+            "control" to ControlTarget(Control.RecorderStop),
+            "clauses" to ClauseTarget(listOf("came", "~alone", "left")),
+            "contact" to ContactTarget(ContactId("anna")),
+            "post" to PostTarget("beach"),
+            "comment" to CommentTarget("beach-3"),
+            "moment" to Moment(clip, 310, 4),
+            "stretch" to Stretch(clip, 310, 420, 4),
+            "thing" to RegionAt(clip, 310, "door", 420),
+            "span" to SpanTarget(night, night + 21L, "anna"),
+            "order" to Order(listOf(Order.Move("gate", "one"), Order.Move("yard", "two"))).target(),
+        )
 
     @Test
     fun everyAnswerHasItsRowInTheGuide() {
@@ -56,9 +120,25 @@ class TargetHeadsTest {
         val span = assertIs<SpanTarget>(read("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)"""))
         assertEquals("anna", span.lane)
         assertEquals(21, span.to - span.from)
-        for (raw in listOf("detail(receipt, made)", "clauses(came, ~alone, left)", "post(beach)", "comment(beach-3)")) {
-            assertNotNull(read(raw), raw)
-        }
+    }
+
+    /** Each example whole, in the title where everything it names exists. `:sim` plays the same title and gives each answer. */
+    @Test
+    fun everyExampleIsReadToTheLastWord() {
+        for ((word, head) in TargetHeads.all) assertEquals(expected[word], headsScope.target(head.example, ref), word)
+        assertEquals(TargetHeads.all.keys, expected.keys)
+        val tree = headsScope.anchors.tree
+        val written =
+            tree.episodes
+                .single()
+                .bindings.overrides.file
+        val rows =
+            written
+                ?.blocks("choice")
+                ?.single()
+                ?.children("option")
+                .orEmpty()
+        assertEquals(TargetHeads.all.values.map { it.example }, rows.flatMap { it.strings("targets") })
     }
 
     @Test
