@@ -10,8 +10,8 @@ extra=()
 tests=()
 if [[ -n ${5:-} ]]; then
     extra+=("$h/P37.13/src/main/kotlin/studio/render/scene3d/api/ViewPose.kt" "$5/src"
-        "$root"/harness/{PairAllocation,PairPressure,ClosingViewer}Test.kt)
-    tests+=(studio.apps.evidence.ObjectPairTest PairAllocationTest PairPressureTest ClosingViewerTest)
+        "$root"/harness/{PairAllocation,PairPressure,ClosingViewer,ClosingPreload}Test.kt)
+    tests+=(studio.apps.evidence.ObjectPairTest PairAllocationTest PairPressureTest ClosingViewerTest ClosingPreloadTest)
 fi
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 jvm=(java -XX:-UsePerfData -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1
