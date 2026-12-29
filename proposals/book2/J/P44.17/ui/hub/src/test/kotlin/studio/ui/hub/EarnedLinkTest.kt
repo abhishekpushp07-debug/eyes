@@ -1,0 +1,87 @@
+package studio.ui.hub
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.ui.hub.account.EarnedLink
+import studio.ui.hub.account.EarnedLink.PlatformList
+import studio.ui.hub.account.EarnedLink.Surface
+
+class EarnedLinkTest {
+    private val host = EarnedLink()
+    private var visit = Any()
+    private var opens = 0
+    private val list = PlatformList { opens++ }
+    private val requests = mutableListOf<(PlatformList?) -> Unit>()
+
+    private fun show(surface: Surface = Surface.TitlePage, signedIn: Boolean = true): EarnedLink.Action? {
+        val original = visit
+        return host.present(surface, signedIn, { visit === original }) { ready -> requests.add(ready) }
+    }
+
+    @Test fun onlySignedInTitleShowsAnAction() {
+        for (surface in Surface.entries) {
+            assertNull(show(surface, false))
+            if (surface != Surface.TitlePage) assertNull(show(surface))
+        }
+        assertNotNull(show())
+        assertEquals(0, requests.size)
+    }
+
+    @Test fun onePressOnePlatformListWithoutLocalData() {
+        val link = show()!!
+        link.press()
+        link.press()
+        requests.single()(list)
+        requests.single()(list)
+        assertEquals(1, opens)
+        val api = link.javaClass.declaredMethods.filter {
+            java.lang.reflect.Modifier.isPublic(it.modifiers) && !it.isSynthetic
+        }
+        assertEquals(listOf("press"), api.map { it.name })
+        assertEquals(0, api.single().parameterCount)
+        assertEquals(Void.TYPE, api.single().returnType)
+    }
+
+    @Test fun departuresRetirePendingAndDisplayedLinks() {
+        for (surface in Surface.entries.filter { it != Surface.TitlePage }) {
+            val stale = show()!!
+            assertNull(show(surface))
+            stale.press()
+            show()!!.press()
+            assertNull(show(surface))
+            requests.last()(list)
+        }
+        assertEquals(Surface.entries.size - 1, requests.size)
+        assertEquals(0, opens)
+    }
+
+    @Test fun replacementBeforePressOrReplyRequiresAFreshPress() {
+        val stale = show()!!
+        visit = Any()
+        stale.press()
+        show()!!.press()
+        visit = Any()
+        requests.single()(list)
+        assertEquals(0, opens)
+        show()!!.press()
+        val replacement = show()!!
+        requests.last()(list)
+        replacement.press()
+        assertEquals(0, opens)
+        requests.last()(list)
+        assertEquals(1, opens)
+    }
+
+    @Test fun failureSignOutAndDisposalRetireCallbacks() {
+        show()!!.press()
+        requests.last()(null)
+        requests.last()(list)
+        show()!!.press()
+        assertNull(show(signedIn = false))
+        requests.last()(list)
+        show()!!.press()
+        host.leave()
+        requests.last()(list)
+        assertEquals(0, opens)
+    }
+}
