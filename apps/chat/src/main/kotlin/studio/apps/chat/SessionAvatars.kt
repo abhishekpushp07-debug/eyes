@@ -34,7 +34,7 @@ private fun ChatPlugin.declaredAvatar(
     val direct = title.cast.threads.singleOrNull { it.id == label.id } ?: return null
     if (direct.host != appId || direct.kind != label.kind) return null
     when (direct.kind) {
-        ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE -> Unit
+        ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE, ThreadKind.CALL -> Unit
         ThreadKind.GROUP, ThreadKind.UNKNOWN_NUMBER, ThreadKind.APP -> return null
     }
     val members = direct.members.map { member -> title.cast.contacts.singleOrNull { it.id == member } ?: return null }

@@ -1,6 +1,7 @@
 package studio.engine.vm
 
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.phone.Phones
 import studio.engine.world.CardKey
 import studio.engine.world.Cursor
 import studio.engine.world.Item
@@ -8,12 +9,14 @@ import studio.engine.world.ThreadState
 import studio.engine.world.advance
 import studio.kernel.CardId
 import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.groupContact
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.StoryEvents
 
 internal fun Execution.enter(
     context: OpContext,
@@ -49,15 +52,23 @@ internal fun Execution.scene(op: Op.Scene) {
 internal fun Execution.system(op: Op.Sys) {
     val event = op.event
     item(Item.Pill(world.nextSeq, op.at ?: world.clock, event))
-    if (event.kind == "card") {
-        earn(event)
-        return advance()
+    when (event.kind) {
+        "card" -> return earn(event).also { advance() }
+        StoryEvents.HANDOVER -> return handOver(op).also { advance() }
     }
     val id = (world.context as? OpContext.InThread)?.id ?: return advance()
     val current = world.threads[id] ?: return advance()
     val next = update(current, event)
     val threads = if (next === current) world.threads else world.threads.putting(id, next)
     world = world.copy(threads = threads, cursor = world.cursor.advance(pack))
+}
+
+/** A damaged row leaves the phone where it is. */
+private fun Execution.handOver(op: Op.Sys) {
+    val phone = PhoneId.of(op.event.fields["phone"].orEmpty()).getOrNull() ?: return
+    val holder = ContactId.of(op.event.fields["holder"].orEmpty()).getOrNull() ?: return
+    val hand = Phones.Hand(phone, holder, world.seq, op.at ?: world.clock)
+    world = world.copy(hands = world.hands.adding(hand))
 }
 
 private fun Execution.earn(event: SysEvent) {
