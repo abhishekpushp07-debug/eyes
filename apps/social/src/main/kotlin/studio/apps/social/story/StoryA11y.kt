@@ -12,9 +12,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.semantics
 import studio.apps.social.SocialWords
 import studio.script.model.words.P63Words
 
@@ -60,16 +57,3 @@ private fun Modifier.turnedBy(
         turns
     }.focusRequester(focus).focusable()
 }
-
-/** Says whether a list is open, and opens or closes it by name. */
-internal fun Modifier.unfolds(
-    open: Boolean,
-    turn: () -> Unit,
-): Modifier =
-    semantics {
-        val act = {
-            turn()
-            true
-        }
-        if (open) collapse(action = act) else expand(action = act)
-    }
