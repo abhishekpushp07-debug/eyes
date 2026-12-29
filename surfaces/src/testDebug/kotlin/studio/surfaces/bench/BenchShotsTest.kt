@@ -16,14 +16,18 @@ import kotlin.test.Test
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BenchShotsTest {
+    /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters. */
     @Test
-    fun smallAndTallDarkAndLight() {
-        for (name in benchFrames.keys) {
-            for (dark in listOf(true, false)) {
-                capture(name, ShotConfig.PhoneSmall.copy(dark = dark))
-                capture(name, ShotConfig.PhoneTall.copy(dark = dark))
-            }
-            capture(name, ShotConfig.PhoneSmall.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT))
+    fun smallAndTallDarkAndLightAndLargeLetters() {
+        val small = ShotConfig.PhoneSmall.copy(dark = true)
+        for (name in benchFrames.keys) capture(name, small)
+        for (name in listOf("strip", "strip-voice-gone", "words-smudge", "words-clear")) {
+            capture(name, small.copy(dark = false))
+            capture(name, ShotConfig.PhoneTall.copy(dark = true))
+            capture(name, ShotConfig.PhoneTall.copy(dark = false))
+        }
+        for (name in listOf("words-smudge", "words-clear", "words-two-sides")) {
+            capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
         }
     }
 

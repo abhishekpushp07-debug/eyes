@@ -42,6 +42,7 @@ internal class Tape(
 
     companion object {
         const val ROW_COLUMNS: Int = 2000
+        const val ROW_HIGH: Int = 128
         private const val ROW_MS = ROW_COLUMNS.toLong() * SoundBench.FRAME_MS
         private const val DP_PER_SECOND = 48.0
 
