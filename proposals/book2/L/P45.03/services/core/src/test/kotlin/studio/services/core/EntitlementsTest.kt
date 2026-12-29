@@ -1,6 +1,7 @@
 package studio.services.core
 
 import java.nio.file.Files
+import java.nio.file.Path
 import studio.services.core.pay.*
 import studio.services.core.pay.EntitlementSource.Grant
 import studio.services.core.pay.EntitlementSource.Purchase
@@ -69,9 +70,64 @@ object EntitlementsTest {
             check(both.read().purchased() == setOf(y))
             check(both.reconcile(emptyMap(), mapOf(y to Removal.Revoked)))
             check(both.read().purchased().isEmpty() && both.read().owned() == setOf(y))
-            println("OK EntitlementsTest: single records, invalid batches, explicit removals, grants")
+            replacement(dir.resolve("replacement"))
+            capacity(dir.resolve("full"))
+            println("OK EntitlementsTest: single records, invalid batches, explicit removals, grants, replacement, capacity")
         } finally {
             dir.toFile().deleteRecursively()
         }
+    }
+
+    private fun replacement(file: Path) {
+        val title = TitleId("fixture")
+        val old = ProductId("old")
+        val next = ProductId("next")
+        val proofs = listOf(old, next).associateWith { Purchase(it.value, "fixture") }
+        fun catalogue(passes: Set<ProductId>) =
+            EntitlementStore(file, mapOf(title to mapOf(2 to passes))) { id, proof -> proofs[id] == proof }
+
+        check(catalogue(setOf(old)).record(old, proofs.getValue(old)))
+        val original = Files.readAllBytes(file)
+        val current = catalogue(setOf(next))
+        val incoming = mapOf(next to proofs.getValue(next))
+        check(!current.read().covers(title, 2) && current.read().purchased().isEmpty())
+        check(!current.reconcile(incoming, emptyMap()))
+        for (reason in Removal.entries) {
+            check(!current.reconcile(incoming, mapOf(old to reason))) { "stale batch $reason" }
+            check(current.remove(old, reason) == null) { "stale removal $reason" }
+            check(Files.readAllBytes(file).contentEquals(original))
+        }
+        val reasons = mutableMapOf<ProductId, Removal>()
+        val changing = EntitlementStore(file, mapOf(title to mapOf(2 to setOf(old, next)))) { id, proof ->
+            reasons[old] = Removal.Revoked
+            proofs[id] == proof
+        }
+        check(!changing.reconcile(incoming, reasons))
+        check(reasons.isNotEmpty() && Files.readAllBytes(file).contentEquals(original))
+        check(current.record(next, proofs.getValue(next)) && current.read().purchased() == setOf(next))
+        val restored = catalogue(setOf(old, next))
+        check(restored.read().purchased() == setOf(old, next))
+        check(restored.reconcile(incoming, mapOf(old to Removal.Refunded)))
+        check(restored.read().purchased() == setOf(next) && !catalogue(setOf(old)).read().covers(title, 2))
+    }
+
+    private fun capacity(file: Path) {
+        val title = TitleId("full")
+        val proofs = (1..4096).associate { ProductId("p$it") to Purchase("p$it", "fixture") }
+        val kept = proofs.keys.first()
+        val renewed = Purchase(kept.value, "renewed")
+        val extra = ProductId("extra")
+        val incoming = Purchase(extra.value, "fixture")
+        fun catalogue(ids: Set<ProductId>) = EntitlementStore(file, mapOf(title to mapOf(2 to ids))) { id, proof ->
+            proof == proofs[id] || (id == kept && proof == renewed) || (id == extra && proof == incoming)
+        }
+        check(catalogue(proofs.keys).reconcile(proofs, emptyMap()))
+        val original = Files.readAllBytes(file)
+        val current = catalogue(setOf(kept, extra))
+        check(!current.record(extra, incoming))
+        check(Files.readAllBytes(file).contentEquals(original))
+        check(current.record(kept, renewed))
+        check(!Files.readAllBytes(file).contentEquals(original))
+        check(catalogue(proofs.keys).read().purchased() == proofs.keys)
     }
 }

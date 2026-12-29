@@ -23,5 +23,9 @@ For the batch test with existing compiler jars, run `bash P45.11/check.sh` from 
 pockets directory with the inputs listed in P45.11. The same EntitlementsTest also
 runs standalone above. A complete query must cover every verified disk purchase or
 supply a removal reason for it. Unexpected removals, a rejected proof or a purchase
-hidden by catalogue shrink reject the batch before replacement. Migration of retired
-products needs a separate decision. Configured grants survive and stay off disk.
+hidden by catalogue shrink reject the batch before replacement. The store snapshots
+removal IDs before verification. Both removal paths reject a retired ID even if a
+prior catalogue supplied a reason. Recording a current product preserves the hidden
+proof. The 4,096-entry limit includes hidden purchases. At capacity a current proof
+can be renewed, but an extra ID is rejected without rewriting the file. Migration
+still needs a separate decision. Configured grants stay off disk.

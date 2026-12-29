@@ -9,6 +9,8 @@ import java.nio.file.StandardCopyOption
 import studio.services.core.pay.EntitlementSource.Grant
 import studio.services.core.pay.EntitlementSource.Purchase
 
+private const val MAX_PURCHASES = 4096
+
 /**
  * One writer per private no-backup file. Verify provenance and product binding independently
  * of current catalogue membership. Reject malformed proofs with false, never an exception.
@@ -30,7 +32,7 @@ class EntitlementStore(
             DataInputStream(Files.newInputStream(file).buffered()).use { input ->
                 if (input.readInt() != 1) return mutableMapOf()
                 val count = input.readInt()
-                if (count !in 0..4096) return mutableMapOf()
+                if (count !in 0..MAX_PURCHASES) return mutableMapOf()
                 repeat(count) {
                     val id = ProductId(input.readUTF())
                     val proof = Purchase(input.readUTF(), input.readUTF())
@@ -49,7 +51,7 @@ class EntitlementStore(
     }
 
     private fun replace(held: Map<ProductId, Purchase>) {
-        require(held.size <= 4096)
+        require(held.size <= MAX_PURCHASES)
         val dir = file.toAbsolutePath().parent
         Files.createDirectories(dir)
         val tmp = Files.createTempFile(dir, "owned-", ".tmp")
@@ -77,6 +79,7 @@ class EntitlementStore(
     @Synchronized fun record(id: ProductId, proof: Purchase): Boolean {
         if (id !in products || !verify(id, proof)) return false
         val held = verified()
+        if (held.size == MAX_PURCHASES && id !in held) return false
         if (held.put(id, proof) != proof) replace(held)
         return true
     }
@@ -86,16 +89,20 @@ class EntitlementStore(
         purchases: Map<ProductId, Purchase>,
         removals: Map<ProductId, Removal>,
     ): Boolean {
-        if (purchases.size > 4096) return false
+        if (purchases.size > MAX_PURCHASES || removals.size > MAX_PURCHASES) return false
         val next = purchases.toMap()
+        val removed = removals.keys.toSet()
+        // A stale decision cannot retire a purchase hidden from the current catalogue.
+        if (!products.containsAll(removed)) return false
         if (next.any { (id, proof) -> id !in products || !verify(id, proof) }) return false
         val held = verified()
-        if (held.keys - next.keys != removals.keys) return false
+        if (held.keys - next.keys != removed) return false
         if (held != next) replace(next)
         return true
     }
 
     @Synchronized fun remove(id: ProductId, reason: Removal): Removal? {
+        if (id !in products) return null
         val held = verified()
         if (held.remove(id) == null) return null
         replace(held)
