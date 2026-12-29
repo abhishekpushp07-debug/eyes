@@ -2,6 +2,7 @@ package studio.app.walk
 
 import studio.app.walk.hands.ClockHand
 import studio.app.walk.hands.CompareHand
+import studio.app.walk.hands.CrossHand
 import studio.app.walk.hands.OptionHand
 import studio.app.walk.hands.PageHand
 import studio.app.walk.hands.ProofHand
@@ -31,7 +32,19 @@ internal class Hands(
 
     companion object {
         val standard: Hands =
-            Hands(listOf(SendHand, OptionHand, PageHand, ProofHand, ClockHand, CompareHand, SearchHand, UnlockHand))
+            Hands(
+                listOf(
+                    SendHand,
+                    OptionHand,
+                    PageHand,
+                    ProofHand,
+                    ClockHand,
+                    CompareHand,
+                    SearchHand,
+                    UnlockHand,
+                    CrossHand,
+                ),
+            )
         private const val ONE = 1
     }
 }

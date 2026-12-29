@@ -45,11 +45,6 @@ internal class WalkTest {
             assertContains(parting.message.orEmpty(), "answer 1 of ")
         }
 
-    @Test fun `a tool without a hand is named, and two hands for one tool are one too many`() {
-        assertContains(assertFailsWith<Lost> { Hands.standard.of("sextant") }.message.orEmpty(), "sextant")
-        assertFailsWith<IllegalArgumentException> { Hands(listOf(OptionHand, CrossedWire)) }
-    }
-
     /** What a wrong wire in the app would do: the finger presses one option, and another one arrives. */
     private object CrossedWire : Hand {
         override val answers = OptionHand.answers

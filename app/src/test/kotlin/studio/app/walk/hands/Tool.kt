@@ -30,6 +30,15 @@ internal fun Glass.openTool(asked: Asked) {
 internal fun Glass.bar(asked: Asked): Seen? =
     button(asked.question.prompt) ?: shown.firstOrNull { it.tells(asked.question.prompt) && Can.PRESS in it.can }
 
+/**
+ * A board that asks for a thing folds itself away, so that the player can fetch it anywhere in the phone. One touch on the
+ * question brings the board back with the list of all that he holds.
+ */
+internal fun Glass.openList(asked: Asked) {
+    press(await("the folded board") { shown.firstOrNull { Can.PRESS in it.can && it.says(asked.question.prompt) } })
+    pause(OPENING)
+}
+
 internal fun Glass.confirm(asked: Asked) =
     press(await("the button that confirms") { button(asked.words.text(LexKeys.DECISION_CONFIRM)) })
 
