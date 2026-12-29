@@ -53,7 +53,10 @@ internal fun SearchPage(
         snapshotFlow { place.box.text.toString() }.drop(TYPED).collect { place.list.requestScrollToItem(TOP) }
     }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        Row(Modifier.fillMaxWidth().padding(end = edge), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = Studio.dimens.space8, end = edge),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Back(hands.back)
             SearchField(place.box, Modifier.weight(FULL))
         }
