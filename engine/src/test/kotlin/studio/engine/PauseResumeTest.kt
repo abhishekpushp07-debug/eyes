@@ -104,7 +104,7 @@ internal fun timingDirector(
                 .first()
                 .id,
         )
-    val line = if (bubbles) Op.Say(speaker.id, Body.Text("A")) else Op.Sys(SysEvent("message"))
+    val line = if (bubbles) Op.Say(speaker.id, Body.Text("A")) else Op.Sys(SysEvent("ledger.open"))
     val ops = listOf(Op.Enter(context)) + List(count) { line } + Op.Ask(FIRST_CHOICE)
     val direction =
         if (holdSeconds == null) {

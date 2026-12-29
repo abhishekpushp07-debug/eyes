@@ -11,12 +11,16 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * One phase keeps its data in a pack under one name and reads it through one of these.
  * The compiler reports a damaged table; at run time it reads as absent, so content never stops the player.
+ *
+ * [format] is the only description of the data there is: the writer's file is checked against it too, and its names are
+ * what he types. A [picture] table changes nothing but what is seen, so a change of it never restarts a saved game.
  */
 public class StoryTable<T : Any>(
     public val name: String,
-    private val format: KSerializer<T>,
+    public val format: KSerializer<T>,
+    public val picture: Boolean = false,
 ) {
-    public fun of(pack: EpisodePack): T? = pack.decoded.read(this, pack.tables)
+    public fun of(pack: EpisodePack): T? = pack.decoded.read(this, if (picture) pack.direction else pack.tables)
 
     public fun of(title: TitlePack): T? = title.decoded.read(this, title.tables)
 

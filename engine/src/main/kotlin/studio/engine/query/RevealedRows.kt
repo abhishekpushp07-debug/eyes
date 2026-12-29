@@ -7,6 +7,7 @@ import studio.engine.director.Receipt
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Typing
 import studio.engine.director.canShowTyping
+import studio.engine.director.passive
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AssetId
@@ -134,7 +135,7 @@ private inline fun List<Item>.recentActivities(preview: (Item) -> ThreadPreview?
     buildList {
         for (index in this@recentActivities.indices.reversed()) {
             val item = this@recentActivities[index]
-            if (item is Item.Pill && item.event.kind in passiveAlerts) continue
+            if (item.passive) continue
             val text = preview(item)
             if (isEmpty() || text != null) {
                 val dated = item is Item.Bubble && item.meta.dated
@@ -179,8 +180,6 @@ private fun RevealedWorld.pillPreview(
 }
 
 private fun RevealedWorld.phrase(key: String): String = raw.lexicon[key] ?: Lexicons.defaults.text(key)
-
-private val passiveAlerts = setOf("reminder", "app.notice", "banners")
 
 private fun Receipt.toListReceipt(): ListReceipt =
     when (this) {

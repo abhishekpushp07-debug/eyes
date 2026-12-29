@@ -3,9 +3,12 @@ package studio.script.compiler
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.StoryEvents
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal class DefaultGrammarTest {
     @Test
@@ -39,6 +42,16 @@ internal class DefaultGrammarTest {
         assertEquals(KINDS, typed.distinct().size)
         assertEquals(NARRATION, kinds.size - typed.size)
         assertEquals(CARDS, kinds.count { it == EventKinds.CARD })
+    }
+
+    /** Narration and places become rows of another type. Every other kind must reach the player even without words. */
+    @Test
+    fun thePhoneKnowsEveryKindTheGrammarWrites() {
+        val names = EventKinds::class.java.fields.filter { it.type == String::class.java }
+        val kinds = names.map { it.get(null).toString() }
+        val pills = kinds - setOf(EventKinds.NARRATION, EventKinds.LOCATION)
+        assertTrue(EventKinds.CARD in pills)
+        assertEquals(emptyList(), pills.filter { StoryEvents.isSilent(SysEvent(it)) })
     }
 
     @Test
