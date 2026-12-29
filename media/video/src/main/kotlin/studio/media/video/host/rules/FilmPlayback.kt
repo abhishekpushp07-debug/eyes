@@ -9,7 +9,6 @@ import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.ClipSequence
 import studio.media.video.api.PlaybackState
-import studio.media.video.host.WindowPicture
 import studio.media.video.time.FilmPiece
 import studio.media.video.time.NO_FILE
 import studio.media.video.time.Timeline
@@ -188,8 +187,7 @@ internal class FilmPlayback(
         publish()
     }
 
-    /** Nothing when another window has taken the film over before the old one goes. */
-    fun detach(surface: Surface) {
+    override fun detach(surface: Surface) {
         if (this.surface === surface) detach()
     }
 

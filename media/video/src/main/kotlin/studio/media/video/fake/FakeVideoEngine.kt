@@ -5,7 +5,6 @@ import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.ClipSequence
 import studio.media.video.api.VideoEngine
-import studio.media.video.host.WindowPicture
 import studio.media.video.host.rules.Deck
 import studio.media.video.host.rules.DeckEvents
 import studio.media.video.host.rules.Decks
@@ -14,6 +13,7 @@ import studio.media.video.host.rules.FilmVoice
 import studio.media.video.host.rules.Follower
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
+import studio.media.video.host.rules.WindowPicture
 
 private const val ONE = 1
 
