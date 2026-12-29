@@ -45,6 +45,21 @@ public data class Examination(
         val at: StoryInstant,
     )
 
+    /** What was opened on somebody else's phone, in words that a paper can quote. What was left shut has no line. */
+    @Suppress("LongParameterList") // One flat line, so that a screen and a paper need nothing else.
+    public data class Line(
+        val episode: Int,
+        val phone: PhoneId,
+        val at: StoryInstant,
+        val kind: Kind,
+        /** As the player saw it: the chat, the file, the words under a picture. Null for a wrong code and a bare picture. */
+        val name: String?,
+        /** The minute under which the gallery keeps a picture. */
+        val taken: StoryInstant?,
+    ) {
+        public enum class Kind { CHAT, PAPER, PICTURE, WRONG_CODE }
+    }
+
     public val left: Int? get() = given?.let { (it - spent).coerceAtLeast(NOTHING) }
 
     /** What is open may be read to its end. Nothing new opens. */

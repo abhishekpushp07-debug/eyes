@@ -94,7 +94,7 @@ internal class ExamRoadsTest {
 
         /** What the bag's list says next day: the minute after ten, and the thing. */
         fun list(): List<String> {
-            var lines: List<CustodyLine>? = null
+            var lines: List<Examination.Line>? = null
             rig.time.scope.launch { lines = session.pastCustody(session.state.value, title) }
             rig.time.advance(0)
             return assertNotNull(lines).map { "${it.at.clock.minuteOfDay - TEN} ${it.kind} ${it.name}" }
