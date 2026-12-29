@@ -19,3 +19,4 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0015](ADR-0006-engine-api-v1.md) proposes the engine versioning rule and records its open conditions.
 - [ADR-2024](ADR-2024-evidence-lexicon.md) checks evidence copy against the real title reader in tests.
 - [ADR-3051](ADR-3051-room-for-book-3.md) gives every Book 3 phase one table in a pack and raises the ceiling of engine types to 120.
+- [ADR-3062](ADR-3062-sound-bench.md) plays the sound bench from decoded layers and its own track, without Media3.

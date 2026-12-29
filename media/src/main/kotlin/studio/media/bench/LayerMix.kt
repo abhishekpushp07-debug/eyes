@@ -14,7 +14,8 @@ import kotlin.math.roundToInt
 public enum class BenchSide { LEFT, MIDDLE, RIGHT }
 
 /**
- * The faders and the head, made into sound: up to four channels of 16-bit frames in, two out, frame n always as frame n.
+ * The faders and the head, made into sound: one channel of 16-bit frames for each of [sides] in, two out, frame n always as
+ * frame n.
  *
  * A gain is the cube of its level, close to the volume keys of the phone, so that the rule for the written sound can count in
  * halves of a level (`Clarity` in :engine). A turned head brings the near side to both ears and takes the far one down and

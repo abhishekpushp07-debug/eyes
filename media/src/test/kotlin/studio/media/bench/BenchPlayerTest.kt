@@ -1,8 +1,8 @@
 package studio.media.bench
 
 import studio.kernel.AssetId
-import studio.kernel.TitleId
 import studio.media.audio.ClipPhase
+import studio.media.bench.LayerPcm.Companion.HOP
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,8 +17,8 @@ class BenchPlayerTest {
     private val tape get() = made.last()
     private val sound = BenchSound(AssetId("layers"), 10_000, listOf(BenchSide.MIDDLE))
     private val player =
-        BenchPlayer(TitleId("mini"), slot::lease) {
-            FakeTransport(pcm, sound.sides).also {
+        BenchPlayer(slot::lease) {
+            FakeTransport(pcm, sound.sides.filterNotNull()).also {
                 it.broken = broken
                 made += it
             }
@@ -172,16 +172,34 @@ class BenchPlayerTest {
     }
 
     @Test
-    fun aCallDuringADragLeavesThePlaceUnderTheFinger() {
+    fun aCallDuringADragLetsTheStripGoWhereItIs() {
         player.open(sound)
         player.drag(5_000)
         slot.allowed = false
         slot.end()
+        assertFalse(tape.tape.order.sounding)
         assertEquals(ClipPhase.PAUSED to 5_000L, phase to player.positionMs)
-        player.drag(5_100)
-        assertFalse(sounds())
         player.drop()
+        assertFalse(tape.tape.order.sounding, "A lifted finger starts nothing")
+        player.drag(5_100)
+        assertFalse(sounds(), "It moves on in silence")
+        player.drop()
+        slot.allowed = true
+        assertFalse(sounds())
         assertEquals(ClipPhase.PAUSED to 5_100L, phase to player.positionMs)
+        player.drag(5_200)
+        assertTrue(sounds(), "The next touch asks again")
+    }
+
+    @Test
+    fun aLockWithoutTheSlotStopsItToo() {
+        slot.allowed = false
+        player.open(sound)
+        player.play()
+        player.drag(5_000)
+        player.rest()
+        assertFalse(tape.tape.order.sounding)
+        assertEquals(ClipPhase.PAUSED to 5_000L, phase to player.positionMs)
     }
 
     @Test
