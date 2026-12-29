@@ -9,37 +9,42 @@ internal class NotebookReopen(
     private val inventory: NotebookInventory,
     private val transport: ForegroundAttempts,
     private val writer: Any,
+    private val session: Session,
+    private val live: () -> Session?,
     expected: Map<UnitId, Long>,
 ) {
+    class Session(val client: Any, val owner: SettledGenerations)
+
     private val files = expected.toMap()
-    private val settled = InstallationReceipts<ForegroundAttempts.Dispatch>()
+    private val settled = InstallationReceipts<ForegroundAttempts.Dispatch>(session.owner)
     private var selection: NotebookInventory.Selection? = null
     private var used = false
 
-    private fun owns() = writer === transport.authority && transport.active == null &&
-        transport.matchesPending(emptyList())
-
-    /** One atomic snapshot of verified storage and a separate authoritative settled inventory. */
-    class Scan(val verified: Map<UnitId, Long>, val uncharged: Map<UnitId, Long>)
-
-    private fun matches(read: () -> Scan?): Boolean {
-        if (!owns() || files.isEmpty()) return false
-        val scan = read() ?: return false
-        return scan.verified.keys == files.keys && scan.uncharged.keys == files.keys &&
-            files.all { (id, expected) ->
-                settled.generation(id, scan.verified[id], scan.uncharged[id]) == expected
-            } && owns()
+    private fun owns(): Boolean {
+        val current = live() ?: return false
+        return current.client === session.client && current.owner === settled.owner &&
+            writer === transport.authority && transport.active == null && transport.matchesPending(emptyList())
     }
 
-    fun open(read: () -> Scan?): NotebookInventory.Selection? {
-        if (used || !owns()) return null
+    /** Read physical generations after verification. Only the independent settlement owner can attest them. */
+    private fun matches(read: () -> Map<UnitId, Long>?): Boolean {
+        if (!owns() || files.isEmpty()) return false
+        val scan = read() ?: return false
+        return scan.keys == files.keys && files.all { (id, expected) ->
+            settled.generation(id, scan[id]) == expected
+        } && owns()
+    }
+
+    fun open(read: () -> Map<UnitId, Long>?): NotebookInventory.Selection? {
+        if (used) return null
         used = true
+        if (!owns()) return null
         selection = inventory.select { matches(read) }
         return selection
     }
 
     /** Recheck on publication and return. Only retire our own selection, even on a failed nested read. */
-    fun current(read: () -> Scan?): Boolean {
+    fun current(read: () -> Map<UnitId, Long>?): Boolean {
         val selected = selection ?: return false
         if (!inventory.current(selected)) return false
         var valid = false

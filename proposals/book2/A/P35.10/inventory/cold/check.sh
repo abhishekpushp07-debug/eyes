@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Use inventory/README.md through its base.jar and regression steps with these full revisions.
-# Technical 5318a2bce38e7d2a08aaed51390d89613e977155, A 16a60e516cd6223ebc9ddc7f1ce44e381f74a901
+# Technical 5318a2bce38e7d2a08aaed51390d89613e977155, A 9a74568b2ff23e0d03d9e7d64e466b295913540a
 # G ccfbbefdbe17251554f50358e50ffae6d973c987, H 3a3cd060ef3cd5815c14af797583fc58621fceab
-# J 4e7a5e577f33ca9906ba3ff4fa6c92e2d37e20d9. Set BASE, LIB and RUN as there. Then bash check.sh.
-# The two original bridge tests stay on J48. This run includes the inventory unit cases on J50.
-# Bind J50 before construction. Supply the resulting writer and all expected versioned installed files.
+# J 09916a239eb69bc3b414071b17ebcccf212d1098. Set BASE, LIB and RUN as there. Then bash check.sh.
+# Reproduce J50 separately with the cold folder and instructions at A 6ea7e70b0e8fc75cf021e45666b09e20409240e0.
+# The two original bridge tests stay on J48. This run includes the inventory unit cases on J51.
+# Bind J51 before construction. Pin its writer, shell client, settlement owner and expected file generations.
 # Check current before each return, use and render. Withdraw before changing selection, files or authority.
 # The delivery owner supplies fresh atomic scans, verified bytes and independent settled generations.
 # No durable recovery, compiler, ledger, production module wiring or formal acceptance is claimed.
@@ -19,7 +20,7 @@ out=$(mktemp -d "$RUN/cold.XXXXXXXX")
 # Compile the original receipt implementation without unrelated network and platform types.
 {
   echo 'package studio.app.delivery'
-  echo 'import java.io.IOException'
+  sed -n '/^import java\./p' "$j"
   echo 'import studio.services.core.delivery.UnitId'
   sed -n '/^internal class Discard(/,/^internal class InstallationReceipts</p' "$j"
   sed -n '/^internal class InstallationReceipts</,/^}/p' "$j" | tail -n +2
