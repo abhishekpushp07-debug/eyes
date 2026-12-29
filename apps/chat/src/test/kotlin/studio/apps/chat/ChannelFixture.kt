@@ -24,6 +24,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.ChannelWords
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
@@ -72,26 +73,10 @@ internal class ChannelFixture(
         ).withAssets(false, emptyList()).withHashes()
 
     /** The question is on the screen and the player stands in Tove's chat. */
-    fun asked(pace: Pace = Pace.INSTANT): MediaSession {
-        val time: MediaSession =
-            VirtualDirector(
-                { scope, clock ->
-                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
-                },
-                { it.state },
-            )
-        val owner = time.director
-        owner.intent(Intent.SetPace(Pace.INSTANT))
-        time.advance(NOW)
-        val notices = owner.state.value.director.notices
-        owner.intent(Intent.Unlock(notices.last()))
-        time.advanceUntilIdle()
-        owner.intent(Intent.SetPace(pace))
-        time.focus(TOVE_CHAT)
-        checkNotNull(owner.state.value.interaction) { "The question is not on the screen" }
-        return time
-    }
+    fun asked(pace: Pace = Pace.INSTANT): MediaSession =
+        started(title, pack, pace).also {
+            checkNotNull(it.director.state.value.interaction) { "The question is not on the screen" }
+        }
 
     companion object {
         val TOVE = ContactId("tove")
@@ -101,9 +86,35 @@ internal class ChannelFixture(
 
         /** An ordinary message. Only the player sends it. */
         const val NEXT = "See you on Sunday."
-        private const val NOW = 0L
     }
 }
+
+/** The phone is unlocked and the player stands in Tove's chat, as far as the story runs without him. */
+internal fun started(
+    title: TitlePack,
+    pack: EpisodePack,
+    pace: Pace,
+): MediaSession {
+    val time: MediaSession =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+    val owner = time.director
+    owner.intent(Intent.SetPace(Pace.INSTANT))
+    time.advance(NOW)
+    val notices = owner.state.value.director.notices
+    owner.intent(Intent.Unlock(notices.last()))
+    time.advanceUntilIdle()
+    owner.intent(Intent.SetPace(pace))
+    time.focus(ChannelFixture.TOVE_CHAT)
+    return time
+}
+
+private const val NOW = 0L
 
 internal fun MediaSession.focus(thread: ThreadId?) {
     director.intent(Intent.Focus(thread?.let(OpContext::InThread)))

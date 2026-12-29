@@ -35,6 +35,13 @@ public object Watch {
         thread: ThreadId,
     ): Sign? = frame.watching()?.sign(thread)
 
+    /** Whether the sign of [message] could still stand when something has come after it. A screen lets it stay a moment. */
+    public fun stays(
+        frame: SessionState,
+        thread: ThreadId,
+        message: Int,
+    ): Boolean = frame.watching()?.stays(thread, message) == true
+
     /** How many of the unread messages another device on the player's own account has opened. Never more than unread. */
     public fun openedElsewhere(
         frame: SessionState,
