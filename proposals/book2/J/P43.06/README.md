@@ -1,0 +1,9 @@
+# Foreground retry admission · isolated Kotlin proposal
+
+Use JDK 21, Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3. Keep P43.02 beside this directory. Run `JARS=/absolute/jars bash check.sh` here.
+
+This internal policy reserves the initial dispatch and at most two retries for a given versioned file during one foreground session. The proposed minimum delays are one and two seconds after a failure. Only network and store failures admit automatic retry. Other reasons require an explicit request, subject to the same ceiling and the upstream policy. A different client must supply a fresh explicit request after any failure. No budget applies to the number of distinct units in the queue.
+
+Use one writer, one retained session and a caller-owned monotonic clock. Before each admission independently recheck foreground priority, exact version and current selection, readiness, permission, room and link. Never carry one-off consent into a retry. A timer can trigger re-evaluation only. No automatic work is scheduled here. Cancel invalidates the outstanding demand and all timers in the caller. Never reissue that request. A refused or ambiguous dispatch cannot be reclaimed by name. Settle only the exact admitted attempt after its terminal event and a vacant rescan. Keep the same object during promotion and shell handover. Replacement cannot reset counts. Rotate a foreground session only after outstanding work drains.
+
+P43.08 and P43.16 provide selection policy and integrity retry. Neither maintains a foreground retry count. Wire this admission once at the actual adapter boundary, preserving a single transport receipt. The current JVM draft is isolated. It neither implements PackDelivery nor authorizes a client. SDK coordinate and ADR, exhaustive vendor status and error mapping, actual callback identity, dialog, permission and network checks, Android integration, process loss and real transport remain open. No SDK or dependency added.
