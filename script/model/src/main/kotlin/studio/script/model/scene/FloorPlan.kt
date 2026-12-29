@@ -133,7 +133,10 @@ public data class PlanMark private constructor(
     ) : this(id, kind, label, outline.frozenList(), look)
 
     val at: PlanPoint
-        get() = PlanPoint(outline.sumOf(PlanPoint::x) / outline.size, outline.sumOf(PlanPoint::y) / outline.size)
+        get() {
+            val corners = maxOf(outline.size, ONE)
+            return PlanPoint(outline.sumOf(PlanPoint::x) / corners, outline.sumOf(PlanPoint::y) / corners)
+        }
 }
 
 /** One floor of one place. Camera walls, raids, hearing rooms and 3D places all stand on this one drawing. */
@@ -165,6 +168,7 @@ public data class FloorPlan private constructor(
 }
 
 internal const val FULL_TURN = 360
+private const val ONE = 1
 
 /** The square root of a whole number is rounded the same way on every device. */
 internal fun length(vararg steps: Int): Int = sqrt(steps.sumOf { it.toDouble() * it }).roundToInt()

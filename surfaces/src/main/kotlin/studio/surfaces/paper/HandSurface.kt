@@ -1,0 +1,126 @@
+package studio.surfaces.paper
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
+import studio.script.model.words.P59Words
+import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.paper.Cut
+import studio.ui.phone.paper.PairLooks
+import studio.ui.phone.paper.PairStripView
+
+/**
+ * Two pages of handwriting. The player cuts a character out of one and the same out of the other, lays them on one another
+ * and says whether one hand wrote both. Nothing on a page tells which letters can be cut out before he touches them.
+ */
+@Composable
+internal fun PaperDesk.handSurface(table: HandTable = handTable()) {
+    val lex = Studio.lexicon
+    val papers = listOf(drawn(question.held), drawn(question.others.first()))
+    val flights = remember(table) { Flights() }
+    val lying = lying(papers, table)
+    val words =
+        remember(table, lex) {
+            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, lying::of)
+        }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { flights.table = it.positionInRoot() }) {
+        paperTable {
+            BoxWithConstraints(Modifier.weight(UNIT).fillMaxWidth()) {
+                if (maxWidth >= WIDE.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(BETWEEN.dp)) {
+                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(BETWEEN.dp)) {
+                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))
+                    }
+                }
+            }
+            PairStripView(table.strip, words, table::takeOff) { cut, size ->
+                inkCut(papers[if (cut.second) LATER else EARLIER], table.box(cut), size.landing(flights, cut))
+            }
+            answerPlace { verdict(table.proof(), P59Words.ONE_HAND, P59Words.TWO_HANDS) }
+        }
+        flights.now?.let { flight -> flying(papers[if (flight.cut.second) LATER else EARLIER], flight, flights) }
+    }
+}
+
+/** One of the two pages in its window. */
+@Composable
+private fun PaperDesk.note(
+    paper: DrawnPaper,
+    table: HandTable,
+    flights: Flights,
+    modifier: Modifier,
+) {
+    val lex = Studio.lexicon
+    val second = paper.sheet === question.others.first()
+    val pose = remember(table) { SheetPose() }
+    val spots = remember(table) { table.spots(second) }
+    val reach = with(LocalDensity.current) { FINGER.dp.toPx() }
+    val still = Studio.reduceMotion
+    val haptics = LocalHapticPlayer.current
+    val (felt, back) = Studio.haptics.run { tick to soft }
+    val away = flights.now?.takeIf { !it.stays && it.cut.second == second }
+    val holes = table.holes(second) + listOfNotNull(away?.place)
+    val actions = table.actions(second, lex)
+    sheetView(
+        paper,
+        pose,
+        holes,
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned { pose.corner = it.positionInRoot() }
+            .semantics {
+                contentDescription = paper.title
+                customActions = actions
+            },
+    ) { finger ->
+        val awaited =
+            table.strip.open
+                ?.takeIf { it.second != second }
+                ?.id
+        val spot = pose.nearest(finger, spots, reach, awaited)
+        if (spot == null || spot.box in table.holes(second)) return@sheetView false
+        val stays = table.lift(spot, second)
+        haptics?.invoke(if (stays) felt else back)
+        if (!still) {
+            flights.now =
+                Flight(Cut(spot.trait, second), spot.box, pose.box(spot.box).translate(pose.corner), stays)
+        }
+        stays || !still
+    }
+}
+
+/** The same game by words: each says what a trait looks like, and only what holds on the strip is offered. */
+private fun HandTable.actions(
+    second: Boolean,
+    lex: Lexicon,
+): List<CustomAccessibilityAction> =
+    loose(second).map { trait ->
+        val label = lex.text(P59Words.LIFT_LETTER, "name" to trait.name, "look" to trait.look)
+        CustomAccessibilityAction(label) { lift(spots(second).first { it.trait == trait.id }, second) }
+    }
+
+private const val EARLIER = 0
+private const val LATER = 1
+private const val UNIT = 1f
+private const val WIDE = 480
+private const val BETWEEN = 12

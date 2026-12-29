@@ -19,18 +19,35 @@ internal object UnlockHand : Hand {
         glass: Glass,
         asked: Asked,
     ) {
-        glass.openTool(asked)
         val code = asked.targets.filterIsInstance<Target.Text>().firstOrNull() ?: throw Lost("No code to type")
-        for (key in code.folded) {
-            val names = names.map { asked.words.text(it, "key" to "$key") } + "$key"
-            glass.press(glass.await("a key") { key(names) })
-        }
+        glass.toPad(asked, code.folded.first())
+        for (key in code.folded) glass.press(glass.await("a key") { key(asked, key) })
         glass.press(glass.await("the button that tries it") { button(asked.words.text(P58Words.PAD_TRY)) })
     }
 
+    /** From the introduction of the tool, from its bar, or straight from the glass of a phone that is still shut. */
+    private fun Glass.toPad(
+        asked: Asked,
+        first: Char,
+    ) {
+        repeat(DOORS) {
+            val next = await("the way to the lock") { key(asked, first) ?: button(asked.toolName) ?: bar(asked) }
+            if (next == key(asked, first)) return
+            press(next)
+            pause(OPENING)
+        }
+    }
+
     /** A key says when a finger has left a mark on it. */
-    private fun Glass.key(names: List<String>): Seen? =
-        shown.firstOrNull { key -> Can.PRESS in key.can && names.any { key.says(it) } }
+    private fun Glass.key(
+        asked: Asked,
+        key: Char,
+    ): Seen? {
+        val said = names.map { asked.words.text(it, "key" to "$key") } + "$key"
+        return shown.firstOrNull { thing -> Can.PRESS in thing.can && said.any { thing.says(it) } }
+    }
+
+    private const val DOORS = 2
 
     private val names = listOf(P58Words.KEY_MARKED, P58Words.KEY_WORN, P58Words.DOT, P58Words.DOT_MARKED)
 }

@@ -129,7 +129,8 @@ Depends on: P60.06
 Files:
 - `engine/src/main/kotlin/studio/engine/session/PackSource.kt`
 - `engine/src/main/kotlin/studio/engine/session/Loader.kt`
-- `engine/src/test/kotlin/studio/engine/session/EarlierEditionTest.kt`
+- `engine/src/main/kotlin/studio/engine/session/PackCache.kt`
+- `engine/src/test/kotlin/studio/engine/EarlierEditionTest.kt`
 
 A save holds the fingerprint of the episode it was made in. When the build holds that edition too, the session goes on in it, to the end of the episode, and
 the next one is the new one. When it does not, everything stays as today. He notices nothing, because there is nothing he could do about it. What he
@@ -155,12 +156,13 @@ Files:
 - `platform/src/main/kotlin/studio/platform/AssetPackSource.kt`
 - `platform/src/test/kotlin/studio/platform/EarlierEditionSourceTest.kt`
 
-`studioc round build --after <previous build>` takes over every episode that was built differently, as `earlier/<fingerprint>.pack` with the assets only it still
-names, sealed under the key of its own episode. Two builds back at most; it says what they weigh. A tester who has not opened anything for two builds starts his
+`studioc round build --after <previous build>` takes over every episode that was built differently, as `earlier/1/s1/e02/<structure hash>.pack`, and what lay under
+`earlier/1` before as `earlier/2`, sealed under the key of its own episode. Two builds back at most; it says what they weigh. The new title file must still know every name such an
+episode uses (P60.06), so a picture or a person may leave the title one round later than the episode that shows it. A tester who has not opened anything for more than two builds starts his
 episode again, and is told so in one sentence.
 
 Done when:
-- [JVM] OpenEveningsTest: unchanged episodes are not taken over; an asset that both name lies there once; the third build no longer holds the first; the size is said
+- [JVM] OpenEveningsTest: unchanged episodes are not taken over; the fourth build no longer holds the first; an episode that names a picture the new title does not know stops the build; the size is said
 - [JVM] EarlierEditionSourceTest: opened sealed and unsealed; a file in `earlier/` that the seal does not know is refused
 
 ## P60.09 [U] :panel :script:cli: A yes to each thing that is not the real one

@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
-import studio.engine.phone.CustodyLine
 import studio.engine.phone.Examination
 import studio.engine.phone.custody
 import studio.engine.phone.endExamination
@@ -162,7 +161,7 @@ private fun Examination.note(title: TitlePack): String {
 }
 
 /** The page belongs to the frame on the screen. One that was overtaken while it was read is read again. */
-private fun TitleSession.opened(title: TitlePack): List<CustodyLine> {
+private fun TitleSession.opened(title: TitlePack): List<Examination.Line> {
     while (true) {
         val frame = state.value
         val lines = custody(frame, title)
@@ -171,9 +170,9 @@ private fun TitleSession.opened(title: TitlePack): List<CustodyLine> {
 }
 
 /** A picture without a name goes by its day, as in the gallery. A wrong code is said without its digits. */
-private fun CustodyLine.row(words: Lexicon): CustodyRow {
+private fun Examination.Line.row(words: Lexicon): CustodyRow {
     val picture = listOfNotNull(words.text(P58Words.PHOTO), taken?.date?.format()).joinToString()
-    return CustodyRow(at.clock.format(), name ?: picture.takeIf { kind == CustodyLine.Kind.PICTURE })
+    return CustodyRow(at.clock.format(), name ?: picture.takeIf { kind == Examination.Line.Kind.PICTURE })
 }
 
 private const val FILL = 1f

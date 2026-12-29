@@ -23,6 +23,7 @@ public object Effects {
     public const val DEPTH: String = "fx.depth"
     public const val GLITCH: String = "fx.glitch"
     public const val SHAKE: String = "fx.shake"
+    public const val RELIEF: String = "fx.relief"
 }
 
 internal const val SHADER_API = 33

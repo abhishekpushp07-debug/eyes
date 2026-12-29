@@ -243,10 +243,10 @@ Files:
 - `engine/src/test/kotlin/studio/engine/query/GapAnswerTest.kt`
 - `sim/src/test/kotlin/studio/sim/GapMovesTest.kt`
 
-Two lines of a paper that stand under each other are an answer: the stretch between them (`Target.Time` over a label or a register). The robot offers every pair of neighbouring lines it can see, not only the right one. A paper that crosses midnight keeps the later hour later.
+Two lines of a paper that stand under each other are an answer: the stretch between them (`Target.Time` over a label or a register). A pair that is no answer is a miss on the spot and never reaches the journal; the robot takes every pair the question knows, not only the right one, and its deliberate miss stands for the rest. A paper that crosses midnight keeps the later hour later.
 
 Done when:
-- [JVM] GapAnswerTest: neighbours, across midnight, a pair that is not neighbouring is refused; [SIM] GapMovesTest: every pair offered
+- [JVM] GapAnswerTest: neighbours, across midnight, a pair that is not neighbouring is refused; [SIM] GapMovesTest: every pair of both papers leads to its own answer or to a miss, in every world
 
 ## P61.15 [U] :sim: Solvable, and only from the ledger
 
@@ -269,7 +269,10 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakState.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripBoard.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripTravel.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/leak/LeakStateTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/leak/LeakSheetTest.kt`
 
 On top the sentence that came back, as a strip, with who said it. Under it the player's own messages about the same thing, drawn as his bubbles are drawn, each with name and minute. He pulls the strip over one, or taps it: the strip lies on it, and the words both have come to full ink while the others go pale.
 He can try as often as he likes. One button under the message on which the strip lies: "These are my words." Nothing says that a fit is right or how good it is. Reduced motion: the strip is there at once. Screen reader: the message, then "in both:" and the words.
@@ -325,8 +328,9 @@ Depends on: P61.14
 Files:
 - `apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt`
 - `apps/files/src/test/kotlin/studio/apps/files/NightBookTest.kt`
+- `ui/kit/src/main/kotlin/studio/ui/kit/components/PaperLines.kt`, `PaperBracket.kt`, `Tick.kt` (for the label of P61.18 too)
 
-A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, page turns by the night. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
+A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, a page for each night, noon to noon, under each other so that the space over a page turn can be pressed too. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
 Lists of cameras keep the printed form.
 
 Done when:

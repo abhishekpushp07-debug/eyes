@@ -1,6 +1,7 @@
 package studio.render.fx
 
 import android.content.res.AssetManager
+import android.graphics.LinearGradient
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.util.Log
@@ -11,6 +12,8 @@ import studio.render.fx.fault.Shake
 import studio.render.fx.governor.Allowance
 import studio.render.fx.grade.GradeParams
 import studio.render.fx.grade.TensionGrade
+import studio.render.fx.relief.RELIEF_SOURCE
+import studio.render.fx.relief.Relief
 import studio.ui.kit.effects.DeviceTier
 import java.io.IOException
 
@@ -39,9 +42,10 @@ internal class ShaderCache<T : Any>(
 }
 
 internal class FxRegistry(
-    shaders: ShaderCache<Shader>,
+    private val shaders: ShaderCache<Shader>,
 ) {
-    private val effects = listOf(TensionGrade(shaders), Parallax(shaders), Glitch(shaders), Shake).associateBy(Fx::id)
+    private val effects =
+        listOf(TensionGrade(shaders), Parallax(shaders), Glitch(shaders), Shake, Relief(shaders)).associateBy(Fx::id)
     val ids: Set<String> get() = effects.keys
 
     fun form(
@@ -50,10 +54,14 @@ internal class FxRegistry(
     ): Form {
         val effect = effects[id] ?: return Form.NONE
         val allowed = Allowance(state.allowance)
-        if (state.reduceMotion && id != Effects.GRADE) return Form.NONE
+        if (state.reduceMotion && id !in STEADY) return Form.NONE
         if (id == Effects.DEPTH && (!allowed.depth || state.tier == DeviceTier.LOW)) return Form.NONE
         return if (effect.supported(state, allowed)) Form.FULL else Form.FALLBACK
     }
+
+    /** Whether the lamp moves freely. A shader that does not compile is no shader. */
+    fun lights(state: Conditions): Boolean =
+        form(Effects.RELIEF, state) == Form.FULL && shaders.get(RELIEF_SOURCE) != null
 
     private fun Fx.supported(
         state: Conditions,
@@ -82,6 +90,19 @@ internal class FxRegistry(
         }
     }
 }
+
+/** They move nothing by themselves: one stands still, the other follows the finger. */
+private val STEADY = setOf(Effects.GRADE, Effects.RELIEF)
+
+/** The process keeps the shader, but not the picture it was last given. */
+internal fun RuntimeShader.forget(vararg inputs: String) {
+    val empty = LinearGradient(START, START, END, END, CLEAR, CLEAR, Shader.TileMode.CLAMP)
+    for (input in inputs) setInputShader(input, empty)
+}
+
+private const val START = 0f
+private const val END = 1f
+private const val CLEAR = 0
 
 private var processRegistry: FxRegistry? = null
 

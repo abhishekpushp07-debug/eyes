@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -86,7 +87,13 @@ internal class HourRailTest {
                         laidHour(clock, reel, scene.lengthMs, Modifier.fillMaxSize())
                     }
                     stripMap(scene, reel, { Hands() })
-                    hourRail(knownHours, clock, scene.lengthMs, { clock = clock.pressed(it, reel.placeMs) })
+                    hourAxis(clock, scene.lengthMs)
+                    hourRail(
+                        knownHours,
+                        clock,
+                        { clock = clock.pressed(it, reel.placeMs) },
+                        Modifier.padding(top = 8.dp),
+                    )
                 }
             },
             play,

@@ -92,16 +92,19 @@ internal class WalkStage(
         }
     }
 
-    /** Into the title from wherever the app stands. */
     fun walk(
         hands: Hands = Hands.standard,
         atStop: List<AtStop> = emptyList(),
     ): Walk {
+        enter()
+        return Walk(glass, words, hands, atStop) { player.session }
+    }
+
+    /** Into the title from wherever the app stands. */
+    fun enter() {
         catalog()
         if (player.host.state.value !is RootState.InTitle) {
-            if (player.host.detail.value ==
-                null
-            ) {
+            if (player.host.detail.value == null) {
                 glass.press(glass.await("the title in the library") { button(installed.manifest.name) })
             }
             glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") })
@@ -110,7 +113,6 @@ internal class WalkStage(
             player.host.state.value is RootState.InTitle &&
                 player.host.title.value != null
         }
-        return Walk(glass, words, hands, atStop) { player.session }
     }
 
     private fun catalog() {

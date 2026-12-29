@@ -7,7 +7,8 @@ import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.perform
-import studio.engine.phone.CustodyLine.Kind
+import studio.engine.phone.Examination.Line
+import studio.engine.phone.Examination.Line.Kind
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -94,7 +95,7 @@ internal class CustodyPageTest {
 
     @Test
     fun onlyAnExaminationThatIsOverIsOnThePage() {
-        val pages = mutableListOf<List<CustodyLine>>()
+        val pages = mutableListOf<List<Line>>()
         var log = emptyList<Look>()
         played(sample.episode()) { frame ->
             if (log.isEmpty()) log = log(frame, listOf(sample.chat))
@@ -240,8 +241,8 @@ internal class CustodyPageTest {
     private fun SaveRig.past(
         session: TitleSession,
         frame: SessionState = session.state.value,
-    ): List<CustodyLine> {
-        var lines: List<CustodyLine>? = null
+    ): List<Line> {
+        var lines: List<Line>? = null
         time.scope.launch { lines = session.pastCustody(frame, sample.title) }
         time.advance(0)
         return checkNotNull(lines)
