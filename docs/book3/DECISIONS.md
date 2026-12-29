@@ -206,6 +206,6 @@ and we would not fit).
     moment on a film without its row is refused. S13: the sizes are Book 2's: 12,000,000 bytes for an episode without films, 8,000,000 on average, 8,000,000 for its small films, 24,000,000 for its
     large ones. One table, `MediaLimits.kt`; the season's gate reads it and warns at 80 percent.
 75. **The release gate must be able to say no and to say yes.** Today it can do neither: an old report stays valid after the engine has changed, any count above zero passes as "seen", and nobody writes
-    the three reports it waits for. S11: the engine's commit stands in every report and form, and "seen" is compared with the number of files in `index.json`. S04 writes `media.json`, S13
-    `missing.json`, S15 `endings.json`. Beside that three new lines wait for people: three first-time players, a reader for each language, memory and battery over the season.
+    the three reports it waits for. S11: the engine's commit stands in every report and form, and "seen" is compared with the number of files in `index.json`. As P75.02 of `phase-75.md` says:
+    S04 writes `missing.json` (`studioc missing --json`), S13 `media.json`, S15 `endings.json`; each puts it as a done-when into an order of its own. Beside that three new lines wait for people: three first-time players, a reader for each language, memory and battery over the season.
 76. A live room stands still while the app is in the background, on purpose: whoever is called away loses nothing.
