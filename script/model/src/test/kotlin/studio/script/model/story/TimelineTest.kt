@@ -48,6 +48,15 @@ class TimelineTest {
         assertEquals("e>f 20:10-20:10 0, b>c 21:10-21:10 0", night.clashes().text())
     }
 
+    /** The lane that begins first has its finding last, so the order cannot come from the lanes. */
+    @Test
+    fun findingsStandByTheirOwnMinuteAndNotByTheirLane() {
+        val night = facts("a 20:00-21:10 @hall", "b 21:00-22:00 @yard", "c 20:30 @hall /late", "d 20:30 @yard /late")
+        assertEquals("c>d 20:30-20:30 0, a>b 21:00-21:10 0", night.clashes().text())
+        val quiet = facts("a 20:00-21:00", "b 22:00", "c 20:30 /late", "d 20:50 /late")
+        assertEquals("c>d 20:30-20:50 20, a>b 21:00-22:00 60", quiet.gaps(ANY).text())
+    }
+
     @Test
     fun noSilenceIsShorterThanAMinute() {
         val night = facts("a 21:00-21:10", "b 21:10", "c 21:05")
@@ -96,6 +105,17 @@ class TimelineTest {
             }
             assertEquals("", facts("a 21:00 @$here", "b 21:00 @hall").clashes(roads).text())
         }
+    }
+
+    /** Three names of one spot, and only the last of them has a road. */
+    @Test
+    fun aRoadIsSharedAlongAChainOfNames() {
+        val chain = listOf(way("hall lobby 0"), way("lobby porch 0"), way("porch yard 25"))
+        val night = facts("a 21:00 @hall", "b 21:10 @yard")
+        for (ways in listOf(chain, chain.reversed())) {
+            assertEquals("a>b 21:00-21:10 25", night.clashes(ways).text())
+        }
+        assertEquals("", night.clashes(chain.drop(ANY)).text())
     }
 
     /** The longest stay is remembered: a short sighting inside it does not hide it from what comes later. */
