@@ -22,6 +22,15 @@ internal class PaperReadingHost(
         active = Any()
     }
 
+    private fun live(owner: Any, current: () -> Boolean): Boolean {
+        if (active !== owner) return false
+        val visible = current()
+        // A withdrawal retires this binding permanently. A synchronous replacement owns its own slot.
+        if (active !== owner) return false
+        if (!visible) close()
+        return visible
+    }
+
     private fun publish(previous: Any, owner: Any, nodes: List<Node>, current: () -> Boolean): List<Node> {
         // A page resolver, translation or detail offer can synchronously close or replace the reading.
         if (active !== previous) return emptyList()
@@ -34,9 +43,10 @@ internal class PaperReadingHost(
                     if (active !== owner || busy || (answer && answered)) return@CustomAction false
                     busy = true
                     try {
-                        if (!current() || active !== owner) return@CustomAction false
+                        if (!live(owner, current)) return@CustomAction false
                         val accepted = action.invoke()
                         if (answer && accepted) answered = true
+                        if (accepted && action.kind == Action.OPEN_MAIL && active === owner) close()
                         accepted
                     } finally {
                         busy = false
@@ -46,6 +56,35 @@ internal class PaperReadingHost(
         }
         active = owner
         return result
+    }
+
+    /** Chat binds these callbacks to the exact forwarded event, file and attempt. */
+    fun mail(
+        forwarded: String,
+        sender: String,
+        date: String,
+        preview: List<String>,
+        open: () -> Boolean,
+        save: () -> Boolean,
+        answer: (() -> Boolean)?,
+        current: () -> Boolean,
+    ): List<Node> {
+        val previous = active
+        val header = listOf(forwarded, sender, date)
+        require(header.all { it.isNotBlank() } && preview.size <= 2)
+        val speech = header + preview.map { it.ifBlank { words.blank } }
+        require(speech.all { it.isNotBlank() })
+        fun action(kind: Action, invoke: () -> Boolean): CustomAction {
+            val label = words.actionName(kind)
+            require(label.isNotBlank())
+            return CustomAction(kind, label, invoke)
+        }
+        val commands = listOfNotNull(
+            action(Action.OPEN_MAIL, open),
+            action(Action.SAVE, save),
+            answer?.let { action(Action.USE_AS_ANSWER, it) },
+        )
+        return publish(previous, Any(), listOf(Node(speech, actions = commands)), current)
     }
 
     /** Use the measured sheets for printed number tokens and column roles, never for source addresses. */
@@ -107,10 +146,10 @@ internal class PaperReadingHost(
                 Action.SAVE -> LineAction.SAVE
                 Action.MARK_WORDS -> LineAction.MARK_WORDS
                 Action.USE_AS_ANSWER -> LineAction.ANSWER
-                Action.DESCRIBE_PICTURE -> return@PapersA11y false
+                Action.DESCRIBE_PICTURE, Action.OPEN_MAIL -> return@PapersA11y false
             }
             // A live availability check can replace the document before it returns.
-            command in page.available() && active === owner && current() && active === owner &&
+            command in page.available() && live(owner, current) &&
                 page.selected == line.source.target && actions.dispatch(line.source.target, command)
         }, announce)
         // Keep the transcript's structured roles even on a photograph of a form or register.
@@ -136,7 +175,7 @@ internal class PaperReadingHost(
         fun eligible(target: DetailTarget): DetailAttempt? {
             if (!published && active !== previous) return null
             val attempt = offer(target) ?: return null
-            if (published && (active !== owner || !current() || active !== owner)) return null
+            if (published && !live(owner, current)) return null
             return attempt
         }
         val answers = PapersA11y.DetailAnswers(heading, panel.answer(current = ::eligible)) { index ->

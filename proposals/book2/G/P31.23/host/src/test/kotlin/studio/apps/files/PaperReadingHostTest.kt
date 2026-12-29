@@ -17,6 +17,7 @@ internal class PaperReadingHostTest {
             Action.MARK_WORDS -> "Mark words"
             Action.USE_AS_ANSWER -> "Answer"
             Action.DESCRIBE_PICTURE -> "Describe"
+            Action.OPEN_MAIL -> "Open mail"
         }
     }
     private val speech = mutableListOf<String>()
@@ -143,6 +144,31 @@ internal class PaperReadingHostTest {
         onCheck = { read() }
         assertFalse(old[7].press("Answer"))
         assertTrue(sent.isEmpty())
+    }
+
+    @Test fun withdrawnPanelCannotBeRevivedByReusingAPredicate() {
+        val submitted = mutableListOf<DetailTarget>()
+        val attempt = DetailAttempt(submitted::add)
+        var shown = true
+        val old = host.details(facts, "Details", { attempt }) { shown }
+        shown = false
+        assertFalse(old.first().press("Answer"))
+        shown = true
+        assertFalse(old.last().press("Answer"))
+        assertTrue(submitted.isEmpty())
+        assertTrue(host.details(facts, "Details", { attempt }) { shown }.first().press("Answer"))
+        assertEquals(listOf(DetailTarget("book")), submitted)
+    }
+
+    @Test fun withdrawalDuringAvailabilityRetiresAllPriorLineActions() {
+        var shown = true
+        val old = host.document(pages, layout, alt) { shown }
+        onCheck = { shown = false }
+        assertFalse(old[7].press("Save"))
+        shown = true
+        assertFalse(old[5].press("Describe"))
+        assertFalse(old[7].press("Select"))
+        assertTrue(sent.isEmpty() && speech.isEmpty())
     }
 
     @Test fun closingDuringPageResolutionStopsBindingEvenOnFirstOpen() {

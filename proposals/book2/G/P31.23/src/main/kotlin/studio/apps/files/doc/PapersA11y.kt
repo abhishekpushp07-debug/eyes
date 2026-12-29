@@ -6,7 +6,7 @@ internal class PapersA11y(
     private val perform: (String, Action) -> Boolean,
     private val announce: (String) -> Boolean,
 ) {
-    enum class Action { SELECT, SAVE, MARK_WORDS, USE_AS_ANSWER, DESCRIBE_PICTURE }
+    enum class Action { SELECT, SAVE, MARK_WORDS, USE_AS_ANSWER, DESCRIBE_PICTURE, OPEN_MAIL }
 
     data class Lexicon(
         val blank: String,
@@ -83,6 +83,7 @@ internal class PapersA11y(
                 }
                 val commands = buildList {
                     for (action in Action.entries) {
+                        if (action == Action.OPEN_MAIL) continue
                         if (action == Action.DESCRIBE_PICTURE && body !is Scan) continue
                         add(command(action) {
                             if (action == Action.DESCRIBE_PICTURE && body is Scan) announce(body.alternative)

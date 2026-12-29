@@ -26,6 +26,7 @@ class PapersA11yTest {
             Action.MARK_WORDS -> "Mark words"
             Action.USE_AS_ANSWER -> "Use as answer"
             Action.DESCRIBE_PICTURE -> "Describe picture"
+            Action.OPEN_MAIL -> "Open mail"
         }
     }
     private val received = mutableListOf<Pair<String, Action>>()
