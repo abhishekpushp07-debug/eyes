@@ -68,7 +68,9 @@ internal class PhotoTimes<M : Any> private constructor(
     }
 
     enum class Field { TAKEN, SENT }
-    data class Choice<M : Any>(val message: M, val field: Field)
+    sealed interface Selection<M : Any> { val message: M }
+    data class Choice<M : Any>(override val message: M, val field: Field) : Selection<M>
+    data class Ring<M : Any>(override val message: M, val x: Float, val y: Float) : Selection<M>
     class Row(val label: String, val value: String?, val field: Field? = null, val storyTime: StoryInstant? = null)
 
     val rows: List<Row> = buildList {
@@ -81,7 +83,7 @@ internal class PhotoTimes<M : Any> private constructor(
     }
 
     private var open = true
-    private var selected: Choice<M>? = null
+    private var selected: Selection<M>? = null
 
     fun dismiss() {
         open = false
@@ -96,18 +98,35 @@ internal class PhotoTimes<M : Any> private constructor(
     /** Resolve against the currently displayed panel, never translated text or a row number. */
     fun select(row: Row): Choice<M>? {
         val field = row.field ?: return null
-        if (!open || rows.none { it === row }) return null
-        // Lookup can synchronously select and confirm another row, leaving no selection behind.
-        val choice = Choice(message, field)
+        if (rows.none { it === row }) return null
+        return select(Choice(message, field))
+    }
+
+    /** Normalized picture coordinates from tap or loupe lift. Hit testing stays with the image. */
+    fun selectRing(x: Float, y: Float): Ring<M>? {
+        if (x !in 0f..1f || y !in 0f..1f) return null
+        return select(Ring(message, x, y))
+    }
+
+    private fun <T : Selection<M>> select(choice: T): T? {
+        if (!open) return null
+        // Lookup can synchronously select and confirm another target, leaving no selection behind.
         selected = choice
         return choice.takeIf { live() && selected === choice }
     }
 
+    fun prepare(row: Row, attempt: DetailsAnswer.Attempt) = prepare(attempt) { select(row) }
+
+    fun prepareRing(x: Float, y: Float, attempt: DetailsAnswer.Attempt) = prepare(attempt) { selectRing(x, y) }
+
     /** A delayed confirmation must still own the selection and the same live question attempt. */
-    fun prepare(row: Row, attempt: DetailsAnswer.Attempt): ((DetailsAnswer.Attempt?) -> Choice<M>?)? {
+    private fun <T : Selection<M>> prepare(
+        attempt: DetailsAnswer.Attempt,
+        pick: () -> T?,
+    ): ((DetailsAnswer.Attempt?) -> T?)? {
         if (!attempt.available) return null
         val issued = attempt.dispatches
-        val choice = select(row) ?: return null
+        val choice = pick() ?: return null
         if (issued != attempt.dispatches) {
             selected = null
             return null

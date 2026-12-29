@@ -9,6 +9,7 @@ import studio.apps.chat.media.PhotoTimes.Art
 import studio.apps.chat.media.PhotoTimes.Choice
 import studio.apps.chat.media.PhotoTimes.Field
 import studio.apps.chat.media.PhotoTimes.Grant
+import studio.apps.chat.media.PhotoTimes.Ring
 import studio.apps.chat.media.PhotoTimes.Words
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
@@ -133,6 +134,75 @@ internal class PhotoTimesTest {
         assertNull(fresh(attempt))
         assertEquals(Choice(42, Field.SENT), requireNotNull(panel.prepare(shared, attempt))(attempt))
         assertEquals(0L, attempt.dispatches)
+    }
+
+    @Test fun ringAndTimeSelectionsSupersedeEachOtherEvenAtIdenticalValues() {
+        val panel = shutter("A")
+        val (taken, shared, device) = panel.rows
+        val attempt = DetailsAnswer.Attempt()
+        val oldTime = requireNotNull(panel.prepare(taken, attempt))
+        val oldRing = requireNotNull(panel.prepareRing(0.25f, 0.75f, attempt))
+        val newRing = requireNotNull(panel.prepareRing(0.25f, 0.75f, attempt))
+        assertNull(oldTime(attempt))
+        assertNull(oldRing(attempt))
+        assertNull(panel.select(device))
+        assertEquals(Ring(42, 0.25f, 0.75f), newRing(attempt))
+        assertNull(newRing(attempt))
+        val replaced = requireNotNull(panel.prepareRing(0.25f, 0.75f, attempt))
+        val newTime = requireNotNull(panel.prepare(shared, attempt))
+        assertNull(replaced(attempt))
+        assertEquals(Choice(42, Field.SENT), newTime(attempt))
+        assertEquals(0L, attempt.dispatches)
+    }
+
+    @Test fun normalizedEdgesAreExactAndInvalidPointsLeaveTheSelectedTimeAlone() {
+        val panel = PhotoTimes(42, sent, words)
+        val attempt = DetailsAnswer.Attempt()
+        for (x in listOf(0f, 1f)) for (y in listOf(0f, 1f)) {
+            val pending = requireNotNull(panel.prepare(panel.rows.last(), attempt))
+            assertEquals(Ring(42, x, y), panel.selectRing(x, y))
+            assertNull(pending(attempt))
+        }
+        val pending = requireNotNull(panel.prepare(panel.rows.last(), attempt))
+        for (bad in listOf(-Float.MIN_VALUE, 1.0000001f, Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)) {
+            assertNull(panel.selectRing(bad, 0.5f))
+            assertNull(panel.prepareRing(0.5f, bad, attempt))
+        }
+        assertEquals(Choice(42, Field.SENT), pending(attempt))
+    }
+
+    @Test fun ringConfirmationCannotCrossAWholePanelDispatchOrAChangedQuestion() {
+        val panel = shutter()
+        val attempt = DetailsAnswer.Attempt()
+        fun pick() = requireNotNull(panel.prepareRing(0f, 1f, attempt))
+        val old = pick()
+        assertNull(old(DetailsAnswer.Attempt()))
+        assertNull(old(attempt))
+        val target = DetailsAnswer.Details(DetailsAnswer.Panel.Photo("p"))
+        for (accepted in listOf(false, true)) {
+            val pending = pick()
+            attempt.dispatch(target) { _, _ -> accepted }
+            assertNull(pending(attempt))
+        }
+        assertNull(panel.prepareRing(0f, 1f, attempt))
+    }
+
+    @Test fun pageLookupMayChangeTheTargetInEitherDirectionWithoutRevivingAnOldConfirmation() {
+        val attempt = DetailsAnswer.Attempt()
+        var duringRead: (() -> Unit)? = null
+        val panel = requireNotNull(PhotoTimes.fromViewer(42, sent, sent, null, words, {
+            val action = duringRead
+            duringRead = null
+            action?.invoke()
+            true
+        }) { it.clock.format() })
+        lateinit var ring: (DetailsAnswer.Attempt?) -> Ring<Int>?
+        duringRead = { ring = requireNotNull(panel.prepareRing(1f, 0f, attempt)) }
+        assertNull(panel.prepare(panel.rows.first(), attempt))
+        lateinit var time: (DetailsAnswer.Attempt?) -> Choice<Int>?
+        duringRead = { time = requireNotNull(panel.prepare(panel.rows.first(), attempt)) }
+        assertNull(ring(attempt))
+        assertEquals(Choice(42, Field.TAKEN), time(attempt))
     }
 
     @Test fun aRetryOrAWholePanelActionCannotInheritAPendingTime() {

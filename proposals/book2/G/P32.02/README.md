@@ -56,6 +56,16 @@ revealed occurrence, or null if stale. A later selection supersedes the previous
 owns writer validation and submission. Keep whole-panel actions separate. Neither route should
 disclose an offer's expected field.
 
+When the same opening accepts both picture and time picks, use that panel for both. Pass the
+normalized image coordinates from the P32.01 tap or lift callback to selectRing(x, y), or use
+prepareRing(x, y, attempt) for delayed confirmation. Both routes preserve the exact occurrence.
+The caller selects a ring without answering. Keep hit testing and submission in their existing
+hosts. A time pick retires a pending ring and vice versa, including equal repeat picks. Invalid
+points and informational lines leave the existing selection alone. Cancel the gesture detector
+on transform changes, and dismiss the panel on replacement so old lifts cannot reach a new page.
+Do not require Info or capture data for ordinary image gestures. The session writer outlives the
+viewer and owns the accepted grant or share through completion.
+
 JVM evidence covers synthetic host doubles, grants and two panel content fixtures. The clock test
 checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
 the same photo, pin and sequence with a different grant instant. The prior viewer displayed that
@@ -66,6 +76,7 @@ restore before and after sharing. They use an in-memory save callback. P30.15 at
 instant. A covered grant can skip that feedback. Actual writer delivery, save codec and atomic
 storage remain open.
 The pinned Compose footer still needs to bind these rows in place of its single info string.
+The ring tests use synthetic normalized coordinates. Mounted gesture routing remains open.
 Keep real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
 GO, P25.25, owner GO and approved immutable P26.01 holds.

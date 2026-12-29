@@ -344,6 +344,47 @@ internal class ShutterTimesTest {
         assertEquals(listOf(photo, photo), choices.map { it.message })
     }
 
+    @Test fun aTimeActionRetiresTheExactPhotoRingAndReplacementRetiresQueuedLifts() {
+        val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
+        val attempt = DetailsAnswer.Attempt()
+        val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()
+        val footer = PhotoFooter(panel, lexicon, { true }, choices::add)
+        val ring = requireNotNull(panel.prepareRing(0.75f, 0.5f, attempt))
+        requireNotNull(footer.lines[0].action)()
+        assertNull(ring(attempt))
+        assertEquals(listOf(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN)), choices)
+        assertEquals(PhotoTimes.Ring(photo, 0.75f, 0.5f), panel.selectRing(0.75f, 0.5f))
+        val pending = requireNotNull(panel.prepareRing(0.75f, 0.5f, attempt))
+        val lift = panel::selectRing
+        page = PhotoPage(thread, item, 1)
+        assertNull(lift(0.75f, 0.5f))
+        assertNull(pending(attempt))
+    }
+
+    @Test fun retiringTheViewerDuringShareDoesNotUndoTheWriterOrRestoreItsPendingRing() {
+        val art = PhotoPage(thread, item, 0)
+        val panel = requireNotNull(session.photoTimes(photos, art, PhotoSource.BoundArt, words, { art }))
+        val attempt = DetailsAnswer.Attempt()
+        val old = requireNotNull(panel.prepareRing(0.5f, 0.5f, attempt))
+        var saved = ShutterGrants.Saved(listOf(capture))
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, saved) { next ->
+            panel.dismiss()
+            assertFalse(writer.share(pin, row.seq, page, "A"))
+            saved = next
+            true
+        }
+        assertTrue(writer.share(pin, row.seq, page, "A"))
+        assertNull(old(attempt))
+        assertNull(panel.selectRing(0.5f, 0.5f))
+        assertEquals(listOf(link), saved.links)
+        assertFalse(writer.share(pin, row.seq, page, "A"))
+        page = PhotoPage(thread, item, 1)
+        val fresh = requireNotNull(session.photoTimes(photos, page, writer.source(pin), words, { page }))
+        assertEquals(capture.taken, fresh.rows.first().storyTime)
+        assertEquals(PhotoTimes.Ring(photo, 0.5f, 0.5f), fresh.selectRing(0.5f, 0.5f))
+    }
+
     @Test fun missingDataNoticeHasNoActionAndSelectingSentRetainsTheActualPage() {
         page = PhotoPage(thread, item, 0)
         val panel = requireNotNull(session.photoTimes(photos, page, PhotoSource.BoundArt, words, { page }))
