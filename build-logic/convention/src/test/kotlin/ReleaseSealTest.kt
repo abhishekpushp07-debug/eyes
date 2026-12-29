@@ -244,7 +244,7 @@ class ReleaseSealTest {
         slot: String,
     ): ByteArray =
         "STSL".encodeToByteArray() + VERSION + slot.length.toByte() + slot.encodeToByteArray() +
-            ByteArray(NONCE + bytes.size + TAG) { it.toByte() }
+            ByteArray(NONCE + bytes.size + TAG) { (it + bytes.contentHashCode()).toByte() }
 
     private fun sign(
         statement: ByteArray,
