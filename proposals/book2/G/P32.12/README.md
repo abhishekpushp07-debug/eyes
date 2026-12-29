@@ -34,20 +34,19 @@ stubs the session and omits the Compose marker. No engine state is written.
 
 On the UI thread use one CommittedLongPage per focused SignedNotebook. Supply a current
 predicate tied to the exact publication, selection authority and absence of pending removal.
-For a fresh chip press, resolve the exact page inside select with
-`{ fromChip(shown, opening, episode, id) }`. This keeps lookup between authority checks.
-The Page overload accepts an already authorized handle from current results. A missing or
-foreign page keeps the prior visit unless the predicate or lookup replaced or cleared it.
+Bind previousChip(opening, number) during the opening visit. Omit number only for a unique
+page. On a fresh tap call chip.press with current dimensions and measures. The press
+checks the original handle and address again. Selection or clear retires all older chips.
+Use select(Page, …) for an authorized result from the current search.
 
-Read Sheet.size and sheet[index] for that visit. Cell.box and Cell.text are nullable and
-check the visit again when a deferred draw or speech callback runs. Skip missing values.
-Use the box run to distinguish handwriting from print. Never cache a returned box, run
-or text in a callback. Apply the existing viewport scroll and overflow pan. The signed
-page has no editable bank.
+Keep only the sheet and index in deferred callbacks. At dispatch call sheet.draw(scrollPx,
+painter) or sheet.speak(index, announce). Each delivery checks the visit. Paint at the
+supplied top and box offset, clipping partial rows and applying horizontal pan. The signed
+page has no editable bank. Do not cache boxes, runs or text.
 
 Call clear before leaving the page or replacing results. Withdraw the book and clear all UI
 references before focus loss, removal or publication change, even with no scheduled draw.
 Use the same authority check with SignedNotebook.find. No lookup, queue or replay during
-removal. After the exact terminal receipt, rebuild from verified originals and require a new
-press. Reader retirement never ends the writer's lifetime. Actual session authority,
+removal. After the exact child terminal and its acknowledgement, rebuild from verified
+originals and require a new press. Reader retirement never ends the writer's lifetime. Actual session authority,
 Compose, TalkBack and the P35.10 cross-team review remain open.

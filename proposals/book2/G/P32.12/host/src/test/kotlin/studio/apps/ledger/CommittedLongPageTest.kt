@@ -26,6 +26,97 @@ internal class CommittedLongPageTest {
 
     private fun CommittedLongPage.open(shown: Page) = select(shown, 320, 640, 48, { 16 }, { it.length * 10 })
 
+    private fun CommittedLongPage.Chip.press() = press(320, 640, 48, { 16 }, { it.length * 10 })
+
+    @Test fun onlyTheExactNumberedChipOfThisOpeningCanReplaceThePage() {
+        val pair = checkNotNull(SignedNotebook.from(fixture.key, listOf(
+            fixture.archive(5), fixture.archive(5, 10, words = listOf("?", "unit")),
+        )))
+        var checks = 0
+        val host = CommittedLongPage(pair) {
+            checks++
+            true
+        }
+        assertNull(host.previousChip(6))
+        assertNull(host.previousChip(6, 1))
+        assertNull(host.previousChip(5, 10))
+        val stale = checkNotNull(host.previousChip(6, 0))
+        host.clear()
+        checks = 0
+        assertNull(stale.press())
+        assertEquals(0, checks)
+        val first = checkNotNull(host.previousChip(6, 0))
+        val other = checkNotNull(host.previousChip(6, 10))
+        val sheet = checkNotNull(other.press())
+        checks = 0
+        assertNull(first.press())
+        assertNull(other.press())
+        assertEquals(0, checks)
+        assertEquals("unit", sheet[3]?.text)
+    }
+
+    @Test fun removalBlocksChipCreationOrActivationAndNeverReplaysAfterRefocus() {
+        focused = false
+        assertNull(view.previousChip(6))
+        focused = true
+        assertNull(view.previousChip(6))
+        for (revokeOn in 1..2) {
+            val fresh = checkNotNull(SignedNotebook.from(fixture.key, fixture.all))
+            var remaining = Int.MAX_VALUE
+            val host = CommittedLongPage(fresh) { --remaining > 0 }
+            val chip = checkNotNull(host.previousChip(6))
+            remaining = revokeOn
+            assertNull(chip.press(320, 640, 48, { error("text") }, { error("ink") }))
+            remaining = Int.MAX_VALUE
+            assertNull(chip.press())
+            assertNull(host.previousChip(6))
+            assertTrue(fresh.pages.isEmpty())
+        }
+    }
+
+    @Test fun deferredFramesUseTheCurrentViewportAndSpeechKeepsReadingOrder() {
+        val words = List(13) { "unit $it" }
+        val original = fixture.archive(5, words = words, lines = words.chunked(4).map { line -> line.map { null } })
+        val host = CommittedLongPage(checkNotNull(SignedNotebook.from(fixture.key, listOf(original)))) { true }
+        val chip = checkNotNull(host.previousChip(6))
+        val sheet = checkNotNull(chip.press(150, 120, 48, { 10 }, { 140 }))
+        fun frame(scroll: Int) = buildList {
+            sheet.draw(scroll) { box, y, text ->
+                assertEquals(140, box.widthPx)
+                add(text to y)
+            }
+        }
+        assertEquals(listOf("unit 0" to 0, "unit 1" to 48, "unit 2" to 96), frame(Int.MIN_VALUE))
+        assertEquals(listOf("unit 1" to 0, "unit 2" to 48, "unit 3" to 96), frame(48))
+        assertEquals(listOf("unit 10" to -24, "unit 11" to 24, "unit 12" to 72), frame(Int.MAX_VALUE))
+        val spoken = mutableListOf<String>()
+        for (index in -1..13) sheet.speak(index, spoken::add)
+        assertEquals(words, spoken)
+    }
+
+    @Test fun replacingThePageDuringPaintCancelsTheRestOfTheFrameAndQueuedSpeech() {
+        val sheet = checkNotNull(view.previousChip(6)?.press())
+        val seen = mutableListOf<String>()
+        val queued = { sheet.speak(1, seen::add) }
+        lateinit var next: CommittedLongPage.Sheet
+        sheet.draw(0) { _, _, text ->
+            seen.add(text)
+            next = checkNotNull(view.open(page))
+        }
+        queued()
+        sheet.draw(0) { _, _, _ -> error("stale draw") }
+        next.speak(1, seen::add)
+        assertEquals(listOf("A ", "Café 5"), seen)
+        next.draw(0) { _, _, text ->
+            seen.add(text)
+            focused = false
+        }
+        focused = true
+        next.speak(1, seen::add)
+        assertEquals(listOf("A ", "Café 5", "A "), seen)
+        assertTrue(book.pages.isEmpty())
+    }
+
     @Test fun blockedPressDoesNotResolveOrReplayWhenFocusReturns() {
         val live = checkNotNull(view.open(page))
         for (available in listOf(false, true)) {
