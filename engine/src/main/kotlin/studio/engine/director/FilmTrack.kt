@@ -12,19 +12,23 @@ internal class FilmTrack {
     private var face: Piece? = null
     private var spoken: Piece? = null
 
-    // Inside the spoken piece, else inside the passes of the face. Negative while the last pass still ends.
+    // Inside the spoken piece, else inside the passes of the face. Negative while the piece before still ends.
     private var place = ZERO_MS
 
+    /** A new mood comes to her face when she has said what she is saying, or when the pass of the old one is over. */
     fun show(piece: Piece) {
-        // A new mood comes to her face when she has said what she is saying.
-        val speaking = piece.loop && spoken != null
-        if (!speaking) place = -left().let { if (it <= LEAD_MS) it else ZERO_MS }
+        val left = left()
+        when {
+            !piece.loop -> place = if (left <= LEAD_MS) -left else ZERO_MS
+            piece != face && spoken == null -> place = -left
+        }
         if (piece.loop) face = piece else spoken = piece
     }
 
     fun elapse(ms: Long) {
         place += ms
-        val length = spoken?.lengthMs ?: return
+        // Words that nobody measured are over when the next piece says so.
+        val length = spoken?.lengthMs?.takeIf { it > ZERO_MS } ?: return
         if (place < length) return
         place -= length
         spoken = null
@@ -46,17 +50,17 @@ internal class FilmTrack {
         val pass = face?.lengthMs ?: ZERO_MS
         val earliest = naturalMs * SHORTEST_PERCENT / PERCENT
         val joints = generateSequence(first) { if (pass > ZERO_MS) it + pass else null }
-        val late = joints.firstOrNull { it >= naturalMs } ?: first
+        val late = joints.firstOrNull { it >= naturalMs } ?: if (first >= earliest) first else return naturalMs
         val early = late - pass
         val best = if (early >= maxOf(earliest, first) && abs(naturalMs - early) < late - naturalMs) early else late
         return (best - LEAD_MS).coerceAtLeast(ZERO_MS)
     }
 
-    /** Until the piece on the screen ends, or the face ends its pass. 0 when nothing is on it. */
+    /** Until the piece on the screen ends, or the face ends its pass. 0 when nothing is on it, or nobody knows. */
     private fun left(): Long {
-        spoken?.lengthMs?.takeIf { it > ZERO_MS }?.let { return it - place }
-        val pass = face?.lengthMs?.takeIf { it > ZERO_MS } ?: return ZERO_MS
-        return pass - place.mod(pass)
+        val length = (spoken ?: face)?.lengthMs?.takeIf { it > ZERO_MS } ?: return ZERO_MS
+        // Nobody gives way before he has begun: a face that is still to come has its first pass ahead.
+        return if (spoken != null || place < ZERO_MS) length - place else length - place % length
     }
 
     companion object {

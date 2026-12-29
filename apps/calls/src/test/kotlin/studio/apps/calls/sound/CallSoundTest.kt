@@ -22,6 +22,8 @@ import kotlin.test.assertEquals
 
 /** Both rings of a round are over and the next one has not begun. */
 private const val ONE_ROUND = 2_800L
+private const val BETWEEN = 300L
+private const val QUIET = 1_000L
 
 @Suppress("MagicNumber") // The lengths of a call and the count of its rings.
 @RunWith(RobolectricTestRunner::class)
@@ -50,8 +52,8 @@ internal class CallSoundTest {
             }
         }, play)
 
-    private fun CallPhone.round(): List<String> {
-        advance(ONE_ROUND)
+    private fun CallPhone.round(ms: Long = ONE_ROUND): List<String> {
+        advance(ms)
         return heard.toList().also { heard.clear() }
     }
 
@@ -67,11 +69,52 @@ internal class CallSoundTest {
         }
 
     @Test
+    fun whoeverComesBackBetweenTheTwoRingsHearsBoth() =
+        sounds {
+            assertEquals(listOf("ui.ring"), round(BETWEEN))
+            app.lifecycle.currentState = Lifecycle.State.STARTED
+            assertEquals(emptyList(), round())
+            app.lifecycle.currentState = Lifecycle.State.RESUMED
+            assertEquals(listOf("ui.ring", "ui.ring"), round())
+        }
+
+    @Test
+    fun theNextCallerRingsFromTheBeginning() =
+        sounds {
+            assertEquals(listOf("ui.ring", "ui.ring"), round(QUIET))
+            call.value = CallState.Ringing(ContactId("wim"))
+            assertEquals(listOf("ui.ring"), round(BETWEEN))
+            assertEquals(listOf("ui.ring"), round(ONE_ROUND - BETWEEN))
+        }
+
+    @Test
+    fun aQuietPhoneAndOneBehindAnotherAppDoNotClick() =
+        sounds {
+            phone.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+            round()
+            call.value = CallState.Connected(orla, 0, null)
+            assertEquals(emptyList(), round())
+            phone.ringerMode = AudioManager.RINGER_MODE_NORMAL
+            app.lifecycle.currentState = Lifecycle.State.STARTED
+            call.value = CallState.Ended(orla, 1, null)
+            assertEquals(emptyList(), round())
+            app.lifecycle.currentState = Lifecycle.State.RESUMED
+            assertEquals(emptyList(), round(), "Nor when he comes back")
+        }
+
+    @Test
+    fun aRestoredCallIsOnTheLineWithoutAClick() {
+        call.value = CallState.Connected(orla, 3_000, orla)
+        sounds { assertEquals(emptyList(), round()) }
+    }
+
+    @Test
     fun answeringEndsTheRingWithAClick() =
         sounds {
             round()
             call.value = CallState.Connected(orla, 0, null)
             assertEquals(listOf("ui.unlock"), round())
+            call.value = CallState.Connected(orla, 3_000, orla)
             assertEquals(emptyList(), round())
             call.value = CallState.Ended(orla, 1, null)
             assertEquals(listOf("ui.lock"), round())

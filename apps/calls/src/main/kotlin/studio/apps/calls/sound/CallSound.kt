@@ -32,16 +32,18 @@ internal fun rememberCallSound(
     val out = rememberCallOutput(cue)
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val tone = call.tone
-    LaunchedEffect(tone, lifecycle, context) {
-        val phone = context.getSystemService(AudioManager::class.java)
+    val phone = remember(context) { context.getSystemService(AudioManager::class.java) }
+    // Another caller is another ring, even when nobody saw the first one end.
+    val ringing = call.takeIf { it.tone != null }
+    LaunchedEffect(ringing, lifecycle, phone) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            tone.play({ phone.loudness }, out) { round.intValue = round.intValue.inc() }
+            ringing?.tone.play({ phone.loudness }, out) { round.intValue = round.intValue.inc() }
         }
     }
     val before = remember { arrayOf(call) }
     LaunchedEffect(call::class) {
-        clickBetween(before.single(), call)?.let(out::sound)
+        val heard = phone.loudness == Loudness.HEARD && lifecycle.currentState == Lifecycle.State.RESUMED
+        clickBetween(before.single(), call)?.takeIf { heard }?.let(out::sound)
         before[before.lastIndex] = call
     }
     return round
