@@ -98,6 +98,29 @@ internal class PanelFlowTest {
             assertNotNull(packs.lock(MINI_ID), "the door is closed again")
         }
 
+    @Test
+    fun whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory() =
+        runTest {
+            val key = EpisodeKey(MINI_ID, SeasonId("s1"), ONE)
+            val start = assertNotNull(TestPacks().episode(key).getOrNull()).lineAt(ONE)
+            val reply = PanelReply(start, until = LAST_LINE, clock = "21:14", text = "We changed this.")
+            val mini = SealedMini(app, PanelReply.write(listOf(reply)))
+            val packs = mini.install(TestDispatchers(testScheduler).dispatchers)
+            comesIn(host(packs), packs, mini.invitation)
+            getsLost(evening(packs))
+            val host = host(packs)
+            host.pass(returning = MINI_ID.value)
+            assertNull(host.steps.now.value, "first the story")
+            host.openPage(MINI_ID)
+            host.ask(MINI_ID)
+            testScheduler.runCurrent()
+            assertNull(host.steps.now.value, "nothing comes over his page")
+            host.closePage()
+            host.ask(MINI_ID)
+            testScheduler.runCurrent()
+            assertIs<PanelStep.Answers>(host.steps.now.value)
+        }
+
     private suspend fun TestScope.comesIn(
         host: PanelHost,
         packs: AssetPackSource,

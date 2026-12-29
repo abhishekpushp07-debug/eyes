@@ -61,6 +61,8 @@ public class DoorKeys internal constructor(
         val closed = vault.close(key, name)
         val file = File(folder, name)
         val half = File(folder, "$name$HALF")
+        // What an earlier evening kept is better than nothing.
+        if (closed == null && file.length() > NOTHING) return false
         return try {
             file.parentFile?.mkdirs()
             // An empty file opens nothing, and the next start still knows that he was in.

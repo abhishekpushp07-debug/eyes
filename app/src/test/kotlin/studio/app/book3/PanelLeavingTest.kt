@@ -51,10 +51,14 @@ internal class PanelLeavingTest : PanelScreens() {
             elapse(REAL_MS)
         }
 
-    private fun insideTheStory() {
+    private fun inTheLibrary() {
         await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
         comesIn(activity)
         await { activity.inLibrary }
+    }
+
+    private fun insideTheStory() {
+        inTheLibrary()
         checkNotNull(activity.host).open(MINI_ID)
         await { activity.host?.state?.value is RootState.InTitle }
     }
@@ -66,8 +70,8 @@ internal class PanelLeavingTest : PanelScreens() {
         await { activity.shows(inTitle.text(P57PageWords.PAGE_SAVE)) }
     }
 
-    private fun asksToLeave() {
-        insideTheStory()
+    private fun asksToLeave(from: () -> Unit = ::insideTheStory) {
+        from()
         opensHisPage()
         activity.tap(inTitle.text(P57PageWords.LEAVE_NAME))
         await { activity.shows(inTitle.text(P57PageWords.LEAVE_ASK)) }
@@ -120,17 +124,22 @@ internal class PanelLeavingTest : PanelScreens() {
             )
         }
 
-    private fun leavesWhile(steps: Int) =
-        evening {
-            asksToLeave()
-            activity.tap(inTitle.text(P57PageWords.LEAVE_GO))
+    private fun leavesWhile(
+        steps: Int,
+        times: Int = 1,
+        from: () -> Unit = ::insideTheStory,
+    ) = evening {
+        asksToLeave(from)
+        activity.tap(inTitle.text(P57PageWords.LEAVE_GO))
+        repeat(times) {
             repeat(steps) { frames.step() }
             again()
-            settles()
-            assertTrue(left, "files: ${app.folder.walk().filter(File::isFile).toList()}, the screen: $seen")
-            assertFalse(activity.shows(inTitle.text(P57PageWords.LEAVE_STUCK)), seen)
-            assertFalse(app.graph.store(MINI_ID).exists(), "the save is gone as well")
         }
+        settles()
+        assertTrue(left, "files: ${app.folder.walk().filter(File::isFile).toList()}, the screen: $seen")
+        assertFalse(activity.shows(inTitle.text(P57PageWords.LEAVE_STUCK)), seen)
+        assertFalse(app.graph.store(MINI_ID).exists(), "the save is gone as well")
+    }
 
     @Test
     fun leavingGoesOnAtOnce() = leavesWhile(0)
@@ -140,6 +149,15 @@ internal class PanelLeavingTest : PanelScreens() {
 
     @Test
     fun leavingGoesOnAfterThreeFrames() = leavesWhile(3)
+
+    @Test
+    fun leavingGoesOnWhenItIsBuiltAnewTwice() = leavesWhile(1, times = 2)
+
+    @Test
+    fun leavingFromTheLibraryGoesOnAtOnce() = leavesWhile(0, from = ::inTheLibrary)
+
+    @Test
+    fun leavingFromTheLibraryGoesOnAfterOneFrame() = leavesWhile(1, from = ::inTheLibrary)
 
     @Test
     fun theLastScreenIsNotCoveredByTheDoor() =

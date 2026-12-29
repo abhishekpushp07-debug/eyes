@@ -112,6 +112,15 @@ public class DoorKeysTest {
     }
 
     @Test
+    public fun aKeyThatIsKeptAlreadyOutlivesAStoreThatFails() {
+        assertTrue(nextStart().keep(title, door, key))
+        vault.works = false
+        assertFalse(nextStart().keep(title, door, key))
+        vault.works = true
+        assertContentEquals(key, nextStart().key(title, door))
+    }
+
+    @Test
     public fun oneInvitationOpensThisBuildAndTheNext(): Unit =
         runTest {
             val studio = PracticeFolder(app)

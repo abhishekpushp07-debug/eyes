@@ -96,9 +96,13 @@ internal class PanelHost(
             PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
         }
         if (packs.door(id) != null) inside.update { it + id }
-        if (returning) return
+        if (!returning) talk(id)
+    }
+
+    /** What the writer answered comes before what he is asked, and nothing comes over his page. */
+    private suspend fun talk(id: TitleId) {
         steps.take {
-            val replies = replies(id).takeIf { it.isNotEmpty() }
+            val replies = replies(id).takeIf { it.isNotEmpty() && opened.value == null }
             replies?.let { PanelStep.Answers(id, ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }) }
         }
         steps.take { questions(id) }
@@ -111,7 +115,7 @@ internal class PanelHost(
         } == true
 
     /** Never on top of an ending: he is asked when he has left it, or when he opens the app again. */
-    fun ask(id: TitleId): Job? = if (invited) afterwards.launch { steps.take { questions(id) } } else null
+    fun ask(id: TitleId): Job? = if (invited) afterwards.launch { talk(id) } else null
 
     private suspend fun questions(id: TitleId): PanelStep? {
         if (opened.value != null) return null
