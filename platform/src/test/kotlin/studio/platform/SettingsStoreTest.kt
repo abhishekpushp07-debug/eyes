@@ -3,11 +3,14 @@ package studio.platform
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import studio.engine.director.Pace
 import studio.engine.director.TimePolicy
 import studio.engine.session.FileSpace
 import studio.kernel.TitleId
+import studio.testkit.Fixtures
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +58,20 @@ internal class SettingsStoreTest {
             previous,
             JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords")).settings(),
         )
+    }
+
+    /** A file as this version writes it. Whoever has switched the clocks off never gets them back by an update. */
+    @Test
+    fun aChoiceOfClocksOnceWrittenStaysReadable() {
+        val chosen =
+            Settings(
+                pace = Pace.FAST,
+                timePolicy = TimePolicy.Untimed,
+                countdownsMet = setOf(TitleId("mini"), TitleId("p64")),
+            )
+        val written = Fixtures.read("platform/src/test/fixtures/settings-with-clocks.json")
+        assertEquals(chosen, Json.parseToJsonElement(written).jsonObject.settings())
+        assertEquals(written.trim(), chosen.json().toString())
     }
 
     @Test
