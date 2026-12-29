@@ -53,14 +53,10 @@ internal object LedgerEligibility {
                         (name == test || name.substringAfterLast('.') == test)
                 }
                 val required = item.producers[test]
-                if (required == null) {
-                    val unique = matches.map { (task, name) -> task.substringBeforeLast(':') to name }.toSet()
-                    require(unique.size == 1) { "$id: expected one producer for $test in ${item.module}" }
-                } else {
-                    val selected = matches.filter { it.first in required }
-                    require(selected.map { it.first }.toSet() == required &&
-                        selected.map { it.second }.distinct().size == 1
-                    ) { "$id: missing or ambiguous producer for $test in $required" }
+                val selected = if (required == null) matches else matches.filter { it.first in required }
+                val producers = selected.map { (task, name) -> task.substringBeforeLast(':') to name }.toSet()
+                require(producers.size == 1 && (required == null || selected.map { it.first }.toSet() == required)) {
+                    "$id: missing or ambiguous producer for $test in ${required ?: item.module}"
                 }
             }
             credited.add(id)

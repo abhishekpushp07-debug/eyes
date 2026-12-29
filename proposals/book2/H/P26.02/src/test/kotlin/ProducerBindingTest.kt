@@ -78,4 +78,12 @@ class ProducerBindingTest {
         check(!verify(debug, ":a", "Check", required = mapOf("Check" to emptySet())))
         check(!verify(debug, ":a", "Check", required = mapOf("Chekc" to setOf(":a:debug"))))
     }
+
+    @Test fun plannedVariantsMustStillBelongToOneModule() {
+        val tasks = debug + (":b:release" to listOf("x.Check"))
+        val mixed = mapOf("Check" to tasks.keys)
+        check(!verify(tasks, "repo", "Check", required = mixed))
+        check(verify(tasks, "repo", "Check", required = mapOf("Check" to setOf(":a:debug"))))
+        check(verify(debug + (":a:release" to listOf("x.Check")), "repo", "Check", required = both))
+    }
 }
