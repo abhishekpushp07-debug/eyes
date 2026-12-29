@@ -104,8 +104,8 @@ internal class ShutSample(
             val lock = LockDef("glass", pad, 4, LockDef.Door.Phone(spare), line)
             val exam = Exam(spare, minutes, note = "Item 4, store room", previews = false)
             EpisodePack(header, ops, listOf(opens, later)).withTables(
+                mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
                 mapOf(
-                    PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player)),
                     ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
                     LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOf(lock))),
                 ),
