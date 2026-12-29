@@ -101,6 +101,7 @@ class TestEventsTest {
         planned: List<Task>,
         requirement: TestEvents.Requirement = key,
         variant: Pair<Task, Leaf>? = null,
+        indexed: List<String> = listOf("Check"),
     ): Boolean {
         val docs = temp.newFolder().toPath()
         Files.writeString(docs.resolve("ledger.csv"),
@@ -140,7 +141,7 @@ class TestEventsTest {
                         "id" to if (first) "first" else "second", "module" to ":a",
                         "checks" to listOf(mapOf("kind" to if (first) "DOC" else "JVM")),
                         "deps" to if (first) emptyList() else listOf("first"),
-                        "tests" to if (first) emptyList() else listOf("Check"),
+                        "tests" to if (first) emptyList() else indexed,
                     ))
                 }) { credited = it.map { row -> row.id } == listOf("first", "second") }
             }
@@ -151,6 +152,10 @@ class TestEventsTest {
             check(!events.complete(true, { error("retry") }) { error("credit") })
             return credited
         }
+    }
+
+    @Test fun creditedPocketCannotDropAPlannedSuiteFromTheIndex() {
+        check(!bind(listOf(task), indexed = emptyList()))
     }
 
     @Test fun laterVariantCannotEraseAnEarlierRequirement() {

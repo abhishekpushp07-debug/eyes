@@ -118,3 +118,9 @@ The index parser is injected. A reviewer must inspect named artefacts.
 The adapter reads UTF-8 CSV directly, including quoted notes, doubled quotes and embedded
 line breaks. The 627-row test uses synthetic definitions and a real temporary
 CSV and XML report. Actual Gradle registration and index parsing remain open.
+
+For every pocket claiming credit, the index must also retain each planned test
+and its module. To reproduce, run TestEventsTest.creditedPocketCannotDropAPlannedSuiteFromTheIndex.
+Register a test and finish its XML, then supply an empty test list for that pocket.
+The build refuses the missing requirement before invoking the local effect.
+Uncredited pockets can still have future tasks in the plan.

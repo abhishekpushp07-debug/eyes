@@ -66,9 +66,17 @@ internal class TestEvents<T : Any, D : Any>(
         parseIndex: (Path) -> Any?,
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ) = complete(success, {
-        bookInputs(docs, parseIndex) { id, module, test ->
-            required[Requirement(id, module, test)].orEmpty()
+        val unmatched = required.keys.toMutableSet()
+        val inputs = bookInputs(docs, parseIndex) { id, module, test ->
+            val key = Requirement(id, module, test)
+            unmatched.remove(key)
+            required[key].orEmpty()
         }
+        val credited = inputs.rows.filter { it.status in setOf("done", "pending-live", "pending-device") }
+            .mapTo(hashSetOf()) { it.id }
+        val missing = unmatched.firstOrNull { it.pocket in credited }
+        require(missing == null) { "$missing: planned producer missing from index" }
+        inputs
     }, effect)
 
     fun complete(
