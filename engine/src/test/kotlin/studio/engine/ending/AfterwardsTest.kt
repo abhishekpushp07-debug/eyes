@@ -54,6 +54,11 @@ internal class AfterwardsTest {
         val more =
             EndingTable(LAST, told.endings + EndingTable.Ending(EndingId("two"), "Two", emptyList()), epilogue = true)
         assertEquals(OVER, more.afterwards(LAST.inc(), ended = true, creditsSeen = true))
+        assertEquals(
+            OVER,
+            plain.afterwards(LAST.inc(), ended = false, creditsSeen = true),
+            "one more episode is no epilogue",
+        )
         val longer = EndingTable(LAST.inc(), told.endings, epilogue = true)
         assertEquals(STORY, longer.afterwards(LAST, ended = true, creditsSeen = true))
     }

@@ -1,8 +1,10 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.phone.cameAway
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
+import studio.engine.vm.away
 import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
 
@@ -26,15 +28,13 @@ internal fun Playback.rehydrate(step: Step) {
             visible.items(ctx).mapNotNull { if (it.seq > START) Emit.ItemAdded(ctx, it) else null }
         }
     val places = calls.book.Places(step)
-    for ((context, item) in events.sortedBy { it.item.seq }) {
-        dots.reveal(context, item)
-        receipts.reveal(context, item, current.pace)
-        presence.reveal(context, item, Pace.INSTANT)
-        calls.reveal(context, item, current.pace) { places.of(item) }
-        previous = item
-        passed(context, item)
-        lastContext = context
+    for (event in events.sortedBy { it.item.seq }) {
+        replay(
+            event,
+            world.cameAway(event.item.seq),
+        ) { places.of(event.item) }
     }
+    previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
     current.scene?.let { scene ->
         val beat = scene.partialBeats.lastOrNull()
         unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
@@ -42,6 +42,22 @@ internal fun Playback.rehydrate(step: Step) {
     midLock = current.locked && current.lockText != null && current.ending == null
     current =
         current.copy(typing = dots.active, presence = presence.states, call = calls.state, callScript = calls.script)
+}
+
+private fun Playback.replay(
+    event: Emit.ItemAdded,
+    away: Boolean,
+    place: () -> Int?,
+) {
+    val (context, item) = event
+    if (away) return settle(context, item)
+    dots.reveal(context, item)
+    receipts.reveal(context, item, current.pace)
+    presence.reveal(context, item, Pace.INSTANT)
+    calls.reveal(context, item, current.pace, place)
+    passed(context, item)
+    previous = item
+    lastContext = context
 }
 
 internal fun Playback.scheduleEmits(step: Step) {
@@ -52,6 +68,7 @@ internal fun Playback.scheduleEmits(step: Step) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
         rehydrate(step)
         point.clocks?.let(::restoreClocks)
+        restoreHandOver(step)
         resumeCall()
     }
     decide(step)
@@ -62,7 +79,9 @@ internal fun Playback.scheduleEmits(step: Step) {
     for ((index, event) in step.emits.withIndex()) {
         context = event.contextOr(context)
         if (alreadyPlayed(event, index < skip)) continue
-        scheduleEvent(event, context, reply, alreadyDisplayed = index == lockIndex)
+        if (event !is Emit.ItemAdded || !enqueuePassing(step, event.item)) {
+            scheduleEvent(event, context, reply, alreadyDisplayed = index == lockIndex)
+        }
         queue.add { progress.completed = index.inc() }
     }
 }
@@ -80,7 +99,7 @@ private fun Playback.alreadyPlayed(
 ): Boolean {
     if (event !is Emit.ItemAdded) return complete
     if (!complete && event.item.seq > current.revealed) return false
-    event.pc?.takeUnless { event.item.silent }?.let { holds.before(pack, it) }
+    event.pc?.takeUnless { event.item.silent || pack.away(it) != null }?.let { holds.before(pack, it) }
     return true
 }
 

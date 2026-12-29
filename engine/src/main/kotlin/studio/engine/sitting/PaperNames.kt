@@ -49,8 +49,8 @@ internal class PaperNames(
         return rows.map { Target.Message(thread, it.visibleFragment()) }
     }
 
-    /** The name on a file he has, by its id. */
-    fun file(id: String): String? = files[AssetId(id)]?.details?.name
+    /** The name on a file he has. */
+    fun file(id: AssetId): String? = files[id]?.details?.name
 
     private fun heading(item: Target): String =
         when (item) {

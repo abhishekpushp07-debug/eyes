@@ -116,17 +116,26 @@ internal class ClockTrack {
         return index
     }
 
-    fun deadline(now: Long): DeadlineState? {
+    fun deadline(now: Long): TimePolicy.Deadline? {
         val open = fuse?.takeIf { it.seen } ?: return null
         val clock = open.clock.copy(left = minOf(open.clock.left, limit?.left ?: open.clock.left))
         val left = clock.remaining(policy)
-        return DeadlineState(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
+        return TimePolicy.Deadline(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
     }
 
-    fun stretch(now: Long): SpanState? {
+    fun stretch(now: Long): TimePolicy.Span? {
         val run = span ?: return null
         val left = run.clock?.remaining(policy) ?: NOW
-        return SpanState(run.clock?.total(policy) ?: NOW, left, run.until, run.from, now.end(left, live && keepsTime))
+        return TimePolicy.Span(
+            run.clock?.total(policy) ?: NOW,
+            left,
+            run.until,
+            run.from,
+            now.end(
+                left,
+                live && keepsTime,
+            ),
+        )
     }
 
     private fun Long.end(

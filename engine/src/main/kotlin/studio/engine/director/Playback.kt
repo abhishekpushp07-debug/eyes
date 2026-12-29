@@ -138,10 +138,6 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
-        if (item.silent) {
-            queue.add { passSilently(item) }
-            return
-        }
         expect(ctx, item)
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }

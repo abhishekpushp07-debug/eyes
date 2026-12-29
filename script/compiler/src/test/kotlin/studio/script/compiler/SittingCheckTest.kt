@@ -58,6 +58,7 @@ internal class SittingCheckTest {
             UNTIL to UNTIL.replace("The bench rises", "Kit: \"Sign, please"),
             line = "Which paper",
         )
+        refused("asked outside the sitting", UNTIL to "until = \"Which paper do you sign?\"", line = "{ at = \"Which")
     }
 
     @Test
@@ -145,11 +146,41 @@ internal class SittingCheckTest {
 
     @Test
     fun aWindowWaitsForSomethingOfThePlayers() {
-        refused(
-            "can never be answered",
-            "until = 'event(\"Kit: \"Go on" to "until = 'message(nell, \"The light",
-            line = "What do you show?",
-        )
+        val short = "until = 'event(\"Kit: \"Go on" to "until = 'message(nell, \"The light"
+
+        fun never(vararg changes: Pair<String, String>) =
+            refused("can never be answered", *changes, line = "What do you show?")
+        never(short)
+        val light = "10:03 Nell: The light was off."
+        never(short, light to "10:03 Nell: It was late.\n$light")
+        for (his in listOf("10:03 ME: It was late.", "K | It was [late].")) {
+            assertEquals(emptyList(), problems(short, light to "$his\n$light"), "the story waits at $his")
+        }
+    }
+
+    @Test
+    fun aWindowDoesNotWaitOnARoadHeIsNotOn() {
+        val known = "? Is it true?\n- [ok] Yes => Nell nods. {KNOWN}\n- [ok] No => Nell waits."
+
+        fun played(breath: String) =
+            problems(
+                PAPER to "$PAPER\n$known",
+                TABLE to "% IF KNOWN | She is asked\n$TABLE\n% END",
+                BREATH to "% IF $breath | She breathes in\n$BREATH\n% END",
+            ).map { it.message.substringBefore(':') }
+        assertEquals(emptyList(), played("KNOWN"))
+        assertEquals(listOf("This question can never be answered"), played("-KNOWN"))
+    }
+
+    @Test
+    fun aChainTakesTwoVoices() {
+        val table = "tool = \"exhibit\"" to "tool = \"chain\""
+
+        fun chain(voices: String) = "show?\", kind = \"exhibit\"" to "show?\", kind = \"chain\"$voices"
+        for (voices in listOf("", ", voices = 1")) {
+            refused("A chain needs voices = 2 or more", table, chain(voices), line = "What do you show?")
+        }
+        assertEquals(emptyList(), problems(table, chain(", voices = 2")))
     }
 
     /** The table of a chain comes with S01's head. Until then its sets are put into the pack by hand. */
@@ -182,6 +213,9 @@ internal class SittingCheckTest {
         const val PAPER = "+ P01 | Receipt | Stamped at noon."
         const val TABLE =
             "? What do you show?\n- [ok] The receipt => Nell reads it twice. {SHOWN}\n- [x] The door => Nell waits."
+        const val BREATH =
+            "? She breathes in. Do you let her answer?\n- [ok] Object => Kit nods.\n" +
+                "- [ok] Let her => Nell says that it was dark. {PASSED}"
         const val UNTIL = "until = 'event(\"The bench rises\")'"
         const val ASKED = "pin(P01))'"
         val STORY =

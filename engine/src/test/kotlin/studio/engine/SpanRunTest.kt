@@ -10,7 +10,6 @@ import studio.engine.ClockStory.seconds
 import studio.engine.ClockStory.stretch
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
-import studio.engine.director.SpanState
 import studio.engine.director.TimePolicy
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
@@ -33,7 +32,7 @@ internal class SpanRunTest {
             assertEquals(listOf(HALF, CAP), listOf(v.shownAt(SECOND), v.shownAt(THIRD)))
             val dots = v.history.first { it.state.revealed == FIRST && it.state.typing.isNotEmpty() }
             assertEquals(HALF - TYPING, dots.atMs - v.start)
-            val whole = SpanState(CAP, CAP, ClockStory.clock("21:20"), ClockStory.clock("21:00"), v.start + CAP)
+            val whole = TimePolicy.Span(CAP, CAP, ClockStory.clock("21:20"), ClockStory.clock("21:00"), v.start + CAP)
             assertEquals(listOf(whole, null), v.spans())
             assertEquals(
                 CAP,
@@ -187,7 +186,7 @@ internal class SpanRunTest {
         question: JsonObject = seconds(null),
     ): EpisodePack = ClockStory.evening(rows, stretch("21:20", CAP_S), question)
 
-    private fun ClockedLoop.spans(): List<SpanState?> =
+    private fun ClockedLoop.spans(): List<TimePolicy.Span?> =
         history.map { it.state.span }.dropWhile { it == null }.fold(emptyList()) { seen, next ->
             if (seen.isNotEmpty() && seen.last() == next) seen else seen + next
         }

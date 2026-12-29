@@ -11,10 +11,10 @@ import studio.engine.ClockStory.line
 import studio.engine.ClockStory.otherChat
 import studio.engine.ClockStory.seconds
 import studio.engine.ClockStory.session
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.director.Receipt
+import studio.engine.director.TimePolicy
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
@@ -43,7 +43,7 @@ internal class DeadlineTest {
     @Test
     fun eightSecondsRunOutAtEightThousandAndNotBefore() {
         asking().use { v ->
-            assertEquals(DeadlineState(QUESTION, FUSE, FUSE, null, FUSE), v.screen.deadline)
+            assertEquals(TimePolicy.Deadline(QUESTION, FUSE, FUSE, null, FUSE), v.screen.deadline)
             v.advance(FUSE - TICK)
             assertEquals(emptyList(), v.inputs)
             v.advance(TICK)
