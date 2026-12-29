@@ -84,3 +84,7 @@ Fifth round, 29 December, 06:50 UTC. Two independent readers went through all wo
 37. **The pack budget is measured on a full title.** S01 puts the fixture `big` into `PackBudgetTest` with every table that is joined and prints the bytes of each.
 38. **S06 publishes the harness of Phase 66 first**, as a type with one fixture, so that S13 builds none of its own for P69.12.
 39. **S15's repair of `p.sh` is on joined.** After every join one small test runs through `p.sh` and `g.sh` in a fresh checkout before the push.
+40. **An episode carries only what it or an earlier one can show** (found by S05, seen in `LoweringPack.kt`: every pack holds the pins of the whole season). S01 changes
+    it at the source, with a test on a title of three episodes: the pack of the first holds no word of a later pin. This changes the bytes of existing packs once, on
+    purpose; saves and replays of existing titles must still open. The same question goes to every new table of Book 3: a table of a title may not carry words of an
+    episode that is not open yet. Until then `studioc seal` goes on emptying them for testers.
