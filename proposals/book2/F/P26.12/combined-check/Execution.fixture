@@ -3,32 +3,51 @@ package studio.engine.vm
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ir.*
+import studio.kernel.StoryInstant
 
-class ThreadState(val members: Set<ContactId>)
-data class Cursor(val frame: Int? = 0) {
-    fun advance(pack: Unit) = Cursor(frame?.plus(1))
+data class ThreadState(val members: Set<ContactId>, val items: List<Item> = emptyList())
+class Builder(items: List<Item>) : ArrayList<Item>(items) {
+    fun build() = toList()
+}
+fun List<Item>.builder() = Builder(this)
+fun <K,V> Map<K,V>.putting(key: K, value: V) = this + (key to value)
+object Pending {
+    val optional = emptyList<Unit>()
+    val offers = emptyList<Unit>()
+}
+data class Cursor(val pc: Int = 0, val frame: Int? = null) {
+    fun advance(pack: EpisodePack) = if (frame == null) Cursor(pc + 1) else copy(frame = frame + 1)
 }
 data class World(
     val context: OpContext,
     val threads: Map<ThreadId, ThreadState>,
     val player: ContactId,
-    val cursor: Cursor = Cursor(),
+    val cursor: Cursor = Cursor(frame = 0),
+    val clock: StoryInstant? = null,
+    val seq: Int = -1,
     val rows: List<Pair<OpContext, Item>> = emptyList(),
 ) {
-    val clock = null
-    val nextSeq get() = rows.size
-    fun append(value: Item, next: Cursor) = copy(cursor = next, rows = rows + (context to value))
+    val pending = Pending
+    val nextSeq get() = seq + 1
+    fun append(value: Item, next: Cursor): World {
+        val key = (context as OpContext.InThread).id
+        val thread = threads.getValue(key)
+        return copy(cursor = next, seq = value.seq, rows = rows + (context to value),
+            threads = threads.putting(key, thread.copy(items = thread.items + value)))
+    }
 }
 class MediaOrigin
-data class Item(val op: Op.Say, val seq: Int)
-fun Op.Say.message(seq: Int, clock: Nothing?) = Item(this, seq)
+data class Item(val op: Op, val seq: Int, val storyTime: StoryInstant? = null)
+fun Op.Say.message(seq: Int, clock: StoryInstant?) = Item(this, seq, clock)
 object Emit {
     data class ItemAdded(val context: OpContext, val value: Item, val origin: Int?, val media: MediaOrigin?)
 }
 class Execution(var world: World, val publish: Boolean = true) {
     var failed = false
     fun contentFault() { failed = true }
-    val pack = Unit
+    var pack = EpisodePack(emptyList(), emptyList())
+    fun knownSpeaker(op: Op.Say) = true
+    fun narration(op: Op.Narrate, seq: Int, clock: StoryInstant?) = Item(op, seq, clock)
     val origin = null
     val emits = mutableListOf<Emit.ItemAdded>()
     fun mediaOrigin(op: Op.Say): MediaOrigin? = null

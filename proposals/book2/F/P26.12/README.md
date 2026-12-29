@@ -65,3 +65,11 @@ from the patched Execution with a synthetic world, cursor and emission sink.
 The 1.3 field is a proposal only. Keep routing disabled until wire version,
 serialization, real history batching, director notices, full replay and
 chapter checks pass. Older consumers must never read a routed pack.
+
+The combined command also applies Timeline.patch to a temporary copy.
+History must stop batching before a routed line, including an accepted send.
+Only the outcome dispatcher may deliver it. The harness uses the pinned
+historyLines loop, delivery filters and send predicate. A synthetic cursor
+returns from an outcome and resumes a local batch with a hold. The copied
+world is an in-memory fixture only. Persistent storage, real cursor unwinding,
+fault reporting, wire compatibility and director presentation remain open.

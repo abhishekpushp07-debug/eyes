@@ -154,7 +154,7 @@ class DeliveryRoutesTest {
 
     private val home = OpContext.InThread(origin)
     private val away = OpContext.InThread(inbox)
-    private val start = World(home, mapOf(inbox to ThreadState(setOf(peer))), me)
+    private val start = World(home, mapOf(inbox to ThreadState(setOf(peer)), origin to ThreadState(setOf(local, me))), me)
 
     @Test fun verifierAcceptsDeliveryAndStillRejectsNestedContextChanges() {
         fun verify(reply: List<Op>, extra: List<Op> = emptyList()): List<String> {
@@ -197,9 +197,47 @@ class DeliveryRoutesTest {
         }
         val message = routed("x")
         rejected(start.copy(threads = emptyMap()), message)
-        rejected(start.copy(cursor = Cursor(null)), message)
+        rejected(start.copy(cursor = Cursor()), message)
         rejected(start.copy(threads = mapOf(inbox to ThreadState(setOf(local)))), message)
         rejected(start.copy(player = peer), message)
         rejected(start, message, consume = false)
+    }
+
+    @Test fun restoredOutcomeBypassesBatchThenGroupsOnlyLocalSuccessors() {
+        val route = lowerThird("""A · B · Peer: "  x  " """).last() as Op.Say
+        val tail = listOf(say(local, "a"), Op.Hold(2), say(local, "b"))
+        val pack = EpisodePack(tail, emptyList())
+        val live = Execution(start)
+        live.bubble(route, true)
+        live.bubble(tail.first() as Op.Say, true)
+        live.bubble(tail.last() as Op.Say, true)
+
+        val history = Execution(start, false).also { it.pack = pack }
+        assertEquals(0, history.historyLines(3, null))
+        history.bubble(route, true)
+        val restored = Execution(history.world.copy(cursor = Cursor()), false).also { it.pack = pack }
+        assertEquals(3, restored.historyLines(3, null))
+        assertEquals(Cursor(3), restored.world.cursor)
+        assertEquals(home, restored.world.context)
+        assertEquals(live.world.threads, restored.world.threads)
+        assertEquals(live.world.nextSeq, restored.world.nextSeq)
+        assertTrue(history.emits.isEmpty() && restored.emits.isEmpty())
+    }
+
+    @Test fun invalidMainStreamRouteStopsGroupingEvenAfterAnAcceptedSend() {
+        val sent = say(me, "send")
+        val next = say(local, "next")
+        val route = routed("foreign")
+        val vm = Execution(start.copy(cursor = Cursor()), false)
+        vm.pack = EpisodePack(listOf(sent, next, route, next), emptyList())
+        assertEquals(2, vm.historyLines(4, sent))
+        assertEquals(Cursor(2), vm.world.cursor)
+        assertEquals(listOf(sent, next), vm.world.threads.getValue(origin).items.map { it.op })
+        val before = vm.world
+        assertEquals(0, vm.historyLines(2, null))
+        assertEquals(0, vm.historyLines(2, route.copy(from = me)))
+        vm.bubble(route, true)
+        assertTrue(vm.failed)
+        assertEquals(before, vm.world)
     }
 }

@@ -13,11 +13,14 @@ vm=engine/src/main/kotlin/studio/engine/vm
 patch --batch --fuzz=0 -o "$src/Op.kt" "$model/Op.kt" < "$here/Op.patch"
 patch --batch --fuzz=0 -o "$out/Execution.kt" "$vm/Execution.kt" < "$here/Execution.patch"
 patch --batch --fuzz=0 -o "$src/IrVerifier.kt" "$model/IrVerifier.kt" < "$here/IrVerifier.patch"
+patch --batch --fuzz=0 -o "$out/Timeline.kt" "$vm/Timeline.kt" < "$here/Timeline.patch"
 # Exercise the pinned item and bubble methods with a small world fixture.
 {
     cat "$here/combined-check/Execution.fixture"
     sed -n '/^    fun item(/,/^    }/p; /^    fun bubble(/,/^    }/p' "$out/Execution.kt"
     echo '}'
+    sed -n '/^internal fun Execution.waitsForSend(/,+1p' "$vm/OpsSend.kt"
+    sed -n '/^internal fun Execution.historyLines(/,$p' "$out/Timeline.kt"
 } > "$src/Dispatch.kt"
 cp "$here/combined-check/"*.kt "$compiler/lower/Outcomes.kt" "$src/"
 patch --batch --fuzz=0 -o "$src/Beats.kt" "$compiler/sem/Beats.kt" < "$here/Beats.patch"

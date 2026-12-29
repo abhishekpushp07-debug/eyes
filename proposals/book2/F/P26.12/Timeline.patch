@@ -1,0 +1,14 @@
+--- a/engine/src/main/kotlin/studio/engine/vm/Timeline.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Timeline.kt
+@@ -107,9 +107,9 @@
+     pc: Int,
+     sent: Op.Say? = null,
+ ): Op? {
+-    if (sent != null && pc == world.cursor.pc) return sent
++    if (sent != null && pc == world.cursor.pc) return sent.takeIf { it.meta.deliverTo == null }
+     return when (val op = pack.ops.getOrNull(pc)) {
+-        is Op.Say -> op.takeUnless { waitsForSend(it) }
++        is Op.Say -> op.takeUnless { it.meta.deliverTo != null || waitsForSend(it) }
+         is Op.Narrate, is Op.Hold -> op
+         else -> null
+     }
