@@ -1,0 +1,19 @@
+# The three decisions are always made, and the lamp burns only where Rask could have read the way to the key.
+[[simulation.rules]]
+type = "exactly-one-of"
+episode = 1
+flags = ["TYPED", "TEXTED", "SAID"]
+[[simulation.rules]]
+type = "exactly-one-of"
+episode = 1
+flags = ["OUT", "LEFT"]
+[[simulation.rules]]
+type = "exactly-one-of"
+episode = 1
+flags = ["GRANTED", "REFUSED"]
+[[simulation.rules]]
+type = "never-together"
+flags = ["SAID", "LAMP"]
+[[simulation.rules]]
+type = "never-together"
+flags = ["DARK", "LAMP"]

@@ -1,6 +1,7 @@
 package studio.engine.sitting
 
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.paper.WrittenPaper
 import studio.engine.vm.Input
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
@@ -14,6 +15,7 @@ import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -85,6 +87,13 @@ internal class RecordMarksTest {
         assertEquals(listOf("Nobody came."), heard.filter { it.struck }.map { it.text })
         assertEquals(listOf(null, null, "D-1", null, "P-1"), heard.map { it.mark })
         assertEquals("Not that page.", heard[heard.lastIndex.dec()].text)
+    }
+
+    @Test
+    fun aClaimStandsInTheVeryWordsAndNotInWordsLikeThem() {
+        val line = WrittenPaper.Line("उसके पिता ने ₹500  दिए")
+        for (words in listOf("पिता", "₹500 दिए")) assertTrue(line.holds(words), words)
+        for (words in listOf("पति", "$500", "500 $", " ")) assertFalse(line.holds(words), words)
     }
 
     @Test

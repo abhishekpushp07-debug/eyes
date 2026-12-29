@@ -16,6 +16,7 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
+import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -51,6 +52,7 @@ import kotlin.test.assertNotNull
 internal val ash = ContactId("ash")
 internal val nell = ContactId("nell")
 internal val chair = ContactId("chair")
+internal val kit = ContactId("kit")
 
 /** An unknown number in his contacts, and Nell writing from a number he does not know. */
 internal val caller = ContactId("caller")
@@ -93,6 +95,9 @@ internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thr
 
 internal fun line(pc: Int): StoryLine = StoryLine(SeasonId("s1"), EPISODE, pc)
 
+/** What the script calls Nell while nobody is to know her. */
+internal const val ALIAS: String = "The woman in grey"
+
 /** The bench, the witness of the other side, and the player. */
 internal fun sitting(
     from: Int,
@@ -115,12 +120,14 @@ internal fun sitting(
     )
 
 /** A small episode in dull names. The machine writes every row, so no test invents an order of its own. */
+@Suppress("LongParameterList")
 internal class Room(
     ops: List<Op>,
     questions: List<InteractionDef> = emptyList(),
     notes: Map<String, JsonObject> = emptyMap(),
     pins: Map<String, String> = emptyMap(),
     sittings: Map<String, Sitting> = emptyMap(),
+    carry: Carry = Carry(),
 ) {
     val title =
         sample().first.copy(
@@ -128,8 +135,9 @@ internal class Room(
                 Cast(
                     listOf(
                         Contact(ash, "Ash", kind = ContactKind.ME),
-                        Contact(nell, "Nell"),
+                        Contact(nell, "Nell", aliases = listOf(ALIAS)),
                         Contact(chair, "Chair"),
+                        Contact(kit, "Kit"),
                         Contact(caller, "+44 001", kind = ContactKind.UNKNOWN_NUMBER),
                     ),
                     listOf(
@@ -157,7 +165,7 @@ internal class Room(
             direction = notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES },
             tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
-    private val start = World.start(title, pack)
+    private val start = World.start(title, pack, carry)
     private var journal = Journal()
     private val opening = Vm.run(pack, start)
     private val rows = StoryRows.Builder().record(opening)

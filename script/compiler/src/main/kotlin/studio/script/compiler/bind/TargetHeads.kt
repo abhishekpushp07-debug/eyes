@@ -52,6 +52,7 @@ internal object TargetHeads {
             TargetHead("same(note, letter, 3)", PaperHeads::same),
             TargetHead("apart(note, letter, 3)", PaperHeads::apart),
             TargetHead("paper(pad, number)", PaperHeads::paper),
+            TargetHead("order(gate: one, yard: two)", FieldTargets::order),
         ).associateBy { it.example.substringBefore('(') }
 }
 
