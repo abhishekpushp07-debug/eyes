@@ -11,9 +11,12 @@ bash K/P48.15/run.sh lib build-answer build-targets/model
 The runner uses the projected model, P48.03 API and fake with a scratch Surface, and
 P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces imports.
 
-- Retain one ClipAnswer for the displayed form of the current question, clip and revision.
-  Keep the P21.07 prompt and options with the host. Call leave on departure, cover or
-  seek start. Disconnect old events before returning. Keep the saved handles on return.
+- Retain one ClipQuestion for the displayed form of the current question, clip and revision.
+  Keep the P21.07 prompt and options with the host. Call enter once per visit on the
+  UI thread. Capture its returned ClipAnswer in callbacks, never a mutable current reference.
+  Use leave for temporary cover or seek start. Call retire on disconnect and depart on the
+  outgoing bar when the attempt ends. A replacement visit retires its predecessor and keeps
+  only committed handles. Cancel callbacks should only cancel the bar.
 - Supply present with the displayed timeline frame and playback state before gestures.
   In 2D use that same timeline even when the still is nearby. Hit test visible regions
   in normalized picture coordinates independent of options. Send the last drag before

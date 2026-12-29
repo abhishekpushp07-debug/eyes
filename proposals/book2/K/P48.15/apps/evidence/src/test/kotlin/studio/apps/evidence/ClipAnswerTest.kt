@@ -2,6 +2,7 @@ package studio.apps.evidence
 
 import studio.apps.evidence.clip.ClipAnswer
 import studio.apps.evidence.clip.ClipForm
+import studio.apps.evidence.clip.ClipQuestion
 import studio.apps.evidence.clip.ClipViewer
 import studio.apps.evidence.clip.Handle
 import studio.apps.evidence.clip.Ring
@@ -182,5 +183,48 @@ class ClipAnswerTest {
             assertEquals(expected, sent.single())
             sent.clear()
         }
+    }
+
+    @Test fun retiredFrameAndGestureCallbacksCannotChangeTheNextVisit() {
+        val question = ClipQuestion(clip, ClipForm.STRETCH)
+        val old = question.enter { cancels++ }
+        old.at(14)
+        old.mark(Handle.FROM)
+        old.drag(Handle.TO, 55f, 100f)
+        val live = question.enter { cancels++ }
+        live.at(72)
+        assertEquals(StretchHandles(14, null), live.handles)
+        live.mark(Handle.TO)
+        val shown = assertNotNull(live.preview)
+        val before = cancels
+        old.present(12, PlaybackState.Paused(12))
+        old.mark(Handle.FROM)
+        old.lift()
+        old.cancel()
+        old.retire()
+        assertEquals(before, cancels)
+        assertNull(old.preview)
+        assertFalse(old.confirmed(shown, sent::add))
+        assertSame(shown, live.preview)
+        assertTrue(live.confirmed(shown, sent::add))
+        assertEquals(Stretch(id, 14, 72), sent.single())
+    }
+
+    @Test fun disconnectBeforeReturnAndDuringHitTestingIsTerminal() {
+        val question = ClipQuestion(clip, ClipForm.REGION)
+        val old = question.enter { cancels++ }
+        old.at(35)
+        old.touch(.5f, .5f) { _, _, _ ->
+            old.retire()
+            RegionId("late")
+        }
+        old.present(35, PlaybackState.Paused(35))
+        old.touch(.5f, .5f) { _, _, _ -> error("retired") }
+        assertNull(old.ring)
+        assertNull(old.preview)
+        val live = question.enter { cancels++ }
+        live.at(35)
+        live.touch(.5f, .5f) { _, _, _ -> RegionId("current") }
+        assertEquals(RegionAt(id, 35, RegionId("current")), live.preview?.target)
     }
 }

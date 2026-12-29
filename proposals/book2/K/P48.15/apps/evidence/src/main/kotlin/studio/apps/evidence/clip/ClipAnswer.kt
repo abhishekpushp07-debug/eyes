@@ -16,15 +16,34 @@ internal data class Ring(val x: Float, val y: Float, val region: RegionId)
 // One fresh identity per edit. The shared bar alone owns confirmation and dispatch.
 internal class ClipPreview(val target: Target)
 
-// Retain for one question, form, clip and content revision. Only the current viewer may drive it.
+// Keep this owner across visits to one question, form, clip and content revision on the UI thread.
+internal class ClipQuestion(private val clip: ClipRef, private val form: ClipForm) {
+    private var current: ClipAnswer? = null
+
+    fun enter(cancelConfirmation: () -> Unit): ClipAnswer {
+        val previous = current
+        val next = ClipAnswer(clip, form, previous?.committed ?: StretchHandles(), cancelConfirmation)
+        current = next
+        previous?.retire()
+        return next
+    }
+}
+
+// Bind callbacks to one visit. A late event must never look up the new visit.
 internal class ClipAnswer(
     private val clip: ClipRef,
     val form: ClipForm,
-    private val cancelConfirmation: () -> Unit,
+    initial: StretchHandles,
+    private var cancelConfirmation: () -> Unit,
 ) {
+    constructor(clip: ClipRef, form: ClipForm, cancelConfirmation: () -> Unit) :
+        this(clip, form, StretchHandles(), cancelConfirmation)
+
     private var frame = POSTER
     private val strip = FilmStrip(clip)
-    private var saved = StretchHandles()
+    private var saved = initial
+    internal val committed: StretchHandles get() = saved
+    private var retired = false
     private var dragging: Handle? = null
 
     var ring: Ring? = null
@@ -36,6 +55,7 @@ internal class ClipAnswer(
 
     // Use the presented timeline frame, never a seek request, still index or time label.
     fun present(displayed: Int, state: PlaybackState) {
+        if (retired) return
         val stopped = when (state) {
             PlaybackState.Ready -> displayed == 0
             is PlaybackState.Paused -> displayed == state.frame
@@ -49,14 +69,30 @@ internal class ClipAnswer(
         cancel()
     }
 
+    fun retire() {
+        if (retired) return
+        retired = true
+        frame = POSTER
+        ring = null
+        preview = null
+        dragging = null
+        strip.cancel()
+        val cancel = cancelConfirmation
+        cancelConfirmation = {}
+        cancel()
+    }
+
     fun leave() = present(POSTER, PlaybackState.Opening)
 
     // Pass normalized picture coordinates and a hit test independent of the answer options.
     fun touch(x: Float, y: Float, hit: (Int, Float, Float) -> RegionId?) {
         if (frame == POSTER || form != ClipForm.REGION) return
-        ring = if (x in 0f..1f && y in 0f..1f) {
+        val displayed = frame
+        val selected = if (x in 0f..1f && y in 0f..1f) {
             hit(frame, x, y)?.takeIf { it.value.isNotBlank() }?.let { Ring(x, y, it) }
         } else null
+        if (retired || frame != displayed) return
+        ring = selected
         refresh()
     }
 
@@ -73,6 +109,7 @@ internal class ClipAnswer(
             dragging = handle
             preview = null
             cancelConfirmation()
+            if (dragging != handle) return
         }
         strip.drag(x, width)
     }
@@ -88,10 +125,11 @@ internal class ClipAnswer(
         if (preview?.target !is Stretch) return
         val range = saved.range() ?: return
         leave()
-        play(range)
+        if (!retired) play(range)
     }
 
     fun cancel() {
+        if (retired) return
         strip.cancel()
         dragging = null
         refresh()
