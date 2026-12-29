@@ -18,7 +18,7 @@ internal class SessionStack(
     private val session: TitleSession,
     private val interaction: Int,
     private val owner: () -> PickerJournal?,
-    private val onUi: (() -> Unit) -> Unit,
+    private val reserve: (Send) -> (Boolean) -> Unit,
 ) {
     data class Send(val id: Identity, val input: Input.Submit)
 
@@ -48,8 +48,9 @@ internal class SessionStack(
             }
             if (target == null || !live()) false else journal.handoff { id ->
                 val send = Send(id, Input.Submit(interaction, target))
+                val completed = reserve(send)
                 session.playFrom(frame, send.input) { accepted, _ ->
-                    onUi { if (receipt(send, accepted)) acknowledge(send) }
+                    completed(accepted)
                 }
             }
         }
@@ -64,9 +65,9 @@ internal class SessionStack(
 
     val pending get() = owner()?.let(::pending)
 
-    fun receipt(send: Send, accepted: Boolean): Boolean {
+    fun receipt(saved: StackSave): Boolean {
         val journal = owner() ?: return false
-        return pending(journal) == send && journal.submissionReceipt(send.id, accepted)
+        return pending(journal) == saved.send && journal.submissionReceipt(saved.send.id, saved.accepted)
     }
 
     fun acknowledge(send: Send): Boolean {

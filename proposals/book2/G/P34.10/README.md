@@ -64,7 +64,8 @@ The JVM experiment uses blocking file I/O and same-directory atomic replacement.
 
 For a Gather question restricted to pins and files, keep one SessionStack per question occurrence.
 Supply TitleSession, the interaction index, a lookup of the currently open PickerJournal for
-that occurrence and a UI executor that survives dismissal. Never reuse an attempt id or file.
+that occurrence and a reservation callback owned by the external save writer. Keep both writers
+alive across view dismissal. Never reuse an attempt id or file.
 Pass the displayed SessionState to SessionStack.gather. Replace the provider and rebuild on each
 publication. Retire the view on departure. The actor receives the original frame and a single
 Input.Submit. Its target is the P26.05 SetOf of Target.Pin and Target.File, even for a partial
@@ -76,24 +77,49 @@ Remove, Find or Send again on that reading performs no lookup or dispatch. Repla
 frame while confirming an already displayed paper must also leave the child writer idle.
 An unsuccessful rebuild during an open picker cannot transfer it to another frame.
 
-The journal reserves Send before calling TitleSession.playFrom. A true Send action indicates
-handoff. Only the actor callback can report whether the world changed. It addresses the current
-journal after a remount or reopen and checks the attempt, operation number, interaction and
-typed answer. It records the result before acknowledging. A refusal preserves all chips and
-requires a rebuild and fresh press. An acceptance retires the attempt.
+## Saving and reconciling Send
 
-If delivery is lost, inspect SessionStack.pending without reading evidence. Call acknowledge
-to finish an already recorded result. Otherwise use receipt only with the authoritative
-outcome for that exact Send, then acknowledge. Never dispatch again or guess from a newer
-publication. During recovery a missing answer keeps the journal locked. Parent and Send
-acknowledgements cannot free a pending picker edit.
+The journal reserves Send before TitleSession.playFrom. A true press reports handoff.
+The external writer receives the original Send in reserve and returns a completion function.
+Keep that reservation with the actor operation. The completion reports whether the world
+changed. It can arrive before the save finishes and cannot release the journal.
 
-The check verifies the source blobs for Input, SessionState and TitleSession. It compiles the
-Submit declaration without wire annotations, the decision gate and the playFrom forwarding
-method against a recording actor in fixture. The test uses real model targets and the P26.08
-file journal. Keep fixture out of production. A session callback does not prove durable storage.
-Full actor and VM integration, an atomic external receipt with the story save, process death
-and power loss remain open.
+Use one trusted writer and one bounded private slot. The following experiment wraps a synthetic
+checkpoint and its result in one image. It assigns no production save tag.
+
+1. At the writer, call StackSave.image with the reservation, the actual dispatched Input,
+   the definitive result, the actor's journals before and after, the encoded checkpoint and
+   its decoder. The decoded inputs must match the full resulting journal. Only the original
+   Submit instance can issue this image. On acceptance, the prior prefix must be intact and
+   followed by exactly one P26.05 Choose for this interaction, including option zero.
+   An explicit refusal requires the unchanged prefix. An absent answer stays pending.
+2. When image returns bytes, replace the writer's slot atomically with those bytes. Keep
+   the exact image available until the journal has recorded its receipt. The checkpoint and
+   outcome must come from the same actor operation. Never reconstruct an outcome from
+   publication order, an input count or a different edit. A failed write leaves Send reserved.
+3. On completion or reopen, inspect SessionStack.pending without reading evidence. First try
+   acknowledge(send) to finish any previously recorded outcome. Otherwise run StackSave.read
+   on the installed slot with that pending Send and the same decoder. It compares the attempt,
+   operation number, interaction and complete typed selection and verifies the saved reference.
+   It checks a CRC for accidental damage. The writer and storage must be trusted.
+4. Deliver a non-null result to receipt on the UI thread, then acknowledge the same Send.
+   These operations resolve the current journal after reopening. A refusal preserves the
+   chips and requires a fresh reading and press. Acceptance retires the question. A failed
+   acknowledgement retries only that acknowledgement. Do not replay the Send. Neither parent
+   dismissal nor Send acknowledgement releases an outstanding picker edit.
+
+To reproduce the gap, dispatch once, deliver the actor callback and leave a prepared image
+outside the slot. Reopen the journal. Find and Send remain unavailable with zero evidence
+reads. Install the exact image, record the result, reopen again and acknowledge once.
+SessionStackTest also checks a lost callback, stale and duplicate outcomes, changed prefixes,
+wrong typed answers, every truncated length and a single-byte change at every position.
+
+The JVM check verifies the pinned blobs for Input, SessionState and TitleSession. It compiles
+Choose and Submit without wire annotations, the decision gate and the playFrom forwarding
+method against a recording actor. The test uses real target declarations, the P26.08 file
+journal, synthetic choice checkpoints and same-directory atomic replacement. No production
+slot is read or written. Keep fixture out of production. Full actor and VM integration,
+the real save codec, writer ordering and conflation, process death and power loss remain open.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never

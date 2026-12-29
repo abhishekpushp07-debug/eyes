@@ -18,11 +18,11 @@ echo "d069aed6aafe3ccee1bdeddd3adefd5ee5a10ff1 $input
 while read -r hash file; do
     [[ $(git hash-object "$file") == "$hash" ]] || { echo "Wrong revision: $file" >&2; exit 1; }
 done
-# Keep Submit's primary declaration, the mounted decision gate and the actor forwarding method.
+# Keep Choose and Submit's primary declarations, the mounted decision gate and the actor forwarding method.
 {
     echo 'package studio.engine.vm'
     echo 'import studio.script.model.ir.Target'
-    sed -n '/^public sealed interface Input {/p; /^    public data class Submit(/,/^    ) : Input {/{ /@/!p; }' \
+    sed -n '/^public sealed interface Input {/p; /^    public data class Choose(/,/^    ) : Input$/p; /^    public data class Submit(/,/^    ) : Input {/{ /@/!p; }' \
         "$input" | sed 's/) : Input {$/) : Input/'
     echo '}'
 } > "$out/Input.kt"

@@ -1,7 +1,10 @@
 package studio.surfaces
 
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -36,11 +39,56 @@ internal class SessionStackTest {
     private lateinit var journal: PickerJournal
     private lateinit var stack: StackBoard
     private lateinit var view: StackBoard.View
-    private val writer = SessionStack(session, 4, { journal }, ui::add)
+    private val writer = SessionStack(session, 4, { journal }, ::reserve)
+    private val slot get() = directory.resolveSibling("slot")
+    private val prior = listOf(Input.Choose(1, 7))
+    private val chosen = Input.Choose(4, 0)
+    private val reservations = mutableListOf<SessionStack.Send>()
+    private val results = mutableListOf<Pair<SessionStack.Send, Boolean>>()
     private val pin = Target.Pin(PinId("a"))
     private val file = Target.File(AssetId("a"))
     private var reads = 0
     private var during: () -> Unit = {}
+
+    // The synthetic external writer keeps the actor response separate from the installed slot.
+    private fun reserve(send: SessionStack.Send): (Boolean) -> Unit {
+        reservations.add(send)
+        return { accepted ->
+            results.add(send to accepted)
+            ui.add {
+                val saved = load(send)
+                if (saved != null && writer.receipt(saved)) assertTrue(writer.acknowledge(send))
+            }
+        }
+    }
+
+    private fun encode(inputs: List<Input.Choose>): ByteArray =
+        ByteBuffer.allocate(inputs.size * 8).apply {
+            inputs.forEach { putInt(it.interaction).putInt(it.option) }
+        }.array()
+
+    private fun decode(bytes: ByteArray): List<Input>? {
+        if (bytes.size % 8 != 0) return null
+        val reader = ByteBuffer.wrap(bytes)
+        return List(bytes.size / 8) { Input.Choose(reader.int, reader.int) }
+    }
+
+    private fun image(send: SessionStack.Send, accepted: Boolean = true): ByteArray {
+        val after = if (accepted) prior + chosen else prior
+        return StackSave.image(send, actor.calls.last().input, accepted, prior, after, encode(after), ::decode)!!
+    }
+
+    private fun install(bytes: ByteArray) {
+        val temp = Files.write(slot.resolveSibling("prepared"), bytes)
+        Files.move(temp, slot, ATOMIC_MOVE, REPLACE_EXISTING)
+    }
+
+    private fun load(send: SessionStack.Send) = StackSave.read(send, slot, ::decode)
+
+    private fun saveResult() {
+        val (send, accepted) = results.single()
+        install(image(send, accepted))
+    }
 
     @Before fun setup() {
         Files.createDirectory(directory)
@@ -83,7 +131,9 @@ internal class SessionStackTest {
         val pending = writer.pending!!
         assertEquals(input, pending.input)
         assertFalse(writer.acknowledge(pending))
-        return pending
+        assertEquals(reservations.last(), pending)
+        assertSame(reservations.last().input, call.input)
+        return reservations.last()
     }
 
     @Test fun exactTypedSetSurvivesRemountAndLateActorResultAfterReopen() {
@@ -94,14 +144,15 @@ internal class SessionStackTest {
         val atPress = reads
         view.dispose()
         actor.calls.single().completed(true, null)
+        saveResult()
         assertNotNull(writer.pending)
         journal.close()
         open()
         assertEquals(send, writer.pending)
         assertNull(read())
-        assertFalse(writer.receipt(send.copy(id = send.id.copy(attempt = "other")), true))
-        assertFalse(writer.receipt(send.copy(input = Input.Submit(5, send.input.target)), true))
-        assertFalse(writer.receipt(send.copy(input = Input.Submit(4, SetOf(listOf(pin)))), true))
+        assertNull(load(send.copy(id = send.id.copy(attempt = "other"))))
+        assertNull(load(send.copy(input = Input.Submit(5, send.input.target))))
+        assertNull(load(send.copy(input = Input.Submit(4, SetOf(listOf(pin))))))
         assertNull(journal.board.find())
         ui.single()()
         assertNull(writer.pending)
@@ -116,6 +167,7 @@ internal class SessionStackTest {
         val old = dispatch(file)
         val atPress = reads
         actor.calls.single().completed(false, null)
+        saveResult()
         ui.single()()
         assertNull(writer.pending)
         assertEquals(listOf("file:a"), journal.board.chips)
@@ -124,7 +176,7 @@ internal class SessionStackTest {
         val child = read()!!.rows.single().remove()!!
         val before = reads
         assertFalse(writer.acknowledge(old))
-        assertFalse(writer.receipt(old, true))
+        assertFalse(writer.receipt(load(old)!!))
         ui.single()()
         assertTrue(journal.receipt(child, false))
         assertNull(read())
@@ -147,7 +199,8 @@ internal class SessionStackTest {
         journal.close()
         open()
         assertFalse(writer.acknowledge(send))
-        assertTrue(writer.receipt(send, false))
+        install(image(send, false))
+        assertTrue(writer.receipt(load(send)!!))
         val offline = Files.move(directory, directory.resolveSibling("offline"))
         try {
             assertThrows(NoSuchFileException::class.java) { assertTrue(writer.acknowledge(send)) }
@@ -157,7 +210,8 @@ internal class SessionStackTest {
         }
         journal.close()
         open()
-        assertFalse(writer.receipt(send, true))
+        install(image(send))
+        assertFalse(writer.receipt(load(send)!!))
         assertTrue(writer.acknowledge(send))
         assertFalse(writer.acknowledge(send))
         assertEquals(listOf("pin:a"), journal.board.chips)
@@ -168,9 +222,100 @@ internal class SessionStackTest {
         assertEquals(1, actor.calls.size)
     }
 
+    @Test fun earlyActorResultAndUninstalledSlotCannotFreeTheWriter() {
+        add(true)
+        val send = dispatch(pin)
+        val atPress = reads
+        actor.calls.single().completed(true, null)
+        Files.write(slot.resolveSibling("prepared"), image(send))
+        ui.single()()
+        assertNull(load(send))
+        assertFalse(writer.acknowledge(send))
+        journal.close()
+        open()
+        assertEquals(send, writer.pending)
+        assertNull(read())
+        assertNull(journal.board.find())
+        saveResult()
+        assertTrue(writer.receipt(load(writer.pending!!)!!))
+        assertNull(read())
+        journal.close()
+        open()
+        assertTrue(writer.acknowledge(send))
+        assertNull(journal.board.prepare())
+        assertEquals(atPress, reads)
+        assertEquals(1, actor.calls.size)
+    }
+
+    @Test fun lostActorResultRecoversFromOneInstalledImageWithoutLookupOrReplay() {
+        add(false)
+        val send = dispatch(file)
+        install(image(send))
+        val atPress = reads
+        journal.close()
+        open()
+        val recovered = SessionStack(session, 4, { journal }) { error("No new dispatch") }
+        val pending = recovered.pending!!
+        assertNotSame(send.input, pending.input)
+        val saved = load(pending)!!
+        assertTrue(recovered.receipt(saved))
+        assertFalse(recovered.receipt(saved))
+        assertTrue(recovered.acknowledge(pending))
+        assertFalse(writer.acknowledge(send))
+        assertEquals(atPress, reads)
+        assertEquals(1, actor.calls.size)
+    }
+
+    @Test fun wrongReferencePrefixOrUnrelatedEqualInputCannotIssueProof() {
+        add(false)
+        val send = dispatch(file)
+        val input = actor.calls.single().input
+        val after = prior + chosen
+        assertNull(StackSave.image(send, send.input.copy(), true, prior, after, encode(after), ::decode))
+        for (invalid in listOf(prior, listOf(chosen), prior + chosen + chosen, listOf(chosen, chosen),
+            prior + Input.Choose(6, 0), prior + Input.Choose(4, -1))) {
+            assertNull(StackSave.image(send, input, true, prior, invalid, encode(invalid), ::decode))
+        }
+        assertNull(StackSave.image(send, input, false, prior, after, encode(after), ::decode))
+        assertNull(StackSave.image(send, input, true, prior, prior + input, encode(after)) { prior + input })
+        val wrongChoice = encode(prior + Input.Choose(4, 1))
+        assertNull(StackSave.image(send, input, true, prior, after, wrongChoice, ::decode))
+        assertFalse(writer.acknowledge(send))
+    }
+
+    @Test fun changedOrIncompleteSaveCannotSettleEitherOutcome() {
+        add(true)
+        val send = dispatch(pin)
+        val atPress = reads
+        for (accepted in listOf(true, false)) {
+            val bytes = image(send, accepted)
+            for (size in bytes.indices) {
+                Files.write(slot, bytes.copyOf(size))
+                assertNull(load(send))
+            }
+            for (i in bytes.indices) {
+                val damaged = bytes.clone()
+                damaged[i] = damaged[i].inc()
+                Files.write(slot, damaged)
+                assertNull(load(send))
+            }
+            install(bytes)
+            val wrong = send.copy(input = Input.Submit(4, SetOf(listOf(file))))
+            assertNull(load(wrong))
+            assertNull(load(send.copy(id = send.id.copy(number = 8))))
+            assertNull(load(send.copy(input = send.input.copy(saved = true))))
+            assertNull(StackSave.read(send, slot) { null })
+            assertNull(StackSave.read(send, slot) { prior + Input.Choose(4, 1) })
+            assertFalse(writer.acknowledge(send))
+            assertNull(read())
+        }
+        assertEquals(atPress, reads)
+    }
+
     @Test fun emptyBoardSubmitsExplicitNothing() {
         dispatch()
         actor.calls.single().completed(true, null)
+        saveResult()
         ui.single()()
         assertNull(journal.board.prepare())
     }
