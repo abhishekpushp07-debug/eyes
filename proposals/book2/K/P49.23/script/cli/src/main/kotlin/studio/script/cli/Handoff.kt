@@ -53,7 +53,14 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         }
     }
 
-    class Ids(val revision: Revision, val kind: Kind, val values: List<String>, val since: Tag? = null)
+    class Ids(
+        val revision: Revision,
+        val kind: Kind,
+        val values: List<String>,
+        val since: Tag? = null,
+        val removedScripts: List<String>? = null,
+    )
+    private data class CheckedIds(val ids: Set<String>, val removed: Set<String>?)
     class Diff(
         val revision: Revision,
         val tag: String,
@@ -78,8 +85,18 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         fun current(): Boolean
     }
 
-    class Index(val audience: Audience, val lists: Map<Kind, List<String>>, val seasonBreak: Boolean?) {
+    class Index(
+        val audience: Audience,
+        val lists: Map<Kind, List<String>>,
+        val seasonBreak: Boolean?,
+        removed: Set<String>?,
+    ) {
         val counts = buildMap { for ((kind, ids) in lists) put(kind, ids.size) }
+        // A legacy inventory can identify changes without establishing any current payloads.
+        val removedScripts = removed?.let { buildList { addAll(it.sorted()) } }
+        val payloadScripts = removed?.let { deleted ->
+            buildList { lists.getValue(Kind.CHANGED_SCRIPTS).filterNotTo(this) { it in deleted } }
+        }
     }
 
     fun index(args: List<String>, destination: Destination? = null): Index? {
@@ -106,16 +123,22 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 check(valid)
             }
 
-            fun idsFor(kind: Kind, batch: Ids?): Set<String> {
+            fun idsFor(kind: Kind, batch: Ids?): CheckedIds {
                 require(batch != null && batch.revision === revision && batch.kind == kind)
                 if (kind == Kind.CHANGED_SCRIPTS) require(batch.since == tag)
                 val ids = mutableSetOf<String>()
                 val pattern = if (kind == Kind.ART) artToken else token
                 for (id in batch.values) require(pattern.matches(id) && ids.add(id))
-                return ids
+                val removed = batch.removedScripts?.let { rows ->
+                    require(kind == Kind.CHANGED_SCRIPTS)
+                    val deleted = mutableSetOf<String>()
+                    for (id in rows) require(id in ids && deleted.add(id))
+                    deleted
+                }
+                return CheckedIds(ids, removed)
             }
 
-            fun checked(kind: Kind, read: () -> Ids?): Set<String> {
+            fun checked(kind: Kind, read: () -> Ids?): CheckedIds {
                 verify()
                 return idsFor(kind, read())
             }
@@ -127,13 +150,15 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 return batch.rows
             }
 
+            var changes: CheckedIds? = null
             val lists = buildMap {
                 for (kind in Kind.entries) {
                     if (kind.audience != audience) continue
                     val expected = checked(kind) { input.expected(kind) }
                     val rows = checked(kind) { input.listed(kind) }
                     require(rows == expected)
-                    put(kind, buildList { addAll(rows.sorted()) })
+                    if (kind == Kind.CHANGED_SCRIPTS) changes = rows
+                    put(kind, buildList { addAll(rows.ids.sorted()) })
                 }
             }
             val seasonBreak = when (audience) {
@@ -167,8 +192,8 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                         if (paper.scan != null) scans.add(key(paper.episode, paper.scan))
                         if (paper.writing != null) require(writing.add(paper.writing))
                     }
-                    require(scans == checked(Kind.ART, input::paperScans) && missingScans.containsAll(scans))
-                    require(writing == checked(Kind.WRITING, input::paperWriting))
+                    require(scans == checked(Kind.ART, input::paperScans).ids && missingScans.containsAll(scans))
+                    require(writing == checked(Kind.WRITING, input::paperWriting).ids)
                     require(lists.getValue(Kind.WRITING).containsAll(writing))
                     null
                 }
@@ -177,12 +202,11 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                     verify()
                     val diff = input.diff() ?: return null
                     require(diff.revision === revision && diff.baseline === tag.revision && diff.tag == tag.id)
-                    val changes = idsFor(Kind.CHANGED_SCRIPTS, diff.changedScripts)
-                    require(lists.getValue(Kind.CHANGED_SCRIPTS) == changes.sorted())
+                    require(changes == idsFor(Kind.CHANGED_SCRIPTS, diff.changedScripts))
                     diff.seasonBreak
                 }
             }
-            val index = Index(audience, lists, seasonBreak)
+            val index = Index(audience, lists, seasonBreak, changes?.removed)
             verify()
             index.takeIf { destination?.inspect(audience) == directories }
         } catch (interrupted: InterruptedException) {

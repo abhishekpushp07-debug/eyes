@@ -5,7 +5,7 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Twenty-three local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Twenty-six local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for a read-only check before enrollment and after collection.
@@ -51,6 +51,14 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   IDs against both lists. The tests exercise all 64 pairs of three-script subsets and loss of
   the baseline at all eight checks. A missing binding fails. Preserve the explicit season-break
   flag. Status zero cannot clear it. No signature or permission is inferred.
+- Include removedScripts in each CHANGED_SCRIPTS batch, including an explicit empty list
+  when there are no deletions. All three sets must agree. A deletion must occur once in the
+  changed inventory and once in the deletion list. Tests cover 729 combinations of three
+  IDs across the three sources, including absent metadata and same-count substitutions.
+  The full change count includes deletions. Keep removedScripts as metadata. Only
+  payloadScripts names current scripts to collect. Neither list authorizes a read.
+  If all three sources omit deletion evidence, the legacy index is inventory only and
+  both lists are null. Block collection in this case. Partial evidence fails the index.
 - The host must establish the actual last tag and map source changes to opaque script IDs.
   P49.14 text reports alone cannot establish that mapping or prove the input revisions.
 

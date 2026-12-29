@@ -39,7 +39,14 @@ class HandoffTest {
     private class Fixture : Handoff.Inputs {
         val tag = Tag("tag1", Revision())
         override var revision = Revision(tag)
-        fun changes(ids: List<String>, since: Tag? = tag) = Ids(revision, Kind.CHANGED_SCRIPTS, ids, since)
+        fun changes(ids: List<String>, since: Tag? = tag, removed: List<String>? = null) =
+            Ids(revision, Kind.CHANGED_SCRIPTS, ids, since, removed)
+
+        fun scripts(ids: List<String>, removed: List<String>?) {
+            expected[Kind.CHANGED_SCRIPTS] = changes(ids, removed = removed)
+            listed[Kind.CHANGED_SCRIPTS] = changes(ids.reversed(), removed = removed?.reversed())
+            diff = Diff(revision, tag.id, true, tag.revision, changes(ids, removed = removed))
+        }
         val expected = mapOf(
             Kind.WRITING to listOf("w2", "w1"),
             Kind.ART to listOf("e2-a", "e1-a"),
@@ -90,6 +97,8 @@ class HandoffTest {
         assertEquals(Audience.WRITER, index.audience)
         assertEquals(setOf(Audience.WRITER), f.reads.toSet())
         assertNull(index.seasonBreak)
+        assertNull(index.removedScripts)
+        assertNull(index.payloadScripts)
         assertEquals(
             mapOf(
                 Kind.WRITING to 2, Kind.ART to 2, Kind.VOICE_AND_SOUND to 1, Kind.TRANSLATION to 1,
@@ -181,6 +190,57 @@ class HandoffTest {
         )) {
             f.diff = Diff(f.revision, "tag1", false, f.tag.revision, changes)
             assertNull(f.handoff.index(builder))
+        }
+    }
+
+    @Test fun deletionMetadataMustAgreeAcrossAllThreeBatchesIncludingEmptyAndUnknown() {
+        val f = Fixture()
+        val ids = listOf("a", "b", "c")
+        fun subset(mask: Int) = if (mask < 0) null else ids.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+        for (expected in -1..7) for (listed in -1..7) for (actual in -1..7) {
+            f.expected[Kind.CHANGED_SCRIPTS] = f.changes(ids, removed = subset(expected))
+            f.listed[Kind.CHANGED_SCRIPTS] = f.changes(ids.reversed(), removed = subset(listed)?.reversed())
+            f.diff = Diff(f.revision, f.tag.id, false, f.tag.revision, f.changes(ids, removed = subset(actual)))
+            val index = f.handoff.index(builder)
+            assertEquals(expected == listed && listed == actual, index != null, "$expected $listed $actual")
+            if (index == null) continue
+            val removed = subset(actual)
+            assertEquals(ids, index.lists[Kind.CHANGED_SCRIPTS])
+            assertEquals(3, index.counts[Kind.CHANGED_SCRIPTS])
+            assertEquals(removed, index.removedScripts)
+            assertEquals(removed?.let { ids - it.toSet() }, index.payloadScripts)
+            assertEquals(false, index.seasonBreak)
+        }
+    }
+
+    @Test fun removedIdsAreNeverPayloadsEvenAfterProviderMutation() {
+        val f = Fixture()
+        val changed = mutableListOf("new", "old", "edited")
+        val removed = mutableListOf("old")
+        f.scripts(changed, removed)
+        val index = assertNotNull(f.handoff.index(builder))
+        removed.clear()
+        changed.clear()
+        assertEquals(listOf("old"), index.removedScripts)
+        val current = mapOf("new" to 2, "edited" to 1)
+        assertEquals(listOf(1, 2), assertNotNull(index.payloadScripts).map(current::getValue))
+        assertEquals(true, index.seasonBreak)
+        f.scripts(emptyList(), emptyList())
+        assertEquals(emptyList(), assertNotNull(f.handoff.index(builder)).payloadScripts)
+    }
+
+    @Test fun agreedDuplicatesUnknownIdsAndMisplacedDeletionsFail() {
+        val f = Fixture()
+        for (invalid in listOf(listOf("a", "a"), listOf("b"), listOf("../a"))) {
+            f.scripts(listOf("a"), invalid)
+            assertNull(f.handoff.index(builder))
+        }
+        f.scripts(listOf("a"), emptyList())
+        for (kind in listOf(Kind.ANSWERS, Kind.WRITING)) {
+            val batch = Ids(f.revision, kind, listOf("a"), removedScripts = listOf("a"))
+            f.expected[kind] = batch
+            f.listed[kind] = batch
+            assertNull(f.handoff.index(if (kind == Kind.ANSWERS) builder else writer))
         }
     }
 
