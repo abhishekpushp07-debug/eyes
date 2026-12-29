@@ -24,7 +24,8 @@ internal class BookEdgesTest {
     /** Old messages stand in the chat already. Nobody wrote them on this evening, and he has met nobody by them. */
     @Test
     fun whatStoodThereBeforeTheFirstEveningIsNotHis() {
-        val old = SeedEntry(OLD, ThreadId("olm"), StoryInstant(MIDNIGHT), ContactId("olm"), "Are you in early tomorrow?")
+        val old =
+            SeedEntry(OLD, ThreadId("olm"), StoryInstant(MIDNIGHT), ContactId("olm"), "Are you in early tomorrow?")
         val threads =
             days.title.cast.threads
                 .map { if (it.id == old.thread) it.standing() else it }
