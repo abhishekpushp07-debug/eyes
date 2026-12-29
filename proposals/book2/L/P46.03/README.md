@@ -5,7 +5,7 @@ JDK 21 and set JARS to the existing Kotlin 2.5.0 jars. Run in Bash.
 
 ```sh
 mkdir -p build/l2
-vm=(java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC)
+vm=(java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC)
 "${vm[@]}" -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror \
   -cp "$JARS/kotlin-stdlib-2.5.0.jar" P46.02/services/core/src/main P46.03/ui/hub/src -d build/l2/questions.jar &&
 "${vm[@]}" -cp "build/l2/questions.jar:$JARS/kotlin-stdlib-2.5.0.jar" studio.ui.hub.FirstQuestionsTest
@@ -34,10 +34,10 @@ Missing adult confirmation leaves a usage request open. A stale or repeated tap 
 false and cannot write. ImproveCard.answer alone only computes a value.
 
 Apply the answer synchronously on that writer with P46.02. Use answerMinor for a minor
-and grant or decline each purpose for choices. The action is consumed before writing.
-A write failure propagates. Recover through settings without replaying the tap. The two
-purpose writes are independent and a failure can leave one committed. Never treat a
-failed write as full success. Never dispatch an old tap through a new action.
+and recordChoices(usage, diagnostics, adult) once for choices. The action is consumed
+before writing. A write failure propagates. Recover through settings without replaying
+the tap. A withdrawal can persist even when the grant fails. Require fresh input for
+a new grant. Never dispatch an old tap through a new action.
 
 The JVM fixture uses synthetic visits and an in-memory consent store. The P46.02 imports
 are test-only. P39.10, P44.10 and P46.02 remain prerequisites. SettingsV2 persistence,

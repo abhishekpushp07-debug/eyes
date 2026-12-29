@@ -2,6 +2,7 @@ package studio.ui.hub
 
 import studio.services.core.consent.AppConsentStore
 import studio.services.core.consent.ConsentSettings
+import studio.services.core.consent.ConsentSnapshot
 import studio.services.core.consent.ConsentState.Declined
 import studio.services.core.consent.ConsentState.Granted
 import studio.services.core.consent.ConsentState.Unknown
@@ -84,6 +85,27 @@ object FirstQuestionsTest {
         expect(!action.answer(ImproveCard(), false))
     }
 
+    private fun interruptedAnswer() {
+        var disk = ConsentSnapshot()
+        var failGrant = false
+        fun open() = AppConsentStore(ConsentSettings(disk) {
+            if (failGrant && it.usage.state is Granted) error("grant interrupted")
+            disk = it
+        }, { 1 }, { 12 }) {}
+        val store = open()
+        store.grant(Diagnostics, false)
+        val questions = FirstQuestions()
+        questions.showImprove()
+        val action = checkNotNull(questions.bindImprove(store::record))
+        val card = ImproveCard(usage = true, age = AgeAnswer.Adult)
+        failGrant = true
+        expect(runCatching { action.answer(card, true) }.exceptionOrNull()?.message == "grant interrupted")
+        failGrant = false
+        expect(!action.answer(card, true))
+        val next = open()
+        expect(next.state(Diagnostics) == Declined && next.state(Usage) == Unknown)
+    }
+
     @JvmStatic fun main(args: Array<String>) {
         val asked = mutableSetOf<Pair<FirstQuestion, Int?>>()
         var available = true
@@ -143,6 +165,7 @@ object FirstQuestionsTest {
         expect(minor.minor && Purpose.entries.all { minor.state(it) == Declined })
         staleAnswers()
         interruptedSelection()
+        interruptedAnswer()
         println("FirstQuestionsTest passed $checks checks")
     }
 }
@@ -150,9 +173,6 @@ object FirstQuestionsTest {
 private fun AppConsentStore.record(answer: ImproveAnswer) {
     when (answer) {
         ImproveAnswer.Minor -> answerMinor()
-        is ImproveAnswer.Choices -> {
-            if (answer.usage) grant(Usage, answer.adult) else decline(Usage)
-            if (answer.diagnostics) grant(Diagnostics, answer.adult) else decline(Diagnostics)
-        }
+        is ImproveAnswer.Choices -> recordChoices(answer.usage, answer.diagnostics, answer.adult)
     }
 }
