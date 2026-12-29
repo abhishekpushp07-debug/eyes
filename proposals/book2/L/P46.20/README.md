@@ -20,3 +20,11 @@ there is no remote call. Aggregates remain. A damaged snapshot can lose deletion
 This uses synthetic data and in-memory settings across recreation. Integration needs durable settings,
 recovery before admitting work, the deletion gate, an idempotent collector and the crash sender.
 P46.06 is a draft. P46.09, P46.15, all checks and holds remain open. No network. Unverified.
+
+All recreated clients share one app-scoped ForgetSettings instance on the same writer. Only
+deletionPending survives process death. The in-flight guard prevents duplicate calls from
+another client during a reply. The proposed compact deletion envelope uses 32 lowercase hex
+digits per ID, high half first, both halves zero-padded. Up to 935 IDs fit in 32 KiB.
+Each confirmed chunk retires its references before the next send. A failed local replacement
+after remote success leaves the chunk pending for idempotent replay. Expiry is checked between
+chunks. Stop producers during deletion and retry after storage errors before allowing new sends.

@@ -1,8 +1,13 @@
 package studio.services.core.telemetry
 
-interface ForgetSettings {
-    var deletionPending: Boolean
+// One settings authority per app. Persist only deletionPending, never the in-flight guard.
+abstract class ForgetSettings {
+    abstract var deletionPending: Boolean
+    internal var deleting = false
 }
+
+// Compact {"ids":[...]} takes 9 bytes plus 35 per quoted 128-bit hex id including separators.
+private const val MAX_IDS = (32_768 - 9) / 35
 
 // On the queue writer, the explicit deletion request survives withdrawal of either purpose.
 class ForgetRequest(
@@ -12,7 +17,6 @@ class ForgetRequest(
     private val delete: (Set<BatchId>) -> Boolean
 ) {
     val pending get() = settings.deletionPending
-    private var busy = false
 
     fun request() {
         settings.deletionPending = true
@@ -20,19 +24,24 @@ class ForgetRequest(
     }
 
     fun trigger() {
-        if (!pending || busy) return
-        busy = true
+        if (!pending || settings.deleting) return
+        settings.deleting = true
         try {
             queue.clearPending()
-            val ids = queue.remembered().toSet()
-            if (ids.isNotEmpty()) {
-                if (!online() || !delete(ids.toSet())) return
-                queue.clearPending()
+            val requested = queue.remembered().toMutableSet()
+            while (requested.isNotEmpty()) {
+                if (!online()) return
+                // Another chunk can cross a retention boundary. Exclude late arrivals from this request.
+                val ids = queue.remembered().asSequence().filter { it in requested }.take(MAX_IDS).toSet()
+                if (ids.isEmpty()) break
+                if (!delete(ids.toSet())) return
                 queue.forget(ids)
+                requested.removeAll(ids)
             }
+            queue.clearPending()
             settings.deletionPending = false
         } finally {
-            busy = false
+            settings.deleting = false
         }
     }
 }

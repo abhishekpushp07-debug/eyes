@@ -17,11 +17,15 @@ object ForgetRequestTest {
         var day = 1
         var online = false
         var ack = true
-        val settings = object : ForgetSettings { override var deletionPending = false }
+        val settings = object : ForgetSettings() { override var deletionPending = false }
         val file = object : QueueFile {
             var data = byteArrayOf()
+            var fail = false
             override fun read() = data.copyOf()
-            override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
+            override fun replace(bytes: ByteArray) {
+                if (fail) throw java.io.IOException()
+                data = bytes.copyOf()
+            }
             override fun reportCorruptSnapshot() = error("corrupt fixture")
         }
         val queue = BatchQueue(file) { day }
@@ -88,6 +92,26 @@ object ForgetRequestTest {
         check(!resumed.pending && calls.size == 3 && file.data.isEmpty())
         resumed.request()
         check(!resumed.pending && calls.size == 3)
-        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, late reply, expiry")
+        calls.clear()
+        val many = (10..945).map(::id)
+        for (n in 10..945) add(Usage, n, sent = true)
+        duringReply = {
+            open().trigger() // A recreated client shares the in-flight guard.
+            ack = calls.size == 1
+        }
+        open().request()
+        check(open().pending && calls.map { it.size } == listOf(935, 1))
+        check(calls.flatten() == many && queue.remembered() == many.takeLast(1))
+        // The remote accepted the final chunk but the local retirement failed.
+        duringReply = { file.fail = true }
+        ack = true
+        check(runCatching { open().trigger() }.exceptionOrNull() is java.io.IOException)
+        file.fail = false
+        check(open().pending && queue.remembered() == many.takeLast(1))
+        duringReply = {}
+        open().trigger()
+        check(calls.size == 4 && calls.drop(1).all { it == setOf(many.last()) })
+        check(!open().pending && file.data.isEmpty())
+        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, expiry, chunk recovery")
     }
 }
