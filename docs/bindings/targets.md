@@ -30,4 +30,9 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
 
+**What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
+must exist, and so must the file or picture of `detail`. A clip or recording of `moment`, `stretch` and `thing` that is not there
+yet warns at its line and stops a release. Not checked yet, so read them twice: the thing in the clip (`door`), the line of the
+panel (`made`), `post` and `comment`, and whether a paper has that many lines. No table of films or feeds is read yet.
+
 **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
