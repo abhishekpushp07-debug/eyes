@@ -1,22 +1,26 @@
 package studio.ui.phone.examine
 
 import studio.engine.query.ThreadRow
+import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
-import studio.script.model.ContactId
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 
 /** Fourteen people who wrote in the evening, one minute after the other, and nobody read them. */
 @Suppress("MagicNumber") // A date and a clock.
 internal object StrangerSample {
-    private val evening = StoryInstant(StoryDate(2020, 5, 4), StoryClock(21, 10))
+    private val evening = StoryInstant(StoryDate(2020, 5, 4), StoryClock(21 * 60 + 10))
     private val names = listOf("Asha", "Block B, water", "Ravi", "Driver", "Mohalla group", "Bank", "Nanu")
     private val said =
         listOf(
@@ -27,7 +31,7 @@ internal object StrangerSample {
         )
 
     private val title =
-        TitleManifest(TitleId("sample"), "sample", "1.0.0", 1, emptyList()).let { manifest ->
+        TitleManifest(TitleId("sample"), "sample", 1, 1, seasons = emptyList()).let { manifest ->
             val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)), emptyList())
             TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
         }

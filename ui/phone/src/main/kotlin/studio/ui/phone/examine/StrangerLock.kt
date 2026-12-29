@@ -4,7 +4,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -83,7 +85,8 @@ public fun strangerLock(
             PageBackHandler { raised = false }
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { pad(Modifier.fillMaxSize()) }
         } else {
-            lockSurface(screen, style, widgets = {}) { raised = true }
+            // A full stack may reach the date, never touch it.
+            lockSurface(screen, style, widgets = { Spacer(Modifier.height(Studio.dimens.space12)) }) { raised = true }
         }
     }
 }
