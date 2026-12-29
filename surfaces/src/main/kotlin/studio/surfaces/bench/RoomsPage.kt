@@ -100,7 +100,7 @@ internal fun counted(names: List<String>): List<String> =
     }
 
 @Composable
-private fun shownName(sent: Bench.Sent?): String {
+internal fun shownName(sent: Bench.Sent?): String {
     val at = sent?.at ?: return sent?.name.orEmpty()
     // The year is the same for all of them and takes the room of a name.
     val day = at.date.format().substringBeforeLast(' ')

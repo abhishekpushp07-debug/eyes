@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -159,24 +160,34 @@ private fun times(
                 contentDescription = span
                 liveRegion = LiveRegionMode.Polite
             }.drawWithCache {
-                val first = measurer.measure(began, style)
-                val last = measurer.measure(ended, style)
+                val ends =
+                    Ends(measurer.measure(began, style), measurer.measure(ended, style), size.width, SIDE.dp.toPx())
                 val from = Tape.map(size.width, lengthMs).px(clock.laidAtMs)
                 val soft = SOFT.dp.toPx()
                 val high = AXIS.dp.toPx()
-                val margin = SIDE.dp.toPx()
                 onDrawBehind {
                     val way = wave.value * size.width
-                    val ends = Offset((from + way).coerceAtMost(size.width), high)
-                    drawLine(light, Offset((from - way).coerceAtLeast(ORIGIN), high), ends, density)
+                    val right = Offset((from + way).coerceAtMost(size.width), high)
+                    drawLine(light, Offset((from - way).coerceAtLeast(ORIGIN), high), right, density)
                     drawCircle(light, DOT.dp.toPx(), Offset(from, high))
                     val start = reached(wave.value, from, ORIGIN, size.width, soft)
                     val end = reached(wave.value, from, size.width, size.width, soft)
-                    drawText(first, topLeft = Offset(margin, high + high), alpha = start)
-                    drawText(last, topLeft = Offset(size.width - margin - last.size.width, high + high), alpha = end)
+                    drawText(ends.first, topLeft = Offset(ends.margin, high + high), alpha = start)
+                    ends.last?.let { drawText(it, topLeft = Offset(ends.lastPx, high + high), alpha = end) }
                 }
             },
     )
+}
+
+/** The times at both ends of the recording. With large letters only the beginning has room, and that is what the player asks for. */
+internal class Ends(
+    val first: TextLayoutResult,
+    last: TextLayoutResult,
+    widthPx: Float,
+    val margin: Float,
+) {
+    val lastPx: Float = widthPx - margin - last.size.width
+    val last: TextLayoutResult? = last.takeIf { margin + first.size.width + margin <= lastPx }
 }
 
 /** The slip on the strip. It is pinned to the sound and not to the line: when the strip slides, it goes with its sound. */

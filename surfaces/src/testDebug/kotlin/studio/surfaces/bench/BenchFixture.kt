@@ -154,6 +154,11 @@ internal class QuietAudio(
         if (now != BenchRun.BROKEN) now = BenchRun.RESTS
     }
 
+    override fun shadow(atMs: Long) {
+        placeMs = atMs
+        told += "shadow $atMs"
+    }
+
     override fun seek(toMs: Long) {
         placeMs = toMs
     }
