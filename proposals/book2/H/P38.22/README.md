@@ -82,6 +82,14 @@ again. Then call `setAttached(id, true)`. This checks the original request for m
 applies the latest reader and sound settings before continuing. A different surface presents a new
 occurrence. A permanently dismissed line needs `skip(id)`. Late attachment changes for old IDs are ignored.
 
+If the surface detaches inside a visual update, the host keeps that display and defers its speech
+decision. On return it samples settings again when available, without showing the same item twice.
+Run `SpokenVoiceTest.muteAfterDisplayBeforeReattachmentReadsOnceWithoutStartingTheVoice`.
+Detach from the caption callback and lower the volume before the notification arrives. Previously
+the host played the recording on return. It now reads the caption once. Unmuting before any speech
+starts selects the recording instead. Enabling the reader after the first description is shown
+preserves each description, including repeated text, in display order.
+
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
 Detach during a description or recording, mute and confirm cancellation and drain before returning.

@@ -6,7 +6,11 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.startCoroutine
 
 /** Apply commands in order on one UI thread. Stop must silence its target before the next command. */
-internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Boolean) {
+internal class SpokenA11y(
+    private var readerOn: Boolean,
+    private var soundOn: Boolean,
+    private val waitForDisplay: Boolean = false,
+) {
     data class Line(
         val occurrence: Long,
         val caption: String,
@@ -58,19 +62,30 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
         return buildList { advance(current) }
     }
 
-    private fun MutableList<Command>.advance(current: Line) {
-        while (nextSound < current.sounds.size) {
-            val sound = current.sounds[nextSound++]
-            add(Display(current.occurrence, Part.SOUND, sound))
-            if (readerOn) {
-                start(ReadPolitely(current.occurrence, Part.SOUND, sound))
-                return
+    // A host can lose its surface in display(). Decide speech only when that surface is available.
+    fun displayed(item: Display): List<Command> = buildList { advance(checkNotNull(line), item) }
+
+    private fun MutableList<Command>.advance(current: Line, shown: Display? = null) {
+        var item = shown
+        while (true) {
+            if (item == null) {
+                item = if (nextSound < current.sounds.size) {
+                    Display(current.occurrence, Part.SOUND, current.sounds[nextSound++])
+                } else {
+                    Display(current.occurrence, Part.LINE, current.caption)
+                }
+                add(item)
+                if (waitForDisplay) return
             }
-        }
-        add(Display(current.occurrence, Part.LINE, current.caption))
-        when {
-            soundOn && current.voiced -> start(PlayVoice(current.occurrence))
-            readerOn -> start(ReadPolitely(current.occurrence, Part.LINE, current.caption))
+            when {
+                item.part == Part.LINE && soundOn && current.voiced -> start(PlayVoice(current.occurrence))
+                readerOn -> start(ReadPolitely(current.occurrence, item.part, item.text))
+                item.part == Part.SOUND -> {
+                    item = null
+                    continue
+                }
+            }
+            return
         }
     }
 
@@ -172,8 +187,9 @@ internal class SpokenA11yHost(
         if (attached) reconcile()
     }
 
-    private val policy = SpokenA11y(readerOn, soundOn)
-    private val displays = ArrayDeque<SpokenA11y.Display>()
+    private val policy = SpokenA11y(readerOn, soundOn, waitForDisplay = true)
+    private var display: SpokenA11y.Display? = null
+    private var shown = false
     private var wanted: SpokenA11y.Playback? = null
     private var playing: Active? = null
     private var completed: Signal? = null
@@ -188,7 +204,7 @@ internal class SpokenA11yHost(
         if (!policy.queue(line)) return
         current = line.occurrence
         attached = true
-        displays.clear()
+        display = null
         wanted = null
         surface = output
         drain()
@@ -199,7 +215,7 @@ internal class SpokenA11yHost(
             current = null
             attached = true
         }
-        displays.removeAll { it.occurrence == occurrence }
+        if (display?.occurrence == occurrence) display = null
         apply(policy.skip(occurrence))
     }
 
@@ -262,7 +278,10 @@ internal class SpokenA11yHost(
     private fun apply(commands: List<SpokenA11y.Command>) {
         for (command in commands) {
             when (command) {
-                is SpokenA11y.Display -> displays.addLast(command)
+                is SpokenA11y.Display -> {
+                    display = command
+                    shown = false
+                }
                 is SpokenA11y.Playback -> wanted = command
                 is SpokenA11y.Stop -> if (wanted === command.playback) wanted = null
             }
@@ -292,6 +311,7 @@ internal class SpokenA11yHost(
                 val current = playing
                 val next = wanted
                 val pending = policy.pending
+                val item = display
                 when {
                     current != null -> {
                         if (current.token === next) return
@@ -304,7 +324,17 @@ internal class SpokenA11yHost(
                         if (policy.pending !== pending || !attached) continue
                         apply(policy.begin(settings.soundCaptions))
                     }
-                    displays.isNotEmpty() -> surface.display(displays.removeFirst())
+                    item != null -> {
+                        if (!shown) {
+                            shown = true
+                            surface.display(item)
+                        } else if (!sampleFailed) {
+                            refresh(item.occurrence)
+                        }
+                        if (display !== item || !attached) continue
+                        display = null
+                        apply(policy.displayed(item))
+                    }
                     next != null -> {
                         playing = Active(next, surface)
                         surface.start(next) { receive(next, it) }

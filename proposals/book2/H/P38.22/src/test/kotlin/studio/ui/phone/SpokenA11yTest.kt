@@ -943,6 +943,50 @@ class SpokenVoiceTest {
         assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
     }
 
+    @Test fun muteAfterDisplayBeforeReattachmentReadsOnceWithoutStartingTheVoice() {
+        var audio = true
+        lateinit var current: SpokenA11yHost
+        current = SpokenA11yHost(true, true, surface {
+            log.add("show ${it.text}")
+            current.setAttached(it.occurrence, false)
+        }, sample = { Settings(true, audio, true) })
+        current.present(line)
+        audio = false // Volume changed before its notification was delivered.
+        current.reconcile()
+        assertEquals(listOf("show caption"), log)
+        repeat(2) { current.setAttached(1, true) }
+        assertEquals(listOf("show caption", "read caption"), log)
+    }
+
+    @Test fun unmuteAfterDisplayUsesTheNewSettingWithoutReplayingTheDisplay() {
+        host.output(readerOn = true, soundOn = false)
+        host.present(line, surface {
+            log.add("show ${it.text}")
+            host.setAttached(it.occurrence, false)
+        })
+        host.output(readerOn = true, soundOn = true)
+        assertEquals(listOf("show caption"), log)
+        repeat(2) { host.setAttached(1, true) }
+        assertEquals(listOf("show caption", "play 1"), log)
+    }
+
+    @Test fun enablingTheReaderAfterDisplayPreservesRepeatedDescriptionsInOrder() {
+        host.output(readerOn = false, soundOn = true)
+        host.present(line.copy(sounds = listOf("[tone]", "[tone]")), surface {
+            log.add("show ${it.text}")
+            if (log.size == 1) host.setAttached(it.occurrence, false)
+        })
+        host.output(readerOn = true, soundOn = false, soundCaptions = false)
+        host.setAttached(1, true)
+        repeat(2) {
+            assertEquals(List(it + 1) { listOf("show [tone]", "read [tone]") }.flatten(), log)
+            val read = readers.last()
+            read(Event.FINISHED)
+            read(Event.DRAINED)
+        }
+        assertEquals(listOf("show caption", "read caption"), log.drop(4))
+    }
+
     @Test fun detachingDuringTheSettingsReadDefersTheDecisionUntilReturn() {
         lateinit var current: SpokenA11yHost
         var samples = 0
