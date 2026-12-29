@@ -8,8 +8,9 @@ import studio.script.model.story.lanes
 import java.util.IdentityHashMap
 import kotlin.math.abs
 
-/** A kept thing at its true minute. */
+/** A kept thing at its true minute. [index] is its place among the notes of the night. */
 internal class Thing(
+    val index: Int,
     val note: NightNote,
     val fact: LaneFact,
 ) {
@@ -25,6 +26,15 @@ internal class PlannedLane(
     val doubles: List<TwoPlaces>,
 ) {
     val room: DoubleArray = roomForWords(DoubleArray(things.size) { things[it].from })
+
+    /** How far the next thing above or below stands: room for a second line of words that never closes again. */
+    val near: DoubleArray =
+        DoubleArray(things.size) { index ->
+            minOf(
+                things.getOrNull(index - NEXT)?.let { things[index].from - it.from } ?: Double.MAX_VALUE,
+                things.getOrNull(index + NEXT)?.let { it.from - things[index].from } ?: Double.MAX_VALUE,
+            )
+        }
 
     /** The thing in the other place, for each thing that has one. */
     val against: Map<Thing, Thing> =
@@ -55,7 +65,7 @@ internal class NightPlan(
     init {
         val facts = night.reading.facts(turned)
         val things = HashMap<LaneFact, Thing>(facts.size)
-        facts.forEachIndexed { index, fact -> things[fact] = Thing(night.notes[index], fact) }
+        facts.forEachIndexed { index, fact -> things[fact] = Thing(index, night.notes[index], fact) }
         val byLane = facts.lanes()
         val silences = night.reading.silences(turned).groupBy(Gap::lane)
         val doubles = night.reading.doubles(turned).groupBy(Clash::lane)
@@ -98,4 +108,5 @@ private fun roomForWords(minutes: DoubleArray): DoubleArray {
     return room
 }
 
+private const val NEXT = 1
 private const val NOWHERE = 0.0

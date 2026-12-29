@@ -3,7 +3,13 @@ package studio.surfaces.timeline
 import studio.script.model.story.Gap
 
 /** Where a thing hangs: on the thread, or on one of the two strands while the lane is in two places. */
-internal enum class Side { MIDDLE, FIRST, SECOND }
+internal enum class Side(
+    val lean: Double,
+) {
+    MIDDLE(ON_THREAD),
+    FIRST(-FULL),
+    SECOND(FULL),
+}
 
 /** All heights are dp under the first minute of the night, so that a pan moves the picture and lays nothing anew. */
 internal class Bare(
@@ -17,34 +23,55 @@ internal class Stroke(
     val from: Double,
     val to: Double,
     val thing: Thing? = null,
+    val ink: Double = FULL,
 )
 
-/** Points that stand as one. [above] and [below] are what it covers beyond its first and its last minute. */
+/**
+ * Points that stand as one. [above] and [below] are what it covers beyond its first and its last minute, and [lean] is
+ * how far it hangs beside the thread, from the first strand to the second.
+ */
 internal class Knot(
     val from: Double,
     val to: Double,
-    val side: Side,
+    val lean: Double,
     val things: List<Thing>,
 ) {
     var above: Double = BEAD
         internal set
     var below: Double = BEAD
         internal set
+
+    fun like(other: Knot): Knot {
+        above = other.above
+        below = other.below
+        return this
+    }
 }
 
-/** Two strands from [from] to [to]. The thread parts [above] and closes [below]. */
+/**
+ * Two strands from [from] to [to], bare where [silent]. The thread parts [above] and closes [below]. [open] is 1 when
+ * they stand apart.
+ */
 internal class Split(
     val from: Double,
     val to: Double,
     val pairs: List<TwoPlaces>,
-    val bare: Boolean,
+    val silent: List<Bare>,
+    val open: Double = FULL,
 ) {
+    val bare: Boolean get() = silent.any { it.from <= from && it.to >= to }
     var above: Double = PARTING
         internal set
     var below: Double = PARTING
         internal set
     val start: Double get() = from - above
     val end: Double get() = to + below
+
+    fun like(other: Split): Split {
+        above = other.above
+        below = other.below
+        return this
+    }
 
     fun sideOf(thing: Thing): Side =
         if (thing.fact.place == null || thing.fact.place ==
@@ -64,11 +91,28 @@ internal class Caption(
     val thing: Thing,
     val side: Side,
     val other: Thing? = null,
+    val ink: Double = FULL,
+) {
+    /** There is room for a second line. */
+    var tall: Boolean = false
+        internal set
+
+    fun like(other: Caption): Caption {
+        tall = other.tall
+        return this
+    }
+}
+
+/** The pale tick a wrong clock leaves where it had put a thing. */
+internal class Ghost(
+    val y: Double,
+    val ink: Double = FULL,
 )
 
-/** One lane as it is drawn. [ghosts] are the heights where a wrong clock had put its things. */
+/** One lane as it is drawn, from its first thing to the end of its last one. */
 internal class Strand(
     val lane: PlannedLane,
+    val span: ClosedFloatingPointRange<Double>,
     val bares: List<Bare>,
     val splits: List<Split>,
 ) {
@@ -78,15 +122,37 @@ internal class Strand(
         internal set
     var captions: List<Caption> = emptyList()
         internal set
-    var ghosts: List<Double> = emptyList()
+    var ghosts: List<Ghost> = emptyList()
         internal set
 }
 
-/** A night at one zoom. [words] is the height of a caption in dp at the reader's font size. */
+/** The height in dp of a caption, and of the second line it may take, at the reader's font size. */
+internal data class WordRoom(
+    val caption: Double,
+    val line: Double,
+)
+
+/** A night at one zoom. */
 internal class Strands(
     val plan: NightPlan,
     val scale: Double,
-    val words: Double,
+    val words: WordRoom,
 ) {
     val lanes: List<Strand> = plan.lanes.map { StrandLayout(it, plan.origin, this).lay() }
 }
+
+/** Lays anew only when the clocks, the zoom or the reader's font change. A pan finds the same strands again. */
+internal class StrandMemory {
+    private var last: Strands? = null
+
+    fun at(
+        plan: NightPlan,
+        scale: Double,
+        words: WordRoom,
+    ): Strands =
+        last?.takeIf { it.plan === plan && it.scale == scale && it.words == words }
+            ?: Strands(plan, scale, words).also { last = it }
+}
+
+internal const val FULL = 1.0
+private const val ON_THREAD = 0.0

@@ -2,6 +2,7 @@ package studio.surfaces.timeline
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import studio.kernel.StoryInstant
 import studio.script.model.story.Clash
 import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
@@ -29,7 +30,16 @@ internal class Night(
         val every = reading.facts(emptySet()) + reading.facts(dials.mapTo(mutableSetOf(), NightDial::id))
         if (every.isEmpty()) null else every.minOf { it.at }.minutes to every.maxOf { it.until }.minutes
     }
+
+    /** The widest things on the rail: the first and the last day. */
+    fun days(): List<String> {
+        val (first, last) = ends ?: return listOf("")
+        return listOf(dayOf(first), dayOf(last))
+    }
 }
+
+/** Day and month. The year is on the papers. */
+internal fun dayOf(minute: Double): String = StoryInstant(minute.toLong()).date.format().substringBeforeLast(' ')
 
 internal data class NightLane(
     val id: LaneId,

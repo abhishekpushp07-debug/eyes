@@ -59,6 +59,13 @@ internal data class LaneAxis(
         return copy(top = if (below > above) top.coerceIn(above, below) else (above + below) / SIDES)
     }
 
+    /** The same look through another height, for a turned phone or a sheet that rises. */
+    fun within(next: NightReach): LaneAxis {
+        val middle = minute(reach.height / SIDES)
+        val near = scale.coerceIn(next.widest, CLOSEST)
+        return LaneAxis(next, middle - next.height / SIDES / near, near).settled()
+    }
+
     /** Minutes between two marks of the rail, at least a [line] of the reader's text apart. */
     fun tick(line: Double): Int {
         val room = maxOf(line, NEAREST_TICKS)

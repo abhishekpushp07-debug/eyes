@@ -30,11 +30,45 @@ internal fun night(
         facts
             .mapIndexed { index, fact ->
                 val words = lines[index].substringBefore(' ').replace('_', ' ')
-                NightNote(words, words, fact.place?.value, marks[index]['%'])
+                NightNote(words, words, fact.place?.value?.replace('_', ' '), marks[index]['%'])
             }.toImmutableList(),
         clocks.toImmutableList(),
         SampleReading(facts, marks.map { it['%'] }, clocks, roads.map(::road)),
     )
+}
+
+internal object NightSamples {
+    val split =
+        night(
+            "ticket 20:00 @pier",
+            "desk 21:15-22:10 @hall",
+            "bill 21:35 @gate",
+            "call 22:30 @pier",
+            "guard 22:30 @gate",
+            "last 24:05 @hall",
+        )
+    val three =
+        night(
+            "door 19:40 @hall /mina",
+            "way 19:44 /mina",
+            "tea 20:05-20:50 @yard /mina",
+            "book 21:02 @gate %book /mina",
+            "soon 21:10 /mina",
+            "guard 21:40 @gate /mina",
+            "home 22:31-23:20 @home /mina",
+            "good_night 24:12 /mina",
+            "call 19:52-19:58 /phone",
+            "mast 20:31 @mast_4 /phone",
+            "mast 21:21 @mast_9 /phone",
+            "mast 21:24 @mast_9 /phone",
+            "mast 22:05 @mast_2 /phone",
+            "missed_call 23:58 /phone",
+            "ticket 20:00 @pier /otto",
+            "desk 21:15-22:10 @hall /otto",
+            "bill 21:35 @yard /otto",
+            "car 23:05-23:35 @road /otto",
+            dials = listOf("book -7"),
+        )
 }
 
 private class SampleReading(

@@ -76,7 +76,8 @@ class StrandsTest {
         val strand = plan.at(CLOSE)
         val split = strand.splits.single()
         assertEquals(split.from, split.to)
-        assertEquals(listOf(Side.FIRST, Side.SECOND), strand.knots.filter { it.from == split.from }.map(Knot::side))
+        val leans = strand.knots.filter { it.from == split.from }.map(Knot::lean)
+        assertEquals(listOf(Side.FIRST.lean, Side.SECOND.lean), leans)
         val both = strand.captions.single { it.other != null }
         assertEquals(listOf("gate", "pier"), listOf(both.thing, both.other).map { it?.note?.place })
         assertTrue(split.above <= PARTING && split.above > NEAR)
@@ -91,11 +92,19 @@ class StrandsTest {
     }
 
     @Test
+    fun aSilenceInsideALongSplitStaysBare() {
+        val lines = arrayOf("a 21:00 @gate", "b 21:00 @pier", "c 21:30 @gate", "d 21:32 @pier")
+        val split = NightPlan(night(*lines, roads = listOf("gate pier 40"))).at(CLOSE).splits.single()
+        assertEquals(listOf(y("21:00") to y("21:30")), split.silent.map { it.from to it.to })
+        assertTrue(!split.bare && split.to > split.silent.last().to)
+    }
+
+    @Test
     fun aClockSetRightMovesItsThingsAndLeavesAGhost() {
         val night = night("a 21:00", "b 21:27 %book", dials = listOf("book -7"))
         assertEquals(emptyList(), NightPlan(night).at(CLOSE).ghosts)
         val right = NightPlan(night, setOf("book")).at(CLOSE)
-        assertEquals(listOf(y("21:27")), right.ghosts)
+        assertEquals(listOf(y("21:27")), right.ghosts.map(Ghost::y))
         assertEquals(y("21:20"), right.knots.last().from, NEAR)
     }
 
@@ -112,7 +121,7 @@ class StrandsTest {
         assertTrue(median <= BUDGET, "$median ms")
     }
 
-    private fun NightPlan.at(scale: Double) = Strands(this, scale, WORDS).lanes.first()
+    private fun NightPlan.at(scale: Double) = Strands(this, scale, WordRoom(WORDS, LINE)).lanes.first()
 
     private fun Strand.knotWords() = knots.map { knot -> knot.things.joinToString(" ") { it.note.words } }
 
@@ -140,6 +149,7 @@ class StrandsTest {
         const val DAY = 1_440
         const val HOUR = 60
         const val WORDS = 36.0
+        const val LINE = 20.0
         const val FAR = 0.45
         const val ONE = 1.0
         const val MIDDLE = 3.0

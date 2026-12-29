@@ -1,0 +1,95 @@
+package studio.surfaces.timeline
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Recomposer
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.ViewFrames
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class NightShotsTest {
+    private val frames = ViewFrames()
+
+    @Test
+    fun threadsSplitsAndMidnight() {
+        for (config in everyScreen()) {
+            Shot.capture("night-one", config) { sampleBoard(NightView(NightSamples.split), config.dark) }
+            Shot.capture("night-three", config) { sampleBoard(NightView(NightSamples.three), config.dark) }
+        }
+    }
+
+    @Test
+    fun aPanOfSixtyFramesRecomposesNothingAndLaysOutNoText() {
+        val view = NightView(NightSamples.three)
+        var desk: NightDesk? = null
+        frames.mount { host ->
+            host.setContent { sampleBoard(view, dark = true) { desk = it } }
+            frames.advance(SETTLE)
+            host.drawn()
+            frames.advance(SETTLE)
+            view.look(checkNotNull(view.axis).step(START, nearer = true))
+            host.drawn()
+            val words = checkNotNull(desk).words
+            val before = words.measured
+            val changes = changes()
+            repeat(PAN) {
+                view.look(checkNotNull(view.axis).pan(STEP))
+                frames.advance(FRAME)
+                host.drawn()
+            }
+            assertTrue(before > ONE)
+            assertEquals(before, words.measured)
+            assertEquals(changes, changes())
+        }
+    }
+
+    private fun changes(): Long = Recomposer.runningRecomposers.value.sumOf { it.changeCount }
+
+    private fun ComposeView.drawn() {
+        (getChildAt(FIRST) as RootForTest).measureAndLayoutForTest()
+        val page = ImageBitmap(width, height).asAndroidBitmap()
+        draw(android.graphics.Canvas(page))
+    }
+
+    private companion object {
+        const val SETTLE = 320L
+        const val FRAME = 16L
+        const val PAN = 60
+        const val STEP = -3.0
+        const val START = 0.0
+        const val FIRST = 0
+        const val ONE = 1
+    }
+}
+
+internal fun everyScreen(): List<ShotConfig> =
+    listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall).flatMap { phone ->
+        listOf(phone, phone.copy(dark = true), phone.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT))
+    }
+
+@Composable
+internal fun sampleBoard(
+    view: NightView,
+    dark: Boolean,
+    onDesk: (NightDesk) -> Unit = {},
+) {
+    StudioTheme(dark = dark, reduceMotion = true) {
+        nightBoard(view, Modifier.fillMaxSize().background(Studio.colors.surface0), onDesk)
+    }
+}

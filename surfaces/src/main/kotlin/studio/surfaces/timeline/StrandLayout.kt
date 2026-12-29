@@ -1,5 +1,7 @@
 package studio.surfaces.timeline
 
+import kotlin.math.abs
+
 /** Turns the minutes of one lane into heights. The rules of the night itself are not here. */
 internal class StrandLayout(
     private val lane: PlannedLane,
@@ -21,13 +23,19 @@ internal class StrandLayout(
             while (count < bares.size && bares[count].to <= height(things[index].from)) count++
             passed[index] = count
         }
-        return Strand(lane, bares, splits()).also {
+        return Strand(lane, span(), bares, splits()).also {
             it.knots = knots(it.splits)
             it.splits.part(it.knots)
             it.strokes = strokes(it.splits)
             it.captions = captions(it.splits)
-            it.ghosts = things.filter { thing -> thing.fact.offset != NONE }.map { t -> height(t.fact.shown.minutes) }
+            it.ghosts =
+                things.filter { thing -> thing.fact.offset != NONE }.map { t -> Ghost(height(t.fact.shown.minutes)) }
         }
+    }
+
+    private fun span(): ClosedFloatingPointRange<Double> {
+        if (things.isEmpty()) return NOWHERE..NOWHERE
+        return height(things.first().from)..height(things.maxOf(Thing::to))
     }
 
     private fun height(minute: Double): Double = (minute - origin) * view.scale
@@ -46,7 +54,7 @@ internal class StrandLayout(
         return groups.map { pairs ->
             val from = height(pairs.first().from)
             val to = pairs.maxOf { height(it.to) }
-            Split(from, to, pairs, bares.any { it.from <= from && it.to >= to && to > from })
+            Split(from, to, pairs, bares.filter { it.from < to && it.to > from })
         }
     }
 
@@ -81,8 +89,8 @@ internal class StrandLayout(
     /** The thread parts as wide as there is room, and a silence keeps most of its length. */
     private fun List<Split>.part(knots: List<Knot>) {
         for (split in this) {
-            val over = knots.lastOrNull { it.side == Side.MIDDLE && it.to < split.from }
-            val under = knots.firstOrNull { it.side == Side.MIDDLE && it.from > split.to }
+            val over = knots.lastOrNull { it.lean == Side.MIDDLE.lean && it.to < split.from }
+            val under = knots.firstOrNull { it.lean == Side.MIDDLE.lean && it.from > split.to }
             val silentOver = bares.firstOrNull { it.to == split.from }
             val silentUnder = bares.firstOrNull { it.from == split.to }
             split.above = roomFor(PARTING, silentOver, over?.let { split.from - it.to })
@@ -94,12 +102,12 @@ internal class StrandLayout(
     private fun strokes(splits: List<Split>): List<Stroke> {
         if (things.isEmpty()) return emptyList()
         val ink = mutableListOf<Stroke>()
-        var from = height(things.first().from)
+        var from = span().start
         for (bare in bares) {
             ink.add(Stroke(from, bare.from))
             from = bare.to
         }
-        ink.add(Stroke(from, height(things.maxOf(Thing::to))))
+        ink.add(Stroke(from, span().endInclusive))
         for (thing in things) if (!thing.isPoint()) ink.add(Stroke(height(thing.from), height(thing.to), thing))
         return ink.flatMap { it.without(splits) }
     }
@@ -117,14 +125,17 @@ internal class StrandLayout(
     }
 
     private fun captions(splits: List<Split>): List<Caption> {
-        val shown = things.indices.filter { lane.room[it] * view.scale >= view.words }.map(things::get)
-        if (lane.against.isEmpty()) return shown.map { Caption(height(it.from), it, Side.MIDDLE) }
-        return shown.map { thing ->
-            val other = lane.against[thing]?.takeUnless { hidden -> shown.any { it === hidden } }
-            val split = splits.firstOrNull { it.holds(thing) }
+        val high = view.words.caption
+        val shown = things.indices.filter { lane.room[it] * view.scale >= high }
+        return shown.map { index ->
+            val thing = things[index]
+            val split = if (lane.against.isEmpty()) null else splits.firstOrNull { it.holds(thing) }
             val side = split?.sideOf(thing) ?: Side.MIDDLE
+            val other = lane.against[thing]?.takeIf { abs(it.from - thing.from) * view.scale < high }
             val first = if (side == Side.SECOND && other != null) other else thing
-            Caption(height(thing.from), first, side, if (first === thing) other else thing)
+            Caption(height(thing.from), first, side, if (first === thing) other else thing).also {
+                it.tall = lane.near[index] * view.scale >= high + view.words.line
+            }
         }
     }
 
@@ -132,6 +143,7 @@ internal class StrandLayout(
 
     private companion object {
         const val NONE = 0
+        const val NOWHERE = 0.0
     }
 }
 
@@ -152,7 +164,7 @@ private class OpenKnot(
     }
 
     fun close(bares: List<Bare>): Knot =
-        Knot(from, to, side, things).also { knot ->
+        Knot(from, to, side.lean, things).also { knot ->
             knot.above = roomFor(BEAD, bares.getOrNull(passed.dec())?.takeIf { it.to == from }, null)
             knot.below = roomFor(BEAD, bares.getOrNull(passed)?.takeIf { it.from == to }, null)
         }
@@ -174,7 +186,7 @@ private fun roomFor(
 internal const val BEAD = 4.5
 
 /** The height over which a thread parts in two. */
-internal const val PARTING = 14.0
+internal const val PARTING = 18.0
 
 /** A silence lower than this on the screen cannot be seen, let alone touched. */
 internal const val SEEN = 2.0
