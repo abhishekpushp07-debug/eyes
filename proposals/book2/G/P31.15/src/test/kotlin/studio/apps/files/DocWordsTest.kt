@@ -4,7 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.apps.files.doc.*
 import studio.apps.files.scan.*
+import studio.kernel.AssetId
 import studio.script.model.ir.*
+import studio.script.model.ir.Target
+import studio.ui.phone.pick.WordConfirmation
+import studio.ui.phone.pick.WordConfirmation.Attempt
+import studio.ui.phone.pick.WordConfirmation.Child
+import studio.ui.phone.pick.WordConfirmation.Source
 
 class DocWordsTest {
     private val paper = Document("d", "typed", listOf(
@@ -13,19 +19,41 @@ class DocWordsTest {
     ), DocMeta())
     private val target = LineTarget("d", 3)
     private val boxes = List(4) { Region(.1, it * .25, .8, (it + 1) * .25) }
-    private var live: DocWords.Attempt? = DocWords.Attempt()
-    private val sent = mutableListOf<Pair<LineTarget, String>>()
+    private val file = AssetId("entry")
+    private val item = Target.Line(file, 3)
+    private val attempt = Attempt(4, 0)
+    private val lines = ScanLines(paper, 2, boxes)
+    private val sources = lines.lines.associate { line ->
+        line.target to Source(attempt, Target.Line(file, line.target.line), line.words)
+    }
+    private var live: Source? = sources.getValue(target)
+    private val sent = mutableListOf<Phrase>()
+    private var onDispatch: () -> Unit = {}
+    private var onCheck: () -> Unit = {}
+    private val writer = WordConfirmation({ onCheck(); live }) { child, actual, phrase ->
+        assertSame(live?.attempt, actual)
+        assertSame(actual, child.attempt)
+        sent.add(phrase)
+        onDispatch()
+    }
     private val saved = mutableListOf<DocWords.Mark>()
     private val other = object : LineActions {
         override fun available(target: LineTarget) = setOf(LineAction.MARK_WORDS, LineAction.SAVE)
         override fun dispatch(target: LineTarget, action: LineAction) = action == LineAction.SAVE
     }
 
-    private fun viewer(image: String? = null, measure: (String) -> List<IntRange> = { text ->
-        Regex("\\S+").findAll(text).map { it.range }.toList()
-    }) = DocWords(ScanLines(paper, 2, boxes), image, false, other,
-        { if (it.line >= 3) live else null }, measure,
-        { attempt, line, words -> assertSame(live, attempt); sent.add(line to words) }, saved::add)
+    private fun viewer(
+        image: String? = null,
+        directory: AssetId = file,
+        measure: (String) -> List<IntRange> = { text -> Regex("\\S+").findAll(text).map { it.range }.toList() },
+    ) = DocWords(directory, lines, image, false, other, writer,
+        { if (it.line >= 3) live else null }, measure, saved::add)
+
+    private fun finish(committed: Boolean) {
+        val child = checkNotNull(writer.outstanding)
+        assertTrue(writer.terminal(child, committed))
+        assertTrue(writer.acknowledge(child, committed))
+    }
 
     private fun DocWords.pick(): DocWords.Picker {
         assertTrue(LineAction.MARK_WORDS in page.available())
@@ -46,12 +74,14 @@ class DocWordsTest {
         assertTrue(sent.isEmpty())
         assertTrue(first.confirm(shown))
         assertFalse(first.confirm(shown))
+        finish(false)
         val reader = ReaderView(1.3f, false).Page(view.page)
         assertTrue(reader.select(reader.lines[1]))
         val second = view.pick()
         second.state.beginDrag(1)
         second.state.dragTo(2)
         assertTrue(second.confirm(requireNotNull(second.preview())))
+        finish(false)
         val scan = viewer("art")
         assertTrue(scan.page.longPress(.2, .35))
         val third = scan.pick()
@@ -63,7 +93,9 @@ class DocWordsTest {
         assertEquals(.25, outline.top, 0.0)
         assertEquals(.5, outline.bottom, 0.0)
         assertTrue(third.confirm(requireNotNull(third.preview())))
-        assertEquals(List(3) { target to "Label: 00.00" }, sent)
+        finish(true)
+        assertEquals(List(3) { Phrase(item, "Label: 00.00") }, sent)
+        assertEquals(List(3) { "Label: 00.00" }, sent.map { it.words })
     }
 
     @Test fun pinRemembersAddressAndExactRunAfterQuestionCloses() {
@@ -80,6 +112,7 @@ class DocWordsTest {
         assertTrue(fresh.reopen(saved.single()))
         assertEquals(target, fresh.page.selected)
         assertEquals("Label: 00.00", saved.single().words)
+        assertFalse(viewer(directory = AssetId("other")).reopen(mark))
         assertFalse(fresh.reopen(mark.copy(line = LineTarget("other", 3))))
         assertFalse(fresh.reopen(mark.copy(words = "changed")))
         assertFalse(fresh.reopen(mark.copy(offsets = -1..Int.MAX_VALUE)))
@@ -104,7 +137,7 @@ class DocWordsTest {
         val old = view.pick()
         old.state.tap(0)
         val mark = requireNotNull(old.preview())
-        live = DocWords.Attempt()
+        live = Source(Attempt(4, 0), item, sources.getValue(target).text)
         assertFalse(old.save(mark))
         assertNull(old.outline())
         val next = view.pick()
@@ -118,11 +151,13 @@ class DocWordsTest {
     @Test fun fixedFieldAndRowPreserveTabsAndDistinguishRepeatedWords() {
         val view = viewer()
         view.page.select(LineTarget("d", 4))
+        live = sources.getValue(LineTarget("d", 4))
         val field = view.pick()
         field.state.tap(0)
         field.state.tap(1)
         assertEquals("Y\tZ", field.preview()?.words)
         view.page.select(LineTarget("d", 5))
+        live = sources.getValue(LineTarget("d", 5))
         val row = view.pick()
         row.state.tap(0)
         val old = requireNotNull(row.preview())
@@ -139,5 +174,164 @@ class DocWordsTest {
             assertFalse(view.page.perform(LineAction.MARK_WORDS))
             assertNull(view.picker)
         }
+    }
+
+    @Test fun anEqualMarkNeverAuthorizesAnotherEditOpeningOrPublication() {
+        val view = viewer("art")
+        view.page.select(target)
+        val picker = view.pick()
+        picker.state.tap(1)
+        val first = checkNotNull(picker.preview())
+        assertSame(first, picker.preview())
+        assertFalse(picker.confirm(first.copy()))
+        picker.state.beginDrag(1)
+        val again = checkNotNull(picker.preview())
+        assertEquals(first, again)
+        assertFalse(picker.save(first))
+        assertFalse(picker.confirm(first))
+        val replacement = view.pick()
+        replacement.state.tap(1)
+        assertFalse(replacement.confirm(again))
+        val shown = checkNotNull(replacement.preview())
+        val original = sources.getValue(target)
+        live = Source(attempt, item, original.text)
+        assertFalse(replacement.confirm(shown))
+        live = original
+        assertFalse(replacement.save(shown))
+        assertNull(replacement.outline())
+        assertTrue(sent.isEmpty() && saved.isEmpty())
+    }
+
+    @Test fun onlyTheExactDirectoryLineAndOriginalSpellingCanOpen() {
+        val view = viewer()
+        view.page.select(target)
+        val text = sources.getValue(target).text
+        for (wrong in listOf(
+            Source(attempt, Target.File(file), text),
+            Source(attempt, Target.Line(AssetId("d"), 3), text),
+            Source(attempt, Target.Line(file, 4), text),
+            Source(attempt, item, text.lowercase()),
+        )) {
+            live = wrong
+            assertFalse(LineAction.MARK_WORDS in view.page.available())
+            assertFalse(view.page.perform(LineAction.MARK_WORDS))
+        }
+        live = sources.getValue(target)
+        val changing = viewer { value ->
+            live = Source(attempt, item, value)
+            listOf(0..0, 2..7, 9..13)
+        }
+        changing.page.select(target)
+        assertFalse(changing.page.perform(LineAction.MARK_WORDS))
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun aRecreatedPageCannotReplayOrConfuseChildOutcomes() {
+        for (commit in listOf(false, true)) {
+            val view = viewer()
+            view.page.select(target)
+            val picker = view.pick()
+            assertNull(picker.preview())
+            picker.state.tap(0)
+            val shown = checkNotNull(picker.preview())
+            assertTrue(picker.confirm(shown))
+            val child = checkNotNull(writer.outstanding)
+            val recreated = viewer()
+            recreated.page.select(target)
+            assertFalse(recreated.page.perform(LineAction.MARK_WORDS))
+            assertFalse(writer.acknowledge(child, commit))
+            assertFalse(writer.terminal(Child(attempt), commit))
+            assertTrue(writer.terminal(child, commit))
+            assertFalse(writer.terminal(child, !commit))
+            assertFalse(writer.acknowledge(child, !commit))
+            assertFalse(writer.acknowledge(Child(attempt), commit))
+            assertFalse(recreated.page.perform(LineAction.MARK_WORDS))
+            assertTrue(writer.acknowledge(child, commit))
+            assertFalse(picker.confirm(shown))
+            if (commit) {
+                assertFalse(recreated.page.perform(LineAction.MARK_WORDS))
+                live = Source(Attempt(4, 0), item, sources.getValue(target).text)
+            }
+            assertNull(recreated.pick().preview())
+            recreated.dismiss()
+        }
+        assertEquals(List(2) { Phrase(item, "X") }, sent)
+    }
+
+    @Test fun aLostResultKeepsTheWriterAcrossPageReplacementUntilExplicitRejection() {
+        val view = viewer()
+        view.page.select(target)
+        val old = view.pick()
+        old.state.tap(0)
+        val shown = checkNotNull(old.preview())
+        onDispatch = { error("lost result") }
+        assertThrows(IllegalStateException::class.java) { old.confirm(shown) }
+        view.dismiss()
+        val fresh = viewer()
+        fresh.page.select(target)
+        assertFalse(fresh.page.perform(LineAction.MARK_WORDS))
+        finish(false)
+        assertFalse(old.confirm(shown))
+        val replacement = fresh.pick()
+        replacement.state.tap(0)
+        assertFalse(replacement.confirm(shown))
+        onDispatch = {}
+        assertTrue(replacement.confirm(checkNotNull(replacement.preview())))
+        finish(true)
+        assertEquals(2, sent.size)
+    }
+
+    @Test fun disposingAnOlderPageCannotCloseTheNewSelection() {
+        val old = viewer()
+        old.page.select(target)
+        val stale = old.pick()
+        stale.state.tap(0)
+        val mark = checkNotNull(stale.preview())
+        val fresh = viewer()
+        fresh.page.select(target)
+        val current = fresh.pick()
+        current.state.tap(0)
+        old.dismiss()
+        assertFalse(stale.save(mark))
+        assertFalse(stale.confirm(mark))
+        assertTrue(current.confirm(checkNotNull(current.preview())))
+        assertEquals(1, sent.size)
+    }
+
+    @Test fun aLineChangeAtTheFinalWriterLookupRetiresThePressEvenIfTheSourceIsUnchanged() {
+        val view = viewer()
+        view.page.select(target)
+        val old = view.pick()
+        old.state.tap(0)
+        val mark = checkNotNull(old.preview())
+        var checks = 0
+        onCheck = { if (++checks == 3) view.page.select(LineTarget("d", 4)) }
+        assertFalse(old.confirm(mark))
+        assertEquals(LineTarget("d", 4), view.page.selected)
+        view.page.select(target)
+        assertFalse(old.confirm(mark))
+        assertNull(writer.outstanding)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun replacingThePickerInsideTheFinalLookupKeepsItsNewMarkLive() {
+        val view = viewer()
+        view.page.select(target)
+        val old = view.pick()
+        old.state.tap(0)
+        val mark = checkNotNull(old.preview())
+        var checks = 0
+        lateinit var replacement: DocWords.Picker
+        onCheck = {
+            if (++checks == 3) {
+                replacement = view.pick()
+                replacement.state.tap(0)
+            }
+        }
+        assertFalse(old.confirm(mark))
+        assertSame(replacement, view.picker)
+        assertFalse(replacement.confirm(mark))
+        assertTrue(replacement.confirm(checkNotNull(replacement.preview())))
+        assertEquals(1, sent.size)
     }
 }
