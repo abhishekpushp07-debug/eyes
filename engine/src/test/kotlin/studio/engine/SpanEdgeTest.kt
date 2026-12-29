@@ -52,7 +52,7 @@ internal class SpanEdgeTest {
         ClockedLoop(ClockStory.evening(listOf(ask) + rows, whole)).use { v ->
             v.to(HALF + QUARTER)
             v.play(Input.Choose(QUESTION, NOW))
-            // The second row is his answer.
+            // The second row is what he said.
             assertEquals(HALF + QUARTER, v.shownAt(THIRD))
             v.to(CAP)
             assertTrue(v.shownAt(FOURTH) < CAP)

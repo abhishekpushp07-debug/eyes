@@ -85,6 +85,7 @@ private class CallFold(
     var open: Int? = null
         private set
     private val ops = view.pack?.ops.orEmpty()
+    private val scripts by lazy { view.pack?.let { CallScript.of(view.raw.cast, it) }.orEmpty() }
 
     fun read(
         item: Item,
@@ -155,14 +156,7 @@ private class CallFold(
     ) {
         val index = connect(item, event)
         val at = at(event)
-        val kept =
-            view.pack
-                ?.let {
-                    CallScript.of(
-                        view.raw.cast,
-                        it,
-                    )
-                }?.firstOrNull { it.kept && at in it.opensAt..it.endsAt }
+        val kept = scripts.firstOrNull { it.kept && at in it.opensAt..it.endsAt }
         calls[index] = calls[index].copy(seconds = CallScript.seconds(event), kept = kept?.call?.thread)
         open = null
     }
@@ -181,7 +175,28 @@ private class CallFold(
     }
 
     /** The event of a row is the very one of its instruction, so two equal calls are never taken for one. */
-    private fun at(event: SysEvent): Int = ops.indexOfFirst { (it as? Op.Sys)?.event === event }
+    private fun at(event: SysEvent): Int = ops.indexOfFirst { it.holds(event) }
+
+    /** An end may stand inside an answer: say this, and they hang up. */
+    private fun Op.holds(event: SysEvent): Boolean =
+        when (this) {
+            is Op.Sys -> {
+                this.event === event
+            }
+
+            is Op.Ask -> {
+                view.pack
+                    ?.interactions
+                    ?.getOrNull(interaction)
+                    ?.options
+                    .orEmpty()
+                    .any { option -> option.outcome.any { it.holds(event) } }
+            }
+
+            else -> {
+                false
+            }
+        }
 }
 
 private const val NONE = 0
