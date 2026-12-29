@@ -74,3 +74,22 @@ captions around a marker, focus loss, two reader presentations and one shared an
 Only synthetic in-memory events are tested. The real director must validate event provenance
 and order, retain the opening through stop and queue commands outside synchronous callbacks.
 Full session wiring, durability and all existing holds remain open.
+
+## Search actions after a live stop
+
+On confirmed stop retire the P27.12 frame. Resolve the finished hit from the selected index
+and construct SearchPlayback on the writer with the current Question, if any. Retain that
+opening through replacement. Supply a pure read of the current question. A different question
+instance, even with an identical ID, cannot authorize answers on that opening. A real retry
+requires a new host-authorized opening. Withdraw the old one first.
+
+Bind the search action to resultMenu(view). It requires the current screen, selected entry and
+cursor at that entry's offset. The regular row menu remains available for deliberate taps on
+other captions. Never choose a target from the highlighted tick.
+
+Repro in liveStopAndRestoredResultUseTheExactCaptionAcrossAnArrivalAndALostAnswer. Stop two
+identical captions around an arrival at 250 ms. Restore the first hit and lose its answer reply.
+Replace the question with a fresh object under the same ID and restore the second copy. Only
+the original first message was submitted. The copy offers save only. The last tick still points
+at the second message. Run verify.sh above for this isolated JVM route. The synthetic stop
+callback stands in for performed dispatch. Existing prerequisites and holds remain open.

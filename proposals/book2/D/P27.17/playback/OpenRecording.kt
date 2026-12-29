@@ -11,6 +11,8 @@ internal class SearchPlayback(
     openQuestion: () -> RecordingView.Question?,
     submit: (RecordingView.Request) -> Unit,
 ) {
+    private val question = openQuestion()
+    private var active: RecordingView? = null
     private var saved = false
     private val screens = Selection(
         occurrence,
@@ -19,8 +21,8 @@ internal class SearchPlayback(
         },
         hit.writtenLengthMs,
         {
-            val question = openQuestion()
-            if (current()) question else null
+            val pending = openQuestion()
+            if (current() && pending === question) question else null
         },
         { if (current()) submit(it) },
     )
@@ -37,15 +39,28 @@ internal class SearchPlayback(
         if (!current() || (!saved && copy != null)) return null
         val view = screens.replace(copy) ?: return null
         if (!saved) view.tap(hit.selectedRow)
+        active = view
         return view
+    }
+
+    /** The search shortcut follows the selected caption, never the last tick at a tied offset. */
+    fun resultMenu(view: RecordingView): RecordingView.Menu? {
+        if (view !== active || !current()) return null
+        val row = view.rows[hit.selectedRow]
+        if (view.selected !== row || view.scrubber.positionMs != row.offsetMs) return null
+        return view.longPress(hit.selectedRow)
     }
 
     fun save(view: RecordingView): Selection.Saved? {
         if (!current()) return null
         val copy = screens.save(view) ?: return null
+        active = null
         saved = true
         return copy
     }
 
-    fun withdraw() = screens.withdraw()
+    fun withdraw() {
+        active = null
+        screens.withdraw()
+    }
 }

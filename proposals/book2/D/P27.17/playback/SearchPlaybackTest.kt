@@ -13,6 +13,7 @@ import studio.apps.recorder.play.RecordingView.Action
 import studio.apps.recorder.play.RecordingView.Request
 import studio.apps.recorder.play.SearchPlayback
 import studio.engine.LiveSearchFixture
+import studio.engine.search.RecordingDestination
 import studio.engine.syntheticSearch
 import studio.kernel.ThreadId
 
@@ -23,6 +24,96 @@ class SearchPlaybackTest {
     private val question = RecordingView.Question("q")
     private var selected = hit
     private val owner = SearchPlayback("one", hit, { selected }, { question }, requests::add)
+
+    @Test fun liveStopAndRestoredResultUseTheExactCaptionAcrossAnArrivalAndALostAnswer() {
+        val host = LiveSearchFixture()
+        host.append(3)
+        host.append(5, marker = true)
+        host.append(8)
+        var live: LiveRecording.Frame? = null
+        lateinit var matches: List<RecordingDestination>
+        val route = LiveRecording(host.thread, { live }) {
+            live = null
+            matches = host.stop()
+        }
+        val final = route.Frame(host.state, host.rows, StopControl.Hand.AWAITING_RECORDER_STOP, 0)
+        live = final
+        assertEquals(250L, route.timeMs(final, 0))
+        assertEquals(StopControl.Feedback.ACT, route.stop.press(final))
+        assertNull(route.frame())
+        val result = matches.first()
+        assertEquals(final.rows, result.rows.map { it.caption })
+        var pending = question
+        val screens = SearchPlayback("live-hit", result, { result }, { pending }) {
+            requests += it
+            error("reply lost")
+        }
+        val first = assertNotNull(screens.replace())
+        val stale = assertNotNull(screens.resultMenu(first))
+        val copy = assertNotNull(screens.save(first))
+        val second = assertNotNull(screens.replace(copy.copy()))
+        assertEquals("id-3", second.selected?.target?.messageId)
+        assertEquals("id-8", second.highlighted?.target?.messageId)
+        assertFalse(second.scrubber.playing)
+        assertNull(second.longPress(1))
+        stale.choose(Action.ANSWER)
+        assertEquals(StopControl.Feedback.IGNORED, route.stop.press(final))
+        val menu = assertNotNull(screens.resultMenu(second))
+        assertFailsWith<IllegalStateException> { menu.choose(Action.ANSWER) }
+        pending = RecordingView.Question(question.id)
+        val restored = assertNotNull(screens.replace(copy.copy()))
+        val replay = assertNotNull(screens.resultMenu(restored))
+        assertEquals(listOf(Action.SAVE), replay.actions)
+        replay.choose(Action.ANSWER)
+        assertFalse(pending.answered)
+        assertEquals<Request>(Request.Answer("q", RecordingView.MessageTarget(host.thread, "id-3")), requests.single())
+    }
+
+    @Test fun anotherQuestionCannotBorrowAnUnansweredOpeningEvenWithTheSameId() {
+        var pending = question
+        val screens = SearchPlayback("one", hit, { hit }, { pending }, requests::add)
+        val view = assertNotNull(screens.replace())
+        val menu = assertNotNull(screens.resultMenu(view))
+        pending = RecordingView.Question(question.id)
+        menu.choose(Action.ANSWER)
+        val current = assertNotNull(screens.replace())
+        assertEquals(listOf(Action.SAVE), assertNotNull(current.longPress(2)).actions)
+        val retry = SearchPlayback("retry", hit, { hit }, { pending }, requests::add)
+        val fresh = assertNotNull(retry.replace())
+        assertNull(retry.resultMenu(current))
+        assertNotNull(retry.resultMenu(fresh)).choose(Action.ANSWER)
+        assertFalse(question.answered)
+        assertEquals<Request>(Request.Answer("q", RecordingView.MessageTarget(hit.thread, "selected")), requests.single())
+    }
+
+    @Test fun anEvidenceOnlyOpeningCannotAcquireAQuestionOnRestore() {
+        var pending: RecordingView.Question? = null
+        val screens = SearchPlayback("saved", hit, { hit }, { pending }, requests::add)
+        val copy = assertNotNull(screens.save(assertNotNull(screens.replace())))
+        pending = question
+        val view = assertNotNull(screens.replace(copy))
+        val menu = assertNotNull(screens.resultMenu(view))
+        assertEquals(listOf(Action.SAVE), menu.actions)
+        menu.choose(Action.SAVE)
+        assertEquals<Request>(Request.Save(RecordingView.MessageTarget(hit.thread, "selected")), requests.single())
+    }
+
+    @Test fun aDifferentTapAtTheSameOffsetOrAPlayingCursorCannotUseTheShortcut() {
+        val view = assertNotNull(owner.replace())
+        view.tap(3)
+        assertNull(owner.resultMenu(view))
+        val copy = assertNotNull(owner.save(view))
+        val next = assertNotNull(owner.replace(copy))
+        assertNull(owner.resultMenu(view))
+        assertNull(owner.resultMenu(next))
+        next.tap(hit.selectedRow)
+        next.scrubber.play()
+        next.scrubber.advanceBy(1)
+        assertNull(owner.resultMenu(next))
+        next.tap(hit.selectedRow)
+        assertNotNull(owner.resultMenu(next)).choose(Action.SAVE)
+        assertEquals<Request>(Request.Save(RecordingView.MessageTarget(hit.thread, "selected")), requests.single())
+    }
 
     @Test fun liveReaderAndSearchAgreeOnTiedRowsAcrossFocusLossAndTwoCopies() {
         val host = LiveSearchFixture()
