@@ -230,11 +230,13 @@ Depends on: P57.05
 
 Files:
 - `platform/src/main/kotlin/studio/platform/AssetPackSource.kt`
+- `platform/src/main/kotlin/studio/platform/TitleFolders.kt`
 - `platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt`
+- `platform/src/test/kotlin/studio/platform/PracticeFolder.kt`
 - `platform/src/test/kotlin/studio/platform/SealedSourceTest.kt`
 
-`AssetPackSource` asks the seal before `PackIndex.read`. The verdict for the same statement bytes is kept, so a signature is checked once and not for every
-picture. A sealed picture is opened whole, in memory, off the main thread, and never written to disk in clear. A title that is locked says so; it is not
+`AssetPackSource` asks the seal before `PackIndex.read`, each time a title is opened, as it reads and checks `title.pack` each time today. Nothing is remembered,
+so nothing can be remembered wrongly; if a phone shows that this costs too much, both can be kept together. A sealed picture is opened whole, in memory, off the main thread, and never written to disk in clear. A title that is locked says so; it is not
 "missing" and not "damaged". An app without a list of trusted keys behaves as before.
 
 Done when:

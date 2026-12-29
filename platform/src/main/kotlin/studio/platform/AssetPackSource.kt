@@ -10,17 +10,16 @@ import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.kernel.EpisodeId
 import studio.kernel.Outcome
-import studio.kernel.Problem
-import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
-import studio.kernel.Severity
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.platform.seal.TitleSeal
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.SealStatement
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -34,8 +33,10 @@ public class AssetPackSource(
     context: Context,
     private val dispatchers: AppDispatchers,
     private val release: Boolean,
+    seal: TitleSeal = TitleSeal.of(context.applicationContext),
 ) : PackSource {
     private val app = context.applicationContext
+    private val folders = TitleFolders(app, release, seal)
     private val calendars = ConcurrentHashMap<TitleId, Calendar>()
     private val verified = ConcurrentHashMap<AssetVersion, Boolean>()
 
@@ -74,13 +75,19 @@ public class AssetPackSource(
 
     override suspend fun title(id: TitleId): Outcome<TitlePack> =
         withContext(dispatchers.io) {
-            select(id).map { source ->
+            folders.select(id).map { source ->
                 val entry = source.title.catalog
                 val count = entry.seasons.sumOf { it.episodes.size }
                 val days = checked { Outcome.Ok(source.index.catalogDays(count, source.open)) }.getOrNull().orEmpty()
                 calendars[id] = Calendar(entry, days)
                 source.title
             }
+        }
+
+    /** The build of a title that waits for its invitation. Nothing when it opens, is broken or is not here. */
+    public suspend fun lock(id: TitleId): SealStatement? =
+        withContext(dispatchers.io) {
+            folders.lock(id)
         }
 
     /** Only expose reached dates from the exact catalog selected on the IO dispatcher. */
@@ -103,7 +110,7 @@ public class AssetPackSource(
     /** Index digests refer to the exact compressed bytes in the selected directory. No episodes are opened. */
     public suspend fun digests(id: TitleId): Outcome<Map<EpisodeKey, ContentHash>> =
         withContext(dispatchers.io) {
-            select(id).flatMap { source -> checked { Outcome.Ok(source.index.digests(source.title.manifest)) } }
+            folders.select(id).flatMap { source -> checked { Outcome.Ok(source.index.digests(source.title.manifest)) } }
         }
 
     override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = readEpisode(key, null)
@@ -119,7 +126,7 @@ public class AssetPackSource(
     ): Outcome<EpisodePack> =
         withContext(dispatchers.io) {
             if (key.episode <= ZERO || SeasonId.of(key.season.value).getOrNull() == null) return@withContext missing()
-            select(key.title).flatMap { source ->
+            folders.select(key.title).flatMap { source ->
                 if (digest != null && digest != source.index.digest(key)) return@flatMap mismatch()
                 checked {
                     val bytes = source.index.pack(key.packPath, source.open)
@@ -155,7 +162,7 @@ public class AssetPackSource(
         depth: Boolean = false,
     ): Outcome<InputStream> {
         if (Looper.myLooper() == Looper.getMainLooper() || AssetId.of(asset.value).getOrNull() == null) return missing()
-        return select(title).flatMap { source ->
+        return folders.select(title).flatMap { source ->
             val key = if (depth) "${asset.value}.depth" else asset.value
             val name = source.title.assets[key] ?: return@flatMap missing()
             if (expected != null && expected.hex != name) return@flatMap mismatch()
@@ -163,7 +170,7 @@ public class AssetPackSource(
         }
     }
 
-    private fun Source.stream(hash: ContentHash): Outcome<InputStream> {
+    private fun TitleSource.stream(hash: ContentHash): Outcome<InputStream> {
         val entry = index.asset(hash) ?: return missing()
         val path = "assets/${hash.hex}"
         val version = AssetVersion(title.manifest.id, hash, installed?.let { File(it, path).lastModified() })
@@ -192,82 +199,12 @@ public class AssetPackSource(
         return missing()
     }
 
-    private fun select(id: TitleId): Outcome<Source> {
-        if (TitleId.of(id.value).getOrNull() == null) return missing()
-        val installed = read(id, File(app.filesDir, "$ROOT/${id.value}"))
-        val bundled = read(id, null)
-        val local = installed.getOrNull()
-        val apk = bundled.getOrNull()
-        return when {
-            local == null && apk == null &&
-                bundled.problemsOrEmpty().all {
-                    it.code == ProblemCode.ASSET_MISSING
-                }
-            -> installed
-
-            local == null -> bundled
-
-            apk == null -> installed
-
-            apk.index.version > local.index.version -> bundled
-
-            else -> installed
-        }
-    }
-
-    private fun read(
-        id: TitleId,
-        installed: File?,
-    ): Outcome<Source> =
-        checked {
-            val open: (String) -> InputStream = { path ->
-                if (installed == null) {
-                    app.assets.open("$ROOT/${id.value}/$path")
-                } else {
-                    val file = File(installed, path)
-                    if (file.canonicalFile != file) throw IOException("Invalid pack path")
-                    file.inputStream()
-                }
-            }
-            val index = PackIndex.read(id, open)
-            val bytes = index.pack("title.pack", open)
-            PackReader.readTitle(bytes, id, release).map { pack ->
-                require(index.version == pack.manifest.version && index.engineApi == pack.manifest.engineApi)
-                Source(pack, installed, index, open)
-            }
-        }
-
-    private fun <R> checked(read: () -> Outcome<R>): Outcome<R> =
-        try {
-            read()
-        } catch (_: PackIntegrityFailure) {
-            mismatch()
-        } catch (_: IOException) {
-            missing()
-        } catch (_: IllegalArgumentException) {
-            missing()
-        } catch (_: NoSuchElementException) {
-            missing()
-        }
-
-    private fun mismatch() =
-        Outcome.Err(listOf(Problem(ProblemCode.PACK_HASH_MISMATCH, Severity.ERROR, "Pack changed during load")))
-
-    private fun missing() = Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Asset unavailable")))
-
     private class Calendar(
         entry: CatalogEntry,
         val days: List<LocalDate>,
     ) {
         val entry = WeakReference(entry)
     }
-
-    private class Source(
-        val title: TitlePack,
-        val installed: File?,
-        val index: PackIndex,
-        val open: (String) -> InputStream,
-    )
 
     private data class AssetVersion(
         val title: TitleId,
@@ -276,7 +213,6 @@ public class AssetPackSource(
     )
 
     private companion object {
-        const val ROOT = "titles"
         const val ZERO = 0
     }
 }

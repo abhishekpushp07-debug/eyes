@@ -1,0 +1,130 @@
+package studio.platform
+
+import android.content.Context
+import android.content.res.AssetManager
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import studio.engine.world.EpisodeKey
+import studio.kernel.Outcome
+import studio.platform.seal.TitleSeal
+import studio.testkit.TestDispatchers
+import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.FutureTask
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@RunWith(RobolectricTestRunner::class)
+public class SealedSourceTest {
+    private val app: Context = RuntimeEnvironment.getApplication()
+    private val folder = PracticeFolder(app)
+    private val id = PracticeFolder.ID
+
+    private fun TestScope.source(seal: TitleSeal) =
+        AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false, seal)
+
+    /** Everything a player can get out of a title. */
+    private suspend fun everything(source: AssetPackSource): List<Any?> {
+        val title = assertNotNull(source.title(id).getOrNull())
+        val digests = assertNotNull(source.digests(id).getOrNull())
+        val episodes = digests.map { (key, digest) -> assertNotNull(source.episode(key, digest).getOrNull()) }
+        return listOf(title, digests, episodes, source.episodeDates(title.catalog, episodes.size))
+    }
+
+    private fun picture(source: AssetPackSource): ByteArray? {
+        val task =
+            FutureTask(Callable { source.openAsset(id, PracticeFolder.CLIP).getOrNull()?.use { it.readBytes() } })
+        Thread(task).start()
+        return task.get()
+    }
+
+    @Test
+    public fun aSealedTitleGivesWhatThePlainOneGives(): Unit =
+        runTest {
+            val files = folder.plain(NEWER)
+            folder.install(files)
+            val plain = source(TitleSeal.of(app))
+            val expected = everything(plain)
+            assertContentEquals(PracticeFolder.PICTURE, picture(plain))
+            for (other in listOf(folder.sealed(files), folder.signed(files))) {
+                folder.install(other)
+                val source = source(folder.seal())
+                assertEquals(expected, everything(source))
+                assertContentEquals(PracticeFolder.PICTURE, picture(source))
+                assertNull(source.lock(id))
+            }
+        }
+
+    @Test
+    public fun aLockedTitleSaysSoAndGivesNothing(): Unit =
+        runTest {
+            folder.install(folder.sealed(folder.plain(NEWER)))
+            for (key in listOf(null, folder.doorKey.reversedArray())) {
+                val source = source(folder.seal(key))
+                assertIs<Outcome.Err>(source.title(id))
+                assertIs<Outcome.Err>(source.episode(EpisodeKey(id, FIRST_SEASON, PracticeFolder.DOOR)))
+                assertNull(picture(source))
+                assertEquals(PracticeFolder.DOOR, assertNotNull(source.lock(id)).doors.single().number)
+            }
+        }
+
+    @Test
+    public fun aFolderNobodySignedNeverWinsOverTheOneInTheApp(): Unit =
+        runTest {
+            val newer = folder.plain(NEWER)
+            val sealed = folder.sealed(newer)
+            bundle(folder.sealed(folder.plain(OLDER)))
+            val source = source(folder.seal())
+            val swapped = sealed + ("title.pack" to newer.getValue("title.pack"))
+            for ((files, winner) in listOf(newer to OLDER, sealed to NEWER, swapped to OLDER)) {
+                folder.install(files)
+                assertEquals(
+                    winner,
+                    source
+                        .title(id)
+                        .getOrNull()
+                        ?.manifest
+                        ?.version,
+                )
+            }
+        }
+
+    @Test
+    public fun aBrokenSealIsNotALock(): Unit =
+        runTest {
+            val sealed = folder.sealed(folder.plain(NEWER))
+            for (gone in listOf("seal.json", "seal.sig", "index.json")) {
+                folder.install(sealed - gone)
+                val source = source(folder.seal(null))
+                assertIs<Outcome.Err>(source.title(id))
+                assertNull(source.lock(id), gone)
+            }
+        }
+
+    /** What the app itself brings along, laid over the assets of the test. */
+    private fun bundle(files: Map<String, ByteArray>) {
+        val apk = File(app.cacheDir, "bundled.apk")
+        ZipOutputStream(apk.outputStream()).use { zip ->
+            for ((path, bytes) in files) {
+                zip.putNextEntry(ZipEntry("assets/titles/mini/$path"))
+                zip.write(bytes)
+            }
+        }
+        AssetManager::class.java.getMethod("addAssetPath", String::class.java).invoke(app.assets, apk.path)
+    }
+
+    private companion object {
+        val FIRST_SEASON = studio.kernel.SeasonId("s1")
+        const val OLDER = 2
+        const val NEWER = 3
+    }
+}

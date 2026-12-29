@@ -95,12 +95,12 @@ internal class PackIndex private constructor(
     }
 }
 
-private fun InputStream.bounded(): ByteArray {
+internal fun InputStream.bounded(limit: Int = MAX_PACK): ByteArray {
     val bytes = ByteArrayOutputStream()
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     var count = read(buffer)
     while (count >= ZERO) {
-        if (bytes.size() + count > MAX_PACK) throw IOException("Oversized pack")
+        if (bytes.size() + count > limit) throw IOException("Oversized pack")
         bytes.write(buffer, ZERO, count)
         count = read(buffer)
     }
