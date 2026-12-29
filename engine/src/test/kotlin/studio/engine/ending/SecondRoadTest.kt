@@ -5,6 +5,7 @@ import org.junit.Test
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
+import studio.engine.casefile.with
 import studio.engine.sample
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveFile
@@ -13,6 +14,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.world.SeasonState
 import studio.kernel.EndingId
 import studio.kernel.Outcome
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
 import studio.script.model.story.EndingTable.Turn
@@ -26,11 +28,12 @@ internal class SecondRoadTest {
     private fun opened(
         file: SaveFile,
         title: TitlePack,
+        table: EndingTable? = null,
         check: (first: SessionState, later: SessionState) -> Unit,
     ) {
         val slot = AtomicStore(MemoryFileSpace())
         assertIs<Outcome.Ok<Unit>>(slot.save(file))
-        val packs = SamplePacks { id, episode -> title to sample(id, episode).second }
+        val packs = SamplePacks { id, episode -> title to sample(id, episode).second.with(table) }
         SaveRig(slot, title.manifest.id, packs).use { rig ->
             val session = rig.open()
             val first = session.state.value
@@ -39,6 +42,14 @@ internal class SecondRoadTest {
             rig.close(session)
         }
     }
+
+    /** No pack before the last episode knows of an end. */
+    private fun EpisodePack.with(table: EndingTable?): EpisodePack =
+        if (table == null || header.episode < table.after) {
+            this
+        } else {
+            with(interactions, direction + (EndingTable.TABLE.name to EndingTable.TABLE.encode(table)))
+        }
 
     @Test
     fun everyCutOpensWithTheQuestionInHisHandAndNothingRingsAgain() {
@@ -74,30 +85,18 @@ internal class SecondRoadTest {
     @Test
     fun hisPlaceAfterTheLastLockIsReadFromTheSave() {
         val season = Seasons("p72")
-        val plain = season.title
         val last = season.episodes.last
         val ending = EndingTable.Ending(EndingId("one"), "One", listOf(EndingTable.Row()))
         val table = EndingTable(last.dec(), listOf(ending), epilogue = true)
-        val told = plain.copy(tables = plain.tables + (EndingTable.TABLE.name to EndingTable.TABLE.encode(table)))
         val whole = season.play(SEED)
         val names = listOf(false, true)
         val seen =
             whole.season.results.indices.map { index ->
-                val file =
-                    whole.copy(
-                        season =
-                            SeasonState(
-                                whole.season.results
-                                    .take(index.inc())
-                                    .toPersistentList(),
-                            ),
-                    )
+                val results = whole.season.results.subList(NONE, index.inc())
+                val file = whole.copy(season = SeasonState(results.toPersistentList()))
                 var here = emptyList<Afterwards>()
-                opened(file, told) { first, _ -> here = names.map { first.afterwards(told, it) } }
-                opened(
-                    file,
-                    plain,
-                ) { first, _ -> assertEquals(Afterwards.STORY, first.afterwards(plain, creditsSeen = true)) }
+                opened(file, season.title, table) { first, _ -> here = names.map(first::afterwards) }
+                opened(file, season.title) { first, _ -> assertEquals(Afterwards.STORY, first.afterwards(true)) }
                 here
             }
         val before = List(last - names.size) { listOf(Afterwards.STORY, Afterwards.STORY) }
@@ -106,6 +105,7 @@ internal class SecondRoadTest {
     }
 
     private companion object {
+        const val NONE = 0
         const val SEED = 3L
         const val ROADS = 2
         const val LONG = 60_000L

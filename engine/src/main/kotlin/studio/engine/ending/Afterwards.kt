@@ -2,7 +2,6 @@ package studio.engine.ending
 
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
 
 /** Where he is when the season closes. It only goes forward, but an update may give a season that is over its epilogue. */
@@ -20,12 +19,11 @@ public enum class Afterwards {
     OVER,
 }
 
-/** A title without a table of endings stays in its story for ever. */
-public fun SessionState.afterwards(
-    title: TitlePack,
-    creditsSeen: Boolean,
-): Afterwards =
-    EndingTable.TABLE.of(title)?.afterwards(episode.episode, status == SessionStatus.EPISODE_ENDED, creditsSeen)
+/** An episode without a table of endings stays in its story for ever. */
+public fun SessionState.afterwards(creditsSeen: Boolean): Afterwards =
+    view.pack
+        ?.let(EndingTable.TABLE::of)
+        ?.afterwards(episode.episode, status == SessionStatus.EPISODE_ENDED, creditsSeen)
         ?: Afterwards.STORY
 
 internal fun EndingTable.afterwards(

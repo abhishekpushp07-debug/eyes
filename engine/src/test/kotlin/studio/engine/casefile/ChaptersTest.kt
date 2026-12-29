@@ -133,7 +133,7 @@ internal class ChaptersTest {
                 }.inWholeMilliseconds
             }
         assertEquals(SIX, seasons.episodes.count())
-        println("$SIX chapters: first ${times.first()} ms, best ${times.min()} ms")
+        System.out.appendLine("$SIX chapters: first ${times.first()} ms, best ${times.min()} ms")
         assertTrue(times.min() < BUDGET_MS, "$times")
     }
 

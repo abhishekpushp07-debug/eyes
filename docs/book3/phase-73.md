@@ -71,6 +71,7 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt`
 
 `book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 · <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".
+The table and the credits stand whole in the packs from `after` on and in none before (decision 40), so the first evening does not know that there are several ends.
 The last row may be `otherwise`: it is what no other row takes, and the compiler writes it out in full, so the pack has no special case. Faults with their line: an unknown flag, one nobody sets, a question or option that is nowhere, a
 meter (with the sentence why not), two endings of one name.
 
@@ -125,12 +126,13 @@ Depends on: P73.03. Builder: lead.
 
 Files:
 - `titles/_fixtures/p73/**`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/FourEndsTest.kt`
 
 Four short episodes and an epilogue. Two flags and one settled choice make four ends, one of them `otherwise`. The last scenes: a paper that lies open, a clip, a place, a conversation that stops in the middle. In the epilogue one contact writes on three roads and never on the
 fourth. Three turns. Credits with voices, music, pictures and one very long name. Dull words. `p72` stays as it is.
 
 Done when:
-- [JVM] it compiles, the proof holds, and three spoiled copies fail with the message the writer needs
+- [JVM] FourEndsTest: it compiles, the proof holds, and three spoiled copies fail with the message the writer needs
 
 ## P73.07 [U] :script:compiler: Every ending has a last scene
 
@@ -358,12 +360,13 @@ Files:
 - `apps/casefile/src/main/kotlin/studio/apps/casefile/road/AgainPage.kt`
 - `ui/hub/src/main/kotlin/studio/ui/hub/ReplayCard.kt`
 - `app/src/main/kotlin/studio/app/book3/P73Wiring.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/road/AgainTest.kt`
 
 One sentence before it starts: "Your first road stays as it is." In the library the title then has two entries, his road and "again, from day four", each opening where it was left. When the second road ends he sees its end, no credits a second time (they are one tap away), its own epilogue, and the map now has two lines. No other place in the
 phone reminds him that he is playing again.
 
 Done when:
-- [JVM] begin, leave, open the first road, come back; begin a second replay over an unfinished one; [SHOT] the sentence, the two entries, the map with two lines
+- [JVM] AgainTest: begin, leave, open the first road, come back; begin a second replay over an unfinished one; [SHOT] the sentence, the two entries, the map with two lines
 
 ## P73.23 [U] :sim: Every end, every turn
 
