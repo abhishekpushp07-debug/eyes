@@ -80,4 +80,87 @@ class AccessDeliveryTest {
         val empty = missing.copy(state = DeliveryState.Downloading(0, 0), bytes = 0)
         assertEquals(Downloading(0f), policy.access(live, unit, completed, empty))
     }
+
+    private val extra = unit.copy(file = "extra")
+    private val chapter = ChapterDelivery(
+        unit, listOf(RequiredFile(unit, 8), RequiredFile(extra, 24)),
+        mapOf(unit to DeliveryState.Installed, extra to DeliveryState.Installed),
+        setOf(unit, extra), appTooOld = false, released = true, owned = true, bytesToFree = 0,
+    )
+
+    @Test fun exactVersionAndEveryMarkerPrecedeTheClock() {
+        var reads = 0
+        val policy = AccessPolicy { reads++; 9L }
+        for (id in chapter.verified) {
+            val stale = id.copy(version = "v0")
+            val markers = sortedSetOf(compareBy<UnitId> { it.file }, stale, (chapter.verified - id).single())
+            val observations = sortedMapOf(compareBy<UnitId> { it.file },
+                stale to DeliveryState.Installed, (chapter.verified - id).single() to DeliveryState.Installed)
+            val size = chapter.required.single { it.unit == id }.bytes
+            assertEquals(NeedsDownload(size), policy.access(live, unit, completed, chapter.copy(states = observations)))
+            assertEquals(Downloading(1f), policy.access(live, unit, completed, chapter.copy(verified = markers)))
+            val full = chapter.states + (id to DeliveryState.Downloading(size, size))
+            assertEquals(Downloading(1f), policy.access(live, unit, completed, chapter.copy(states = full)))
+        }
+        assertEquals(0, reads)
+        assertEquals(EpisodeAccess.Waiting(10, WaitReason.NextDay), policy.access(live, unit, completed, chapter))
+        assertEquals(1, reads)
+        assertEquals(EpisodeAccess.Ready, policy.access(own, unit, completed, chapter))
+    }
+
+    @Test fun missingBytesAndWeightedProgressFollowTheManifest() {
+        val policy = AccessPolicy { error("Unexpected clock read") }
+        fun answer(state: DeliveryState) = policy.access(live, unit, completed,
+            chapter.copy(states = chapter.states + (extra to state)))
+        assertEquals(NeedsDownload(32), policy.access(live, unit, completed, chapter.copy(states = emptyMap())))
+        assertEquals(NeedsDownload(24), answer(DeliveryState.NotInstalled(1)))
+        assertEquals(NeedsDownload(24), answer(DeliveryState.Failed(DeliveryFailure.Integrity)))
+        assertEquals(Downloading(0.25f), answer(DeliveryState.Pending))
+        assertEquals(Downloading(0.5f), answer(DeliveryState.Downloading(8, 24)))
+        assertEquals(WaitingForWifi, answer(DeliveryState.WaitingForWifi))
+        assertEquals(NeedsConfirmation, answer(DeliveryState.NeedsConfirmation))
+        val missing = chapter.copy(states = emptyMap(), bytesToFree = 5)
+        assertEquals(StorageFull(5), policy.access(live, unit, completed, missing))
+        assertEquals(EpisodeAccess.Ready, policy.access(own, unit, completed, chapter.copy(bytesToFree = 5)))
+    }
+
+    @Test fun invalidManifestsNeverPlay() {
+        val policy = AccessPolicy { error("Unexpected clock read") }
+        val first = chapter.required.first()
+        val cases = listOf(
+            chapter.copy(required = emptyList()),
+            chapter.copy(required = chapter.required.drop(1)),
+            chapter.copy(required = chapter.required + first),
+            chapter.copy(required = listOf(first, RequiredFile(extra.copy(title = "b"), 1))),
+            chapter.copy(required = listOf(first, RequiredFile(extra.copy(chapter = 3), 1))),
+            chapter.copy(required = listOf(first, RequiredFile(extra.copy(version = "v0"), 1))),
+            chapter.copy(required = listOf(first, RequiredFile(extra, -1))),
+            chapter.copy(required = listOf(first, RequiredFile(extra, Long.MAX_VALUE))),
+            chapter.copy(states = mapOf(extra to DeliveryState.Downloading(2, 4))),
+            chapter.copy(bytesToFree = -1),
+        )
+        for (invalid in cases) {
+            assertEquals(EpisodeAccess.Unavailable(AccessBlock.InvalidManifest),
+                policy.access(live, unit, completed, invalid))
+        }
+    }
+
+    @Test fun selectionAndCompletionAreIndependentOfVerification() {
+        val policy = AccessPolicy { error("Unexpected clock read") }
+        val denied = chapter.copy(owned = false)
+        val withheld = denied.copy(released = false, required = emptyList())
+        val incompatible = withheld.copy(appTooOld = true)
+        assertEquals(EpisodeAccess.Unavailable(End), policy.access(end, unit, completed, chapter))
+        assertEquals(EpisodeAccess.Unavailable(AccessBlock.SelectionMismatch),
+            policy.access(own, extra, completed, chapter))
+        assertEquals(EpisodeAccess.Unavailable(AccessBlock.PreviousChapterIncomplete),
+            policy.access(own, unit, emptySet(), chapter))
+        assertEquals(NeedsAppUpdate, policy.access(own, unit, completed, incompatible))
+        assertEquals(NotReleased, policy.access(own, unit, completed, withheld))
+        assertEquals(EpisodeAccess.Unavailable(AccessBlock.NotOwned), policy.access(own, unit, completed, denied))
+        val last = unit.copy(chapter = Int.MAX_VALUE)
+        val zero = chapter.copy(unit = last, required = listOf(RequiredFile(last, 0)),
+            states = mapOf(last to DeliveryState.Installed), verified = setOf(last))
+        assertEquals(EpisodeAccess.Ready, policy.access(own, last, setOf("a" to Int.MAX_VALUE - 1), zero))
+    }
 }
