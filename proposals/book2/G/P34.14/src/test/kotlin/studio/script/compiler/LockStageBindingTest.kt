@@ -3,6 +3,9 @@ package studio.script.compiler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import studio.engine.director.StageSleep
 import studio.script.compiler.bind.LockStageBinding as Lock
 import studio.script.compiler.bind.LockStageBinding.Kind
 
@@ -47,22 +50,52 @@ class LockStageBindingTest {
         val schedule = Lock.episode(listOf(stage(2, "1.2501"))).locks
         assertEquals(1251L, schedule[2])
         val revealed = mutableListOf<Int>()
-        var asleepAt: Long? = null
-        fun tick(now: Long, wake: Boolean = false) {
-            val start = asleepAt
-            if (start != null && (!wake || now - start < schedule.getValue(revealed.last()))) return
-            asleepAt = null
+        val sleep = StageSleep(schedule)
+        fun tick(): StageSleep.Opening? {
+            if (!sleep.canReveal) return null
             val next = revealed.size + 1
             revealed.add(next)
-            if (next in schedule) asleepAt = now
+            return sleep.afterItem(next)
         }
-        tick(0)
-        tick(100)
-        tick(1350, true)
-        tick(1351)
-        tick(2500)
+        tick()
+        val opening = requireNotNull(tick())
+        assertFalse(sleep.wake(opening, 100))
+        tick()
+        assertTrue(sleep.dark(opening, 200))
+        assertFalse(sleep.wake(opening, 1450))
+        tick()
         assertEquals(listOf(1, 2), revealed)
-        tick(2501, true)
+        assertTrue(sleep.wake(opening, 1451))
+        tick()
         assertEquals(listOf(1, 2, 3), revealed)
+    }
+
+    @Test fun aLaterLockCannotConsumeAnEarlierWakeOrAnimation() {
+        val sleep = StageSleep(Lock.episode(listOf(stage(1), stage(2, "0.001"))).locks)
+        val old = requireNotNull(sleep.afterItem(1))
+        assertTrue(sleep.dark(old, 0))
+        assertTrue(sleep.wake(old, 0))
+        val next = requireNotNull(sleep.afterItem(2))
+        assertNull(sleep.afterItem(1))
+        assertFalse(sleep.dark(old, 10))
+        assertFalse(sleep.dark(next, -1))
+        assertTrue(sleep.dark(next, 30))
+        assertFalse(sleep.dark(next, 60))
+        assertFalse(sleep.wake(old, 80))
+        assertFalse(sleep.wake(next, 29))
+        assertFalse(sleep.canReveal)
+        assertTrue(sleep.wake(next, 31))
+        assertFalse(sleep.wake(next, 31))
+    }
+
+    @Test fun replayRetiresTheOldOpeningAndLongDurationsDoNotWrap() {
+        val schedule = Lock.episode(listOf(stage(1, "9223372036854775.807"))).locks
+        val old = requireNotNull(StageSleep(schedule).afterItem(1))
+        val replay = StageSleep(schedule)
+        val opening = requireNotNull(replay.afterItem(1))
+        assertFalse(replay.dark(old, 0))
+        assertTrue(replay.dark(opening, 1))
+        assertFalse(replay.wake(opening, Long.MAX_VALUE))
+        assertFalse(replay.canReveal)
     }
 }
