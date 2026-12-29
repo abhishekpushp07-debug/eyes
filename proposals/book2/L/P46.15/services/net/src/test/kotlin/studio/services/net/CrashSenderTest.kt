@@ -125,7 +125,7 @@ class CrashSenderTest {
         check(posts == (1..6).toList() && quota == CrashQuota(5, day, 1))
         consent.decline(Diagnostics)
         val removed = mutableSetOf<BatchId>()
-        ForgetRequest(queue, settings, { true }) { removed.addAll(it) }.request()
+        ForgetRequest(queue, settings, consent, { true }) { removed.addAll(it) }.request()
         check(removed == (1..6).map(::id).toSet() && queue.remembered().isEmpty())
     }
 
@@ -158,7 +158,7 @@ class CrashSenderTest {
         atGate = { settings.deletionPending = true }
         check(!open(4).incident(4, id(2), 2))
         check(posts.isEmpty() && encoded == listOf(0, 1))
-        ForgetRequest(queue, settings, { false }) { error("no references") }.trigger()
+        ForgetRequest(queue, settings, consent, { false }) { error("no references") }.trigger()
         open(5)
         check(posts.isEmpty() && queue.pending(Diagnostics).isEmpty())
     }
@@ -182,7 +182,7 @@ class CrashSenderTest {
         check(open(1).incident(1, id(1), 1))
         afterReplace = {
             afterReplace = {}
-            ForgetRequest(queue, settings, { true }) { it == setOf(id(1)) }.request()
+            ForgetRequest(queue, settings, consent, { true }) { it == setOf(id(1)) }.request()
         }
         open(2)
         check(!settings.deletionPending && posts.isEmpty() && queue.remembered().isEmpty())
@@ -195,7 +195,7 @@ class CrashSenderTest {
             afterReplace = {}
             atWindow = {
                 atWindow = {}
-                ForgetRequest(queue, settings, { true }) { it == setOf(id(1)) }.request()
+                ForgetRequest(queue, settings, consent, { true }) { it == setOf(id(1)) }.request()
             }
         }
         open(2)
@@ -220,14 +220,14 @@ class CrashSenderTest {
                 check(!open(3).incident(3, id(3), 3))
                 check(posts.isEmpty() && queue.pending(Diagnostics).isEmpty())
                 check(queue.remembered() == listOf(id(1)) && disk.data.size == 4 + 25)
-                ForgetRequest(queue, settings, { false }) { error("offline") }.request()
+                ForgetRequest(queue, settings, consent, { false }) { error("offline") }.request()
                 check(disk.pending)
             }
             with(Trial(disk)) {
                 grant()
                 check(!open(4).incident(4, id(4), 4))
                 val removed = mutableListOf<Set<BatchId>>()
-                val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+                val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
                 repeat(2) { deletion.trigger() }
                 check(removed == listOf(setOf(id(1))) && !disk.pending && disk.data.isEmpty())
                 check(open(5).incident(5, id(5), 5))
@@ -327,8 +327,7 @@ class CrashSenderTest {
             for (n in 1..3) check(sender.incident(1, id(n), n))
             atQuota = {
                 if (quota.attempts == 2) {
-                    consent.invalidatePendingWork()
-                    ForgetRequest(queue, settings, { true }) {
+                    ForgetRequest(queue, settings, consent, { true }) {
                         check(it == setOf(id(1)))
                         error("stop during deletion")
                     }.request()
@@ -344,7 +343,7 @@ class CrashSenderTest {
             check(previous == consent.state(Diagnostics) && previous !== consent.state(Diagnostics))
             check(!open(3).incident(3, id(4), 4) && posts.isEmpty() && disk.pending)
             val removed = mutableListOf<Set<BatchId>>()
-            val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
             repeat(2) { deletion.trigger() }
             check(removed == listOf(setOf(id(1))) && !disk.pending && disk.data.isEmpty())
             val fresh = open(4)
@@ -368,7 +367,7 @@ class CrashSenderTest {
         grant()
         val sender = open(1)
         for (n in 1..6) check(sender.incident(1, id(n), n))
-        val deletion = ForgetRequest(queue, settings, { true }) { error("nothing dispatched") }
+        val deletion = ForgetRequest(queue, settings, consent, { true }) { error("nothing dispatched") }
         atQuota = {
             atQuota = {}
             deletion.request()
@@ -390,7 +389,7 @@ class CrashSenderTest {
                 for (n in 1..3) check(sender.incident(1, id(n), n))
                 reply = status
                 atPost = {
-                    ForgetRequest(queue, settings, { true }) { error("post outstanding") }.request()
+                    ForgetRequest(queue, settings, consent, { true }) { error("post outstanding") }.request()
                     check(disk.pending && queue.remembered() == listOf(id(1)))
                 }
                 open(2)
@@ -398,7 +397,7 @@ class CrashSenderTest {
             }
             with(Trial(disk)) {
                 val removed = mutableListOf<Set<BatchId>>()
-                val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+                val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
                 repeat(2) { deletion.trigger() }
                 if (status == 400) check(removed.isEmpty()) else check(removed.single() == setOf(id(1)))
                 open(3)
