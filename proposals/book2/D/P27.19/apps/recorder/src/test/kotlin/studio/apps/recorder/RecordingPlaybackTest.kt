@@ -21,7 +21,9 @@ import studio.apps.recorder.play.RecordingPlayback.Track
 class RecordingPlaybackTest {
     private val lines = listOf(Caption(200, "A"), Caption(5000, "B"), Caption(7000, "C"))
     private val events = mutableListOf<String>()
-    private val clip = object : RecordingPlayback.VoiceClip {
+    private val clip = Clip()
+    private inner class Clip(override val voicePath: RecordingPlayback.VoicePath? = null) :
+        RecordingPlayback.VoiceClip {
         override var positionMs = 0L
         override fun play(fromMs: Long, untilMs: Long) {
             events += "play $fromMs..<$untilMs"
@@ -41,6 +43,22 @@ class RecordingPlaybackTest {
     private val finished by lazy { RecordingPlayback(track, audio.select(track, clip)) }
     private fun live(soundOn: Boolean = true) = RecordingPlayback(track, audio.select(track, clip), soundOn) {
         events += "reveal ${it.text}"
+    }
+
+    @Test fun equalLabelsAndMissingPathCannotDisplaceThePlayingTake() {
+        val selected = RecordingPlayback.VoicePath("room", "full", "voice")
+        val restored = RecordingPlayback.VoicePath("room", "full", "voice")
+        val bound = Track(lines, 8000, selected)
+        val other = Clip(restored)
+        finished.play()
+        assertFailsWith<IllegalArgumentException> { audio.select(bound, other) }
+        assertFailsWith<IllegalArgumentException> { audio.select(track, other) }
+        val plain = Clip()
+        assertFailsWith<IllegalArgumentException> { audio.select(bound, plain) }
+        assertTrue(finished.playing)
+        assertEquals(listOf("play 0..<8000"), events)
+        audio.withdraw()
+        assertEquals(listOf("play 0..<8000", "pause", "release"), events)
     }
 
     @Test fun playerClockAndExactMarkDriveCaption() {

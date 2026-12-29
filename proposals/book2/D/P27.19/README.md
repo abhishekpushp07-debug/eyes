@@ -165,3 +165,19 @@ clip appears quiet. Do not issue another pause or release from a saved cursor.
 Both muted and voice replacement require separate host reconciliation after
 an uncertain stop. The synthetic fixture checks pending and committed output,
 including a lost reply and a late release while the next call is active.
+
+## Binding a voiced branch
+
+Have the serialized host verify the selected thread, branch and asset independently.
+Keep one VoicePath instance per authorized take outside screen copies. Give it to
+Track or Track.finished and retain that very instance as immutable clip metadata.
+The voicePath getter must be a plain, non-reentrant field read with no side effects.
+A missing path, sibling path or newly constructed copy with equal labels fails
+selection before spending the handle or retiring the current grant. The caller
+still owns a rejected handle. Never rebuild the path from saved labels.
+
+Plain clips and plain tracks remain paired for the existing host fixtures. Never
+strip a path for that interface. The authority comes from the host. This check
+cannot verify the bytes in the clip. Reuse the approved track to replace a screen,
+and get a fresh clip for that path. Even a matching branch cannot clear a failed
+silence check. The P27.03 playback bridge tests synthetic branches and real grants.

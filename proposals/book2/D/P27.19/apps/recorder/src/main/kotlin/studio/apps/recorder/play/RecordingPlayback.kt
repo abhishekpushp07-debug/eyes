@@ -27,9 +27,18 @@ internal class RecordingPlayback private constructor(
 
     data class Caption(val markMs: Long, val text: String)
 
+    /** Retain one host-approved identity per bound path, including across screen replacement. */
+    class VoicePath(val thread: String, val branch: String, val asset: String) {
+        init {
+            require(thread.isNotBlank() && branch.isNotBlank() && asset.isNotBlank())
+        }
+    }
+
     /** Bound to one asset on the voice bus. Play stops at the exclusive end.
      * Seek preserves pause. Fade cuts only the current play request. */
     interface VoiceClip {
+        /** Immutable host metadata. Plain clips cannot claim a branch-bound track. */
+        val voicePath: VoicePath? get() = null
         val positionMs: Long
         fun play(fromMs: Long, untilMs: Long)
         fun pause()
@@ -41,14 +50,24 @@ internal class RecordingPlayback private constructor(
     }
 
     /** A host-created identity. Even equal recordings can have different media. */
-    class Track private constructor(captions: List<Caption>, val durationMs: Long, val rows: List<RecordingView.Entry>?) {
-        constructor(captions: List<Caption>, durationMs: Long) : this(captions, durationMs, null)
+    class Track private constructor(
+        captions: List<Caption>,
+        val durationMs: Long,
+        val rows: List<RecordingView.Entry>?,
+        val voicePath: VoicePath?,
+    ) {
+        constructor(captions: List<Caption>, durationMs: Long, voicePath: VoicePath? = null) :
+            this(captions, durationMs, null, voicePath)
 
         companion object {
-            fun finished(entries: List<RecordingView.Entry>, durationMs: Long): Track {
+            fun finished(
+                entries: List<RecordingView.Entry>,
+                durationMs: Long,
+                voicePath: VoicePath? = null,
+            ): Track {
                 val rows = buildList { addAll(entries) }
                 val lines = rows.filter { it.selectable }.map { Caption(it.offsetMs, it.text) }
-                return Track(lines, durationMs, rows)
+                return Track(lines, durationMs, rows, voicePath)
             }
         }
 
@@ -107,6 +126,9 @@ internal class RecordingPlayback private constructor(
         }
 
         fun select(track: Track, clip: VoiceClip): Occurrence {
+            // A foreign path must neither spend this handle nor retire the current grant.
+            check(!uncertain)
+            require(clip.voicePath === track.voicePath)
             // A restore can reserve its replacement during seek, but cannot claim it yet.
             val replacingSeek = busy == 1 && player?.seeking == true && pendingStop == null
             check(!uncertain && (busy == 0 || replacingSeek) && issued.put(clip, Unit) == null)
