@@ -150,7 +150,8 @@ internal class CaseBoardTest {
             }
         val files = FileDirectory(listOf(FileFolder("a", "A")), entries)
         val (open, hidden) = entries.map { Target.File(it.id) }
-        CaseFixture(listOf(option("He came back", Grounds(listOf(leg(hidden, open))))), files = files).open().use { time ->
+        val case = listOf(option("He came back", Grounds(listOf(leg(hidden, open)))))
+        CaseFixture(case, files = files).open().use { time ->
             assertFalse(time.lay(hidden))
             assertTrue(
                 time.director.journal.inputs

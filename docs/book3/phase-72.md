@@ -406,16 +406,20 @@ Done when:
 
 ## P72.23 [S] :sim: Whom the audience suspects
 
-Depends on: P72.21, S05's counts. Builder: A.
+Depends on: P72.20 (the question), S05's `GroupCounts`. Builder: lead.
 
 Files:
 - `sim/src/main/kotlin/studio/sim/Beliefs.kt`
 - `sim/src/test/kotlin/studio/sim/BeliefsTest.kt`
 
-One number an episode for the writer: how many of the players who answered named whom. Only counts, only with his yes, a group under five is not shown and neither is one that could be worked out from its neighbours. It runs today on robots and on files from S05's sink.
+One line an evening for the writer: how many players answered the question of the night, and how many of them named whom. It stands on S05's `GroupCounts`, so
+there is no number over fewer than five players. There are no parts and no line that says "too few", so nothing can be found by subtraction. It runs today on
+robots. On real players it runs as soon as S05's panel file keeps the number of the option he took that night, only with his yes; until then the question stays
+on his phone.
 
 Done when:
-- [JVM] BeliefsTest: four answers show nothing, five show one line; a hidden group cannot be found by subtraction; no identifier of a player is in the output
+- [JVM] BeliefsTest: four answers show nothing, five show one line; an evening that too few answered is not named; whoever was never asked is not counted; a
+  hundred robots give one line an evening and no line holds anything but the episode, the names and the counts
 
 ## P72.24 [U] The player's walk
 
