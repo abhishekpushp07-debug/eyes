@@ -44,6 +44,10 @@ object NotificationBudget {
         history: List<Posted>,
         candidates: List<Candidate>,
     ): List<BudgetVerdict> {
+        // A story charge without its chosen night cannot safely be projected after travel.
+        if (history.any { it.title.isBlank() || (it.kind == Kind.StoryHour) != (it.chosenNight != null) }) {
+            return List(candidates.size) { BudgetVerdict.Drop }
+        }
         val now = Instant.ofEpochMilli(nowEpochMs)
         val today = now.atZone(zone).toLocalDate()
         // A zone change must not erase a charge or count a single attempt twice.
@@ -105,12 +109,14 @@ class RetainedBudget {
     class Grant internal constructor()
     private class Slot(var wake: Wake, val send: () -> Unit, var grant: Grant? = null)
 
+    private var retired = false
+    private var dispatching = false
     private var high = 0L
     private val slots = mutableMapOf<Long, Slot>()
     private val history = mutableListOf<Posted>()
 
     fun schedule(wake: Wake, send: () -> Unit): Boolean {
-        if (wake.id <= high || wake.title.isBlank()) return false
+        if (retired || wake.id <= high || wake.title.isBlank()) return false
         if ((wake.kind == Kind.StoryHour) != (wake.chosenNight != null)) return false
         high = wake.id
         slots[wake.id] = Slot(wake, send)
@@ -128,14 +134,63 @@ class RetainedBudget {
         slots.remove(id)
     }
 
-    fun fire(wake: Wake, grant: Grant?, now: Long, zone: ZoneId, current: Candidate?): BudgetVerdict? {
+    // The independent writer must retire on any gap or ambiguity in its own charge history.
+    fun retire() {
+        retired = true
+        slots.clear()
+    }
+
+    data class Attempt(val wake: Wake, val grant: Grant?, val current: Candidate?)
+
+    /** Submit all simultaneous wakes together. Null means no decision, including stale or withdrawn authority. */
+    fun fireDue(attempts: List<Attempt>, now: Long, zone: ZoneId): List<BudgetVerdict?> {
+        if (retired || dispatching) return List(attempts.size) { null }
+        dispatching = true
+        try {
+            val batch = attempts.toList()
+            val answers = MutableList<BudgetVerdict?>(batch.size) { null }
+            // A single occurrence cannot carry conflicting live settings. Require a fresh selection.
+            val shifted = mutableSetOf<String>()
+            val counts = batch.groupingBy { it.wake.id }.eachCount()
+            for (i in batch.indices.sortedBy { batch[it].wake.kind != Kind.Arrival }) {
+                val attempt = batch[i]
+                if (counts[attempt.wake.id] != 1) {
+                    val slot = slots[attempt.wake.id]
+                    if (slot != null && slot.grant === attempt.grant) slot.grant = null
+                    continue
+                }
+                // Check each grant at handoff, since a preceding callback may withdraw a later wake.
+                answers[i] = settle(attempt.wake, attempt.grant, now, zone, attempt.current, shifted)
+                if (answers[i] is BudgetVerdict.Shift) shifted += attempt.wake.title
+            }
+            return answers
+        } finally {
+            dispatching = false
+        }
+    }
+
+    fun fire(wake: Wake, grant: Grant?, now: Long, zone: ZoneId, current: Candidate?): BudgetVerdict? =
+        if (dispatching) null else settle(wake, grant, now, zone, current)
+
+    private fun settle(
+        wake: Wake,
+        grant: Grant?,
+        now: Long,
+        zone: ZoneId,
+        current: Candidate?,
+        shifted: Set<String> = emptySet(),
+    ): BudgetVerdict? {
         val slot = slots[wake.id] ?: return null
         if (slot.wake != wake || grant == null || slot.grant !== grant || now < wake.due) return null
         slot.grant = null
         if (current == null || current.title != wake.title || current.kind != wake.kind ||
             (wake.kind == Kind.StoryHour && current.chosenNight != wake.chosenNight)
         ) return null
-        val verdict = NotificationBudget.decide(now, zone, history, listOf(current)).single()
+        val verdict = if (wake.kind == Kind.Arrival && wake.title in shifted) {
+            BudgetVerdict.Drop
+        } else {
+            NotificationBudget.decide(now, zone, history, listOf(current)).single()
+        }
         if (verdict is BudgetVerdict.Shift) {
             slot.wake = wake.copy(due = verdict.toEpochMs)
             return verdict

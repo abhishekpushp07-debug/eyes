@@ -14,6 +14,7 @@ import studio.services.core.notify.Posted
 import studio.services.core.notify.QuietHours
 import studio.services.core.notify.RetainedBudget
 import studio.services.core.notify.RetainedBudget.Wake
+import studio.services.core.notify.RetainedBudget.Attempt
 
 class NotificationBudgetTest {
     private fun ms(instant: String) = Instant.parse(instant).toEpochMilli()
@@ -201,5 +202,70 @@ class NotificationBudgetTest {
         val next = story.copy(chosenNight = night.plusDays(1))
         assertNull(owner.fire(original, fresh, ms("2024-01-02T23:40:00Z"), utc, next))
         assertNull(owner.fire(original, fresh, at, utc, story))
+    }
+
+    @Test fun retainedBatchGivesArrivalsTheLastSlotEvenWhenStoryIsFirstAndReenters() {
+        val owner = RetainedBudget()
+        val at = ms("2024-01-01T23:40:00Z")
+        val sends = mutableListOf<String>()
+        val batch = mutableListOf<Attempt>()
+        val awake = first.copy(quiet = QuietHours(LocalTime.MIDNIGHT, LocalTime.of(7, 0)))
+        for ((i, candidate) in listOf(story, awake, awake.copy(title = "b"), awake.copy(title = "c")).withIndex()) {
+            val item = Wake(i + 1L, candidate.title, candidate.kind, at, candidate.chosenNight)
+            assertTrue(owner.schedule(item) {
+                sends += candidate.title
+                val pending = batch.first()
+                assertNull(owner.fire(pending.wake, pending.grant, at, utc, pending.current))
+                assertTrue(owner.fireDue(batch, at, utc).all { it == null })
+            })
+            batch += Attempt(item, owner.authorize(item), candidate)
+        }
+        assertEquals(listOf(Drop, Post, Post, Post), owner.fireDue(batch, at, utc))
+        repeat(2) { assertTrue(owner.fireDue(batch.map { it.copy() }, at, utc).all { it == null }) }
+        assertEquals(listOf("a", "b", "c"), sends)
+    }
+
+    @Test fun ambiguousHistoryDuringDispatchRetiresOutstandingAndFutureClaims() {
+        val owner = RetainedBudget()
+        val successor = moved.copy(id = 2, title = "b")
+        assertTrue(owner.schedule(moved) { owner.retire() })
+        assertTrue(owner.schedule(successor) { error("retired") })
+        val batch = listOf(
+            Attempt(moved, owner.authorize(moved), first),
+            Attempt(successor, owner.authorize(successor), first.copy(title = "b")),
+        )
+        assertEquals(listOf(Post, null), owner.fireDue(batch, due, utc))
+        assertFalse(owner.schedule(successor.copy(id = 3)) {})
+        assertNull(owner.authorize(successor))
+        assertEquals(listOf(null, null), owner.fireDue(batch, due, utc))
+    }
+
+    @Test fun incompleteNightEvidenceFailsClosedEvenAfterTravel() {
+        val charge = Posted("a", Kind.StoryHour, ms("2024-01-01T14:40:00Z"), night)
+        assertEquals(listOf(Drop), decide("2024-01-01T23:40:00Z", story, history = listOf(charge)))
+    }
+
+    @Test fun conflictingSelectionsNeverLetInputOrderAuthorizeTheWake() {
+        val owner = RetainedBudget()
+        var count = 0
+        assertTrue(owner.schedule(moved) { count++ })
+        val live = Attempt(moved, owner.authorize(moved), first)
+        val disabled = live.copy(current = first.copy(notificationsEnabled = false))
+        assertEquals(listOf(null, null), owner.fireDue(listOf(live, disabled), due, utc))
+        assertNull(owner.fire(moved, live.grant, due, utc, first))
+        assertEquals(0, count)
+        assertEquals(Post, owner.fire(moved, owner.authorize(moved), due, utc, first))
+        assertEquals(1, count)
+    }
+
+    @Test fun simultaneousArrivalsRetainOnlyOneQuietHoursShiftPerTitle() {
+        val owner = RetainedBudget()
+        val batch = listOf(wake, wake.copy(id = 2)).map {
+            assertTrue(owner.schedule(it) { error("quiet") })
+            Attempt(it, owner.authorize(it), first)
+        }
+        assertEquals(listOf(Shift(due), Drop), owner.fireDue(batch, early, utc))
+        assertNull(owner.authorize(batch.last().wake))
+        assertNotNull(owner.authorize(moved))
     }
 }
