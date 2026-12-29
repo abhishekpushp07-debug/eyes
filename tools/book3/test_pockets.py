@@ -133,6 +133,10 @@ class PocketsTest(unittest.TestCase):
                                 "sim/src/main/kotlin/A.kt`, `sim/.../WalkTest.kt": broken}.items():
             text = order("P52.02", checks=checks).replace("engine/src/test/kotlin/P52.02-0Test.kt", files)
             self.assertEqual((expected, []), self.found((52, phase(52, p02=text))), files)
+        for file, expected in {"tools/book3/test_walk.py": [], "tools/book3/walk.py": 1, path: 1}.items():
+            text = order("P52.02", checks="- [TOOL] every road\n").replace("engine/src/test/kotlin/P52.02-0Test.kt", file)
+            missing = "P52.02 check 1 [TOOL] names no test file, the whole path of a `test_*.py`"
+            self.assertEqual((expected and [missing], []), self.found((52, phase(52, p02=text))), file)
         inside = order("P52.02", files=0, checks=f"- [SIM] `{path}`: every road\n")
         self.write(52, phase(52, p02=inside))
         self.assertEqual(0, self.run_it()[0])

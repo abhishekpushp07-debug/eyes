@@ -16,8 +16,9 @@ from pathlib import Path
 BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold is a new file.
 WHOLE, MOST_FILES = 25, 4
 CLOSING = (24, 25)  # the player's walk and the gate
-TESTED = ("JVM", "SIM")
-KINDS = ("JVM", "SHOT", "SIM", "BUILD", "DOC", "DEV", "LIVE", "STORY")
+KOTLIN, PYTHON = ("a `Test.kt`", r".+/.*Test\.kt"), ("a `test_*.py`", r".+/test_\w+\.py")
+TESTED = {"JVM": KOTLIN, "SIM": KOTLIN, "TOOL": PYTHON}  # tools/book3/tooltests.sh runs the last kind
+KINDS = ("JVM", "SHOT", "SIM", "BUILD", "TOOL", "DOC", "DEV", "LIVE", "STORY")
 ID = r"P\d\d\.\d\d"
 # Orders are written by people: the module may be missing, and words may stand beside the numbers.
 KIND = rf"\[(?:{'|'.join(KINDS)})\] "
@@ -137,10 +138,10 @@ def review(pockets, older, base):
             say(f"{key} has {len(p['files'])} files, at most {MOST_FILES}", phase)
         if not p["files"] and needs_file(p):
             say(f"{key} has no file: name whole paths, one with `...` does not count", phase)
-        tested = any("/" in file and file.endswith("Test.kt") for file in p["files"])
         for number, check in enumerate(p["checks"], 1):
-            if check["kind"] in TESTED and not tested:
-                say(f"{key} check {number} [{check['kind']}] names no test file, the whole path of a `Test.kt`", phase)
+            name, path = TESTED.get(check["kind"], ("", ""))
+            if name and not any(re.fullmatch(path, file) for file in p["files"]):
+                say(f"{key} check {number} [{check['kind']}] names no test file, the whole path of {name}", phase)
         if not p["checks"]:
             say(f"{key} has no check", phase)
     under = None
