@@ -7,12 +7,27 @@ brought a hand for it. You bring yours with the tool; without it the walk stops 
    - `answers`: the kinds of question it can answer, the names from `ToolKinds`.
    - `play(glass, asked)`: `glass.openTool(asked)` first, then what a finger does, then the button that hands it in.
 2. Add it to the list in `Hands.standard`, one word.
-3. Run `bash tools/book3/g.sh :app:testDebugUnitTest --tests '*WalkTest*'`, for another title with `-Dstudio.walk=<title>`. With `STUDIO_WALK=all` in the environment every stop
-   leaves a picture in `app/build/walk`; `lost.png` is the glass at which it stopped.
+3. Run `tools/book3/walk.sh <title> [episode] --film` (`docs/book3/walk.md`). Every stop leaves a picture in `app/build/walk/<test>/`; `lost.png` is the glass at which it stopped,
+   and `lost.txt` lists what a finger could have touched there.
+
+A test of your own is a `WalkCase`:
+
+```kotlin
+@Config(application = MyWalkTest.App::class)
+internal class MyWalkTest : WalkCase() {
+    @Test fun `my fixture on its best road`() = stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }
+    internal class App : WalkApp(TitleId("p99"))
+}
+```
+
+`stage(HeldPhone("night", night = true))` holds the phone in another way. `it.title.evening(3, Road.WrongFirst)` is one evening after the best ones before it. What can happen at
+each stop: `WalkSave` (the disc holds the same evening), `Interrupted` (a new process, a turned phone, the night), `StopFinding` (names, sizes, cut words), `Curious` (looks around first).
 
 What a hand may use
 - `asked.targets`: the things the road answers with. `asked.name`: what the list calls that answer. `asked.words.text(key)`: the word on a button. `asked.goTo(thread)`: opens a chat.
 - `glass.shown`: what can be seen now, from top to bottom, with its words, its place and what a finger `Can` do with it. What is disabled or covered has an empty `can`.
+- `openTool(asked)` opens the tool, `openList(asked)` brings a folded board back with the list of all he holds, `showWhereItStands` marks a line of a paper, a row of a log or a detail
+  of a picture where it lies. `asked.open("files")` opens an app.
 - `await("what", find)` waits until a thing is there and stands still. `find("what", match)` scrolls the lists for it. `button(name)` is the button that says exactly that.
 - `press`, `hold`, `type`, `drag`, `act(it, name)` for a named action, `back`, `pause`.
 
