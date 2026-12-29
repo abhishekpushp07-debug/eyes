@@ -102,6 +102,8 @@ private const val YEAR = 2028
 private const val SIX = 1_080
 private const val EVENING = 480
 private const val CLOCK = "book"
+private const val LONG = 20
+private const val SHORT = 15
 private val places = listOf("gate", "pier", "hall")
 private val roads =
-    listOf(Way(PlaceId("gate"), PlaceId("pier"), minutes = 20), Way(PlaceId("pier"), PlaceId("hall"), minutes = 15))
+    listOf(Way(PlaceId("gate"), PlaceId("pier"), LONG), Way(PlaceId("pier"), PlaceId("hall"), SHORT))
