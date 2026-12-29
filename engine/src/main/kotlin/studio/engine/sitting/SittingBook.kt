@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
 import studio.engine.world.Answered
+import studio.engine.world.Ctx
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
@@ -21,7 +22,7 @@ internal class SittingBook(
             .of(pack)
             .orEmpty()
             .entries
-            .map { (id, sitting) -> BookedSitting(id, sitting, pack.played(sitting)) }
+            .map { (id, sitting) -> BookedSitting(id, sitting, pack.played(sitting), pack.places(sitting)) }
             .sortedByDescending { it.sitting.from.pc }
 
     /** Where each question is asked. */
@@ -44,6 +45,7 @@ internal class BookedSitting(
     val id: String,
     val sitting: Sitting,
     val moves: List<PlayedMove>,
+    val places: Set<Ctx>,
 )
 
 /** One sitting at one frame. */
@@ -57,15 +59,22 @@ internal class SittingReading(
     val sitting = entry.sitting
     private val words = frame.words()
     val names = PaperNames(frame, files, words)
+    private val marks = RecordMarks(frame, book.pack, entry, names, words)
+    private val said = recordLines(frame, sitting, proceedings, entry.places)
+    private val record = written()
+
+    /** The last thing the other side has said. */
+    val theirLast: WrittenPaper.Line? = record.lastOrNull(marks::opposes)?.line
     val view: SittingView = read()
 
-    private fun read(): SittingView {
-        val record = recordLines(frame, sitting, proceedings).toMutableList()
-        val speaker = record.lastOrNull()?.line?.by
-        val marks = RecordMarks(frame, book.pack, entry, names, words)
+    private fun written(): List<RecordLine> {
+        val record = said.toMutableList()
         marks.write(record, proceedings)
-        val custody = sitting.custody
-        custody?.overLine(proceedings.rows, words.text(RecordWords.HOURS_OVER))?.let(record::insert)
+        sitting.custody?.overLine(proceedings.rows, words.text(RecordWords.HOURS_OVER))?.let(record::insert)
+        return record
+    }
+
+    private fun read(): SittingView {
         val outcome = if (proceedings.over) outcome() else null
         val lines = record.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
         val paper =
@@ -76,11 +85,11 @@ internal class SittingReading(
             kind = sitting.kind,
             seats = sitting.seats.toPersistentList(),
             floor = floor(),
-            speaker = speaker,
+            speaker = said.lastOrNull()?.line?.by,
             record = paper,
             exhibits = marks.exhibits.toPersistentList(),
             move = move(),
-            custody = custody?.at(frame.view.storyClock),
+            custody = sitting.custody?.at(frame.view.storyClock),
             outcome = outcome,
         )
     }

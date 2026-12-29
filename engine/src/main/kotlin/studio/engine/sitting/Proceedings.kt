@@ -57,13 +57,20 @@ internal class Coming(
     fun writer(
         item: Item,
         among: IntRange = pack.ops.indices,
-    ): Int? =
-        among.firstOrNull { pc ->
+    ): Int? {
+        val asked = answer(item)?.interaction
+        return among.firstOrNull { pc ->
             val op = pack.ops[pc]
-            op.wrote(item) || (op is Op.Ask && pack.options(op).any { pack.wrote(op.interaction, it, item) })
+            op.wrote(item) || (op is Op.Ask && op.interaction == asked)
         }
+    }
 
-    private fun EpisodePack.options(op: Op.Ask) = interactions[op.interaction].options.indices
+    /** The answer that brought it about, if one did. */
+    fun answer(item: Item): Input.Choose? =
+        pack.interactions.indices.firstNotNullOfOrNull { ask ->
+            val options = pack.interactions[ask].options.indices
+            options.firstOrNull { pack.wrote(ask, it, item) }?.let { Input.Choose(ask, it) }
+        }
 
     private fun EpisodePack.wrote(
         ask: Int,
@@ -127,7 +134,8 @@ private fun SessionState.falling(
 ): Row? {
     val beats = if (next?.item is Item.Narration) beatsOnScreen(next.context) else emptyList()
     if (next == null || beats.isEmpty()) return null
-    return Row(next.context, Item.Narration(next.item.seq, next.item.at, beats), coming.writer(next.item))
+    val falling = Item.Narration(next.item.seq, next.item.at, beats)
+    return Row(next.context, falling, coming.writer(next.item), coming.answer(next.item))
 }
 
 /** The beats of one narration come one by one. The row is revealed with the last, the record takes each as it falls. */

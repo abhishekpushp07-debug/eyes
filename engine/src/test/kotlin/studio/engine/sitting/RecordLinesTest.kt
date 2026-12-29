@@ -1,7 +1,9 @@
 package studio.engine.sitting
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.DirectorState
 import studio.engine.director.SceneStarts
+import studio.engine.query.sourceLabel
 import studio.engine.vm.Input
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
@@ -9,10 +11,12 @@ import studio.kernel.PlaceId
 import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.Sitting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,7 +44,7 @@ internal class RecordLinesTest {
             says(nell, "I am here.", "10:00"),
             enter(direct),
             says(nell, "Do not ask me about the bag.", "10:01"),
-            Op.Scene(PlaceId("hall"), beats, at("10:02")),
+            Op.Scene(hall, beats, at("10:02")),
             Op.Say(nell, Body.Media("voice", seconds = SECONDS, transcript = "a hidden word"), at("10:02")),
             enter(desk),
             says(chair, "We rise.", "10:05"),
@@ -59,7 +63,7 @@ internal class RecordLinesTest {
                 chair to "Sit down.",
                 nell to "I am here.",
                 chair to "Did you lock the door?",
-                nell to "I closed at six. I always do.",
+                nell to "I closed at six.",
                 nell to "Voice note 0:12",
                 chair to "We rise.",
             )
@@ -95,7 +99,7 @@ internal class RecordLinesTest {
     fun aBeatIsWrittenAsSoonAsItHasFallen() {
         val row = lines().single { it.line.text.startsWith("Did") }.seq
         val before = room.frame(row.dec())
-        val scene = SceneStarts(PlaceId("hall"), partialBeats = beats.take(TWO).toPersistentList())
+        val scene = SceneStarts(hall, partialBeats = beats.take(TWO).toPersistentList())
         val frame = before.copy(director = before.director.copy(scene = scene))
         assertEquals("Did you lock the door?", recordLines(frame, sitting).last().line.text)
         assertFalse(assertNotNull(frame.proceedings(sitting)).over)
@@ -132,17 +136,88 @@ internal class RecordLinesTest {
     }
 
     @Test
-    fun onlySomebodyWithASeatIsHeardInARoom() {
-        val seats =
-            room.world.cast
-                .called(sitting.seats)
-        assertNull(spoken("+44 001: \"closed\"", seats))
-        assertNull(spoken("The sign: \"closed\"", seats))
-        assertNull(spoken("Nell: closed", seats))
-        assertNull(spoken("\"Nell: closed\"", seats))
-        assertNull(spoken("Nell:", seats))
-        val open = assertNotNull(spoken("Nell: \"I closed", seats))
-        assertEquals(nell to "I closed", open.who to open.words)
+    fun whoeverHidesBehindANumberIsNotNamed() {
+        val ops =
+            listOf(
+                enter(desk),
+                says(caller, "Ask her."),
+                enter(second),
+                says(nell, "I will tell you."),
+                says(ash, "Who is this?"),
+                Op.Lock("End", true),
+            )
+        val floors = listOf(Sitting.Floor(line(ONE), chair), Sitting.Floor(line(OTHER.dec()), chair))
+        val sitting = sitting(from = ONE, until = OTHER).copy(floors = floors)
+        val room = Room(ops, sittings = mapOf("first" to sitting))
+        val shown = assertNotNull(room.frame().sourceLabel(second))
+        for ((words, by, called) in listOf(Triple("Ask her.", null, shown), Triple("I will tell you.", null, shown))) {
+            val line = recordLines(room.frame(), sitting).single { it.line.text == words }.line
+            assertEquals(by to called, line.by to line.called)
+        }
+        room.play(Input.Send)
+        val seen = (ONE..room.world.seq).mapNotNull(room::view)
+        assertEquals(setOf(null, ash), seen.mapTo(mutableSetOf()) { it.speaker })
+        assertTrue(seen.none { view -> view.record.lines.any { it.by == nell || it.by == caller } })
+    }
+
+    /** What is told in the chat of a number is said by the number too, whatever name the script lends it there. */
+    @Test
+    fun anotherNameInTheChatOfANumberGivesNobodyAway() {
+        val told = listOf("$ALIAS: \"You do not know me.\"", "Nell: \"It is me.\"")
+        val room =
+            Room(
+                listOf(enter(second), Op.Narrate(told), Op.Lock("End", true)),
+                sittings = mapOf("first" to sitting(from = ONE, until = TWO)),
+            )
+        val view = assertNotNull(room.view())
+        assertEquals(listOf(null to ALIAS, null to "Nell"), view.record.lines.map { it.by to it.called })
+        assertNull(view.speaker)
+        val voices = recordLines(room.frame(), sitting(from = ONE, until = TWO)).map { it.voice }
+        assertEquals(setOf("number:${second.value}"), voices.toSet())
+    }
+
+    /** The example of the binding page: a line in the room opens the sitting, and she testifies in a chat. */
+    @Test
+    fun theRecordIsKeptWhereverALineStandsThatTheWriterGaveTheSitting() {
+        val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Ask?", null, listOf(OptionDef("One")))
+        val ops =
+            listOf(
+                Op.Scene(hall, listOf("All rise.")),
+                enter(direct),
+                says(nell, "I closed at six."),
+                enter(second),
+                says(nell, "They must not know."),
+                enter(desk),
+                says(chair, "Go on."),
+                Op.Ask(NONE),
+                Op.Lock("End", true),
+            )
+        val room = Room(ops, listOf(ask))
+        val plain = sitting(from = NONE, until = LOCKED)
+        val floor = plain.copy(floors = listOf(Sitting.Floor(line(TWO), nell)))
+        val move = plain.copy(moves = listOf(Sitting.Move(line(LOCKED.dec()), Sitting.MoveKind.QUESTION)))
+        for ((sitting, said) in listOf(
+            plain to emptyList(),
+            floor to listOf("I closed at six."),
+            move to listOf("Go on."),
+        )) {
+            assertEquals(said, recordLines(room.frame(), sitting).map { it.line.text })
+        }
+    }
+
+    @Test
+    fun aBeatInAChatFallsOntoTheRecordToo() {
+        val spoken = listOf("Rain.", "Nell: \"I closed.\"", "Chair: \"Go on.\"")
+        val room = Room(listOf(enter(desk), says(chair, "Sit down."), Op.Narrate(spoken), Op.Lock("End", true)))
+        val sitting = sitting(from = ONE, until = OTHER)
+        val before = room.frame(ONE)
+        val released = DirectorState.ThreadBeats(desk, spoken.take(TWO).toPersistentList())
+        val open = before.director.copy(focus = OpContext.InThread(desk), threadBeats = released)
+
+        fun said(director: DirectorState) = recordLines(before.copy(director = director), sitting).map { it.line.text }
+        assertEquals(listOf("Sit down.", "I closed."), said(open))
+        assertEquals(listOf("Sit down."), said(open.copy(locked = true)))
+        assertEquals(listOf("Sit down."), said(open.copy(focus = OpContext.InThread(direct))))
     }
 
     private companion object {
@@ -154,5 +229,7 @@ internal class RecordLinesTest {
         const val AFTER = 13
         const val OTHER = 5
         const val END = 6
+        const val LOCKED = 8
+        val hall = PlaceId("hall")
     }
 }
