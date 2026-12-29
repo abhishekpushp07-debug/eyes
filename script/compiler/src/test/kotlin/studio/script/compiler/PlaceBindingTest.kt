@@ -201,7 +201,7 @@ private fun Path.blocks(kind: String): List<BindingBlock> {
 private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
 
 internal fun bindStoreRoom(title: Path): Outcome<BoundPlaces> {
-    val written = title.resolve("seasons/s1/e1.bind.toml").blocks("place")
+    val written = title.resolve("stand-in/e1.bind.toml").blocks("place")
     return bindPlaces(written, emptyList(), PlaceScope(pins, emptySet(), placeFiles(title)))
 }
 
