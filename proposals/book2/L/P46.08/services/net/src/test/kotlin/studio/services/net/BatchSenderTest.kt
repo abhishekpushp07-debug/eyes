@@ -272,7 +272,7 @@ object BatchSenderTest {
             enqueue(1)
             status = reply
             val removed = mutableListOf<Set<BatchId>>()
-            val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
             duringPost = {
                 deletion.request()
                 check(deletion.pending && removed.isEmpty())
