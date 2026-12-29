@@ -5,6 +5,7 @@ import studio.script.compiler.bind.BindingFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import studio.kernel.PinId
 import studio.kernel.AppId
 import studio.kernel.FlagExpr
 import studio.script.compiler.ast.Item as AstItem
@@ -358,5 +359,53 @@ class ReadingBindingTest {
         val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
         assertEquals(binding.copy(line = 6), issue.ref)
         assertEquals("BIND_READING_SYNTAX at script line 4", issue.message)
+    }
+
+    @Test fun directAndWrappedTargetsKeepTheirIdentityAcrossDecoding() {
+        val rows = decoded("""
+            [[choice.option]]
+            at = "Other"
+            targets = ['file(note)', 'details(file(note))', 'line(note, 1)', 'app(note)', 'pin(tag)']
+            [[choice.option]]
+            at = "Blue."
+            targets = ['$anchor', 'phrase($anchor, "tag")']
+        """)
+        val pin = Target.Pin(PinId("tag"))
+        val app = Target.App(AppId("note"))
+        val facts = listOf(Item(document, hasPanel = true), Item(line), Item(app), Item(pin))
+        val result = ReadingBinding.bindAt(listOf(source, choice), 1, mapOf(0 to context), facts, rows, null, null)
+        val id = Target.Message(entry.thread, "blue tag")
+        assertEquals(mapOf(
+            2 to listOf(document, Details(document), line, app, pin),
+            0 to listOf(id, Phrase(id, "tag")),
+        ), result.getOrNull())
+    }
+
+    @Test fun mixedOwnershipUsesResolvedIdentityAndSecondLocation() {
+        val rows = decoded("""
+            [[choice.option]]
+            at = "Last"
+            targets = ['details(file(note))', 'message(room, "Blu")']
+            [[choice.option]]
+            at = "Blue."
+            targets = ['$anchor']
+        """)
+        val problem = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_TARGET_SHARED, problem.code)
+        assertEquals(binding.copy(line = 7), problem.ref)
+        assertEquals("BIND_TARGET_SHARED at script line 1", problem.message)
+        val mixed = listOf(option(0, "nothing()"), option(1, "file(note)"))
+        val error = timeline.bindChoice(mixed, refs, "cross", null).problemsOrEmpty().single()
+        assertTrue(error.message.startsWith("BIND_CROSS_MIXED"))
+    }
+
+    @Test fun directAnchorsRejectAmbiguousWrongKindAndHeldRows() {
+        val collision = ReadingBinding.fromTimeline(listOf(entry, entry.copy(text = "BLUE TAG"))) { null }
+        assertTrue(!collision.accepts(anchor))
+        val repeated = ReadingBinding.fromDirectory(emptyList(), listOf(Item(line), Item(line)))
+        assertTrue(!repeated.accepts("line(note,1)"))
+        assertTrue(!ReadingBinding({ Item(line) }).accepts("file(note)"))
+        assertTrue(!ReadingBinding({ Item(LogRowTarget(file, 1)) }).accepts("line(note,1)"))
+        assertTrue(!binder.accepts("row(note, 1)"))
     }
 }

@@ -18,7 +18,7 @@ and inferred tool. Every at prefix must uniquely identify an original label. A n
 targets field preserves fallback, an empty list clears it and nothing() binds a deliberate
 empty answer. Bind all options together to detect shared answers and mixed gather forms.
 
-Open work includes connecting the interaction compiler, extraction of path and panel facts, mixed legacy
+Open work includes connecting the interaction compiler, extraction of path and panel facts, other legacy
 targets, dedicated diagnostics, serialization and episode evidence. LOG_ROW stays held.
 
 For a validated linear episode AST, call bindAt with the physical choice index and
@@ -42,3 +42,9 @@ adapters at e70f5520508c4f4d6886f2e03982ff10c8fddb7c. Python 3.11+ tomllib handl
 synthetic tables. check-fixture.kt supplies positions only for the test layouts.
 To exercise the pinned TomlSource instead, set TOML_CP to the existing module classpath
 for Tomlj, its runtime and kotlinx-serialization-json. This mode remains unverified.
+
+A choice may mix direct message, file, line, pin and app references with reading forms.
+Use bindAt or fromDirectory so the same inventory resolves both. A direct target and its
+panel or phrase are distinct. Two prefixes identifying one direct message share one
+answer and cannot belong to different options. Gather-only cross choices still reject
+direct targets. Other legacy forms require the existing target compiler. Rows remain held.

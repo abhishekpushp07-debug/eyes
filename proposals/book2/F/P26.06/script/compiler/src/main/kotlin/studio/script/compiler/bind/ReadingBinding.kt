@@ -298,6 +298,20 @@ internal class ReadingBinding(
                     messageIssue(arg, item)?.let { return input.fail(it, arg) }
                     answers.add(Details(item.id))
                 }
+                "message", "file", "line", "pin", "app" -> {
+                    val item = resolve(raw) ?: return input.fail("BIND_READING_ITEM")
+                    val kind = when (item.id) {
+                        is Target.Message -> "message"
+                        is Target.File -> "file"
+                        is Target.Line -> "line"
+                        is Target.Pin -> "pin"
+                        is Target.App -> "app"
+                        else -> null
+                    }
+                    if (item.systemEvent || kind != name) return input.fail("BIND_READING_ITEM")
+                    messageIssue(raw, item)?.let { return input.fail(it) }
+                    answers.add(item.id)
+                }
                 "event" -> {
                     if (args.size != 2 || quoted(args.last()).isNullOrBlank()) return input.fail("BIND_READING_SYNTAX")
                     val item = resolve(raw) ?: return input.fail("BIND_READING_ITEM")
