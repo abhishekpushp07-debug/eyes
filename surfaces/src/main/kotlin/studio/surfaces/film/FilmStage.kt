@@ -24,7 +24,7 @@ import studio.kernel.AssetId
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.PlaybackState
 import studio.media.video.host.ClipSurface
-import studio.media.video.host.WindowPicture
+import studio.media.video.host.rules.WindowPicture
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmStrip
 import studio.ui.kit.Studio
