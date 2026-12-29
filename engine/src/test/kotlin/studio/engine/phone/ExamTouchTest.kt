@@ -14,6 +14,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.story.Order
 import studio.script.model.story.Statement
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +44,7 @@ class ExamTouchTest {
             Intent.Scroll(chat, null, 1, 1),
             Intent.CoachSeen(1, 1, "search"),
             Intent.Look(1, Target.Thread(chat)),
+            Intent.KeepOrder(1, Order(emptyList())),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
             Intent.Write(1, 1, Composition.of(Statement(1, Statement.Kind.REPLY, emptyList()))),
             Intent.Unlock(),
