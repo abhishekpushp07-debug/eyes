@@ -1,5 +1,6 @@
 plugins {
     id("studio.kotlin.jvm")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 dependencies {
@@ -12,6 +13,7 @@ dependencies {
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
     inputs.file(rootProject.file("docs/bindings.md"))
+    inputs.dir(rootProject.file("docs/bindings"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")

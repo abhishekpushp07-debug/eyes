@@ -11,6 +11,19 @@ Replace N with the one-based episode number. A depth map shares the photograph's
 | Cue | `assets/audio/cue/<name>.ogg` |
 | Model | `assets/model/<name>.glb` |
 | Document | `assets/doc/<name>.toml` |
+| Clip, small size | `assets/clip/e<N>/<name>.mp4` |
+| Optional large size of a clip | `assets/clip/e<N>/<name>.large.mp4` |
+| Place | `assets/place/<name>.glb` |
+| Views of a place | `assets/place/<name>-<view>.webp` |
+| Coordinates of a place, for the compiler | `assets/place/<name>.json` |
+| Sound bench | `assets/audio/bench/e<N>/<name>.ogg` |
+| Facts of a sound bench, for the compiler | `assets/audio/bench/e<N>/<name>.bench.json` |
+
+The player finds every file by its name alone, whatever its kind or episode. Two different files with
+one name are refused, so call a photograph and a clip of the same door `door` and `door-clip`.
+A clip, place or bench file whose name is not a lower-case slug is left out of the title.
+
+Story tables that belong to the whole title live beside the assets in `book/<name>.toml`.
 
 | Asset | Limit |
 | --- | --- |
@@ -19,6 +32,9 @@ Replace N with the one-based episode number. A depth map shares the photograph's
 | Voice | Opus in Ogg, mono, at most 48 kbps |
 | Cue | Ogg, at most 120 KB |
 | Model | Binary glTF, at most 20,000 triangles and 1 MB including textures |
+| Clip | MP4 with its index; the small size at most 8 MB, the large at most 24 MB |
+| Place | Binary glTF, views and coordinates together at most 3,000,000 bytes; longest side of a view at most 4096 px |
+| Sound bench | Opus in Ogg, at most 48 kbps for each channel |
 | Episode pack without media | At most 60 KB compressed |
 | Season media | Average at most 8 MB per episode across the season |
 

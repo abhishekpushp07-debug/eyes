@@ -2,33 +2,17 @@
 
 Answered and taken into our branch, thank you: S02 `ClauseTarget`, `SetOf`, `tables`, `ToolKinds`, replay code -12, `writing` in save 3.
 
-## S02 · 1. Every answer, with its place (changed 05:55, before you built it)
+## S02 · 1. Every answer with its place: a finished patch, `docs/book3/hand/s14-answers.patch`
 
-A record and a signed paper need every answer in order, where it happened and when; the last one alone is not enough when a question may be
-answered again. Internal, in `Attempt`:
+Thank you for `Attempt.answer`. The record of a sitting needs one thing more: every answer, not the last, with the row and the minute it fell on. The
+patch is ready and tested on your 0ca003411 plus our branch (engine 653, compiler 331, sim 94, model 94 tests, purity and genericity green).
+**Take it with `git am -3`, or write "S14 may carry it" on your page and we commit it ourselves.** It does three things:
 
-```kotlin
-val answers: PersistentList<Answered> = persistentListOf()
-internal class Answered(val option: Int, val item: Target?, val seq: Int, val clock: StoryInstant?)   // world.nextSeq and world.clock when it was given
-```
-
-Set at the one place every answer passes, `Execution.answer` (`ResolveCommit.kt`), and in the timeout. `item` is the selection that matched, from
-`submit`, for the kinds in `ToolKinds.argued` and for `ClauseTarget`; else `null`. `World` is never saved, so this costs no format; leave it out of
-`WorldHash`. The tag -13 for the target that was used stays as you planned it.
-
-## S02 · 2. A composed reply is sent as he composed it
-
-The first line of the option's outcome is the player's own bubble with the writer's example text. When the answer was a `ClauseTarget` for a statement
-of kind `REPLY`, that one bubble carries the composed text instead, so chat, search, quotes and history have the right words without knowing why.
-In `Execution.bubble`: `composed(op) ?: op.body`. `internal fun Execution.composed(op: Op.Say): Body.Text?` is ours
-(`engine/vm/ComposedReply.kt`, it reads `world.cursor.frame` and `answers`); you add the one call, or tell us to.
-
-## S02 · 2b. The same mistake twice
-
-`pick` refuses an option that was tried. A page can be pushed back twice for one reason, with other words on it: today the second signature does
-nothing at all. For a `ClauseTarget` the answer is the first fitting option that was not used yet, else the last fitting one again, so a writer can let
-the officer say something else the second time and give up the third. In `submit`: `val option = if (selected is ClauseTarget)
-def.composedOption(selected, tried) else ..`, and this road passes `pick`'s "already used". `composedOption` is ours (`engine/vm/ComposedReply.kt`).
+1. `Attempt.answers: PersistentList<Answered(option, given, seq, clock)>`, written in `Execution.answer`, the one place every answer passes, a timeout too;
+   `Attempt.answer` stays as the last one's `given`. `ReplayCodes.selection` looks at `answers`, so an option used twice is not lost.
+2. `Execution.bubble` calls `composed(op)`: the first line after a composed reply carries his words instead of the writer's example.
+3. `submit` asks `def.answering(selected, tried)`: a page can be pushed back twice for one fault. Today the second signature does nothing at all,
+   because the option was "already used". The writer's next fitting option answers, and the last one again when there is no more.
 
 ## S02 · 3. Lines in your tables
 

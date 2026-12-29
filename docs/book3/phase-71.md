@@ -182,6 +182,7 @@ paper = { title = "Statement", by = "me", head = ["Taken at the desk"], foot = [
 
 Texts are the writer's: the binding hands them through letter by letter, in every script. A reply takes `words = 2` and single words. The tool kind of the
 question is set when the keyword did not. Nothing else of the episode changes.
+An option's label is shown as what he did ("You sign"), so the page for writers warns against writing the reason of a refusal into it.
 
 Done when:
 - [JVM] ClauseBindingTest: the example lowers to the record of `ClausesTest`; operations are byte for byte those without the block; a second clause of
