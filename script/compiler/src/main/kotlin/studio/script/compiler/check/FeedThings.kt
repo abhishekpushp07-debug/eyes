@@ -14,8 +14,11 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Moment
 import studio.script.model.ir.Op
 import studio.script.model.ir.PostTarget
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.pictureSource
 import studio.script.model.story.Comment
@@ -101,6 +104,9 @@ internal class FeedThings(
             is PostTarget -> listOfNotNull(named[answer.id]?.at).map(::thing)
             is CommentTarget -> listOfNotNull(named[answer.id]?.at).map(::thing)
             is Target.Message -> sources.of(answer, question).orEmpty().map { said(answer, lines.line(it.place)) }
+            is Moment -> reel(answer.clip)
+            is Stretch -> reel(answer.clip)
+            is RegionAt -> reel(answer.clip)
             else -> emptyList()
         }.filter { lines.inFeed(it.line) }
 
@@ -109,6 +115,9 @@ internal class FeedThings(
         answer: Target.Message,
         line: StoryLine,
     ) = thing(line) { words -> answer.fragment in Fold.normalize(words) }
+
+    /** A question can open a clip that a message brought, whatever became of it. A reel is only in the feed. */
+    private fun reel(clip: AssetId): List<FeedThing> = if (clip in sent) emptyList() else showing(clip)
 
     /** A page rings no bell. Somebody has to lead the player to a story when only he can take the pin that shows it. */
     fun unnoticed(): List<Problem> =

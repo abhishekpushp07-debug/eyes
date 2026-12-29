@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.compiler.FairEvenings.ADVICE
 import studio.script.compiler.FairEvenings.BUS
@@ -12,6 +13,9 @@ import studio.script.compiler.FairEvenings.STORY
 import studio.script.compiler.FairEvenings.morning
 import studio.script.compiler.FairEvenings.onlyIf
 import studio.script.compiler.FairEvenings.refusals
+import studio.script.model.ir.Moment
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -92,6 +96,23 @@ internal class SocialChangedTest {
         assertEquals(1, refusals(after("$CHANGE\n$later", FOUND)).size, "What she says after it does not count")
         val some = "$FORK\n@ Noticeboard · Ines\n${onlyIf("STAY", later)}\n$CHANGE"
         assertContains(refusals(after(some, FOUND)).single(), "e1 line 7 > Go")
+    }
+
+    /** One minute before it comes down the clip can be opened and stopped, one minute later it cannot. */
+    @Test
+    fun aPlaceInAClipIsAnAnswerWhileTheReelIsUp() {
+        val up = Evening("$POSTED\n$asked\n@ Noticeboard · Ines\n22:31 Ines: So?\n$DOWN", REEL + TAKEN)
+        val gone = Evening("$POSTED\n22:29 Ines: So?\n$DOWN\n$asked", REEL + TAKEN)
+        val door = AssetId("door")
+        for (answer in listOf(Moment(door, 288, 4), Stretch(door, 280, 292), RegionAt(door, 288, "clock"))) {
+            assertEquals(emptyList(), refusals(answer, up), "$answer")
+            val says = "cannot be answered any more: the reel 'door' (e1 line 3) is deleted before it"
+            assertContains(refusals(answer, gone).single(), says, message = "$answer")
+        }
+        assertEquals(emptyList(), refusals(Moment(AssetId("yard"), 288), gone), "A clip that is no reel")
+        val film = "[[art]]\nat = 'message(bruno, \"[video, 0.12]\")'\nassets = [\"door\"]\n"
+        val sent = Evening("@ Bruno\n22:01 Bruno: [video, 0.12]\n${gone.script}", gone.rows + film)
+        assertEquals(emptyList(), refusals(Moment(door, 288, 4), sent), "Bruno sent it too, and the question opens it")
     }
 
     /** What the clock over the door says can be seen while the reel is up, and only a picture of it says so. */
