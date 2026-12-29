@@ -1,4 +1,7 @@
-base 4d222a5ea11bb2034f7615370173965bccf86a5d (Merge branch 's10-w1' into book3/s10)
+base 4d222a5ea11bb2034f7615370173965bccf86a5d
+commit 11442507a P64.17: The session keeps which calls he has seen
+commit 10654b93f WIP P64.17: Recents, people, badge and the call nobody answers
+
 diff --git a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
 index 29ff99072..f1ad00829 100644
 --- a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt

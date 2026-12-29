@@ -1,4 +1,7 @@
-base 252695e14f03c05743605b7220ddb746a9c0a943 (P64.10: A ring in the list has a function of its own)
+base 252695e14f03c05743605b7220ddb746a9c0a943
+commit 934fddcc3 P64.20: A small video call in p64, and a phone that opens it
+commit 8d2d78a72 WIP P64.20: Her face behind the call, his dark tile and his camera
+
 diff --git a/app/src/main/kotlin/studio/app/book3/CallCameras.kt b/app/src/main/kotlin/studio/app/book3/CallCameras.kt
 new file mode 100644
 index 000000000..9ed579fd4
@@ -9747,10 +9750,10 @@ index 99f235d2d..891c5dffa 100644
  }
  
 diff --git a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt b/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
-index 0c5a06f9f..cf552efcc 100644
+index 0c5a06f9f..b651ee55a 100644
 --- a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
 +++ b/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
-@@ -40,14 +40,7 @@ internal fun Playback.rehydrate(step: Step) {
+@@ -40,14 +40,8 @@ internal fun Playback.rehydrate(step: Step) {
          unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
      }
      midLock = current.locked && current.lockText != null && current.ending == null
@@ -9763,6 +9766,7 @@ index 0c5a06f9f..cf552efcc 100644
 -            callPiece = calls.piece,
 -        )
 +    current = current.copy(typing = dots.active, presence = presence.states)
++    showCall()
  }
  
  private fun Playback.replay(

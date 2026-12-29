@@ -1,0 +1,65 @@
+02 the evening does not stand behind the recap
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val stands: Boolean get() = covered && keepsTime
+val stands: Boolean get() = false
+:engine:test --tests *Recap* --tests *Clock* --tests *Deadline*
+
+02 a line that sends itself leaves the recap
+engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+if (!composer.alone) clocks.covered = false
+clocks.covered = false
+:engine:test --tests *Recap* --tests *Clock* --tests *Deadline*
+
+09 the question behind the ring keeps him from taking it
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+val decided = current.mode != DirectorMode.IDLE || calls.asksBehindTheRing
+val decided = current.mode != DirectorMode.IDLE
+:engine:test --tests *Ring* --tests *Call*
+
+09 its clock runs while it rings
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val hidden = calls.asksBehindTheRing && calls.waits
+val hidden = false
+:engine:test --tests *Ring* --tests *Call*
+
+09 a locked phone takes no call
+engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+if (current.locked && !overTheLock(ctx)) return@trySend
+if (current.locked) return@trySend
+:engine:test --tests *Ring* --tests *Call*
+
+09 no clock over the lock
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+seen && (!current.locked || calls.line != null)
+seen && !current.locked
+:engine:test --tests *Ring* --tests *Call* --tests *Clock* --tests *Deadline*
+
+09 no answer over the lock
+engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+(!locked || call.live != null)
+!locked
+:engine:test --tests *Ring* --tests *Call* --tests *Controls*
+
+09 the silence takes no time
+script/model/src/main/kotlin/studio/script/model/SpeechProfile.kt
+return SILENT_PAUSES * answerPauseMs
+return SILENT_PAUSES * 0
+:script:model:test --tests *Speech*
+
+11 roles where nothing rings
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+!pack.ringsAt(pc) ->
+pc < 0 ->
+:script:compiler:test --tests *Call*
+
+11 roles on a question for a thing
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+question.present in things ->
+pc < 0 ->
+:script:compiler:test --tests *Call*
+
+11 a ring before a branch does not count
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+is Op.JumpUnless -> open += listOf(at.inc(), op.to)
+is Op.JumpUnless -> Unit
+:script:compiler:test --tests *Call*
