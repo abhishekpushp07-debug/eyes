@@ -34,8 +34,15 @@ class LayerPcmTest {
     ) = ShortArray(frames * channels).also { read(from, it) }.map { it.toInt() }
 
     @Test
+    fun twoThatAreOpenAtOnceDoNotShareAFile() {
+        val two = List(2) { LayerPcm(1, 100).apply { open(dir) } }
+        two.forEachIndexed { at, pcm -> pcm.append(shorts(List(20) { at })) }
+        assertEquals(listOf(0, 1), two.map { it.piece(0, 1).single() })
+        two.forEach(LayerPcm::close)
+    }
+
+    @Test
     fun theFileHasNoNameFromTheFirstMomentAndIsGoneWithItsReader() {
-        File(dir, "bench.pcm").writeText("left by an app that was killed")
         val pcm = LayerPcm(2, 100)
         pcm.open(dir)
         assertEquals(emptyList(), dir.list().orEmpty().toList())

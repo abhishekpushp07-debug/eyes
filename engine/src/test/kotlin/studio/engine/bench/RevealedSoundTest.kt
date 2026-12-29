@@ -33,6 +33,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.story.SoundTable
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -172,6 +173,27 @@ class RevealedSoundTest {
             session.intent(Intent.Pause)
             time.advanceUntilIdle()
             assertNull(Bench.revealed(session, session.state.value))
+        }
+    }
+
+    @Test
+    fun wordsThatWereReadInTheChatAreKnownUntilTheEpisodeBeginsAgain() {
+        story.sessionClock().use { time ->
+            val session = time.director
+            time.begin(Pace.INSTANT)
+            val frame = session.state.value
+            val note = frame.view.items(chat).first { (it as? Item.Bubble)?.body is Body.Media } as Item.Bubble
+            assertFalse(Bench.readsNotes(session, frame), "A note that lies in the chat has not been read")
+            assertFalse(session.transcriptShown(frame, note, "It"))
+            assertFalse(Bench.readsNotes(session, frame), "Nor has one that is only half unfolded")
+            assertTrue(session.transcriptShown(frame, note, "It rang"))
+            assertTrue(Bench.readsNotes(session, frame))
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertTrue(Bench.readsNotes(session, session.state.value))
+            time.perform(Intent.StartEpisode(story.second.header.episode))
+            time.begin(Pace.INSTANT)
+            assertTrue(session.now().first.isNotEmpty())
+            assertFalse(Bench.readsNotes(session, session.state.value))
         }
     }
 
