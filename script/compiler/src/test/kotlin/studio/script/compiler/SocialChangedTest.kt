@@ -62,8 +62,9 @@ internal class SocialChangedTest {
     @Test
     fun aChangeOfWordsTakesNothingElse() {
         assertEquals(emptyList(), refusals(BUS, after(CHANGE, STORY + CHANGED)))
-        val clock = "[[pin]]\nid = \"P01\"\nsource = 'moment(door, 288, 4)'\ngrant = \"manual\"\n"
-        assertEquals(emptyList(), refusals(after(CHANGE, REEL + clock + CHANGED)))
+        assertEquals(emptyList(), refusals(after(CHANGE, REEL + CLOCK + CHANGED)))
+        val down = refusals(BUS, after("$DOWN\n$CHANGE", STORY + TAKEN + CHANGED)).single()
+        assertContains(down, "is deleted before it", message = "What came down stays down")
     }
 
     @Test
@@ -92,6 +93,7 @@ internal class SocialChangedTest {
         val later = "22:10 Ines: Nobody else here."
         assertEquals(emptyList(), refusals(after("$later\n$CHANGE", FOUND)), "It is the later line that changed")
         assertEquals(emptyList(), refusals(after("22:10 Bruno: Safe home.\n${CHANGE.replace("Ines", "Bruno")}", FOUND)))
+        assertEquals(1, refusals(after("22:10 Ines: [photo]\n$CHANGE", FOUND)).size, "A picture has no words to change")
         assertEquals(emptyList(), refusals(after("@ Bruno\n$CHANGE", FOUND)), "Another page")
         assertEquals(
             emptyList(),
@@ -123,17 +125,20 @@ internal class SocialChangedTest {
     /** What the clock over the door says can be seen while the reel is up, and only a picture of it says so. */
     @Test
     fun aPictureIsThereWhileItsReelIsUp() {
-        val clock = "[[pin]]\nid = \"P01\"\nsource = 'moment(door, 288, 4)'\ngrant = \"manual\"\n"
-        val evening = Evening("$POSTED\n$PIN", REEL + clock)
+        val evening = Evening("$POSTED\n$PIN", REEL + CLOCK)
         assertEquals(emptyList(), refusals(evening, morning("08:05")))
-        val down = Evening("$POSTED\n$PIN\n$DOWN", REEL + clock + TAKEN)
+        val down = Evening("$POSTED\n$PIN\n$DOWN", REEL + CLOCK + TAKEN)
         assertContains(refusals(down, morning("08:05")).single(), "the reel 'door' (e1 line 3) is deleted before it")
+        val again = REEL.replace("id = \"door\"", "id = \"again\"").replace("On the night bus", "Once more")
+        val twice = Evening("$POSTED\n22:06 Ines: Once more.\n$PIN\n$DOWN", REEL + again + CLOCK + TAKEN)
+        assertEquals(emptyList(), refusals(twice, morning("08:05")), "The other reel shows the same clock")
     }
 
     private companion object {
         const val CHANGE = "* Ines changed it to \"On the last bus.\""
         const val CHANGED =
             "[[edit]]\nat = 'event(\"Ines changed it to\")'\nof = 'message(page, \"On the night bus\")'\n"
+        const val CLOCK = "[[pin]]\nid = \"P01\"\nsource = 'moment(door, 288, 4)'\ngrant = \"manual\"\n"
         const val DOWN = "* This message was deleted"
         const val TAKEN =
             "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"On the night bus\")'\n"
