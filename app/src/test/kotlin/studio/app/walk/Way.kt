@@ -67,7 +67,7 @@ internal class Way(
 
     /** The newest card, or the door itself when nobody has written. */
     private fun Glass.onLock(): Seen? =
-        shown.lastOrNull { Can.PRESS in it.can && Can.DISMISS in it.can } ?: button(word("lock.unlock", "Unlock"))
+        shown.lastOrNull { it.isCard } ?: button(word("lock.unlock", "Unlock"))
 
     /** Through the launcher, which is always there: home, the app, the row of the conversation. */
     fun toThread(id: ThreadId) {
@@ -98,7 +98,9 @@ internal class Way(
         glass.pause(STEP)
     }
 
-    private val Seen.isCard: Boolean get() = Can.DISMISS in can && Can.PRESS in can
+    /** A card can be put away, with a finger or under a name. */
+    private val Seen.isCard: Boolean
+        get() = Can.PRESS in can && (Can.DISMISS in can || word("notice.dismiss", "dismiss") in actions)
 
     private fun TitlePack.thread(id: ThreadId): ThreadDef = cast.threads.single { it.id == id }
 
