@@ -24,6 +24,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.CaseTable
+import studio.script.model.story.SuspectTable
 
 /**
  * An answer that he settled, from the row [from] on which his words stand. Until he has read all that came of it, it is
@@ -57,6 +58,11 @@ internal class Answers(
             ?.seals
             .orEmpty()
             .associateBy { it.interaction }
+    private val nights =
+        SuspectTable.TABLE
+            .of(pack)
+            ?.nights
+            .orEmpty()
 
     fun read(): List<Given> =
         world.pending.attempts
@@ -73,6 +79,15 @@ internal class Answers(
             val op = pack.ops.indexOfFirst { (it as? Op.Ask)?.interaction == index }
             val row = view.playedAt(op) ?: return@mapNotNull null
             CaseFile.Question("${pack.header.episode}.$index", asked(index, row), null) to row.dec()
+        }
+
+    /** Of the questions of the night he comes by one. Behind its last option stands nobody. */
+    fun named(): Named? =
+        nights.firstNotNullOfOrNull { night ->
+            settled(night.interaction)?.let { option ->
+                val name = pack.interactions[night.interaction].options[option].label
+                night.people.getOrNull(option)?.let { Named(it, name) }
+            }
         }
 
     /** The option that he took himself. What the clock said for him he has not said. */

@@ -22,6 +22,7 @@ public data class CaseFile(
     val proved: PersistentList<Fact> = persistentListOf(),
     val open: PersistentList<Question> = persistentListOf(),
     val sealed: PersistentList<Envelope> = persistentListOf(),
+    val suspected: PersistentList<Suspicion> = persistentListOf(),
     internal val scenes: PersistentList<Scene> = persistentListOf(),
 ) {
     /** Somebody he has met or heard of, under the name his phone shows for them now. */
@@ -103,6 +104,18 @@ public data class CaseFile(
         val at: StoryInstant?,
         val said: String? = null,
         val exhibits: PersistentList<Int> = persistentListOf(),
+    )
+
+    /**
+     * Whom he suspected when an evening closed, under the [name] that he tapped. It is what he believed and never a fact:
+     * nothing here says whether he was right. An evening on which he named nobody has none.
+     */
+    public data class Suspicion(
+        val episode: Int,
+        val day: Int?,
+        val date: StoryDate,
+        val contact: ContactId,
+        val name: String,
     )
 
     /**

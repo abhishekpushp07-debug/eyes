@@ -37,7 +37,7 @@ internal class CaseFilesTest {
         people.map { it.name } + exhibits.flatMap { listOfNotNull(it.title, it.words, it.from) } +
             days.flatMap { day -> day.moments.map { it.words } } +
             proved.flatMap { listOf(it.answer.asked, it.answer.said) } +
-            open.map { it.words } + sealed.mapNotNull { it.said } +
+            open.map { it.words } + sealed.mapNotNull { it.said } + suspected.map { it.name } +
             scenes.flatMap { listOfNotNull(it.words, it.from, it.answer?.asked, it.answer?.said) }
 
     @Test

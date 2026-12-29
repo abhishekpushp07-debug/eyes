@@ -73,6 +73,9 @@ internal class Chapter(
     /** What he was asked and has passed by, as long as he can still answer it. */
     val lying: List<CaseFile.Question> = asked.lying().map { (question, row) -> question.copy(since = place(row).at) }
 
+    /** Whom he suspected when it closed. */
+    val named: Named? = asked.named()
+
     /** The part of the promises that belongs to this evening. */
     val promises: List<Threads.Promise> =
         Threads.TABLE

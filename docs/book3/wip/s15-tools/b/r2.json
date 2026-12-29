@@ -1,0 +1,21 @@
+[{"pure": true,
+  "tests": {":engine": ["SealSilenceTest", "EnvelopesTest", "ChaptersTest", "BookEdgesTest", "SessionBookTest", "CaseFilesTest", "CaseProofsTest", "OpenThingsTest", "PreviouslyTest", "LateAnswerTest", "SuspicionsTest"]},
+  "faults": [
+   ["P72.10 an envelope closed after midnight has the day of the title page", "engine/src/main/kotlin/studio/engine/casefile/Envelopes.kt", "day(envelope.evening.date(place)), place.at)", "day(envelope.evening.date), place.at)"],
+   ["P72.12 old messages count as his evening", "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt", ".filter { it.seq > NONE }", ""],
+   ["P72.12 behind the title page the last evening is missing", "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt", "(frame.view.ended || frame.director.gate != null)", "frame.view.ended"],
+   ["P72.12 of two flags the first one counts", "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt", "wanted.map(::since).maxOrNull()", "wanted.map(::since).minOrNull()"],
+   ["P72.13 nobody knows since when", "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt", "title.cast.shownName(it.contact).orEmpty(), it.place.at)", "title.cast.shownName(it.contact).orEmpty(), null)"],
+   ["P72.15 a promise made twice counts from the last time", "engine/src/main/kotlin/studio/engine/casefile/OpenThings.kt", "marks.mapNotNull(::reached).minOrNull()", "marks.mapNotNull(::reached).maxOrNull()"],
+   ["P72.18 the oldest proof comes first", "engine/src/main/kotlin/studio/engine/casefile/Previously.kt", "held().asReversed()", "held()"],
+   ["S15/2 the old line: the clock's word is his", "engine/src/main/kotlin/studio/engine/casefile/Given.kt", "settled.takeUnless { answers.lastOrNull()?.late == true }", "settled"],
+   ["S15/9 the old rule: whatever has no small letter", "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt", "if (prompt.substringBefore(KEYWORD_END) in keywords)", "if (prompt.substringBefore(KEYWORD_END, \"\").let { it.isNotBlank() && it == it.uppercase() })"],
+   ["P72.21 the last day instead of the first", "engine/src/main/kotlin/studio/engine/casefile/Suspicions.kt", "suspected.firstOrNull { it.contact == who }", "suspected.lastOrNull { it.contact == who }"]
+  ]},
+ {"pure": true,
+  "tests": {":engine": ["SealSilenceTest", "EnvelopesTest", "ChaptersTest", "BookEdgesTest", "SessionBookTest", "CaseFilesTest", "CaseProofsTest", "OpenThingsTest", "PreviouslyTest", "LateAnswerTest", "SuspicionsTest"]},
+  "faults": [
+   ["P72.13 the minute of the message instead of the paper", "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt", "at = found.item.at,", "at = origin?.item?.at,"],
+   ["S15/2 the clock leaves no mark", "engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt", "retry = false, late = true)", "retry = false)"],
+   ["P72.21 the title page instead of the day it ended", "engine/src/main/kotlin/studio/engine/casefile/Suspicions.kt", "val date = evening.date(evening.place(evening.view.revealed))", "val date = evening.date"]
+  ]}]
