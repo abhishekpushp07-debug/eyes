@@ -41,10 +41,13 @@ and the host's time-policy and decision processing remain open.
 
 When the controller itself changes, the lifecycle writer can call replace()
 once on the current sheet. First send the final foreground sample through
-Host.update and handle any expiry. For a pause call Host.pause, then replace
-only after the recap and notice. The successor starts at the saved prompt
-age with the exact same ratio, mode and reader gate. Bind its callbacks with
-bind() or supply the new reader setting. Age comes from the director, never
+Host.update and handle any expiry. For a pause call Host.pause before transfer.
+Even across repeated replacements the paused sheet stays empty, draws no
+line and ignores input and expiry. After the recap, resume notice and heading,
+restore the director on the new time base. Call bind() or supply the new
+reader setting only when the same prompt is still pending. A foreground
+replacement remains active. The successor keeps the saved prompt age,
+exact ratio, mode and reader gate. Age comes from the director, never
 from time since reconstruction. A fresh down is required. Discard external
 confirmation state. A closed or already transferred sheet returns null.
 This is an in-memory transfer. The director remains the authority on expiry.

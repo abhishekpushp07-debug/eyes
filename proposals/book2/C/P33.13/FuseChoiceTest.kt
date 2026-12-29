@@ -7,6 +7,7 @@ import studio.surfaces.card.FuseChoice.Sample
 
 fun main() {
     replacement()
+    interruptedReturn()
     fun timed(age: Long, duration: Long = 8_000) = Sample(age, maxOf(0, duration - age), duration)
     fun manual(age: Long) = Sample(age, 8_000, 8_000, untimed = true)
     fun sheet(start: Sample = timed(0)) = FuseChoice(listOf("A", "B"), "Pass", Position.SheetTop, start)
@@ -107,6 +108,7 @@ private fun replacement() {
         check(original.replace() == null && original.rows.isEmpty())
         check(original.bind().update(Sample(630_000, 0, 48_000)) == null)
         check(oldHost.update(Sample(630_000, 0, 48_000)) == null)
+        returned.bind()
         val after = returned.rows.single()
         val paints = mutableListOf<Float>()
         returned.draw { anchor, fraction ->
@@ -139,4 +141,37 @@ private fun replacement() {
     check(last.tap(last.rows.first(), 7_999, Sample(8_000, 0, 48_000)) == Timeout)
     check(edge.replace() == null && last.replace() == null)
     println("P33.13 six controller transfers, both first-touch gates, exact scaled budget, pass and tie")
+}
+
+private fun interruptedReturn() {
+    for (reader in listOf(false, true)) for (untimed in listOf(false, true)) {
+        val gate = if (reader) 1_200L else 600L
+        val saved = Sample(gate - 1, 31_253, 48_000, untimed)
+        var sheet = FuseChoice(listOf("A"), "Pass", Position.SheetTop, saved, reader)
+        val first = sheet.bind()
+        val old = sheet.rows.last()
+        first.pause()
+        repeat(2) {
+            val previous = sheet
+            sheet = checkNotNull(previous.replace())
+            check(previous.replace() == null && previous.rows.isEmpty())
+            check(sheet.rows.isEmpty())
+            sheet.draw { _, _ -> error("Line before return") }
+            check(sheet.advance(Sample(600_000, 0, 48_000)) == null)
+            check(sheet.tap(old, gate, saved.copy(ageMs = gate)) == null)
+        }
+        val fresh = sheet.bind()
+        val row = sheet.rows.last()
+        check(row.label == if (untimed) "Pass" else "A")
+        var line: Float? = null
+        sheet.draw { _, fraction -> line = fraction }
+        check(line == if (untimed) null else 31_253f / 48_000)
+        val atGate = saved.copy(ageMs = gate, remaining = saved.remaining - if (untimed) 0 else 2)
+        check(first.update(Sample(600_000, 0, 48_000)) == null)
+        check(fresh.down(1, row, saved) == null && fresh.up(1, row, atGate) == null)
+        check(fresh.down(2, row, atGate) == null)
+        check(fresh.up(2, row, atGate) == if (untimed) Timeout else Choose(0))
+        check(sheet.replace() == null)
+    }
+    println("P33.13 four interrupted returns, eight detached transfers, one fresh exit each")
 }

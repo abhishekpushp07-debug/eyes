@@ -44,10 +44,11 @@ class FuseChoice(
         }
     }
 
-    /** Lifecycle writer only. Transfer the last sampled prompt, never a contact or confirmation. */
+    /** Lifecycle writer only. A paused prompt stays detached until the writer binds it on return. */
     fun replace(): FuseChoice? {
         if (closed) return null
         val next = FuseChoice(options, passLabel, position, current, reader)
+        if (selected == null) next.selected?.pause()
         retire()
         return next
     }
