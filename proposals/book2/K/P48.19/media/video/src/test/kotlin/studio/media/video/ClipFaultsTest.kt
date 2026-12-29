@@ -115,6 +115,77 @@ class ClipFaultsTest {
         }
     }
 
+    private fun moveBeforeEndPoll(step: Boolean) {
+        val f = ClipFixture()
+        val p = f.open(lighter = step)
+        p.attach(Surface())
+        if (step) p.speed(0.5f)
+        p.play()
+        val old = p.captureFaults()
+        f.now = if (step) 10000 else 5000
+        if (step) p.step(-1) else p.seekTo(31)
+        val target = if (step) 118 else 31
+        assertEquals(PlaybackState.Paused(target), p.state.value)
+        assertEquals(512L, f.lease.bytes())
+        assertEquals(119, f.releasedAt)
+        assertTrue(!f.voice && !f.screen)
+        old(ClipFault.DECODER_ERROR)
+        p.play()
+        old(ClipFault.NO_DECODER)
+        assertEquals(2, f.attempts.size)
+        assertEquals(target, f.acquiredAt)
+        assertEquals(ClipPicture(target, target, "key.$target"), p.picture())
+        assertTrue(f.voice && f.screen && f.diagnostics.isEmpty())
+        p.close()
+        assertEquals(0L, f.lease.bytes())
+    }
+
+    @Test fun seekBeforeEndPollRetiresDecoderBeforeMoving() = moveBeforeEndPoll(step = false)
+
+    @Test fun stepBeforeEndPollRetiresDecoderBeforeMoving() = moveBeforeEndPoll(step = true)
+
+    @Test fun movingDuringTheLastFrameStillUsesTheCurrentDecoder() {
+        val f = ClipFixture()
+        val p = f.open()
+        p.attach(Surface())
+        p.play()
+        val current = p.captureFaults()
+        f.now = 4999
+        p.seekTo(119)
+        assertEquals(PlaybackState.Playing, p.state.value)
+        assertTrue(f.voice && f.screen)
+        p.step(-1)
+        assertEquals(PlaybackState.Paused(118), p.state.value)
+        assertEquals(4608L, f.lease.bytes())
+        assertTrue(!f.voice && !f.screen)
+        current(ClipFault.NO_DECODER)
+        assertEquals(ClipSize.STILLS, p.size)
+        assertEquals(listOf(ClipFault.NO_DECODER), f.diagnostics)
+        p.close()
+    }
+
+    @Test fun aClockTickDuringTheMoveCannotEndTheOldPlaybackTwice() {
+        for (step in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val decoder = p.captureFaults()
+            f.now = 4999
+            f.tickPerRead = 1
+            if (step) p.step(-1) else p.seekTo(31)
+            assertEquals(if (step) 5000L else 5001L, f.now)
+            assertEquals(if (step) PlaybackState.Paused(118) else PlaybackState.Playing, p.state.value)
+            assertEquals(!step, f.voice)
+            assertEquals(!step, f.screen)
+            assertEquals(-1, f.releasedAt)
+            decoder(ClipFault.DECODER_ERROR)
+            assertEquals(if (step) 118 else 31, f.releasedAt)
+            assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
+            p.close()
+        }
+    }
+
     @Test fun finalFrameStillNeedsADecoderUntilItsDurationElapses() {
         val f = ClipFixture()
         val p = f.open(lighter = true)
@@ -287,6 +358,47 @@ class ClipFaultsTest {
         assertEquals(listOf(ClipFault.SURFACE_LOST), f.diagnostics)
         p.close()
         assertEquals(0L, f.lease.bytes())
+    }
+
+    @Test fun secondSurfaceLossNeedsAVisibleStripInEitherFaultOrder() {
+        for (decoderFirst in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open()
+            val surface = Surface()
+            p.attach(surface)
+            p.play()
+            val old = p.captureFaults()
+            f.now = 500
+            old(ClipFault.SURFACE_LOST)
+            p.attach(surface)
+            val loss = p.captureFaults()
+            p.play()
+            val decoder = p.captureFaults()
+            f.now = 1300
+            if (decoderFirst) decoder(ClipFault.DECODER_ERROR)
+            loss(ClipFault.SURFACE_LOST)
+            decoder(ClipFault.DECODER_ERROR)
+            p.play()
+            assertEquals(PlaybackState.Paused(31), p.state.value)
+            assertEquals(ClipPicture(31, 24, "key.31"), p.picture())
+            assertTrue(!f.voice && !f.screen)
+            assertEquals(512L, f.lease.bytes())
+            p.attachStrip()
+            p.play()
+            old(ClipFault.SURFACE_LOST)
+            loss(ClipFault.SURFACE_LOST)
+            f.now = 5000
+            assertEquals(119, p.frame())
+            assertEquals(PlaybackState.Ended, p.state.value)
+            p.play()
+            assertEquals(0, p.frame())
+            assertTrue(!f.voice && f.screen)
+            assertEquals(2, f.attempts.size)
+            val first = if (decoderFirst) ClipFault.DECODER_ERROR else ClipFault.SURFACE_LOST
+            assertEquals(listOf(first), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
     }
 
     @Test fun stillsUseEarlierTiesAndNeverCrossTheEnd() {

@@ -28,6 +28,11 @@ the function to the originating operation. Never look it up inside a delayed cal
 Each release retires decoder errors and no-decoder reports, even on the same Surface.
 When one arrives before the last frame poll, sample playback first. Natural completion
 retires the report. A fault during the final frame still counts until its duration elapses.
+Seek and step freeze the old position with one clock sample. Once complete,
+return the decoder at the last frame before moving. The next play asks for the selected
+frame. During the final frame, seek continues and step pauses with the decoder still held.
+An immediate observer may see a temporary Paused while the fake restarts the clock
+after a live seek. Use the frame presented after the serialized command for evidence.
 Replay needs fresh decoder admission and current voice focus. Admission failure starts
 the strip at zero. Denied focus returns the decoder and waits for another play request.
 Focus loss alone during playback keeps the decoder. A surface loss still applies across reacquisition.
@@ -35,6 +40,9 @@ Damage and model disable still apply to the whole active visit. Reopening the sa
 retires all old sources. Separate routine detach from actual
 loss. After one loss reattach a surface. After two, attachStrip() when the 2D drawing
 area is visible and ready. It can play without a third Surface. Detach it on disposal.
+If a decoder error arrives before surface loss, the loss still detaches that surface.
+Wait for a drawable attachment, preserve the first diagnostic and ignore delayed
+loss reports from the old surface once the strip takes over.
 For decoder error, damage or model disable, pause at the current frame, release the
 decoder and stay in 2D through replay. Poll picture on the viewer thread.
 Draw the nearest one-second picture
@@ -45,8 +53,9 @@ The fixture observes one synthetic moment through a local two-field world. This 
 engine-world, real rendering, caption, device, Android, remote configuration or release
 proof. Require P48.14 bindStripTimes after validating the full P48.06 strip. A frame-only
 binding near the end may have no still within tolerance. The synthetic tests cover
-trim, background, replay and reopening on a shared Surface. Check real callback
-registration, routing, thread serialization and 2D sink visibility at integration.
+trim, background, replay, a clock advancing during a move and reopening on a shared
+Surface. Check real clock and callback ordering, registration, routing,
+thread serialization and 2D sink visibility at integration.
 Keep P48.04/.08/.14, P19.22, P24.20, P46.18, P47.02/.03/.12, level 0, 2D, CAST-01,
 LOG_ROW, P25.25, Book 1 owner GO, immutable approved P26.01, P26.25, independent P35 and
 P42 reviews, P42.25 GO and P50 owner GO open. No formal acceptance or ledger change.

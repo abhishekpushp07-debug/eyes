@@ -44,15 +44,17 @@ internal class StillsPlayback(
         val source = attachment
         val decoder = decoders.current
         return report@{ reason ->
-            if (!active || size == ClipSize.STILLS || state.value is PlaybackState.Failed) return@report
+            if (!active || state.value is PlaybackState.Failed) return@report
+            // Switching to stills does not keep a lost drawing surface alive.
+            if (reason == ClipFault.SURFACE_LOST) {
+                if (source == null || source !== attachment || !clock.attached) return@report
+                detach()
+            }
+            if (size == ClipSize.STILLS) return@report
             when (reason) {
-                ClipFault.SURFACE_LOST -> {
-                    if (source == null || source !== attachment || !clock.attached) return@report
-                    detach()
-                    if (!lost) {
-                        lost = true
-                        return@report
-                    }
+                ClipFault.SURFACE_LOST -> if (!lost) {
+                    lost = true
+                    return@report
                 }
                 ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> {
                     if (decoder == null || decoder !== decoders.current) return@report
@@ -120,8 +122,19 @@ internal class StillsPlayback(
 
     override fun frame(): Int = player.frame().also { sync() }
     override fun pause() = player.pause().also { sync() }
-    override fun step(frames: Int) = player.step(frames).also { sync() }
-    override fun seekTo(frame: Int) = player.seekTo(frame).also { sync() }
+    // Freeze the old clock once, before a move can replace an unpolled Ended with Paused.
+    override fun step(frames: Int) {
+        pause()
+        player.step(frames)
+    }
+
+    override fun seekTo(frame: Int) {
+        player.pause()
+        if (state.value == PlaybackState.Ended) sync()
+        player.seekTo(frame)
+        if (watching) player.play()
+    }
+
     override fun speed(times: Float) = player.speed(times).also { sync() }
 
     override fun close() {

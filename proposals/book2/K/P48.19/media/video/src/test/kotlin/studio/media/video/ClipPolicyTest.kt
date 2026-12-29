@@ -18,17 +18,26 @@ import studio.platform.memory.MemoryBudget
 internal class ClipFixture : ClipHost {
     val clip = ClipRef(AssetId("sample"), true, true, 120, 24)
     var now = 0L
+    var tickPerRead = 0L
     var free = true
     var focusAvailable = true
     var voice = false
     var screen = false
+    var acquiredAt = -1
+    var releasedAt = -1
     val attempts = mutableListOf<ClipRef>()
     val diagnostics = mutableListOf<ClipFault>()
     private val decoders = DecoderSessions(this, MemoryBudget(DeviceTier.Lite), 4096, 512)
     val lease = decoders.lease
-    private val clock = FakeVideoEngine { now }
-    override fun acquire(clip: ClipRef, frame: Int) = free.also { attempts += clip }
-    override fun release(frame: Int) = check(!voice && !screen)
+    private val clock = FakeVideoEngine { now.also { now += tickPerRead } }
+    override fun acquire(clip: ClipRef, frame: Int) = free.also {
+        attempts += clip
+        if (it) acquiredAt = frame
+    }
+    override fun release(frame: Int) {
+        check(!voice && !screen)
+        releasedAt = frame
+    }
     override fun takeVoice() = focusAvailable.also { voice = it }
     override fun dropVoice() { voice = false }
     override fun keepScreenOn(enabled: Boolean) { screen = enabled }
