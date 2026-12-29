@@ -121,7 +121,7 @@ Two episodes: the first as it was once written (a typed log, a still), and its s
 
 Files: `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, its test, `SimStudio.through`
 
-The campaign of Book 1 already stops after a given episode. What was missing is the verdict: seasons that got stuck, lines never entered, options never given, each as a place in the script. A passage shut on purpose is listed (`e4:120`);
+The campaign of Book 1 already stops after a given episode. What was missing is the verdict: seasons that got stuck, lines never entered, options never given, each as a place in the script. A passage shut on purpose is listed (`s1.e4:120`);
 one that is entered after all is named too, so the list cannot rot. For Phase 60 as well.
 
 Contract: `public fun SimStudio.through(request: SimRequest, closed: Set<String> = emptySet()): List<String>?`

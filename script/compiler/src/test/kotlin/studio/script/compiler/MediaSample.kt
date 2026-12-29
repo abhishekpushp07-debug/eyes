@@ -95,11 +95,12 @@ internal object MediaSample {
         films: List<FilmDef> = listOf(film("call"), film("cart")),
         header: PackHeader = header(),
         side: String = "front",
+        touched: String = "crate",
     ): EpisodePack =
         EpisodePack(
             header,
             listOf(Op.Enter(OpContext.InScene), Op.Lock("End", true)),
-            listOf(touch("room", "crate", "lamp"), touch("elsewhere", "door"), touch("box", side)),
+            listOf(touch("room", touched, "lamp"), touch("elsewhere", "door"), touch("box", side)),
             direction = mapOf("model.0" to Json.parseToJsonElement(box) as JsonObject),
         ).withTables(
             storyTables(listOf(PlaceEntry(PinId("P05"), place)), emptyList()) +

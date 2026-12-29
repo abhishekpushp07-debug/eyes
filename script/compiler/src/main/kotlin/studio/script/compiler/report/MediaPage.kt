@@ -17,13 +17,7 @@ internal class MediaPage(
         faults: List<String>,
     ): String {
         val head =
-            if (faults.isEmpty()) {
-                "<p class=good>Everything fits, and the weakest phone can answer everything.</p>"
-            } else {
-                list(
-                    faults,
-                )
-            }
+            if (faults.isEmpty()) GOOD else list(faults)
         return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + episodes.joinToString("") { episode(it) } +
             "</main></html>\n"
     }
@@ -37,7 +31,10 @@ internal class MediaPage(
 
     private fun episode(episode: MediaEpisode): String {
         val rows = episode.pack.mediaRows()
-        val title = "<h2>Episode ${episode.pack.header.episode} · ${episode.pack.header.name.safe()}</h2>"
+        val title =
+            episode.pack.run {
+                "<h2>Episode ${header.episode} · ${header.name.safe()} <small>$address</small></h2>"
+            }
         if (rows.isEmpty() && episode.open.isEmpty()) return "$title<p>Words and pictures only.</p>"
         return title + shares(episode.pack, rows) + rows.joinToString("") { row(it, episode.pack) } + proposals(episode)
     }

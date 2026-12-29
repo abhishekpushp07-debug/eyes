@@ -44,16 +44,20 @@ public class SimStudio(
 
     /**
      * Whole seasons up to the episode of [request]: what keeps them from being finished, or null when the title cannot
-     * be read. [closed] are places shut on purpose, as `e4:120`.
+     * be read. [closed] are places shut on purpose, as `s1.e4:120`. Those of later episodes wait for their turn.
      */
     public fun through(
         request: SimRequest,
         closed: Set<String> = emptySet(),
-    ): List<String>? = play(request)?.run { result.unfinished(episodes, closed) }
+    ): List<String>? =
+        play(request)?.run {
+            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later })
+        }
 
     private class Played(
         val id: String,
         val episodes: List<LoweredEpisode>,
+        val later: List<String>,
         val result: PlaytestResult,
     )
 
@@ -72,7 +76,12 @@ public class SimStudio(
                 LoweredEpisode(pack, written.sources)
             }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        return Played(id, selected, playtest.run(request.runs, request.seed))
+        return Played(
+            id,
+            selected,
+            inputs.episodes.drop(end).map { it.address },
+            playtest.run(request.runs, request.seed),
+        )
     }
 
     public fun step(

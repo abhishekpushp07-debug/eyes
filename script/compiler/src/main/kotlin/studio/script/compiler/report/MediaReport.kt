@@ -32,7 +32,8 @@ public class MediaReport internal constructor(
             source: TitleSource,
             release: Boolean = false,
         ): Outcome<MediaReport> {
-            val title = Emitter.prepare(source, CompileOptions(release = release))
+            // An answer that is out of date stops the build. Here it must not, because this is where it is asked again.
+            val title = Emitter.prepare(source, CompileOptions(release = release), secondLook = false)
             if (title.compilation.packs.isEmpty()) return Outcome.Err(title.compilation.problems)
             return SecondYes.read(source.titleDir).map { yes -> report(title, yes) }
         }
@@ -41,11 +42,11 @@ public class MediaReport internal constructor(
             title: PreparedTitle,
             yes: SecondYes,
         ): MediaReport {
-            val lines = title.seasons.flatMap { it.episodes }.associate { it.pack.header.episode to it.sources.refs }
+            val lines = title.seasons.flatMap { it.episodes }.associate { it.pack.address to it.sources.refs }
             val episodes =
                 title.compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }.map { pack ->
                     val open = pack.secondLook().filter { yes.isOpen(pack, it.item) }
-                    MediaEpisode(pack, lines[pack.header.episode].orEmpty(), open)
+                    MediaEpisode(pack, lines[pack.address].orEmpty(), open)
                 }
             return of(episodes, MediaWeights(title.assets.files), yes)
         }
@@ -55,7 +56,9 @@ public class MediaReport internal constructor(
             weights: MediaWeights,
             yes: SecondYes,
         ): MediaReport {
-            val faults = MediaGate(weights).faults(episodes.map { it.pack })
+            val packs = episodes.map { it.pack }
+            val faults =
+                MediaGate(weights).faults(packs) + packs.flatMap { yes.apply(it).problemsOrEmpty() }.map { it.message }
             val unasked =
                 episodes.flatMap { (pack, _, open) ->
                     open.filterNot { yes.wasAsked(pack, it.item) }.map { pack.ask(it.item).toToml() }

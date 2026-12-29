@@ -72,4 +72,17 @@ internal class PlaceRefTest {
         assertEquals(listOf("'lamp'", "lamp", "lamp", "lamp", "room-round"), named)
         assertTrue(PlaceRef(room.id, room.label, room.floors, emptyList()).faults().single().startsWith("room:"))
     }
+
+    @Test
+    fun aPartWithoutALabelAndAPictureWithTwoMeaningsAreNamed() {
+        val things = RoomThings(listOf(lamp.copy(label = " ")), listOf(sill.copy(label = "")))
+        val mute = PlaceRef(room.id, "", room.floors, listOf(stand.copy(label = "")), things).faults()
+        assertEquals(listOf("room", "lamp", "sill", "by-door").map { "$it: it needs a label" }, mute)
+        val again = stand.copy(id = "window", pictures = StandPictures(shown))
+        val shared = PlaceRef(room.id, room.label, room.floors, listOf(stand, again), room.things).faults()
+        assertEquals("'room-door': a name stands for exactly one thing", shared.single())
+        val own = StandPictures(StandPicture(room.id, shown.regions))
+        val same = PlaceRef(room.id, room.label, room.floors, listOf(stand.copy(pictures = own)), room.things)
+        assertEquals("'room': a name stands for exactly one thing", same.faults().single())
+    }
 }

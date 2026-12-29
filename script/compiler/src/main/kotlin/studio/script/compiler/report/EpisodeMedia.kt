@@ -18,6 +18,9 @@ import studio.script.model.story.tables
 
 private const val MODEL = "model."
 
+/** Parts of a written target that are words or names inside a thing, never the thing itself. */
+private val plainWords = setOf("type", "region", "folded", "fragment")
+
 internal enum class MediaKind(
     val label: String,
 ) {
@@ -57,6 +60,9 @@ internal data class MediaRow(
     override fun toString(): String = "${kind.label} $item"
 }
 
+/** The episode in names that a writer reads, such as `s1.e3`. */
+internal val EpisodePack.address: String get() = "${header.season}.e${header.episode}"
+
 /** Every film, wall, place and model of this episode, in the order a writer meets the kinds. A film of a wall has no row of its own. */
 internal fun EpisodePack.mediaRows(): List<MediaRow> {
     val films = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
@@ -84,12 +90,14 @@ private fun WallSpec.row(table: FilmTable): MediaRow {
 
 private fun PlaceRef.row(): MediaRow {
     val pictures = stands.mapNotNull { it.pictures }
-    val names = pictures.flatMap { it.still.regions }.mapTo(mutableSetOf()) { it.id }
+    // Where somebody stands is answered with the picture that is seen from there.
+    val names =
+        pictures.flatMap { it.still.regions }.map { it.id } + stands.filter { it.pictures != null }.map { it.id }
     return MediaRow(
         id.value,
         MediaKind.PLACE,
         pictures.mapNotNullTo(mutableSetOf(id.value)) { it.round?.asset?.value },
-        PlainForm(pictures.mapTo(mutableSetOf()) { it.still.asset.value }, names),
+        PlainForm(pictures.mapTo(mutableSetOf()) { it.still.asset.value }, names.toSet()),
     )
 }
 
@@ -112,9 +120,7 @@ private fun EpisodePack.models(): List<MediaRow> =
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.content
 
 private fun JsonObject.rows(key: String): List<JsonObject> =
-    (this[key] as? JsonArray).orEmpty().map {
-        it as JsonObject
-    }
+    (this[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
 /** Asks the written form, so that a target of a later phase is found too. */
 private fun Target.speaksOf(names: Set<String>): Boolean =
@@ -124,5 +130,5 @@ private fun JsonElement.texts(): List<String> =
     when (this) {
         is JsonPrimitive -> listOf(content)
         is JsonArray -> flatMap { it.texts() }
-        is JsonObject -> values.flatMap { it.texts() }
+        is JsonObject -> filterKeys { it !in plainWords }.values.flatMap { it.texts() }
     }

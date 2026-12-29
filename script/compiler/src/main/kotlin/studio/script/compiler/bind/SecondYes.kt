@@ -12,6 +12,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.validate
 import studio.script.compiler.read.TomlSource
+import studio.script.compiler.report.address
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
@@ -24,7 +25,7 @@ private const val FILE = "book/second-look.toml"
 private const val TABLE = "look"
 private const val MARK = 12
 private val answers = ListSerializer(ListSerializer(Target.serializer()))
-private val name = Regex("""e(?<episode>\d+)\.(q(?<question>\d+)|b\d+)""")
+private val name = Regex("""(?<episode>[a-z0-9-]+\.e\d+)\.(q(?<question>\d+)|b\d+)""")
 
 internal enum class Said { OPEN, YES, NO, LATER }
 
@@ -39,18 +40,17 @@ internal data class SecondWord(
     val said: Said = Said.OPEN,
     val why: String = "",
 ) {
-    private val episode: Int? = part("episode")
-    val question: Int? = part("question")?.dec()
+    private val episode: String? = part("episode")
+    val question: Int? = part("question")?.toIntOrNull()?.dec()
 
-    fun isAbout(pack: EpisodePack): Boolean = episode == pack.header.episode
+    fun isAbout(pack: EpisodePack): Boolean = episode == pack.address
 
-    private fun part(of: String): Int? =
+    private fun part(of: String): String? =
         name
             .matchEntire(item)
             ?.groups
             ?.get(of)
             ?.value
-            ?.toIntOrNull()
 
     fun toToml(): String =
         listOf(
@@ -62,14 +62,23 @@ internal data class SecondWord(
         ).joinToString("\n", "[[$TABLE]]\n", "\n") { (key, value) -> "$key = ${JsonPrimitive(value)}" }
 }
 
-/** Two packs with one mark have the same questions at the same places. Words and pictures may differ. */
-internal fun EpisodePack.storyMark(): String = StructureHash.of(this).takeLast(MARK)
+/**
+ * Two packs with one mark have the same questions at the same places. Words, pictures and what a question is answered with
+ * may differ, for that is what a second look changes.
+ */
+internal fun EpisodePack.storyMark(): String {
+    val questions = interactions.map { it.answered { _, _ -> emptyList() } }
+    return StructureHash.of(EpisodePack(header, ops, questions, pages, pins)).takeLast(MARK)
+}
 
 /** What the tool writes down for [item] of this pack before anybody binds it again. */
 internal fun EpisodePack.ask(item: String): SecondWord {
     val open = SecondWord(item, storyMark(), emptyList())
-    return open.copy(earlier = open.question?.let { interactions[it].options.map(OptionDef::targets) }.orEmpty())
+    return open.copy(earlier = targets(open.question).orEmpty())
 }
+
+private fun EpisodePack.targets(question: Int?): List<List<Target>>? =
+    question?.let(interactions::getOrNull)?.options?.map(OptionDef::targets)
 
 /** The writer's answers. The last word on a beat counts. */
 internal class SecondYes(
@@ -93,21 +102,22 @@ internal class SecondYes(
 
     /** A beat bound again keeps its earlier answers, because a save in the middle of the episode holds one of them. */
     fun apply(pack: EpisodePack): Outcome<EpisodePack> {
-        val own = last(pack).filter { it.question != null }
+        val own = last(pack)
         val faults = own.mapNotNull { word -> word.fault(pack)?.let { "$FILE: ${word.item} $it" } }
         if (faults.isNotEmpty()) {
             return Outcome.Err(
                 faults.map { Problem(ProblemCode.BIND_INVALID, Severity.ERROR, it) },
             )
         }
-        val yes = own.filter { it.said == Said.YES }.associateBy { it.question }
+        val yes = own.filter { it.said == Said.YES && it.question != null }.associateBy { it.question }
         if (yes.isEmpty()) return Outcome.Ok(pack)
         val questions =
             pack.interactions.mapIndexed {
                 index,
                 old,
                 ->
-                yes[index]?.let { old.keeping(it.earlier) } ?: old
+                yes[index]?.earlier?.let { was -> old.answered { option, now -> (now + was[option]).distinct() } }
+                    ?: old
             }
         return Outcome.Ok(pack.asking(questions))
     }
@@ -116,21 +126,29 @@ internal class SecondYes(
 
     private fun SecondWord.fault(pack: EpisodePack): String? {
         val same = story == pack.storyMark()
-        val now =
-            pack.interactions
-                .getOrNull(checkNotNull(question))
-                ?.options
-                ?.map(OptionDef::targets)
+        val now = pack.targets(question)
         return when {
-            said == Said.YES && !same -> "has a yes for a story that has changed since. Ask again."
+            said == Said.YES && !same -> {
+                "has a yes for a story that has changed since. Ask again."
+            }
 
-            said == Said.YES && now?.gives(
-                earlier,
-            ) != true -> "would be right where an earlier answer was wrong. Bind it otherwise."
+            question == null -> {
+                null
+            }
 
-            said != Said.YES && same && now != earlier -> "was bound a second time without a yes."
+            now == null -> {
+                "is no question of this story.".takeIf { same }
+            }
 
-            else -> null
+            said == Said.YES -> {
+                "would be right where an earlier answer was wrong. Bind it otherwise.".takeIf {
+                    !now.gives(earlier)
+                }
+            }
+
+            else -> {
+                "was bound a second time without a yes.".takeIf { same && now != earlier }
+            }
         }
     }
 
@@ -182,17 +200,18 @@ private fun List<List<Target>>.gives(earlier: List<List<Target>>): Boolean =
             withIndex().none { (other, now) -> other != option && now.any(old::contains) }
         }
 
-private fun InteractionDef.keeping(earlier: List<List<Target>>): InteractionDef =
+/** The same question with the targets that [targets] gives for each option. */
+private fun InteractionDef.answered(targets: (Int, List<Target>) -> List<Target>): InteractionDef =
     InteractionDef(
         present,
         tool,
         resolve,
         prompt,
         anchor,
-        options.zip(earlier) { option, old ->
-            with(
-                option,
-            ) { OptionDef(label, say, result, pins, (targets + old).distinct(), flags, meters, outcome, glyph) }
+        options.mapIndexed { index, option ->
+            with(option) {
+                OptionDef(label, say, result, pins, targets(index, this.targets), flags, meters, outcome, glyph)
+            }
         },
         closesAt,
     )

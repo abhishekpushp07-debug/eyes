@@ -73,6 +73,16 @@ internal class FloorPlanTest {
     }
 
     @Test
+    fun whoLooksAlongAWallMeetsItUnlessBothStandInOneOpening() {
+        val behind = PlanPoint(400, 20) to PlanPoint(400, 380)
+        assertFalse(twoRooms.sees(behind.first, behind.second), "through the length of the wall")
+        assertFalse(twoRooms.sees(PlanPoint(400, 260), PlanPoint(400, 120), setOf("door")), "from opening to opening")
+        assertTrue(twoRooms.sees(PlanPoint(400, 260), PlanPoint(400, 300)), "inside the hatch")
+        val short = FloorPlan("g", PlanFrame(400, 400), listOf(PlanWall("w", PlanPoint(100, 0), PlanPoint(100, 200))))
+        assertTrue(short.sees(PlanPoint(100, 210), PlanPoint(100, 390)), "in line with it and beyond")
+    }
+
+    @Test
     fun aCameraSeesOnlyInsideItsWidthAndItsReach() {
         val eye = twoRooms.marks.last()
         val look = checkNotNull(eye.look)
@@ -80,6 +90,7 @@ internal class FloorPlanTest {
         assertFalse(twoRooms.sees(eye.at, look, PlanPoint(601, 280)), "one centimetre too far")
         assertFalse(twoRooms.sees(eye.at, look, PlanPoint(110, 390)), "beside it")
         assertTrue(twoRooms.sees(eye.at, PlanLook(350, 60), PlanPoint(110, 390)), "across the top of the drawing")
+        assertTrue(twoRooms.sees(eye.at, PlanLook(180, 60), eye.at), "its own spot")
     }
 
     @Test
@@ -98,6 +109,7 @@ internal class FloorPlanTest {
                             PlanOpening("a", OpeningKind.GAP, "A", 10, 50),
                             PlanOpening("b", OpeningKind.GAP, "B", 40, 20),
                             PlanOpening("c", OpeningKind.GAP, "C", 90, 20),
+                            PlanOpening("e", OpeningKind.GAP, "", Int.MAX_VALUE, 20),
                         ),
                     ),
                 ),
@@ -105,10 +117,12 @@ internal class FloorPlanTest {
                 listOf(
                     PlanMark("a", MarkKind.SEAT, "Seat", corners(1, 1, 2, 2)),
                     PlanMark("d", MarkKind.CAMERA, "D", corners(1, 1), PlanLook(0, 0)),
+                    PlanMark("f", MarkKind.THING, "F", corners()),
                 ),
             )
         val named = broken.faults().map { it.substringBefore(':') }.sorted()
-        val expected = listOf("'a'", "a", "b", "c", "d", "dot", "ground", "strip", "strip")
+        val expected = listOf("'a'", "a", "b", "c", "d", "dot", "e", "e", "f", "ground", "strip", "strip")
         assertEquals(expected, named)
+        assertEquals(PlanPoint(0, 0), broken.marks.last().at)
     }
 }
