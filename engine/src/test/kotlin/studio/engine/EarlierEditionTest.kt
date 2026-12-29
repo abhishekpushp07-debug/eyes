@@ -44,6 +44,7 @@ internal class EarlierEditionTest {
     private val more = said.copy(body = Body.Text("One line more"))
     private val corrected = edition(old.ops + more)
     private val reworded = edition(old.ops.map { if (it == said) more else it })
+    private val turned = turned()
     private val start = World.start(title, old)
     private val evening = evening()
 
@@ -55,6 +56,16 @@ internal class EarlierEditionTest {
 
     private fun edition(ops: List<Op>): EpisodePack =
         with(old) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction).withHashes() }
+
+    /** The answers stand in another order, so what he chose no longer plays in it. */
+    private fun turned(): EpisodePack {
+        val swapped =
+            old.interactions.map {
+                val options = it.options.reversed()
+                InteractionDef(it.present, it.tool, it.resolve, it.prompt, it.anchor, options, it.closesAt)
+            }
+        return with(old) { EpisodePack(header, ops, swapped, pages, pins, places, assets, direction).withHashes() }
+    }
 
     /** Every place at which he can put the phone down, with what he does next. */
     private fun evening(): List<Place> =
@@ -189,18 +200,9 @@ internal class EarlierEditionTest {
     @Test
     fun whatHeHasJustFinishedInHisEditionCanBeLookedAt() =
         runTest {
-            val swapped =
-                old.interactions.map {
-                    val turned = it.options.reversed()
-                    InteractionDef(it.present, it.tool, it.resolve, it.prompt, it.anchor, turned, it.closesAt)
-                }
-            val other =
-                with(old) {
-                    EpisodePack(header, ops, swapped, pages, pins, places, assets, direction).withHashes()
-                }
             val tasks = TestDispatchers(testScheduler)
             val source =
-                Build(installed = other).cached(backgroundScope, tasks.dispatchers, emptyMap(), {}) { _, _ ->
+                Build(installed = turned).cached(backgroundScope, tasks.dispatchers, emptyMap(), {}) { _, _ ->
                     error("No index")
                 }
             source.open(evening.last().current)
@@ -208,6 +210,27 @@ internal class EarlierEditionTest {
             val tomorrow = start.episode.copy(episode = start.episode.episode.inc())
             val history = History(title) { (source as CachedPacks).history(it).getOrNull() }
             assertEquals(season.results.size, history.episodes(tomorrow, season).size)
+        }
+
+    @Test
+    fun theNextEveningHeSeesTheDayAsHePlayedIt() =
+        runTest {
+            val season = finishedEpisode(title.manifest.id.value, SEED).after.season
+            assertEquals(old.header.structureHash, season.results.single().edition)
+            val tomorrow = start.episode.copy(episode = start.episode.episode.inc())
+
+            suspend fun days(build: Build) =
+                History(title, build::earlier) { build.episode(it).getOrNull() }
+                    .episodes(tomorrow, season)
+                    .map { it.revealed }
+
+            val asPlayed = days(Build(installed = old))
+            assertEquals(asPlayed, days(Build(installed = turned)))
+            assertEquals(asPlayed, days(Build(installed = corrected)), "without the line that came later")
+            assertEquals(emptyList(), days(Build(installed = turned, kept = null)))
+            val fits = Build(installed = reworded)
+            days(fits)
+            assertEquals(NONE, fits.asked)
         }
 
     private companion object {

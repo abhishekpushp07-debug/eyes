@@ -56,7 +56,7 @@ public class TitleSession(
     private val storage: SessionStorage? = null,
 ) {
     private val archive =
-        History(title) { key ->
+        History(title, { key, edition -> storage?.source?.earlier(key, edition) }) { key ->
             val source = storage?.source
             val loaded = if (source is CachedPacks) source.history(key) else source?.episode(key)
             loaded?.getOrNull() ?: episodes(key.episode)
