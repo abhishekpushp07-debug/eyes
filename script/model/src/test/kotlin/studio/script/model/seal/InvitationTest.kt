@@ -78,10 +78,10 @@ class InvitationTest {
         val code = invite(LAST_DOOR)
         assertEquals(Invitation.Reading.Unfinished(FEW), Invitation.read(code.shown.take(FEW.inc())))
         assertEquals(LAST_DOOR, assertNotNull(Invitation.of(code.shown.lowercase().replace('-', ' '))).door)
-        val message = "Namaste! Yeh sirf tumhare liye hai: ${code.shown}\nKholo aur batao."
+        val message = "This one is yours only: ${code.shown}\nOpen it and tell me."
         assertEquals(code.shown, assertNotNull(Invitation.find(message)).shown)
         assertNull(Invitation.find("$message ${invite(FIRST).shown}"))
-        assertNull(Invitation.find("Kal milte hain, 9812345678 par call karna."))
+        assertNull(Invitation.find("Tomorrow then. Call me on 0000000000 or write 1234 5678."))
         assertEquals("Invitation(door=99)", code.toString())
     }
 
