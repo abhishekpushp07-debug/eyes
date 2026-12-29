@@ -24,4 +24,5 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-3062](ADR-3062-sound-bench.md) plays the sound bench from decoded layers and its own track, without Media3.
 - [ADR-3065](ADR-3065-book3-modules.md) adds seven empty modules for the crews of Book 3.
 - [ADR-3065B](ADR-3065B-words-of-book3.md) gives each phase of Book 3 its own file of words in three languages.
+- [ADR-3067](ADR-3067-timeline.md) lets the player lay a timeline himself and names a silence by both its ends.
 - [ADR-3073](ADR-3073-a-second-road.md) lets a finished season be played again from a named turn, in a save of its own.

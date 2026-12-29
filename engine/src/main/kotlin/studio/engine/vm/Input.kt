@@ -126,6 +126,10 @@ public sealed interface Input {
         @IntroducedAt("1.1")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val part: Target? = null,
+        /** The earlier episode that brought the row. Null for one of the running episode. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val episode: Int? = null,
     ) : Input
 
     @Serializable
@@ -137,6 +141,10 @@ public sealed interface Input {
         @IntroducedAt("1.1")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val part: Target? = null,
+        /** The earlier episode that brought the row. Null for one of the running episode. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val episode: Int? = null,
     ) : Input {
         public companion object {
             /** Takes back exactly the pin that carries this id, its part included. Null for a pin of the story. */

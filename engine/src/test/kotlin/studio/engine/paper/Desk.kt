@@ -89,6 +89,21 @@ internal object Desk {
         return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)
     }
 
+    /** A second form right after the first, and nobody says anything more. */
+    fun EngineFixture.andThen(
+        form: Statement,
+        option: OptionDef,
+    ): EngineFixture {
+        val asked =
+            with(
+                second.interactions.single(),
+            ) { InteractionDef(present, tool, resolve, prompt, anchor, listOf(option)) }
+        val ops = second.ops.take(second.ops.indexOf(Op.Ask(ASK)).inc()) + Op.Ask(form.ask) + second.ops.last()
+        val forms = Clauses.TABLE.encode(Clauses.TABLE.of(second).orEmpty() + ("second" to form))
+        val tables = mapOf(Clauses.TABLE.name to forms)
+        return first to EpisodePack(second.header, ops, second.interactions + asked, tables = tables)
+    }
+
     /** The machine alone, without anybody who reveals. */
     fun EngineFixture.play(vararg inputs: Input): Pair<World, Journal> {
         var world = Vm.run(second, World.start(first, second)).world

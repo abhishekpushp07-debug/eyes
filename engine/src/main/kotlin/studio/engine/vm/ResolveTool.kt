@@ -70,9 +70,10 @@ private fun World.named(
     question: InteractionDef,
     option: Int,
     thing: Target,
+    gave: Target? = null,
 ): Target.Pick? {
     val several = question.tool in ToolKinds.argued && question.options[option].targets.size > ONE_THING
-    return if (several) Target.Pick(code(thing), option) else null
+    return if (several) Target.Pick(code(thing, gave), option) else null
 }
 
 private fun World.given(
@@ -84,7 +85,7 @@ private fun World.given(
     val thing = question.options[option].targets.first { it.matches(selected) }
     val table = selected.table()
     if (table != null && thing.isDeclaration()) return laid(Target.Pick(code(thing), option), table)
-    return named(question, option, thing)
+    return named(question, option, thing, selected)
 }
 
 /** What was handed in, as the writer declared it, or the paper the player composed, or the papers of a case. */

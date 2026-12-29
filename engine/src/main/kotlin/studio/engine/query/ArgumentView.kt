@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.director.RevealedWorld
 import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -17,6 +18,7 @@ import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -104,9 +106,7 @@ private fun SessionState.evidence(
 ): List<Pair<Target, String>> =
     buildList {
         addAll(pinSources(pack))
-        for (thread in view.raw.cast.threads) {
-            if (thread.kind == ThreadKind.ARCHIVE) continue
-            val rows = view.items(OpContext.InThread(thread.id))
+        for ((thread, rows) in view.sources()) {
             val ordinary = files?.ordinarySeed(thread) == true
             if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
@@ -114,6 +114,13 @@ private fun SessionState.evidence(
             addMessages(thread.id, name, rows, ordinary)
         }
     }
+
+/** A call is a source only by the words that somebody kept. */
+private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
+    raw.cast.threads
+        .filter { it.kind != ThreadKind.ARCHIVE }
+        .map { it to lasting(it.id) }
+        .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
 
 private fun MutableList<Pair<Target, String>>.addMessages(
     id: ThreadId,
@@ -157,7 +164,7 @@ internal fun TitleSession.visibleArgumentMessage(
 ): Target.Message? {
     val prompt = frame.interaction ?: return null
     if (state.value !== frame || !prompt.roams || !frame.acceptsArgument(prompt)) return null
-    val rows = frame.view.items(OpContext.InThread(thread))
+    val rows = frame.view.lasting(thread)
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
     val fragment =
         if (seq < FIRST_ARGUMENT_ROW) {
@@ -192,12 +199,13 @@ internal fun TitleSession.visibleCrossSubmission(
     return containsSources(frame, board, items)
 }
 
-/** The [parts] that he may hand in now, each asked by itself with the rule for the whole. */
+/** The [parts] that he may hand in now, each asked by itself with the rule for the whole. A tool that takes no pieces has a rule of its own. */
 internal fun TitleSession.partsAtHand(
     frame: SessionState,
     parts: List<Target>,
 ): List<Target> {
-    val board = frame.interaction?.let { argumentView(frame, it) } ?: return emptyList()
+    val prompt = frame.interaction?.takeIf { it.handsInPieces } ?: return parts
+    val board = argumentView(frame, prompt) ?: return emptyList()
     return parts.filter { containsSources(frame, board, listOf(it)) }
 }
 

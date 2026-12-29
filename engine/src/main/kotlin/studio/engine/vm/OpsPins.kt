@@ -19,7 +19,7 @@ internal fun Execution.grantPin(
     pc: Int = world.cursor.pc,
 ) {
     val pin = op.pin
-    if (pin in world.inventory || pin in world.pending.offers) return
+    if (pin in world.inventory || (op.mode == GrantMode.MANUAL && pin in world.pending.offers)) return
     if (pack.pins.none { it.id == pin }) return fault(ProblemCode.ENGINE_OP_INVALID, "Unknown grant pin")
     val fields = pack.direction["pin.$pc"]
     val source = pack.pinSource(pc)
@@ -51,11 +51,10 @@ internal fun Execution.offerActionPin(index: Int) {
 }
 
 internal fun Execution.acceptPin(pin: PinId): String? {
-    val pending = world.pending
-    val offer = pending.offers[pin] ?: return acceptAgain(pin)
+    if (pin in world.inventory) return null
+    val offer = world.pending.offers[pin] ?: offerBefore(pin) ?: return "No open offer for pin $pin"
     val waiting = world.context
-    val remaining = pending.copy(offers = pending.offers.removing(pin))
-    world = world.copy(context = offer.context, pending = remaining)
+    world = world.copy(context = offer.context)
     receive(pin, offer.source, GrantMode.MANUAL)
     if (world.context != waiting) world = world.copy(context = waiting)
     return null
@@ -65,23 +64,25 @@ internal fun Execution.acceptPin(pin: PinId): String? {
  * Only a journal comes here, since a hand is asked for the offer before. He took the pin in time. An update may have closed
  * the offer earlier since, or it may hand him by itself what he had to take before.
  */
-private fun Execution.acceptAgain(pin: PinId): String? {
-    if (pin in world.inventory) return null
+private fun Execution.offerBefore(pin: PinId): PinOffer? {
     val pc = pack.ops.indexOfFirst { it is Op.Grant && it.pin == pin }
-    if (pc !in pack.ops.indices) return "No open offer for pin $pin"
-    receive(pin, pack.pinSource(pc), GrantMode.MANUAL)
-    return null
+    if (pc !in pack.ops.indices) return null
+    val place = pack.ops.take(pc).lastOrNull { it is Op.Enter } as? Op.Enter
+    return PinOffer(pack.pinSource(pc), null, place?.context ?: world.context)
 }
 
 private fun EpisodePack.pinSource(pc: Int): String? = (direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
 
+/** What he holds lies nowhere any more, whoever put it into his hand. */
 private fun Execution.receive(
     pin: PinId,
     source: String?,
     how: GrantMode,
 ) {
     val inventory = world.inventory.grant(pin, world.nextSeq, source)
-    world = world.copy(inventory = inventory, stats = world.stats.copy(pinsHeld = inventory.pins.size))
+    val pending = world.pending.copy(offers = world.pending.offers.removing(pin))
+    world =
+        world.copy(inventory = inventory, pending = pending, stats = world.stats.copy(pinsHeld = inventory.pins.size))
     item(Item.PinDrop(world.nextSeq, world.clock, pin))
     emits.add(Emit.PinGranted(pin, how))
 }

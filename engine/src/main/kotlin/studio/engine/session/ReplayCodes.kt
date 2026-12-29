@@ -141,8 +141,8 @@ internal class ReplayCodes(
             is Input.Choose -> addAll(listOf(CHOSEN, input.interaction, input.option))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
-            is Input.DropPin -> pin(input.part?.let { DROP_PART } ?: DROP, input.thread, input.seq, input.part)
+            is Input.SavePin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+            is Input.DropPin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> timeout(input)
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
@@ -152,15 +152,36 @@ internal class ReplayCodes(
     }
 
     /** A part is written out letter by letter: a pin that was dropped again has left no trace in the result. */
+    @Suppress("LongParameterList")
     private fun MutableList<Int>.pin(
         tag: Int,
         thread: ThreadId,
         seq: Int,
         part: Target?,
+        episode: Int?,
     ) {
         addAll(listOf(tag, thread.value.code, seq))
-        if (part != null) word(part.address)
+        if (episode != null) add(episode)
+        if (part != null || episode != null) word(part?.address.orEmpty())
     }
+
+    private fun Input.SavePin.tag() =
+        if (episode != null) {
+            SAVE_EARLIER
+        } else if (part != null) {
+            SAVE_PART
+        } else {
+            SAVE
+        }
+
+    private fun Input.DropPin.tag() =
+        if (episode != null) {
+            DROP_EARLIER
+        } else if (part != null) {
+            DROP_PART
+        } else {
+            DROP
+        }
 
     private fun MutableList<Int>.fill(input: Input.Fill) {
         if (input.signed == null) {
@@ -227,6 +248,8 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
+        const val SAVE_EARLIER = -18
+        const val DROP_EARLIER = -19
         const val ORDERED = -20
         const val SILENCE = -21
         const val SIGNED = -22

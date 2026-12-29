@@ -83,8 +83,14 @@ public object Icons {
     public val Compare: ImageVector by lazy {
         line("Compare", "M12 2V22M9 5H4V19H9M15 5H20V19H15M2 12H7M17 12H22")
     }
+    public val Swap: ImageVector by lazy { line("Swap", "M4 8H20M16 4L20 8L16 12M20 16H4M8 12L4 16L8 20") }
     public val Timeline: ImageVector by lazy {
         line("Timeline", "M5 4V20M5 5H9M5 12H9M5 19H9M13 5H21M13 12H18M13 19H21")
+    }
+
+    /** A thread, bare between two knots. */
+    public val Thread: ImageVector by lazy {
+        line("Thread", "M12 2V6M12 18V22M14 8A2 2 0 1 1 10 8A2 2 0 1 1 14 8ZM14 16A2 2 0 1 1 10 16A2 2 0 1 1 14 16Z")
     }
     public val Scale: ImageVector by lazy {
         line("Scale", "M12 3V21M7 21H17M5 6H19M5 6L2 14H8ZM19 6L16 14H22ZM2 14Q5 18 8 14M16 14Q19 18 22 14")

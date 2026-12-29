@@ -20,7 +20,7 @@ public data class SpeakerTable(
 )
 
 public object SpeakerResolver {
-    internal val directThreads = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)
+    internal val directThreads = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER, ThreadKind.CALL)
 
     public fun speaker(
         token: String,

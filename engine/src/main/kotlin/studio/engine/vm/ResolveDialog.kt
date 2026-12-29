@@ -2,9 +2,19 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import studio.engine.field.fieldSilence
+import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
+
+/** What the clock of the director and the check of the VM both read. */
+internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
+    (choiceDirection(index)?.get("deadline") as? JsonPrimitive)?.intOrNull?.takeIf { it > ZERO }
+
+/** The minute of the story at which the chance is gone, when the binder named one. */
+internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
+    (choiceDirection(index)?.get("closesAt") as? JsonPrimitive)?.longOrNull?.let(::StoryInstant)
 
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
@@ -28,13 +38,17 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
     return null
 }
 
-/** Time runs here, or the writer says what an empty purse leads to. */
-internal fun EpisodePack.endsInSilence(interaction: Int): Boolean =
-    deadline(interaction) != null || timing(interaction, "onTimeout") != null
+/** Why silence cannot end this question. It can where time runs, or where the writer says what an empty purse leads to. */
+internal fun EpisodePack.silenceFault(interaction: Int): String? {
+    val named = timing(interaction, "onTimeout")
+    return when {
+        named == null -> "Interaction has no deadline".takeIf { deadlineSeconds(interaction) == null }
+        named in interactions[interaction].options.indices -> null
+        else -> "Timeout option is out of range"
+    }
+}
 
 private fun EpisodePack.silence(interaction: Int): Int? = timing(interaction, "onTimeout") ?: fieldSilence(interaction)
-
-internal fun EpisodePack.deadline(interaction: Int): Int? = timing(interaction, "deadline")?.takeIf { it > ZERO }
 
 private fun EpisodePack.timing(
     interaction: Int,

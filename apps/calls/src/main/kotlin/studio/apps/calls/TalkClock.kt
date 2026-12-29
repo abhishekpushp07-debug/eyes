@@ -1,0 +1,107 @@
+package studio.apps.calls
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import studio.engine.session.CallState
+import studio.ui.kit.Studio
+
+private const val START = 0L
+private const val ONE = 1L
+private const val SECOND_MS = 1_000L
+private const val NONE = 0
+private const val TOP = 0f
+private const val HALF = 2f
+
+/** A late frame counts as a short one: the clock never jumps because the phone was busy, or away. */
+private const val FRAME_MS = 64L
+
+/** From one time of the call to the next, in [overMs] of the player's time. [lapse]: nobody speaks and it runs away. */
+internal data class TalkTime(
+    val fromMs: Long = START,
+    val toMs: Long = fromMs,
+    val overMs: Long = START,
+    val lapse: Boolean = false,
+    val stands: Boolean = false,
+) {
+    /** What the clock says after [ms]. A lapse is fast at first, and slows down before it ends. */
+    fun at(ms: Long): Long {
+        if (ms >= overMs) return toMs
+        val part = ms.toDouble() / overMs
+        val left = ONE - part
+        return fromMs + ((toMs - fromMs) * if (lapse) ONE - left * left else part).toLong()
+    }
+
+    val seconds: Int get() = (toMs / SECOND_MS).toInt()
+
+    companion object {
+        fun of(
+            call: CallState.Connected,
+            stands: Boolean,
+        ) = TalkTime(call.elapsedMs, call.reachesMs, call.overMs, call.speaking == null, stands)
+
+        fun still(seconds: Int?) = TalkTime((seconds ?: NONE) * SECOND_MS)
+    }
+}
+
+/** Lives as long as the call, so that it goes on while the call is small. */
+@Stable
+internal class TalkClock(
+    private var time: TalkTime = TalkTime(),
+) {
+    var seconds by mutableIntStateOf((time.fromMs / SECOND_MS).toInt())
+        private set
+    private var spent = START
+
+    suspend fun run(next: TalkTime) {
+        if (next.copy(stands = time.stands) != time) spent = START
+        time = next
+        show()
+        if (next.stands) return
+        var last = withFrameMillis { it }
+        while (spent < next.overMs) {
+            withFrameMillis { now ->
+                spent += (now - last).coerceIn(START, FRAME_MS)
+                last = now
+                show()
+            }
+        }
+    }
+
+    private fun show() {
+        seconds = (time.at(spent) / SECOND_MS).toInt()
+    }
+}
+
+/** The time is read while drawing and nowhere else. A clock that runs composes nothing, and never speaks by itself. */
+@Composable
+internal fun clockLine(
+    time: TalkClock,
+    now: TalkTime,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = Studio.type.body.copy(color = Studio.colors.onSurfaceMedium, fontFeatureSettings = "tnum")
+    val reaches = now.seconds
+    val room = remember(reaches, style, measurer) { measurer.measure(clock(reaches), style).size }
+    val size = with(LocalDensity.current) { Modifier.size(room.width.toDp(), room.height.toDp()) }
+    Spacer(
+        size.semantics { contentDescription = clock(if (now.lapse) reaches else time.seconds) }.drawBehind {
+            val text = measurer.measure(clock(time.seconds), style)
+            drawText(text, topLeft = Offset((this.size.width - text.size.width) / HALF, TOP))
+        },
+    )
+}

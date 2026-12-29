@@ -8,6 +8,7 @@ import studio.engine.session.ReplayCodes.Companion.CHOSEN
 import studio.engine.session.ReplayCodes.Companion.COMPOSED
 import studio.engine.session.ReplayCodes.Companion.DISMISS
 import studio.engine.session.ReplayCodes.Companion.DROP
+import studio.engine.session.ReplayCodes.Companion.DROP_EARLIER
 import studio.engine.session.ReplayCodes.Companion.DROP_PART
 import studio.engine.session.ReplayCodes.Companion.FILE
 import studio.engine.session.ReplayCodes.Companion.FILL
@@ -18,6 +19,7 @@ import studio.engine.session.ReplayCodes.Companion.ORDERED
 import studio.engine.session.ReplayCodes.Companion.PIN
 import studio.engine.session.ReplayCodes.Companion.PROOF
 import studio.engine.session.ReplayCodes.Companion.SAVE
+import studio.engine.session.ReplayCodes.Companion.SAVE_EARLIER
 import studio.engine.session.ReplayCodes.Companion.SAVE_PART
 import studio.engine.session.ReplayCodes.Companion.SEND
 import studio.engine.session.ReplayCodes.Companion.SHOWN
@@ -68,6 +70,8 @@ internal class CodeReader(
             BOOKMARK_PART -> Input.Present(next(), PlayerPin(thread(), next(), episode, part()))
             SAVE_PART -> Input.SavePin(thread(), next(), part())
             DROP_PART -> Input.DropPin(thread(), next(), part())
+            SAVE_EARLIER -> earlier().run { Input.SavePin(thread, seq, part, episode) }
+            DROP_EARLIER -> earlier().run { Input.DropPin(thread, seq, part, episode) }
             HINT -> Input.Hint(next())
             TIMEOUT -> Input.Timeout(next())
             DISMISS -> Input.Dismiss(next())
@@ -121,6 +125,13 @@ internal class CodeReader(
     private fun thread(): ThreadId {
         val code = next()
         return (if (code < ZERO) title.cast.threads.first { it.id.value.code == code } else title.cast.threads[code]).id
+    }
+
+    /** No letters mean the whole row. */
+    private fun earlier(): PlayerPin {
+        val row = PlayerPin(thread(), next(), next())
+        val part = word()
+        return if (part.isEmpty()) row else row.copy(part = requireNotNull(addressed(part)))
     }
 
     private fun fill(): Input.Fill {

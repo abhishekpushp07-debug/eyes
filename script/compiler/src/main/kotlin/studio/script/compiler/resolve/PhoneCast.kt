@@ -79,6 +79,16 @@ internal class PhoneCast private constructor(
 
     fun notes(episode: EpisodeAst): StoryNotes = StoryNotes.read(episode, episode.phoneNotes(), written, names)
 
+    /** What the heading becomes on this phone. Whoever is rung by another of their names is on the line that the first one opened. */
+    fun conversation(
+        device: Device,
+        heading: String,
+    ): String {
+        val here = thread(device, heading.trim())
+        val line = threads[device.id].orEmpty().find { it.kind == ThreadKind.CALL && it.id == here.id }
+        return (line ?: here).written
+    }
+
     /** Whether this heading or name is the owner of the phone. */
     fun owns(
         device: Device,
@@ -117,11 +127,14 @@ internal class PhoneCast private constructor(
             .filter { it.id.value.startsWith(device.prefix) }
             .map { it.on(device.heading(it.written), it.id, others(device, it)) }
 
-    /** The player and everybody but the owner, whether or not the file counts either of them. */
+    /** The player and everybody but the owner, whether or not the file counts either of them. A call has the other end alone. */
     private fun others(
         device: Device,
         chat: ThreadDef,
-    ): List<ContactId> = listOfNotNull(player) + (chat.members - setOfNotNull(player, device.owner))
+    ): List<ContactId> {
+        if (chat.kind == ThreadKind.CALL) return chat.members - device.owner
+        return listOfNotNull(player) + (chat.members - setOfNotNull(player, device.owner))
+    }
 
     private fun shared(name: String): ThreadDef? =
         written.threads.find { thread ->
@@ -144,11 +157,16 @@ internal class PhoneCast private constructor(
 
     private fun undeclared(name: String): ThreadDef {
         val form = ThreadNames.classify(name, source.manifest.vocab).value
-        val kind = if (form.kind == ThreadKind.SMS || form.kind == ThreadKind.UNKNOWN_NUMBER) "messages" else "chat"
+        val kind =
+            when (form.kind) {
+                ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> "messages"
+                ThreadKind.CALL -> "calls"
+                else -> "chat"
+            }
         val host = source.manifest.apps.find { it.label == name } ?: source.manifest.apps.find { it.kind == kind }
         val other = written.resolve(form.title)?.id
         return ThreadDef(
-            ThreadId(Slug.of(name)),
+            written.idOf(name, source.manifest.vocab),
             name,
             form.kind,
             form.title,

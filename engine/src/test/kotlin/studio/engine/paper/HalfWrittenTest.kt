@@ -3,12 +3,21 @@ package studio.engine.paper
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
+import studio.engine.director.DirectorState
 import studio.engine.director.Pace
+import studio.engine.director.RevealedWorld
+import studio.engine.paper.Desk.andThen
 import studio.engine.paper.StatementReader.Writing
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
+import studio.engine.vm.Vm
+import studio.engine.world.World
+import studio.script.model.ir.OptionDef
+import studio.script.model.story.Statement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -76,6 +85,23 @@ internal class HalfWrittenTest {
             tell(session, session.keeping(TUESDAY, ask = ASK.inc()))
             assertEquals(listOf("monday"), session.picked)
         }
+
+    @Test
+    fun onlyThePageOfTheOpenQuestionIsKept() {
+        val other = Desk.form.copy(ask = ASK.inc(), pen = false)
+        val (title, pack) = desk.andThen(other, OptionDef("Any page"))
+        val world = Vm.run(pack, World.start(title, pack)).world
+        val frame = SessionState(RevealedWorld(world, world.seq, pack), DirectorState(), SessionStatus.PLAYING)
+
+        fun SessionState.kept(
+            form: Statement,
+            ask: Int = form.ask,
+        ) = withWriting(Intent.Write(playback, ask, Composition.of(form).write(MONDAY)))?.player?.writing?.picked
+        assertEquals<List<String>?>(listOf("monday"), frame.kept(Desk.form))
+        assertNull(frame.kept(other), "the next question is not open yet")
+        assertNull(frame.kept(other, ask = ASK), "a page of another form")
+        assertNull(frame.copy(status = SessionStatus.FAULTED).kept(Desk.form), "nobody plays any more")
+    }
 
     @Test
     fun aNewBeginningHasACleanSheet() =

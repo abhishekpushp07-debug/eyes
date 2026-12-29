@@ -19,6 +19,7 @@ import studio.script.model.pack.TitlePack
 internal const val ZERO_MS = 0L
 
 /** A single mailbox owns the queue. A timer posts one wake-up and cannot drain later items. */
+@OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")
 public class RevealLoop(
     scope: CoroutineScope,
@@ -32,6 +33,12 @@ public class RevealLoop(
     profile: PacingProfile = title.manifest.pacing,
     gate: Gate? = null,
     restored: DirectorSnapshot? = null,
+    /** The time of this question is over. Called once, from the loop. */
+    @IntroducedAt("1.1")
+    expire: (Int) -> Unit = {},
+    /** The operations of this episode that he has lived on an earlier road. They go by. */
+    @IntroducedAt("1.2")
+    lived: Set<Int> = emptySet(),
 ) : Director,
     AutoCloseable {
     private val mailbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
@@ -46,6 +53,8 @@ public class RevealLoop(
             send,
             profile,
             Progress(restored),
+            expire,
+            lived,
         )
     override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
     public val cues: Flow<Cue> = playback.cueBus.events
@@ -89,7 +98,10 @@ public class RevealLoop(
     }
 
     internal fun dismissRecap() {
-        mailbox.trySend { waitingForRecap = false }
+        mailbox.trySend {
+            waitingForRecap = false
+            clocks.covered = false
+        }
     }
 
     override fun focus(ctx: Ctx?) {
@@ -150,6 +162,21 @@ public class RevealLoop(
 
     internal fun setAutoSend(enabled: Boolean) {
         mailbox.trySend { changeAutoSend(enabled) }
+    }
+
+    internal fun setTimePolicy(policy: TimePolicy) {
+        mailbox.trySend { changeTimePolicy(policy) }
+    }
+
+    /** Asked under the loop's own lock, so that no race between a thumb and a timer can end the other way. */
+    internal fun timedOut(interaction: Int): Boolean = synchronized(playback) { playback.timedOut(interaction) }
+
+    /** The timeout led nowhere. The question stays, and from now on it waits. */
+    internal fun forgetClock() {
+        mailbox.trySend {
+            interrupt()
+            clocks.keep(null)
+        }
     }
 
     override fun setPace(pace: Pace) {

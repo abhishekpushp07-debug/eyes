@@ -21,11 +21,11 @@ private fun Input.saysItsResult(): Boolean =
 
 private fun Execution.untimely(input: Input): String? =
     when (input) {
-        is Input.SavePin -> "The part is not in the item".takeIf { world.lacks(input) }
+        is Input.SavePin -> world.fault(input)
         is Input.PinIt -> "The pin offer is gone".takeIf { !offers(input) }
         is Input.Submit -> "Target index is out of range".takeIf { namesUnknown(input) }
         is Input.Dismiss -> "An answer is required".takeIf { open(input.interaction)?.dismissible == false }
-        is Input.Timeout -> "Interaction has no deadline".takeIf { !pack.endsInSilence(input.interaction) }
+        is Input.Timeout -> open(input.interaction)?.let { pack.silenceFault(input.interaction) }
         else -> null
     }
 

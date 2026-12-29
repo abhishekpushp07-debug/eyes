@@ -39,9 +39,9 @@ internal fun PersistentList<NotebookPage>.searchLines(text: String): PersistentL
         .toPersistentList()
 }
 
-internal fun SessionState.hasPinRoom(): Boolean =
+internal fun SessionState.hasPinRoom(of: Int = episode.episode): Boolean =
     view.raw.inventory.playerPins
-        .count { it.episode == episode.episode } + viewState.pagePins.size +
+        .count { it.episode == of } + viewState.pagePins.size +
         viewState.linePins.size + viewState.infoPins.size +
         viewState.player.run { rowPins.size + kept.size } < PLAYER_PIN_LIMIT
 

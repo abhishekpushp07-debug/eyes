@@ -10,7 +10,8 @@ import kotlin.math.tan
 
 /**
  * The torn side of one piece. [teeth] are the heights of the tear at even steps along it, from left to right or from top to
- * bottom, as parts of its length. Two pieces of one sheet carry the same line, seen from its two sides.
+ * bottom, as parts of its length. More than 0 points down, or to the right on an upright tear. Two pieces of one sheet carry
+ * the same line, seen from its two sides.
  */
 @Serializable
 @ConsistentCopyVisibility
@@ -51,7 +52,8 @@ public data class TornEdge private constructor(
 
     /**
      * Two pieces pushed together stop at the first tooth that touches. The other piece lies [slip] of the length to the side
-     * and is turned by [lean] degrees about the middle of its tear. Null when the sides do not face or hardly overlap.
+     * and is turned by [lean] degrees about the middle of its tear: more than 0 moves the end of the tear down or to the right.
+     * On an upright tear that is a turn to the left. Null when the sides do not face or hardly overlap.
      */
     public fun touch(
         other: TornEdge,
@@ -74,7 +76,10 @@ public data class TornEdge private constructor(
         return Touch(rest, room.map { rest - it })
     }
 
-    /** [rest] is how far the other piece stays away, [light] the space left along the tear, all in parts of its length. */
+    /**
+     * [rest] is how far the other piece stays away, [light] the space left along the tear, all in parts of its length. Where
+     * one of the two has slipped past the end of the other there is no light to speak of.
+     */
     public data class Touch(
         val rest: Double,
         val light: List<Double>,
@@ -126,16 +131,25 @@ public data class PaperFolds private constructor(
     public constructor(across: Collection<Double> = emptyList(), down: Collection<Double> = emptyList()) :
         this(across.frozenList(), down.frozenList())
 
-    /** Folded along every crease, a sheet is as large as its largest panel. */
-    public fun folded(sheet: PaperSize): PaperSize =
-        PaperSize(largest(down, sheet.width), largest(across, sheet.height))
+    /** Folded along every crease, the paper goes to and fro. All it covers on the table has to go into an envelope. */
+    public fun folded(sheet: PaperSize): PaperSize = PaperSize(span(down, sheet.width), span(across, sheet.height))
 
-    private fun largest(
+    private fun span(
         creases: List<Double>,
         length: Int,
     ): Int {
-        val edges = listOf(START) + creases + END
-        return ceil(edges.zipWithNext { a, b -> b - a }.max() * length - ROUNDING).toInt()
+        val panels = (listOf(START) + creases + END).zipWithNext { from, to -> to - from }
+        val reached =
+            panels.withIndex().runningFold(START) { at, (index, panel) ->
+                if (index % PAIR ==
+                    FIRST
+                ) {
+                    at + panel
+                } else {
+                    at - panel
+                }
+            }
+        return ceil((reached.max() - reached.min()) * length - ROUNDING).toInt()
     }
 
     internal fun valid(): Boolean = (across + down).isNotEmpty() && listOf(across, down).all { it.rises() }
@@ -144,6 +158,8 @@ public data class PaperFolds private constructor(
         all { it > START && it < END } && zipWithNext().all { (first, next) -> first < next }
 
     public companion object {
+        private const val PAIR = 2
+        private const val FIRST = 0
         private const val START = 0.0
         private const val END = 1.0
         private const val ROUNDING = 0.001

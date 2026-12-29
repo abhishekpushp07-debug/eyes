@@ -56,7 +56,7 @@ private fun World.shownSince(before: World): Input? {
         pending.attempts.entries.firstOrNull { (index, now) -> now.pins != before.pending.attempt(index).pins }
             ?: return null
     val left = attempt.anchor?.let { patience[it.contact] }
-    val cost = attempt.fell != null || attempt.state == AttemptState.EXHAUSTED || patience != before.patience
+    val cost = attempt.state == AttemptState.EXHAUSTED || patience != before.patience
     return Input.Present(interaction, attempt.pins.last(), attempt.fell ?: Input.UNANSWERED, left.takeIf { cost })
 }
 

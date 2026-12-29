@@ -125,7 +125,7 @@ internal class ReelScreenTest {
         StudioTheme(reduceMotion = reduceMotion) {
             spokenIn(ENGLISH) {
                 val reels = persistentListOf(ReelSamples.reel("one"), ReelSamples.reel("two"))
-                val acts = ReelActs({}, { id, frame -> kept += id to frame }) { left = true }
+                val acts = ReelActs({ _, _ -> }, { id, frame -> kept += id to frame }) { left = true }
                 ReelScreen(
                     reels,
                     first,

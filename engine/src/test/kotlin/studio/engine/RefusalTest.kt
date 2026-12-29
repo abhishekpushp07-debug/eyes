@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.PinId
@@ -11,6 +12,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Target
 import kotlin.test.Test
@@ -31,9 +33,10 @@ internal class RefusalTest : UpdateRig() {
         return assertIs<Outcome.Err>(Vm.apply(pack, world, input), "$input").problems.single().message
     }
 
-    /** He may take the ticket until the script stands at [until]. */
+    /** He may take the ticket until the script stands at [until], and the script goes on in another chat. */
     private fun offered(until: Int?): EpisodePack {
-        val ops = listOf(Op.Grant(ticket.id, GrantMode.MANUAL), Op.Ask(0))
+        val elsewhere = Op.Enter(OpContext.InThread(title.cast.threads[1].id))
+        val ops = listOf(Op.Grant(ticket.id, GrantMode.MANUAL), elsewhere, Op.Ask(0))
         val plain = pack(listOf("alpha one"), ops, listOf(ask("exhibit", listOf(alpha), listOf(beta))))
         val limit = until?.let { mapOf("pin.$GRANT" to JsonObject(mapOf("until" to JsonPrimitive(it)))) }
         return EpisodePack(
@@ -65,6 +68,8 @@ internal class RefusalTest : UpdateRig() {
     fun aPinThatHeTookInTimeStaysHis() {
         readBack(offered(until = null), offered(until = GRANT), Input.PinIt(ticket.id), right) { world, name ->
             assertEquals(setOf(ticket.id), world.inventory.pins.keys, name)
+            val there = world.threads.filterValues { chat -> chat.items.any { it is Item.PinDrop } }
+            assertEquals(setOf(thread.id), there.keys, "$name: the chat in which it was offered")
         }
     }
 

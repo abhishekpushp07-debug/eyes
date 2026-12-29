@@ -7,7 +7,6 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.ir.filled
 import studio.script.model.ir.parts
-import studio.script.model.story.StoryEvents
 
 /** A journal addresses instructions and options by position. Never include a caption, label or line. */
 public object StructureHash {
@@ -62,8 +61,7 @@ public object StructureHash {
             // Nobody taps for such a line. An old journal would hand its tap to the next one.
             is Op.Say -> if (op.meta.sendsItself) "say itself" else "say"
 
-            // A pill without words has no row, and every row behind it has another number then.
-            is Op.Sys -> if (StoryEvents.isSilent(op.event)) "sys silent" else "sys"
+            is Op.Sys -> "sys"
 
             is Op.Narrate -> "narrate"
 

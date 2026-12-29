@@ -1,0 +1,72 @@
+package studio.ui.settings.panel
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import studio.panel.PanelReply
+import studio.script.model.words.P57AfterWords
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.heading
+import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
+
+/** What a new build answers him, one card after the other. A card counts as read when it stood on the screen. */
+@Stable
+public class ReplyState(
+    /** Only the replies to what he himself said: his phone picks them, and nobody else knows. */
+    replies: List<PanelReply>,
+    private val read: (PanelReply) -> Unit,
+) {
+    private var waiting by mutableStateOf(replies)
+    public val reply: PanelReply? get() = waiting.firstOrNull()
+
+    internal fun seen(reply: PanelReply): Unit = read(reply)
+
+    internal fun next() {
+        waiting = waiting - listOfNotNull(reply).toSet()
+    }
+}
+
+/** He was lost, somebody listened, and this is what came of it. */
+@Composable
+public fun Reply(
+    state: ReplyState,
+    modifier: Modifier = Modifier,
+) {
+    val reply = state.reply ?: return
+    LaunchedEffect(reply) { state.seen(reply) }
+    val words = Studio.lexicon
+    val d = Studio.dimens
+    val colors = Studio.colors
+    val shape = Studio.shapes.card
+    Column(
+        modifier
+            .widthIn(max = WIDEST.dp)
+            .fillMaxWidth()
+            .border(d.outline, colors.outline, shape)
+            .background(colors.surface2, shape)
+            .padding(start = d.space16, top = d.space16, end = d.space8, bottom = d.space4),
+    ) {
+        Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(d.space8)) {
+            val place = words.text(P57AfterWords.REPLY_HEAD, "day" to "${reply.at.episode}", "clock" to reply.clock)
+            Text(place, Modifier.heading(), Studio.type.label, colors.accent)
+            Text(words.text(P57AfterWords.REPLY_CHANGED), style = Studio.type.header)
+            Text(reply.text)
+        }
+        QuietButton(words.text(P57AfterWords.REPLY_READ), state::next, Modifier.align(Alignment.End))
+    }
+}

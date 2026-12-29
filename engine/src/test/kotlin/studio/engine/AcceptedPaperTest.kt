@@ -15,6 +15,7 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTerms
@@ -60,6 +61,70 @@ internal class AcceptedPaperTest : UpdateRig() {
                 assertEquals(1 to 1, world.pending.attempt(0).run { misses to settled }, name)
             }
         assertFalse("alpha one" in saved || "beta two" in saved, saved)
+    }
+
+    /** An update puts his words into an earlier line too. The paper he gave is still the line that he gave. */
+    @Test
+    fun hisLineStaysHisWhenAnotherOneSaysTheSame() {
+        val question = ask("exhibit", listOf(alpha, beta))
+        val before = first(question, "alpha one", "beta two")
+        val after = first(question, "alpha beta", "beta two")
+        readBack(before, after, Input.Submit(0, row("beta two", 2))) { world, name ->
+            val row = if (name == "before") null else 2
+            assertEquals(beta.copy(row = row), world.given(if (name == "before") before else after, 0), name)
+        }
+    }
+
+    /** Of two lines with the same words he gave the second. What is said later changes neither. */
+    @Test
+    fun theLineThatHeGaveIsKeptAndNotTheFirstLikeIt() {
+        val short = said("two")
+        val more = Op.Say(thread.members.last(), Body.Text("two"), null)
+        val pack =
+            pack(
+                listOf("alpha one", "two of us", "just two"),
+                listOf(Op.Ask(0), more),
+                listOf(ask("exhibit", listOf(alpha, short))),
+            )
+        for ((given, kept) in listOf(row("two of us", 2) to short, row("just two", 3) to short.copy(row = 3))) {
+            readBack(pack, pack, Input.Submit(0, given)) { world, name ->
+                assertEquals(5, world.threads[thread.id]?.items?.size, name)
+                assertEquals(kept, world.given(pack, 0), "$name, $given")
+            }
+        }
+        val claimed =
+            pack(
+                listOf("two of us", "just two"),
+                listOf(Op.Ask(0)),
+                listOf(ask("cross", listOf(Target.Against(claim, short), alpha))),
+            )
+        readBack(claimed, claimed, Input.Submit(0, Target.Against(claim, row("just two", 2)))) { world, name ->
+            assertEquals(Target.Against(claim, short.copy(row = 2)), world.given(claimed, 0), name)
+        }
+    }
+
+    /** The thing is known by the rows inside it, also when a letter of one of them was mended. */
+    @Test
+    fun aMendedLetterUnderAClaimLosesNothing() {
+        val asked = { line: Target -> ask("cross", listOf(Target.Against(claim, line), beta)) }
+        val (before, after) = first(asked(alpha)) to first(asked(said("alfa")), "alfa one", "beta two")
+        readBack(before, after, Input.Submit(0, Target.Against(claim, row("alpha one", 1)))) { world, name ->
+            val (pack, line) = if (name == "before") before to alpha else after to said("alfa")
+            assertEquals(Target.Against(claim, line), world.given(pack, 0), name)
+        }
+    }
+
+    /** One of two was enough, and he had only one. That the other is said later makes no other thing of it. */
+    @Test
+    fun whatIsSaidLaterDoesNotChangeTheThingThatHeGave() {
+        val either = SetOf(setOf(alpha, said("later")), 1)
+        val more = Op.Say(thread.members.last(), Body.Text("a later word"), null)
+        val pack =
+            pack(listOf("alpha one", "beta two"), listOf(Op.Ask(0), more), listOf(ask("exhibit", listOf(either, beta))))
+        readBack(pack, pack, Input.Submit(0, table(row("alpha one", 1)))) { world, name ->
+            assertEquals(4, world.threads[thread.id]?.items?.size, name)
+            assertEquals(either, world.given(pack, 0), name)
+        }
     }
 
     /** What nobody took does not become right overnight, also when it holds no message at all. */

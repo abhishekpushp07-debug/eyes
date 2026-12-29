@@ -31,7 +31,7 @@ internal object SavedJournal : KSerializer<Journal> {
 
     override fun deserialize(decoder: Decoder): Journal = codec.deserialize(decoder)
 
-    /** The first two formats kept an argument as it was made, words and all, to judge it again. */
+    /** The first two formats kept an argument as it was made, words and all, to weigh it again. */
     private fun Input.Submit.isForgotten(): Boolean {
         val words = target.hasText() && (option != null || target !is Target.Against)
         return words || (option == Input.UNANSWERED && target.table() == null && target !is ClauseTarget)

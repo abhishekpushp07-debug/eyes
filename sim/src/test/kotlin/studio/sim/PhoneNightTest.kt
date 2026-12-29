@@ -108,7 +108,7 @@ internal class PhoneNightTest {
         val out = assertNotNull(Emitter.emit(source, folder.newFolder("out").toPath()).getOrNull())
         val frames = mutableListOf<SessionState>()
         val data = assertNotNull(CompiledInputs.read(out).getOrNull())
-        runLiveSession(data, SEED, Pace.NORMAL, frames)
+        runLiveSession(data, SEED, Pace.NORMAL, watch = frames::add)
         return frames
     }
 

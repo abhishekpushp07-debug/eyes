@@ -33,7 +33,7 @@ internal class PhoneScript(
     ): Item =
         when (item) {
             is Item.ThreadSwitch -> {
-                if (phones.isApp(item.name)) item else item.copy(name = device.heading(item.name))
+                if (phones.isApp(item.name)) item else item.copy(name = phones.conversation(device, item.name))
             }
 
             is Item.Message -> {

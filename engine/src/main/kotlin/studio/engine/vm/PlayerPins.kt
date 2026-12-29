@@ -55,9 +55,9 @@ internal fun addressed(raw: String): Target? =
     }
 
 internal fun Execution.save(input: Input.SavePin): String? {
-    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    if (items.none { it.seq == input.seq }) return "Item does not exist"
-    val pin = PlayerPin(input.thread, input.seq, world.episode.episode, input.part)
+    val fault = if (input.episode == null) missing(input) else foreign(input.episode)
+    if (fault != null) return fault
+    val pin = PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
     if (saved === world.inventory) {
         return if (pin in saved.playerPins) "Item is already saved" else "Player pin limit reached"
@@ -66,14 +66,26 @@ internal fun Execution.save(input: Input.SavePin): String? {
     return null
 }
 
-/** Whether he marks what is not there. A row that is missing altogether is refused where the pin is saved. */
-internal fun World.lacks(input: Input.SavePin): Boolean {
-    val row = threads[input.thread]?.items?.firstOrNull { it.seq == input.seq } ?: return false
-    return input.part?.let { row.yields(input.thread, it) } == false
+private fun Execution.missing(input: Input.SavePin): String? {
+    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
+    return "Item does not exist".takeIf { items.none { it.seq == input.seq } }
+}
+
+private fun Execution.foreign(episode: Int): String? =
+    "Not an earlier episode".takeIf { episode !in FIRST_EPISODE until world.episode.episode }
+
+/**
+ * Whether he marks what is not there. The machine knows no row of an earlier episode but the names of the chats. That the
+ * player had such a row is for the session to prove. A row of today that is missing altogether is refused in [save].
+ */
+internal fun World.fault(input: Input.SavePin): String? {
+    if (input.episode != null) return "Unknown thread".takeIf { cast.threads.none { it.id == input.thread } }
+    val row = threads[input.thread]?.items?.firstOrNull { it.seq == input.seq } ?: return null
+    return "The part is not in the item".takeIf { input.part?.let { row.yields(input.thread, it) } == false }
 }
 
 /** Whether [part] can have come out of this row. What feeds and papers hold is known only to the screen that shows them. */
-private fun Item.yields(
+internal fun Item.yields(
     thread: ThreadId,
     part: Target,
 ): Boolean =
@@ -101,7 +113,10 @@ private fun Item.yields(clip: AssetId): Boolean {
 }
 
 internal fun Execution.drop(input: Input.DropPin): String? {
-    val dropped = world.inventory.drop(PlayerPin(input.thread, input.seq, world.episode.episode, input.part))
+    val dropped =
+        world.inventory.drop(
+            PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part),
+        )
     if (dropped === world.inventory) return "Item is not saved"
     world = world.copy(inventory = dropped)
     return null
@@ -142,6 +157,7 @@ private fun Execution.storyPin(saved: PlayerPin): PinId? {
 private const val SAVED = "saved"
 private const val SKIPPED = 1
 private const val PART = 4
+private const val FIRST_EPISODE = 1
 
 private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
 

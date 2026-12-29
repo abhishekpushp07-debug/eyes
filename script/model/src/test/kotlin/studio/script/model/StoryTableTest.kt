@@ -57,17 +57,6 @@ internal class StoryTableTest {
         assertNull(lamps.of(plain))
     }
 
-    /** Every row is known by its number, so an update must not take one out or put one in unseen. New words change nothing. */
-    @Test
-    fun aPillThatLosesItsRowIsAnotherStructure() {
-        val pill = { words: String ->
-            val event = SysEvent("weather", mapOf("text" to words))
-            StructureHash.of(EpisodePack(header, listOf(Op.Sys(event))))
-        }
-        assertEquals(pill("Rain"), pill("Snow"))
-        assertNotEquals(pill("Rain"), pill(""))
-    }
-
     @Test
     fun aTableTravelsInsideAPackAndIsReadOnce() {
         val pack = plain.withTables(mapOf(lamps.name to lamps.encode(Lamps(listOf(ONE))))).withHashes()

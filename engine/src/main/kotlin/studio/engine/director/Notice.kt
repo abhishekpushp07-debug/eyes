@@ -40,12 +40,17 @@ public fun TitlePack.notice(
 internal fun TitlePack.inputNotice(context: Ctx): Notice {
     val label =
         when (context) {
-            is OpContext.InThread -> threadFor(context)?.title?.takeIf { it.isNotBlank() } ?: context.id.value
+            is OpContext.InThread -> threadFor(context)?.title?.takeIf { it.isNotBlank() } ?: nameOnTheLine(context)
             is OpContext.InApp -> manifest.apps.firstOrNull { it.id == context.id }?.label ?: context.id.value
             OpContext.InScene -> manifest.name
         }
-    return Notice(context, null, Graphemes.take(label, PREVIEW_LIMIT), NoticeKind.MESSAGE)
+    val kind = if (cast.contacts.any { cast.lineTo(it.id) == context }) NoticeKind.CALL else NoticeKind.MESSAGE
+    return Notice(context, null, Graphemes.take(label, PREVIEW_LIMIT), kind)
 }
+
+/** A line without a word in the script has no title of its own. */
+private fun TitlePack.nameOnTheLine(context: OpContext.InThread): String =
+    cast.contacts.firstOrNull { cast.lineTo(it.id) == context }?.name ?: context.id.value
 
 private fun TitlePack.threadFor(context: Ctx) =
     (context as? OpContext.InThread)?.let { ctx -> cast.threads.firstOrNull { it.id == ctx.id } }
