@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Forty-three synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Forty-five synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -25,6 +25,14 @@ Recovery still needs enough memory to show the fallback frames.
 `ObjectPair.BufferViewer` owns one retained pixel array per live slot. Give it the measured shared-byte callback, a side and asset layout in bytes and a synchronous loader. The loader fills the supplied arrays in place. Only the retained array becomes visible after success. Borrow it with `pixels(side)` during a draw. Neither caller may retain array references or allocate outside the declared budget. The viewer consumes one exact side and asset quote per open. A release, new quote or close invalidates the previous quote. Both allocation sites recheck the full overlapping cost against available bytes. Array allocation failure returns false and the session retires the rig.
 
 With 109,999,900 declared shared bytes and 40 retained bytes per side, a 19-byte staging array fits the second open exactly. The JVM tests use real small arrays and a synthetic shared baseline. Raising the baseline by one byte before either allocation prevents loading. A failed Mid replacement leaves both slots empty and the lower still pickable. Reported array lengths count payload bytes only. GC timing, object overhead, platform resources and native or GPU memory require separate measurement and headroom.
+
+The optional `allowAllocation(bytes, reserved)` callback can veto either array just before its
+allocation. It receives the request size and a synchronized snapshot of all reservations,
+including the full opening peak and concurrent scratch bytes. The callback runs outside the lock
+and must be immediate, allocation-free and non-reentrant. The three-argument constructor keeps
+the original behavior. A veto or injected allocation failure consumes the quote and returns
+the opening reservation without touching a worker's charge. Tests deny each array independently,
+check that the loader never sees incomplete buffers and pick the lower still on Reference and Mid.
 
 Six Mid swap tests delegate to the JVM buffer viewer and inject faults at the host boundary.
 If release returns without freeing the upper slot, throws before freeing it or runs out of memory,

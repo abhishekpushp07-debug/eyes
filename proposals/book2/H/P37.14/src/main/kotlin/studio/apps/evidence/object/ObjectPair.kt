@@ -44,8 +44,15 @@ internal class ObjectPair(
     class BufferViewer(
         private val sharedBytes: () -> Long?,
         private val layout: (Side, String) -> Growth?,
+        private val allowAllocation: (bytes: Long, reserved: Long) -> Boolean,
         private val load: (Side, String, ByteArray, ByteArray) -> Boolean,
     ) : Viewer {
+        constructor(
+            sharedBytes: () -> Long?,
+            layout: (Side, String) -> Growth?,
+            load: (Side, String, ByteArray, ByteArray) -> Boolean,
+        ) : this(sharedBytes, layout, { _, _ -> true }, load)
+
         private data class Quote(val side: Side, val asset: String, val growth: Growth)
         private val slots = arrayOfNulls<ByteArray>(2)
         private var pending: Quote? = null
@@ -108,7 +115,10 @@ internal class ObjectPair(
         }
 
         private fun allocate(bytes: Long): ByteArray? = try {
-            ByteArray(bytes.toInt())
+            // A host under pressure can veto either array after the full peak is reserved.
+            if (allowAllocation(bytes, synchronized(this) { reserved })) {
+                ByteArray(bytes.toInt())
+            } else null
         } catch (_: OutOfMemoryError) {
             null
         }

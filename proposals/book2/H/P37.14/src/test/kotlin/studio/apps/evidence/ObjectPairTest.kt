@@ -417,6 +417,62 @@ internal class ObjectPairTest {
         }
     }
 
+    @Test fun allocationFailureConsumesTheQuoteAndRefundsTheEntirePeak() {
+        for (failedBytes in listOf(8L, 4L)) {
+            val requests = mutableListOf<Long>()
+            val slots = BufferViewer({ 109_999_987 }, { _, _ -> Growth(8, 4) }, { bytes, reserved ->
+                assertEquals(12L, reserved)
+                requests.add(bytes)
+                if (bytes == failedBytes) throw OutOfMemoryError("array")
+                true
+            }) { _, _, _, _ -> error("incomplete buffers") }
+            assertEquals(Growth(8, 4), slots.peakGrowth(Side.Upper, "a"))
+            repeat(2) { assertFalse(slots.open(Side.Upper, "a", 12)) }
+            assertEquals(if (failedBytes == 8L) listOf(8L) else listOf(8L, 4L), requests)
+            assertNull(slots.pixels(Side.Upper))
+            assertEquals(Usage(109_999_987, 0, 0), slots.measure())
+            assertTrue(slots.withSharedBytes(12) {})
+            slots.close()
+        }
+    }
+
+    @Test fun deniedLowerArrayPreservesWorkerChargeAndStillAnswerInBothLiveTiers() {
+        for (tier in listOf(Tier.Reference, Tier.Mid)) for (failedBytes in listOf(8L, 4L)) {
+            val loads = mutableListOf<Side>()
+            val requests = mutableListOf<Long>()
+            lateinit var slots: BufferViewer
+            slots = BufferViewer({ 109_999_976 }, { _, _ -> Growth(8, 4) }, { bytes, reserved ->
+                assertEquals(15L, reserved)
+                if (loads.isEmpty()) true else {
+                    requests.add(bytes)
+                    val upperBytes = if (tier == Tier.Reference) 8L else 0L
+                    assertEquals(Usage(109_999_976, upperBytes, 0, 15), slots.measure())
+                    bytes != failedBytes
+                }
+            }) { side, _, _, _ -> loads.add(side) }
+            ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), tier, slots).use { pair ->
+                pair.orbit(Side.Upper, -30f, -10f)
+                whileWorkerHolds(slots, 3) {
+                    if (tier == Tier.Mid) {
+                        assertEquals(listOf(true, false), pair.live())
+                        pair.touch(Side.Lower)
+                    }
+                    val fallback = pair.frames(400.0)
+                    assertEquals(listOf("a0", "b0"), fallback.map { it.still })
+                    assertEquals(Usage(109_999_976, 0, 0, 3), slots.measure())
+                    assertFalse(slots.withSharedBytes(1) { fail() })
+                    val answers = mutableListOf<Pair<String, String>>()
+                    pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add(asset to id) }
+                    assertEquals(listOf("b" to "b0"), answers)
+                }
+                assertEquals(Usage(109_999_976, 0, 0), slots.measure())
+                assertEquals(listOf(false, false), pair.live())
+                assertEquals(listOf(Side.Upper), loads)
+                assertEquals(if (failedBytes == 8L) listOf(8L) else listOf(8L, 4L), requests)
+            }
+        }
+    }
+
     @Test fun sharedWorkerCannotSpendTheSecondSlotsStagingBytes() {
         lateinit var slots: BufferViewer
         slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
