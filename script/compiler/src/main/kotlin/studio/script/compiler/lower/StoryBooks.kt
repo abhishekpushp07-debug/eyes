@@ -35,4 +35,4 @@ internal fun readBooks(
 private const val FIRST = 1
 
 /** What the writer tells the studio, see docs/questions.md. It is read where it is asked for and never packed. */
-private val forTheStudio = setOf("answers", "needs")
+private val forTheStudio = setOf("answers")

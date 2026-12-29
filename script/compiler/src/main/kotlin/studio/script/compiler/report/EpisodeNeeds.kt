@@ -21,6 +21,17 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Presentation
 import kotlin.reflect.KClass
 
+/** The line of the script a need belongs to, which for a note is the line beside it, and the block that says how it plays. */
+internal class NeedPlace(
+    val item: SourceRef,
+    val binding: SourceRef?,
+)
+
+internal class PlacedNeed(
+    val need: Need,
+    val place: NeedPlace,
+)
+
 /** One episode, first the script in its order, then its binding file. */
 internal class EpisodeNeeds(
     private val source: TitleSource,
@@ -31,13 +42,14 @@ internal class EpisodeNeeds(
     private val grammar = EventGrammar(source.manifest)
     private val contexts =
         episode.ast?.let { ChoiceContext.resolve(it, tree.resolved.contexts) }.orEmpty() + overrides.routes(tree)
-    private val pictured = overrides.pins.keys + overrides.art.keys + overrides.models.keys
-    private val found = mutableListOf<Need>()
+    private val found = mutableListOf<PlacedNeed>()
 
-    fun find(): List<Need> {
+    fun find(): List<Need> = placed().map { it.need }
+
+    fun placed(): List<PlacedNeed> {
         for (item in episode.ast?.items.orEmpty()) item(item)
-        for (row in episode.story.placed) note(row.note, overrides.choices[row.item], row.item in pictured)
-        found.sortBy { it.ref.line }
+        for (row in episode.story.placed) note(row.note, row.item)
+        found.sortBy { it.need.ref.line }
         blocks()
         return found
     }
@@ -46,13 +58,24 @@ internal class EpisodeNeeds(
         kind: NeedKind,
         name: String,
         ref: SourceRef,
-        bound: Boolean = ref in pictured || ref in overrides.choices,
+        bound: Boolean = ref in overrides.choices || picture(ref) != null,
+        place: NeedPlace = NeedPlace(ref, says(ref)),
     ) {
         // A table the compiler reads belongs to a phase that is here, so it needs no row in the list.
         val state = Abilities.state(kind, name)
         val plays = if (kind == NeedKind.TABLE) NeedState.Ready else state
-        found.add(Need(kind, name, episode.number, ref, plays, bound && plays == NeedState.Ready))
+        val need = Need(kind, name, episode.number, ref, plays, bound && plays == NeedState.Ready)
+        found.add(PlacedNeed(need, place))
     }
+
+    /** The block that says how the thing at [item] plays. A question without targets has only a name for its tool. */
+    private fun says(item: SourceRef): SourceRef? {
+        val question = overrides.choices[item]?.takeIf { it.options.values.any { row -> row.targets.isNotEmpty() } }
+        return question?.block?.ref ?: picture(item)
+    }
+
+    private fun picture(ref: SourceRef): SourceRef? =
+        (overrides.pins[ref]?.block ?: overrides.art[ref]?.block ?: overrides.models[ref]?.block)?.ref
 
     private fun item(item: Item) {
         when (item) {
@@ -148,20 +171,28 @@ internal class EpisodeNeeds(
 
     private fun note(
         note: StoryNote,
-        question: InteractionBinding?,
-        picture: Boolean,
+        item: SourceRef?,
     ) {
         val (kind, name) = if (note is StoryNote.How) way(note.way) else notes[note::class] ?: return
-        val bound =
-            when (note) {
-                is StoryNote.Media -> picture
-                is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
-                is StoryNote.Fuse -> question?.block?.get("deadline") != null
-                is StoryNote.NoAnswer -> question?.onTimeout != null
-                is StoryNote.How -> question != null && meets(question, note.way)
-                else -> false
-            }
-        add(kind, name, note.ref, bound)
+        val place = item ?: note.ref
+        val told = if (note is StoryNote.How) says(place) else overrides.choices[place]?.block?.ref ?: picture(place)
+        val bound = bound(note, place)
+        add(kind, name, note.ref, bound, NeedPlace(place, told.takeIf { bound }))
+    }
+
+    private fun bound(
+        note: StoryNote,
+        place: SourceRef,
+    ): Boolean {
+        val question = overrides.choices[place]
+        return when (note) {
+            is StoryNote.Media -> picture(place) != null
+            is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
+            is StoryNote.Fuse -> question?.block?.get("deadline") != null
+            is StoryNote.NoAnswer -> question?.onTimeout != null
+            is StoryNote.How -> question != null && meets(question, note.way)
+            else -> false
+        }
     }
 
     private fun meets(
@@ -205,14 +236,20 @@ internal class EpisodeNeeds(
 
     private fun blocks() {
         val file = overrides.file ?: return
-        for ((name, kind) in blocks) file.blocks(name).forEach { add(kind, name, it.ref, true) }
+        for ((name, kind) in blocks) {
+            file
+                .blocks(
+                    name,
+                ).forEach { add(kind, name, it.ref, true, NeedPlace(it.ref, it.ref)) }
+        }
         val story = file.story ?: return
         for (key in story.source.data.keys) {
             val table =
                 story.tables.episode
                     .find { key in it.keys }
                     ?.table ?: continue
-            add(NeedKind.TABLE, table.name, SourceRef(story.file, story.source.line(key)), true)
+            val ref = SourceRef(story.file, story.source.line(key))
+            add(NeedKind.TABLE, table.name, ref, true, NeedPlace(ref, ref))
         }
     }
 

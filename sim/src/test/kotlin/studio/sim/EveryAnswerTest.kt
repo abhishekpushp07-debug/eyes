@@ -7,34 +7,21 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.PinId
-import studio.script.compiler.emit.Emitter
-import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.Target
-import studio.script.model.pack.PackCodec
-import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
-import java.nio.file.Path
-import kotlin.io.path.readBytes
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The title that holds every form of answer as docs/bindings/targets.md shows it, played once for each of them. */
 internal class EveryAnswerTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    // The packs as they ship. The info pages are only in these.
-    private val folder: Path by lazy {
-        val source = ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/heads")).getOrNull()
-        val made = Emitter.emit(assertNotNull(source), temporary.newFolder().toPath())
-        assertNotNull(made.getOrNull(), "${made.problemsOrEmpty()}")
-    }
-
     @Test
     fun whatAnOptionNamesIsTakenWhenThePlayerGivesIt() {
-        val title = assertNotNull(TitlePack.decode(folder.resolve("title.pack").readBytes()).getOrNull())
-        val pack = assertNotNull(PackCodec.V1.decode(folder.resolve("s1/e01.pack").readBytes()).getOrNull())
-        val waiting = Vm.run(pack, World.start(title, pack))
+        val root = Fixtures.repoRoot().resolve("titles/_fixtures/heads")
+        val made = EmittedTitle(root, temporary.root.toPath()).inputs
+        val pack = made.episodes.single()
+        val waiting = Vm.run(pack, World.start(made.title, pack))
         val options = pack.interactions.single().options
         assertTrue(options.size > MANY)
         val taken =

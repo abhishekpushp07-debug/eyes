@@ -8,7 +8,6 @@ import studio.script.compiler.bind.PointedAt
 import studio.script.compiler.emit.AssetFile
 import studio.script.compiler.emit.DraftTitle
 import studio.script.compiler.emit.Emitter
-import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
@@ -57,15 +56,12 @@ public class DeskBook private constructor(
             place: Int,
         ): DeskBook? {
             val inputs = CompiledInputs.read(source.manifest.id) { draft.files[it] }.getOrNull() ?: return null
-            val pack = inputs.episodes.getOrNull(place.dec()) ?: return null
-            val number = pack.header.episode
-            val season = draft.seasons.single { it.tree.season.id.value == pack.header.season.value }
-            val lines = season.episodes.single { it.pack.header.episode == number }.sources
-            check(lines.refs.size == pack.ops.size) { "The steps of episode $number have lost their lines" }
-            val script = Files.readAllLines(source.titleDir.resolve(lines.refs.first().file))
+            val episode = inputs.traced(draft).getOrNull(place.dec()) ?: return null
+            val lines = episode.sources.refs
+            val script = Files.readAllLines(source.titleDir.resolve(lines.first().file))
             val carry = inputs.carry(place) ?: return null
-            val run = DeskRun(inputs.title, LoweredEpisode(pack, lines), carry, script)
-            return DeskBook(source, season.tree, place, run, draft.assets.files)
+            val run = DeskRun(inputs.title, episode, carry, script)
+            return DeskBook(source, draft.season(episode.pack).tree, place, run, draft.assets.files)
         }
 
         internal fun missing(words: String): Outcome.Err =

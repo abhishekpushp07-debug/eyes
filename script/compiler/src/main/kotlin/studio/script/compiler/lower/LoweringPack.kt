@@ -8,6 +8,9 @@ import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.report.Abilities
+import studio.script.compiler.report.NeedKind
+import studio.script.compiler.report.NeedState
 import studio.script.compiler.resolve.PinRecord
 import studio.script.compiler.resolve.PinRegistry
 import studio.script.compiler.resolve.SeasonTree
@@ -77,7 +80,7 @@ internal fun makePack(
             timeline.pages,
             papers.values.map { PinDef(it.pin.id, it.pin.title, it.pin.description) },
             places,
-            direction = timeline.missDefaults(manifest.toolMiss),
+            direction = timeline.missDefaults(manifest.toolMiss).openLists(timeline),
         ).withFirstAuthoredTime(timeline.firstAuthoredTime)
 
     // With the later papers in it, every new chapter would restart the saves of this one.
@@ -101,9 +104,25 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
     return result
 }
 
+/** A tool whose phase is still to come can be bound already, but no hand can use it yet. So its list of answers is open at once. */
+private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<String, JsonObject> {
+    val result = toMutableMap()
+    for ((pc, op) in timeline.ops.withIndex()) {
+        val fields = result["choice.$pc"] ?: continue
+        val tool = (op as? Op.Ask)?.let { timeline.interactions[it.interaction].tool } ?: continue
+        val waits = Abilities.state(NeedKind.PROMPT, tool) is NeedState.Planned
+        if (waits && listRules.none(fields::containsKey)) {
+            result["choice.$pc"] = JsonObject(fields + ("optionPolicy" to JsonPrimitive("always")))
+        }
+    }
+    return result
+}
+
+private val listRules = listOf("missLimit", "optionPolicy", "optionDelayMs")
+
 private fun ToolMisses.Rule.applyTo(fields: JsonObject): JsonObject {
     val merged = fields.toMutableMap()
-    if (listOf("missLimit", "optionPolicy", "optionDelayMs").none(fields::containsKey)) {
+    if (listRules.none(fields::containsKey)) {
         limit?.let { merged["missLimit"] = JsonPrimitive(it) }
         optionPolicy?.let { merged["optionPolicy"] = JsonPrimitive(it) }
         optionDelayMs?.let { merged["optionDelayMs"] = JsonPrimitive(it) }

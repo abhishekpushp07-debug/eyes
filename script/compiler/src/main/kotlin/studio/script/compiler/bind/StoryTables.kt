@@ -117,6 +117,8 @@ internal class StoryTables(
                 // 53
                 WriterTable(WatchBook.TABLE, packed = false),
                 // 54
+                // 55
+                WriterTable(studio.script.model.story.NeedBook.TABLE, packed = false),
                 // 57
                 // 58
                 // 59
