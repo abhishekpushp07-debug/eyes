@@ -83,6 +83,7 @@ public object Icons {
     public val Compare: ImageVector by lazy {
         line("Compare", "M12 2V22M9 5H4V19H9M15 5H20V19H15M2 12H7M17 12H22")
     }
+    public val Swap: ImageVector by lazy { line("Swap", "M4 8H20M16 4L20 8L16 12M20 16H4M8 12L4 16L8 20") }
     public val Timeline: ImageVector by lazy {
         line("Timeline", "M5 4V20M5 5H9M5 12H9M5 19H9M13 5H21M13 12H18M13 19H21")
     }

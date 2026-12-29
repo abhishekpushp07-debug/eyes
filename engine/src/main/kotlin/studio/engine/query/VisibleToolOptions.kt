@@ -146,6 +146,7 @@ private fun TitleSession.visibleInput(
         prompt.tool == "channel" -> input.target in frame.channel()?.ways.orEmpty()
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
+        prompt.tool == "leak" -> frame.leak()?.holds(input.target) == true
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
         else -> false
