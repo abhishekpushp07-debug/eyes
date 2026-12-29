@@ -40,6 +40,33 @@ private fun installedBook(first: SkillBook, second: SkillBook) {
     check(present().known(first).isEmpty())
 }
 
+private fun switchedInstall(first: SkillBook, other: SkillBook) {
+    var active = first
+    val episodes = setOf(1, 2)
+    val switching = object : Set<Int> by episodes {
+        override fun iterator(): Iterator<Int> {
+            active = other
+            return episodes.iterator()
+        }
+    }
+    check(ReturningPlayer.afterInstall(first, false, switching, { active === first }) {
+        error("Lookup after episode snapshot changed player")
+    } == null)
+
+    active = first
+    val result = ReturningPlayer.afterInstall(first, false, episodes, { active === first }) { episode ->
+        if (episode == 1) return@afterInstall setOf(Skill.Clock)
+        active = other
+        checkNotNull(ReturningPlayer.afterInstall(other, false, setOf(1), { active === other }) {
+            setOf(Skill.Search)
+        })
+        object : Set<Skill> by setOf(Skill.Proof) {
+            override fun iterator(): Iterator<Skill> = error("Retired lookup result")
+        }
+    }
+    check(result == null && first.known().isEmpty() && other.known() == setOf(Skill.Search))
+}
+
 private fun settingsReturn(first: SkillBook, second: SkillBook) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     val skill = Skill.Search
@@ -76,6 +103,7 @@ fun main() {
         val existing = ReturningPlayer(true, setOf(1, 2)) { error("present even when empty") }
         val a = book("A")
         val b = book("B")
+        switchedInstall(a, SkillBook(dir.resolve("other"), "A"))
         installedBook(a, b)
         settingsReturn(a, b)
         check(existing.known(a).isEmpty())
@@ -150,5 +178,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.20 two titles, five settings visits, mixed primary, two installed skills, retired install, reset/forget")
+    println("P40.20 two titles, two players, snapshot and lookup switches, five settings visits, reset/forget")
 }

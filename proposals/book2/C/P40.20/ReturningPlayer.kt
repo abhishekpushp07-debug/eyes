@@ -28,9 +28,14 @@ class ReturningPlayer(
         ): ReturningPlayer? {
             if (!current()) return null
             if (!bookPresentAtImport) {
+                val episodes = finishedEpisodes.toList()
+                if (!current()) return null
                 val skills = linkedSetOf<Skill>()
-                for (episode in finishedEpisodes.toList()) {
-                    skills.addAll(skillsUsed(episode))
+                for (episode in episodes) {
+                    val used = skillsUsed(episode)
+                    // A synchronous lookup can retire its own player before returning a borrowed set.
+                    if (!current()) return null
+                    skills.addAll(used)
                     if (!current()) return null
                 }
                 book.rememberFinished(skills)

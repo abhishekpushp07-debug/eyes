@@ -12,13 +12,18 @@ kotlin -classpath "$out/test.jar" studio.ui.phone.ReturningPlayerTestKt
 Keep one ReturningPlayer per profile across title handles and story resets.
 Use `ReturningPlayer.afterInstall` only on the serialized writer after it
 has verified and committed a local installation. Bind `current` to this
-exact active slot, profile, title, edition and revision. Retire permanently
-on replacement. A false result before or during skill lookup aborts the
-whole operation. Use a pure lookup over this edition's finished episodes.
+exact active slot, profile, title, edition and revision. Check a unique
+installation token by identity. Retire it before a switch, even if the
+same player or title immediately returns. Keep this check pure. Use a
+stable episode snapshot and a read-only lookup for the installed edition.
+If the snapshot or lookup switches players, the old call stops before
+the next lookup or use of its returned set. The old book receives no
+partial knowledge. Serialize the final book write with player selection.
 An absent book adds only learnt bits to P40.04. Reopen with a present book
 after success, without retaining episode metadata. A full forget must retire
-the install record too. No J42 P44.06 inspection, P44.09 review or P44.11
-action supplies installation authority. The caller owns this evidence.
+the install record too. J46 still has no P44.08 provider. A P44.06
+inspection, P44.09 review or P44.11 action cannot prove installation.
+The caller owns this evidence and must retire old prompts on player change.
 
 For the older in-memory constructor, use only committed local input.
 Retain the original bookPresentAtImport status and the finished-episode
