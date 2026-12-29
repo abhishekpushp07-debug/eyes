@@ -1,13 +1,19 @@
 package studio.script.compiler.bind.story
 
+import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.check.SeasonCheck
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
+import studio.script.compiler.resolve.Context
+import studio.script.model.ir.Op
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.RowFault
@@ -26,7 +32,10 @@ internal object PhotoCheck : SeasonCheck {
             val faults =
                 table.albums.faults(ALBUM) { input.phones.fault(it.phone) } +
                     table.photos.faults(PHOTO) { photo ->
-                        input.phones.fault(photo.phone) ?: photo.fault(messages) ?: input.arrival(episode, photo)
+                        input.phones.fault(photo.phone)
+                            ?: photo.fault(messages)
+                            ?: input.arrival(episode, photo)
+                            ?: input.spoiler(episode, photo, messages)
                     } +
                     table.faults()
             written.problems(faults, ProblemCode.BIND_ALBUM_INVALID)
@@ -46,22 +55,61 @@ internal object PhotoCheck : SeasonCheck {
         return "deleted is ${deleted.clock} on ${deleted.date}, but $added"
     }
 
+    /**
+     * A row without a line was in the gallery before the episode began. A picture that somebody sends to this phone was
+     * not, and there the player would meet it before its message. What the owner himself sends he had already.
+     */
+    private fun SeasonInput.spoiler(
+        episode: LoweredEpisode,
+        photo: Photo,
+        messages: List<Sent>,
+    ): String? {
+        if (photo.at != null) return null
+        val number = episode.pack.header.episode
+        val device = phones?.device(photo.phone)
+        val first = messages.firstOrNull { it.brings(photo.asset) && (device == null || it.thread in device.threads) }
+        if (first == null || first.episode < number || first.from == (device?.owner ?: source.player)) return null
+        val place = if (first.episode == number) "at" else "the row into episode ${first.episode} with at"
+        return "${photo.asset} would lie there before ${first.line} brings it, write $place = that message"
+    }
+
+    /** In the order of the story. */
     private fun SeasonInput.messages(): List<Sent> =
-        tree.episodes.flatMap { it.bindings.overrides.art.values }.mapNotNull { art ->
-            val at = tree.resolved.times[art.item.ref].takeIf { art.item !is Item.Pin }
-            at?.let { Sent(art, it) }
+        tree.episodes.flatMap { episode ->
+            val lowered = episodes.firstOrNull { it.pack.header.episode == episode.number }
+            val said =
+                lowered
+                    ?.sources
+                    ?.refs
+                    .orEmpty()
+                    .zip(
+                        lowered?.pack?.ops.orEmpty(),
+                    ).filter { it.second is Op.Say }
+                    .toMap()
+            episode.bindings.overrides.art.values.sortedBy { it.item.ref.line }.mapNotNull { art ->
+                val ref = art.item.ref
+                val at = tree.resolved.times[ref].takeIf { art.item !is Item.Pin }
+                val thread = (tree.resolved.contexts[ref] as? Context.InThread)?.id
+                at?.let { Sent(art, it, episode.number, thread, (said[ref] as? Op.Say)?.from) }
+            }
         }
 
+    @Suppress("LongParameterList")
     private class Sent(
         val art: ArtBinding,
         val at: StoryInstant,
+        val episode: Int,
+        val thread: ThreadId?,
+        val from: ContactId?,
     ) {
+        fun brings(asset: AssetId) = asset.value in art.assets
+
         val line: String get() = "${art.item.ref.file.substringAfterLast('/')} line ${art.item.ref.line}"
     }
 
     /** One file says one thing, in the gallery and in the conversation that carried it. */
     private fun Photo.fault(messages: List<Sent>): String? =
-        messages.filter { asset.value in it.art.assets }.firstNotNullOfOrNull { sent ->
+        messages.filter { it.brings(asset) }.firstNotNullOfOrNull { sent ->
             val taken = sent.art.taken
             val by = sent.art.device
             val shutter = made

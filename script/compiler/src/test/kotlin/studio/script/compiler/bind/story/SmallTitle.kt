@@ -1,5 +1,7 @@
 package studio.script.compiler.bind.story
 
+import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.compiler.CheckedSeason
@@ -13,6 +15,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryEvents
 import java.nio.file.Files
@@ -61,7 +64,10 @@ internal fun smallTitle(
 
 internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
 
-/** Until the compiler knows how a writer hands a phone over: the line `* PHONE found kit` does it here. */
+/**
+ * Until the compiler knows how a writer hands a phone over: the line `* PHONE found kit` does it here, and each episode
+ * begins with Ash's own phone.
+ */
 private fun LoweredEpisode.withHands(): LoweredEpisode {
     val ops =
         pack.ops.map { op ->
@@ -69,7 +75,10 @@ private fun LoweredEpisode.withHands(): LoweredEpisode {
             val (phone, holder) = words
             Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to phone, "holder" to holder)))
         }
-    return copy(pack = pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) })
+    return copy(
+        pack = pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) },
+        tables = tables.with(PhoneTurns.TABLE, PhoneTurns(PhoneId("mine"), ContactId("ash"))),
+    )
 }
 
 private val hand = Regex("PHONE (.+) (.+)")

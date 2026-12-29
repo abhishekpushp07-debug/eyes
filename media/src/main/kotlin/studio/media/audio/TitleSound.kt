@@ -60,12 +60,6 @@ public class TitleSound(
 
     public fun preload(): Unit = cues.preload(sounds.cues)
 
-    private fun Settings.sameLevels(settings: Settings): Boolean =
-        soundEnabled == settings.soundEnabled &&
-            ambienceVolume == settings.ambienceVolume &&
-            voiceVolume == settings.voiceVolume &&
-            interfaceVolume == settings.interfaceVolume
-
     public fun update(settings: Settings) {
         val previous = mix
         if (released || previous?.sameLevels(settings) == true) return
@@ -100,6 +94,19 @@ public class TitleSound(
     internal fun prepareVoice(owner: AudioSlot): Boolean =
         // An explicit selection cancels the interrupted note even while the mixer is paused.
         foreground && voiceOn && !released && voice.prepare(owner) && mixer.prepareClip()
+
+    /**
+     * The one speech slot for what is no voice note, such as a film. Taking it silences a note or an older lease. A note
+     * that starts, a newer lease, a call and the background take it back: [silence] comes once and the lease is over.
+     * Null while nothing may speak. Closing gives the slot back, closing twice is harmless.
+     */
+    public fun lease(
+        silence: () -> Unit,
+        volume: (Float) -> Unit,
+    ): AutoCloseable? {
+        if (!foreground || !voiceOn || released || !mixer.prepareClip()) return null
+        return voice.lease(silence, volume) { speaking(false) }?.also { speaking(true) }
+    }
 
     internal fun detach(owner: AudioSlot) {
         if (!voice.owns(owner)) return
@@ -266,21 +273,10 @@ public class TitleSound(
             gain: Float,
         ) {
             when (bus) {
-                Bus.UI -> {
-                    ui = gain
-                }
-
-                Bus.AMBIENT -> {
-                    ambient = gain
-                }
-
-                Bus.TENSION -> {
-                    layer = gain
-                }
-
-                Bus.CLIP -> {
-                    voice.volume(gain)
-                }
+                Bus.UI -> ui = gain
+                Bus.AMBIENT -> ambient = gain
+                Bus.TENSION -> layer = gain
+                Bus.CLIP -> voice.volume(gain)
             }
         }
 

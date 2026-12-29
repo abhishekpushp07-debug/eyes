@@ -1,0 +1,71 @@
+package studio.ui.phone.examine
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import studio.script.model.ir.Target
+
+/**
+ * What lies open on a phone under examination. When the minutes are spent the open thing may be read to its end, because
+ * nobody should lose the line he is reading. Nothing else opens, and the phone goes once he has turned away.
+ */
+@Stable
+internal class ExamGate(
+    private val look: (Target) -> Unit,
+) {
+    private var open by mutableStateOf<Target?>(null)
+
+    /** A phone that comes back with the app comes back with its open page, and that page was paid for. */
+    private var fresh = true
+    var over by mutableStateOf(false)
+    var refused by mutableStateOf(false)
+        private set
+    val reading: Boolean get() = open != null
+
+    fun allows(thing: Target): Boolean = !over || thing == open || fresh
+
+    /** False: it stays shut. */
+    fun show(thing: Target): Boolean {
+        if (!allows(thing)) return false.also { refuse() }
+        fresh = false
+        open = thing
+        look(thing)
+        return true
+    }
+
+    fun refuse() {
+        refused = true
+    }
+
+    fun leave(thing: Target) {
+        if (open == thing) open = null
+    }
+}
+
+internal val LocalExamGate = staticCompositionLocalOf<ExamGate?> { null }
+
+/**
+ * For every page that shows one thing. On an examined phone the first time takes its minutes, and false means that the
+ * time is over and nothing new opens. A page that was refused stays shut, also when the phone has gone back meanwhile.
+ * On the player's own phone it is always true.
+ */
+@Composable
+public fun mayShow(thing: Target): Boolean {
+    val gate = LocalExamGate.current
+    var shut by remember(thing) { mutableStateOf(gate?.allows(thing) == false) }
+    if (gate != null && !shut) {
+        DisposableEffect(gate, thing) {
+            shut = !gate.show(thing)
+            onDispose { gate.leave(thing) }
+        }
+    } else if (gate != null) {
+        SideEffect { gate.refuse() }
+    }
+    return !shut
+}

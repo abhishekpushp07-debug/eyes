@@ -25,7 +25,7 @@ edited = false
 | `photo` | `album` | The `id` of an album on the same phone. Left out: it lies only among all pictures. |
 | `photo` | `kind` | `photo`, `screenshot` or `clip`. Left out: `photo`. |
 | `photo` | `burst` | One word shared by all frames of one press of the shutter, two at least. |
-| `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode. |
+| `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode, so a picture that somebody else sends needs it. |
 | `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. |
 | `photo` | `made` | When the shutter closed, by the file. Never later than a message that sends it. |
 | `photo` | `device` | What took it, by the file. |

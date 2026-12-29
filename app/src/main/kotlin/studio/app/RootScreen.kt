@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import studio.app.book3.OutsidePhone
 import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
@@ -69,7 +70,7 @@ internal fun RootScreen(
                 HostMotion {
                     Box(Modifier.fillMaxSize()) {
                         Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
-                            if (soloTitle == null || !phone) Library(host, report)
+                            if (soloTitle == null || !phone) OutsidePhone(host) { Library(host, report) }
                         }
                         if (phone) {
                             // The library stays composed for predictive back. Keep empty phone space inert.

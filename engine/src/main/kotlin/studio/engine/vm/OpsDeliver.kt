@@ -12,6 +12,7 @@ import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.Cast
 import studio.script.model.groupContact
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -81,13 +82,13 @@ private fun Execution.earn(event: SysEvent) {
     item(Item.CardEarned(world.nextSeq, world.clock, key.series, key.n, text))
 }
 
-private fun Execution.contact(event: SysEvent): ContactId? {
+/** The person a system line is about. */
+internal fun Cast.contact(event: SysEvent): ContactId? {
     val fields = event.fields
     val label = fields["target"] ?: fields["who"] ?: fields["member"] ?: fields["contact"] ?: return null
-    val cast = world.cast
-    if (event.kind.startsWith("group.")) return cast.groupContact(label)?.id
+    if (event.kind.startsWith("group.")) return groupContact(label)?.id
     val name = label.trim()
-    return cast.resolve(name)?.id ?: cast.contacts.find { it.id.value == name }?.id
+    return resolve(name)?.id ?: contacts.find { it.id.value == name }?.id
 }
 
 private fun Execution.update(
@@ -100,7 +101,7 @@ private fun Execution.update(
         val members = people.mapNotNull { world.cast.groupContact(it)?.id }.toPersistentSet()
         return if (members.isEmpty()) current else current.copy(members = members)
     }
-    val id = contact(event) ?: return current
+    val id = world.cast.contact(event) ?: return current
     return current.update(event, id, world.clock)
 }
 

@@ -8,17 +8,15 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
-import studio.script.model.ir.DetailTarget
-import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
-import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockTable
 import studio.script.model.story.LookCost
+import studio.script.model.story.thing
 
 /**
  * One first look at a thing on somebody else's phone, and what that phone's clock said when it was opened.
@@ -56,22 +54,6 @@ internal fun looks(
         .map { thing -> LookEntry(phone, thing, at).also { at += minutes.of(thing).toLong() } }
         .toPersistentList()
 }
-
-/**
- * The thing that a player opens to reach this. Null: the way there is free, like an app or a list.
- * A line, a row or a detail belongs to its page, so nobody pays twice for one paper.
- */
-internal fun Target.thing(): Target? =
-    when (this) {
-        is Target.Thread, is Target.File -> this
-        is Target.Message -> Target.Thread(thread)
-        is Target.Line -> Target.File(file)
-        is Target.Hotspot -> Target.File(asset)
-        is LogRowTarget -> Target.File(file)
-        is DetailTarget -> Target.File(asset)
-        is Phrase -> if (of is Target.Text) this else of.thing()
-        else -> (this as? Details)?.of?.thing()
-    }
 
 /** The lock is part of it. Otherwise the same digits at two locks would be one try. */
 internal fun LockDef.wrongTry(code: String): Phrase = Phrase(Target.Text(id), code)

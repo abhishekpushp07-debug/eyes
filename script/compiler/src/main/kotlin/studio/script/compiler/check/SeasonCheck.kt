@@ -91,6 +91,8 @@ internal class SeasonRules(
                 // 57
                 // 58
                 PhotoCheck,
+                ExamCheck,
+                LockCheck,
                 // 59
                 // 61
                 // 62
@@ -102,6 +104,7 @@ internal class SeasonRules(
                 // 70
                 // 71
                 // 72
+                SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
                 // 73
                 // 74
             )

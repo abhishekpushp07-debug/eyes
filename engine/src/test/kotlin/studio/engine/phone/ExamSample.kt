@@ -116,12 +116,13 @@ internal object ExamSample {
         fields: Map<String, Int> = mapOf("onTimeout" to 2),
         art: List<AssetRef> = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)),
         again: Boolean = false,
+        number: Int = 1,
     ): EpisodePack {
         val copy =
             if (again) {
                 listOf(
                     Op.Enter(OpContext.InThread(group.id)),
-                    Op.Say(kit, Body.Media("photo"), at(543)),
+                    Op.Say(kit, Body.Media("photo", caption = "Once more"), at(543)),
                 )
             } else {
                 emptyList()
@@ -150,7 +151,7 @@ internal object ExamSample {
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
-            base.second.header.copy(assetRefs = art)
+            base.second.header.copy(assetRefs = art, episode = number)
         val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
         return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
     }

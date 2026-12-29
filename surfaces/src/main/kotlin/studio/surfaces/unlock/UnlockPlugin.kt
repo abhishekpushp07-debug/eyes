@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.mapNotNull
 import studio.engine.phone.examination
 import studio.engine.query.LockView
 import studio.engine.query.lockView
@@ -56,7 +57,9 @@ private class UnlockPlugin(
         val frame by session.state.collectAsState()
         val index = request.interaction.index
         if (request.kind != kind || request.interaction != frame.interaction) return
-        val lock = remember(frame) { session.lockView(frame) } ?: return
+        // A frame that was overtaken meanwhile says nothing. The glass and the digits on it stay as they are.
+        val locks = remember(frame.playback, index) { session.state.mapNotNull(session::lockView) }
+        val lock = locks.collectAsState(session.lockView(frame)).value ?: return
         val owner = (lock.before as? LockDef.Door.Phone)?.let { PhonesTable.TABLE.of(title)?.device(it.id) }
         key(frame.playback, index) {
             if (owner == null) {
@@ -76,8 +79,8 @@ private class UnlockPlugin(
     ): StrangerPhone {
         val rows by remember(session) { session.selectors.threadRows }.collectAsState(emptyList())
         return remember(frame, rows) {
-            val minute = session.examination(frame, title)?.now ?: frame.view.storyClock
-            StrangerPhone(title, owner, minute, previews = true, rows)
+            val visit = session.examination(frame, title)
+            StrangerPhone(title, owner, visit?.now ?: frame.view.storyClock, visit?.exam?.previews ?: true, rows)
         }
     }
 

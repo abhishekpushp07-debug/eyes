@@ -48,6 +48,7 @@ public object P58Words {
     public const val MOMENT: String = "photos.moment"
     public const val LINE: String = "photos.line"
     public const val MESSAGE: String = "photos.message"
+    public const val ARCHIVE_NONE: String = "photos.archive.none"
 
     internal val words =
         PhaseWords(
@@ -115,6 +116,8 @@ public object P58Words {
             MOMENT to same("{date}  {time}"),
             LINE to same("{label}: {value}"),
             MESSAGE to Line("{sender} ka message", "{sender} का मैसेज", "Message from {sender}"),
+            ARCHIVE_NONE to
+                Line("Isme koi message nahi hai", "इसमें कोई मैसेज नहीं है", "There are no messages in it"),
         )
 
     private fun same(form: String) = Line(form, form, form)
