@@ -57,6 +57,8 @@ class PackSignatureTest {
         assertFalse(phone.trusts(assertNotNull(read(borrowed)), statement))
         val swapped = signature(next).key + " " + body(current)
         assertFalse(phone.trusts(assertNotNull(read(swapped)), statement))
+        val nobody = "0".repeat(signature(current).key.length) + " " + body(current)
+        assertFalse(phone.trusts(assertNotNull(read(nobody)), statement))
     }
 
     /** The next key is needed only on the day the first one is lost. A slip in its line must show long before. */

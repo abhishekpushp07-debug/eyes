@@ -82,7 +82,7 @@ public sealed interface PanelRecord {
         val away: Away,
     ) : PanelRecord
 
-    /** A wrong answer. [option] is there only when a listed one was taken; [nth] counts the misses at this question. */
+    /** A miss. [option] is there only when a listed one was taken; [nth] counts the misses at this question. */
     @Serializable
     @SerialName("miss")
     public data class Miss(
