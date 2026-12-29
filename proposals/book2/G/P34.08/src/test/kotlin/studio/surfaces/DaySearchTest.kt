@@ -82,7 +82,9 @@ internal class DaySearchTest {
         val hidden = Hit(3, 9, null, row(2))
         val search = DaySearch(listOf(leap, hidden))
         val old = search.groups(29, 2).single()
+        assertSame(old, search.displayed.single())
         assertTrue(search.replace {
+            assertTrue(search.displayed.isEmpty())
             assertTrue(search.months.isEmpty())
             assertTrue(search.days(2).isEmpty())
             assertTrue(search.groups(29, 2).isEmpty())

@@ -1,14 +1,18 @@
 # P34.08 · One date in any year
 
 Run `bash check.sh LIB` with JDK 21, Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest Core 1.3.
-Targets JVM 17 with warnings as errors.
+Targets JVM 17 with warnings as errors. Run `bash check.sh LIB KERNEL INDEX SERIALIZATION` with
+the inputs named in P34.07 to include the projection in bridge/src and its tests. The latter
+compiles P34.07 into a separate jar to check the public boundary from surfaces.
 
-For the second time filter, supply one snapshot of P34.07 keys from the revealed projection
-in append order. Use one row per field with the original location as target, exact text and
-localized source label. Keep the existing one-day window separate. Never populate wheels
-from a title-wide inventory.
+For the second time filter, start with an empty DaySearch and call
+`replaceRevealed(tokens) { readRevealedRows() }` using the current title's P34.07 DateTokens.
+Use one row per revealed field in append order with the original location as target, exact
+text and localized source label. Keep the existing one-day window separate. Never populate
+wheels from a title-wide inventory.
 
-On each visibility change or restore call `replace { readRevealed() }` on the active DaySearch.
+On each visibility change or restore repeat that call on the active DaySearch. For fields
+already tokenized by the host use `replace { readRevealed() }` with hits in the same order.
 Read synchronously inside the callback. Both wheels and all earlier actions retire before the read.
 An exception propagates with the view empty until a new successful read. A nested restore wins.
 If replace returns false, discard the superseded read and render only the current state.

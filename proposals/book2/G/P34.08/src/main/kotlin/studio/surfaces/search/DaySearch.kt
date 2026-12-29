@@ -24,8 +24,9 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
 
     private var dates = emptyMap<Pair<Int?, Int>, List<Hit<T>>>()
     private var selected: Pair<Int, Int>? = null
-    private var displayed = emptyList<Group<T>>()
     private var rebuilding: Any? = null
+    var displayed = emptyList<Group<T>>()
+        private set
     var months = emptyList<Int>()
         private set
 
