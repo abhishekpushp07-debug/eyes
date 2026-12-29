@@ -71,7 +71,8 @@ private fun invalidInput(file: Path): Int {
         "schema=2\ntextScale=0", "schema=2\ntextScale=Infinity", "schema=2\ncaptions=On\ncaptions=Off",
         "schema=2\nsample.1/captions=Off\nsample.1/captions=On", "schema=1\nsample.1/captions=0",
         "schema=2\nlineSpacing=4", "schema=2\nreadingPace=slow", "schema=2\nalwaysShowTime=1",
-        "schema=2\nplainBubbles=On", "schema=2\nreadingPace=Fast\nreadingPace=Normal"
+        "schema=2\nplainBubbles=On", "schema=2\nreadingPace=Fast\nreadingPace=Normal",
+        "schema=2\r\ncaptions\r\n", "schema=2\r\nsample.1/captions\r\n"
     )
     for (case in cases) {
         Files.write(file, case.toByteArray())
@@ -79,6 +80,32 @@ private fun invalidInput(file: Path): Int {
         check(Files.readAllBytes(file).contentEquals(case.toByteArray()))
     }
     return cases.size
+}
+
+private fun inheritance(file: Path) {
+    val app = "schema=2\ncaptions=On\nsample.2/captions=System\r\n".toByteArray()
+    val local = "sample.1/captions=System".toByteArray()
+    val original = app + local + "\r\n".toByteArray() + opaque
+    Files.write(file, original)
+    val interrupted = SettingsV2(file) { if (it == app.size + opaque.size) throw IOException("Interrupted") }
+    rejects<IOException> { interrupted.inherit(Captions, first) }
+    check(interrupted.changes.value == 0L && interrupted.get(Captions, first) == Follow.System)
+    check(Files.readAllBytes(file).contentEquals(original))
+    val store = SettingsV2(file)
+    rejects<IllegalArgumentException> { store.inherit(TextScale, first) }
+    store.inherit(Captions, first)
+    store.inherit(Captions, first)
+    check(store.changes.value == 1L && store.get(Captions, first) == Follow.On)
+    check(Files.readAllBytes(file).contentEquals(app + opaque))
+    rejects<IllegalStateException> { interrupted.inherit(Captions, first) }
+    val reopened = SettingsV2(file)
+    reopened.set(Captions, Follow.Off)
+    check(reopened.get(Captions, first) == Follow.Off && reopened.get(Captions, other) == Follow.System)
+    for (bytes in listOf(local + "\n".toByteArray() + app, app + local)) {
+        Files.write(file, bytes)
+        SettingsV2(file).inherit(Captions, first)
+        check(Files.readAllBytes(file).contentEquals(app))
+    }
 }
 
 private fun revisions(file: Path) = runBlocking {
@@ -150,8 +177,9 @@ fun main() {
         revisions(file)
         staleEdit(file)
         reading(file)
-        println("P41.02 synthetic only | 7 scenarios passed, 4 reading keys | migration cuts=$migrationCuts | edit cuts=$editCuts")
-        println("Malformed files rejected=$rejected | observed revisions=0,1,2 | stale edits rejected=2")
+        inheritance(file)
+        println("P41.02 synthetic | 8 scenarios, 4 reading keys | migration cuts=$migrationCuts | edit cuts=$editCuts")
+        println("Rejected files=$rejected | revisions=0,1,2 | stale edits rejected=3 | 3 override positions")
     } finally {
         dir.toFile().deleteRecursively()
     }

@@ -10,6 +10,13 @@ internal class SettingsDocument private constructor(val text: String, private va
         return open(if (range == null) "$key=$value\n$text" else text.replaceRange(range, value))
     }
 
+    fun without(key: String): SettingsDocument {
+        val value = rows.getValue(key)
+        val start = value.first - key.length - 1
+        val newline = text.indexOf('\n', value.first)
+        return open(text.removeRange(start, if (newline < 0) text.length else newline + 1))
+    }
+
     companion object {
         private val settings = listOf(
             Captions, ReduceMotion, BoldText, HighContrast, TwoPress, TextScale,
@@ -20,7 +27,7 @@ internal class SettingsDocument private constructor(val text: String, private va
             val rows = linkedMapOf<String, IntRange>()
             var start = 0
             for (line in text.split('\n')) {
-                val key = line.substringBefore('=')
+                val key = line.removeSuffix("\r").substringBefore('=')
                 val setting = settings[key.substringAfterLast('/')]
                 val local = setting?.scope == Scope.PerTitle && titlePattern.matches(key.substringBeforeLast('/'))
                 if (key == "schema" || key in settings || local) {

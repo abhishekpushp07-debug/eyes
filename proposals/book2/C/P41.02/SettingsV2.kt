@@ -100,10 +100,20 @@ class SettingsV2(
     override fun <T> set(setting: Setting<T>, value: T, title: TitleId?) {
         require(title == null || setting.scope == Scope.PerTitle)
         val key = if (title == null) setting.key else "${title.value}/${setting.key}"
-        val encoded = setting.encode(value)
+        edit(key, setting.encode(value))
+    }
+
+    /** A missing title override follows the app, even when the app later changes. */
+    @Synchronized
+    fun inherit(setting: Setting<*>, title: TitleId) {
+        require(setting.scope == Scope.PerTitle)
+        edit("${title.value}/${setting.key}", null)
+    }
+
+    private fun edit(key: String, encoded: String?) {
         check(read() == committed) { "Settings file changed. Reopen before editing." }
         if (data[key] == encoded) return
-        val next = data.with(key, encoded)
+        val next = if (encoded == null) data.without(key) else data.with(key, encoded)
         commit(next)
         data = next
         revision.value++

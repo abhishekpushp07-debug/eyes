@@ -13,6 +13,11 @@ A missing app value follows the setting default. A missing title value inherits 
 An explicit System override remains distinct. The StateFlow revision starts at zero on each open.
 Known invalid or duplicate values reject the file without modifying it. Unknown rows survive byte for byte.
 
+To reproduce title inheritance, set app captions to On and one title to System.
+Call `SettingsV2.inherit(Captions, title)` and reopen. That title now follows the app,
+including a later change to Off. The test removes first, middle and unterminated
+last overrides, interrupts removal before rename and checks stale and repeated requests.
+
 The checks migrate a synthetic flat file, reopen after edits, inject I/O failures before each byte
 and before rename, collect revisions and attempt stale writes. Comparing the old bytes detects sequential
 stale edits only. It gives no interprocess lock or protection against a change that restores identical bytes.
