@@ -59,6 +59,11 @@ internal class ArrivalCoordinator(
             }
         }
 
+        fun selectedKey(): Key? {
+            val saved = receipt ?: return null
+            return saved.key.takeIf { journal?.selected() == saved && (closed || record != null) }
+        }
+
         /** Freeze this handle on an uncertain write. Recover only through the independent writer. */
         fun advance(next: Record?, dispatch: Boolean = false): Boolean {
             if (closed || (spent && next != null) || (dispatch && (next == null || next !== record))) return false
@@ -83,6 +88,15 @@ internal class ArrivalCoordinator(
     class Wake(val title: String, val due: Long)
     data class Lines(val sender: String, val line: String, val publicLine: String)
     data class Record(val episode: Int, val wake: Wake, val lines: Lines, val nominalEnd: Long, val earliest: Long)
+
+    fun selectedKey(visit: Visit): Key? = if (current() === visit) visit.owner.selectedKey() else null
+
+    /** Only the gate writer calls this after committing a clear, before its independent release spend. */
+    fun eligibleAfterClear(visit: Visit, key: Key, requery: () -> Boolean): Boolean {
+        if (selectedKey(visit) != key) return false
+        if (!visit.owner.closed && !foreground(visit, openNow = true)) return false
+        return requery() && selectedKey(visit) == key
+    }
 
     fun finish(visit: Visit, lines: Lines): Boolean {
         val owner = visit.owner

@@ -44,3 +44,26 @@ Run from here with Bash, JDK 21 and LIB pointing at the existing Kotlin 2.5.0 an
 ```bash
 bash verify.sh
 ```
+
+## Deadline recheck
+
+Run `bash check-deadline.sh` with the same six environment variables and pinned
+inputs as ../P39.11/check-delivery.sh (LIB, KERNEL, FACTS, A20, A21 and J).
+This single JVM test module uses the same temporary public EpisodeKey fixture.
+The adapter under deadline/src/test can see P39.05 internals only in this harness.
+The app source uses callbacks. No new production dependency.
+
+On explicit play or the exact row's OpenNow, use the protected gate writer. A
+refresh, alarm or notification spend grants no play. Match the selected occurrence,
+page observation and deadlines. A pending gate with a closed arrival or changed
+hour holds for writer reconciliation. Once P39.05 commits the clear, call
+eligibleAfterClear to retire the alarm and requery the actual handover and local
+delivery before spending the independent release. Supply immutable snapshots,
+including pack manifest and completion sets. Retire identities on any change.
+Revalidate checkpoint, target, revision, pack and completion. A missing pack
+leaves the gate cleared for a later explicit retry. Never release an already
+completed target. A failed spend holds. Reconcile a lost reply outside both saves.
+
+The six deadline tests use synthetic A handovers and J delivery policy. The host must
+serialize callbacks, bind the journals to one checkpoint, and reconcile stale gate
+or alarm state before retry. Device, disk, process recovery and all earlier holds remain open.
