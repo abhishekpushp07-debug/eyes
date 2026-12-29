@@ -884,8 +884,64 @@ class SpokenVoiceTest {
         },
         cancel = { log.add("cancel ${it.text}") },
     )
-    private fun surface() = SpokenOutput({}, reader::read, voice::speak)
+    private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
+
+    @Test fun zeroVolumeWhileRecorderFadesRevealsTheCallSoundBeforeTheCompletedCaption() {
+        host.output(readerOn = true, soundOn = true, soundCaptions = false)
+        host.present(line)
+        val sounds = mutableListOf("[tone]")
+        val call = line.copy(occurrence = 2, caption = "B • two", sounds = sounds)
+        host.present(call, surface { log.add("call ${it.text}") })
+        sounds.clear()
+        voices.getValue(1)(Event.CANCELLED)
+        host.output(readerOn = true, soundOn = false, soundCaptions = true)
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        voices.getValue(1)(Event.DRAINED)
+        val description = readers.single()
+        description(Event.FINISHED)
+        host.present(call)
+        assertEquals(listOf("call [tone]", "read [tone]"), log.drop(2))
+        repeat(2) { description(Event.DRAINED) }
+        assertEquals(listOf("call B • two", "read B • two"), log.drop(4))
+    }
+
+    @Test fun disablingSoundCaptionsDuringFadeHidesOnlyTheDescriptionEvenIfPlaybackIsRejected() {
+        host.present(line)
+        host.present(line.copy(occurrence = 2, sounds = listOf("[tone]")), surface { log.add("call ${it.text}") })
+        host.output(readerOn = true, soundOn = true, soundCaptions = false)
+        voices.getValue(1)(Event.DRAINED)
+        available = false
+        voices.getValue(1)(Event.CANCELLED)
+        host.output(readerOn = true, soundOn = true, soundCaptions = true)
+        assertEquals(listOf("play 1", "cut 1 30", "call caption", "read caption"), log)
+    }
+
+    @Test fun visualSoundPreferenceAndScreenReaderAreIndependentAcrossOccurrences() {
+        val recorder = surface { log.add("rec ${it.text}") }
+        val described = line.copy(voiced = false, sounds = listOf("[tone]"))
+        host.output(readerOn = false, soundOn = true, soundCaptions = true)
+        host.present(described, recorder)
+        host.output(readerOn = true, soundOn = true, soundCaptions = false)
+        host.present(described.copy(occurrence = 2), recorder)
+        assertEquals(listOf("rec [tone]", "rec caption", "rec caption", "read caption"), log)
+    }
+
+    @Test fun changingPreferenceDuringSoundDoesNotSplitOrReplayTheCurrentSequence() {
+        val described = line.copy(sounds = listOf("[one]", "[two]"))
+        host.present(described)
+        host.output(readerOn = true, soundOn = true, soundCaptions = false)
+        repeat(2) {
+            val read = readers.last()
+            read(Event.DRAINED)
+            read(Event.FINISHED)
+            host.present(described)
+        }
+        host.present(described.copy(occurrence = 2))
+        voices.getValue(1)(Event.CANCELLED)
+        voices.getValue(1)(Event.DRAINED)
+        assertEquals(listOf("read [one]", "read [two]", "play 1", "cut 1 30", "play 2"), log)
+    }
 
     @Test fun naturalEndWaitsForDrainBeforeTheNextDescriptionAndIgnoresTheOldListener() {
         host.present(line)

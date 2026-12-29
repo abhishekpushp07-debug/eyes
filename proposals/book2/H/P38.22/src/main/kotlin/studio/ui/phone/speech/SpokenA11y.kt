@@ -51,10 +51,12 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
     }
 
     // Resolve reader and sound settings at the first display, after any previous output has gone silent.
-    fun begin(): List<Command> {
+    fun begin(soundCaptions: Boolean = true): List<Command> {
         if (!pending) return emptyList()
         pending = false
-        return buildList { advance(checkNotNull(line)) }
+        val current = checkNotNull(line)
+        if (!soundCaptions) nextSound = current.sounds.size
+        return buildList { advance(current) }
     }
 
     private fun MutableList<Command>.advance(current: Line) {
@@ -159,6 +161,7 @@ internal class SpokenA11yHost(
     private var playing: Active? = null
     private var stopping = false
     private var draining = false
+    private var soundCaptions = true
 
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
@@ -175,6 +178,12 @@ internal class SpokenA11yHost(
     }
 
     fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn))
+
+    // P38.08 resolves the preference and volume. Sample once at the first display of each occurrence.
+    fun output(readerOn: Boolean, soundOn: Boolean, soundCaptions: Boolean) {
+        this.soundCaptions = soundCaptions
+        output(readerOn, soundOn)
+    }
 
     fun voiceUnavailable(voice: SpokenA11y.PlayVoice) = receive(voice, Signal.FAILED)
 
@@ -224,7 +233,7 @@ internal class SpokenA11yHost(
                         stopping = true
                         current.output.cut(current.token) { ended(current.token) }
                     }
-                    policy.pending -> apply(policy.begin())
+                    policy.pending -> apply(policy.begin(soundCaptions))
                     displays.isNotEmpty() -> surface.display(displays.removeFirst())
                     next != null -> {
                         playing = Active(next, surface)
