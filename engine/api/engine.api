@@ -891,9 +891,10 @@ public final class studio/engine/paper/WrittenPaper$Kind : java/lang/Enum {
 }
 
 public final class studio/engine/paper/WrittenPaper$Line {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;ZLkotlinx/collections/immutable/PersistentList;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;ZLkotlinx/collections/immutable/PersistentList;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBy-CyinQ2g ()Ljava/lang/String;
+	public final fun getCalled ()Ljava/lang/String;
 	public final fun getMark ()Ljava/lang/String;
 	public final fun getSays ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getStruck ()Z
