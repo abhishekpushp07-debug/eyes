@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
 import studio.engine.CheckedVm
@@ -212,6 +213,26 @@ internal class WatchStory(
         through: Int = world.seq,
     ): Ledger = Ledger(frame(through), table, trail)
 }
+
+/** The same frame with other rows in one conversation, for what the machine of the test never does itself. */
+internal fun SessionState.rows(
+    thread: ThreadId,
+    change: (List<Item>) -> List<Item>,
+): SessionState {
+    val world = view.raw
+    val chat = world.threads.getValue(thread)
+    val next =
+        world.copy(
+            threads = world.threads.putting(thread, chat.copy(items = change(chat.items).toPersistentList())),
+        )
+    return copy(view = RevealedWorld(next, view.revealed, view.pack))
+}
+
+internal fun SessionState.deleting(
+    thread: ThreadId,
+    seq: Int,
+): SessionState =
+    rows(thread) { items -> items.map { if (it is Item.Bubble && it.seq == seq) Item.Deleted(it) else it } }
 
 internal fun inThread(id: ThreadId): Op = Op.Enter(OpContext.InThread(id))
 

@@ -8,9 +8,12 @@ import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.ItemsPrefix
 import studio.engine.director.Receipt
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 import studio.script.model.story.WatchTable
 
 /**
@@ -85,6 +88,26 @@ public object Watch {
 
     /** Where the player's own account is open, in the order it was opened. A row that was shut stays. */
     public fun devices(frame: SessionState): PersistentList<Device> = frame.watching()?.devices() ?: persistentListOf()
+
+    /** What the player is about to say and where he can say it, in the writer's order. Nothing marks one of the ways. */
+    public data class Channel(
+        val question: Int,
+        val words: String,
+        /** A [Target.Thread] to write in, or a person to tell it to. */
+        val ways: PersistentList<Target>,
+    )
+
+    public fun channel(frame: SessionState): Channel? = frame.channel()
+
+    /** Every way on the sheet is an answer. Anything else changes nothing and counts as nothing. */
+    public fun send(
+        owner: TitleSession,
+        frame: SessionState,
+        way: Target,
+    ): Boolean {
+        val asked = channel(frame)?.takeIf { way in it.ways } ?: return false
+        return owner.submitAnswer(frame, Input.Submit(asked.question, way)) {}
+    }
 
     private const val NONE = 0
 }
