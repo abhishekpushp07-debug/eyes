@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,7 +48,7 @@ internal class FilmPageShotsTest {
     }
 
     @Composable
-    private fun Page(state: FilmPageState) = FilmPage(state, above = { Text("When does the van stand at the gate?") })
+    private fun Page(state: FilmPageState) = FilmPage(state, above = { Text(QUESTION) })
 
     private fun standing(
         name: String,
@@ -82,9 +83,14 @@ internal class FilmPageShotsTest {
                 Page(state)
             }) {
                 state.toggle()
-                turn(190)
+                // By the frame, not by the clock: how long a turn takes here depends on which tests ran before.
+                repeat(250) { if (state.frame < 88) turn() }
+                assertEquals(88, state.frame)
                 seen = draw()
             }
             Shot.capture("film-running", config) { Image(seen.asImageBitmap(), null) }
         }
 }
+
+/** The words of a writer, as they come out of a pack. */
+private const val QUESTION = "When does the van stand at the gate?"

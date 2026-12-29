@@ -4,8 +4,6 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +19,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
@@ -34,21 +28,19 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import studio.script.model.story.FilmSize
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.forgets
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import kotlin.math.roundToInt
 
 /**
  * One film on a whole page: [above] the question, then the picture as large as it fits, what is heard in words, and
@@ -58,39 +50,31 @@ import studio.ui.kit.icons.Icons
 internal fun FilmPage(
     state: FilmPageState,
     modifier: Modifier = Modifier,
+    answer: FilmAnswer? = null,
     above: @Composable () -> Unit = {},
     below: @Composable () -> Unit = {},
 ) {
-    val words =
+    val line =
         with(LocalDensity.current) {
             Studio.type.body.lineHeight
                 .roundToPx()
-        } * WORDS
-    val plan =
-        remember(state, words) {
-            PagePlan(
-                state.film.size,
-                if (state.film.words.heard
-                        .isEmpty()
-                ) {
-                    NONE
-                } else {
-                    words
-                },
-            )
         }
+    val film = state.film
+    val plan = remember(film, line) { PagePlan(film.size, if (film.words.heard.isEmpty()) NONE else line * WORDS) }
+    val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
     Layout(
         content = {
             Box { above() }
-            Picture(state)
+            FilmPicture(state, answer)
             Heard(state)
             Column {
-                FilmStripBar(state.film, { state.frame }, state::go, runs = { state.playing })
+                FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
                 Controls(state)
                 below()
             }
         },
-        modifier = modifier.fillMaxSize().background(Studio.colors.surface0),
+        modifier =
+            whole.fillMaxSize().background(Studio.colors.surface0),
         measurePolicy = plan,
     )
 }
@@ -110,9 +94,10 @@ private class PagePlan(
         val top = head.measure(line)
         val foot = hands.measure(line)
         val room = (constraints.maxHeight - top.height - foot.height).coerceAtLeast(NONE)
-        val whole = wide * film.height / film.width
+        // Rounded as aspectRatio rounds: one row less, and the picture inside is a column narrower than its place.
+        val whole = (wide * film.height.toFloat() / film.width).roundToInt()
         val high = minOf(whole, room - minOf(words, room / HALF))
-        val broad = if (high == whole) wide else high * film.width / film.height
+        val broad = if (high == whole) wide else (high * film.width.toFloat() / film.height).roundToInt()
         val shown = picture.measure(Constraints.fixed(broad, high))
         val text = heard.measure(Constraints.fixed(wide, room - high))
         return layout(wide, constraints.maxHeight) {
@@ -124,28 +109,6 @@ private class PagePlan(
         }
     }
 }
-
-/** A tap stops the film and lets it go on, two fingers go nearer. */
-@Composable
-private fun Picture(state: FilmPageState) {
-    val act = Studio.lexicon.text(if (state.playing) P54Words.PAUSE else P54Words.PLAY)
-    Box(
-        Modifier
-            .clipToBounds()
-            .pointerInput(state) {
-                detectTransformGestures { at, moved, factor, _ ->
-                    val most = state.film.mostZoom(size.width.toFloat())
-                    state.zoom = state.zoom.by(factor, at.inside(size), moved.inside(size), most)
-                }
-            }.clickable(null, indication = null, onClickLabel = act, role = Role.Button, onClick = state::toggle)
-            .semantics { contentDescription = state.seen ?: act },
-    ) {
-        val near = Modifier.graphicsLayer { state.zoom.show(this, state.film.mostZoom(size.width)) }
-        FilmStage(state.playback, state.film, near.fillMaxSize())
-    }
-}
-
-private fun Offset.inside(size: IntSize) = Offset(x / size.width, y / size.height)
 
 /** The newest line stands first, right under the picture, and is there however large the letters are. */
 @Composable
@@ -218,6 +181,7 @@ private fun Step(
 }
 
 private const val NONE = 0
+
 private const val HALF = 2
 
 /** Lines of text that a high film leaves room for. */

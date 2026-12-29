@@ -49,12 +49,20 @@ internal data class FilmZoom(
         return copy(middle = Offset(middle.x.coerceIn(edge, WHOLE - edge), middle.y.coerceIn(edge, WHOLE - edge)))
     }
 
+    /** The point of the picture that lies under this point of the window. */
+    fun under(
+        at: Offset,
+        most: Float,
+    ): Offset = fit(most).run { middle + (at - Offset(MIDDLE, MIDDLE)) / scale }
+
     /** Another window can have more pixels than the one this was made in. */
+    fun fit(most: Float): FilmZoom = copy(scale = scale.coerceAtMost(most)).inside()
+
     fun show(
         layer: GraphicsLayerScope,
         most: Float,
     ) {
-        val fit = copy(scale = scale.coerceAtMost(most)).inside()
+        val fit = fit(most)
         layer.scaleX = fit.scale
         layer.scaleY = fit.scale
         layer.translationX = (MIDDLE - fit.middle.x) * fit.scale * layer.size.width
@@ -65,10 +73,11 @@ internal data class FilmZoom(
 /** Three times, and never past one pixel of the film for one of the screen: behind that there is nothing to see. */
 internal fun FilmDef.mostZoom(windowWidth: Float): Float = (size.width / windowWidth).coerceIn(WHOLE, MOST)
 
-/** Where he left a film. */
+/** Where he left a film, and what he had marked in it. */
 internal data class FilmPlace(
     val frame: Int = START,
     val zoom: FilmZoom = FilmZoom(),
+    val marks: FilmMarks = FilmMarks(),
 )
 
 /** What he left behind in every film. It belongs to the phone and outlives its pages. */
@@ -104,7 +113,11 @@ internal class FilmPageState(
     var playing by mutableStateOf(playback.state.value == PlaybackState.Playing)
         private set
     var zoom by mutableStateOf(place.zoom)
-    val place: FilmPlace get() = FilmPlace(frame, zoom)
+    var marks by mutableStateOf(place.marks)
+    val place: FilmPlace get() = FilmPlace(frame, zoom, marks)
+
+    /** Where a part that runs alone ends. Whatever else he does lets go of it. */
+    private var until: Int? = null
     private val lines = film.words.heard.sortedBy(HeardLine::from)
 
     /** What was heard up to this frame, the newest first. */
@@ -120,29 +133,47 @@ internal class FilmPageState(
     }
 
     fun toggle() {
+        until = null
         if (playing) playback.pause() else playback.play()
         look()
     }
 
     fun step(frames: Int) {
+        until = null
         playback.step(frames)
         look()
     }
 
     /** A hand on the strip stops the film: he is looking for a place. Where he saw it stop is where it stands. */
     fun go(frame: Int) {
+        until = null
         if (playing) playback.pause()
         if (frame != this.frame) playback.seekTo(frame)
         look()
     }
 
     /** A film he left running stands where he left it. */
-    fun leave() {
+    fun stand() {
+        until = null
         playback.pause()
         look()
     }
 
+    /** Runs a part alone and stands on its last frame. */
+    fun play(part: IntRange) {
+        playback.seekTo(part.first)
+        playback.play()
+        until = part.last
+        look()
+    }
+
     private fun look() {
+        val end = until
+        if (end != null && playback.frame() >= end) {
+            until = null
+            playback.pause()
+            playback.seekTo(end)
+        }
         frame = playback.frame()
         playing = playback.state.value == PlaybackState.Playing
     }
@@ -160,10 +191,9 @@ internal class FilmPageState(
             film: FilmDef,
         ): Saver<FilmPageState, Any> =
             listSaver(
-                save = { with(it) { listOf(film.id.value, frame, zoom.scale, zoom.middle.x, zoom.middle.y) } },
-                restore = { (id, frame, scale, x, y) ->
-                    val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
-                    if (id == film.id.value) FilmPageState(playback, film, FilmPlace(frame as Int, zoom)) else null
+                save = { with(it) { listOf(film.id.value) + place.saved() } },
+                restore = { kept ->
+                    FilmPageState(playback, film, kept.place()).takeIf { kept.first() == film.id.value }
                 },
             )
     }
@@ -186,9 +216,23 @@ internal fun rememberFilmPage(
     LaunchedEffect(state) { state.follow() }
     DisposableEffect(state, places) {
         onDispose {
-            state.leave()
+            state.stand()
             places[film.id] = state.place
         }
     }
     return state
 }
+
+private fun FilmPlace.saved(): List<Any?> =
+    listOf(frame, zoom.scale, zoom.middle.x, zoom.middle.y, marks.question, marks.from, marks.to, marks.thing)
+
+/** The film's name stands before what [saved] wrote. */
+private fun List<Any?>.place(): FilmPlace {
+    val (frame, scale, x, y) = drop(NAME)
+    val (question, from, to, thing) = takeLast(MARKS)
+    val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
+    return FilmPlace(frame as Int, zoom, FilmMarks(question as Int, from as Int?, to as Int?, thing as String?))
+}
+
+private const val NAME = 1
+private const val MARKS = 4
