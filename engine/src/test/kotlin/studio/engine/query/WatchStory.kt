@@ -42,6 +42,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.BEFORE_EPISODE
+import studio.script.model.story.LedgerTable
 import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
 
@@ -92,6 +93,7 @@ internal class FoldedTrail(
     private val played = mutableMapOf<Int, Int>()
     private val flags = carried.associateWithTo(mutableMapOf()) { BEFORE }
     private val pills = mutableMapOf<String, MutableList<Item.Pill>>()
+    private val answers = mutableMapOf<Pair<Int, Int>, Int>()
     private var last = BEFORE
 
     fun add(step: Step) {
@@ -103,6 +105,7 @@ internal class FoldedTrail(
             played.putIfAbsent(pc, seen.inc())
             seen = own.lastOrNull()?.item?.seq ?: seen
         }
+        settle(step, lines.firstOrNull()?.item?.seq ?: last.inc())
         for (emit in step.emits) {
             if (emit is Emit.FlagSet) flags.putIfAbsent(emit.flag, last)
             val item = (emit as? Emit.ItemAdded)?.item ?: continue
@@ -111,9 +114,27 @@ internal class FoldedTrail(
         }
     }
 
+    private fun settle(
+        step: Step,
+        first: Int,
+    ) {
+        for (closed in step.emits.filterIsInstance<Emit.Closed>()) {
+            val option =
+                step.world.pending
+                    .attempt(closed.interaction)
+                    .settled ?: continue
+            answers[closed.interaction to option] = first
+        }
+    }
+
     override fun playedAt(pc: Int): Int? = played[pc]
 
     override fun setAt(flag: FlagId): Int? = flags[flag]
+
+    override fun answeredAt(
+        interaction: Int,
+        option: Int,
+    ): Int? = answers[interaction to option]
 
     override fun pills(kind: String): List<Item.Pill> = pills[kind].orEmpty()
 }
@@ -182,6 +203,11 @@ internal class WatchStory(
     ): Watching = Watching(frame(through, change), rules, trail)
 
     fun of(frame: SessionState): Watching = Watching(frame, rules, trail)
+
+    fun ledger(
+        table: LedgerTable,
+        through: Int = world.seq,
+    ): Ledger = Ledger(frame(through), table, trail)
 }
 
 internal fun inThread(id: ThreadId): Op = Op.Enter(OpContext.InThread(id))

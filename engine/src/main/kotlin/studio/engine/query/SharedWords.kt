@@ -4,12 +4,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.Fold
 
-/** The same words stand at [here] in one sentence and at [there] in the other, cut at whole words. */
-public data class SharedWords(
-    val here: IntRange,
-    val there: IntRange,
-)
-
 /**
  * What two sentences have in common, longest run first, wherever the runs stand: people keep the words and turn the
  * sentence round. A single short word is no trace of anybody.
@@ -17,13 +11,13 @@ public data class SharedWords(
 internal fun sharedWords(
     here: String,
     there: String,
-): PersistentList<SharedWords> {
+): PersistentList<Ledgers.Shared> {
     val left = words(here).toMutableList<Word?>()
     val right = words(there).toMutableList<Word?>()
-    val shared = mutableListOf<SharedWords>()
+    val shared = mutableListOf<Ledgers.Shared>()
     while (true) {
         val run = longestRun(left, right) ?: return shared.toPersistentList()
-        shared += SharedWords(left.take(run.left, run.size), right.take(run.right, run.size))
+        shared += Ledgers.Shared(left.take(run.left, run.size), right.take(run.right, run.size))
     }
 }
 
