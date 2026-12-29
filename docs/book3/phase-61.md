@@ -25,7 +25,7 @@ to stop a script in which somebody acts on what he could not have known.
 `EpisodePack.tables`, `SessionStoryIndex`, `ToolKinds`, `Target.Contact` (S02), `SeasonCheck`, `book/*.toml` (S01), `P61Wiring` (S11).
 
 **Gives.** `Told`, `Held`, `Unheld`, `Acted`, `LedgerTable` in `studio.script.model.story`; `object Ledgers` in `studio.engine.query`: `known(frame, who)`, `versions(frame, fact)`,
-`chain(frame, thing)`, `unwatched(frame, place)`, `acted(frame, fact)`; the pill `fact.learned` with `fact`, `who`, `wording`.
+`chain(frame, thing)`, `eyes(frame, place)`, `acted(frame, fact)`; the pill `fact.learned` with `fact`, `who`, `wording`.
 
 **Three decisions that carry the phase**
 1. *One message, many rows.* The writer ties a fact to a message once. Who learned it follows from who could read that message: members, late scrollers, and the
@@ -65,17 +65,18 @@ that a message was a lie.
 Done when:
 - [JVM] LedgerTest: a table without such rows keeps its form; one with them stands word for word
 
-## P61.03 [S] :script:compiler: The writer's file of facts
+## P61.03 [S] :script:compiler: The writer's file of facts and papers
 
 Depends on: P61.02, P53.02
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/LedgerReader.kt`
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/LedgerRows.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/BookWords.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/LedgerReaderTest.kt`
 
-Reads `book/ledger.toml`: `[[fact]]` (`id`, `is`, `false = true`), `[[told]]` (`fact`, `at` = a message, a scene or a narration line, `to` only where nobody can be read off the line), `[[acts]]` (`fact`, `who`, `at`),
-`[[held]]` (`thing` = pin or asset, `by`, `from`, `until`, `line` = the row of the paper that shows it), `[[watched]]` (`place`, `by`, `from`, `until`, `line`). Anchors as in `book/watch.toml`. Every fault names file and line.
+Reads `book/ledger.toml`. One block tells a whole fact: `[[fact]]` with `id`, `is` (the writer's words), `false = true`, `told = [anchors]` and `acts = [anchors]`. A line that names nobody (narration) needs `[[told]]` with `to` or `[[acts]]` with `who`. **The paper is the ledger**: `[[paper]]` with
+`file` (a log of the directory), `thing` or `place`, `who = "text"` or `"cell(n)"` or a fixed `by`, and either `until = "cell(n)"` or `covers = 60`; so no hour is typed twice and the paper cannot drift from the truth. `forged = [3]` names lines that lie; `[[held]]` and `[[watched]]` say what no paper shows.
+Anchors as in `book/watch.toml`. Every fault names file and line.
 
 Done when:
 - [JVM] LedgerReaderTest: one good file with every kind; twelve bad ones, each with one problem at its line
@@ -131,14 +132,15 @@ Done when:
 Depends on: P61.03
 
 Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/lower/PaperRows.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/CustodyCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/CustodyCheckTest.kt`
 
-Every `[[held]]` and `[[watched]]` row that names a line of a paper is compared with it: the same minute, the same name. The paper shows no gap where the ledger has none, and hides none that the ledger has, unless the row says `forged = true`; then
-another paper must show the truth before the question. A question answered by a stretch of time over such a paper must meet exactly one gap. `STORY_CUSTODY`.
+Turns the lines of a paper into `Held` rows: the day comes from the file, an hour that goes backwards is the next day, a name must be somebody in the cast. A forged line makes no row. A question answered by a stretch of time over such a paper must meet exactly one gap of the ledger, and the paper must show it to somebody who reads it: the two
+lines at its ends are neighbours. A forged line needs another paper or line that shows the truth before the question. Two people who hold one thing at one time are `STORY_HELD_TWICE`.
 
 Done when:
-- [JVM] CustodyCheckTest: a minute off by one, a missing name, two gaps for one question, a forged line without its counterpart
+- [JVM] CustodyCheckTest: a night that passes midnight, two gaps for one question, a gap no line shows, a forged line without its counterpart, a thing held twice
 
 ## P61.08 [U] :script:compiler: A leak that can be found
 
@@ -197,7 +199,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/Custody.kt`
 - `engine/src/test/kotlin/studio/engine/query/CustodyTest.kt`
 
-`chain(frame, thing)`: the rows of a thing whose paper line the player has seen, in order, as name, from, until. `unwatched(frame, place)` the same for an eye on a place. No row says that something is missing, and the result carries no gap: the caller shows what is written, the
+`chain(frame, thing)`: the rows of a thing whose paper the player can open, in order, as name, from, until. `eyes(frame, place)` the same for an eye on a place. No row says that something is missing, and the result carries no gap: the caller shows what is written, the
 player sees what is not. For tools there is the internal `gapAt(from, until)` that says whether an answer lies on a real gap.
 
 Done when:
@@ -252,7 +254,7 @@ Depends on: P61.05, P61.13, P61.14
 Files:
 - `sim/src/test/kotlin/studio/sim/LedgerSolverTest.kt`
 
-A solver gets nothing but what `versions`, `chain` and `unwatched` return and the sentence that came back. It answers the leak, the planted thing and the empty hour in every world. Then the ledgers are taken away and the solver counts how many answers are still possible: at least two each. Then both
+A solver gets nothing but what `versions`, `chain` and `eyes` return and the sentence that came back. It answers the leak, the planted thing and the empty hour in every world. Then the ledgers are taken away and the solver counts how many answers are still possible: at least two each. Then both
 baits against their twins, and 10,000 seasons, in parts that each take about a minute.
 
 Done when:
@@ -296,7 +298,7 @@ Files:
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
 
-A thing kept as evidence carries a printed label: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font) and is marked
+The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font) and is marked
 like a pencil stroke at the side. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
 
 Done when:
