@@ -30,6 +30,7 @@ class RecordingPlaybackTest {
             events += "seek $toMs"
             positionMs = toMs
         }
+        override fun confirmSilence() = true
         override fun release() { events += "release" }
         override fun fadeOut(durationMs: Long) { events += "fade $durationMs" }
     }
@@ -417,5 +418,94 @@ class RecordingPlaybackTest {
         previous.close()
         audio.withdraw()
         assertEquals(listOf("release", "play 0..<8000", "pause", "fresh release"), events)
+    }
+
+    @Test fun releaseNeedsSilenceEvenAtEndAfterFadeOrWithoutPlay() {
+        for (state in listOf("unused", "playing", "end", "fading")) {
+            events.clear()
+            val handle = object : RecordingPlayback.VoiceClip by clip {
+                override fun confirmSilence(): Boolean {
+                    events += "confirmed"
+                    return true
+                }
+            }
+            val grant = audio.select(track, handle)
+            val prefix = when (state) {
+                "unused" -> emptyList()
+                "playing" -> {
+                    RecordingPlayback(track, grant).play()
+                    listOf("play 0..<8000", "pause")
+                }
+                "end" -> {
+                    val player = RecordingPlayback(track, grant)
+                    player.play()
+                    clip.positionMs = 8000
+                    player.frame()
+                    listOf("play 0..<8000")
+                }
+                else -> {
+                    val player = RecordingPlayback(track, grant) { events += it.text }
+                    player.beginLine(0)
+                    player.hurry()
+                    listOf("play 200..<5000", "fade 40", "A")
+                }
+            }
+            audio.withdraw()
+            audio.withdraw()
+            assertEquals(prefix + listOf("confirmed", "release"), events)
+        }
+    }
+
+    @Test fun failedPauseOrUnconfirmedStopBlocksReleaseAndReplacementWithoutRetry() {
+        for (failure in listOf("pause", "unknown", "exception")) {
+            events.clear()
+            val host = Selection().apply { focus(true) }
+            val old = object : RecordingPlayback.VoiceClip by clip {
+                override fun pause() {
+                    events += "pause"
+                    check(failure != "pause")
+                }
+                override fun confirmSilence(): Boolean {
+                    events += "confirm"
+                    check(failure != "exception")
+                    return false
+                }
+                override fun release() { events += "unsafe release" }
+            }
+            val grant = host.select(track, old)
+            val player = RecordingPlayback(track, grant)
+            player.play()
+            assertFailsWith<IllegalStateException> { host.select(track, clip) }
+            repeat(2) {
+                player.close()
+                host.withdraw()
+                assertFailsWith<IllegalStateException> { RecordingPlayback(track, grant) }
+                val fresh = object : RecordingPlayback.VoiceClip by clip {}
+                assertFailsWith<IllegalStateException> { host.select(track, fresh) }
+            }
+            // Only the distinct unused replacement confirmed silence and released.
+            val prefix = listOf("play 0..<8000", "pause")
+            val confirmed = if (failure == "pause") emptyList() else listOf("confirm")
+            assertEquals(prefix + confirmed + "release", events)
+        }
+    }
+
+    @Test fun confirmationCannotReenterSelectionOrReviveAWithdrawnReplacement() {
+        val next = object : RecordingPlayback.VoiceClip by clip {}
+        val old = object : RecordingPlayback.VoiceClip by clip {
+            override fun confirmSilence(): Boolean {
+                events += "confirm"
+                assertFailsWith<IllegalStateException> { audio.select(track, next) }
+                audio.withdraw()
+                return true
+            }
+            override fun release() { events += "old release" }
+        }
+        val player = RecordingPlayback(track, audio.select(track, old))
+        val revoked = audio.select(track, clip)
+        assertFailsWith<IllegalStateException> { RecordingPlayback(track, revoked) }
+        player.close()
+        RecordingPlayback(track, audio.select(track, next)).close()
+        assertEquals(listOf("confirm", "release", "old release", "release"), events)
     }
 }

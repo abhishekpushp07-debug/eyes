@@ -23,6 +23,8 @@ internal class RecordingPlayback(
         fun pause()
         fun seek(toMs: Long)
         fun fadeOut(durationMs: Long)
+        /** True only when this handle's output has stopped, including any fade. */
+        fun confirmSilence(): Boolean
         fun release()
     }
 
@@ -126,16 +128,15 @@ internal class RecordingPlayback(
 
         private fun release(clip: VoiceClip, pause: Boolean) {
             releasing++
+            var released = false
             try {
-                try {
-                    if (pause) clip.pause()
-                } finally {
-                    clip.release()
-                }
-            } catch (failure: Exception) {
-                uncertain = true
-                throw failure
+                if (pause) clip.pause()
+                // A paused cursor, an end mark or a requested fade cannot prove silence.
+                check(clip.confirmSilence()) { "Voice stop unconfirmed" }
+                clip.release()
+                released = true
             } finally {
+                if (!released) uncertain = true
                 releasing--
             }
         }

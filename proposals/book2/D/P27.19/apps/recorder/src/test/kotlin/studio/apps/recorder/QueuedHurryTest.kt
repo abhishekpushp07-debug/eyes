@@ -16,6 +16,7 @@ class QueuedHurryTest {
             override fun play(fromMs: Long, untilMs: Long) { positionMs = fromMs }
             override fun seek(toMs: Long) { error("unexpected seek") }
             override fun pause() { events += "pause" }
+            override fun confirmSilence() = true
             override fun release() { events += "release" }
             override fun fadeOut(durationMs: Long) { events += "fade" }
         }
@@ -54,6 +55,7 @@ class QueuedHurryTest {
                 events += "fade"
                 live.close()
             }
+            override fun confirmSilence() = true
             override fun release() { events += "release" }
         }
         val track = Track(listOf(Caption(0, "A")), 100)
