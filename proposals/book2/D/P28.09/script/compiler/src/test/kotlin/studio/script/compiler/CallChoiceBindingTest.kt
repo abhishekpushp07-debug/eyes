@@ -57,6 +57,16 @@ internal class CallChoiceBindingTest {
     }
 
     @Test
+    fun waitMustFitWholeCyclesAndHaveATimeoutTarget() {
+        for (seconds in listOf(Int.MIN_VALUE, -1, 3, 5, 7, 17, 19, 21, Int.MAX_VALUE)) {
+            assertEquals(Invalid("BIND_CALL_TIME"), bind("call", "c1", options, seconds))
+        }
+        assertEquals(Invalid("BIND_CALL_TIMEOUT"), bind("call", "c1", listOf(message, decline), 9))
+        assertEquals(null, assertIs<Ring>(bind("call", "c1", listOf(message, decline))).durationMs)
+        assertEquals(Unbound, bind(null, null, options, 7))
+    }
+
+    @Test
     fun answerNeedsMatchingContinuationOnEveryPath() {
         val context = Path(Next.CallContext, "c1")
         val end = Path(Next.CallEnded, "c1")

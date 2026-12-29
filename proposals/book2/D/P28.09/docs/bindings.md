@@ -1,6 +1,8 @@
 ## Ringing choices · proposed addition
 
-Set `present = "call"` and `from` to the resolved contact ID. Use the existing positive `deadline` in seconds for ring time. Keep the choice and options in script order. Omitting the presentation leaves the normal decision sheet intact.
+Set `present = "call"` and `from` to the resolved contact ID. Keep the choice and options in script order. Omitting the presentation leaves the normal decision sheet intact.
+
+For a timed ring, pair `deadline` with one `ringout` option. Use 6, 9, 12, 15 or 18 seconds for the current waiting profile. A partial or unsupported cycle count is a binding error. The runtime receives the full interval in milliseconds and uses active time only. A gesture at the deadline resolves through `Timeout`.
 
 Each option takes one unique `role`.
 

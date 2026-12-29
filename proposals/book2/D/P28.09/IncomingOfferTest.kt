@@ -16,14 +16,20 @@ import kotlin.test.assertNotNull
 internal class IncomingOfferTest {
     @Test
     fun messageDeclineAndDeadlineEachResolveOneStagedRow() {
+        for (seconds in listOf(6, 9, 12, 15, 18)) checkRing(seconds)
+    }
+
+    private fun checkRing(seconds: Int) {
         val options = listOf(
             Option("A", listOf("ringout")),
             Option("B", listOf("decline")),
             Option("C", listOf("message"), say = "C"),
         )
-        val ring = assertIs<Ring>(bind("call", "c1", options, 18))
-        val offer = Offer.Choice(ring.answer?.toString(), ring.decline?.toString(), ring.message?.toString())
-        val deadline = assertNotNull(ring.deadlineSec) * 1000L
+        val ring = assertIs<Ring>(bind("call", "c1", options, seconds))
+        val offer = Offer.Choice(
+            ring.answer?.toString(), ring.decline?.toString(), ring.message?.toString(), assertNotNull(ring.durationMs),
+        )
+        val deadline = seconds * 1000L
         for ((control, expected) in listOf(Control.Message to 2, Control.Decline to 1, null to 0)) {
             val selected = CallSelector()
             val open = Open("ring", ring.from, 5L, Kind.Incoming, staged = true)

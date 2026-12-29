@@ -26,6 +26,7 @@ internal object CallChoiceBinding {
         val onTimeout: Int?,
     ) : Result {
         val presentation: String get() = "call.incoming"
+        val durationMs: Long? get() = deadlineSec?.times(1000L)
     }
 
     fun bind(
@@ -37,7 +38,8 @@ internal object CallChoiceBinding {
         if (present != "call") return Unbound
         if (from.isNullOrBlank()) return Invalid("BIND_CALL_FROM")
         if (options.isEmpty()) return Invalid("BIND_CALL_ROLE")
-        if (deadlineSec != null && deadlineSec <= 0) return Invalid("BIND_CALL_TIME")
+        // The waiting profile supports two through six whole three-second cycles.
+        if (deadlineSec != null && (deadlineSec !in 6..18 || deadlineSec % 3 != 0)) return Invalid("BIND_CALL_TIME")
         val indices = mutableMapOf<String, Int>()
         for ((index, option) in options.withIndex()) {
             val role = option.roles.singleOrNull() ?: return Invalid("BIND_CALL_ROLE", index)
@@ -56,6 +58,7 @@ internal object CallChoiceBinding {
             }
             if (option.onTimeout && role != "ringout") return Invalid("BIND_CALL_TIMEOUT", index)
         }
+        if (deadlineSec != null && "ringout" !in indices) return Invalid("BIND_CALL_TIMEOUT")
         return Ring(from, deadlineSec, indices["answer"], indices["decline"], indices["message"], indices["ringout"])
     }
 }
