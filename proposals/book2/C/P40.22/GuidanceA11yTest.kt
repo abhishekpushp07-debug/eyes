@@ -304,6 +304,32 @@ private fun interruptedHint(book: SkillBook, other: SkillBook, readerFirst: Bool
     check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search) && other.known().isEmpty())
 }
 
+private fun acceptedDuringLabel(book: SkillBook, interruptAt: Int) {
+    val player = ReturningPlayer(true, emptySet()) { error("Import") }
+    val selected = GuidanceProfiles().select(player, book)
+    val prompt = checkNotNull(selected.open(Skill.Search))
+    val ladder = HintLadder(8, 7, emptyList(), group, true, ToolFallback.Never, prompt = prompt)
+    val receipts = mutableListOf<HintTaken>()
+    val send = selected.hints(prompt, ladder, { true }, receipts::add)
+    fun facts() = baseFacts.copy(hintSteps = receipts.size)
+    val sheet = ladder.sheetFor(prompt, { prompt.presentation }, ::facts, GuidanceTable(3), HintWords(), labels, send)
+    val take = checkNotNull(sheet?.request)
+    var reads = 0
+    var calls = 0
+    fun controls() = ladder.buttons(prompt, { facts().also { reads++ } }, { depth, total ->
+        calls++
+        if (calls == interruptAt) take()
+        "$depth/$total"
+    }, { it }, {}, "O", {}, send)
+    check(controls().isEmpty() && calls == interruptAt && reads == 1)
+    val current = controls().single()
+    check(current.label == "2/2" && current.activate != null && reads == 2)
+    take()
+    check(receipts.single() == HintTaken(8, 7, 0, HintType.Kind) && book.known().isEmpty())
+    book.record(prompt.primary, SkillEvent.DoneAssisted)
+    check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search))
+}
+
 private fun settingsReader(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     book.record(Skill.Search, SkillEvent.Demonstrated)
@@ -406,6 +432,7 @@ fun main() {
                 interruptedHint(SkillBook(test.resolve("a"), "T"), SkillBook(test.resolve("b"), "T"), order, committed)
             }
         }
+        for (at in 1..2) acceptedDuringLabel(SkillBook(dir.resolve("label-$at"), "T"), at)
         changedReader(book, mark)
         settingsReader(book, mark)
         settingsHint(book, mark)
@@ -420,6 +447,7 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
+    println("P40.22 label interruption · first and last, each 1 Kind, current 2/2, 1 assisted Search")
     println("P40.22 synthetic · 5999/6000, 8 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")
     println("P40.22 profile switch and return · 2 input orders, each 1 Kind hint, 1 assisted Search skill")
     println("P40.22 interrupted receipt · 2 input orders × 2 switch points, each 1 Kind hint, 1 assisted Search skill")

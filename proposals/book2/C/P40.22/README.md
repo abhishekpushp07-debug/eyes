@@ -90,7 +90,11 @@ without moving focus. Merge each current TipsPage row with tipDescription.
 Use the sheet's current line with this list of buttons. Supply accepted
 hintSteps for this occurrence. Localize disclosure strength by absolute
 step and total. Bind null actions as disabled. Rebuild after each receipt
-or policy change. For a changed option rule, pass the new effective rule to
+or policy change. If a label callback advances the ladder through the
+sheet or invalidates that page, the interrupted build returns no buttons.
+Rebuild against the accepted prefix. Formatting reads one set of facts
+and each published control checks live facts again when used.
+For a changed option rule, pass the new effective rule to
 the ladder's restore call. Keep the original prompt's first-use allowance.
 Route the revealed place button by app alone and label
 it with the app name. Close the ladder when leaving the prompt.

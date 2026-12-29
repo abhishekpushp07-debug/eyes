@@ -113,7 +113,10 @@ internal fun HintLadder.buttons(
     fun selected() = view === prompt.presentation && acceptsPrompt(prompt)
     fun latest() = if (selected()) facts().takeIf { selected() } else null
     val state = latest() ?: return emptyList()
-    val shown = page(state, ::latest, send) ?: return emptyList()
+    // A label callback may accept a sibling request. Check the page gate without rereading host facts.
+    var labelFacts: StuckFacts? = state
+    val shown = page(state, { labelFacts ?: latest() }, send) ?: return emptyList()
+    fun current() = selected() && shown.valid()
     val accepted = state.hintSteps.toLong()
     val buttons = buildList {
         when (val step = shown.current) {
@@ -125,10 +128,12 @@ internal fun HintLadder.buttons(
             else -> Unit
         }
         for (depth in 1..shown.remaining) {
-            if (!selected()) return emptyList()
+            if (!current()) return emptyList()
             val action = if (depth == 1) shown.request else null
             add(HintButton(disclosure(accepted + depth, accepted + shown.remaining), action))
         }
     }
-    return if (selected()) buttons else emptyList()
+    if (!current()) return emptyList()
+    labelFacts = null // Button taps must use live facts again.
+    return buttons
 }
