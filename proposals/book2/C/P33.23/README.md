@@ -1,0 +1,30 @@
+# P33.23 · Stream access
+
+Run the combined synthetic probes from this directory with Bash, Kotlin/JVM 2.x and a JDK.
+
+```sh
+kotlinc ../P33.04/RealtimeRun.kt ../P33.05/SpanClock.kt ../P33.06/{Streams,StreamCue}.kt \
+  ../P33.09/{StreamPlugin,StreamPage}.kt ../P33.10/{FloatDock,FloatingStream}.kt \
+  ../P33.11/StreamEffects.kt ../P33.13/FuseChoice.kt *.kt -include-runtime -d /tmp/stream-access.jar
+java -cp /tmp/stream-access.jar studio.apps.stream.StreamA11yTestKt
+java -cp /tmp/stream-access.jar studio.apps.stream.StreamShotsTestKt
+```
+
+Retain one StreamA11y per visit. Attach the selected serial host and pause it on departure.
+Feed ordered committed occurrences, starting at zero per channel across all openings.
+Give each caption beat its own ordinal even for equal text. The latest selector snapshot
+alone loses intermediate occurrences. Supply lexicon words and one ordered polite sink
+outside the floating layer. Bind a single merged window button and clear it when hidden.
+Use the selected story-minute boundary and formatted end from the director's clock.
+
+Supply the effective presentation length once per prompt and only the decision labels.
+Map the pass action to the existing untimed row or a deliberate timeout request.
+Advance the selected deadline before each press. Return null on expiry or stale input.
+Use Press.allowed at touch-down too. Rebind on reader changes and discard old gestures.
+Route through the single host confirmation owner. Return false while arming, refresh
+the labels, and return true only on terminal acceptance. Dismiss rows on outside exit.
+
+Only the combined tests access the other proposals' internals. The 24 plans cover 12
+states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the
+usable chat. Actual font layout, Android SHOTs, polite delivery, durable restore,
+timed pass integration, real controls and device checks remain open.

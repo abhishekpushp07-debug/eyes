@@ -1,0 +1,122 @@
+package studio.apps.stream
+
+import studio.script.model.ir.StreamEffect
+
+/** One retained visit, one serial owner. Feed committed events in order even when the stage is hidden. */
+internal class StreamA11y(
+    private val live: String,
+    private val pass: String,
+    private val effectWords: (StreamEffect) -> String,
+    private val endsAt: (String) -> String,
+    private val lastMinute: String,
+    private val fuseLength: (Long) -> String,
+    private val polite: (String) -> Unit,
+) {
+    class Button(val name: String, val state: String? = null, val activate: () -> Boolean)
+
+    /** Both ages are foreground milliseconds since presentation, independent of the time allowance. */
+    data class Press(val reader: Boolean, val ageMs: Long, val downAgeMs: Long = ageMs) {
+        val allowed get() = downAgeMs in (if (reader) 1_200L else 600L)..ageMs
+    }
+
+    private var selected: Host? = null
+    private var caption = -1L
+    private var effect = -1L
+    private var span = -1L
+    private var warned = -1L
+    private var prompt = -1L
+    private var resolved = false
+    private var submitting = false
+
+    fun attach() = Host().also { selected = it }
+
+    inner class Host internal constructor() {
+        private var window: Button? = null
+        private var rows: List<Button> = emptyList()
+
+        fun pause() {
+            if (selected === this) selected = null
+        }
+
+        // Each revealed beat has its own ordinal across openings. Identical words can occur twice.
+        fun caption(ordinal: Long, words: String) {
+            if (selected !== this || ordinal <= caption) return
+            caption = ordinal
+            polite(words)
+        }
+
+        fun effect(ordinal: Long, cue: StreamEffect) {
+            if (selected !== this || ordinal <= effect) return
+            effect = ordinal
+            polite(effectWords(cue))
+        }
+
+        /** Use the director's story minute boundary. The current total can contain several rates. */
+        fun span(visit: Long, end: String, inLastMinute: Boolean) {
+            if (selected !== this || visit < span || visit < 0) return
+            if (visit > span) {
+                span = visit
+                polite(endsAt(end))
+            }
+            if (selected === this && span == visit && inLastMinute && warned < visit) {
+                warned = visit
+                polite(lastMinute)
+            }
+        }
+
+        /** Merge the live mark and newest beat. Only the retained polite channel posts speech. */
+        fun window(newest: String?, open: (() -> Boolean)?): Button? {
+            if (selected !== this) return null
+            window = null
+            if (open == null) return null
+            lateinit var button: Button
+            button = Button(live, newest) { selected === this && window === button && open() }
+            window = button
+            return button
+        }
+
+        fun dismiss() {
+            rows = emptyList()
+        }
+
+        /** Pass only decision labels. A null selection requests the same exit as deliberate expiry. */
+        fun fuse(
+            occurrence: Long,
+            durationMs: Long,
+            options: List<String>,
+            sample: () -> Press?,
+            submit: (Int?) -> Boolean,
+        ): List<Button> {
+            if (selected !== this || occurrence < prompt || occurrence < 0) return emptyList()
+            if (occurrence > prompt) {
+                dismiss()
+                prompt = occurrence
+                resolved = false
+                polite(fuseLength(durationMs))
+            }
+            if (selected !== this || occurrence != prompt || resolved) return emptyList()
+            rows = (options + pass).mapIndexed { index, label ->
+                val option = index.takeIf { it < options.size }
+                lateinit var button: Button
+                button = Button(label) {
+                    if (submitting || resolved || selected !== this || button !in rows) return@Button false
+                    submitting = true
+                    try {
+                        val press = sample()
+                        if (press?.allowed != true || selected !== this || button !in rows) return@Button false
+                        val accepted = submit(option)
+                        if (accepted && prompt == occurrence) {
+                            resolved = true
+                            dismiss()
+                        }
+                        accepted
+                    } finally {
+                        submitting = false
+                    }
+                }
+                button
+            }
+            return rows
+        }
+    }
+}

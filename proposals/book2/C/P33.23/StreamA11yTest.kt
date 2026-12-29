@@ -1,0 +1,156 @@
+package studio.apps.stream
+
+import studio.apps.stream.StreamA11y.Button
+import studio.apps.stream.StreamA11y.Press
+import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.*
+import studio.engine.director.StoryInstant
+import studio.script.model.ir.StreamEffect.*
+import studio.surfaces.card.FuseChoice
+import studio.surfaces.card.FuseChoice.Sample
+import studio.ui.phone.shell.FloatDock.IntSize
+import studio.ui.phone.shell.FloatingStream
+import studio.ui.phone.shell.SpanClock
+
+private fun visit(heard: MutableList<String>) = StreamA11y(
+    "Live", "Let the moment pass",
+    { when (it) {
+        LightsDown -> "Dim"
+        WhiteOut -> "Light"
+        Cut -> "End"
+    } },
+    { "Until $it" }, "Last minute", { "Length $it" }, heard::add,
+)
+
+private fun List<Button>.click(name: String) = single { it.name == name }.activate()
+
+private fun miniEvening() {
+    val run = RealtimeRun(120_000, StoryInstant(62), listOf(
+        Cue(1, 1), Cue(2, 50_000), Cue(3, 60_000), Cue(4, 61_000), Cue(5, 62_000), Cue(6, 120_000)
+    ))
+    val clock = SpanClock(60, run.entered, Rate.Standard, { a, b -> "$a $b" }, {})
+    val heard = mutableListOf<String>()
+    val visit = visit(heard)
+    var host = visit.attach()
+    var owner = checkNotNull(run.restore(run.checkpoint(), 0))
+    fun sample(now: Long) {
+        check(owner.tick(now))
+        val state = run.checkpoint()
+        clock.sample(state.span, state.rate, false)
+        clock.label?.let { host.span(0, it.end, it.time == "01:01") }
+        // Replay the committed prefix on every refresh, including after a host replacement.
+        for (event in run.journal().filterIsInstance<Reveal>()) when (event.item) {
+            1 -> host.caption(0, "A")
+            2 -> host.caption(1, "B")
+            3 -> host.caption(2, "B")
+            4 -> host.effect(0, LightsDown)
+            5 -> host.effect(1, WhiteOut)
+            6 -> host.effect(2, Cut)
+        }
+    }
+    sample(0)
+    sample(1)
+    val shell = FloatingStream(IntSize(320, 560), IntSize(100, 80), IntSize(48, 48), 48)
+    val opening = FloatingStream.Opening()
+    val live = FloatingStream.Live(opening, "field", "Live", listOf("A"))
+    shell.bind(FloatingStream.Shell(live))
+    val target = checkNotNull(shell.target)
+    val button = checkNotNull(host.window(target.content.newest) {
+        if (shell.activate(target) !== opening) return@window false
+        shell.bind(FloatingStream.Shell(live, pageOpen = true))
+        host.window(null, null)
+        true
+    })
+    check(button.state == "A" && listOf(button).click("Live"))
+    check(shell.target == null && !button.activate())
+    check(owner.change(30_000, Rate.DoubleTime))
+    val old = owner
+    val oldHost = host
+    val saved = checkNotNull(owner.pause(50_000))
+    host.pause()
+    oldHost.caption(99, "Stale")
+    owner = checkNotNull(run.restore(saved, 650_000))
+    host = visit.attach()
+    oldHost.pause()
+    check(!old.tick(800_000))
+    check(owner.change(650_000, Rate.Extended))
+    sample(709_999)
+    check(heard == listOf("Until 01:02", "A", "B"))
+    sample(710_000)
+    sample(710_000)
+    check(heard.takeLast(2) == listOf("Last minute", "B"))
+    sample(725_000)
+    check(owner.change(725_000, Rate.Untimed))
+    check(owner.open(725_000, 7, 8_000))
+    val start = run.checkpoint().activeMs
+    fun age() = run.checkpoint().activeMs - start
+    fun current() = Sample(age(), 8_000, 8_000, untimed = true)
+    val sheet = FuseChoice(listOf("Option"), "Let the moment pass", FuseChoice.Position.SheetTop, current())
+    fun bind(): List<Button> {
+        val rows = sheet.rows
+        return host.fuse(0, 8_000, rows.dropLast(1).map { it.label }, { Press(true, age()) }) { option ->
+            when (sheet.tap(rows[option ?: rows.lastIndex], age(), current())) {
+                FuseChoice.Exit.Timeout -> owner.letPass(726_200)
+                else -> error("Unexpected exit")
+            }
+        }
+    }
+    val stale = bind()
+    sample(726_199)
+    check(!stale.click("Option") && !stale.click("Let the moment pass"))
+    host = visit.attach()
+    sheet.bind()
+    val actions = bind()
+    sample(726_200)
+    check(!stale.click("Option") && actions.click("Let the moment pass"))
+    check(!actions.click("Let the moment pass") && bind().isEmpty())
+    val result = run.journal().filterIsInstance<Decision>().single()
+    check(result == Decision(7, start + 1_200, true) && owner.consume(result))
+    check(owner.change(726_200, Rate.Standard))
+    sample(773_200)
+    check(clock.label == null)
+    check(run.history() == listOf(Edit(0, Rate.Standard), Edit(30_000, Rate.DoubleTime),
+        Edit(50_000, Rate.Extended), Edit(start, Rate.Untimed), Edit(start + 1_200, Rate.Standard)))
+    check(heard == listOf("Until 01:02", "A", "B", "Last minute", "B", "Dim", "Light", "Length 8000", "End"))
+}
+
+private fun oldInputsAndFreshOccurrences() {
+    val heard = mutableListOf<String>()
+    val visit = visit(heard)
+    val host = visit.attach()
+    var press: Press? = Press(true, 1_300, 1_199)
+    val results = mutableListOf<Int?>()
+    val labels = mutableListOf("One", "Two")
+    lateinit var current: List<Button>
+    fun bind(id: Long) = host.fuse(id, 4_000, labels, { press }) {
+        check(!current.click("One"))
+        results.add(it)
+    }
+    val first = bind(0)
+    current = first
+    check(!first.click("One"))
+    press = Press(false, 599)
+    check(!first.click("One"))
+    press = Press(false, 600)
+    labels.removeAt(1)
+    check(first.click("Two"))
+    val second = bind(1)
+    current = second
+    check(!first.click("One") && bind(0).isEmpty())
+    press = null
+    check(!second.click("One"))
+    press = Press(true, 1_200)
+    check(second.click("Let the moment pass"))
+    check(results == listOf(1, null))
+    host.span(0, "01:02", true)
+    host.span(1, "01:02", true)
+    host.span(0, "01:02", true)
+    check(heard == listOf("Length 4000", "Length 4000", "Until 01:02", "Last minute",
+        "Until 01:02", "Last minute"))
+}
+
+fun main() {
+    miniEvening()
+    oldInputsAndFreshOccurrences()
+    println("P33.23 JVM 2/2 synthetic scenarios, 3 caption occurrences, 3 effects, 5 rate entries, 600/1200 ms")
+}
