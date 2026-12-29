@@ -167,6 +167,8 @@ internal class Night(
 }
 
 internal const val BOOK = "book"
+internal const val SEEN = "I saw him at ten past nine"
+private const val TOLD = "That clock runs fast, seven minutes"
 internal const val REFUSED = "refused"
 internal const val MISSED = "missed"
 internal const val SENT = "sent"
@@ -204,14 +206,14 @@ internal val nightTable =
                 TimelineTable.Fact(GATE, gate.id, at("21:29"), place = PlaceId("gate"), clock = BOOK),
                 TimelineTable.Fact(Target.Pin(CLUE), gate.id, at("21:29")),
                 TimelineTable.Fact(
-                    Target.Message(NEIGHBOUR, "I saw him"),
+                    Target.Message(NEIGHBOUR, SEEN),
                     gate.id,
                     at("21:10"),
                     place = PlaceId("yard"),
                 ),
                 TimelineTable.Fact(RING, desk.id, at("21:15")),
             ),
-        clocks = listOf(TimelineTable.Clock(BOOK, "Guard's book", -FAST, Target.Message(NEIGHBOUR, "runs fast"))),
+        clocks = listOf(TimelineTable.Clock(BOOK, "Guard's book", -FAST, Target.Message(NEIGHBOUR, TOLD))),
         ways = listOf(Way(PlaceId("yard"), PlaceId("gate"), ROAD)),
         shortest = FAST.inc(),
     )
@@ -268,8 +270,9 @@ internal fun nightPack(
             Op.Enter(OpContext.InThread(NEIGHBOUR)),
             Op.Say(neighbour.id, Body.Text("home"), at("21:00")),
             Op.Ask(FIRST),
-            Op.Say(neighbour.id, Body.Text("That clock runs fast, seven minutes"), at("22:00")),
-            Op.Say(neighbour.id, Body.Text("I saw him at ten past nine"), at("22:05")),
+            Op.Say(neighbour.id, Body.Text(TOLD), at("22:00")),
+            Op.Say(neighbour.id, Body.Text(SEEN), at("22:05")),
+            Op.Say(neighbour.id, Body.Text("Who says that? $SEEN, and nothing more"), at("22:05")),
             Op.Say(neighbour.id, Body.Media("voice", seconds = FAST, transcript = "He had blood on him"), at("22:06")),
             Op.Grant(CLUE),
             Op.Ask(ONE),

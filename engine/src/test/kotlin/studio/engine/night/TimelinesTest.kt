@@ -46,6 +46,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
@@ -128,16 +129,77 @@ internal class TimelinesTest {
         assertEquals(stated + listOf("home", "That clock runs fast, seven minutes"), first)
     }
 
+    /** One phrase or three of the same message: it was said once, and it stands there once, in full. */
+    @Test
+    fun aPhraseBringsItsWholeMessageOnce() =
+        evening { night ->
+            night.goOn()
+            val seq = night.seq(SEEN)
+            for (words in listOf("ten past nine", "I saw him")) {
+                night.play(Input.SavePin(NEIGHBOUR, seq, Phrase(Target.Message(NEIGHBOUR, SEEN), words)))
+                assertEquals("guard 21:10 $SEEN | guard 21:29 A torn ticket", night.lines())
+            }
+            night.keep(SEEN)
+            assertEquals("guard 21:10 $SEEN | guard 21:29 A torn ticket", night.lines())
+        }
+
+    /** Somebody repeats the sentence inside his own. That is his own word at his own minute, and nobody was seen. */
+    @Test
+    fun aMessageThatRepeatsTheWordsIsNotTheFact() =
+        evening { night ->
+            night.goOn()
+            night.keep("Who says that?")
+            val own = "neighbour 22:05 Who says that? $SEEN, and nothing more"
+            assertEquals("guard 21:29 A torn ticket | $own", night.lines())
+        }
+
+    @Test
+    fun aClockIsToldByALineByARowOrFromTheFirstMinute() {
+        val told = listOf(GATE, RING, null, Target.Line(GATE.file, FAR), RING.copy(number = FAR), Target.Pin(CLUE))
+        val known =
+            told.map { source ->
+                val clocks = nightTable.clocks.map { it.copy(told = source) }
+                Night(nightPack(nightTable.copy(clocks = clocks))).use { it.board().clocks.size }
+            }
+        assertEquals(listOf(ONE, ONE, ONE, FIRST, FIRST, FIRST), known)
+    }
+
     /** The contact behind a number is known to the pack and not to the player. */
     @Test
     fun aNumberWithoutANameKeepsItsOwnThread() =
         evening { night ->
             night.play(Input.SavePin(HIDDEN, night.seq("Stop", HIDDEN)))
             val lane = night.board().lanes.single()
-            assertEquals(LaneId(HIDDEN.value), lane.id)
             assertNull(lane.contact)
-            assertTrue("guard" !in "${lane.name} ${night.board().entries.single().from}")
+            assertTrue("guard" !in "${lane.id} ${lane.name} ${night.board().entries.single().from}")
         }
+
+    /** The writer may have called a person's line by the name of the very thread that must not give him away. */
+    @Test
+    fun aNumberNeverFallsOnToThePersonsOwnThread() {
+        val his = nightTable.lanes.first()
+        val lane = LaneId(HIDDEN.value)
+        val facts = nightTable.facts.map { if (it.lane == his.id) it.copy(lane = lane) else it }
+        val table =
+            nightTable.copy(
+                lanes =
+                    nightTable.lanes.map {
+                        if (it ==
+                            his
+                        ) {
+                            it.copy(id = lane)
+                        } else {
+                            it
+                        }
+                    },
+                facts = facts,
+            )
+        Night(nightPack(table)).use { night ->
+            night.keepLine()
+            night.play(Input.SavePin(HIDDEN, night.seq("Stop", HIDDEN)))
+            assertEquals(listOf(his.contact, null), night.board().lanes.map { it.contact })
+        }
+    }
 
     /** What a voice note says is known to who has listened to it. The line cannot know whether he has. */
     @Test
@@ -189,6 +251,10 @@ internal class TimelinesTest {
             words.forEach(night::keep)
             night.board().entries.map { it.text }
         }
+
+    private companion object {
+        const val FAR = 9
+    }
 
     private fun <T> evening(test: (Night) -> T): T = Night().use(test)
 }

@@ -110,7 +110,7 @@ public class Timelines private constructor(
         val sent = message.sent ?: return null
         val lane =
             if (senderName(sent.thread, sent.by) == null) {
-                Lane(LaneId(sent.thread.value), name = message.from)
+                Lane(LaneId(NAMELESS + sent.thread.value), name = message.from)
             } else {
                 table.lanes.firstOrNull { it.contact == sent.by } ?: Lane(LaneId(sent.by.value), sent.by)
             }
@@ -119,6 +119,9 @@ public class Timelines private constructor(
 
     public companion object {
         private const val RIGHT = 0
+
+        /** No line of the book is called so, not even by accident: it would tell whose number this is. */
+        private const val NAMELESS = "? "
         private val NOTHING = TimelineTable(emptyList(), emptyList())
         internal val EMPTY = Board(NOTHING, persistentListOf(), persistentListOf(), persistentListOf())
 

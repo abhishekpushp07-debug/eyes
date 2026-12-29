@@ -2,7 +2,6 @@ package studio.engine.query
 
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.engine.vm.matches
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
@@ -48,39 +47,26 @@ internal class KeptThings(
                 .sortedBy { it.value }
                 .flatMap { thread -> bubbles(thread).mapNotNull { message(thread, it) } }
         } else {
-            pins.saved.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
+            val said = pins.saved.distinctBy { it.thread to it.seq }
+            said.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
         }
 
     fun find(source: Target): Kept? =
         when (source) {
-            is Target.Message -> messages.firstOrNull { source.matches(it.source) }
+            is Target.Message -> messages.firstOrNull { it.says(source) }
             is Target.Pin -> clue(source)
             is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
             is LogRowTarget -> row(source).takeIf { all || source in frame.viewState.player.rowPins }
-            is Target.File -> page(source.id)?.file?.details?.let { Kept(source, it.name, it.name) }
             else -> null
         }
 
     /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
     fun readable(source: Target): Boolean =
         when (source) {
-            is Target.Message -> {
-                bubbles(
-                    source.thread,
-                ).any { source.matches(Target.Message(source.thread, it.words())) }
-            }
-
-            is Target.Line -> {
-                passage(source.file, source) != null
-            }
-
-            is LogRowTarget -> {
-                passage(source.file, source) != null
-            }
-
-            else -> {
-                find(source) != null
-            }
+            is Target.Message -> bubbles(source.thread).any { it.words() == source.fragment }
+            is Target.Line -> passage(source.file, source) != null
+            is LogRowTarget -> passage(source.file, source) != null
+            else -> find(source) != null
         }
 
     private fun message(pin: PlayerPin): Kept? {
@@ -131,10 +117,13 @@ internal class KeptThings(
             .filterIsInstance<Item.Bubble>()
 }
 
-/** A transcript nobody has opened is not a word the player can read. */
+/** The book writes a message out in full. One that only repeats its words is another message. */
+private fun Kept.says(message: Target.Message): Boolean = sent?.thread == message.thread && text == message.fragment
+
+/** What stands in the bubble. A transcript nobody has opened is not a word the player can read. */
 private fun Item.Bubble.words(): String {
-    val transcript = (body as? Body.Media)?.transcript ?: return searchableText()
-    return searchableText().removeSuffix(transcript).trim()
+    val media = body as? Body.Media ?: return searchableText()
+    return media.caption.ifBlank { searchableText().removeSuffix(media.transcript.orEmpty()).trim() }
 }
 
 private const val BEHIND_TIME = " · "
