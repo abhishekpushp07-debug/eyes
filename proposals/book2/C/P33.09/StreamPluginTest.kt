@@ -268,6 +268,57 @@ private fun captionTransfer() {
         check(state.history == listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(2, Rate.Standard)))
     }
     println("P33.09 four inverse edit handoffs, one current caption each, unchanged instant and exact history")
+
+    val history = listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(2, Rate.Standard))
+    for (paused in listOf(false, true)) for (intact in listOf(false, true)) {
+        val visit = StreamVisit(selector, RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2))))
+        val old = checkNotNull(visit.attach(0))
+        check(old.change(2, Rate.DoubleTime) && visit.reveal(old, 1, 1))
+        val first = checkNotNull(visit.current())
+        check(visit.pause(old, 2) && visit.replace(null, slot))
+        val owner = checkNotNull(visit.attach(600_002))
+        check(!old.tick(600_002) && owner.change(600_002, Rate.Standard))
+        if (paused) check(visit.pause(owner, 600_002))
+        val selected = if (paused) null else owner
+        var attempts = 0
+        var claims = 0
+        val retry = object : Handoff {
+            override fun publish(snapshot: Snapshot): Boolean {
+                check(snapshot.history == history && snapshot.activeMs == 2L && snapshot.progressUnits == 12L)
+                check(visit.attach(600_002) == null && !owner.tick(600_002))
+                check(visit.current() == null) { "Caption escaped during publish, paused=$paused" }
+                if (++attempts == 1) return false
+                return slot.publish(snapshot)
+            }
+            override fun claim(): Snapshot {
+                check(++claims == 1 && attempts == 2 && visit.current() == null)
+                val saved = checkNotNull(slot.claim())
+                // Keep both the final rate and the instant equal, losing only the intervening edit.
+                return if (intact) saved else saved.copy(history = listOf(history.first(), history.last()))
+            }
+        }
+        onCaption = {
+            onCaption = null
+            check(!visit.replace(selected, retry))
+        }
+        check(visit.current() == first && attempts == 1 && claims == 0)
+        if (paused) check(!owner.tick(600_002))
+        onCaption = {
+            onCaption = null
+            check(visit.replace(selected, retry) == intact)
+        }
+        check(visit.current() == null && attempts == 2 && claims == 1)
+        check(!owner.tick(600_003) && !visit.reveal(owner, 1, 2))
+        if (intact) {
+            val returned = checkNotNull(visit.attach(20))
+            check(visit.current() == first && visit.reveal(returned, 1, 2))
+            check(visit.current() == first.copy(caption = listOf("X", "Y")))
+        } else {
+            check(visit.current() == null && visit.attach(20) == null && !visit.replace(null, retry))
+            check(attempts == 2 && claims == 1)
+        }
+    }
+    println("P33.09 four refused caption lookups, two exact returns, two lost edits retired, zero nested captions")
 }
 
 private fun handoffBoundaries() {

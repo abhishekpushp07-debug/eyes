@@ -33,10 +33,13 @@ visible prefix changed, even when another item supplied the final beat.
 
 Call replace(host, slot) on the selected host, or replace(null, slot) from
 the lifecycle writer while paused. This transfers the last sampled instant.
-A refused publish leaves the same host or paused checkpoint available.
+While publish or claim runs, a nested lookup has no selected caption.
+A refused publish restores the same host or paused checkpoint. A read
+already in progress can still complete if its sample and prefix are unchanged.
 A committed publish retires the old run. Claim exactly once and compare the
 whole returned snapshot with the one offered, including the speed history.
-A lost or mismatched claim closes the visit. Reconcile unknown storage
+A lost or mismatched claim closes the visit even when the last speed and
+elapsed time match. Reconcile unknown storage
 outcomes outside this draft. The storage owner still must bind the slot
 to one occurrence and revision. Equal values alone cannot establish origin.
 

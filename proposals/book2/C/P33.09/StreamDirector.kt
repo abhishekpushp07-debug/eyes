@@ -56,9 +56,13 @@ internal class StreamDirector(private var run: RealtimeRun) {
             }
             override fun claim() = slot.claim()?.takeIf { it == expected }
         }
-        if (!run.handoff(saved, transfer)) return false
-        active = null
+        // The run suspends its active host during publish. Hide a paused projection there too.
         waiting = null
+        if (!run.handoff(saved, transfer)) {
+            if (owner == null) waiting = saved
+            return false
+        }
+        active = null
         retired = true
         run = RealtimeRun.resume(transfer) ?: return false
         waiting = run.checkpoint()
