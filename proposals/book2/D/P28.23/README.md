@@ -35,18 +35,24 @@ before synchronous delivery. Hold on ambiguous delivery.
 
 ## Recovered actions
 
-For a fresh P28.21 writer, call `recovered` only after the selected visit gains focus. Supply
-the same independent Key, including occurrence, opening, original option indices and timeout.
-Use `recover` for a Paused receipt. An Active record requires `recoverAfterDeath` with independent
-confirmation that this exact writer revision and its audio have stopped. Two local saves establish
-neither termination nor selection. The host retires the old visit before changing selection.
+For a recovered P28.10 reply set directReply on the original trusted P28.21 key. On a fresh
+writer use `recoverReply(key, saved, journal, clock)` for a Paused receipt. An Active receipt
+requires `afterDeath = true` and independent DeathJournal confirmation that this exact writer
+revision and its audio stopped. Keep the original opening, zero-based indices and timeout.
+Use the same ReplyJournal for focus and the immutable original and current direct-line lookups.
+Never reconstruct these from either display save. For non-message offers use P28.21 recovery.
 
-Use synchronous, non-reentrant callbacks on the serial writer. Resolve `messageLabel` from that
-key and the original zero-based option in the trusted binding. Preserve its exact spacing. Keep
-`claimArrival` outside both views and all writer replacements. Return true on the first recorded
-claim for the selected occurrence, false if already announced and null on uncertainty. Hold on
-missing wording or unknown history. A genuine new ring requires its own occurrence, even when
-the opening and all displayed words match.
+After gain call `recovered`. Keep all callbacks synchronous and non-reentrant on the serial
+writer. Keep `claimArrival` outside both saves and all writer replacements. Return true for
+the first recorded claim of this occurrence, false on repeat and null on uncertainty.
+A new ring needs a new occurrence. The node advertises Message only for an exact current
+P28.10 line, preserving caller, direct thread and wording. Without that binding the other
+authorized controls and timer remain live. A new reader cannot substitute another journal.
+
+Use only the DirectSheet returned by `perform(Message)`. Read its text on every render.
+If the mapping changes, dismiss it with cancel, even when text is null. A stale sheet cannot
+choose or cancel a replacement. Keep sampling the visit if a node cannot attach.
+The message is a request until both committed projections agree under P28.10.
 
 Use this one node for touch and reader actions. Each tick calls `sample()` once for the three
 dots. A gesture calls `perform(control)`, `choose()` or `cancel()` once. Only P28.21 reads the
@@ -75,11 +81,15 @@ Reconcile any ambiguous result with the independent writer. Never retry a spent 
 Twelve CallsA11yTest cases include a synthetic answer, two identical lines with distinct IDs and one
 performed end. Recovered cases reject two rolled-back views, advance from 0:59 to 1:00 over
 100 active milliseconds with 90 seconds away, and preserve announcements across a certified
-replacement. Stale prompts, mismatched selectors and unknown history are inert. Four BoundSemanticsTest cases use a synthetic 12-second P28.09 choice.
+replacement. Stale prompts, mismatched selectors and unknown history are inert. Nine BoundSemanticsTest cases use a synthetic 12-second P28.09 choice.
 The recovered case pauses after eight seconds, skips 90 seconds away, then drives message 0,
 decline 1, timeout 2 and answer 3 with one millisecond left. Other cases cover certified writer
 replacement, stale sheets, wrong selections, missing labels and unknown arrival history.
-Only this harness imports compiler types. The apps remain separate and share no runtime dependency.
+To reproduce, run the command above. In
+`recheckTheCallerAndExactWordingAfterAnnouncementAndWhileCovered` change just the thread or
+trim the label after announcement. Message disappears without sampling time. Restore the line,
+open Message, then change the mapping again. Text and confirmation are unavailable. Dismiss
+and decline to submit only option 1. Only this harness imports compiler types. The apps remain separate and share no runtime dependency.
 
 Original dependencies P28.06, P28.10 and P27.23 stand. Real mini-title evidence, Android semantics,
 rendering, cues, durable recovery, device and integration checks remain open. Preserve P25.25,

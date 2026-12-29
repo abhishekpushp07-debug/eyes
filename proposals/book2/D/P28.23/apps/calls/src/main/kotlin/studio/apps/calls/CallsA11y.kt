@@ -76,32 +76,61 @@ internal class CallsA11y(
         )
     })
 
-    /** Resolve the original option and record arrival outside the restoring writers. Unknown history holds. */
+    private var replySource: RealInterruptions.ReplyJournal? = null
+
+    /** Bind the lookup only when this exact journal creates the host's one recovery visit. */
+    fun recoverReply(
+        key: RealInterruptions.Key,
+        saved: RealInterruptions.Save,
+        journal: RealInterruptions.ReplyJournal,
+        clock: () -> Long,
+        afterDeath: Boolean = false,
+    ): RealInterruptions.Visit? {
+        if (!key.directReply) return null
+        val visit = if (afterDeath) {
+            host.recoverAfterDeath(key, saved, journal as? RealInterruptions.DeathJournal ?: return null, clock)
+        } else host.recover(key, saved, journal, clock)
+        if (visit != null) replySource = journal
+        return visit
+    }
+
+    /** Same P28.10 checks as Visit.openReply, without spending a gesture or sampling the clock. */
+    private fun available(key: RealInterruptions.Key): Boolean {
+        val option = (key.offer as? Offer.Choice)?.message ?: return true
+        val source = replySource ?: return false
+        val index = option.toIntOrNull() ?: return false
+        val line = source.original(key, index) ?: return false
+        return key.directReply && line.occurrence == key.occurrence && line.ringId == key.open.id &&
+            line.option == index && line.contact == key.open.contact && line.thread.isNotBlank() &&
+            line.text.isNotBlank() && source.resolve(key, index) == line
+    }
+
     fun recovered(
         caller: String,
         key: RealInterruptions.Key,
         visit: RealInterruptions.Visit,
         claimArrival: (Long) -> Boolean?,
-        messageLabel: (RealInterruptions.Key, Int) -> String?,
     ): RecoveredNode? {
         if (caller.isBlank() || !visit.matches(host, key)) return null
         val offer = key.offer ?: return null
-        val message = (offer as? Offer.Choice)?.message
-        val label = message?.let {
-            messageLabel(key, it.toIntOrNull() ?: return null)?.takeIf(String::isNotBlank) ?: return null
+        val node = RecoveredNode(description(caller, offer), offer.durationMs, key, visit)
+        if (claimArrival(key.occurrence) ?: return null) {
+            val arrival = node.description
+            if (!visit.matches(host, key)) return null
+            announce(arrival)
         }
-        val arrival = description(caller, offer)
-        if (claimArrival(key.occurrence) ?: return null) announce(arrival)
-        return RecoveredNode(arrival, offer.durationMs, key, visit, label)
+        return node
     }
 
     abstract inner class RingNode(
-        val description: Incoming,
+        private val arrival: Incoming,
         protected val waitMs: Long,
         protected val live: () -> Boolean,
         private val covered: () -> Boolean,
     ) {
-        val actions get() = if (live() && !covered()) description.actions else emptyList()
+        protected open fun availableActions() = arrival.actions
+        val actions: List<Control> get() = if (live() && !covered()) availableActions() else emptyList()
+        val description get() = arrival.copy(actions = actions)
 
         fun ring(sound: Boolean, ringHaptic: Boolean, reduceMotion: Boolean): Ring? {
             if (!live()) return null
@@ -133,10 +162,16 @@ internal class CallsA11y(
     inner class RecoveredNode(
         description: Incoming,
         waitMs: Long,
-        key: RealInterruptions.Key,
+        private val key: RealInterruptions.Key,
         private val visit: RealInterruptions.Visit,
-        private val label: String?,
     ) : RingNode(description, waitMs, { visit.matches(host, key) }, { visit.reply != null }) {
+        override fun availableActions(): List<Control> {
+            val ready = available(key)
+            if (!live()) return emptyList()
+            val controls = super.availableActions()
+            return if (ready) controls else controls - Control.Message
+        }
+
         fun sample(): Int? {
             if (!live()) return null
             visit.sample()
@@ -145,22 +180,11 @@ internal class CallsA11y(
             return 1 + (elapsed * 3 / waitMs).toInt()
         }
 
-        fun perform(control: Control): Sheet? {
+        fun perform(control: Control): RealInterruptions.Visit.DirectSheet? {
             if (control !in actions) return null
-            visit.sample(control) ?: return null
-            return Sheet(visit.reply ?: return null)
-        }
-
-        inner class Sheet(private val token: Any) {
-            val text get() = label.takeIf { live() && visit.reply === token }
-
-            fun cancel() {
-                if (text != null) visit.cancel()
-            }
-
-            fun choose() {
-                if (text != null) visit.confirm()
-            }
+            if (control == Control.Message) return visit.openReply()
+            visit.sample(control)
+            return null
         }
     }
 
