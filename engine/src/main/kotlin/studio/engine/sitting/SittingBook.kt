@@ -33,12 +33,26 @@ internal class SittingBook(
         frame: SessionState,
         files: FileDirectory? = null,
     ): SittingReading? {
-        for (entry in sittings) {
-            val proceedings = frame.proceedings(entry.sitting, asks) ?: continue
-            return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files)
-        }
-        return null
+        val (entry, proceedings) = begun(frame).firstOrNull() ?: return null
+        return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files)
     }
+
+    /** The record of every sitting he has seen begin, finished or not, and the row it has come to. */
+    fun records(
+        frame: SessionState,
+        files: FileDirectory?,
+    ): List<Pair<Int, WrittenPaper>> =
+        begun(frame)
+            .map { (entry, proceedings) ->
+                val reading = SittingReading(this, frame, entry, proceedings, files)
+                proceedings.rows
+                    .last()
+                    .item.seq to reading.view.record
+            }.toList()
+
+    /** The latest first. */
+    private fun begun(frame: SessionState): Sequence<Pair<BookedSitting, Proceedings>> =
+        sittings.asSequence().mapNotNull { entry -> frame.proceedings(entry.sitting, asks)?.let { entry to it } }
 }
 
 internal class BookedSitting(
