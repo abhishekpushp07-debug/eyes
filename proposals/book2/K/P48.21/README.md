@@ -11,7 +11,9 @@ In a checkout use proposals/book2/K. Keep one FilmGate.Host per title on the UI 
 Initialize it from the title's FilmView in view storage. After comfort, call begin()
 while loading episode one. Supply the current call and background states and the verified
 local duration in milliseconds, or null if absent. Set replayRequested only for an
-explicit replay. The owner refuses a new visit until the current one delivers its exit.
+explicit replay from Closed. The owner refuses a replay from New or InProgress.
+Reopen InProgress with begin() and its saved replay flag will choose the exit.
+The owner refuses a new visit until the current one delivers its exit.
 Save InProgress before playback and checkpoint position. Skip and Back close with one
 press while visible. Keep words on even at zero volume. A missing file consumes the
 automatic visit. Never route a film event to the VM.
@@ -24,6 +26,11 @@ the checkpoint after position, interruption, resume, close or delivery changes.
 A successful restore retires the former gate and its callbacks. InProgress offers
 a choice after both interruptions clear. Closed keeps its pending destination even
 if the file disappears. A checkpoint after takeExit() records delivery.
+
+If reading the supplied interruption set starts or restores another visit, the
+outer request returns null and leaves that visit in charge. A callback that
+delivers a pending exit while restoring invalidates the checkpoint too. Bind
+delayed callbacks to the original gate and serialize calls on the UI thread.
 
 The owner uses object identity in memory. Standalone FilmGate constructors model
 individual transitions and do not coordinate different instances. Never reconstruct

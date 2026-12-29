@@ -17,6 +17,56 @@ import studio.app.film.FilmVisit
 class FilmGateTest {
     private fun opening() = FilmGate(FilmView.New, 120_000)
 
+    private fun onRead(action: () -> Unit) = object : AbstractSet<FilmInterruption>() {
+        override val size = 1
+        override fun iterator(): Iterator<FilmInterruption> {
+            action()
+            return setOf(FilmInterruption.CALL).iterator()
+        }
+    }
+
+    @Test fun replayCannotReplaceTheFirstEpisodeExit() {
+        for (saved in listOf(FilmView.New, FilmView.InProgress(500, false))) {
+            val owner = FilmGate.Host(saved)
+            assertNull(owner.begin(120_000, replayRequested = true))
+            val first = checkNotNull(owner.begin(120_000))
+            first.skip()
+            assertEquals(FilmExit.BEGIN_EPISODE, first.takeExit())
+            val replay = checkNotNull(owner.begin(120_000, replayRequested = true))
+            replay.back()
+            assertEquals(FilmExit.RETURN_TO_TITLE, replay.takeExit())
+        }
+    }
+
+    @Test fun readingInterruptionsCannotReplaceANewerVisit() {
+        val owner = FilmGate.Host(FilmView.New)
+        lateinit var first: FilmGate
+        assertNull(owner.begin(120_000, interruptions = onRead { first = checkNotNull(owner.begin(120_000)) }))
+        assertEquals(FilmPhase.PLAYING, first.phase)
+        val saved = first.checkpoint()
+        lateinit var next: FilmGate
+        assertNull(owner.restore(saved, 120_000, onRead { next = checkNotNull(owner.restore(saved, 120_000)) }))
+        assertEquals(FilmPhase.OFFER, next.phase)
+        next.skip()
+        assertEquals(FilmExit.BEGIN_EPISODE, next.takeExit())
+        assertNull(first.takeExit())
+    }
+
+    @Test fun readingInterruptionsCannotRedeliverAnExit() {
+        for (replay in listOf(false, true)) {
+            val owner = FilmGate.Host(if (replay) FilmView.Closed else FilmView.New)
+            val gate = checkNotNull(owner.begin(120_000, replay))
+            gate.skip()
+            val expected = if (replay) FilmExit.RETURN_TO_TITLE else FilmExit.BEGIN_EPISODE
+            val signals = onRead { assertEquals(expected, gate.takeExit()) }
+            val replacement = owner.restore(gate.checkpoint(), 120_000, signals)
+            replacement?.interrupt(FilmInterruption.CALL, false)
+            assertNull(replacement?.takeExit())
+            assertNull(replacement)
+            assertNull(gate.takeExit())
+        }
+    }
+
     @Test fun replacingAVisitRetiresItsCallbacksAndPreventsDuplicateExit() {
         for (replay in listOf(false, true)) {
             val owner = FilmGate.Host(if (replay) FilmView.Closed else FilmView.New)

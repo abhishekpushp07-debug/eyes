@@ -54,7 +54,10 @@ internal class FilmGate private constructor(
         ): FilmGate? {
             val old = current
             if (old != null && !old.delivered) return null
-            return install(FilmGate(old?.view ?: initial, durationMs, replayRequested, interruptions))
+            val saved = old?.view ?: initial
+            if (replayRequested && saved != FilmView.Closed) return null
+            val next = FilmGate(saved, durationMs, replayRequested, interruptions)
+            return if (current === old) install(next) else null
         }
 
         fun restore(
@@ -63,8 +66,12 @@ internal class FilmGate private constructor(
             interruptions: Set<FilmInterruption>? = null,
         ): FilmGate? {
             val old = current ?: return null
-            if (saved !== old.latest || saved.view != old.view || saved.delivered != old.delivered) return null
-            return install(FilmGate(saved, durationMs, interruptions ?: old.blockers))
+            fun fresh() = current === old && saved === old.latest &&
+                saved.view == old.view && saved.delivered == old.delivered
+            if (!fresh()) return null
+            // Reading a host-supplied set can run callbacks, including delivery of the pending exit.
+            val next = FilmGate(saved, durationMs, interruptions ?: old.blockers)
+            return if (fresh()) install(next) else null
         }
 
         private fun install(next: FilmGate): FilmGate {
