@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 plugins {
     kotlin("jvm") version "2.5.0" apply false
     kotlin("plugin.serialization") version "2.5.0" apply false
+    kotlin("plugin.compose") version "2.5.0" apply false
 }
 
 val repo = rootDir.resolve("../../..").canonicalFile
@@ -66,7 +67,7 @@ fun Project.kotlinModule() {
     }
 }
 
-subprojects { if (path != ":script" && path != ":stage") kotlinModule() }
+subprojects { if (path !in setOf(":script", ":stage", ":screens")) kotlinModule() }
 
 // Android's own classes, from Maven Central. Compiled against them, tested with Robolectric. Not the Android build.
 val android = "org.robolectric:android-all:17-robolectric-16653203"
@@ -204,4 +205,56 @@ lint("detekt", "io.gitlab.arturbosch.detekt:detekt-cli:1.23.8:all@jar", "io.gitl
     dependsOn(rules)
     args("--config", "config/detekt/detekt.yml", "--jvm-target", "17", "--plugins", rules.get().archiveFile.get().asFile.path)
     args("--input", files.joinToString(","))
+}
+
+// The panel's screens against Compose for desktop, to check their types and to look at them. See screens/README.md.
+project(":screens") {
+    pluginManager.apply("org.jetbrains.kotlin.jvm")
+    pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+    layout.buildDirectory.set(out.resolve("screens"))
+    extensions.configure<KotlinJvmProjectExtension> {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+            freeCompilerArgs.addAll("-Xjdk-release=17")
+        }
+        sourceSets.getByName("main").kotlin.apply {
+            srcDir(repo.resolve("ui/kit/src/main/kotlin"))
+            srcDir(repo.resolve("ui/settings/src/main/kotlin"))
+            include("stand/**", "studio/ui/kit/StudioTheme.kt", "studio/ui/kit/tokens/**", "studio/ui/kit/icons/**")
+            for (part in listOf("Basics", "Buttons", "Pressable", "Overlay")) include("studio/ui/kit/components/$part.kt")
+            include("studio/ui/settings/panel/**")
+        }
+        sourceSets.getByName("test").kotlin.apply {
+            srcDir(repo.resolve("ui/settings/src/test/kotlin"))
+            include("look/**", "studio/ui/settings/panel/**")
+            exclude("**/*ShotsTest.kt")
+        }
+    }
+    extensions.configure<JavaPluginExtension> { targetCompatibility = JavaVersion.VERSION_17 }
+    configurations.configureEach {
+        exclude(group = "androidx.annotation")
+        exclude(group = "androidx.lifecycle")
+        exclude(group = "org.jetbrains.androidx.lifecycle")
+        // The newest Compose that lies whole on Maven Central, and the collection library JetBrains built for it.
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("androidx.collection:collection-jvm"))
+                .using(module("org.jetbrains.compose.collection-internal:collection-desktop:1.6.0-beta02"))
+            substitute(module("androidx.collection:collection"))
+                .using(module("org.jetbrains.compose.collection-internal:collection-desktop:1.6.0-beta02"))
+        }
+    }
+    val compose = "1.7.3"
+    for (part in listOf("runtime:runtime", "ui:ui", "foundation:foundation", "animation:animation")) {
+        dependencies.add("api", "org.jetbrains.compose.$part-desktop:$compose")
+    }
+    dependencies.add("api", project(":panel"))
+    dependencies.add("testImplementation", project(":testkit"))
+    dependencies.add("testImplementation", "org.jetbrains.compose.ui:ui-test-junit4-desktop:$compose")
+    dependencies.add("testRuntimeOnly", "org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.8.18")
+    tasks.withType<Test>().configureEach {
+        useJUnit()
+        workingDir = projectDir
+        systemProperty("look.out", out.resolve("look").absolutePath)
+        testLogging { events("passed", "failed", "skipped") }
+    }
 }
