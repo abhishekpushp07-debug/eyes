@@ -385,17 +385,15 @@ Depends on: P67.13
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/words/P67Words.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt` and `NightCoach.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt`
-- `script/model/src/test/kotlin/studio/script/model/WordsTest.kt` (was there)
-- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt`
 
 Every word in Hinglish, Hindi and English; numbers with their unit in the right form. A sign for the question bar: a thread with a bare stretch. The first use is shown once by a finger that touches the
 bare stretch, and never again.
 
 Done when:
-- [JVM] WordsTest: every key in three languages. NightSentencesTest: no key unused, numbers with their unit in the right form
+- [JVM] WordsTest of `:script:model`, which was there: every key in three languages. NightSentencesTest: no key unused, numbers with their unit in the right form
 - [JVM] NightCoachTest: the coach is shown once and never again
 
 ## P67.22 [U] titles/_fixtures/p67: The practice night
