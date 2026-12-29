@@ -1,6 +1,7 @@
 package studio.script.cli
 
 import org.junit.Test
+import studio.script.cli.round.RobotsCall
 import studio.sim.SimRequest
 import studio.sim.SimSummary
 import java.io.ByteArrayOutputStream
@@ -25,6 +26,24 @@ internal class SimCommandTest {
         }
         val broken = SimCommand { SimSummary(ONE, ONE, ZERO, ONE) }
         assertEquals(ONE, broken.run(listOf("sample"), lines::add))
+    }
+
+    @Test
+    fun wholeSeasonsGoToTheRobotsAndNeverWithOneEpisode() {
+        val calls = mutableListOf<RobotsCall>()
+        val robots = { call: RobotsCall, _: (String) -> Unit -> CONTENT_ERROR.also { calls.add(call) } }
+        val sim = SimCommand(robots) { error("one episode was played") }
+
+        fun run(words: String) = sim.run(listOf("sample") + words.split(' '), ::error)
+        assertEquals(CONTENT_ERROR, run("--through 6"))
+        assertEquals(CONTENT_ERROR, run("--through 2 --runs 50 --seed 9 --closed s1.e1:4,s1.e2:7 --out there"))
+        val all = RobotsCall(SimRequest("sample", ENOUGH, ONE_LONG, SIX))
+        val some = RobotsCall(SimRequest("sample", RUNS, NINE, TWO), setOf("s1.e1:4", "s1.e2:7"), "there")
+        assertEquals(listOf(all, some), calls)
+        for (bad in listOf("--through 2 --episode 1", "--through 0", "--closed s1.e1:4", "--episode 1 --out there")) {
+            assertEquals(USAGE, run(bad), bad)
+        }
+        assertEquals(TWO, calls.size)
     }
 
     @Test
@@ -72,9 +91,12 @@ internal class SimCommandTest {
         )
 }
 
+private const val ENOUGH = 10_000
+private const val NINE = 9L
 private const val ONE = 1
 private const val ONE_LONG = 1L
 private const val RUNS = 50
+private const val SIX = 6
 private const val SUMMARY_LINES = 6
 private const val TWO = 2
 private const val ZERO = 0

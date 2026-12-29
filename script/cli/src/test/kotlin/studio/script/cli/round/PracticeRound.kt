@@ -11,9 +11,9 @@ import kotlin.io.path.writeText
 import kotlin.test.assertTrue
 
 /** A copy of the practice title that a test may change. */
-internal class PracticeRound {
-    val title: Path = Files.createTempDirectory("round-title-")
-
+internal class PracticeRound(
+    val title: Path = Files.createTempDirectory("round-title-"),
+) {
     init {
         val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         mini.toFile().copyRecursively(title.toFile(), overwrite = true)

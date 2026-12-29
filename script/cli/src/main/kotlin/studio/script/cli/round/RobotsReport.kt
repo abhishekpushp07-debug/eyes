@@ -19,10 +19,17 @@ internal data class RobotsReport(
     val digest: String,
     val findings: List<RoundFinding>,
 ) {
-    fun isOf(
+    /** Why this is no report of a [round] that ends after episode [last], or nothing when it is one. */
+    fun notOf(
         round: RoundTitle,
         last: Int,
-    ): Boolean = digest == round.digest && through == last && title == round.released.folder.pack.manifest.id.value
+    ): String? =
+        when {
+            title != round.released.folder.pack.manifest.id.value -> "is of another title"
+            through != last -> "is of another build: the robots stopped after episode $through"
+            digest != round.digest -> "is of another build: the title was changed after the robots had played it"
+            else -> null
+        }
 
     /** The part of the file that [read] reads. */
     fun json(): JsonObject =

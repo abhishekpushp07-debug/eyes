@@ -65,11 +65,11 @@ internal class RoundCheck(
             when {
                 things.robots == null -> "there is no ${RobotsReport.FILE} here"
                 report == null -> "${RobotsReport.FILE} cannot be read"
-                report.isOf(title, story.through) -> return RoundAnswer.Ran(RoundPart.ROBOTS, report.findings)
-                else -> "${RobotsReport.FILE} is of another build"
+                else -> "${RobotsReport.FILE} ${report.notOf(title, story.through) ?: return RoundAnswer.Ran(RoundPart.ROBOTS, report.findings)}"
             }
-        val again = "`studioc sim ${story.title} --through ${story.through}` writes it"
-        return RoundAnswer.NotRun(RoundPart.ROBOTS, Clears.US, "$not. $again")
+        // The robots count the episodes of the whole title, and a round those of its season.
+        val again = "studioc sim ${story.title} --through ${title.released.episodes.size} --out <round folder>"
+        return RoundAnswer.NotRun(RoundPart.ROBOTS, Clears.US, "$not. `$again` writes it")
     }
 
     /** Before the first round nobody stands in the middle of anything. */
