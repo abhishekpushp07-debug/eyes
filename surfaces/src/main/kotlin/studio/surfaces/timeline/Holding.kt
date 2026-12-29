@@ -15,6 +15,8 @@ internal data class Holding(
 
     fun take(thing: Thing): Holding = Holding(if (thing in things) things - thing else (things + thing).takeLast(PAIR))
 
+    val isEmpty: Boolean get() = things.isEmpty() && several.isEmpty()
+
     /** Whose words must be readable now. */
     val asked: List<Thing> get() = things + several.take(ONE)
 

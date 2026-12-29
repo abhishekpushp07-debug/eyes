@@ -3,11 +3,15 @@ package studio.surfaces.timeline
 import kotlin.math.abs
 import kotlin.math.pow
 
-/** The first and the last minute there is something to see, and the [height] in dp it is seen through. */
+/**
+ * The first and the last minute there is something to see, and the [height] in dp it is seen through. [foot] of it is
+ * covered from below, so the night may be pulled up that much further.
+ */
 internal data class NightReach(
     val first: Double,
     val last: Double,
     val height: Double,
+    val foot: Double = NOTHING,
 ) {
     init {
         require(last >= first && height > NOTHING && (last - first).isFinite())
@@ -52,16 +56,16 @@ internal data class LaneAxis(
 
     fun pan(shift: Double): LaneAxis = copy(top = top - shift / scale).settled()
 
-    /** There is more of the night than the screen shows. */
-    val moves: Boolean get() = scale > reach.widest + SAME
+    /** The furthest down and the furthest up it may be pulled, with room for a finger over the first and the last thing. */
+    private val highest: Double get() = reach.first - FINGER / scale
+    private val lowest: Double get() = reach.last + (FINGER + reach.foot - reach.height) / scale
 
-    /** Back inside the night, with room for a finger over the first thing and under the last one. */
-    fun settled(): LaneAxis {
-        val seen = reach.height / scale
-        val above = reach.first - FINGER / scale
-        val below = reach.last + FINGER / scale - seen
-        return copy(top = if (below > above) top.coerceIn(above, below) else (above + below) / SIDES)
-    }
+    /** There is more of the night than he can see. */
+    val moves: Boolean get() = lowest > highest + SAME
+
+    /** Back inside the night. One that is smaller than its place hangs in the middle of it. */
+    fun settled(): LaneAxis =
+        copy(top = if (lowest > highest) top.coerceIn(highest, lowest) else (highest + lowest) / SIDES)
 
     /** The same look through another height, for a turned phone or a sheet that rises. */
     fun within(next: NightReach): LaneAxis {
@@ -80,6 +84,15 @@ internal data class LaneAxis(
     fun tickInk(line: Double): Double {
         val room = maxOf(line, NEAREST_TICKS)
         return HALF_INK + (WHOLE - HALF_INK) * ((tick(line) * scale - room) / (room * ARRIVES)).coerceIn(NOTHING, WHOLE)
+    }
+
+    /** What lies at the foot covers [foot] dp from now on. */
+    fun footed(foot: Double): LaneAxis = copy(reach = reach.copy(foot = foot)).settled()
+
+    /** Pulled only as far as it takes to read the words at [minute] over what lies at the foot. */
+    fun seeing(minute: Double): LaneAxis {
+        val y = y(minute)
+        return pan(y.coerceIn(READS, maxOf(READS, reach.height - reach.foot - READS)) - y)
     }
 
     /** On the way to [other]. Coming closer to one spot keeps the minute of that spot in its place all the way. */
@@ -111,6 +124,9 @@ internal data class LaneAxis(
 
 /** The height of a finger in dp: room at both ends, and one minute at the closest look. */
 internal const val FINGER = 48.0
+
+/** Half the height of the words beside a thing at the largest type. */
+private const val READS = 32.0
 
 private const val MINUTE = 1
 private const val FIVE = 5

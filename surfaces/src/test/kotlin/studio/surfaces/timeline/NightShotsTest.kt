@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -42,6 +43,39 @@ internal class NightShotsTest {
             }
         }
     }
+
+    @Test
+    fun theSlipsAndThePile() {
+        for (config in everyScreen()) {
+            for ((name, words) in listOf("one" to listOf("Ticket"), "two" to listOf("I am", "Cart"))) {
+                Shot.capture("night-held-$name", config) { heldBoard(NightSamples.papers, words, config.dark) }
+            }
+        }
+        val dark = ShotConfig.PhoneSmall.copy(dark = true)
+        Shot.capture("night-held-stay", dark) { heldBoard(NightSamples.three, listOf("desk", "bill"), dark = true) }
+        Shot.capture("night-held-pile", ShotConfig.PhoneSmall) {
+            val view = remember { NightView(NightSamples.papers) }
+            view.marks.touch(Touched.Knotted(view.thingsWith(listOf("Lamp", "Door"))))
+            view.peek.lie(view.marks.holding)
+            sampleBoard(view, dark = false)
+        }
+    }
+
+    /** With the things that begin with these [words] in his hand. */
+    @Composable
+    private fun heldBoard(
+        night: Night,
+        words: List<String>,
+        dark: Boolean,
+    ) {
+        val view = remember { NightView(night) }
+        for (thing in view.thingsWith(words)) if (thing !in view.marks.holding.things) view.marks.take(thing)
+        view.peek.lie(view.marks.holding)
+        sampleBoard(view, dark)
+    }
+
+    private fun NightView.thingsWith(words: List<String>): List<Thing> =
+        plan.lanes.flatMap { it.things }.filter { thing -> words.any { thing.note.words.startsWith(it) } }
 
     /** A bracket as it stands after [elapsed] ms in the longest silence of the first thread. */
     private fun marked(elapsed: Double): NightView {

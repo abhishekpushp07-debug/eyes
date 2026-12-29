@@ -33,9 +33,20 @@ internal fun DrawScope.night(
     }
     with(desk.threads) { for (hung in threads) thread(hung.strand, hung.spot) }
     with(desk.writing) { for (hung in threads) captions(hung) }
-    val mark = view.marks.silence ?: return
+    hand(view.marks, desk, strands, threads)
+}
+
+/** What he holds or marks lies over everything else. */
+private fun DrawScope.hand(
+    marks: NightMarks,
+    desk: NightDesk,
+    strands: Strands,
+    threads: List<HungThread>,
+) {
+    for (hung in threads) rings(strands, hung, marks.holding.asked, desk.style.inks.mark)
+    val mark = marks.silence ?: return
     val hung = threads.firstOrNull { it.strand.lane.lane.id == mark.lane } ?: return
-    with(desk.bracket) { bracket(mark, strands, hung, view.marks) }
+    with(desk.bracket) { bracket(mark, strands, hung, marks) }
 }
 
 /** While a silence is held its own words make room for the number, and the other threads step back. */

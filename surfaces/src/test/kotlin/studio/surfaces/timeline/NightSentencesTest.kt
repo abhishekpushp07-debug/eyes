@@ -3,7 +3,11 @@ package studio.surfaces.timeline
 import org.junit.Test
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.script.model.Words
+import studio.script.model.ir.Target
+import studio.script.model.story.LaneFact
+import studio.script.model.story.LaneId
 import studio.script.model.words.P67Words
 import java.io.File
 import kotlin.test.assertEquals
@@ -37,8 +41,10 @@ class NightSentencesTest {
 
     @Test
     fun aTimeIsSaidTwiceOnlyWhenAClockMovedIt() {
-        assertEquals("20:31 on paper, Really 20:24", english.time(time("20:31"), time("20:24")).joinToString())
-        assertEquals("20:31 on paper", english.time(time("20:31"), time("20:31")).joinToString())
+        assertEquals("20:31", said("20:31"))
+        assertEquals("20:31 on paper, Really 20:24", said("20:31", -FAST))
+        assertEquals("20:31 – 20:51 on paper, Really 20:38 – 20:58", said("20:31", FAST, lasts = STAYS))
+        assertEquals("00:03 on paper, Really 13 Mar · 23:56", said("00:03", -FAST))
         assertEquals("20:24: desk, and yard too", english.split(time("20:24"), "desk", "yard"))
         assertEquals("14 Mar", english.day(checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())))
     }
@@ -69,12 +75,24 @@ class NightSentencesTest {
 
 private const val FAST = 7
 private const val SILENT = 19
+private const val STAYS = 20
 private val english = NightSentences(Words.of("en"))
 private val waiting =
     listOf(
         "OPEN HOLD KNOT CLOCK_TURN CLOCK_BACK CLOCK_TOLD EMPTY AS_LIST AS_LINE SHOW_THIS CLOSER FURTHER",
         "LAY_OUT AS_KEPT PAPER_TITLE PAPER_SILENCE PAPER_SPLIT PAPER_PRINTED",
     ).flatMap { it.split(' ') }.toSet()
+
+/** What a slip says of a time that its paper prints on 14 March. */
+private fun said(
+    clock: String,
+    offset: Int = 0,
+    lasts: Int = 0,
+): String {
+    val day = checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())
+    val fact = LaneFact(Target.Text(clock), LaneId("mina"), StoryInstant(day, time(clock)), lasts, offset = offset)
+    return english.time(fact).joinToString()
+}
 
 private fun time(clock: String): StoryClock = checkNotNull(StoryClock.parse(clock).getOrNull())
 

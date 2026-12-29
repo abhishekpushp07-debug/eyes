@@ -69,6 +69,10 @@ internal class NightPlan(
     val origin: Double = night.ends?.first ?: NOWHERE
     val lanes: List<PlannedLane>
 
+    /** Whether these are the two sides of a split, the first strand first. */
+    fun parts(things: List<Thing>): Boolean =
+        lanes.any { lane -> lane.doubles.any { listOf(it.first, it.second) == things } }
+
     init {
         val facts = night.reading.facts(turned)
         val things = HashMap<LaneFact, Thing>(facts.size)

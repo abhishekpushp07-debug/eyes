@@ -17,6 +17,7 @@ internal class NightView(
 ) {
     private val memory = StrandMemory()
     val marks = NightMarks()
+    val peek = FactPeek()
     var axis by mutableStateOf<LaneAxis?>(null)
         private set
     var turned by mutableStateOf(emptySet<String>())
@@ -29,8 +30,8 @@ internal class NightView(
     /** Called when the screen is measured. The minute in the middle stays where it is when the height changes. */
     fun resize(height: Double) {
         val (first, last) = night.ends ?: return
-        val reach = NightReach(first, last, height)
         val old = axis
+        val reach = NightReach(first, last, height, old?.reach?.foot ?: START)
         axis = if (old == null) LaneAxis.whole(reach) else old.within(reach)
     }
 
@@ -61,6 +62,10 @@ internal class NightView(
 
     /** The first [fitting] of the chosen names have a thread. */
     fun shown(fitting: Int): List<LaneId> = chosen.take(fitting)
+
+    /** In the order in which they hang beside each other, so that the left slip belongs to the left ring. */
+    fun abreast(things: List<Thing>): List<Thing> =
+        things.sortedWith(compareBy({ chosen.indexOf(it.fact.lane) }, Thing::from, Thing::index))
 
     /** The hand is at this thread now. */
     fun use(lane: LaneId) {

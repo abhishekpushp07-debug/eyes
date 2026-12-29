@@ -3,18 +3,20 @@ package studio.surfaces.timeline
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.story.LaneFact
 import studio.script.model.words.P67Words
 import kotlin.math.abs
 
 /** What the tool says in the language of the title. The words of the papers are never touched. */
 internal class NightSentences(
     private val words: Lexicon,
-) {
+) : NightSpeech {
     /** Day and month. The year is on the papers. */
-    fun day(date: StoryDate): String = date.format().substringBeforeLast(' ')
+    override fun day(date: StoryDate): String = date.format().substringBeforeLast(' ')
 
     /** `1 hour 5 minutes`: every number with its unit in the right form. */
-    fun length(minutes: Int): String {
+    override fun length(minutes: Int): String {
         val hours = minutes / HOUR
         val rest = minutes % HOUR
         return listOfNotNull(
@@ -51,15 +53,22 @@ internal class NightSentences(
         other: String,
     ): String = words.text(P67Words.SPLIT, "time" to time.format(), "one" to one, "other" to other)
 
-    /** The time on the paper and, only where a turned clock moved it, the true one. */
-    fun time(
-        printed: StoryClock,
-        real: StoryClock,
-    ): List<String> =
-        listOfNotNull(
-            words.text(P67Words.PRINTED, "time" to printed.format()),
-            words.text(P67Words.REALLY, "time" to real.format()).takeIf { real != printed },
-        )
+    /** A time nobody corrected needs no word beside it. */
+    override fun time(fact: LaneFact): List<String> {
+        val printed = span(fact.shown, fact.lasts)
+        if (fact.at == fact.shown) return listOf(printed)
+        val real = span(fact.at, fact.lasts)
+        val other = if (fact.at.date == fact.shown.date) real else "${day(fact.at.date)} · $real"
+        return listOf(words.text(P67Words.PRINTED, "time" to printed), words.text(P67Words.REALLY, "time" to other))
+    }
+
+    private fun span(
+        from: StoryInstant,
+        minutes: Int,
+    ): String =
+        listOf(from, from + minutes.toLong())
+            .distinct()
+            .joinToString(" – ") { it.clock.format() }
 
     private companion object {
         const val NONE = 0

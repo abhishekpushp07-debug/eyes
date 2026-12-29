@@ -57,9 +57,9 @@ internal class NightGlide(
         job = scope.launch { way() }
     }
 
-    private companion object {
-        const val NOTHING = 0f
-        const val ALL = 1f
+    companion object {
         const val GLIDES = 260
+        private const val NOTHING = 0f
+        private const val ALL = 1f
     }
 }

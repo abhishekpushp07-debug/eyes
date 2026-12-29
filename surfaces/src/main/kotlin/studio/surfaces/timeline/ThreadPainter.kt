@@ -17,6 +17,9 @@ internal class ThreadSpot(
     val ink: Float,
 )
 
+/** How far a strand hangs beside the thread, in dp. */
+internal const val PART = 7f
+
 /** Draws one thread. A path is kept from frame to frame, so a frame costs nothing that grows with the night. */
 internal class ThreadPainter(
     private val inks: NightInks,
@@ -161,7 +164,6 @@ internal class ThreadPainter(
         const val QUIET = 2f
         const val TWINE = 3f
         const val STAY = 6f
-        const val PART = 7f
         const val TICK = 7f
         const val CLEAR = 1.5f
         const val PALE = 0.45f

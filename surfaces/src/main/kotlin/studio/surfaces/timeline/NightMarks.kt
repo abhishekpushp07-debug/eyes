@@ -21,6 +21,9 @@ internal class NightMarks {
     var holding by mutableStateOf(Holding())
         private set
 
+    /** What he holds once his finger is off the glass. While it lies there it may still turn out to scroll. */
+    val resting: Holding? get() = if (pressed) null else holding
+
     fun touch(touched: Touched) {
         silence = null
         holding = holding.touch(touched)

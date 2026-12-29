@@ -11,7 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -28,7 +30,8 @@ internal fun nightBoard(
     val scope = rememberCoroutineScope()
     val glide = remember(view, scope, still) { NightGlide(view, scope, still) }
     val bite = rememberUpdatedState(nightTick())
-    LaunchedEffect(view, still) {
+    LaunchedEffect(view, glide) {
+        launch { view.peek.follow(view, glide, still) }
         launch { snapshotFlow { view.arrival }.collectLatest { view.fall(still) } }
         snapshotFlow { view.marks.silence }.collectLatest { view.marks.grow(still) { bite.value() } }
     }
@@ -45,14 +48,19 @@ internal fun nightPage(
     onDesk: (NightDesk) -> Unit = {},
     hand: (NightDesk) -> Modifier = { Modifier },
 ) {
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.clipToBounds()) {
+        val tallest = maxHeight * LOW
         val desk = rememberDesk(view.night, maxWidth.value.toDouble(), nightStyle())
         SideEffect { onDesk(desk) }
         Column(Modifier.fillMaxSize()) {
             nightHeads(view, desk)
             nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand(desk)))
         }
+        factPeek(view, tallest, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 private const val REST = 1f
+
+/** More than half of the night stays in sight. */
+private const val LOW = 0.45f

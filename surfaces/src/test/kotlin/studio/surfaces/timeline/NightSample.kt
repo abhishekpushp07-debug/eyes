@@ -5,6 +5,7 @@ import studio.kernel.PlaceId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
@@ -14,7 +15,7 @@ import studio.script.model.story.gaps
 
 /**
  * A night from lines like `gate_book 21:00-21:10 @gate %register /mina`: paper, time, place, clock and lane. A time over
- * 24:00 is the next day. A dial is written `register -7`, a road `gate pier 40`.
+ * 24:00 is the next day, and `#desk_book` is where the paper lies when that is not its first word. A dial is written `register -7`, a road `gate pier 40`.
  */
 internal fun night(
     vararg lines: String,
@@ -30,7 +31,12 @@ internal fun night(
         facts
             .mapIndexed { index, fact ->
                 val words = lines[index].substringBefore(' ').replace('_', ' ')
-                NightNote(words, words, fact.place?.value?.replace('_', ' '), marks[index]['%'])
+                NightNote(
+                    words,
+                    (marks[index]['#'] ?: words).replace('_', ' '),
+                    fact.place?.value?.replace('_', ' '),
+                    marks[index]['%'],
+                )
             }.toImmutableList(),
         clocks.toImmutableList(),
         SampleReading(facts, marks.map { it['%'] }, clocks, roads.map(::road)),
@@ -47,6 +53,17 @@ internal object NightSamples {
             "call 22:30 @pier",
             "guard 22:30 @gate",
             "last 24:05 @hall",
+        )
+    val papers =
+        night(
+            "Ticket_for_one,_night_boat 20:00 @pier_two #Boat_office",
+            "Cart_in,_one_crate,_two_people 21:09 @east_gate %register #Gate_register",
+            "I_am_at_the_desk,_come_up 21:02 @reading_room #Kit",
+            "Lamp_out 21:40 @reading_room #Night_round",
+            "Door_locked 21:41 #Night_round",
+            "The_last_boat_was_full 24:05 @pier_two #Kit",
+            dials = listOf("register -7"),
+            roads = listOf("reading_room east_gate 10"),
         )
     val three =
         night(
@@ -73,9 +90,13 @@ internal object NightSamples {
 }
 
 private object SampleSpeech : NightSpeech {
+    private val talk = NightSentences(Words.of("en"))
+
     override fun day(date: StoryDate) = date.format().substringBeforeLast(' ')
 
     override fun length(minutes: Int) = "$minutes minutes"
+
+    override fun time(fact: LaneFact) = talk.time(fact)
 }
 
 private class SampleReading(
