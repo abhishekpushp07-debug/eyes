@@ -171,5 +171,6 @@ internal fun Playback.changeTimePolicy(policy: TimePolicy) {
         if (typingMs > ZERO_MS) typingMs = waitMs
         current = current.copy(clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() })
     }
+    comeAnyway()
     showClocks()
 }

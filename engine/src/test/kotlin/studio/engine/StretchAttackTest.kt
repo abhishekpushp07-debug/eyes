@@ -77,6 +77,35 @@ internal class StretchAttackTest {
     }
 
     @Test
+    fun realTimeThatComesBackDoesNotWaitForHisEyes() {
+        val story = evening(Op.Enter(otherChat), line("One", "21:10"), Op.Enter(chat), line("Two", "21:20"))
+        ClockedLoop(story).use { v ->
+            v.now { setTimePolicy(TimePolicy.Untimed) }
+            v.to(HALF)
+            assertEquals(DirectorMode.WAITING_FOCUS, v.screen.mode)
+            v.now { setTimePolicy(TimePolicy.Standard) }
+            v.to(HALF + END)
+            assertEquals(SECOND_ROW.inc(), v.screen.revealed)
+            assertEquals(HALF + END, v.shownAt(SECOND_ROW.inc()))
+        }
+    }
+
+    @Test
+    fun realTimeThatComesBackDuringAPauseDoesNotWaitEither() {
+        val story = evening(Op.Enter(otherChat), line("One", "21:10"))
+        ClockedLoop(story).use { v ->
+            v.now { setTimePolicy(TimePolicy.Untimed) }
+            v.to(HALF)
+            v.now { pause() }
+            v.now { setTimePolicy(TimePolicy.Standard) }
+            v.now { resume() }
+            v.to(HALF + HALF)
+            assertEquals(HALF + HALF, v.shownAt(SECOND_ROW))
+            assertNull(v.screen.nudge)
+        }
+    }
+
+    @Test
     fun aHintInTheLastSecondGivesNoTime() {
         val story = evening(line("Now?", "21:10"), ask)
         opened(story).use { v ->
