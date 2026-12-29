@@ -28,7 +28,11 @@ The tap tests compare the resulting targets to P48.15, including stills and stal
 Named fixture actions model the reader. Neither a Compose semantics tree nor TalkBack was run.
 
 Bind one menu per surface. Activating a button consumes the menu before dispatch. A replacement
-during label lookup leaves only the new menu usable. In the film fixture, invalidate on restore
+during label lookup leaves only the new menu usable. Rebind immediately on every display or
+authorization change, including fallback or a return to the same frame. A rebind during a press's
+clock read retires that press. An already completed arm on the same preview keeps its original
+deadline through a redraw. Cancel the bar on withdrawal and close the visit before changing
+question or content. The host owns these notifications. In the film fixture, invalidate on restore
 and every call or background transition, even between renders. Wait for both blockers to clear,
 then offer Skip first and Resume second. The title can offer Replay only after exit delivery.
 

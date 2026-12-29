@@ -15,16 +15,22 @@ internal class ClipTwins(
     private var armed: Arm? = null
     private var revision = 0L
 
-    fun cancel() {
+    // Retire in-flight presses, preserving a completed first press across ordinary redraws.
+    fun rebind() {
         revision++
+    }
+
+    fun cancel() {
+        rebind()
         armed = null
     }
 
     fun armedFor(shown: ClipPreview): Boolean {
         val pending = armed ?: return false
+        val request = revision
         val now = nowMs()
-        // A nested timeout can rearm the same preview during the clock read.
-        if (armed !== pending) return false
+        // A replacement can retain both the preview and the arm during the clock read.
+        if (revision != request) return false
         if (shown !== pending.preview || now < pending.start || now - pending.start >= timeoutMs) cancel()
         return armed != null
     }

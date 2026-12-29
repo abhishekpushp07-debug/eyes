@@ -55,6 +55,7 @@ internal class DescribedClip(
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
         if (closed) return emptyList()
+        twins.rebind()
         return actions.bind { add ->
             answer.present(displayed, state)
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {

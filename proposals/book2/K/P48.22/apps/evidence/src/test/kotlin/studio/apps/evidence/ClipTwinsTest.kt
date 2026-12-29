@@ -3,6 +3,7 @@ package studio.apps.evidence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import studio.apps.evidence.clip.ClipButton
 import studio.apps.evidence.clip.ClipForm
 import studio.apps.evidence.clip.FilmStrip
 import studio.apps.evidence.clip.Handle
@@ -108,6 +109,45 @@ class ClipTwinsTest {
         now += 699
         tap("CONFIRM")
         assertEquals(shown.target, sent.single())
+    }
+
+    @Test fun rebindingDuringTheFirstPressCannotArmTheReplacement() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change")
+            val stale = findButton(buttons(), "ARM")
+            val shown = checkNotNull(answer.preview)
+            clock = {
+                clock = { now }
+                findButton(buttons(), "ARM")
+                now
+            }
+            stale.activate()
+            assertTrue(answer.preview === shown)
+            assertTrue(buttons().none { it.name == "CONFIRM" })
+            tap("ARM", "CONFIRM")
+            assertEquals(shown.target, sent.single())
+        }
+    }
+
+    @Test fun rebindingDuringConfirmationRetiresOnlyTheOldPress() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.REGION, small)) {
+            tap("DESCRIPTION", "First change", "Circle", "ARM")
+            val stale = findButton(buttons(), "CONFIRM")
+            val shown = checkNotNull(answer.preview)
+            lateinit var fresh: ClipButton
+            clock = {
+                clock = { now }
+                fresh = findButton(buttons(), "CONFIRM")
+                now
+            }
+            stale.activate()
+            assertTrue(answer.preview === shown)
+            assertTrue(sent.isEmpty())
+            now += 699
+            fresh.activate()
+            fresh.activate()
+            assertEquals(shown.target, sent.single())
+        }
     }
 
     @Test fun aStaleSecondPressCannotSendOrCancelANestedRearm() {
