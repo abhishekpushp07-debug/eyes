@@ -33,7 +33,15 @@ internal data class RecordSheet(
     val title: String,
     val rows: PersistentList<RecordRow>,
     val asked: Int? = null,
+    /** Somebody draws breath for the next line. */
+    val breath: Breath? = null,
 ) {
+    /** The next line has its number and its place before anybody has said it. */
+    val coming: RecordRow? = breath?.let { RecordRow(rows.size + ONE, "", "") }
+
+    /** All that stands on the page. */
+    val lines: PersistentList<RecordRow> = coming?.let(rows::adding) ?: rows
+
     /** The line he answers, whether he took one or not. */
     fun answered(held: Int?): RecordRow? = (held ?: asked)?.let { rows.getOrNull(it - ONE) }
 }
@@ -96,6 +104,7 @@ internal class RecordPen(
     private var line by mutableIntStateOf(settled)
     private var elapsed by mutableLongStateOf(FINISHED)
     private var lit by mutableStateOf(true)
+    private var ahead by mutableIntStateOf(NONE)
 
     /** Nothing is typed and nothing blinks while this is set. */
     var stopped: Boolean by mutableStateOf(false)
@@ -117,7 +126,13 @@ internal class RecordPen(
     fun isWritten(number: Int): Boolean = number < line || (number == line && elapsed == FINISHED)
 
     /** A stopped cursor stands still and stays in sight. */
-    fun showsCursor(number: Int): Boolean = cursor && number == line && (lit || stopped)
+    fun showsCursor(number: Int): Boolean = cursor && number == line + ahead && (lit || stopped)
+
+    /** While the room waits for an [answer], all that was said stands there and the cursor is at the place of the next line. */
+    fun awaits(answer: Boolean) {
+        ahead = if (answer) ONE else NONE
+        if (answer && !stopped) elapsed = FINISHED
+    }
 
     /** True when line [number] was still being typed. A stopped pen is not hurried either. */
     fun finish(number: Int): Boolean {
