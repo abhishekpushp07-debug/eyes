@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import handoff
 
@@ -44,6 +46,15 @@ class HandoffTest(unittest.TestCase):
         self.assertIn("- P51.01: two files and not one\n", text)
         self.assertNotIn("- P51.02:", text)
         self.assertIn("Nobody has said so.", handoff.page(pockets, rows[1:], *handoff.compare(pockets, rows[1:])))
+
+    def test_a_row_with_a_comma_too_many_is_named(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ledger = Path(folder) / "docs/book3/ledger/s01.csv"
+            ledger.parent.mkdir(parents=True)
+            good, bare = 'P51.01,built,1a,day,"one, two",note', "P51.02,built,1a,day,one, two,note"
+            ledger.write_text("\n".join(["id,status,commit,date,checks,notes", good, bare, "P51.03,built"]))
+            faults = [fault for fault in handoff.load(Path(folder))[2] if "fields" in fault]
+        self.assertEqual(["s01.csv: P51.02", "s01.csv: P51.03"], [fault[:15] for fault in faults])
 
     def test_the_real_tree_can_be_read(self):
         pockets, rows, _ = handoff.load(handoff.ROOT)

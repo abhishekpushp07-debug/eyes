@@ -68,7 +68,7 @@ internal class FairMediaTest {
                 listOf(ways, ask(touch("call")), ask(touch("box"))),
                 pins = listOf(pin),
                 direction = mapOf("model.9" to parse(model)),
-            ).withTables(mapOf(FilmTable.NAME to FilmTable(listOf(film)).encode()))
+            ).withTables(mapOf(FilmTable.TABLE.run { name to encode(FilmTable(listOf(film))) }))
         return LoweredEpisode(pack, OpSourceMap(ops.indices.map { SourceRef("e1.txt", it.inc() * 10) }))
     }
 
