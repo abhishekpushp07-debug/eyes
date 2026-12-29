@@ -1,6 +1,6 @@
 package studio.engine.query
 
-import studio.engine.session.SessionState
+import studio.engine.director.RevealedWorld
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
@@ -22,12 +22,12 @@ internal class ChatPicture(
 )
 
 /** Every picture that the messages of these conversations brought so far, in the order of each conversation. */
-internal fun SessionState.chatPictures(threads: Collection<ThreadId>): List<ChatPicture> {
-    val pack = view.pack ?: return emptyList()
+internal fun RevealedWorld.chatPictures(threads: Collection<ThreadId>): List<ChatPicture> {
+    val pack = pack ?: return emptyList()
     val sources = pack.pictures()
     if (sources.isEmpty()) return emptyList()
     return threads.flatMap { thread ->
-        view.items(OpContext.InThread(thread)).flatMap { row ->
+        items(OpContext.InThread(thread)).flatMap { row ->
             val body = (row as? Item.Bubble)?.body as? Body.Media ?: return@flatMap emptyList()
             val kind = if (body.kind == SCREENSHOT) Photo.Kind.SCREENSHOT else Photo.Kind.PHOTO
             sources[body].orEmpty().mapNotNull { art ->
