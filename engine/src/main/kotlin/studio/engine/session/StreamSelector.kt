@@ -3,6 +3,8 @@ package studio.engine.session
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.social.isDue
+import studio.engine.social.isOfThisPhone
 import studio.engine.world.Item
 import studio.engine.world.storyTime
 import studio.kernel.AppId
@@ -33,8 +35,8 @@ public sealed interface StreamState {
 }
 
 /**
- * The broadcast that was opened last. [line] names the operation behind a sequence. It is asked for one sequence
- * that is not revealed yet, the line whose first beats are on screen, and nothing but these beats is used.
+ * The broadcast that was opened last on the phone in hand. [line] names the operation behind a sequence. It is asked for
+ * one sequence that is not revealed yet, the line whose first beats are on screen, and nothing but these beats is used.
  */
 internal fun SessionState.stream(
     streams: List<StreamDef>,
@@ -53,7 +55,7 @@ internal fun SessionState.broadcast(
     line: (seq: Int) -> StoryLine?,
 ): Broadcast? {
     if (streams.isEmpty()) return null
-    val rows = view.arrivals()
+    val rows = view.arrivals().filter { isOfThisPhone(it) && isDue(it) }
     val lines = rows.mapNotNull { row -> line(row.seq)?.let { it to row } }.toMap()
     val (stream, open) =
         streams

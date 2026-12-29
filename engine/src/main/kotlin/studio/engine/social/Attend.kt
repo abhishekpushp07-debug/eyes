@@ -1,8 +1,6 @@
 package studio.engine.social
 
 import studio.engine.query.hasPinRoom
-import studio.engine.query.incomingMessages
-import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -17,10 +15,7 @@ import studio.script.model.ir.OpContext
  * to come, and reads the others one after the other. It never takes the attention away from where the player is.
  */
 internal fun SessionState.attendTo(app: AppId): Intent? {
-    val pages =
-        view.raw.cast
-            .pages(app)
-            .map { OpContext.InThread(it.id) }
+    val pages = pages(app).map { OpContext.InThread(it.id) }
     val here = director.focus
     if (status != SessionStatus.PLAYING || !director.interactive()) return null
     if (here != OpContext.InApp(app) && here !in pages) return null
@@ -32,9 +27,9 @@ private fun SessionState.read(
     pages: List<OpContext.InThread>,
     here: OpContext?,
 ): Intent? {
-    val unread = pages.filter { unreadCount(it.id) > NONE }
-    val page = unread.find { it == here } ?: unread.firstOrNull() ?: return null
-    if (page == here) return view.incomingMessages()[page.id]?.lastOrNull()?.let { Intent.Read(page.id, it, playback) }
+    val unread = pages.associateWith { fresh(it.id) }.filterValues { it.isNotEmpty() }
+    val page = unread.keys.find { it == here } ?: unread.keys.firstOrNull() ?: return null
+    if (page == here) return Intent.Read(page.id, unread.getValue(page).last(), playback)
     return Intent.Focus(page).takeIf { director.composing == null && director.ready == null }
 }
 
@@ -48,5 +43,3 @@ internal fun SessionState.touchKeep(pin: PlayerPin): Input? {
         else -> null
     }
 }
-
-private const val NONE = 0
