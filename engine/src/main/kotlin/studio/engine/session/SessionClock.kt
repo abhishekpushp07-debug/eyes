@@ -1,6 +1,8 @@
 package studio.engine.session
 
 import kotlinx.coroutines.CoroutineScope
+import studio.engine.director.DirectorState
+import studio.engine.director.TimePolicy
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 
@@ -38,3 +40,14 @@ private fun SessionActor.tooLate(input: Input): Boolean {
         }
     return interaction != null && loop.timedOut(interaction)
 }
+
+internal fun SessionActor.letPass(
+    expected: SessionState,
+    completed: (Boolean) -> Unit,
+) {
+    val question = expected.director.deadline ?: return completed(false)
+    playFrom(expected, Input.Timeout(question.interaction), { accepted, _ -> completed(accepted) })
+}
+
+/** Where a clock runs, only the clock may end a question. */
+internal val DirectorState.letsPass: Boolean get() = timePolicy == TimePolicy.Untimed

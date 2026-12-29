@@ -51,6 +51,7 @@ internal fun Playback.scheduleEmits(step: Step) {
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
         rehydrate(step)
+        point.clocks?.let(::restoreClocks)
     }
     val reply = step.proofReply(pack)
     val skip = point?.completedEmits ?: START

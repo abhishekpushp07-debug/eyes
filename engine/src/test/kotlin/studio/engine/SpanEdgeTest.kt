@@ -198,7 +198,7 @@ internal class SpanEdgeTest {
         val point =
             ClockedLoop(pack).use { v ->
                 v.to(QUARTER)
-                v.loop.snapshot()
+                v.loop.snapshot().copy(clocks = null)
             }
         ClockedLoop(pack, point).use { v ->
             v.to(TEN_SECONDS)
