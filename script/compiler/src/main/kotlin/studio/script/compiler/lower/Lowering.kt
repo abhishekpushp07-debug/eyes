@@ -59,7 +59,7 @@ private class LoweringRun(
     private val ast: EpisodeAst,
     private val history: SeedHistory?,
 ) {
-    private val overrides = episode.bindings.overrides
+    private val overrides = SameMessages(episode, season.resolved.contexts).widen(episode.bindings.overrides)
     private val ops = mutableListOf<Op>()
     private val refs = mutableListOf<SourceRef>()
     private val interactions = mutableListOf<InteractionDef>()
@@ -109,7 +109,7 @@ private class LoweringRun(
         val timeline =
             PackTimeline(
                 branches.resolve(ops),
-                interactions.map(SameMessages(episode, contexts)::widen),
+                interactions.toList(),
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)

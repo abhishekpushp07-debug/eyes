@@ -1,13 +1,13 @@
 package studio.script.compiler.lower
 
+import studio.kernel.Fold
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.Overrides
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.sem.StoryNote
-import studio.script.model.Fold
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -33,14 +33,9 @@ internal class SameMessages(
             place?.let { Copy(mark.note.id, message, it.id) }
         }
 
-    fun widen(question: InteractionDef): InteractionDef {
-        if (copies.isEmpty()) return question
-        return question.copy(
-            options =
-                question.options.map { option ->
-                    option.copy(targets = option.targets.flatMap(::forms).distinct())
-                },
-        )
+    fun widen(overrides: Overrides): Overrides {
+        if (copies.isEmpty()) return overrides
+        return overrides.copy(targets = overrides.targets.mapValues { it.value.flatMap(::forms).distinct() })
     }
 
     private fun forms(target: Target): List<Target> {

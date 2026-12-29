@@ -1,17 +1,14 @@
 package studio.script.compiler
 
 import org.junit.Rule
+import studio.kernel.Fold
 import studio.kernel.ProblemCode
 import studio.kernel.ThreadId
+import studio.script.compiler.bind.Overrides
 import studio.script.compiler.lower.SameMessages
 import studio.script.compiler.resolve.SeasonAssembler
-import studio.script.model.Fold
 import studio.script.model.ir.Body
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.PhoneTurns
@@ -84,12 +81,9 @@ internal class SameMessagesTest {
         val tree = SeasonAssembler.assemble(source, source.manifest.seasons.single())
         val same = SameMessages(tree.episodes.single(), tree.resolved.contexts)
 
-        fun forms(target: Target) =
-            same
-                .widen(question(target))
-                .options
-                .single()
-                .targets
+        val answer = assertNotNull(tree.episodes.single().ast).items.first().ref
+
+        fun forms(target: Target) = same.widen(Overrides(targets = mapOf(answer to listOf(target)))).targets[answer]
         assertEquals(listOf(SetOf(setOf(alone, onKit)), SetOf(setOf(alone, onAsh))), forms(SetOf(setOf(alone, onKit))))
         val open = Target.Sequence(listOf(alone, onAsh), openTail = true)
         assertEquals(listOf(open, Target.Sequence(listOf(alone, onKit), openTail = true)), forms(open))
@@ -113,14 +107,4 @@ internal class SameMessagesTest {
         val alone = rig.errors(PhoneRig.HOUR.replace(third, mark + third)).single()
         assertEquals(ProblemCode.STORY_SAME_MESSAGE_DIFFERS, alone.code)
     }
-
-    private fun question(target: Target) =
-        InteractionDef(
-            Presentation.TOOL,
-            tool = null,
-            Resolution.COMMIT,
-            prompt = "Which one?",
-            anchor = null,
-            options = listOf(OptionDef("One", targets = listOf(target))),
-        )
 }
