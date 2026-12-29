@@ -25,11 +25,11 @@ public fun TypedPaper.cut(trait: String): String? {
     val first = written.firstOrNull()?.trim() ?: return null
     return when (trait) {
         TypeHabits.SINKS -> {
-            written.word(habits.sinks)
+            written.word(sought.sinks)
         }
 
         TypeHabits.WORN -> {
-            written.word(habits.worn)
+            written.word(sought.worn)
         }
 
         TypeHabits.AFTER_STOP -> {
@@ -72,15 +72,17 @@ public fun TypedCut(
     val machine = remember(habits) { MachineText(habits) }
     val text = remember(paper, trait) { paper.cut(trait) }
     val leading = SINGLE * habits.leading / WHOLE
+    val margin = trait == TypeHabits.MARGIN
+    val type = if (margin) SMALL else SIZE
     val style =
         TextStyle(
             color = Studio.colors.onPaper,
             fontFamily = FontFamily.Monospace,
-            fontSize = SIZE.sp,
-            lineHeight = (SIZE * leading).sp,
+            fontSize = type.sp,
+            lineHeight = (type * leading).sp,
         )
     // The page of this scale, so that a margin has its true width beside the letters.
-    val edge = if (trait == TypeHabits.MARGIN) (PAGE * habits.margin / WHOLE).dp else SIDE.dp
+    val edge = if (margin) (type / TYPE * habits.margin / WHOLE).dp else SIDE.dp
     Box(
         modifier
             .height(height)
@@ -92,14 +94,14 @@ public fun TypedCut(
         if (text != null) {
             Row {
                 if (trait == TypeHabits.NUMBERS) machine.count(ONE)?.let { BasicText("$it ", style = style) }
-                TypedLine(text, machine, style)
+                TypedLine(text, machine, style, wraps = false)
             }
         }
     }
 }
 
 private const val ONE = 1
-private const val ROWS = 3
+private const val ROWS = 2
 private const val SHORTEST = 5
 private const val SHORT = 14
 private const val WHOLE = 100
@@ -107,6 +109,6 @@ private const val SINGLE = 1.15f
 private const val SIZE = 19
 private const val SIDE = 8
 
-/** 19 is 0.032 of this width: the same proportion as on the sheet. */
-private const val PAGE = 594
+/** A margin is judged from the edge of the paper, so more of the page has to be seen. */
+private const val SMALL = 11
 private val SENTENCES = Regex("\\S{1,8}[.!?।] \\S{1,8}")

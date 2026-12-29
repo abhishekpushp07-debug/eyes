@@ -1,6 +1,7 @@
 package studio.surfaces.paper
 
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.snap
@@ -48,7 +49,10 @@ import studio.ui.kit.components.LocalHapticPlayer
 @Composable
 internal fun foldTime(): Int = if (Studio.reduceMotion) NOW else FOLD_MS
 
-/** Letter and envelopes share one scale, chosen for the largest envelope: nothing grows when another one is laid down. */
+/**
+ * Alone the letter fills the table. With an envelope both share one scale, chosen for the largest envelope: nothing grows
+ * when another one is laid down.
+ */
 @Composable
 internal fun foldStage(
     table: FoldTable,
@@ -59,9 +63,10 @@ internal fun foldStage(
 ) {
     val size = table.sheet.size
     BoxWithConstraints(modifier) {
+        val alone = table.envelope == null
         val wide = maxOf(size.width, envelopes.maxOf { it.width })
-        val tall = size.height + FoldTable.AIR + envelopes.maxOf { it.height }
-        val mm = minOf(maxWidth / wide, maxHeight / tall)
+        val tall = if (alone) size.height else size.height + FoldTable.AIR + envelopes.maxOf { it.height }
+        val mm by animateDpAsState(minOf(maxWidth / wide, maxHeight / tall), tween(foldTime()), label = "scale")
         Box(Modifier.fillMaxSize().slides(table, mm)) {
             val below = Modifier.align(Alignment.TopCenter).offset(y = mm * (size.height + FoldTable.AIR))
             val paper = Studio.colors.paper
@@ -131,7 +136,7 @@ private fun letter(
                     val at = PaperPoint((touch.x / this.size.width).toDouble(), (touch.y / this.size.height).toDouble())
                     hands.launch { table.fold(table.sheet.nearest(table.pose, at), time) }
                 }
-            }.foldedPaper(table.sheet, Studio.colors.paper, Studio.colors.onPaper, table::turn),
+            }.foldedPaper(table, Studio.colors.paper, Studio.colors.onPaper),
     )
 }
 

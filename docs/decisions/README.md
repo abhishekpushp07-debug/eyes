@@ -18,5 +18,7 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0014](ADR-0014-simulation-cli.md) runs the simulation through the writer CLI.
 - [ADR-0015](ADR-0006-engine-api-v1.md) proposes the engine versioning rule and records its open conditions.
 - [ADR-2024](ADR-2024-evidence-lexicon.md) checks evidence copy against the real title reader in tests.
+- [ADR-3051](ADR-3051-room-for-book-3.md) gives every Book 3 phase one table in a pack and raises the ceiling of engine types to 120.
+- [ADR-3065](ADR-3065-book3-modules.md) adds seven empty modules for the crews of Book 3.
 - [ADR-3065B](ADR-3065B-words-of-book3.md) gives each phase of Book 3 its own file of words in three languages.
 - [ADR-3051](ADR-3051-room-for-book-3.md) gives every Book 3 phase one table in a pack and raises the ceiling of engine types to 120.

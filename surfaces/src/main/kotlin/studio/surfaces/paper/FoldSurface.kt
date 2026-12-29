@@ -28,10 +28,13 @@ import studio.ui.kit.Studio
 
 /** A letter is folded along its own creases and pushed into envelopes of true size. The paper says what fits, no word does. */
 @Composable
-internal fun PaperDesk.foldSurface(folds: PaperFolds) {
+internal fun PaperDesk.foldSurface(
+    folds: PaperFolds,
+    opened: FoldOpening = FoldOpening(),
+) {
     val envelopes = question.others.map { drawn(it) }
-    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds)) }
-    var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds), opened) }
+    var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
     val hands = rememberCoroutineScope()
     val time = foldTime()
@@ -57,10 +60,12 @@ internal fun PaperDesk.foldSurface(folds: PaperFolds) {
                 ),
             )
         }
-        when {
-            envelope == null -> Unit
-            table.stopped -> met(table, envelope) { submit(Target.File(envelope.sheet.file)) }
-            else -> answerAction(lex.text(P59Words.SLIDE_IN), body) { hands.launch { table.slideIn(time) } }
+        answerPlace {
+            when {
+                envelope == null -> Unit
+                table.stopped -> met(table, envelope) { submit(Target.File(envelope.sheet.file)) }
+                else -> answerAction(lex.text(P59Words.SLIDE_IN), body) { hands.launch { table.slideIn(time) } }
+            }
         }
     }
 }

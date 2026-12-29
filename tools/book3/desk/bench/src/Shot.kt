@@ -116,6 +116,6 @@ private class Listening(private val pages: MutableSet<SemanticsOwner>) : Platfor
         }
 }
 
-private class Awake : LifecycleOwner {
+class Awake : LifecycleOwner {
     override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
 }

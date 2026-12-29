@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -23,9 +24,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -35,15 +36,23 @@ import studio.script.model.story.PaperSize
 import studio.script.model.story.TypeHabits
 import studio.ui.kit.Studio
 
-/** One sheet out of one machine. */
+/** One sheet out of one machine. [sought] is what somebody looks for on it, which need not be there. */
 @Immutable
 public class TypedPaper(
     public val lines: ImmutableList<String>,
     public val size: PaperSize,
     public val habits: TypeHabits,
-)
+    public val sought: TypeHabits = habits,
+) {
+    /** The letter that only the [other] machine spoils is worth a look here too. */
+    public fun beside(other: TypedPaper): TypedPaper {
+        val letters =
+            habits.copy(sinks = habits.sinks ?: other.habits.sinks, worn = habits.worn ?: other.habits.worn)
+        return TypedPaper(lines, size, habits, letters)
+    }
+}
 
-/** The page as this machine wrote it. A habit named by [marked] is pointed out where it stands on the page, without a word. */
+/** The page as this machine wrote it. A habit named by [marked] is pointed out where it stands, without a word. */
 @Composable
 public fun TypedSheet(
     paper: TypedPaper,
@@ -52,7 +61,7 @@ public fun TypedSheet(
 ) {
     val habits = paper.habits
     val machine = remember(habits) { MachineText(habits) }
-    val pen = Studio.colors.accent
+    val pen = Studio.colors.pen
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -72,8 +81,8 @@ public fun TypedSheet(
         val edge = with(LocalDensity.current) { left.toPx() }
         Column(
             Modifier
+                .fillMaxSize()
                 .drawBehind { if (marked == TypeHabits.MARGIN) ruler(edge, pen) }
-                .fillMaxWidth()
                 .padding(start = left, end = maxWidth * EDGE, top = maxWidth * EDGE),
         ) {
             var paragraph = NOTHING
@@ -81,12 +90,19 @@ public fun TypedSheet(
                 if (line.isNotBlank()) paragraph++
                 val number = machine.count(paragraph).takeIf { line.isNotBlank() }
                 Row {
-                    number?.let { BasicText("$it ", Modifier.ringed(marked == TypeHabits.NUMBERS, pen), style) }
-                    markedLine(line, machine, style, marked, pen)
+                    number?.let { BasicText("$it ", Modifier.pointedOut(marked == TypeHabits.NUMBERS, pen), style) }
+                    markedLine(line, machine, style, Marks(paper.sought, marked), pen)
                 }
             }
         }
     }
+}
+
+private data class Marks(
+    val sought: TypeHabits,
+    val trait: String?,
+) {
+    fun on(line: String): List<TextRange> = trait?.let { MachineText(sought).places(it, line) }.orEmpty()
 }
 
 @Composable
@@ -94,36 +110,36 @@ private fun markedLine(
     line: String,
     machine: MachineText,
     style: TextStyle,
-    marked: String?,
+    marks: Marks,
     pen: Color,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
-    val places = remember(line, machine, marked) { marked?.let { machine.places(it, line) }.orEmpty() }
-    val lines = marked == TypeHabits.LEADING
+    val places = remember(line, marks) { marks.on(line) }
+    val lines = marks.trait == TypeHabits.LEADING
     TypedLine(
         line,
         machine,
         style,
         Modifier.drawBehind {
             val shown = layout ?: return@drawBehind
-            for (place in places) shown.inkBoxes(place).forEach { ring(it, pen) }
+            for (place in places) shown.inkBoxes(place).forEach { mark(it, pen) }
             if (lines) for (row in NOTHING until shown.lineCount) rule(shown.getLineBaseline(row), pen)
         },
     ) { layout = it }
 }
 
-private fun Modifier.ringed(
+private fun Modifier.pointedOut(
     here: Boolean,
     pen: Color,
-): Modifier = if (here) drawBehind { ring(Rect(Offset.Zero, size), pen) } else this
+): Modifier = if (here) drawBehind { mark(Rect(Offset.Zero, size), pen) } else this
 
-private fun DrawScope.ring(
+/** Behind the letter like a marker pen, so that the letter itself can still be judged. */
+private fun DrawScope.mark(
     letter: Rect,
     pen: Color,
 ) {
     val around = letter.inflate(RING.dp.toPx())
-    val round = CornerRadius(around.minDimension)
-    drawRoundRect(pen, around.topLeft, around.size, round, Stroke(LINE.dp.toPx()))
+    drawRoundRect(pen, around.topLeft, around.size, CornerRadius(around.minDimension * CORNER), alpha = MARKER)
 }
 
 /** The base of every row, so that the rows of two pages can be laid against each other. */
@@ -145,9 +161,11 @@ private const val START = 0f
 private const val WHOLE = 100
 
 /** Letter size in parts of the sheet's width, as on every typed page of the files app. */
-private const val TYPE = 0.032f
+internal const val TYPE = 0.032f
 private const val SINGLE = 1.15f
 private const val EDGE = 0.09f
-private const val RING = 1.5f
-private const val LINE = 1.5f
+private const val RING = 1f
+private const val CORNER = 0.3f
+private const val MARKER = 0.35f
+private const val LINE = 1f
 private const val WASH = 0.18f

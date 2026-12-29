@@ -8,16 +8,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.script.model.story.PaperSize
 
+/** The envelope on the table, the creases that are turned, and whether the packet has been pushed in, when the page opens. */
+internal class FoldOpening(
+    val envelope: String? = null,
+    val pose: FoldPose = FoldPose(),
+    val pushed: Boolean = false,
+)
+
 /** The letter in the hand and the envelope below it. All lengths are millimetres of real paper. */
 @Stable
 internal class FoldTable(
     val sheet: FoldedSheet,
+    private val opened: FoldOpening = FoldOpening(),
 ) {
-    var pose by mutableStateOf(FoldPose())
+    var pose by mutableStateOf(opened.pose)
         private set
     var envelope by mutableStateOf<PaperSize?>(null)
         private set
-    private val turns = sheet.creases.associateWith { Animatable(OPEN) }
+    private val turns = sheet.creases.associateWith { Animatable(if (it in opened.pose.turned) OVER else OPEN) }
     private val slide = Animatable(OUT)
 
     val slot: PacketSlot? get() = envelope?.let { sheet.slot(pose, it) }
@@ -32,7 +40,9 @@ internal class FoldTable(
 
     suspend fun lay(next: PaperSize) {
         slide.snapTo(OUT)
+        val first = envelope == null
         envelope = next
+        if (first && opened.pushed) slide.snapTo(stop())
     }
 
     suspend fun fold(

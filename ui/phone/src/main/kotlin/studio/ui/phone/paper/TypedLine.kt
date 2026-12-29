@@ -20,12 +20,14 @@ import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 
 /** One typed line. Every letter is equally wide, so its black bars show how many letters they cover. */
+@Suppress("LongParameterList") // The last two are for one caller each.
 @Composable
 public fun TypedLine(
     text: String,
     machine: MachineText,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    wraps: Boolean = true,
     placed: (TextLayoutResult) -> Unit = {},
 ) {
     val lex = Studio.lexicon
@@ -48,6 +50,7 @@ public fun TypedLine(
             layout = it
             placed(it)
         },
+        softWrap = wraps,
     )
 }
 

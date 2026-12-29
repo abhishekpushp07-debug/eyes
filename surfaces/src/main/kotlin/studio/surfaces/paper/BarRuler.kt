@@ -39,6 +39,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.paper.MachineText
 import studio.ui.phone.paper.TypedLine
 import studio.ui.phone.paper.inkBoxes
+import studio.ui.phone.paper.pen
 import studio.ui.phone.paper.range
 import kotlin.math.roundToInt
 
@@ -63,19 +64,19 @@ internal fun barLine(
     val machine = remember { MachineText() }
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val shade = if (second) COPY else NONE
+    val edge = with(LocalDensity.current) { Offset(SIDE.dp.toPx(), PAD.dp.toPx()) }
     Box(
         Modifier
             .fillMaxWidth()
             .background(Studio.colors.paper)
-            .background(ink.copy(alpha = shade))
-            .padding(horizontal = SIDE.dp, vertical = PAD.dp),
+            .background(ink.copy(alpha = shade)),
     ) {
-        TypedLine(line, machine, style) { layout = it }
+        TypedLine(line, machine, style, Modifier.padding(horizontal = SIDE.dp, vertical = PAD.dp)) { layout = it }
         val shown = layout
         if (shown != null) {
             for (bar in laid.bars) {
                 val here = bar.id == laid.chosen
-                val box = shown.inkBoxes(bar.range()).firstOrNull() ?: continue
+                val box = shown.inkBoxes(bar.range()).firstOrNull()?.translate(edge) ?: continue
                 barTouch(bar, box, here) { touch(bar) }
                 if (here) barRuler(bar, box, laid.word, style)
             }
@@ -114,7 +115,7 @@ private fun barRuler(
     style: TextStyle,
 ) {
     val measurer = rememberTextMeasurer()
-    val pen = Studio.colors.accent
+    val pen = Studio.colors.pen
     val paper = Studio.colors.paper
     val size = with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
     Box(
@@ -150,7 +151,9 @@ private const val NONE = 0f
 private const val SIZE = 17
 private const val LEADING = 28
 private const val SIDE = 12
-private const val PAD = 6
+
+/** With this room above and below, a line with a bar is exactly as high as a finger needs. */
+private const val PAD = 10
 private const val HALF = 0.5f
 private const val TOUCH = 48
 private const val COPY = 0.07f

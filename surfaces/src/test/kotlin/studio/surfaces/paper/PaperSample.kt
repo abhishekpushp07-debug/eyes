@@ -1,0 +1,163 @@
+package studio.surfaces.paper
+
+import androidx.compose.runtime.Composable
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.paper.Papers
+import studio.engine.query.ArgumentFile
+import studio.kernel.AssetId
+import studio.kernel.Lexicon
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.Target
+import studio.script.model.story.PaperBar
+import studio.script.model.story.PaperFolds
+import studio.script.model.story.PaperSize
+import studio.script.model.story.TornEdge
+import studio.script.model.story.TypeHabits
+import studio.ui.phone.paper.TypedPaper
+import studio.ui.phone.paper.TypedSheet
+import studio.ui.phone.plugin.ComparisonPaper
+import kotlin.math.sin
+
+/** Papers of nobody, for pictures and gestures. */
+@Suppress("MagicNumber") // Sizes of real paper and invented teeth.
+internal object PaperSample {
+    private val letter =
+        listOf(
+            "To the depot, night desk.",
+            "",
+            "The grey parcel came at eight. Nobody had signed for it. The list by the counter was empty.",
+            "",
+            "Please keep the book open. We will send somebody before noon. He will ask for the red key.",
+            "",
+            "The weather is good here. Greetings to the day shift.",
+        )
+    private val receipt =
+        listOf(
+            "Received by the clerk ██████ at the gate.",
+            "Two boxes went to ████ on Monday.",
+            "The van came back empty at 18:30.",
+        )
+    private val words = listOf("Norton", "Weatherby", "Lee").map { ClaimId(it.lowercase()) to it }
+    private val teeth = List(48) { 0.022 * sin(it * 0.35) + 0.008 * sin(it * 1.9) + 0.005 * sin(it * 4.3) }
+    private val other = List(48) { 0.024 * sin(it * 0.29 + 2) + 0.008 * sin(it * 1.6) + 0.005 * sin(it * 4.7) }
+
+    val torn: Papers.Question by lazy {
+        val half = PaperSize(210, 148)
+        Papers.Question(
+            "fit",
+            sheet("upper", "Upper half", letter.take(3), half, torn = TornEdge(TornEdge.Side.BOTTOM, teeth)),
+            listOf(
+                sheet("far", "Half from the bin", letter.takeLast(3), half, torn = TornEdge(TornEdge.Side.TOP, other)),
+                sheet("near", "Half from the coat", letter.drop(3), half, torn = TornEdge(TornEdge.Side.TOP, teeth)),
+            ),
+        )
+    }
+
+    val folded: Papers.Question by lazy {
+        Papers.Question(
+            "fit",
+            sheet("letter", "Letter", letter, folds = PaperFolds(listOf(1.0 / 3, 2.0 / 3))),
+            listOf(
+                sheet("small", "Small envelope", listOf("Night desk"), PaperSize(162, 114), envelope = true),
+                sheet("long", "Long envelope", listOf("Night desk"), PaperSize(220, 110), envelope = true),
+            ),
+        )
+    }
+
+    val covered: Papers.Question by lazy {
+        Papers.Question(
+            "bars",
+            sheet("receipt", "Receipt", receipt),
+            words = words,
+        )
+    }
+
+    val copies: Papers.Question by lazy {
+        val before = receipt.map { it.replace("██████", "Norton") }
+        Papers.Question(
+            "bars",
+            sheet("first", "Copy of March", before),
+            listOf(sheet("second", "Copy of May", receipt)),
+        )
+    }
+
+    val machines: Papers.Question by lazy {
+        val one = TypeHabits(14, 150, 2, "e", "t", "1.")
+        val two = TypeHabits(9, 150, 2, "e", null, "1)")
+        Papers.Question(
+            "machine",
+            sheet("first", "Letter", letter, machine = one),
+            listOf(sheet("second", "Statement", letter.reversed(), machine = two)),
+            emptyList(),
+            2,
+        )
+    }
+
+    fun desk(
+        question: Papers.Question,
+        submit: (Target) -> Unit = {},
+    ): PaperDesk = PaperDesk("Which one belongs to it?", question.held.file.value, question, { null }, ::page, submit)
+
+    @Suppress("LongParameterList") // Named at every call.
+    private fun sheet(
+        id: String,
+        name: String,
+        lines: List<String>,
+        size: PaperSize = PaperSize(),
+        machine: TypeHabits? = null,
+        torn: TornEdge? = null,
+        folds: PaperFolds? = null,
+        envelope: Boolean = false,
+    ): Papers.Sheet {
+        val file = AssetId(id)
+        val origin = FileOrigin(SeasonId("s1"), 1)
+        val details = FileDetails("Desk", name, StoryDate(2024, 3, 4))
+        val source = FileDef(file, details, FileContent.Document(id, origin, lines.size), FileVisibility.Always)
+        val passages = lines.mapIndexed { index, text -> (Target.Line(file, index + 1) as Target) to text }
+        // The engine alone may say what a player has. A sample may not, so it goes round.
+        val made =
+            ArgumentFile::class.java.declaredConstructors
+                .first()
+                .newInstance(source, "plain", passages.toPersistentList())
+        return Papers.Sheet(
+            file,
+            made as ArgumentFile,
+            size,
+            emptyList(),
+            machine,
+            null,
+            null,
+            torn,
+            folds,
+            envelope,
+            PaperBar.of(lines),
+        )
+    }
+
+    private fun page(
+        sheet: Papers.Sheet,
+        words: Lexicon,
+    ): ComparisonPaper {
+        val lines =
+            sheet.source.passages
+                .map { it.second }
+                .toImmutableList()
+        return ComparisonPaper(persistentMapOf(words.text("common.done") to ""), 1) {
+            typed(TypedPaper(lines, sheet.size, TypeHabits()))
+        }
+    }
+
+    @Composable
+    private fun typed(paper: TypedPaper) {
+        TypedSheet(paper)
+    }
+}
