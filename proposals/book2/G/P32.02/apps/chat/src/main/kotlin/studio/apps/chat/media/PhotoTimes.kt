@@ -10,7 +10,8 @@ internal class PhotoTimes<M : Any> private constructor(
     sent: StoryInstant,
     words: Words,
     format: (StoryInstant) -> String,
-    capture: Capture,
+    capture: Art,
+    takenAt: StoryInstant? = null,
     private val current: () -> Boolean = { true },
 ) {
     constructor(
@@ -23,18 +24,14 @@ internal class PhotoTimes<M : Any> private constructor(
 
     data class Words(val taken: String, val sent: String, val device: String, val noCapture: String)
 
-    sealed interface Capture {
-        val device: String?
-    }
-
     // The optional art "sent" string cannot override the message's story time.
-    data class Art(val taken: String? = null, override val device: String? = null) : Capture
+    data class Art(val taken: String? = null, val device: String? = null)
     data class Grant<M : Any>(
         val pin: PinId,
         val occurrence: M,
         val storyTime: StoryInstant,
-        override val device: String? = null,
-    ) : Capture
+        val device: String? = null,
+    )
 
     companion object {
         /** The host supplies only revealed grants. A pin can recur, even at the same clock time. */
@@ -47,12 +44,14 @@ internal class PhotoTimes<M : Any> private constructor(
             format: (StoryInstant) -> String = { it.clock.format() },
         ): PhotoTimes<M>? {
             val grant = revealed.singleOrNull { it.pin == pin && it.occurrence == message } ?: return null
-            return fromGrant(grant, sent, words, { true }, format)
+            return fromViewer(message, sent, grant.storyTime, grant.device, words, { true }, format)
         }
 
-        fun <M : Any> fromGrant(
-            grant: Grant<M>,
+        fun <M : Any> fromViewer(
+            message: M,
             sent: StoryInstant,
+            taken: StoryInstant?,
+            device: String?,
             words: Words,
             current: () -> Boolean,
             format: (StoryInstant) -> String,
@@ -64,7 +63,7 @@ internal class PhotoTimes<M : Any> private constructor(
             }
             if (!live()) return null
             val guarded = { at: StoryInstant -> if (live()) format(at) else "" }
-            return PhotoTimes(grant.occurrence, sent, words, guarded, grant, ::live).takeIf { live() }
+            return PhotoTimes(message, sent, words, guarded, Art(device = device), taken, ::live).takeIf { live() }
         }
     }
 
@@ -74,14 +73,9 @@ internal class PhotoTimes<M : Any> private constructor(
 
     val rows: List<Row> = buildList {
         val device = capture.device?.takeUnless(String::isBlank)
-        when (capture) {
-            is Art -> {
-                val taken = capture.taken?.takeUnless(String::isBlank)
-                if (taken != null) add(Row(words.taken, taken, Field.TAKEN))
-                else if (device == null) add(Row(words.noCapture, null))
-            }
-            is Grant<*> -> add(Row(words.taken, format(capture.storyTime), Field.TAKEN, capture.storyTime))
-        }
+        val taken = takenAt?.let(format) ?: capture.taken?.takeUnless(String::isBlank)
+        if (taken != null) add(Row(words.taken, taken, Field.TAKEN, takenAt))
+        else if (device == null) add(Row(words.noCapture, null))
         add(Row(words.sent, format(sent), Field.SENT, sent))
         if (device != null) add(Row(words.device, device))
     }

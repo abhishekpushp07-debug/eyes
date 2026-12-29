@@ -12,12 +12,18 @@ grants. Each grant associates a photo occurrence with the saved instant of a pre
 Exactly one grant must match both pin and occurrence. Otherwise leave the panel closed. Never fall
 back to art or substitute the sent time. On restore, reopen from the saved grants.
 
-In the chat viewer, call TitleSession.shutterTimes with a fresh PhotoPage and only the current
-playback's saved ShutterLink records. Supply a link only when the pin was granted at the shutter
-press or fallback. mediaOrigin checks the revealed bubble. Match its pack, operation, thread,
-sequence and page to exactly one link. Read the time only from the matching pinArrival row with
-the saved grant sequence. An absent time or ambiguous link keeps the panel closed. Return the
-exact PhotoPage from current while attached and null on departure. Remount on a new session frame.
+In the chat viewer, call TitleSession.photoTimes with the attached SessionPhotos, a fresh PhotoPage
+and an explicit source. Return the exact page from current while attached and null on departure.
+Remount on a new session frame. mediaOrigin checks the revealed bubble and SessionPhotos.pages
+resolves the current pack's image. A date-only archive has no messageTime and cannot open this panel.
+
+Use PhotoSource.BoundArt only for ordinary art. The selected image's PictureDetails supplies the
+taken clock on the revealed message date and the device. Ignore the optional file sent clock.
+Use PhotoSource.Shutter for every shutter picture, including when no saved record is available.
+Pass the playback that owns the loaded records. Supply a ShutterLink only when the pin was granted
+at the press or fallback. Match the pack, operation, thread, sequence and page to exactly one link.
+Read the instant only from the matching pinArrival row with the saved grant sequence. An absent
+time, stale playback or ambiguous link keeps the panel closed.
 The model keeps P26.10 row order. Partial art shows only its supplied facts. Absent or blank fields
 place a single notice in the taken slot. Sent remains present. The device and notice are informational.
 
@@ -28,8 +34,10 @@ revealed occurrence, or null if stale. A later selection supersedes the previous
 owns writer validation and submission. Keep whole-panel actions separate. Neither route should
 disclose an offer's expected field.
 
-JVM evidence covers synthetic host doubles, grants and two panel content fixtures. P30.15 projects
-transient feedback without a story instant. A covered grant can skip that feedback. The adapter cannot
-establish the saved association itself. Keep the writer's capture and persistence of that association,
-real host compilation, shutter check, P32.01, P26.10, P19.05, binding and lexicon delivery, viewer, submission
-and Android SHOT open. Preserve the Book 1 GO, P25.25, owner GO and approved immutable P26.01 holds.
+JVM evidence covers synthetic host doubles, grants and two panel content fixtures. P30.15 at
+ed351938f3e35766da2ccf44942faaa389865f88 projects transient feedback without a story instant.
+A covered grant can skip that feedback. The adapter cannot establish the saved association itself.
+The pinned viewer footer renders a single info string and still needs separately actionable rows.
+Keep writer capture and persistence, real host compilation, shutter check, P32.01, P26.10, P19.05,
+binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
+GO, P25.25, owner GO and approved immutable P26.01 holds.

@@ -156,7 +156,7 @@ internal class PhotoTimesTest {
     @Test fun lookupCannotOverwriteANewerSelectionOrCrossAWholePanelDispatch() {
         val attempt = DetailsAnswer.Attempt()
         var duringRead: (() -> Unit)? = null
-        val panel = requireNotNull(PhotoTimes.fromGrant(Grant(pin, 42, sent), sent, words, {
+        val panel = requireNotNull(PhotoTimes.fromViewer(42, sent, sent, null, words, {
             val action = duringRead
             duringRead = null
             action?.invoke()

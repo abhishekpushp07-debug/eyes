@@ -9,9 +9,12 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.MediaOrigin
 import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.PictureDetails
 
 /** Check-only host doubles. The engine owns reveal, media provenance and persistence. */
 internal class ShutterTimesTest {
@@ -25,6 +28,50 @@ internal class ShutterTimesTest {
     private val link = ShutterLink(photo, pin, row.seq, "A")
     private val session = TitleSession(TitleSession.State(SessionState({ row.takeIf { id -> id.pin == it } })))
     private var page = PhotoPage(thread, item, 1)
+    private val blank = AssetRef(9, "image", PictureDetails(sent = StoryClock(55)))
+    private val image = blank.copy(details = PictureDetails(StoryClock(1), StoryClock(33), "B"))
+    private val photos = SessionPhotos { _, _ -> listOf(blank, image) }
+    private val shutter = PhotoSource.Shutter(1, listOf(link))
+
+    @Test fun viewerReadsOnlyTheCurrentPageAndUsesTheMessageDayAndSentTime() {
+        session.state.value = SessionState({ error("art is not a grant") })
+        fun open() = requireNotNull(session.photoTimes(photos, page, PhotoSource.BoundArt, words, { page }))
+        val panel = open()
+        assertEquals(listOf("00:01", "00:02", "B"), panel.rows.map { it.value })
+        assertEquals(listOf(StoryInstant(1441), sent, null), panel.rows.map { it.storyTime })
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), panel.select(panel.rows.first()))
+        val attempt = DetailsAnswer.Attempt()
+        val pending = requireNotNull(panel.prepare(panel.rows[1], attempt))
+        page = PhotoPage(thread, item, 0)
+        val next = open()
+        assertNull(pending(attempt))
+        assertEquals(listOf(words.noCapture, words.sent), next.rows.map { it.label })
+        assertEquals(PhotoTimes.Choice(photo.copy(page = 0), PhotoTimes.Field.SENT), next.select(next.rows[1]))
+    }
+
+    @Test fun dateOnlyArchivesAndUnresolvedViewerAssetsNeverSupplyATime() {
+        session.state.value = SessionState({ error("no visible page") })
+        for (source in listOf(PhotoSource.BoundArt, shutter)) {
+            val dated = PhotoPage(thread, item.copy(at = StoryInstant(1440), dated = true), 1)
+            val hidden = SessionPhotos { _, _ -> error("archive lacks a time") }
+            assertNull(session.photoTimes(hidden, dated, source, words, { dated }))
+            for (assets in listOf(
+                listOf(blank), listOf(blank, image.copy(op = 8)), listOf(blank, image.copy(kind = "audio")),
+            )) {
+                val viewer = SessionPhotos { _, _ -> assets }
+                assertNull(session.photoTimes(viewer, page, source, words, { page }) { error("no asset") })
+            }
+        }
+    }
+
+    @Test fun aNewPlaybackCannotReuseThePreviousSavedShutterOrFallBackToArt() {
+        session.state.value = SessionState({ error("stale grant") }, playback = 2)
+        assertNull(session.photoTimes(photos, page, shutter, words, { page }) { error("stale link") })
+        session.state.value = SessionState({ row }, playback = 2)
+        val restored = PhotoSource.Shutter(2, listOf(link))
+        val panel = requireNotNull(session.photoTimes(photos, page, restored, words, { page }))
+        assertEquals(listOf("23:59", "00:02", "A"), panel.rows.map { it.value })
+    }
 
     @Test fun restoreUsesOnlyTheBoundRevealedArrivalEvenAcrossMidnight() {
         val others = listOf(
@@ -33,16 +80,18 @@ internal class ShutterTimesTest {
             photo.copy(seq = 6),
             photo.copy(page = 0),
         ).map { link.copy(photo = it, device = "B") }
-        val panel = requireNotNull(session.shutterTimes(page, others + link, words, { page }))
+        val source = PhotoSource.Shutter(1, others + link)
+        val panel = requireNotNull(session.photoTimes(photos, page, source, words, { page }))
         assertEquals(listOf("23:59", "00:02", "A"), panel.rows.map { it.value })
         assertEquals(listOf(row.at, sent, null), panel.rows.map { it.storyTime })
         assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), panel.select(panel.rows.first()))
         for (links in listOf(others, listOf(link, link), listOf(link.copy(grantSeq = 4)))) {
-            assertNull(session.shutterTimes(page, links, words, { page }) { error("unresolved") })
+            val invalid = PhotoSource.Shutter(1, links)
+            assertNull(session.photoTimes(photos, page, invalid, words, { page }) { error("unresolved") })
         }
         for (grant in listOf(null, row.copy(at = null), row.copy(pin = PinId("BX")))) {
             session.state.value = SessionState({ grant })
-            assertNull(session.shutterTimes(page, listOf(link), words, { page }) { error("no grant") })
+            assertNull(session.photoTimes(photos, page, shutter, words, { page }) { error("no grant") })
         }
     }
 
@@ -55,21 +104,22 @@ internal class ShutterTimesTest {
             PhotoPage(thread, item, 2),
         )) {
             val binding = link.copy(photo = photo.copy(thread = target.thread, page = target.page))
-            assertNull(session.shutterTimes(target, listOf(binding), words, { target }))
+            val source = PhotoSource.Shutter(1, listOf(binding))
+            assertNull(session.photoTimes(photos, target, source, words, { target }))
         }
         session.state.value = SessionState({ error("paused") }, allowed = false)
-        assertNull(session.shutterTimes(page, listOf(link), words, { page }))
+        assertNull(session.photoTimes(photos, page, shutter, words, { page }))
     }
 
     @Test fun replacementDuringFormattingOrConfirmationRetiresOnlyTheOldOpening() {
         var calls = 0
-        assertNull(session.shutterTimes(page, listOf(link), words, { page }) {
+        assertNull(session.photoTimes(photos, page, shutter, words, { page }) {
             calls++
             page = PhotoPage(thread, item, 1)
             "X"
         })
         assertEquals(1, calls)
-        fun open() = requireNotNull(session.shutterTimes(page, listOf(link), words, { page }))
+        fun open() = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
         val attempt = DetailsAnswer.Attempt()
         val old = open()
         val pending = requireNotNull(old.prepare(old.rows.first(), attempt))
