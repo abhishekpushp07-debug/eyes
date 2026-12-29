@@ -1,0 +1,23 @@
+# Reading moves for one open interaction
+
+Run `bash check.sh LIB BASE CORE` with the adjacent P26.05 model. Use JDK 21, Kotlin 2.5.0
+compiler jars including kotlin-test and kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3 in
+LIB. BASE is 5318a2bce38e7d2a08aaed51390d89613e977155. CORE is kotlinx-serialization-core-jvm 1.10.0.
+The host check extracts the pinned Submit primary constructor without its serializer and compiles
+the proposed model with the pinned matcher. The matcher is used only in the host test.
+
+Call ReadingMoves.collect from the simulator for an open reading-only interaction. Use the current
+interaction index and tried options. Supply exact, unique revealed item identities in display order,
+with text from the selectable item, eligible chips, the actual board capacity and unwrapped panel
+targets. Omit ambiguous rows. Leave LOG_ROW phrase selection disabled pending its binding contract.
+Discard the batch after each transition. An explicit empty answer is a submission.
+
+Record inputs.size and probes per question. Zero probes means no miss coverage.
+ Count overflow and unavailable separately as incomplete coverage.
+Listed choices take priority over probes. A full board cannot admit a larger set. With two bound sizes
+of two and three, expose five chips and try the smaller set plus a third chip outside the larger one.
+The test checks this even after the larger option was tried. No tried binding is recycled as a miss.
+
+These are candidate inputs. The existing simulator still needs to supply live eligibility and option
+keys and validate each on an independent VM snapshot. The four synthetic questions do not prove
+miss retention, the original mini or campaign completion. Keep P26.05, P26.21, P11.02 and SIM open.
