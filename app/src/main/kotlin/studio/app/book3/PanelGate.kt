@@ -7,12 +7,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleStartEffect
 import studio.app.RootHost
 import studio.app.RootState
+import studio.app.soloTitle
+import studio.kernel.TitleId
+import studio.panel.PanelDesk
 
 /** Null in the previews and tests of a phone that nobody was invited to. */
 internal val LocalPanel = staticCompositionLocalOf<PanelHost?> { null }
@@ -28,12 +34,12 @@ internal fun PanelGate(
     content: @Composable () -> Unit,
 ) {
     val panel = host.graph.panel ?: return content()
-    val door by panel.door.collectAsState()
+    val step by panel.steps.now.collectAsState()
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalPanel provides panel) {
-            Box(if (door == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+            Box(if (step == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
         }
-        door?.let { PanelDoor(panel, it) }
+        step?.let { PanelStepScreen(host, panel.steps, it) }
     }
     Watched(host, panel)
     Fallen(host, panel)
@@ -47,7 +53,7 @@ private fun Fallen(
 ) {
     val crash by host.graph.recovery.prompt
         .collectAsState()
-    LaunchedEffect(panel, crash) { crash?.title?.let(panel::fell) }
+    LaunchedEffect(panel, crash) { crash?.title?.let { id -> panel.atDesk(id, PanelDesk::fell) } }
 }
 
 /** Alone, so that nothing above it is composed again when a title opens. */
@@ -57,7 +63,12 @@ private fun Watched(
     panel: PanelHost,
 ) {
     val route by host.state.collectAsState()
-    val playing = route as? RootState.InTitle ?: return
+    var last by remember { mutableStateOf<TitleId?>(null) }
+    val playing = route as? RootState.InTitle
+    LaunchedEffect(playing?.titleId) { playing?.let { last = it.titleId } }
+    // Back in the library he is asked. An app of one title asks before its next episode, in leaveTitle.
+    LaunchedEffect(route is RootState.Hub) { if (route is RootState.Hub && soloTitle == null) last?.let(panel::ask) }
+    if (playing == null) return
     LaunchedEffect(panel, playing.session) {
         val graph = host.graph
         panel.play(playing.titleId, playing.session) { key ->
@@ -65,7 +76,7 @@ private fun Watched(
         }
     }
     LifecycleStartEffect(panel, playing.session) {
-        panel.here()
-        onStopOrDispose { panel.away() }
+        panel.atDesk(playing.titleId, PanelDesk::back)
+        onStopOrDispose { panel.atDesk(playing.titleId, PanelDesk::leave) }
     }
 }
