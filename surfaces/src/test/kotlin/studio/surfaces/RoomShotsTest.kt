@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,6 +34,13 @@ import kotlin.test.assertEquals
 internal class RoomShotsTest {
     @Test
     fun aHearingWithFourSeats() = shoot("room-hearing") { above(hearingRoom) }
+
+    @Test
+    fun theBenchSpeaksAndItIsHisTurn() =
+        shoot("room-bench") {
+            val seats = hearingRoom.seats.map { it.copy(speaks = it.side == Side.BENCH, floor = it.side == Side.OURS) }
+            above(RoomPlan(seats.toPersistentList()))
+        }
 
     @Test
     fun aHearingBeforeAPicture() = shoot("room-hearing-still") { above(hearingRoom) { still() } }
