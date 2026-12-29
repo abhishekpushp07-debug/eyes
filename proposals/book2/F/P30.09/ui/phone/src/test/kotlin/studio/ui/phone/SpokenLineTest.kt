@@ -1,0 +1,48 @@
+package studio.ui.phone
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import studio.kernel.ContactId
+import studio.ui.phone.scene.SpokenLine
+import studio.ui.phone.scene.SpokenLine.Part
+import studio.ui.phone.scene.SpokenLine.Role
+import studio.ui.phone.scene.SpokenLine.Surface
+
+internal class SpokenLineTest {
+    private val guest = ContactId("guest")
+    private val quote = "  a · e\u0301  "
+
+    @Test fun changingLanguageRebindsOnlyTheNameAndKeepsTheWriterText() {
+        for (surface in Surface.entries) {
+            for (name in listOf("Guest", "Invitée")) {
+                val line = SpokenLine.heard(surface, guest, quote, " aside ") { id ->
+                    assertEquals(guest, id)
+                    name
+                }
+                assertEquals(surface, line.surface)
+                assertEquals(
+                    listOf(
+                        Part(Role.SPEAKER_LABEL, name),
+                        Part(Role.UPRIGHT_BODY, quote),
+                        Part(Role.SERIF_ITALIC, " aside "),
+                    ),
+                    line.parts,
+                )
+            }
+        }
+    }
+
+    @Test fun playerUsesTheSuppliedLexiconAndHasNoEmptyTail() {
+        val speech = SpokenLine.player("Vous", quote)
+        assertEquals(Surface.SCENE, speech.surface)
+        assertEquals(listOf(Part(Role.SPEAKER_LABEL, "Vous"), Part(Role.UPRIGHT_BODY, quote)), speech.parts)
+        assertEquals(Part(Role.SERIF_ITALIC, "aside"), SpokenLine.player("You", "", "aside").parts.last())
+    }
+
+    @Test fun absentNameNeverShowsAnInternalIdAndAnEmptyQuoteStaysOneBeat() {
+        for (missing in listOf(null, "", " ")) {
+            val speech = SpokenLine.heard(Surface.NARRATION_CARD, guest, "", "aside") { missing }
+            assertEquals(listOf(Part(Role.UPRIGHT_BODY, ""), Part(Role.SERIF_ITALIC, "aside")), speech.parts)
+        }
+    }
+}
