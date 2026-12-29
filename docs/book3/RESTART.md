@@ -39,7 +39,7 @@ as it lies now **dies at the start** (`DoorKeys` and the panel ask for a folder 
 Each crew mends what its own work broke, on the day, before anything else. S03 has the least left to build and takes every red test that belongs to nobody.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
-(decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
+(decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew), `roadmap/sNN.md` (what the 175-phase roadmap asks and we lack, serious ones first; decisions 93 to 99) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
 
 **3. Build the rest**, in the order of `resume/sNN.md`. Phases that others stand on come first.
 
@@ -86,11 +86,11 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **93**. Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **100**. Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
-- The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one was never seen here. Phases 51 to 75 are the same work in the
-  owner's own Book 3 papers, so nothing here waits for it.
+- The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
+  29 December: 150 engine phases and 25 of film making. `ROADMAP-175.md` holds its 625 rows for Phases 51 to 75 against our code.
 - What only the owner decides: money, accounts, anything public, the story, tests on phones and with people.
 
 ## The pause

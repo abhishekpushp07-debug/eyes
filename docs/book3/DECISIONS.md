@@ -272,3 +272,21 @@ At the pause, 29 December, 11:15 UTC.
 
 92. **Films are weighed apart, everywhere.** S13 reads 74 rightly: `episode_bytes_N` is what one episode installs without its films (12,000,000), `films_small_bytes_N` (8,000,000) and `films_large_bytes_N`
     (24,000,000) stand beside it. S11 changes `season.toml` and `season_limits.py`, which add them up today. The season's average of 8,000,000 is without films too.
+
+Twenty-third round, 30 December, 01:50 IST (29 December, 20:20 UTC). New CTO session. The 175-phase roadmap was held against the code (`ROADMAP-175.md`); I opened the empty wirings myself.
+
+93. **Our pocket numbers stay.** The roadmap uses P51.01 to P75.25 for other work of the same phases. Ledger, commits, orders and tests keep our numbers; `roadmap/map.csv` says where each roadmap row lies in our work. A gap
+    from `roadmap/sNN.md` becomes one more done-when in the pocket it names, never a new pocket. Of two demands the stronger one for the player holds, whichever plan it comes from; limits are never loosened to close a row.
+94. **What a player cannot reach is not built.** P65, P67, P70, P71 and P73 have an empty `PhaseWiring` on every branch, though most of their pieces are green. From now on a pocket with something to see or hear is `done` only if a test
+    opens it through the mounted app (`:app`, the phase's wiring, a fixture title). S11, S12, S14 and S15 mount their phase as their first new pocket after the green join, before any further piece; S04 likewise the opening film
+    and the keep buttons, S03 the page for an app of kind `external`. Rows already `done` stay; the walk of the phase proves them.
+95. **Where we do otherwise on purpose**, and what it costs us: no large name at a change of phone (R P52.05; the five readers of P52.24 decide, if one errs a small owner line comes) · a cut picture asks the writer again
+    (R P51.17; offer the converted place) · dimmed words stay and are spoken before "not read" (R P53.14) · no sums from fewer than five players (R P57.16) · every bar of both copies can be touched (R P59.22) · a live room stands
+    still while the real app is away (R P63.19, P64.19; decision 76) · model, rounds and stills all ship (R P68.13, .14) · no counter of the space left, the reader says how many words stand (R P71.10) · 12 MB and 8 MB stay
+    against 25 and 35 (R P75.09). **Given up:** R P54.08 is right. A weak phone (LOW) gets no decoder for a wall until a phone has measured its memory; stills give the same answers. S04 changes the row in `FilmNumbersTest`.
+96. **One table of open needs, one rule.** S01 owns `book/needs.toml` with reason and name, and the check that holds an episode back while one is open. S06 (P66.18) and S13 (P69.05) throw their own tables away and read it.
+97. **The three reports of the season's gate have owners** (after 75 and G42): S15 `endings.json` with the engine's commit in it, S13 the command that writes `media.json`, S05 `through.json` for the round (`7eea90a1a`, compile it first).
+    A gate that can never say yes is as useless as one that never says no: each of the three lands with one title that passes and one that fails.
+98. **All pictures of one person in the order of a road** (G16, G18, G20; R P56.02, P73.05, P74.09) had no owner. S04 builds one page for all three, from the packs, with S12 giving the roads to each ending.
+99. **A road on which a question cannot be answered is an error in a release** and stays a warning in a draft, unless the writer marks the line as meant (R P51.21, .22). More flags than the check can follow is said as
+    "not checked", never passed over in silence (R P74.23). S01.
