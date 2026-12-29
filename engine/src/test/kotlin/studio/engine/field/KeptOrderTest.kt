@@ -5,6 +5,7 @@ import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.Pace
+import studio.engine.director.TimePolicy
 import studio.engine.query.Field
 import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
@@ -61,8 +62,18 @@ class KeptOrderTest {
         given: Boolean = false,
     ) = tell(session, Intent.KeepOrder(session.frame.playback, order, given))
 
-    private fun SaveRig.playing(fixture: EngineFixture): TitleSession {
+    /** The clock of the question runs, and nobody touches anything until it has ended. */
+    private fun SaveRig.runOut(session: TitleSession) {
+        session.setTimePolicy(TimePolicy.Standard)
+        time.advanceUntilIdle()
+    }
+
+    private fun SaveRig.playing(
+        fixture: EngineFixture,
+        policy: TimePolicy = TimePolicy.Standard,
+    ): TitleSession {
         val session = open()
+        session.setTimePolicy(policy)
         val thread =
             fixture.first.cast.threads
                 .first()
@@ -193,15 +204,16 @@ class KeptOrderTest {
         val order = FieldSamples.raidOrders[ONE]
         val late = Intent.Play(Input.Timeout(FieldSamples.QUESTION))
         hurried.rig().use { rig ->
-            val session = rig.playing(hurried)
+            val session = rig.playing(hurried, TimePolicy.Untimed)
             rig.keep(session, order)
-            rig.tell(session, late)
+            rig.runOut(session)
             assertNull(session.frame.interaction, "a plan that is not given does not stop it")
         }
         hurried.rig().use { rig ->
-            val session = rig.playing(hurried)
+            val session = rig.playing(hurried, TimePolicy.Untimed)
             rig.keep(session, order, given = true)
             rig.tell(session, late)
+            rig.runOut(session)
             assertNotNull(Field.run(session.frame, order), "he still watches it")
             rig.tell(session, Intent.Play(order.submitted()))
             assertEquals(listOf<Input>(order.submitted()), session.journal.inputs.toList())
