@@ -10,7 +10,6 @@ import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
 import studio.engine.vm.history
 import studio.engine.world.EpisodeKey
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
@@ -109,7 +108,7 @@ internal class History(
         val result = season.results[key.episode.dec()]
         val start = World.start(title, pack, season.carryFor(key.episode), result.replay.seed)
         if (start.episode != key) return null
-        val journal = journal(pack, result) ?: return null
+        val journal = ReplayCodes(title, pack, result).journalOrNull() ?: return null
         val world = Replayer.history(pack, start, journal) ?: return null
         if (world.result?.attempts != result.attempts) return null
         val pages =
@@ -117,19 +116,6 @@ internal class History(
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
         return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
-    }
-
-    private fun journal(
-        pack: EpisodePack,
-        result: EpisodeResult,
-    ) = try {
-        ReplayCodes(title, pack, result).journal()
-    } catch (_: IndexOutOfBoundsException) {
-        null
-    } catch (_: NoSuchElementException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
     }
 
     private data class Transcript(

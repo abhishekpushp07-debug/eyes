@@ -120,6 +120,18 @@ internal class ReplayCodes(
 
     private fun <T> List<T>.position(value: T): Int = indexOf(value).also { check(it in indices) }
 
+    /** Null when the codes no longer fit the script they were written with. */
+    fun journalOrNull(): Journal? =
+        try {
+            journal()
+        } catch (_: IndexOutOfBoundsException) {
+            null
+        } catch (_: NoSuchElementException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
     fun journal(): Journal {
         val codes = result.replay.codes
         val source = codes.iterator()
