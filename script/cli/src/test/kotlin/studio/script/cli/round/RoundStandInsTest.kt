@@ -27,13 +27,15 @@ class RoundStandInsTest {
 
     /**
      * The practice title. Its wallpaper is a stand-in that somebody sends as a photo in the second episode, and two
-     * pictures of bindings have no file: `return-slip` in the first episode, `cellar` in the second.
+     * pictures of bindings have no file: `return-slip` in the first episode, `cellar` in the second. The view out of a
+     * place is called `lobby` like a photo that has no file either.
      */
     private fun standIns(through: String): List<StandIn> {
         val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         mini.toFile().copyRecursively(title.toFile(), overwrite = true)
         picture("box-back", "wall")
         picture("box-front", "attic")
+        picture("box-front", "lobby", folder = "place")
         change("title.toml", "[phone]", "[phone]\nwallpaper = \"wall\"")
         photos("e1", "23:50 Nell", "lobby")
         photos("e2", "00:05 Nell", "wall", "attic")
@@ -50,8 +52,9 @@ class RoundStandInsTest {
     private fun picture(
         from: String,
         name: String,
+        folder: String = "img/e2",
     ) {
-        val folder = Files.createDirectories(title.resolve("assets/img/e2"))
+        val folder = Files.createDirectories(title.resolve("assets/$folder"))
         folder.resolve("$name.webp").writeBytes(title.resolve("assets/models/$from.webp").readBytes())
         folder.resolve("$name.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
     }
@@ -96,6 +99,14 @@ class RoundStandInsTest {
         val all = standIns("s1/e01").filter { it.asset in names }
         val places = mapOf("wall" to 0, "lobby" to 1, "return-slip" to 1, "attic" to 2, "cellar" to 2)
         assertEquals(places, all.associate { it.asset to it.episode })
-        assertEquals(setOf("wall", "attic"), all.filter { it.digest != null }.map { it.asset }.toSet())
+        assertEquals(
+            setOf("wall", "attic"),
+            all
+                .filter {
+                    it.digest != null
+                }.map { it.asset }
+                .toSet(),
+            "nobody says yes to another file",
+        )
     }
 }

@@ -78,7 +78,7 @@ internal class SealedMini(
         write(REPLIES, sealed(REPLIES, note))
         write("index.json", list)
         val doors = listOf(ring.wrap(door, invitation.keyFor(door), some(SealedPack.NONCE)))
-        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, doors).encode()
+        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, LANGUAGE, doors).encode()
         write("seal.json", statement)
         write("seal.sig", PackSignature.sign(statement, signer).encode())
         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
@@ -121,10 +121,12 @@ internal class SealedMini(
         id: TitleId = MINI_ID,
     ) = File(app.filesDir, "titles/$id/$path").apply { parentFile?.mkdirs() }.writeBytes(bytes)
 
-    private companion object {
-        const val ONE = 1
-        const val PACK = ".pack"
-        const val TITLE = "title"
-        const val REPLIES = "panel.json"
+    companion object {
+        /** Not the language of the title, so that a test sees whose words stand at the door. */
+        const val LANGUAGE = "hi-Latn"
+        private const val ONE = 1
+        private const val PACK = ".pack"
+        private const val TITLE = "title"
+        private const val REPLIES = "panel.json"
     }
 }

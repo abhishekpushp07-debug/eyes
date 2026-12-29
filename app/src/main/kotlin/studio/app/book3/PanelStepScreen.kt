@@ -17,7 +17,7 @@ import studio.app.RootHost
 import studio.app.titleLexicon
 import studio.kernel.Lexicon
 import studio.kernel.TitleId
-import studio.script.model.Lexicons
+import studio.platform.AssetPackSource
 import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
@@ -39,7 +39,7 @@ internal fun PanelStepScreen(
             // The title itself is still sealed, so its door bears the name under which the app lies on his phone.
             val context = LocalContext.current
             val name = remember(context) { context.applicationInfo.loadLabel(context.packageManager).toString() }
-            StudioTheme { DoorScreen(name, step.state, step.keyLost) { steps.done(step) } }
+            InWordsOf(host, step.title) { DoorScreen(name, step.state, step.keyLost) { steps.done(step) } }
         }
 
         is PanelStep.Answers -> {
@@ -58,7 +58,7 @@ internal fun PanelStepScreen(
     }
 }
 
-/** Behind the door the panel speaks the language of the title. */
+/** The panel speaks the language of the title, at its door too. */
 @Composable
 internal fun InWordsOf(
     host: RootHost,
@@ -74,8 +74,10 @@ internal fun InWordsOf(
     }
 }
 
-/** A title that he has just left can no longer be read. Then it is the language of the app. */
+/** A title that waits for its invitation, or that he has just left, cannot be read. Its seal names its language. */
 internal suspend fun RootHost.wordsOf(id: TitleId): Lexicon {
-    val title = graph.packs.title(id).getOrNull() ?: return Lexicons.defaults
+    val title =
+        graph.packs.title(id).getOrNull()
+            ?: return Words.of((graph.packs as? AssetPackSource)?.lock(id)?.language)
     return titleLexicon(title.lexicon, Words.of(title.manifest.locale))
 }

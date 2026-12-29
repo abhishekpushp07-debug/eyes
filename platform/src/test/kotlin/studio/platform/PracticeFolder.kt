@@ -103,7 +103,7 @@ internal class PracticeFolder(
     ): Map<String, ByteArray> {
         val doors = places.map { ring.wrap(it, if (it == door) doorKey else wrongKey, bytes(NONCE)) }
         val index = Hash.sha256(files.getValue("index.json")).hex
-        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), doors).encode()
+        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), "en", doors).encode()
         return mapOf("seal.json" to text, "seal.sig" to PackSignature.sign(text, signer).encode())
     }
 

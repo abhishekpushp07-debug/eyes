@@ -38,7 +38,7 @@ class SealedFolderTest {
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
 
     private fun statement(doors: List<Door>) =
-        SealStatement(title, FIRST, Hash.sha256(plain.getValue("index.json")).hex, listOf("s1/e01"), doors)
+        SealStatement(title, FIRST, Hash.sha256(plain.getValue("index.json")).hex, listOf("s1/e01"), "en", doors)
 
     private fun signed(
         files: Map<String, ByteArray>,

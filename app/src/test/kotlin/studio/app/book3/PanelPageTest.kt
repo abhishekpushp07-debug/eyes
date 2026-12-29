@@ -33,7 +33,7 @@ internal class PanelPageTest : PanelScreens() {
     fun heSavesHisPageAndLeavesWithoutATrace() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val activity = owner.get()
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
             comesIn(activity)
             await { activity.inLibrary }
             checkNotNull(activity.host).open(MINI_ID)
@@ -53,7 +53,7 @@ internal class PanelPageTest : PanelScreens() {
             assertFalse(app.graph.store(MINI_ID).exists(), "the save is gone as well")
 
             activity.tap(inTitle.text(P57PageWords.PAGE_BACK))
-            await { owner.get() !== activity && owner.get().shows(words(P57Words.DOOR_HEAD)) }
+            await { owner.get() !== activity && owner.get().shows(atDoor(P57Words.DOOR_HEAD)) }
             assertFalse(owner.get().inLibrary)
         }
     }
