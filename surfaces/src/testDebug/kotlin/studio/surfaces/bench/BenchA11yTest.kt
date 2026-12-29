@@ -97,11 +97,11 @@ internal class BenchA11yTest {
                 val layers = LayerKind.entries.map { words.text(P62Words.of(it)) }
                 val tools =
                     when (form) {
-                        Bench.Form.SIDE -> layers + words.text(P62Words.TURN) + words.text(P62Words.FROM_LEFT)
+                        Bench.Form.SIDE -> layers + words.text(P62Words.TURN) + words.text(P62Words.FROM_RIGHT)
                         Bench.Form.CLOCK -> listOf(slip(words)) + layers + words.text(P62Words.ANSWER)
                         else -> layers + words.text(P62Words.MARK)
                     }
-                if (form == Bench.Form.SIDE) swipe(words.text(P62Words.TURN), up = false, times = 2)
+                if (form == Bench.Form.SIDE) swipe(words.text(P62Words.TURN), up = true, times = 2)
                 if (form == Bench.Form.CLOCK) press(slip(words))
                 inOrder(listOf(words.text(P62Words.PLACE), words.text(P62Words.SOMETHING)) + tools, "$form")
             }
