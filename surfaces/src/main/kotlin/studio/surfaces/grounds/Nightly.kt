@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -114,18 +114,24 @@ internal fun Nightly(
             .fillMaxSize()
             .drawBehind { drawRect(Color.Black, alpha = night()) }
             .verticalScroll(rememberScrollState(Int.MAX_VALUE))
-            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space24)
+            .padding(horizontal = Studio.dimens.space8, vertical = Studio.dimens.space24)
             .graphicsLayer { alpha = night() },
         Arrangement.spacedBy(Studio.dimens.space12, Alignment.Bottom),
     ) {
         choices.chunked(wide).forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-                row.forEach { choice -> key(choice.index) { Suspect(choice, dark, pictures) { choose(choice.index) } } }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Studio.dimens.space4)) {
+                // Every place is as wide as the next, however long a name is. A short row stands in the middle.
+                val beside = (wide - row.size) * HALF
+                if (beside > OPEN) Spacer(Modifier.weight(beside))
+                row.forEach { choice ->
+                    key(choice.index) { Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) } }
+                }
+                if (beside > OPEN) Spacer(Modifier.weight(beside))
             }
         }
         Text(
             ask,
-            Modifier.fillMaxWidth().semantics {
+            Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space8).semantics {
                 heading()
                 traversalIndex = FIRST
             },
@@ -140,11 +146,11 @@ private fun Suspect(
     choice: NightChoice,
     dark: ColorTokens,
     pictures: TitlePictures,
+    place: Modifier,
     choose: () -> Unit,
 ) {
     Column(
-        Modifier
-            .widthIn(min = PLACE.dp)
+        place
             .clip(Studio.shapes.card)
             .clickable(role = Role.Button, onClick = choose)
             .padding(vertical = Studio.dimens.space8)
@@ -173,5 +179,6 @@ private const val FEW = 6
 private const val FEW_WIDE = 3
 private const val MANY_WIDE = 4
 private const val LARGE = 1.3f
-private const val PLACE = 80
+private const val PLACE = 1f
+private const val HALF = 0.5f
 private const val FACE = 72
