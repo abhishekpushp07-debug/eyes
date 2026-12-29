@@ -1,2 +1,7 @@
 id,status,commit,date,checks,notes
 P68.01,built,4405b9ce5,2026-12-29,JVM FloorPlanTest 5 PlaceRefTest 4,ktlint detekt genericity purity clean; second reader open
+P68.22,open,b0369985f,2026-12-29,JVM SurroundingsTest 3,"built: the rules of what stands around a listener; screen part and words open"
+P69.08,built,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),second reader open; not named from main code before P69.15
+P69.01,built,2339c9019,2026-12-29,JVM EpisodeMediaTest 4,second reader open
+P69.02,built,2339c9019,2026-12-29,JVM MediaGateTest (table of the document),in the commit of P69.01; numbers of films move to their owner when Book 2 is joined
+P69.03,built,2339c9019,2026-12-29,JVM MediaGateTest 6,in the commit of P69.01; the command `studioc media` waits for S01

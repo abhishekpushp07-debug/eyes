@@ -34,38 +34,39 @@ the weakest phone shows instead, and a yes or no to give. He says yes, runs one 
 
 ## P69.01 [U] :script:compiler: What an episode carries
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeMedia.kt`, its test
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeMedia.kt`, `EpisodeMediaTest`, `MediaSample` (the sample of all tests here)
 
-One row for every beat that shows a clip, a wall, a place, a bench or a model: item, kind, assets, bytes for the small and the large phone, the plainest form, the questions that stand on it.
+One row for every film, camera wall, place and model: its id, the files only the better form needs, the pictures and names a phone without it has, the questions that stand on it.
 
 Contract:
 ```kotlin
-internal data class MediaRow(val item: String, val kind: String, val assets: List<AssetRef>, val plainest: String?, val questions: List<Int>)
+internal data class MediaRow(val item: String, val kind: MediaKind, val rich: Set<String>, val plain: PlainForm, val questions: List<Int>)
 internal fun EpisodePack.mediaRows(): List<MediaRow>
 ```
-- [JVM] the fixture gives the rows its bind file promises; an asset used twice is counted once; an episode without media gives none
+- [JVM] each kind gives its row; a film of a wall is part of the wall and counted once; an episode without media gives none
 
 ## P69.02 [S] :script:compiler: Limits as numbers a person can read
 
 Files: `script/compiler/src/main/kotlin/studio/script/compiler/assets/MediaLimits.kt`, `docs/budgets.md` (one table)
 
-For one clip, one place, one episode, one delivery unit, and what may be decoded at once. The numbers of Phase 48 and 68 are taken from their owners, never typed again.
-- [JVM] each limit is the owner's constant; the table in the document equals the code
+One object, one place, one film, the films of an episode in both sizes, everything else of an episode. The numbers of P36.16 and P48.08 of Book 2 stand here until their owner is joined.
+The size of a delivery unit stays with P43.03.
+- [JVM] the table in the document equals the code
 
 ## P69.03 [U] :script:compiler: The media gate
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, its test, one line in `:script:cli`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`, `MediaGateTest`
 
-Refuses with the beat, the number, the limit and the cheapest way out: a clip over its size, a place over 3,000,000 bytes, an episode over its share, a unit over its size, no plainest form, a plainest form that cannot answer,
-a still that shows an answer before its question, an asset that nobody shows, a placeholder in a release.
-- [JVM] nine broken fixtures, nine sentences; the good one passes
+Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, the rest of an episode over its share; an entry of a table that the phone would leave out without a word;
+no plain pictures, a plain picture that is not in the folder, a plainest form that cannot answer, a poster that gives its moment away, a file that nobody shows, a placeholder in a release.
+- [JVM] every break gives its one sentence; the good sample passes
 
 ## P69.04 [U] :sim: The plainest form can answer
 
-Files: `sim/src/test/kotlin/studio/sim/PlainestFormTest.kt`, `sim/src/main/kotlin/studio/sim/PlainestForm.kt`
+Files: `sim/src/test/kotlin/studio/sim/PlainestFormTest.kt`
 
-For each question that stands on a clip or a place, the targets that the plainest form can give (regions of the stills, marked moments, text) are listed, and every option of the question must be among them.
-- [SIM] the fixture passes; removing one region from one still names that beat
+The rule is `MediaRow.unanswerable` of P69.03. Here the robot proves it: it plays the fixture of Phase 68 with the targets of the plain pictures alone.
+- [SIM] every road ends as with the better form; without one region in one still the road is closed and the gate has named it
 
 ## P69.05 [S] :script:compiler: The needs are settled
 
