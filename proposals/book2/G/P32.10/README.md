@@ -3,8 +3,12 @@
 Place beside P26.11 and P32.09. Run `bash check.sh LIB` with JDK 21 and Kotlin 2.5.0 compiler/runtime jars,
 JUnit 4.13.2 and Hamcrest 1.3 in LIB. See docs/bindings.md for the fields.
 
-Run `bash binding.sh LIB BASE CORE` with the sibling proposals, the technical reference tree
-5318a2bce38e7d2a08aaed51390d89613e977155 and the serialization-core JVM 1.10.0 jar.
+Run `bash binding.sh LIB BASE [CORE]` with the sibling proposals, the technical reference tree
+5318a2bce38e7d2a08aaed51390d89613e977155 and optionally the serialization-core JVM 1.10.0 jar.
+Without CORE, GNU sed extracts Body, Op and Document without serialization annotations,
+using the same frozen collection helpers. This mode tests the binding logic only.
+The synthetic branch test withholds the first grant from the committed set. A grant
+on the second branch alone must fail at the stage header. Both grants restore reachability.
 The script applies the reader patches in a temporary directory. The source fixture supplies
 positioned decoded tables. The legacy and list-only readers still reject viewing fields.
 

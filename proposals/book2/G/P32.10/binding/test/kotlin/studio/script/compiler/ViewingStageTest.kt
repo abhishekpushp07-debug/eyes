@@ -86,6 +86,7 @@ internal class ViewingStageTest {
 
     private fun program(
         second: Op = Op.Grant(PinId("a")),
+        committed: Set<Int> = setOf(2, 4),
         deliveries: Set<Int> = setOf(0, 5),
         jump: Int = 5,
         bypass: Int = 4,
@@ -96,7 +97,7 @@ internal class ViewingStageTest {
         val event = Op.Sys(SysEvent("card"))
         val guard = Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, bypass)
         val ops = listOf(event, guard, Op.Grant(PinId("a")), Op.Jump(jump), second, event)
-        readProgramViewingStages(path, ops, mapOf(5 to site), deliveries, setOf(2, 4), others) { 5 }
+        readProgramViewingStages(path, ops, mapOf(5 to site), deliveries, committed, others) { 5 }
     }
 
     @Test fun grantIdentitiesComeFromBothLoweredBranches() {
@@ -104,6 +105,13 @@ internal class ViewingStageTest {
         val error = program(Op.Grant(PinId("b"))).problemsOrEmpty().single()
         assertEquals("BIND_VIEWING_UNREACHABLE", error.message)
         assertEquals(17, error.ref?.line)
+    }
+
+    @Test fun anUncommittedFirstBranchCannotBorrowTheSecondBranchGrant() {
+        val error = program(committed = setOf(4)).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_UNREACHABLE", error.message)
+        assertEquals(17, error.ref?.line)
+        assertEquals(pin, program(committed = setOf(4, 2)).getOrNull()!!.cues.getValue(5).target)
     }
 
     @Test fun rejectUnverifiedGrants() {
