@@ -1,0 +1,154 @@
+package studio.app
+
+import java.security.MessageDigest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.app.film.FilmExit
+import studio.app.film.FilmGate
+import studio.app.film.FilmInterruption
+import studio.app.film.FilmPhase
+import studio.app.film.FilmView
+
+class FilmGateTest {
+    private fun opening() = FilmGate(FilmView.New, 120_000)
+
+    @Test fun oneSyntheticEpisodeEntryAtEveryExitTime() {
+        // A tiny consumer records only the gate's actual outputs, including any duplicate callbacks.
+        val runs = listOf(1_000L, 60_000L, 119_000L, null).map { skipAt ->
+            val gate = opening()
+            val journal = mutableListOf<Byte>()
+            var world = 0
+            fun poll() {
+                when (gate.takeExit()) {
+                    FilmExit.BEGIN_EPISODE -> {
+                        journal.add(1)
+                        world++
+                    }
+                    FilmExit.RETURN_TO_TITLE -> error("unexpected replay")
+                    null -> Unit
+                }
+            }
+            poll()
+            assertTrue(journal.isEmpty())
+            gate.position(skipAt ?: 119_999)
+            if (skipAt == null) gate.ended() else gate.skip()
+            poll()
+            assertEquals(1, world)
+            gate.ended()
+            gate.back()
+            poll()
+            val hash = MessageDigest.getInstance("SHA-256").digest(world.toString().toByteArray())
+            journal.toByteArray() to hash
+        }
+        for ((journal, hash) in runs) {
+            assertArrayEquals(byteArrayOf(1), journal)
+            assertArrayEquals(runs.first().second, hash)
+        }
+    }
+
+    @Test fun backAndSkipAreOnePressFromTheFirstFrame() {
+        for (finish in listOf(FilmGate::skip, FilmGate::back)) {
+            val gate = opening()
+            assertTrue(gate.canSkip && gate.wordsOn)
+            assertEquals(FilmView.InProgress(0, false), gate.view)
+            finish(gate)
+            assertEquals(FilmView.Closed, gate.view)
+            assertFalse(gate.canSkip || gate.wordsOn)
+            assertEquals(FilmExit.BEGIN_EPISODE, gate.takeExit())
+            assertNull(gate.takeExit())
+        }
+    }
+
+    @Test fun restoredPlaybackOnlyResumesOnRequest() {
+        val gate = opening()
+        gate.position(54_321)
+        gate.position(0)
+        gate.position(Long.MAX_VALUE)
+        val saved = gate.view
+        assertEquals(FilmView.InProgress(54_321, false), saved)
+        val restored = FilmGate(saved, 120_000)
+        assertEquals(FilmPhase.OFFER, restored.phase)
+        assertTrue(restored.canSkip && restored.wordsOn)
+        restored.ended()
+        assertNull(restored.takeExit())
+        restored.resume()
+        assertEquals(FilmPhase.PLAYING, restored.phase)
+        assertEquals(saved, restored.view)
+        val alternate = FilmGate(saved, 120_000)
+        alternate.skip()
+        assertEquals(FilmExit.BEGIN_EPISODE, alternate.takeExit())
+    }
+
+    @Test fun overlappingInterruptionsNeedBothClearAndAChoice() {
+        for (first in FilmInterruption.entries) {
+            val second = FilmInterruption.entries.single { it != first }
+            val gate = opening()
+            gate.position(1234)
+            gate.interrupt(first, true)
+            gate.interrupt(second, true)
+            gate.interrupt(first, false)
+            gate.interrupt(first, false)
+            gate.resume()
+            gate.skip()
+            gate.ended()
+            gate.position(4321)
+            assertEquals(FilmPhase.INTERRUPTED, gate.phase)
+            assertFalse(gate.canSkip)
+            assertNull(gate.takeExit())
+            gate.interrupt(second, false)
+            assertEquals(FilmPhase.OFFER, gate.phase)
+            assertEquals(FilmView.InProgress(1234, false), gate.view)
+            gate.resume()
+            assertEquals(FilmPhase.PLAYING, gate.phase)
+        }
+    }
+
+    @Test fun explicitReplayReturnsToTitleEvenAfterKill() {
+        val gate = opening()
+        gate.ended()
+        val next = FilmGate(gate.view, 120_000)
+        assertEquals(FilmPhase.CLOSED, next.phase)
+        assertEquals(FilmExit.BEGIN_EPISODE, next.takeExit())
+        val replay = FilmGate(gate.view, 120_000, replayRequested = true)
+        assertEquals(FilmPhase.PLAYING, replay.phase)
+        replay.position(5_000)
+        val restored = FilmGate(replay.view, 120_000)
+        assertEquals(FilmPhase.OFFER, restored.phase)
+        restored.back()
+        assertEquals(FilmExit.RETURN_TO_TITLE, restored.takeExit())
+        assertNull(restored.takeExit())
+    }
+
+    @Test fun missingOrInvalidFileNeverBlocksOrRetriesAutomatically() {
+        for (length in listOf(null, 0L, -1L, 120_001L, Long.MAX_VALUE)) {
+            val gate = FilmGate(FilmView.New, length)
+            assertEquals(FilmExit.BEGIN_EPISODE, gate.takeExit())
+            assertEquals(FilmPhase.CLOSED, FilmGate(gate.view, 1_000).phase)
+            assertEquals(FilmExit.RETURN_TO_TITLE, FilmGate(gate.view, length, replayRequested = true).takeExit())
+        }
+    }
+
+    @Test fun lossDuringACallDefersNavigationUntilForeground() {
+        val gate = FilmGate(FilmView.New, 1000, interruptions = FilmInterruption.entries.toSet())
+        assertEquals(FilmPhase.INTERRUPTED, gate.phase)
+        gate.fileMissing()
+        gate.interrupt(FilmInterruption.CALL, false)
+        assertNull(gate.takeExit())
+        gate.interrupt(FilmInterruption.BACKGROUND, false)
+        assertEquals(FilmExit.BEGIN_EPISODE, gate.takeExit())
+        gate.fileMissing()
+        assertNull(gate.takeExit())
+    }
+
+    @Test fun restoredPositionIsAlwaysInsideTheCurrentFile() {
+        for ((position, expected) in listOf(-1L to 0L, 999L to 999L, Long.MAX_VALUE to 999L)) {
+            val gate = FilmGate(FilmView.InProgress(position, false), 1000)
+            assertEquals(FilmView.InProgress(expected, false), gate.view)
+            assertEquals(FilmPhase.OFFER, gate.phase)
+        }
+    }
+}
