@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
+import studio.kernel.TitleId
 import studio.panel.PanelDesk
 import studio.ui.kit.layout.safeTop
 import studio.ui.settings.panel.LostMe
@@ -24,7 +25,7 @@ internal object P57Wiring : PhaseWiring {
             content()
             val panel = LocalPanel.current ?: return@Box
             val desk by panel.desk.collectAsState()
-            desk?.let { Ring(panel, it) }
+            desk?.let { Ring(panel, at.title.manifest.id, it) }
         }
     }
 }
@@ -32,13 +33,14 @@ internal object P57Wiring : PhaseWiring {
 @Composable
 private fun Ring(
     panel: PanelHost,
+    id: TitleId,
     desk: PanelDesk,
 ) {
     val page by desk.page.collectAsState()
     if (page.yes.counts == null) return
     val state =
         remember(panel, desk) {
-            LostMeState({ desk.line.value }) { at, why -> panel.atDesk { it.lost(at, why) } }
+            LostMeState({ desk.line.value }) { at, why -> panel.atDesk(id) { it.lost(at, why) } }
         }
     LifecycleStartEffect(state) { onStopOrDispose { state.settle() } }
     LostMe(state, Modifier.safeTop())
