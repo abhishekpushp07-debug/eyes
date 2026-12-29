@@ -110,6 +110,31 @@ internal class LabelPageTest {
         )
     }
 
+    /** A scrawl is somebody he has not met. Whoever stood at his door last night is no such person. */
+    @Test
+    fun whomHeMetLastEveningSignsWithAName() {
+        val door = story(Op.Enter(OpContext.InScene), say(RASK, "Come in.")).pack
+        twoEvenings(door, story().pack) { session ->
+            val frame = session.state.value
+            val paper = paper(log("desk", home.episode + 1))
+            assertEquals(
+                listOf("Front desk", null, "Rask was here"),
+                Ledgers
+                    .page(frame, paper)
+                    ?.lines
+                    ?.get(1)
+                    ?.words(),
+            )
+            val met = wait { Ledgers.met(session, frame) }
+            assertEquals(setOf(ONA, RASK), met)
+            val lines = assertNotNull(Ledgers.page(frame, paper, met)).lines
+            assertEquals(listOf("Front desk", "rask", "Rask was here"), lines[1].words())
+            assertEquals(listOf("Rask", null, "still here"), lines[2].words(), "Tove is a stranger still")
+            assertEquals(emptySet(), wait { Ledgers.met(session, frame.copy(playback = frame.playback.dec())) })
+            assertEquals(met, wait { Ledgers.met(session, frame) }, "a frame of another run changes nothing")
+        }
+    }
+
     @Test
     fun onlyARegisterOfThisEpisodeHasLines() {
         val frame = story().frame()

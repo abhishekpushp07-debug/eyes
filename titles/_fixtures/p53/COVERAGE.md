@@ -16,4 +16,4 @@ Phase 53's own title: two short episodes, three decisions, and somebody who read
 | `SAID` | she is in | she is in | the train, and the walk to the doors |
 
 `LEFT` and `OUT` decide whether Papa can read what you write to him at night. It is the only device the player can see, and the only harmless one.
-`watch.seen` stands in episode 2 in both worlds: after `CUT` the last rows of the conversation were never read.
+`watch.seen` stands in episode 2 in both worlds. After `CUT` its line says that the chat stops there, and the last rows were never read.

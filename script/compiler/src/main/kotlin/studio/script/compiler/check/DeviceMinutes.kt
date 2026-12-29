@@ -46,7 +46,7 @@ internal object DeviceMinutes : SeasonCheck {
                 ?.values
                 ?.firstOrNull { name in it } ?: told
         if (name !in words) return null
-        return TIME.find(words.substringAfter(name))?.run { groupValues.drop(1).joinToString(":") }
+        return TIME.find(words.substringAfter(name))?.destructured?.let { (hour, minute) -> "$hour:$minute" }
     }
 
     /** Every minute at which he can have written last before [pc]. Null when an answer lets him write: it may come at any time. */
@@ -56,7 +56,7 @@ internal object DeviceMinutes : SeasonCheck {
     ): Set<String>? {
         val blocks = ops.blocks()
         val minutes = mutableSetOf<String>()
-        for (before in pc.dec() downTo 0) {
+        for (before in ops.indices.take(pc).asReversed()) {
             val op = ops[before]
             if (op is Op.Ask &&
                 interactions[op.interaction].options.any { way -> way.outcome.any { it.isBy(person) } }

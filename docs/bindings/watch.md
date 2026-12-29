@@ -53,7 +53,8 @@ the file is refused and `given` has to say it.
 Four or more words between quotation marks that stand in an earlier line are a quotation, if at least two of them are no everyday words
 and no names. The words must have come to whoever says them: he wrote them, he was in that conversation then, he stood there when they were
 said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
-cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
+cannot be: "not if CUT". A message under a note `# TICKS: one, then two` was only delivered: whoever sits in that conversation has its words
+from the moment he comes online there, types or writes, not before. A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
 show, or are a saying, write `[[quote]]` with `at` alone.
 
 ## One message, two ways

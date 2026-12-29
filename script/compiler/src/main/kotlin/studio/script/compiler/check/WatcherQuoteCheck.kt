@@ -3,6 +3,7 @@ package studio.script.compiler.check
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.model.Cast
 import studio.script.model.story.StoryLine
@@ -17,6 +18,11 @@ internal object WatcherQuoteCheck : SeasonCheck {
         // While the file of watchers has faults nobody knows who reads along, and nobody is accused.
         if (WatchBooks.check(input).isNotEmpty()) return emptyList()
         val talk = WatchBooks.readable(input).talk
+        val chats =
+            (input.tree.resolved.threads.threads.values + input.source.cast.threads).associate {
+                it.id to
+                    it.written
+            }
         val rows =
             input.books
                 .of(WatchBook.TABLE)
@@ -34,21 +40,28 @@ internal object WatcherQuoteCheck : SeasonCheck {
                 emptyList()
             } else {
                 val library = Library(input, talk, quotations)
-                quotations.mapNotNull { Trace(talk, library, it).problem() }
+                quotations.mapNotNull { Trace(talk, library, chats, it).problem() }
             }
-        return (found + bound.mapNotNull { (at, of) -> of?.let { repeated(talk, at, it) } }).distinctBy { it.ref }
+        return (
+            found +
+                bound.mapNotNull { (at, of) ->
+                    of?.let { repeated(talk, chats, at, it) }
+                }
+        ).distinctBy { it.ref }
     }
 
     /** The writer says himself what this line repeats. */
     private fun repeated(
         talk: Talk,
+        chats: Map<ThreadId, String>,
         at: SourceRef,
         of: SourceRef,
     ): Problem? {
         val by = talk.said(at).firstOrNull { it.from != null }
         if (by?.at == null || by.from == null) return null
+        val place = talk.said(of).firstNotNullOfOrNull { it.thread }?.let(chats::get)
         val reach = Worlds(talk, talk.said(of), by.from, Judged(by.at)).verdict().reach
-        return if (reach == Reach.Yes) null else stolen(at, by.from.value, of, reach)
+        return if (reach == Reach.Yes) null else stolen(at, by.from.value, of, place, reach)
     }
 
     /** Null for a line of another season. */
@@ -144,6 +157,8 @@ private class Library(
 private class Trace(
     private val talk: Talk,
     private val library: Library,
+    /** The conversations as the writer names them. */
+    private val chats: Map<ThreadId, String>,
     private val quotation: Quotation,
 ) {
     private val words = quotation.words
@@ -176,7 +191,7 @@ private class Trace(
         if (person == null || line == null || lines.size < sources.size) return null
         val verdict = Worlds(talk, lines, person, Judged(quotation.at)).verdict()
         if (verdict.reach == Reach.Yes || !verdict.met) return null
-        return stolen(quotation.by.ref, person.value, line.ref, verdict.reach)
+        return stolen(quotation.by.ref, person.value, line.ref, line.thread?.let(chats::get), verdict.reach)
     }
 
     private fun rare(part: Set<Int>): Int = part.map { words[it] }.toSet().count(library::isRare)
@@ -196,6 +211,8 @@ private fun stolen(
     at: SourceRef,
     person: String,
     line: SourceRef,
+    /** The conversation in which the words stood. Null when they were spoken face to face. */
+    chat: String?,
     reach: Reach,
 ): Problem {
     val how =
@@ -204,7 +221,9 @@ private fun stolen(
             else -> "not by then"
         }
     val message =
-        "'$person' quotes ${line.file}:${line.line}, but those words have reached '$person' $how. " +
+        "'$person' quotes ${line.file}:${line.line}, ${chat?.let {
+            "in '$it'"
+        } ?: "said face to face"}, but those words have reached '$person' $how. " +
             "Let somebody pass them on, or say in book/watch.toml how they came to him"
     return Problem(WatchCodes.QUOTE, Severity.ERROR, message, at)
 }
