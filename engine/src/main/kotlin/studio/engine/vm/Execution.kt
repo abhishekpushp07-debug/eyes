@@ -1,5 +1,6 @@
 package studio.engine.vm
 
+import studio.engine.phone.appendAway
 import studio.engine.world.AttemptState
 import studio.engine.world.Ctx
 import studio.engine.world.Cursor
@@ -46,7 +47,7 @@ internal class Execution(
         next: Cursor = world.cursor,
         answer: Input.Choose? = world.cursor.frame?.let { Input.Choose(it.interaction, it.option) },
     ) {
-        world = world.append(value, next)
+        world = if (away == null) world.append(value, next) else world.appendAway(value, next)
         story?.row(value, origin, answer)
         if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin, answer))
     }
@@ -61,7 +62,7 @@ internal class Execution(
             origin = world.cursor.pc
             story?.play(world.cursor.pc)
         }
-        val message = op.message(world.nextSeq, world.clock)
+        val message = op.message(world.nextSeq, minute)
         val next = if (consume) world.cursor.advance(pack) else world.cursor
         item(message, if (publish) mediaOrigin(op) else null, next)
     }

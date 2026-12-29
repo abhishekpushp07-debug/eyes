@@ -30,7 +30,7 @@ internal fun Execution.narrate(
     op: Op.Narrate,
     next: Cursor = world.cursor,
 ) {
-    item(narration(op, world.nextSeq, world.clock), next = next)
+    item(narration(op, world.nextSeq, minute), next = next)
 }
 
 internal fun Execution.narration(
@@ -45,13 +45,13 @@ internal fun Execution.narration(
 internal fun Execution.scene(op: Op.Scene) {
     if (world.context != OpContext.InScene) enter(OpContext.InScene)
     world = world.copy(scene = op.place)
-    item(Item.SceneHeader(world.nextSeq, op.at ?: world.clock, op.place))
-    if (op.beats.isNotEmpty()) item(Item.Narration(world.nextSeq, world.clock, op.beats))
+    item(Item.SceneHeader(world.nextSeq, op.at ?: minute, op.place))
+    if (op.beats.isNotEmpty()) item(Item.Narration(world.nextSeq, minute, op.beats))
 }
 
 internal fun Execution.system(op: Op.Sys) {
     val event = op.event
-    item(Item.Pill(world.nextSeq, op.at ?: world.clock, event))
+    item(Item.Pill(world.nextSeq, op.at ?: minute, event))
     when (event.kind) {
         "card" -> return earn(event).also { advance() }
         StoryEvents.HANDOVER -> return handOver(op).also { advance() }
@@ -78,7 +78,7 @@ private fun Execution.earn(event: SysEvent) {
     if (key in world.cards) return
     world = world.copy(cards = world.cards.adding(key))
     val text = event.fields["text"].orEmpty()
-    item(Item.CardEarned(world.nextSeq, world.clock, key.series, key.n, text))
+    item(Item.CardEarned(world.nextSeq, minute, key.series, key.n, text))
 }
 
 private fun Execution.contact(event: SysEvent): ContactId? {
@@ -101,7 +101,7 @@ private fun Execution.update(
         return if (members.isEmpty()) current else current.copy(members = members)
     }
     val id = contact(event) ?: return current
-    return current.update(event, id, world.clock)
+    return current.update(event, id, minute)
 }
 
 private fun ThreadState.update(

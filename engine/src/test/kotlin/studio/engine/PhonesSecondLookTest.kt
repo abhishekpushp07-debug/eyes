@@ -169,6 +169,9 @@ internal class PhonesSecondLookTest {
             session.intent(Intent.Unlock())
             session.intent(Intent.Focus(chat))
             rig.time.advanceUntilIdle()
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(chat))
+            rig.time.advanceUntilIdle()
             assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
             look(rig, session)
         }
