@@ -1,5 +1,6 @@
 package studio.script.compiler.book
 
+import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.PlaceId
 import studio.kernel.ProblemCode
@@ -49,6 +50,17 @@ internal class TimelineBook(
 
     /** The true minute, as the writer knows it, whether the player has read of the clock or not. */
     fun truth(fact: Fact): LaneFact = fact.laid(clocks.find { it.clock.id == fact.clock }?.clock?.offset ?: RIGHT)
+
+    /** Whether the player reads the messages of [sender] there without a name. */
+    fun hides(
+        source: Target.Message,
+        sender: ContactId,
+    ): Boolean = names.hides(source, sender)
+
+    fun isBefore(
+        one: FileOrigin,
+        other: FileOrigin,
+    ): Boolean = order.indexOf(one) < order.indexOf(other)
 
     /**
      * What the player can hold in [episode]: its own things, and the clues of earlier ones, for only clues travel.

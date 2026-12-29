@@ -188,7 +188,7 @@ private fun Op.beats(): List<String> =
     }
 
 /** What the phone shows of a message. */
-private fun Body.printed(): String =
+internal fun Body.printed(): String =
     when (this) {
         is Body.Text -> text
         is Body.Doc -> name
