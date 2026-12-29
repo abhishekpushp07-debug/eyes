@@ -1,0 +1,19 @@
+[avatar]
+shape = "square"
+max_side_px = 512
+max_bytes = 60000
+
+[wallpaper]
+shape = "tall"
+max_side_px = 1440
+max_bytes = 300000
+
+[cover]
+shape = "wide"
+max_side_px = 1600
+max_bytes = 250000
+
+[banner]
+shape = "wide"
+max_side_px = 1600
+max_bytes = 250000
