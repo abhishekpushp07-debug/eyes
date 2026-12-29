@@ -3,13 +3,17 @@ package studio.engine.social
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.query.unreadCount
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
@@ -33,6 +37,34 @@ public object Social {
         app: AppId,
         past: Past = Past.None,
     ): Feed = frame.feedSource(app, past).feed()
+
+    /** What the feed of [app] has to tell the session while it stands open: turn to a page, or this page is read. Null when all is well. */
+    public fun attend(
+        frame: SessionState,
+        app: AppId,
+    ): Intent? = frame.attendTo(app)
+
+    /** Lines of others on the pages of [app] that the player has not had before him. */
+    public fun unread(
+        frame: SessionState,
+        app: AppId,
+    ): Int =
+        frame.view.raw.cast
+            .pages(app)
+            .sumOf { frame.unreadCount(it.id) }
+
+    /** The picture behind an id of a feed, also of an earlier episode. */
+    public fun picture(
+        frame: SessionState,
+        past: Past,
+        id: AssetId,
+    ): AssetRef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { view ->
+            view.pack
+                ?.header
+                ?.assetRefs
+                ?.find { it.id == id.value }
+        }
 
     /**
      * One line somebody put up, as it stands now: [body] is null once it ended or was taken down. To keep it is to save [keep], which

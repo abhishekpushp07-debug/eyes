@@ -47,36 +47,6 @@ import kotlin.test.assertTrue
 /** Two played episodes read through the public door, with the packs' own tables. */
 @Suppress("MagicNumber")
 internal class SocialReaderTest {
-    private val square = AppId("square")
-    private val chat = AppId("chat")
-    private val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
-    private val people = listOf(me, Contact(ann, "Ann"), Contact(bo, "Bo"))
-    private val talk = ThreadId("talk")
-    private val title =
-        TitlePack(
-            manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList()),
-            cast =
-                Cast(
-                    people,
-                    listOf(
-                        ThreadDef(pond, "Ann", ThreadKind.APP, "Ann", square, people.map { it.id }, preexisting = true),
-                        ThreadDef(talk, "Bo", ThreadKind.CHAT, "Bo", chat, listOf(me.id, bo)),
-                    ),
-                ),
-            lexicon = emptyMap(),
-            catalog = CatalogEntry.from(TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())),
-            places = emptyMap(),
-            assets = emptyMap(),
-            release = false,
-            seeds = SeedHistory(listOf(SeedEntry(-1, pond, day(1, 9), ann, "Last winter"))),
-        )
-
-    private fun say(
-        text: String,
-        at: StoryInstant,
-        from: ContactId = ann,
-    ) = Op.Say(from, Body.Text(text), at)
-
     private val evening =
         pack(
             1,
@@ -105,25 +75,12 @@ internal class SocialReaderTest {
             SocialTable(comment = listOf(Comment(pc(1, 2), on = "home"))),
         )
 
-    private fun pack(
-        episode: Int,
-        ops: List<Op>,
-        social: SocialTable,
-        edits: EditTable = EditTable(),
-    ) = EpisodePack(
-        PackHeader(title.manifest.id, SeasonId("winter"), episode, "", StoryDate(2030, 3, episode), ""),
-        ops,
-    ).withTables(
-        mapOf("social" to SocialTable.TABLE.encode(social)),
-        mapOf("edits" to EditTable.TABLE.encode(edits)),
-    )
-
     private fun played(
         pack: EpisodePack,
         revealed: Int? = null,
         vararg kept: PlayerPin,
     ): RevealedWorld {
-        val step = CheckedVm.run(pack, World.start(title, pack))
+        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
         val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
         val rows = StoryRows.Builder().record(step).build()
         return RevealedWorld(world, revealed ?: world.seq, pack, rows)
