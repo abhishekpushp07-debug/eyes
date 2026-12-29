@@ -16,11 +16,11 @@ internal data class Reach(
 )
 
 /**
- * Which of a few [flags] can be set together. A flag is a bit and a state is a number, so a set of states is small. Everything
- * this does not know, such as a flag outside [flags], counts as possible: a road is called closed only when it is.
+ * Which of a few flags can be set together. A [watched] flag is a bit and a state is a number, so a set of states is small. Everything
+ * this does not know, such as any other flag, counts as possible: a road is called closed only when it is.
  */
 internal class RoadStates(
-    private val flags: List<FlagId>,
+    private val watched: List<FlagId>,
 ) {
     private var states: Set<Int> = setOf(NONE)
 
@@ -96,12 +96,12 @@ internal class RoadStates(
         state: Int,
         value: Boolean,
     ): Boolean {
-        val known = terms.filter { it.flag in flags }
+        val known = terms.filter { it.flag in watched }
         val holds = known.all { (state and it.flag.bit() != NONE) != it.negated }
         return if (value) holds else !holds || known.size < terms.size
     }
 
-    private fun FlagId.bit(): Int = flags.indexOf(this).let { if (it < NONE) NONE else ONE shl it }
+    private fun FlagId.bit(): Int = watched.indexOf(this).let { if (it < NONE) NONE else ONE shl it }
 
     private companion object {
         const val NONE = 0

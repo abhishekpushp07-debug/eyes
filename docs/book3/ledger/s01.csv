@@ -1,8 +1,13 @@
 id,status,commit,date,checks,notes
-P51.01,built,927849fc7,2026-12-29,"JVM 509 tests in :script:compiler, :script:model, :script:cli, 0 failed (StoryTablesTest, BindingsReferenceTest); 13 packs byte-identical","no second agent has broken it yet; A is at it"
-P51.02,built,e2a7d4d45,2026-12-29,"JVM compiler 338 tests, 0 failed; a throwaway title recompiled after each new or changed book, clip, place and bench file","worker A built it; the recompile was tried by hand, no test holds it"
-P51.03,built,7e20f6b8f,2026-12-29,"JVM SeasonRulesTest within the 509","no second agent has broken it yet; A is at it"
-P51.04,done,69c03f32a,2026-12-29,"JVM 336 tests; 75 hostile targets by a second agent: 54 refused with the same words, 21 with the same bytes","checked by C, built by B"
-P51.05,built,e7a7c03aa,2026-12-29,"on s01-b, not in the join yet","built by B"
-P51.07,built,ab93cda38,2026-12-29,"JVM compiler 340 and cli 59 tests, 0 failed; 13 packs byte-identical","built by C; no second agent yet"
-P51.11,built,f01b49754,2026-12-29,"second/run.sh exit 0; a planted java.nio import in :engine fails it; 1291 tests in 7 modules, 0 failed","only Roborazzi is behind; not moved, pictures cannot be compared here"
+P51.01,done,65baed50c,2026-12-29,"JVM StoryTablesTest, StoryTablesOddTest 12, StoryTablesBreakTest 14, 0 failed","a second agent (A) broke it in 14 places; all mended, his tests stay"
+P51.02,built,e2a7d4d45,2026-12-29,"JVM BookRoadsTest and the compiler suite, 0 failed; a throwaway title recompiled after each new or changed book, clip, place and bench file","built by A; the recompile was tried by hand, no test holds it; B checks"
+P51.03,done,65baed50c,2026-12-29,"JVM SeasonRulesTest and the maker cases of StoryTablesBreakTest, 0 failed","broken by A, mended"
+P51.04,done,69c03f32a,2026-12-29,"JVM 336 tests; 75 hostile targets by a second agent: 54 refused with the same words, 21 with the same bytes","built by B, checked by C"
+P51.05,built,e7a7c03aa,2026-12-29,JVM MoveSourcesTest on s01-b,built by B; C checks
+P51.06,built,65271c0f5,2026-12-29,"JVM TargetHeadsTest 4, TargetBindingTest, 0 failed",a head is refused in 19 near misses; A checks
+P51.07,built,ab93cda38,2026-12-29,"JVM StoryNotesTest and suites, 0 failed; 13 packs byte-identical",built by C; B checks
+P51.08,built,925f79df3,2026-12-29,"JVM QuotedSpeechTest, MediaTagsTest, 0 failed",built by C; B checks
+P51.09,built,98e0f1bac,2026-12-29,"JVM BigFixtureTest; SIM 400 of 400 runs end, 795/795 instructions, 444/444 sides, 100/100 answers",built by C; B checks
+P51.10,built,faf2e2a10,2026-12-29,"JVM StoryAssetsTest 2, SeasonRulesTest, 0 failed",A checks
+P51.11,built,f01b49754,2026-12-29,"second/run.sh exit 0; a planted java.nio import in :engine fails it; 1291 tests in 7 modules, 0 failed","built by A; only Roborazzi is behind, not moved"
+P51.14,built,6d37cdfb6,2026-12-29,"SIM BranchRoadsTest: 300 random seasons, open roads exactly those of the full search; long season 178 roads, 178 played; JVM BranchMapTest",the random seasons found two mistakes in the map; A checks

@@ -1,0 +1,167 @@
+package studio.script.compiler
+
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.Binder
+import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.Abilities
+import studio.script.compiler.report.Need
+import studio.script.compiler.report.NeedKind
+import studio.script.compiler.report.NeedState
+import studio.script.compiler.report.NeedsTable
+import studio.script.compiler.sem.EventKinds
+import studio.script.model.story.StoryTable
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.copyToRecursively
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.readLines
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class NeedsTableTest {
+    /** Counted by hand in the two scripts of `mini`, line by line. */
+    @Test
+    fun aSmallTitleAsksForExactlyWhatWasCountedByHand() {
+        val needs = needs(storySource("_fixtures/mini"))
+        assertEquals(
+            mapOf(
+                "EVENT" to
+                    "app.notice banners call.dialing call.ended call.missed=2 card draft.deleted email group.added " +
+                    "group.created group.joined group.left group.removed ledger.synced msg.delayed msg.deleted " +
+                    "msg.media=2 msg.private narration notification=2 presence.online presence.seen reminder " +
+                    "typing.start typing.stop",
+                "PAPER" to "ledger pin=3",
+                "PROMPT" to "card clock compare proof reply search",
+                "SCREEN" to "chat=3 files ledger messages=2 scene",
+            ),
+            counted(needs.filter { it.episode == FIRST }),
+        )
+        assertEquals(
+            mapOf(
+                "EVENT" to
+                    "notification perm.request recorder.off recorder.on ride.shared ride.update typing.start",
+                "PAPER" to "pin",
+                "PROMPT" to "cross proof",
+                "SCREEN" to "chat scene",
+            ),
+            counted(needs.filter { it.episode == SECOND }),
+        )
+        assertEquals(setOf<NeedState>(NeedState.Ready), needs.mapTo(mutableSetOf()) { it.state })
+        assertEquals(
+            listOf("1 pin 7", "1 pin 23", "1 clock 24", "1 compare 50", "1 search 53", "2 cross 21"),
+            needs.filter { it.bound }.map { "${it.episode} ${it.name} ${it.ref.line}" },
+        )
+    }
+
+    @Test
+    fun theLargeEpisodeAsksForEveryKindOfNoteAndSaysWhatWaits() {
+        val needs = needs(storySource("_fixtures/big"))
+        val counts = counted(needs)
+        assertEquals("away=4 change=15 same=16", counts["PHONE"])
+        assertEquals("answer video", counts["FILM"])
+        assertEquals("pin=30", counts["PAPER"])
+        assertEquals("action=4 card=9 clock=5 compare=4 cross=4 dialog=4 proof=5 reply=5 search=5", counts["PROMPT"])
+        assertEquals(emptyList(), needs.filter { it.state == NeedState.New })
+        assertEquals("how.search", counted(needs.filter { it.bound })["NOTE"])
+        assertEquals(emptyList(), needs.filter { it.bound && it.state != NeedState.Ready })
+        assertEquals(NeedState.Planned(PHONES), needs.first { it.kind == NeedKind.PHONE }.state)
+        val page = NeedsTable.markdown(needs)
+        assertTrue("| an answer inside a film | 54 | 1 | 0 | e1.story: " in page, page)
+        assertTrue(page.indexOf("play as plain text until then") < page.indexOf("## These play"))
+    }
+
+    @Test
+    fun theFirstTitleAsksForNothingUnknown() {
+        val needs = needs(storySource())
+        assertEquals(emptyList(), needs.filter { it.state == NeedState.New }.map { it.kind to it.name }.distinct())
+        val both = (needs + needs(storySource("_fixtures/big"))).groupBy({ it.kind }, { it.name })
+        assertTrue(both.getValue(NeedKind.PROMPT).distinct().size >= PROMPTS)
+        assertTrue(both.getValue(NeedKind.SCREEN).distinct().size >= SCREENS)
+    }
+
+    @Test
+    fun aToolNobodyKnowsIsNewAtItsLine() =
+        copy { folder ->
+            val script = folder.resolve("seasons/s1/e2.story")
+            Files.writeString(
+                script,
+                "? RADAR · Where is the van?\n- [ok] North => It turns.\n",
+                StandardOpenOption.APPEND,
+            )
+            val new = needs(read(folder)).single { it.state == NeedState.New }
+            assertEquals(NeedKind.PROMPT to "RADAR", new.kind to new.name)
+            assertEquals(script.readLines().size.dec(), new.ref.line)
+            assertTrue("## Nobody knows these yet" in NeedsTable.markdown(listOf(new)))
+        }
+
+    @Test
+    fun aTableOfALaterPhaseIsANeedAtItsLine() =
+        copy { folder ->
+            val file = folder.resolve("seasons/s1/e2.bind.toml")
+            val line = file.readLines().size.inc()
+            Files.writeString(file, "[made]\nfirst = \"one\"\n", StandardOpenOption.APPEND)
+            val made = StoryTable("made", MapSerializer(String.serializer(), String.serializer()))
+            val source = read(folder)
+            val tree = Binder.bind(source, storyTree(source), StoryTables(listOf(WriterTable(made)), emptyList()))
+            val table = NeedsTable.of(source, tree).single { it.kind == NeedKind.TABLE }
+            assertEquals(
+                Need(NeedKind.TABLE, "made", SECOND, SourceRef("e2.bind.toml", line), NeedState.Ready, true),
+                table,
+            )
+        }
+
+    @Test
+    fun theListNamesEveryEventOnceAndInOrder() {
+        val rows = Abilities.rows.map { it.kind to it.name }
+        assertEquals(rows.sortedWith(compareBy({ it.first }, { it.second })), rows)
+        assertEquals(rows.distinct(), rows)
+        val events = EventKinds::class.java.fields.mapNotNull { it.get(null) as? String }
+        val screens = setOf(EventKinds.LOCATION, EventKinds.LEDGER_OPEN)
+        assertEquals(
+            emptyList(),
+            events - screens - rows.filter { it.first == NeedKind.EVENT }.map { it.second }.toSet(),
+        )
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    private fun copy(use: (Path) -> Unit) {
+        val folder = Files.createTempDirectory("needs")
+        try {
+            val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+            mini.copyToRecursively(folder, followLinks = false, overwrite = true)
+            use(folder)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    private fun read(folder: Path): TitleSource = assertNotNull(ManifestReader.read(folder).getOrNull())
+
+    private fun needs(source: TitleSource): List<Need> = NeedsTable.of(source, Binder.bind(source, storyTree(source)))
+
+    /** `name=times` in the order of the alphabet, a single one without its number. */
+    private fun counted(needs: List<Need>): Map<String, String> =
+        needs.groupBy { it.kind.name }.mapValues { (_, rows) ->
+            val names = rows.groupingBy { it.name }.eachCount().toSortedMap()
+            names.entries.joinToString(" ") { (name, times) -> if (times == ONCE) name else "$name=$times" }
+        }
+
+    private companion object {
+        const val FIRST = 1
+        const val SECOND = 2
+        const val ONCE = 1
+        const val PHONES = 52
+        const val PROMPTS = 5
+        const val SCREENS = 6
+    }
+}
