@@ -16,17 +16,26 @@ internal object ArtStatus {
         INVALID_BINDING("Correct the compiler errors in the art binding", true),
     }
 
+    data class Source(val path: String, val sha256: String)
+    data class PairUse(val earlier: Boolean, val blockSha256: String)
+    data class Member(val id: String, val source: Source) {
+        fun matches(image: Picture) = id == image.id && source == image.source
+    }
+    data class PairResult(val earlier: Member, val later: Member, val blockSha256: String, val exit: Int)
+
     data class Picture(
         val id: String,
         val state: State,
         val issues: Set<Issue>,
-        val sourcePath: String?,
-        val pairIds: Set<String> = emptySet(),
+        val source: Source?,
+        val pairs: Map<String, PairUse> = emptyMap(),
         val depthWanted: Boolean = false,
         val depthPresent: Boolean = false,
     )
 
     private data class Problem(val episode: Int?, val asset: String, val fix: String, val malformed: Boolean = false)
+
+    private val digest = Regex("[0-9a-f]{64}")
 
     private fun valid(value: String): Boolean =
         value.isNotBlank() && value.none { it.isISOControl() || it == '\u2028' || it == '\u2029' } &&
@@ -36,12 +45,12 @@ internal object ArtStatus {
 
     fun run(
         args: Array<String>,
-        budget: MediaBudget,
+        files: Map<Int, List<MediaBudget.Asset>>,
         pictures: Map<Int, List<Picture>>,
         output: Appendable,
         json: Appendable,
-        provenance: Map<String, String?>,
-        pairExits: Map<Pair<Int, String>, Int>,
+        provenance: Map<Source, String?>,
+        pairResults: Map<Pair<Int, String>, PairResult>,
     ): Int {
         fun reject(message: String, code: Int): Int = try {
             output.appendLine(message)
@@ -66,30 +75,41 @@ internal object ArtStatus {
                 else -> return usage()
             }
         }
-        val sources = pictures.values.flatten().mapNotNull { it.sourcePath }.toSet()
-        if (sources != provenance.keys || sources.any { !valid(it) } ||
-            pictures.keys != budget.rows.map { it.number }.toSet() ||
-            budget.rows.any { row -> row.assets.any { !valid(it.path) } } ||
-            pictures.values.any { images ->
-                images.distinctBy { it.id }.size != images.size ||
-                    images.any { image ->
-                        !valid(image.id) || image.pairIds.any { !valid(it) } ||
-                            (image.state == State.PRESENT && image.sourcePath == null)
-                    }
+        fun invalid() = reject("Invalid episode or picture inventory", 1)
+        if (files.isEmpty() || pictures.keys != files.keys) return invalid()
+        // Inspect all paths before MediaBudget collapses aliases of the same blob.
+        val sources = mutableSetOf<Source>()
+        for ((number, assets) in files) {
+            val images = pictures.getValue(number)
+            if (assets.any { !valid(it.path) } || images.distinctBy { it.id }.size != images.size) return invalid()
+            val measured = assets.filter { it.kind == "image" }.map { Source(it.path, it.sha256) }.toSet()
+            if (measured != images.mapNotNull { it.source }.toSet()) return invalid()
+            for (image in images) {
+                if (!valid(image.id) || image.pairs.keys.any { !valid(it) } ||
+                    (image.state == State.PRESENT && image.source == null) ||
+                    (image.state == State.MISSING && image.source != null)
+                ) return invalid()
             }
-        ) {
-            return reject("Invalid episode or picture inventory", 1)
+            sources += measured
+        }
+        if (sources != provenance.keys) return invalid()
+        val budget = try {
+            MediaBudget(files)
+        } catch (_: IllegalArgumentException) {
+            return invalid()
+        } catch (_: ArithmeticException) {
+            return invalid()
         }
         if (filter != null && filter !in pictures) return usage()
 
-        val remainingChecks = pairExits.toMutableMap()
+        val remainingChecks = pairResults.toMutableMap()
         val problems = mutableListOf<Problem>()
         val rows = mutableListOf<Map<String, Long>>()
         for (episode in budget.rows) {
             val n = episode.number
             val images = pictures.getValue(n).sortedBy { it.id }.map { image ->
                 // P36.03 returns sparse findings. The adapter must include checked paths with a null result.
-                when (image.sourcePath?.let { provenance.getValue(it) }) {
+                when (image.source?.let { provenance.getValue(it) }) {
                     null -> image
                     "ASSET_PROVENANCE_MISSING" -> image.copy(issues = image.issues + Issue.PROVENANCE)
                     "ASSET_PROVENANCE_INVALID", "ASSET_CHECKSUM_MISMATCH" ->
@@ -108,26 +128,33 @@ internal object ArtStatus {
                 for (issue in image.issues.sortedBy { it.ordinal }) {
                     problems += Problem(n, id, issue.fix, issue.malformed)
                 }
-                for (pair in image.pairIds.sorted()) pairs.getOrPut(pair) { mutableListOf() }.add(image)
+                for (pair in image.pairs.keys.sorted()) pairs.getOrPut(pair) { mutableListOf() }.add(image)
             }
             var unchecked = 0L
             for ((pair, members) in pairs) {
-                val exit = remainingChecks.remove(n to pair)
+                val result = remainingChecks.remove(n to pair)
                 val id = members.first().id
+                val earlier = members.singleOrNull { it.pairs.getValue(pair).earlier }
+                val later = members.singleOrNull { !it.pairs.getValue(pair).earlier }
+                val block = earlier?.pairs?.getValue(pair)?.blockSha256
                 when {
-                    members.size != 2 -> {
+                    earlier == null || later == null -> {
                         unchecked++
                         problems += Problem(n, id, "Bind exactly two pictures for pair $pair", true)
                     }
-                    exit == null -> {
+                    block == null || !digest.matches(block) || later.pairs.getValue(pair).blockSha256 != block ->
+                        return reject("Invalid pair binding", 1)
+                    result == null -> {
                         unchecked++
                         problems += Problem(n, id, "Run the pair check for $pair")
                     }
-                    exit !in 0..1 || members.any { it.state != State.PRESENT } -> {
+                    result.exit !in 0..1 || members.any { it.state != State.PRESENT } -> {
                         unchecked++
                         problems += Problem(n, id, "Verify inputs and rerun the pair check for $pair", true)
                     }
-                    exit == 1 -> problems += Problem(n, id, "Correct the differences and recheck pair $pair")
+                    result.blockSha256 != block || !result.earlier.matches(earlier) || !result.later.matches(later) ->
+                        return reject("Pair result does not match current inputs", 1)
+                    result.exit == 1 -> problems += Problem(n, id, "Correct the differences and recheck pair $pair")
                 }
             }
             if (episode.overLimit) {
