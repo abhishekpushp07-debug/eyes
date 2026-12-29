@@ -1,7 +1,7 @@
 package studio.apps.chat
 
 import studio.apps.chat.list.Receipt
-import studio.apps.chat.live.DeadlineStrip
+import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.media.WaitingPhoto
 import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
@@ -91,20 +91,22 @@ internal class MessengersA11y(
 
     /** One binding shared by the header and travelling bar. Only the owner commits a decision. */
     class Deadline(
+        private val slot: DeadlineSlot,
+        occurrence: Long,
+        interaction: Int,
         totalMs: Long,
         remainingMs: Long,
         closesAt: StoryInstant?,
-        optionViews: List<OptionView>?,
         passLabel: String,
         speech: (String?) -> Speech,
         restored: Boolean,
         private val announce: (String) -> Unit,
         private val resolve: (Any, Decision) -> Boolean,
     ) {
-        val strip = DeadlineStrip(totalMs, remainingMs, closesAt)
-        private var exposed = optionViews != null
+        val strip = slot.replace(occurrence, interaction, totalMs, remainingMs, closesAt)
+        private var header: DeadlineSlot.Surface? = null
         private var resolving = false
-        private var question = MessengersA11y(totalMs, optionViews.orEmpty(), passLabel, speech(strip.titleLabel)) {
+        private var question = MessengersA11y(totalMs, emptyList(), passLabel, speech(strip.titleLabel)) {
             false
         }
         private var run: Any? = null
@@ -117,18 +119,19 @@ internal class MessengersA11y(
         }
 
         val actions: MessengersA11y?
-            get() = question.takeIf { exposed && run != null && it.live }
+            get() = question.takeIf { run != null && it.live && header?.isCurrent(strip) == true }
 
-        /** Publish on route or row replacement. Null leaves the bar passive without pausing the wait. */
-        fun publishOptions(optionViews: List<OptionView>?) {
+        /** A fresh mount owns one projection. Navigation revokes gestures before the next rows arrive. */
+        fun publishOptions(source: DeadlineSlot.Surface, optionViews: List<OptionView>) {
+            if (source === header || !source.isCurrent(strip)) return
             val current = run
-            question = question.rebind(optionViews.orEmpty()) { dispatch(current, it) } ?: return
-            exposed = optionViews != null
+            question = question.rebind(optionViews) { dispatch(current, it) } ?: return
+            header = source
         }
 
         // A synchronous owner callback can replace the rows or run before returning its decision.
         private fun dispatch(current: Any?, decision: Decision): Boolean {
-            if (current == null || current !== run || resolving) return false
+            if (current == null || current !== run || resolving || header?.isCurrent(strip) != true) return false
             resolving = true
             try {
                 val accepted = resolve(current, decision)
@@ -144,13 +147,13 @@ internal class MessengersA11y(
             // Navigation during a delayed announcement may replace the actions between two reminders.
             do {
                 val view = question
-                view.progress(remaining, announce)
-            } while (current === run && view !== question)
+                view.progress(remaining) { if (strip.live) announce(it) }
+            } while (strip.live && current === run && view !== question)
         }
 
         /** Supply the current run after entry, pause or resume. Old gestures cannot follow a new run. */
         fun anchor(nowMs: Long, remainingMs: Long, activeRun: Any?) {
-            if (!question.live || nowMs < anchorMs || remainingMs !in 0..remaining) return
+            if (!strip.live || !question.live || nowMs < anchorMs || remainingMs !in 0..remaining) return
             anchorMs = nowMs
             remaining = remainingMs
             val current = activeRun.takeIf { remainingMs > 0 }
@@ -165,7 +168,7 @@ internal class MessengersA11y(
         /** Called on committed progress, never from draw. Speech may synchronously end the wait. */
         fun checkpoint(capturedRun: Any?, remainingMs: Long): String? {
             if (capturedRun == null || capturedRun !== run || remainingMs !in 0..remaining) return null
-            if (!question.live) return null
+            if (!strip.live || !question.live) return null
             remaining = remainingMs
             val tick = strip.checkpoint(capturedRun, remainingMs)
             if (remainingMs == 0L) {
@@ -174,13 +177,13 @@ internal class MessengersA11y(
             } else {
                 progress()
             }
-            return tick.takeIf { capturedRun === run && question.live }
+            return tick.takeIf { strip.live && capturedRun === run && question.live }
         }
 
         fun retire(onExit: () -> Unit = {}) {
             run = null
             question.live = false
-            strip.retire(onExit)
+            slot.close(strip, onExit)
         }
     }
 

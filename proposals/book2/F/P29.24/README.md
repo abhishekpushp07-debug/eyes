@@ -1,16 +1,28 @@
 # Accessible messenger actions
 
-Use one `MessengersA11y.Deadline` per open wait. Share its P29.12 strip between the header and travelling bar. The host supplies localized words using the displayed closing time, or a timed-question phrase for a seconds-only wait. Use the ordinary option list and expose “Let the time pass” separately. Keep the existing skip action separate. Option zero is an ordinary choice.
+Use one P29.12 `DeadlineSlot` per serial playback host. After claiming a revealed wait, construct
+`MessengersA11y.Deadline` with the slot, saved occurrence, interaction and wait fields. This calls
+`slot.replace` once. Use the binding's `strip` for both the header and travelling bar. The host
+supplies localized words using the displayed closing time or a timed-question phrase for a
+seconds-only wait. Keep the existing skip action separate. Option zero is an ordinary choice.
 
-Pass the current, revealed question’s `OptionView` rows in display order. Keep tried rows visible and mark them disabled with `Action.enabled`. As in the reply tray, submit the row’s original `index` even when labels repeat or the visible order differs. The binding snapshots these rows for the same wait across pauses.
+On navigation or a change in projected rows, including tried state, capture `slot.route(binding.strip)`
+immediately. This revokes prior gestures before queued work starts. Call the captured route's
+`present` once with the routed occurrence, visible interaction and site. Supply a null interaction
+when locked or hidden. Dispose a cancelled route or unmounted surface. Never ask for a fresh route
+from a delayed callback.
 
-Have the serial owner call `publishOptions(rows)` when that same wait gains or replaces an actionable surface, including changes in tried state. Publish `null` when only the passive travelling bar remains. The constructor also accepts null for an initially passive surface. An empty list still exposes the pass action. Each publication retires every former gesture, even on return to identical rows in the same run. Publish only on transitions, outside draw and recomposition. The timer, announcements and tick boundaries continue through navigation.
-
-Bind only a revealed wait. Retire the whole binding before changing question or owner. The host still checks the active occurrence, route and owner at dispatch and rejects stale publications.
+Pass the current header surface and the revealed question's `OptionView` rows in display order
+to `binding.publishOptions(surface, rows)`. Each header accepts one snapshot. Use the ordinary
+option list, expose “Let the time pass” separately and mark tried rows disabled with `Action.enabled`.
+Submit each original `index` even when labels repeat or visible order differs. An empty projection
+still exposes pass. The travelling bar stays passive. Read `binding.actions` after each transition.
+Retained gestures check the same mount again at dispatch. Navigation preserves the wait's speech
+and tick boundaries. Changes during pause take effect on the next active run.
 
 On the serial owner thread, call `anchor` with the latest remaining time and run after entry, pause and resume. Supply a null run while paused. Feed committed progress at half, one fifth and one tenth remaining to `checkpoint`. Use its returned tick once. Draw has no side effects.
 
-Opening, half and last fifth share one speech cursor across both surfaces. A fresh wait announces the closing time on its first active frame, even when the clock has advanced. It skips reminders already reached on that first frame. Retire the old binding silently before restore and set `restored` on its replacement to suppress elapsed announcements, including the opening.
+Opening, half and last fifth share one speech cursor across both surfaces. A fresh wait announces the closing time on its first active frame, even when the clock has advanced. It skips reminders already reached on that first frame. Restore with the same slot and set `restored` to suppress elapsed announcements, including the opening. Replacing the strip silently retires the former source even when restoring the same occurrence. On teardown call `retire()` without an exit.
 
 Deliver each action synchronously to the current owner with the captured run. Return the result of `choose` or `letTimePass`. Natural expiry belongs to the timer. If the owner stops with a pending wait, anchor it suspended until lifecycle retry. Retire with the standard exit once the owner clears the wait. A synchronous publication or lifecycle callback cannot submit a nested decision. Acceptance disables replacement gestures too. A refused choice can be retried through the current surface. A refused timeout at zero leaves no actions. Passing adds no haptic or separate return cue.
 
@@ -20,4 +32,4 @@ Use only masked display text for the sender. Speak each Unicode decimal digit se
 
 From the repository root with JDK 21 and `LIB` pointing to the Kotlin 2.5.0 embeddable compiler and runtime, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3, run `bash proposals/book2/F/P29.24/check.sh`.
 
-The isolated host compiles the P29.07 bubble, P29.11 timer, P29.12 strip, kernel clock, VM Choose and Timeout declarations, the engine’s OptionView declaration and receipt constants. The fixture supplies synthetic inputs and an in-memory store. The mini episode, P16.24 integration, durable recovery, VM routing, Compose semantics and device screen reader checks remain open.
+The isolated host compiles the P29.07 bubble, P29.11 timer, P29.12 slot, routes and strip, kernel clock, VM Choose and Timeout declarations, the engine’s OptionView declaration and receipt constants. The fixture supplies synthetic inputs and an in-memory store. The mini episode, P16.24 integration, durable recovery, VM routing, Compose semantics and device screen reader checks remain open.

@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
 import studio.apps.chat.MessengersA11y.Deadline
 import studio.apps.chat.MessengersA11y.Decision
 import studio.apps.chat.MessengersA11y.Speech
+import studio.apps.chat.live.DeadlineSlot
+import studio.apps.chat.live.DeadlineStrip.Site
 import studio.engine.director.DeadlinePause
 import studio.engine.director.DeadlineSave
 import studio.engine.director.DeadlineState
@@ -29,6 +31,7 @@ internal class MessengersA11yBindingTest {
         options: List<OptionView> = listOf("First", "Second", "Third").mapIndexed { i, label ->
             OptionView(i, label, tried = false)
         },
+        val slot: DeadlineSlot = DeadlineSlot(),
     ) : DeadlineStore {
         val inputs = mutableListOf<Pair<StoryInstant?, Input>>()
         val heard = mutableListOf<String>()
@@ -40,13 +43,20 @@ internal class MessengersA11yBindingTest {
         val owner = checkNotNull(DeadlineTimer.restore(current.occurrence, this))
         val view = checkNotNull(owner.snapshot).let { state ->
             Deadline(
-                state.totalMs, state.remainingMs, state.closesAt,
-                options, "Let the time pass",
+                slot, current.occurrence, state.interaction, state.totalMs, state.remainingMs, state.closesAt,
+                "Let the time pass",
                 { Speech(if (it == null) "Timed question" else "Closes at $it", "Half", "Fifth") },
                 restored, { heard.add(it); onSpeech(it) }, ::dispatch,
             )
         }
+        val initialHeader = header(options)
         val actions get() = checkNotNull(view.actions)
+
+        fun present(site: Site): DeadlineSlot.Surface = checkNotNull(
+            slot.route(view.strip)?.present(current.occurrence, current.wait?.interaction, site),
+        )
+
+        fun header(rows: List<OptionView>) = present(Site.HEADER).also { view.publishOptions(it, rows) }
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
             if (expected != current || refuse(input)) return false
@@ -262,7 +272,7 @@ internal class MessengersA11yBindingTest {
         host.lifecycle(0)
         val original = host.actions
         val run = host.owner.run
-        host.view.publishOptions(null)
+        host.present(Site.QUESTION_BAR)
         assertFalse(original.letTimePass.invoke())
         assertNull(host.view.actions)
         host.tick(12_500)
@@ -274,13 +284,13 @@ internal class MessengersA11yBindingTest {
         assertEquals(listOf("tick"), host.ticks)
         assertTrue(host.inputs.isEmpty())
         assertEquals(0, host.exits)
-        host.view.publishOptions(listOf(OptionView(0, "First", false)))
+        val returned = host.header(listOf(OptionView(0, "First", false)))
         assertFalse(original.options.first().invoke())
         assertNull(host.view.checkpoint(run, 1))
         assertTrue(host.actions.options.single().invoke())
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
-        host.view.publishOptions(listOf(OptionView(0, "First", false)))
+        host.view.publishOptions(returned, listOf(OptionView(0, "First", false)))
         assertNull(host.view.actions)
     }
 
@@ -290,7 +300,7 @@ internal class MessengersA11yBindingTest {
         val original = host.actions
         val run = host.owner.run
         val rows = mutableListOf(OptionView(2, "Same", true), OptionView(0, "Same", false))
-        host.view.publishOptions(rows)
+        host.header(rows)
         rows.clear()
         assertFalse(original.options.last().invoke())
         assertFalse(original.letTimePass.invoke())
@@ -298,8 +308,8 @@ internal class MessengersA11yBindingTest {
         val next = host.actions
         assertEquals(listOf(false, true), next.options.map { it.enabled })
         assertFalse(next.options.first().invoke())
-        host.view.publishOptions(null)
-        host.view.publishOptions(listOf(OptionView(0, "Same", false)))
+        host.present(Site.QUESTION_BAR)
+        host.header(listOf(OptionView(0, "Same", false)))
         assertFalse(next.options.last().invoke())
         assertTrue(host.actions.letTimePass.invoke())
         assertEquals(at to Input.Timeout(0), host.inputs.single())
@@ -310,7 +320,7 @@ internal class MessengersA11yBindingTest {
         val host = Host(fresh)
         host.lifecycle(0)
         val original = host.actions
-        host.onSpeech = { if (it == "Half") host.view.publishOptions(null) }
+        host.onSpeech = { if (it == "Half") host.present(Site.QUESTION_BAR) }
         host.tick(20_000)
         assertNull(host.view.actions)
         assertFalse(original.options.first().invoke())
@@ -321,18 +331,115 @@ internal class MessengersA11yBindingTest {
         assertEquals(1, host.exits)
     }
 
+    @Test fun navigationRevokesGesturesBeforeMountAndRejectsLateRows() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        val pending = assertNotNull(host.slot.route(host.view.strip))
+        assertNull(host.view.actions)
+        assertFalse(original.letTimePass.invoke())
+        assertFalse(original.options.first().invoke())
+        val bar = host.present(Site.QUESTION_BAR)
+        host.view.publishOptions(bar, emptyList())
+        assertNull(host.view.actions)
+        assertNull(pending.present(1, 0, Site.HEADER))
+        val latest = host.header(listOf(OptionView(2, "Current", false)))
+        val current = host.actions
+        host.view.publishOptions(host.initialHeader, emptyList())
+        host.view.publishOptions(latest, emptyList())
+        assertTrue(host.actions === current)
+        assertEquals("Current", current.options.single().label)
+        latest.dispose()
+        assertNull(host.view.actions)
+        assertFalse(current.letTimePass.invoke())
+        assertFalse(current.options.single().invoke())
+        assertTrue(host.inputs.isEmpty())
+        host.header(emptyList())
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+    }
+
+    @Test fun interruptionResumesOnlyTheLatestHeaderAndItsTriedState() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val prior = host.actions
+        host.lifecycle(12_500, DeadlinePause.CALL, DeadlinePause.APP)
+        host.present(Site.QUESTION_BAR)
+        host.lifecycle(50_000, DeadlinePause.APP)
+        host.header(listOf(OptionView(2, "Same", true), OptionView(0, "Same", false)))
+        assertNull(host.view.actions)
+        host.view.publishOptions(host.initialHeader, emptyList())
+        host.lifecycle(60_000)
+        assertFalse(prior.letTimePass.invoke())
+        assertFalse(host.actions.options.first().invoke())
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        assertTrue(host.actions.options.last().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun restoringTheSameVisitInvalidatesTheOldHostWithoutASeparateUnmount() {
+        val first = Host(fresh)
+        first.lifecycle(0)
+        first.tick(12_500)
+        val old = first.actions
+        val next = Host(first.current, restored = true, slot = first.slot)
+        next.lifecycle(0)
+        first.view.publishOptions(next.initialHeader, emptyList())
+        next.view.publishOptions(first.initialHeader, emptyList())
+        assertNull(first.view.actions)
+        assertFalse(old.options.first().invoke())
+        assertFalse(old.letTimePass.invoke())
+        assertNull(first.view.checkpoint(first.owner.run, 5_000))
+        first.view.anchor(20_000, 5_000, Any())
+        first.view.retire { error("stale exit") }
+        assertEquals(listOf("Closes at 08:15", "Half"), first.heard)
+        assertTrue(first.inputs.isEmpty())
+        assertTrue(next.heard.isEmpty())
+        next.tick(7_500)
+        assertEquals(listOf("Fifth"), next.heard)
+        assertEquals(listOf("tick"), next.ticks)
+        assertTrue(next.actions.options[1].invoke())
+        assertEquals(null to Input.Choose(0, 1), next.inputs.single())
+        assertEquals(1, next.exits)
+    }
+
+    @Test fun replacingTheOwnerDuringSpeechCancelsItsQueuedReminderAndTick() {
+        val first = Host(fresh)
+        first.lifecycle(0)
+        lateinit var next: Host
+        first.onSpeech = {
+            if (it == "Half") next = Host(first.current, restored = true, slot = first.slot)
+        }
+        first.tick(20_000)
+        assertEquals(listOf("Closes at 08:15", "Half"), first.heard)
+        assertTrue(first.ticks.isEmpty())
+        next.lifecycle(0)
+        next.tick(2_500)
+        next.tick(5_000)
+        assertTrue(next.heard.isEmpty())
+        assertEquals(listOf("tick"), next.ticks)
+        assertEquals(at to Input.Timeout(0), next.inputs.single())
+        assertEquals(1, next.exits)
+    }
+
     @Test fun resolvingGuardsReplacementsAndOnlyRefusalAllowsRetry() {
         for (acceptFirst in listOf(true, false)) {
             val rows = listOf(OptionView(0, "First", false))
             val initial = Any()
             val resumed = Any()
             val calls = mutableListOf<Pair<Any, Decision>>()
+            val slot = DeadlineSlot()
             lateinit var view: Deadline
-            view = Deadline(25_000, 25_000, at, rows, "Pass", { Speech("Open", "Half", "Fifth") }, false, {}) {
+            fun publish() {
+                val header = checkNotNull(slot.route(view.strip)?.present(1, 0, Site.HEADER))
+                view.publishOptions(header, rows)
+            }
+            view = Deadline(slot, 1, 0, 25_000, 25_000, at, "Pass", { Speech("Open", "Half", "Fifth") }, false, {}) {
                 run, decision ->
                 calls.add(run to decision)
                 if (calls.size == 1) {
-                    view.publishOptions(rows)
+                    publish()
                     assertFalse(checkNotNull(view.actions).letTimePass.invoke())
                     view.anchor(1, 24_999, null)
                     view.anchor(2, 24_999, resumed)
@@ -340,6 +447,7 @@ internal class MessengersA11yBindingTest {
                     acceptFirst
                 } else true
             }
+            publish()
             view.anchor(0, 25_000, initial)
             val original = checkNotNull(view.actions)
             assertEquals(acceptFirst, original.options.single().invoke())
