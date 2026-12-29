@@ -1,8 +1,10 @@
 package studio.apps.social.feed
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.social.story.StoryLife
 import studio.engine.social.Social
+import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -17,6 +19,7 @@ import studio.script.model.Words
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.Reel
 import studio.script.model.story.StoryLine
 import kotlin.test.Test
@@ -29,7 +32,7 @@ internal class FacesTest {
     private val cast = Cast(listOf(Contact(ann, "Ann Verghese", avatar = AssetId("ann-face"))))
     private val art =
         mapOf("tea" to AssetRef("tea", "photo", false, "16:9", picture = PictureMetadata("A cup of tea", emptyList())))
-    private val faces = Faces(cast, Words.of("en"), { art[it.value] }) { it.seq == 1 }
+    private val faces = Faces(cast, Words.of("en"), { art[it.value] }) { it == "s1" }
 
     private fun at(
         day: Int,
@@ -99,6 +102,22 @@ internal class FacesTest {
     }
 
     @Test
+    fun aLineThatNobodyPostedKeepsItsPlaceAndASilentOneHasNone() {
+        val told = Item.Narration(3, at(14, 1_427), listOf("Two hours.", "Nobody answers."))
+        val pills = listOf("page.private", "silent").mapIndexed { n, kind -> Item.Pill(4 + n, null, SysEvent(kind)) }
+        val notes = (listOf(told) + pills).map { Social.Note(PlayerPin(ThreadId("ann"), it.seq, 1), it) }
+        val feed = Social.Feed(at(14, 1_430), notes.toPersistentList(), persistentListOf(), persistentListOf())
+        val words = { item: Item -> (item as Item.Pill).event.kind.takeIf { it != "silent" } }
+        val rows = Faces(cast, Words.of("en"), { null }, words) { false }.feed("Square", feed).entries
+        val expected =
+            listOf(
+                NoteFace("1/ann/3", Stamp("Today", "23:47"), "Two hours. Nobody answers."),
+                NoteFace("1/ann/4", Stamp("", ""), "page.private"),
+            )
+        assertEquals(expected, rows.toList())
+    }
+
+    @Test
     fun aStoryKnowsWhetherItWasOpened() {
         fun card(
             seq: Int,
@@ -112,7 +131,7 @@ internal class FacesTest {
                     persistentListOf(),
                     persistentListOf(
                         Social.StoryView(
-                            "s",
+                            "s$seq",
                             line(seq, body),
                             at(15, 490),
                             left,
@@ -128,6 +147,7 @@ internal class FacesTest {
         val open = card(1, 10, Body.Text("Never sleeping again"))
         assertEquals("Never sleeping again", open.words)
         assertEquals(StoryLife(10, 600, "08:10", seen = true), open.life)
+        assertEquals(StoryLife(0, 600, "08:10"), card(2, 0, null).life)
         assertEquals("", card(2, 0, null).words)
     }
 }

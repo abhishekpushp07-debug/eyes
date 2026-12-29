@@ -4,6 +4,7 @@ import studio.kernel.Fold
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ControlTarget
 import studio.script.model.ir.Details
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.RegionAt
@@ -19,6 +20,7 @@ internal fun Target.holdingMatch(submitted: Target): Boolean =
         is Phrase -> accepts(submitted as? Phrase)
         is Details -> accepts(submitted as? Details)
         is SetOf -> accepts(submitted as? SetOf)
+        is Grounds -> accepts(submitted)
         is ControlTarget -> accepts(submitted as? ControlTarget)
         is ClauseTarget -> submitted is ClauseTarget && allows(submitted.picked)
         else -> timedMatch(submitted)

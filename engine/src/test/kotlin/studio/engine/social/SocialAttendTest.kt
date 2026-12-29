@@ -48,7 +48,7 @@ internal class SocialAttendTest {
         time.use { Evening(it).check() }
     }
 
-    /** Sends as the screen does: once for every new answer. */
+    /** Sends as the screen does: each new intent once. */
     private class Evening(
         val time: VirtualDirector<TitleSession, SessionState>,
     ) {
@@ -141,5 +141,23 @@ internal class SocialAttendTest {
                     .isEmpty(),
             )
             assertNotNull(now.view.pack)
+        }
+
+    @Test
+    fun oneTouchTakesALineAndTheNextGivesItBackWhileTheStoryStandsStill() =
+        play {
+            begin()
+            openFeed()
+
+            fun post() = Social.feed(now, square).entries.first() as Social.PostView
+            for (kept in listOf(true, false)) {
+                tell(Intent.Play(assertNotNull(Social.keep(now, post().line))))
+                assertEquals(kept, post().line.kept)
+                assertEquals(3, now.view.revealed)
+            }
+            val earlier = post().line.copy(keep = post().line.keep.copy(episode = 0))
+            assertNull(Social.keep(now, earlier), "it belongs to an evening that is over")
+            val old = Social.feed(now, square).entries.last() as Social.PostView
+            assertNull(Social.keep(now, old.line), "what lay there before the story is not taken")
         }
 }

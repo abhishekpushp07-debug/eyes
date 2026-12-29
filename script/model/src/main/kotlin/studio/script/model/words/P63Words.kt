@@ -13,11 +13,14 @@ public object P63Words {
     public const val FIND_PREVIOUS: String = "social.find.previous"
     public const val FIND_CLOSE: String = "social.find.close"
     public const val SEARCH: String = "social.search"
+    public const val BACK: String = "social.back"
     public const val JOIN: String = "social.join"
     public const val FEED_EMPTY: String = "social.feed.empty"
     public const val FEED_END: String = "social.feed.end"
     public const val FEED_NEWER_ONE: String = "social.feed.newer.one"
     public const val FEED_NEWER_COUNT: String = "social.feed.newer.count"
+    public const val DRAFT_POST: String = "social.draft.post"
+    public const val FEED_NEWER_LINE: String = "social.feed.newer.line"
     public const val LIKE_ONE: String = "social.like.one"
     public const val LIKE_COUNT: String = "social.like.count"
     public const val COMMENT_ONE: String = "social.comment.one"
@@ -25,6 +28,7 @@ public object P63Words {
     public const val EDITED: String = "social.edited"
     public const val GONE: String = "social.gone"
     public const val CLIP: String = "social.clip"
+    public const val CLIP_ALONE: String = "social.clip.alone"
     public const val KEEP: String = "social.keep"
     public const val KEPT: String = "social.kept"
     public const val RELEASE: String = "social.release"
@@ -106,6 +110,7 @@ public object P63Words {
             FIND_PREVIOUS to Line("Pichhli jagah", "पिछली जगह", "Previous place"),
             FIND_CLOSE to Line("Dhoondna band karo", "ढूँढना बंद करो", "Close the search"),
             SEARCH to Line("Dhoondo", "ढूँढो", "Search"),
+            BACK to Line("Wapas", "वापस", "Back"),
             JOIN to Line("{left} · {right}", "{left} · {right}", "{left} · {right}"),
             FEED_EMPTY to
                 Line(
@@ -116,6 +121,8 @@ public object P63Words {
             FEED_END to Line("Isse pehle kuch nahi.", "इससे पहले कुछ नहीं।", "Nothing earlier."),
             FEED_NEWER_ONE to Line("1 nayi post", "1 नई पोस्ट", "1 newer post"),
             FEED_NEWER_COUNT to Line("{count} nayi posts", "{count} नई पोस्ट", "{count} newer posts"),
+            DRAFT_POST to Line("Daal do", "डाल दो", "Post"),
+            FEED_NEWER_LINE to Line("Upar kuch naya hai", "ऊपर कुछ नया है", "Something newer"),
             LIKE_ONE to Line("1 like", "1 लाइक", "1 like"),
             LIKE_COUNT to Line("{count} likes", "{count} लाइक", "{count} likes"),
             COMMENT_ONE to Line("1 comment", "1 कमेंट", "1 comment"),
@@ -123,6 +130,7 @@ public object P63Words {
             EDITED to Line("Badla gaya", "बदला गया", "Edited"),
             GONE to Line("Hata diya gaya", "हटाया गया", "Taken down"),
             CLIP to Line("Clip · {length}", "क्लिप · {length}", "Clip · {length}"),
+            CLIP_ALONE to Line("Clip", "क्लिप", "Clip"),
             KEEP to Line("Rakh lo", "रख लो", "Keep"),
             KEPT to Line("Rakha hua", "रखा हुआ", "Kept"),
             RELEASE to Line("Chhod do", "छोड़ दो", "Let go"),

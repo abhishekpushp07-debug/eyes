@@ -1,5 +1,6 @@
 package studio.app.book3
 
+import androidx.compose.runtime.Stable
 import studio.app.PlaybackTools
 import studio.app.ProofLinks
 import studio.engine.session.TitleSession
@@ -9,6 +10,7 @@ import studio.surfaces.sessionCard
 import studio.ui.phone.plugin.SurfacePlugin
 
 /** What the phone has at hand when it installs one episode. A new playback gets a new one. */
+@Stable
 internal class PlayingTitle(
     val title: TitlePack,
     val pack: EpisodePack,

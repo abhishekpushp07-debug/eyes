@@ -3,8 +3,8 @@ package studio.engine.find
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import studio.kernel.Fold
 import studio.script.model.story.Excerpt
+import studio.script.model.story.Spelling
 
 /** Searching inside one paper: where a word stands, how often, and that it stands nowhere. */
 public object Finds {
@@ -47,7 +47,7 @@ public object Finds {
     ) {
         /** Null for no words at all: an empty field has not found nothing. The last word may still be growing. */
         public fun find(text: String): Found? {
-            val terms = Fold.tokens(text).ifEmpty { return null }
+            val terms = Spelling.tokens(text).ifEmpty { return null }
             val places = ArrayList<Place>()
             var at = NONE
             while (at + terms.size <= words.size) {

@@ -12,3 +12,9 @@ dependencies {
     implementation(project(":engine"))
     testImplementation(libs.activity.compose)
 }
+
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+}
