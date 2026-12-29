@@ -25,7 +25,7 @@ class StudioGenericityPlugin : Plugin<Project> {
             manifests.from(project.fileTree("titles").matching {
                 include("*/title.toml", "*/cast.toml")
             })
-            project.subprojects.filter { it.childProjects.isEmpty() }.forEach { module ->
+            project.studioModules().forEach { module ->
                 sources.from(module.fileTree("src").matching {
                     include(
                         "main/**", "**/*.kt", "**/*.kts", "**/res/**", "**/resources/**", "**/assets/**",
