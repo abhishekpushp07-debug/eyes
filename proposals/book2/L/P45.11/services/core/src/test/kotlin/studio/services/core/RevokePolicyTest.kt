@@ -22,7 +22,6 @@ object RevokePolicyTest {
             val store = EntitlementStore(file, mapOf(title to rows), Build.Beta,
                 mapOf(grant to EntitlementSource.Grant("preview"))) { id, p -> id == pass && p == proof }
             val unit = UnitId("demo", "a", "v1", 2)
-            val play = InProgress(unit)
             val installed = AccessDelivery(unit, DeliveryState.Installed, 8, false, true, 0)
             val policy = AccessPolicy { 9L }
             val titleState = TitleSnapshot(Handover.Next, Pace.Live, null)
@@ -30,11 +29,15 @@ object RevokePolicyTest {
             val offline = StoreResult.Failure(StoreFailure.Unavailable)
             check(store.record(pass, proof))
             val before = store.read()
+            val initial = InProgress(unit)
             for (failure in StoreFailure.entries) {
-                check(RevokePolicy.decide(before, StoreResult.Failure(failure), play, Removal.Revoked).removals.isEmpty())
+                val unavailable = StoreResult.Failure(failure)
+                check(RevokePolicy.decide(before, unavailable, initial, Removal.Revoked).removals.isEmpty())
             }
-            check(RevokePolicy.decide(before, StoreResult.Value(setOf(pass)), play, Removal.Refunded).removals.isEmpty())
+            val retained = StoreResult.Value(setOf(pass))
+            check(RevokePolicy.decide(before, retained, initial, Removal.Refunded).removals.isEmpty())
             for (reason in Removal.entries) {
+                val play = InProgress(unit)
                 val plan = RevokePolicy.decide(before, absent, play, reason)
                 check(plan.removals == mapOf(pass to reason))
                 for ((id, why) in plan.removals) check(store.remove(id, why) == why)
@@ -60,12 +63,21 @@ object RevokePolicyTest {
                 check(row(plan, play, installed.copy(released = false)) == NotReleased)
                 check(plan.access(policy, titleState.copy(gate = Gate(10, WaitReason.NextDay)), unit,
                     history, installed, after, play) == EpisodeAccess.Waiting(10, WaitReason.NextDay))
-                check(plan.access(policy, titleState, next, finished, installed.copy(unit = next), after, play) == locked)
+                val nextUnit = installed.copy(unit = next)
+                check(plan.access(policy, titleState, next, finished, nextUnit, after, play) == locked)
                 check(plan.access(policy, titleState, unit, finished, installed, after, play) == locked)
+                repeat(2) { play.retire() }
+                check(row(plan, play) == locked && row(retry, play) == locked)
+                check(row(RevokePolicy.decide(after, offline, play, reason, retry), play) == locked)
+                val late = RevokePolicy.decide(before, absent, play, reason, plan)
+                check(late.removals == mapOf(pass to reason) && row(late, play) == locked)
+                check(row(late, InProgress(unit)) == locked)
                 check(Files.readAllBytes(save).contentEquals(bytes))
                 check(store.record(pass, proof))
+                val restored = store.read()
+                check(plan.access(policy, titleState, unit, history, installed, restored, play) == EpisodeAccess.Ready)
             }
-            println("OK RevokePolicyTest: 2 reasons, 6 failures, finish, retry, replacement, next, save bytes")
+            println("OK RevokePolicyTest: 2 reasons, 6 failures, finish, retire, retry, replacement, next, save bytes")
         } finally {
             Files.deleteIfExists(save)
             Files.deleteIfExists(file)

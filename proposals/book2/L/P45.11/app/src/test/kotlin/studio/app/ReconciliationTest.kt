@@ -1,6 +1,9 @@
 package studio.app
 
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -29,17 +32,24 @@ class ReconciliationTest {
     private var publications = 0
     private var rows: StoreResult<List<Purchased>> = Value(listOf(paid))
 
-    private fun host(disk: EntitlementStore): PurchaseCoordinator {
+    private fun host(
+        disk: EntitlementStore,
+        current: () -> Boolean = { true },
+        beforeFailure: suspend () -> Unit = {},
+    ): PurchaseCoordinator {
         val store = object : Store by FakeStore(emptyList()) {
             override suspend fun owned() = rows.also { queries++ }
 
             override suspend fun acknowledge(token: String): StoreResult<Unit> {
                 check(token == paid.token && disk.read().purchased() == setOf(next))
-                return if (++attempts == 1) Failure(StoreFailure.Unavailable) else Value(Unit)
+                if (++attempts > 1) return Value(Unit)
+                beforeFailure()
+                return Failure(StoreFailure.Unavailable)
             }
         }
         return PurchaseCoordinator(
-            store, disk, { it == paid }, { attempts >= 2 }, { true }, { _, _ -> },
+            store, disk, { it == paid }, { attempts >= 2 }, current,
+            pending = { id, waiting -> check(current() && id == next && !waiting && attempts == 2) },
             publish = {
                 check(it.purchased() == setOf(next) && attempts == 2)
                 publications++
@@ -85,6 +95,49 @@ class ReconciliationTest {
         val history = setOf("demo" to 1)
         check(row(play.unit, history) == EpisodeAccess.Ready)
         check(row(play.unit.copy(chapter = 3), history + ("demo" to 2)) == NeedsPass(old))
+    }
+
+    @Test fun replacingTheCoordinatorKeepsTheActivePlaythrough() = retryAfterRetirement(endPlay = false)
+
+    @Test fun endingPlayInvalidatesEvenACapturedPolicyAndHandle() = retryAfterRetirement(endPlay = true)
+
+    private fun retryAfterRetirement(endPlay: Boolean) = runBlocking {
+        val file = files.root.toPath().resolve("held")
+        val catalogue = mapOf(TitleId("demo") to mapOf(2 to setOf(old), 3 to setOf(next)))
+        val proofs = mapOf(old to Purchase("old", "checked"), next to Purchase(paid.receipt, paid.signature))
+        fun reopen() = EntitlementStore(file, catalogue) { id, proof -> proofs[id] == proof }
+        check(reopen().record(old, proofs.getValue(old)))
+        var active = true
+        val pause = CompletableDeferred<Unit>()
+        val original = host(reopen(), { active }) { pause.await() }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { original.refresh() }
+        check(!first.isCompleted && attempts == 1 && publications == 0)
+        val committed = checkNotNull(policy)
+        val saved = Files.readAllBytes(file)
+        check(committed.removals == mapOf(old to Removal.Refunded) && reopen().read().purchased() == setOf(next))
+        fun row(decision: RevokePolicy, now: InProgress) = decision.access(
+            AccessPolicy { 1L }, TitleSnapshot(Handover.Next, Pace.Live, null), play.unit, setOf("demo" to 1),
+            AccessDelivery(play.unit, DeliveryState.Installed, 8, false, true, 0), reopen().read(), now,
+        )
+        check(row(committed, play) == EpisodeAccess.Ready)
+        active = false
+        if (endPlay) play.retire()
+        val expected = if (endPlay) NeedsPass(old) else EpisodeAccess.Ready
+        check(row(committed, play) == expected)
+        pause.complete(Unit)
+        val rejected = Failure(StoreFailure.Rejected)
+        check(first.await() == rejected && original.refresh() == rejected)
+        val retry = host(reopen())
+        val offline = Failure(StoreFailure.Unavailable)
+        rows = offline
+        check(retry.refresh() == offline && policy === committed && row(committed, play) == expected)
+        check(publications == 0 && attempts == 1 && queries == 2 && Files.readAllBytes(file).contentEquals(saved))
+        rows = Value(listOf(paid))
+        repeat(2) { check((retry.refresh() as Value).value.purchased() == setOf(next)) }
+        val latest = checkNotNull(policy)
+        check(latest.removals.isEmpty() && row(latest, play) == expected && row(committed, play) == expected)
+        check(row(latest, InProgress(play.unit)) == NeedsPass(old))
+        check(publications == 2 && attempts == 2 && queries == 4 && Files.readAllBytes(file).contentEquals(saved))
     }
 
     @Test fun partialRetryUsesFreshOwnershipAndExactRemovalReasons() = runBlocking {
@@ -141,6 +194,7 @@ class ReconciliationTest {
             )
             check(restart().refresh() == Failure(StoreFailure.Unavailable))
             check(calls == listOf(paid.token, second.token) && cleared == setOf(next))
+            check(fake.acknowledgements == setOf(paid.token))
             check(published.isEmpty() && committed?.removals == losses)
             check(disk().read().purchased() == incoming)
             val partial = Files.readAllBytes(file)
@@ -157,7 +211,8 @@ class ReconciliationTest {
             check(restart().refresh() is Value && committed.removals.isEmpty())
             val retried = listOf(second, third).filter { it != removed }.map { it.token }
             check(calls == listOf(paid.token, second.token) + retried)
-            check(fake.acknowledgements == setOf(paid.token) + retried && published == listOf(expected, expected))
+            val ownedTokens = purchases.filter { it.product in expected }.map { it.token }.toSet()
+            check(fake.acknowledgements == ownedTokens && published == listOf(expected, expected))
             fun access(now: InProgress, unit: UnitId) = checkNotNull(committed).access(
                 AccessPolicy { 1L }, TitleSnapshot(Handover.Next, Pace.Live, null), unit,
                 setOf("demo" to (unit.chapter - 1)), AccessDelivery(unit, DeliveryState.Installed, 8, false, true, 0),
