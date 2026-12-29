@@ -20,7 +20,7 @@ external = [
 ]
 
 [":script:cli"]
-projects = [":script:compiler", ":sim", ":engine"]
+projects = [":script:compiler", ":sim", ":engine", ":desk", ":panel"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.tomlj:tomlj"]
 
 [":engine"]
@@ -47,6 +47,19 @@ external = [
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
 ]
 
+# The writer's desk. It stands beside the compiler and never enters the application.
+[":desk"]
+projects = [":kernel", ":script:model", ":script:compiler", ":engine", ":sim"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+]
+
+[":panel"]
+projects = [":kernel", ":script:model", ":engine"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-serialization-json"]
+
 [":platform"]
 projects = [":kernel", ":engine"]
 external = [
@@ -58,6 +71,14 @@ external = [
 [":media"]
 projects = [":kernel", ":platform"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer", "androidx.compose:compose-bom", "androidx.compose.runtime:runtime", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
+
+[":media:video"]
+projects = [":kernel", ":script:model", ":platform", ":media"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "androidx.media3:media3-exoplayer",
+]
 
 [":render:fx"]
 projects = [":kernel", ":ui:kit"]
@@ -127,7 +148,7 @@ external = [
 ]
 
 [":ui:hub"]
-projects = [":ui:kit", ":engine"]
+projects = [":ui:kit", ":engine", ":panel"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
@@ -138,7 +159,7 @@ external = [
 ]
 
 [":ui:settings"]
-projects = [":ui:kit"]
+projects = [":ui:kit", ":panel"]
 external = [
     "org.jetbrains.kotlinx:kotlinx-collections-immutable",
     "org.jetbrains.kotlin:kotlin-stdlib",
@@ -162,7 +183,7 @@ external = [
 ]
 
 [":apps:evidence"]
-projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":media:video", ":render:fx", ":render:scene3d"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
@@ -194,8 +215,87 @@ external = [
     "androidx.compose.animation:animation",
 ]
 
+[":apps:calls"]
+projects = [
+    ":ui:kit",
+    ":ui:phone",
+    ":engine",
+    ":script:model",
+    ":media",
+    ":media:video",
+    ":render:fx",
+    ":render:scene3d",
+]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:photos"]
+projects = [
+    ":ui:kit",
+    ":ui:phone",
+    ":engine",
+    ":script:model",
+    ":media",
+    ":media:video",
+    ":render:fx",
+    ":render:scene3d",
+]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:social"]
+projects = [
+    ":ui:kit",
+    ":ui:phone",
+    ":engine",
+    ":script:model",
+    ":media",
+    ":media:video",
+    ":render:fx",
+    ":render:scene3d",
+]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:casefile"]
+projects = [
+    ":ui:kit",
+    ":ui:phone",
+    ":engine",
+    ":script:model",
+    ":media",
+    ":render:fx",
+    ":render:scene3d",
+]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
 [":surfaces"]
-projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":media:video", ":render:fx", ":render:scene3d"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
@@ -216,12 +316,18 @@ projects = [
     ":ui:phone",
     ":engine",
     ":media",
+    ":media:video",
+    ":panel",
     ":render:fx",
     ":render:scene3d",
     ":apps:chat",
     ":apps:evidence",
     ":apps:files",
     ":apps:ledger",
+    ":apps:calls",
+    ":apps:photos",
+    ":apps:social",
+    ":apps:casefile",
     ":surfaces",
 ]
 external = [

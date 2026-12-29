@@ -187,6 +187,11 @@ private fun lineAt(
 private val engineName = Regex("""\bstudio\s*\.\s*engine\s*\.\s*(vm|world)\s*\.\s*(\w+|\*)""")
 private val packKey = setOf("world.EpisodeKey")
 private val replay = packKey + setOf("vm.Block", "vm.Input", "vm.Step", "vm.Vm", "vm.WorldHash", "world.World")
+
+// The four apps of Book 3 submit inputs and draw revealed rows. Their tests may replay an episode.
+private val book3Screen = setOf("vm.Input", "world.EpisodeKey", "world.Item", "world.PlayerPin")
+private val book3Replay =
+    replay + book3Screen + setOf("vm.Emit", "vm.Journal", "vm.ReplayResult", "vm.Replayer", "world.Carry")
 private val androidNames =
     mapOf(
         // Only revealed rows and verified media reach the phone. Raw replay stays in test fixtures.
@@ -267,6 +272,14 @@ private val androidNames =
                 "world.EpisodeKey",
                 "world.World",
             ),
+        "apps/calls/src/main" to book3Screen,
+        "apps/calls/src/test" to book3Replay,
+        "apps/photos/src/main" to book3Screen,
+        "apps/photos/src/test" to book3Replay,
+        "apps/social/src/main" to book3Screen,
+        "apps/social/src/test" to book3Replay,
+        "apps/casefile/src/main" to book3Screen,
+        "apps/casefile/src/test" to book3Replay,
         // The benchmark scrolls synthetic revealed rows only.
         "surfaces/src/benchmark" to setOf("world.Item"),
         // Tools submit an input against a visible context and its revealed items.

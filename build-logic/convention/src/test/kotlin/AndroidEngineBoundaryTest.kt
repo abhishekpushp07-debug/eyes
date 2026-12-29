@@ -20,7 +20,8 @@ class AndroidEngineBoundaryTest {
 
     @Test
     fun mountedScreensMaySendInputButCannotReplayUnrevealedContent() {
-        for (module in listOf("apps/chat", "ui/phone")) {
+        val book3 = listOf("calls", "photos", "social", "casefile").map { "apps/$it" }
+        for (module in listOf("apps/chat", "ui/phone") + book3) {
             val name = "import studio.engine.vm.Vm"
             val path = "$module/src/main/kotlin/Screen.kt"
             assertTrue(androidEngineViolations(path, "import studio.engine.vm.Input").isEmpty())

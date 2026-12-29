@@ -164,9 +164,9 @@ class StudioGatePlugin
             val untracked = git("ls-files", "--others", "--exclude-standard", "-z") ?: return modules
             val selected = mutableSetOf<String>()
             for (file in tracked + untracked) {
-                val owner = modules.find { file.startsWith(it.path.drop(1).replace(':', '/') + "/") }
+                val owner = owningModule(file, modules.map { it.path })
                 if (owner != null) {
-                    selected += owner.path
+                    selected += owner
                 } else if (!file.startsWith("docs/") && !file.startsWith("titles/")) {
                     return modules // A shared build or tool input can affect every module.
                 }
