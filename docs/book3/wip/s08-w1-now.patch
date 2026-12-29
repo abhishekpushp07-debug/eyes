@@ -1,4 +1,4 @@
-base 4f5c49a5 = book3/s08 c33247546 for surfaces/ (two commits of W1, never compiled)
+base 4f5c49a5 = book3/s08 c33247546 for surfaces/ (two commits of W1, compiled on the desk, 13 new tests green, not seen red)
 From c17a200bf12a61d244896eeead4c5555245e26a8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 20:58:20 +0000
