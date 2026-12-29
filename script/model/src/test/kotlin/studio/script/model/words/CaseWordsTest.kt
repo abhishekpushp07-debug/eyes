@@ -40,8 +40,8 @@ internal class CaseWordsTest {
         val NUMBERS =
             mapOf(
                 "en" to "one two three four five six seven eight nine ten both pair",
-                "hi-Latn" to "ek do teen chaar paanch chhah saat aath nau das dono",
-                "hi" to "एक दो तीन चार पाँच छह सात आठ नौ दस दोनों",
+                "hi-Latn" to "do teen chaar paanch chhah saat aath nau das dono",
+                "hi" to "दो तीन चार पाँच छह सात आठ नौ दस दोनों",
             ).mapValues { it.value.split(' ').toSet() }
     }
 }

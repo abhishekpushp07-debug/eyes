@@ -8,6 +8,7 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.SealPill
 import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
@@ -224,10 +225,12 @@ private class LoweringRun(
             append(Op.Enter(next), item.ref)
             entered = next
         }
-        seals.before(item.ref).forEach { append(it.op, it.ref) }
+        append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
-        seals.behind(item.ref).forEach { append(it.op, it.ref) }
+        append(seals.behind(item.ref))
     }
+
+    private fun append(pills: List<SealPill>) = pills.forEach { append(it.op, it.ref) }
 
     private fun append(
         op: Op,
