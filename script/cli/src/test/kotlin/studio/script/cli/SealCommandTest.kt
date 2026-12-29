@@ -43,7 +43,7 @@ internal class SealCommandTest {
         for ((path, plain) in released.files) {
             val sealed = Files.readAllBytes(build.resolve(path))
             val slot = checkNotNull(SealedPack.read(sealed)).slot
-            assertEquals(plain.size + SealedPack.overhead(slot), sealed.size)
+            assertEquals(SealedPack.sealedSize(plain.size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, verdict.read(path), path)
         }
         assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
@@ -120,6 +120,21 @@ internal class SealCommandTest {
         assertTrue("is there already" in run("s1/e01", "none").second)
         Files.write(compiled.resolve("s1/e02.pack"), byteArrayOf())
         assertEquals("A file is not the one the index describes: s1/e02.pack", run("s1/e01", "none").second)
+    }
+
+    /** The length alone would let a changed word through, and the signature would then vouch for it. */
+    @Test
+    fun aFileChangedWithoutChangingItsLengthIsRefused() {
+        for (path in PracticeTitle.folder.files.keys) {
+            val file = compiled.resolve(path)
+            val fine = Files.readAllBytes(file)
+            Files.write(file, fine.copyOf().also { it[it.lastIndex] = it.last().inc() })
+            val why = "A file is not the one the index describes: $path"
+            assertEquals(CONTENT_ERROR to why, run("s1/e01", "none"))
+            Files.write(file, fine)
+        }
+        assertFalse(Files.exists(out.resolve("mini")))
+        assertEquals(SUCCESS, run("s1/e01", "none").first)
     }
 
     @Test

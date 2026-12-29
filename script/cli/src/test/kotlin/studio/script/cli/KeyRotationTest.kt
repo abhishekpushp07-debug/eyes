@@ -66,6 +66,14 @@ internal class KeyRotationTest {
         refused(ThrowawayStore(kind = listOf("-keyalg", "EC", "-groupname", "secp384r1")), "not a P-256 key")
     }
 
+    /** Which of two keys would sign is nothing the program may guess. */
+    @Test
+    fun aStoreWithTwoKeysIsRefused() {
+        val store = ThrowawayStore()
+        store.add("another")
+        refused(store, "exactly one key")
+    }
+
     @Test
     fun aWrongPassPhraseAndABrokenStoreAreRefused() {
         val store = ThrowawayStore()

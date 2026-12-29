@@ -43,3 +43,76 @@ Third round, 29 December, 06:05 UTC.
 19. **S14's `look.sh` is for everybody**: it type-checks and draws the real Compose sources without Google's site. A screen seen that way is still
     `pending-build` until the real Android build has compiled it. S11 joins the tool early.
 20. **S06 mounts S09's search strip** (`find/` in `:apps:files`) over a paper. S09 writes the folder, S06 the one line that shows it.
+
+Fourth round, 29 December, 06:25 UTC.
+
+21. **S12 owns `calls/` in `:apps:files`**, as S09 owns `find/`. S06 applies the patch to `EpisodeFiles.kt` that shows it.
+22. **The same rule for everybody from now on**: a crew may add one folder of its own, named after its subject, inside another crew's Android module.
+    It tells the owner of the module, and the owner writes the one line that shows it. No question to me is needed. Files that already exist stay with their owner.
+23. **`done` stands only on `done`.** A pocket whose foundation is still `built` stays `built`. A pocket whose check names no test file cannot be `done`.
+24. **The foundation joins only repaired.** S02 found seven defects in its own first half, one of which let a wrong answer count as right. 0ca003411 is good
+    to write types against; what joins is the repaired commit that S02 names. My earlier word to join 0ca003411 is withdrawn.
+25. **A time limit is measured alone, never raised.** `PackBudgetTest` runs once more on a quiet computer; the limit of 15 ms stays.
+26. **dl.google.com is open, the Android platform is 37.2.** `machine.sh` on `book3/joined` installs it. `pending-build` is no longer a resting place: whoever has
+    such a row gives it its real check next. The whole joined app compiled at 6a03d2e3a but for one missing import in `Gallery.kt`.
+
+Fifth round, 29 December, 06:50 UTC. Two independent readers went through all work orders, one as the player, one as a cheap phone. Their points are decided here.
+
+27. **Check in batches.** 97 pockets are `built`, 20 `done`: checking is now the slowest step. One agent who built none of them takes all `built` pockets of the
+    crew into one checkout, breaks one rule for each pocket, and runs the named tests once: every one must turn red. Then he puts the lines back and runs once
+    more: all green. Two runs for ten pockets instead of thirty. A break that stays green is a missing test: write it. Over five `built`, checking comes first.
+28. **The player's twelve sentences** are in `PLAYER.md` and accepted. S03, S04, S06, S08, S10, S11, S12, S13 and S15 copy theirs into their work orders.
+29. **One name for a film**, the one S01 has built and tested: `assets/clip/e<N>/<name>.mp4` and `<name>.large.mp4`; poster and strip lie as pictures under
+    `assets/img/e<N>/`. S04 changes `intake.py`, S13 its weights and samples. S01 makes a file under `assets/` that fits no road an error with its path, never silence.
+    One shared test takes a drawn film through intake, compiler and media gate.
+30. **One table of sizes**, `MediaLimits.kt` (S13); S01's `AssetLimits` and P75.06 read it. The law is the season: everything that is installed weighs at most 8 MiB an
+    episode on average, over is an error. One episode alone may reach 16 MiB, its small films 8. Large films are never in the installation: they are weighed apart,
+    and a release refuses them until a way to deliver them exists.
+31. **Films and recordings lie uncompressed in the app.** They are stored under a digest without an ending, so a rule for `.mp4` does nothing. S11 turns compression off
+    for all title assets and adds a release check that reads the archive entry of one clip and one recording.
+32. **A sealed file is opened in pieces.** S05 makes version 2 of `SealedPack` now, before any tester build exists: pieces of 64 KiB, each with its own tag, the number of
+    the piece and the mark of the last one authenticated (the known STREAM construction over AES-GCM), and a reader that opens at a place in the middle. Test: 100 KB
+    from the middle of 24 MiB with less than 1 MiB of memory; a swapped, missing or cut piece is refused. P57.02 goes back to `built`. S04 tests its films sealed too.
+33. **Help for S02.** S13 takes P52.19 and P52.20 as soon as its check round is through; S02 writes three lines for each about what is fixed. P52.21, the keypad phone, comes
+    last of all: the first season has none.
+34. **Every pocket names its test file**, whole path, in the form of `POCKET.md`. Phases 51, 52, 54 and 56 lack it almost everywhere. S01, S02 and S04 mend their orders before
+    building on. S11 lets `pockets.py --check` fail on a phase with a JVM or SIM check without a file, and runs it at every join.
+35. **Phase 75 reads, it does not walk again.** It takes the JSON of the owners: missing files (S04), weights and plain form (S13), endings (S15). The pockets freed by that take the
+    limits of P75.07, which come now and not at the end: memory, decoders and battery for each new screen on a phone with 4 GB.
+36. **One voice at a time has one owner**: S04's `TitleSound.lease`. S10 gives up `VoicePath`; S04 adds that a film or a note never silences a call, with a test.
+    **One search in a paper**: S09's `Finds` and its strip. S06 keeps from P58.21 the test with 2,000 messages.
+37. **The pack budget is measured on a full title.** S01 puts the fixture `big` into `PackBudgetTest` with every table that is joined and prints the bytes of each.
+38. **S06 publishes the harness of Phase 66 first**, as a type with one fixture, so that S13 builds none of its own for P69.12.
+39. **S15's repair of `p.sh` is on joined.** After every join one small test runs through `p.sh` and `g.sh` in a fresh checkout before the push.
+40. **An episode carries only what it or an earlier one can show** (found by S05, seen in `LoweringPack.kt`: every pack holds the pins of the whole season). S01 changes
+    it at the source, with a test on a title of three episodes: the pack of the first holds no word of a later pin. This changes the bytes of existing packs once, on
+    purpose; saves and replays of existing titles must still open. The same question goes to every new table of Book 3: a table of a title may not carry words of an
+    episode that is not open yet. Until then `studioc seal` goes on emptying them for testers.
+
+Sixth round, 29 December, 07:00 UTC.
+
+41. **`AUDIT-1.md` holds what independent readers broke**, by crew. The serious points are mended before new pockets, each with a test that was red first. P70.02, P70.03,
+    P68.02, P68.03, P68.09 and P68.12 go back to `built` until then. P51.04, P62.03, P70.01, P71.01, P71.02 and P52.01 are confirmed by it.
+42. **Marked words are compared as they stand.** The fold for typed search drops vowel signs, so पिता and पति counted as the same word, and ₹500 as $500. Words the player
+    marks on the screen are compared with their marks and symbols; only capital letters and spaces are levelled. This is serious, whatever the audit calls it. Every
+    crew that compares story words tests one pair in Devanagari.
+43. **A right answer is stored by its option and its place in it**, never by a number that counts across options, so that an ordinary text update cannot change an old answer.
+    P52.06 stays out of the join until this is in, because save format 3 would freeze it. A finished save may carry the new form; an old one must open.
+
+Seventh round, 29 December, 07:05 UTC.
+
+44. **Save format 3 may join as a draft** (changes the third sentence of 43): S01, S03 and others already stand on it, and holding it back would hold them back. It is a draft
+    until S02 has put the answer in its new form and says so on its page; until then no build with it goes to a tester, and it may still change without a step for older
+    saves. Saves of format 1 and 2 must open the whole time.
+45. **The time limits of `PackBudgetTest` and `SearchBudgetTest` count the time of their own thread**, as S02 proposes. The limits stay where they are. Once at every gate the
+    old wall clock is measured too, alone, with `quiet.sh`. S11 makes the change.
+
+Eighth round, 29 December, 07:20 UTC.
+
+46. **P67.14, option A**: a silence is named by both its ends, and a declared lane of null means any lane. The bracket of P67.10 comes to rest on the ends by itself, so nobody
+    needs a steady hand for it. The list of last resort finds the messages of a timeline question too.
+47. **P74.01, option A**: when the story hands over a clue that still lies there to be picked up, it closes the offer and gives it. A player who overlooked it is not left with a
+    proof that stays shut. No title of today does this, so no pack, hash or save may change: prove that with the four titles.
+48. **S12 makes both changes itself** in S02's files, as two commits of its own on top of S02's next hash; S02 reads them. S02 has enough to carry.
+49. **The CTO lends readers.** Independent readers check, from 07:20 on, the `built` pockets of S07 (Phase 59), S09, S10, S11 and S01. These crews go on building and send no
+    second agent to the same pockets. The result stands in `AUDIT-2.md`: a pocket it confirms may be marked `done` with "confirmed by AUDIT-2", if what it stands on is `done`.

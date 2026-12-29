@@ -11,7 +11,7 @@ import studio.script.model.TitleIdSerializer
 /**
  * The one small file that is signed. It holds the digest of the index, the index holds the digest of every file, so one
  * signature stands for the whole folder. It says in clear what a build may say to anybody: which title, which episodes
- * are in it, and how many doors. It names no person and no episode.
+ * are in it, and how many doors. It names the released episodes and no person.
  */
 @Serializable
 public data class SealStatement(
