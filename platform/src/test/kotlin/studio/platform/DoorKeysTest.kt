@@ -103,6 +103,15 @@ public class DoorKeysTest {
     }
 
     @Test
+    public fun aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime() {
+        vault.works = false
+        nextStart().keep(title, door, key)
+        val phone = nextStart()
+        assertNull(phone.key(title, door))
+        assertTrue(phone.lost(title), "he was in before, and is asked again with a sentence of its own")
+    }
+
+    @Test
     public fun oneInvitationOpensThisBuildAndTheNext(): Unit =
         runTest {
             val studio = PracticeFolder(app)

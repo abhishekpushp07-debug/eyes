@@ -43,7 +43,15 @@ internal fun PanelGate(
             Box(if (step == null && page == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
         }
         page?.let { Over { PanelPageScreen(host, panel, it) } }
-        step?.let { Over { PanelStepScreen(host, panel.steps, it) } }
+        step?.takeUnless { page?.state?.run { going || gone } == true }?.let {
+            Over {
+                PanelStepScreen(
+                    host,
+                    panel.steps,
+                    it,
+                )
+            }
+        }
         Marked(panel)
     }
     PanelSaver(host, panel, page)

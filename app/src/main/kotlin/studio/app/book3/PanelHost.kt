@@ -52,7 +52,6 @@ internal class PanelHost(
     private val writer = (dispatchers.io[ContinuationInterceptor] as CoroutineDispatcher).limitedParallelism(ALONE)
     private var title: TitleId? = null
     private var open: Pair<EpisodeKey, EpisodePack?>? = null
-    private var passing: Job? = null
 
     /** Known only after the first [pass]. Before it there is nothing to ask anybody. */
     @Volatile private var invited = false
@@ -72,8 +71,11 @@ internal class PanelHost(
     /** Null for everybody who was not invited, and as long as no title is open. */
     val desk: StateFlow<PanelDesk?> = current.asStateFlow()
 
-    /** Comes back when nothing stands before the library any more. In a build without doors that is at once. */
-    suspend fun pass() {
+    /**
+     * Comes back when nothing stands before the library any more. In a build without doors that is at once. Whoever is on
+     * his way back into the story, [returning] to a title, is asked nothing before he is there.
+     */
+    suspend fun pass(returning: String? = null) {
         if (!withContext(writer) { packs.sealed }) {
             // An app for everybody over the build of a tester: it could neither show him his page nor take it away.
             afterwards.launch { if (packs.dismissAll()) folder.deleteRecursively() }
@@ -81,18 +83,20 @@ internal class PanelHost(
         }
         invited = true
         // Turning the phone ends the one who waits here and not what he waits for: what was typed stays.
-        val walk = passing?.takeIf { it.isActive } ?: afterwards.launch { for (id in packs.titles()) come(id) }
-        passing = walk
-        walk.join()
+        afterwards.launch { for (id in packs.titles()) come(id, id.value == returning) }.join()
     }
 
-    private suspend fun come(id: TitleId) {
-        val open = packs.lock(id) == null
-        if (!open || unsaid(id)) {
-            val door = PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
-            steps.take { door }
+    private suspend fun come(
+        id: TitleId,
+        returning: Boolean,
+    ) {
+        steps.take {
+            val open = packs.lock(id) == null
+            if (open && !unsaid(id)) return@take null
+            PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
         }
         if (packs.door(id) != null) inside.update { it + id }
+        if (returning) return
         steps.take {
             val replies = replies(id).takeIf { it.isNotEmpty() }
             replies?.let { PanelStep.Answers(id, ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }) }
@@ -230,7 +234,8 @@ internal class PanelHost(
     /** What the panel knows lies on the disk, so a desk that is not in use can be made again at any time. */
     private suspend fun deskOf(id: TitleId): PanelDesk? {
         val mark = packs.door(id)?.let { BuildMark.of(it.mark) } ?: return null
-        val used = current.value?.takeIf { title == id } ?: opened.value?.takeIf { it.title == id }?.desk
+        val used =
+            current.value?.takeIf { title == id } ?: opened.value?.takeIf { it.title == id && !it.state.gone }?.desk
         return used ?: desk(id, mark)
     }
 
