@@ -77,11 +77,14 @@ internal class FeedChanges(
                 .filter { (_, op) -> op is Op.Say && op.from == writer && op.body is Body.Text }
                 .map { it.first }
                 .filter { lines.thread(it) == page }
-        return said.drop(said.indexOfLast(::always).coerceAtLeast(0))
+        return said.drop(said.indexOfLast(::always).coerceAtLeast(said.indices.first))
     }
 
     private fun always(line: StoryLine) =
-        input.episodes.first { it.pack.header.episode == line.episode }.pack.guard(line.pc) == null
+        input.episodes
+            .first { it.pack.header.episode == line.episode }
+            .pack
+            .guard(line.pc) == null
 }
 
 /** Every operation of the season with its line, in the order of the script. */
