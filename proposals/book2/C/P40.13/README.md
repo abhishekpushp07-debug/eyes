@@ -27,7 +27,7 @@ kotlinc -module-name phone -cp "$out/api.jar" TipsPage.kt \
   ../P40.{04/SkillBook,20/ReturningPlayer}.kt -d "$out/phone.jar"
 cp="$out/api.jar:$out/phone.jar"
 kotlinc -module-name surfaces -cp "$cp" "$s"/{card/HintSheet,tool/ToolFallback}.kt \
-  ../P40.{05/CoachMark,05/CoachPolicy,10/HintLadder,10/HintSheet,10/HintLadderTest}.kt \
+  ../P40.{05/CoachMark,05/CoachPolicy,06/FirstUsePolicy,10/HintLadder,10/HintSheet,10/HintLadderTest}.kt \
   ../P40.22/*.kt -d "$out/surfaces.jar"
 kotlin -cp "$cp:$out/surfaces.jar" studio.surfaces.GuidanceA11yTestKt
 ```
@@ -37,10 +37,13 @@ loses its skill snapshot cannot publish, even when a replacement opens inside
 the lexicon. Reading rows or requesting a replay rechecks the book. A changed
 or unreadable book retires the snapshot. Reopen to resolve the current words.
 Publish a single list to the renderer and keep disk access out of composition.
-Use TipsPage { currentBook } with a pure live read of a stable SkillBook handle.
+Use TipsPage { currentBook } with a live read of a stable SkillBook handle.
 Replace the handle on every player, title or reset generation, even when the
 skills agree. Return null while detached. The no-argument form requires an
 explicit retire on host changes. Clear painted rows before each switch.
+If the host publishes or retires a page during a read, the older request
+returns no rows, transfer or replay. The new opening keeps its own rows even
+on the same handle. A tap from an older opening skips the host and disk.
 For same-owner reconstruction, restore() rechecks the book and hands the
 current words to one replacement with fresh tap identities. Open anew when
 the lexicon changes. Equal skills alone cannot identify a new generation.
@@ -49,6 +52,7 @@ P22.19 renderer should replay the neutral gesture once without updating its
 first-use marker. Motion off or demonstrations disabled leaves the text.
 No P26.09 answer actions, future skills or hidden counts belong on this page.
 
-The synthetic route uses only the primary skill, including LOG_ROW. The JVM
-raster checks three rows. Live lexicon registration, gesture playback, settings
+The synthetic route uses only the primary skill, including LOG_ROW. Replay
+tests compare both players' saved books byte for byte after title and player
+changes. The JVM raster checks three rows. Live lexicon registration, gesture playback, settings
 navigation, the Episode 1 route, Android SHOT and formal gates remain open.

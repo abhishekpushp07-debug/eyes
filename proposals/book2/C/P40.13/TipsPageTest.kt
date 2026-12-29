@@ -17,6 +17,74 @@ class TipsPageTest {
     private val page = TipsPage()
     private fun book(title: String = "a") = SkillBook(directory.root, title)
 
+    @Test fun replayCannotClearANewTitleOrPlayerPublishedDuringTheHostRead() {
+        val a = book()
+        val other = directory.newFolder()
+        val b = SkillBook(other, "b")
+        for (source in listOf(a, b)) {
+            source.record(Skill.Search, SkillEvent.Missed)
+            source.record(Skill.Search, SkillEvent.DoneUnaided)
+        }
+        val files = listOf(directory.root, other).map { File(it, "guidance.properties") }
+        val before = files.associateWith { it.readBytes() }
+        var current = a
+        var replace: (() -> Unit)? = null
+        val active = TipsPage {
+            val update = replace
+            replace = null
+            update?.invoke()
+            current
+        }
+        assertTrue(active.open(a) { Words("A", "G") })
+        for (next in listOf(book("b"), b, book())) {
+            val stale = active.rows.single()
+            replace = {
+                current = next
+                assertTrue(active.open(next) { Words("B", "G") })
+            }
+            assertNull(active.replay(stale, false, true))
+            val row = active.rows.single()
+            assertEquals("B", row.words.name)
+            assertNull(active.replay(stale, true, true))
+            assertEquals(Replay.Caption("G"), active.replay(row, true, true))
+            assertEquals(Replay.Demonstrate(Sample.TypeInField), active.replay(row, false, true))
+        }
+        for ((file, bytes) in before) assertContentEquals(bytes, file.readBytes())
+    }
+
+    @Test fun restoreAndOpenCannotTakeAReplacementOnTheSameHandle() {
+        val source = book()
+        source.record(Skill.Proof, SkillEvent.DoneAssisted)
+        var replace = false
+        lateinit var active: TipsPage
+        active = TipsPage {
+            if (replace) {
+                replace = false
+                assertTrue(active.open(source) { Words("New", "G") })
+            }
+            source
+        }
+        assertTrue(active.open(source) { Words("Old", "G") })
+        val original = active.rows.single()
+        replace = true
+        assertNull(active.restore())
+        assertNull(active.replay(original, false, true))
+        val second = active.rows.single()
+        replace = true
+        assertFalse(active.open(source) { error("Superseded before lookup") })
+        assertNull(active.replay(second, true, true))
+        assertFalse(active.open(source) {
+            replace = true
+            Words("Old", "G")
+        })
+        val latest = active.rows.single()
+        assertEquals("New", latest.words.name)
+        assertEquals(Replay.Demonstrate(Sample.SwipeCard), active.replay(latest, false, true))
+        val restored = assertNotNull(active.restore())
+        assertNull(restored.replay(latest, false, true))
+        assertEquals(latest.words, restored.rows.single().words)
+    }
+
     @Test fun restoreReissuesOnlyCurrentRowsAndEqualSkillsNeverIdentifyThePlayer() {
         val a = book()
         val b = SkillBook(directory.newFolder(), "a")

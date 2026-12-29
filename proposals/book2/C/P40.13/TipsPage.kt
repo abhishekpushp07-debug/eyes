@@ -21,16 +21,20 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
         data class Caption(val line: String) : Replay
     }
 
-    var rows: List<Row> = emptyList()
+    private var published: List<Row> = emptyList()
+    val rows: List<Row>
         get() {
             val book = source ?: return emptyList()
-            val known = if (current(book)) book.readSkills() else null
-            if (known == null || known.size != field.size || field.any { it.skill !in known }) retire()
-            return field
+            val ticket = owner
+            val attached = current(book)
+            // A host read may have published a replacement, even for the same book.
+            if (owner !== ticket) return emptyList()
+            val known = if (attached) book.readSkills() else null
+            if (known == null || known.size != published.size || published.any { it.skill !in known }) retire()
+            return published
         }
-        private set
     private var source: SkillBook? = null
-    private var owner: Any? = null
+    private var owner = Any()
     private var transferred = false
 
     private fun current(book: SkillBook) = !transferred && (currentBook == null || currentBook() === book)
@@ -44,46 +48,48 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
     }
 
     fun retire() {
-        owner = null
+        owner = Any()
         source = null
-        rows = emptyList()
+        published = emptyList()
     }
 
     /** Reissue verified words with fresh row identities. A previous tap cannot cross the transfer. */
     fun restore(): TipsPage? {
         val book = source ?: return null
+        val ticket = owner
         val snapshot = rows
-        if (source !== book) return null
+        if (owner !== ticket) return null
         transferred = true
         retire()
         return TipsPage(currentBook).also { page ->
             page.source = book
-            page.rows = Collections.unmodifiableList(snapshot.map { Row(it.skill, it.words) })
+            page.published = Collections.unmodifiableList(snapshot.map { Row(it.skill, it.words) })
         }
     }
 
     /** Resolve names and gesture descriptions only for known skills, off the render thread. */
     fun open(book: SkillBook, lexicon: (Skill) -> Words): Boolean {
-        if (!current(book)) return false
+        val previous = owner
+        if (!current(book) || owner !== previous) return false
         retire()
-        val ticket = Any()
-        owner = ticket
+        val ticket = owner
         val known = book.readSkills() ?: return false
         val next = mutableListOf<Row>()
         for (skill in known) {
             val words = lexicon(skill)
-            if (owner !== ticket || !current(book) || words.name.isBlank() || words.description.isBlank()) return false
+            if (owner !== ticket || !current(book) || owner !== ticket) return false
+            if (words.name.isBlank() || words.description.isBlank()) return false
             if (book.readSkills() != known) return false
             next.add(Row(skill, words))
         }
         source = book
-        rows = Collections.unmodifiableList(next)
+        published = Collections.unmodifiableList(next)
         return true
     }
 
     /** Consume the returned command once, on explicit request, under the current motion policy. */
     fun replay(row: Row, reduceMotion: Boolean, demosEnabled: Boolean): Replay? {
-        if (row !in rows) return null
+        if (row !in published || row !in rows) return null
         if (reduceMotion || !demosEnabled) return Replay.Caption(row.words.description)
         return Replay.Demonstrate(when (row.skill) {
             Skill.Choose -> Sample.TapButton
