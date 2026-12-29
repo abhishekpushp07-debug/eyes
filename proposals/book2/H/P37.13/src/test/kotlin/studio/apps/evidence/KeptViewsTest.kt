@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.apps.evidence.`object`.KeptViews
 import studio.apps.evidence.`object`.KeptViews.Still
+import studio.apps.evidence.`object`.keptViewSnapshot
 import studio.render.scene3d.api.ViewPose
 
 internal class KeptViewsTest {
@@ -27,17 +28,9 @@ internal class KeptViewsTest {
     private val pin = Long.MAX_VALUE
     private val other = 0L
 
-    private class Fake(var current: ViewPose) {
-        fun pose() = current
-
-        fun restore(pose: ViewPose) {
-            current = pose
-        }
-    }
-
     @Test
     fun keepRestoreAndRemoveStayLocalToOnePin() {
-        val fake = Fake(pose)
+        val fake = Viewer(pose)
         assertNull(views.keep(pin, fake.pose()))
         fake.current = ViewPose(-40f, -15f, 2f, "b", 9f, -23f)
         val changed = fake.pose()
@@ -93,7 +86,7 @@ internal class KeptViewsTest {
         assertArrayEquals(bytes, reloaded.save(pin))
         bytes.fill(0)
         assertEquals(rows, reloaded.strip(pin))
-        val fake = Fake(pose)
+        val fake = Viewer(pose)
         for ((index, value) in rows.withIndex()) {
             assertTrue(reloaded.restore(pin, index, fake::restore))
             assertEquals(value, fake.pose())
@@ -238,14 +231,16 @@ internal class KeptViewsTest {
         assertEquals(near, views.nearestStill(pin, 0, listOf(far, near)))
     }
 
-    private fun runImmediate(block: suspend () -> Unit) {
-        var outcome: Result<Unit>? = null
-        block.startCoroutine(object : Continuation<Unit> {
+    private fun <T> start(block: suspend () -> T): () -> T {
+        var outcome: Result<T>? = null
+        block.startCoroutine(object : Continuation<T> {
             override val context = EmptyCoroutineContext
-            override fun resumeWith(result: Result<Unit>) { outcome = result }
+            override fun resumeWith(result: Result<T>) { outcome = result }
         })
-        checkNotNull(outcome).getOrThrow()
+        return { checkNotNull(outcome).getOrThrow() }
     }
+
+    private fun runImmediate(block: suspend () -> Unit) = start(block)()
 
     private val stills = listOf(Still("other", pose.copy(state = "b")), Still("near", pose.copy(yaw = 0f)))
     private val events = mutableListOf<String>()
@@ -327,12 +322,7 @@ internal class KeptViewsTest {
             cache.keep(pin, pose)
             cache.keep(other, pose)
             lateinit var waiting: Continuation<IntArray?>
-            var outcome: Result<Boolean>? = null
-            val task: suspend () -> Boolean = { cache.show { _, _, _ -> suspendCoroutine { waiting = it } } }
-            task.startCoroutine(object : Continuation<Boolean> {
-                override val context = EmptyCoroutineContext
-                override fun resumeWith(result: Result<Boolean>) { outcome = result }
-            })
+            val result = start { cache.show { _, _, _ -> suspendCoroutine { waiting = it } } }
             when (action) {
                 "trim" -> cache.trimThumbnails()
                 "remove" -> cache.remove(pin, 0)
@@ -341,7 +331,7 @@ internal class KeptViewsTest {
             events.clear()
             runImmediate { assertTrue(cache.show(other)) }
             waiting.resume(IntArray(4))
-            assertFalse(checkNotNull(outcome).getOrThrow())
+            assertFalse(result())
             assertEquals(listOf("near"), events)
             assertEquals(0L, cache.thumbnailBytes)
             runImmediate { assertTrue(cache.show(other)) }
@@ -358,5 +348,90 @@ internal class KeptViewsTest {
         assertTrue(events.isEmpty())
         runImmediate { assertTrue(cache.show()) }
         assertEquals(16L, cache.thumbnailBytes)
+    }
+
+    private class Viewer(var current: ViewPose) {
+        var restores = 0
+        var acceptRestore = true
+        var frames = 0
+        var pixels: suspend (Int, Int) -> IntArray? = { w, h -> IntArray(w * h) { current.yaw.toInt() } }
+        fun pose() = current
+
+        fun restore(pose: ViewPose) {
+            restores++
+            if (acceptRestore) current = pose
+        }
+
+        suspend fun snapshot(width: Int, height: Int): IntArray? {
+            frames++
+            return pixels(width, height)
+        }
+    }
+
+    private val live = Viewer(pose.copy(yaw = 32f, state = "b", lightElevation = -20f))
+    private val rig = Viewer(live.pose())
+    private val cache = KeptViews(3, states, full, 24).apply { keep(pin, pose) }
+
+    private fun bind(viewer: Viewer?) =
+        keptViewSnapshot(live, viewer, Viewer::pose, Viewer::restore, Viewer::snapshot)
+
+    @Test fun absentOrSharedViewerUsesStillsEvenWithCachedPixels() = runImmediate {
+        assertTrue(cache.show(capture = bind(rig)))
+        assertTrue(cache.show(capture = bind(live)))
+        assertTrue(cache.show(capture = bind(null)))
+        assertEquals(listOf("draw/359", "near", "near"), events)
+        assertEquals(0, live.restores)
+        assertEquals(0, live.frames)
+    }
+
+    @Test fun suspendedViewerCapturesFullPoseAndLeavesPlayerFreeToMove() {
+        lateinit var waiting: Continuation<IntArray?>
+        val original = live.pose()
+        rig.pixels = { width, height ->
+            assertEquals(3, width)
+            assertEquals(2, height)
+            assertEquals(pose, rig.pose())
+            suspendCoroutine { waiting = it }
+        }
+        val result = start { cache.show(w = 3, capture = bind(rig)) }
+        assertEquals(original, live.pose())
+        assertTrue(events.isEmpty())
+        val next = original.copy(pitch = -70f)
+        live.current = next
+        waiting.resume(IntArray(6) { 7 })
+        assertTrue(result())
+        runImmediate { assertTrue(cache.show(w = 3, capture = bind(rig))) }
+        assertEquals(listOf("draw/7", "draw/7"), events)
+        assertEquals(next, live.pose())
+        assertEquals(0, live.restores)
+        assertEquals(1, rig.frames)
+        assertEquals(24L, cache.thumbnailBytes)
+    }
+
+    @Test fun unsupportedPoseDoesNotRequestPixelsAndUnavailableSnapshotCanRetry() = runImmediate {
+        rig.acceptRestore = false
+        assertTrue(cache.show(capture = bind(rig)))
+        assertEquals(0, rig.frames)
+        rig.acceptRestore = true
+        rig.pixels = { _, _ -> null }
+        assertTrue(cache.show(capture = bind(rig)))
+        assertEquals(0L, cache.thumbnailBytes)
+        rig.pixels = { w, h -> IntArray(w * h) { 5 } }
+        assertTrue(cache.show(capture = bind(rig)))
+        assertEquals(listOf("near", "near", "draw/5"), events)
+        assertEquals(2, rig.frames)
+    }
+
+    @Test fun changedStateOrLightDuringSuspensionCannotPoisonCache() {
+        for (change in listOf(pose.copy(state = null), pose.copy(lightAzimuth = 0f))) {
+            lateinit var waiting: Continuation<IntArray?>
+            rig.pixels = { _, _ -> suspendCoroutine { waiting = it } }
+            val result = start { cache.show(capture = bind(rig)) }
+            rig.current = change
+            waiting.resume(IntArray(4))
+            assertTrue(result())
+            assertEquals(0L, cache.thumbnailBytes)
+        }
+        assertEquals(listOf("near", "near"), events)
     }
 }

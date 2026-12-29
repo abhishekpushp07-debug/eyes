@@ -13,6 +13,22 @@ private const val FORMAT = 0x4B560001
 private const val ENVELOPE_BYTES = 24
 private const val POSE_BYTES = 24
 
+/** Bind P37.02 methods to an exclusive offscreen viewer. A shared viewer must stay on stills. */
+internal fun <V : Any> keptViewSnapshot(
+    visible: V,
+    offscreen: V?,
+    pose: V.() -> ViewPose,
+    restore: V.(ViewPose) -> Unit,
+    snapshot: suspend V.(Int, Int) -> IntArray?,
+): (suspend (ViewPose, Int, Int) -> IntArray?)? {
+    if (offscreen == null || offscreen === visible) return null
+    return { target, width, height ->
+        offscreen.restore(target)
+        if (offscreen.pose() != target) null
+        else offscreen.snapshot(width, height)?.takeIf { offscreen.pose() == target }
+    }
+}
+
 /** Player-local collection. The caller supplies stable pin and state numbers and the localized full-strip line. */
 internal class KeptViews(
     private val catalogRevision: Int,

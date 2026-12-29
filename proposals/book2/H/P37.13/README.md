@@ -26,9 +26,26 @@ before closing the strip, replacing its assets or changing rendering mode.
 A pending snapshot keeps its reservation until completion, and its stale
 result cannot draw or enter the cache. No pixels are saved.
 
-Eighteen synthetic JVM tests use a fake opener and in-memory snapshots.
+## Suspended viewer capture
+
+Pass the result of this call as the snapshot callback. The draft accepts
+method references matching P37.02 so the fixture needs no renderer dependency.
+
+```kotlin
+keptViewSnapshot(visible, offscreen, Viewer3dV2::pose, Viewer3dV2::restore, Viewer3dV2::snapshot)
+```
+
+Use an already budgeted, independent viewer for this pin and reserve it
+exclusively until the call returns. Pass null if unavailable. The adapter
+rejects the visible instance and checks the entire pose before and after the
+suspended snapshot. A rejected restore or changed pose uses the matching
+still. The host must ensure two distinct wrappers never share a rig and that
+the pose cannot change and change back during capture. No viewer is allocated
+here. Never move the visible viewer to capture a thumbnail.
+
+Twenty-two synthetic JVM tests use method-compatible fakes and in-memory snapshots.
 The small ViewPose declaration stands in for the shared viewer API. Remove
-that file when compiling with the real API. Stable catalog wiring, real
+that file when compiling with the real API. P37.02 shared fake, stable catalog wiring, real
 snapshots, gesture handling, animation and the three-view screenshot remain open.
 
 ## Reproduce the isolated JVM check
