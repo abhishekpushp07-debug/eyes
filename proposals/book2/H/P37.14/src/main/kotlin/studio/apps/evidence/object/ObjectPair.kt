@@ -250,21 +250,25 @@ internal class ObjectPair(
                     if (estimate > capacity || !bound.fits(capacity)) continue
                     val other = 1 - i
                     if (side == active && live[other] && (tier == Tier.Mid || !bound.fits(usage.free))) {
-                        // The last usage read can already be stale. Keep the old frame if a worker won the race.
-                        val released = viewer.withStableReservations {
-                            val now = measured() ?: return@withStableReservations null
-                            val room = MAX_ADDED - now.shared - now.reserved
+                        // A worker may have claimed or returned capacity since the last measurement.
+                        val canOpen = viewer.withStableReservations {
+                            usage = measured() ?: return@withStableReservations null
+                            val room = MAX_ADDED - usage.shared - usage.reserved
                             if (estimate > room || !bound.fits(room)) return@withStableReservations false
-                            viewer.release(Side.entries[other])
+                            if (tier == Tier.Mid || !bound.fits(usage.free)) {
+                                viewer.release(Side.entries[other])
+                                live[other] = false
+                            }
                             true
                         } ?: return useStills()
-                        if (!released) continue
-                        live[other] = false
-                        if (measured() == null) return useStills()
-                        // Avoid reopening the old slot every frame if the new quote disappeared.
-                        bound = viewer.peakGrowth(side, item.asset) ?: return useStills()
-                        usage = measured() ?: return useStills()
-                        if (!bound.fits(usage.free)) return useStills()
+                        if (!canOpen) continue
+                        if (!live[other]) {
+                            if (measured() == null) return useStills()
+                            // A release invalidates the quote. Keep the old quote when both slots fit.
+                            bound = viewer.peakGrowth(side, item.asset) ?: return useStills()
+                            usage = measured() ?: return useStills()
+                            if (!bound.fits(usage.free)) return useStills()
+                        }
                     }
                     if (!bound.fits(usage.free)) continue
                     val before = usage

@@ -637,6 +637,39 @@ internal class ObjectPairTest {
         }
     }
 
+    @Test fun refundBeforeEvictionLockKeepsTheReferencePeerWhenBothFit() {
+        for (tier in listOf(Tier.Reference, Tier.Mid)) {
+            val loads = mutableListOf<Side>()
+            val slots = BufferViewer({ 109_999_979L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ -> loads.add(side) }
+            val release = CountDownLatch(1)
+            val worker = borrowUntil(slots, 7, release)
+            val host = object : Viewer by slots {
+                override fun <T> withStableReservations(action: () -> T): T {
+                    assertEquals(5L, slots.measure()?.free)
+                    release.countDown()
+                    assertTrue(worker.get(5, TimeUnit.SECONDS))
+                    assertEquals(12L, slots.measure()?.free)
+                    return slots.withStableReservations(action)
+                }
+            }
+            try {
+                ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), tier, host).use { pair ->
+                    assertEquals(listOf(true, false), pair.live())
+                    val original = checkNotNull(slots.pixels(Side.Upper))
+                    pair.touch(Side.Lower)
+                    assertEquals(listOf(tier == Tier.Reference, true), pair.live())
+                    assertEquals(listOf(Side.Upper, Side.Lower), loads)
+                    if (tier == Tier.Reference) assertSame(original, slots.pixels(Side.Upper))
+                    else assertNull(slots.pixels(Side.Upper))
+                }
+            } finally {
+                release.countDown()
+                assertTrue(worker.get(5, TimeUnit.SECONDS))
+            }
+            assertEquals(Usage(109_999_979, 0, 0), slots.measure())
+        }
+    }
+
     @Test fun workerAfterTheLastUsageReadCanBlockEvictionButCannotTakeThePeersBytes() {
         for (tier in listOf(Tier.Mid, Tier.Reference)) for (bytes in 8L downTo 7L) {
             val release = CountDownLatch(1)
