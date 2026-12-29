@@ -1,0 +1,108 @@
+package studio.sim
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import studio.engine.vm.matches
+import studio.kernel.AssetId
+import studio.kernel.Rng
+import studio.kernel.StoryInstant
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Nothing as EmptyAnswer
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.sim.moves.ForensicMoves
+
+internal class ForensicMovesTest {
+    private val dots = List(8) { StoryInstant(it * 10L) }
+    private fun time(a: Int, b: Int = a) = Target.Time(dots[a].clock, dots[b].clock)
+    private val columns = List(3) { c -> List(4) { LogRowTarget(AssetId("c$c"), it + 1) } }
+    private val tie = SetOf(columns.map { it.first() })
+    private fun plan(answers: List<Target>, seed: Long = 7L, tried: Set<Int> = emptySet()): ForensicMoves {
+        val options = answers.mapIndexed { i, target ->
+            OptionDef("o$i", result = if (i == 0) ChoiceResult.WRONG else ChoiceResult.RIGHT, targets = listOf(target))
+        }
+        val question = InteractionDef(Presentation.TOOL, null, Resolution.COMMIT, "", null, options)
+        return ForensicMoves(8, question, tried, Rng(seed)) { selected ->
+            answers.indexOfFirst { it.matches(selected) }.takeIf { it >= 0 }
+        }
+    }
+
+    @Test fun pointAndIntervalsUseTheRealDirectionalMatcher() {
+        val answers = listOf(time(0, 1), time(2, 3), time(4, 5), time(6))
+        val batch = plan(answers).lanes(dots.reversed() + dots.first())
+        assertEquals(batch, plan(answers).lanes(dots))
+        assertEquals(answers.indices.toList(), batch.moves.mapNotNull { it.key?.option })
+        assertTrue(batch.misses > 0)
+        assertTrue(batch.moves.size <= 24)
+        batch.moves.filter { it.key == null }.forEach { move ->
+            val t = move.input.target as Target.Time
+            assertTrue(t.from.minuteOfDay < t.to.minuteOfDay)
+            assertTrue(answers.none { it.matches(t) })
+        }
+    }
+
+    @Test fun overlappingTriedAnswersAreNeverMisses() {
+        val answers = listOf(time(0, 6), time(1), time(7))
+        val batch = plan(answers, tried = setOf(0)).lanes(dots)
+        assertEquals(1, batch.unavailable)
+        assertEquals(listOf(2), batch.moves.mapNotNull { it.key?.option })
+        assertTrue(batch.moves.none { answers.first().matches(it.input.target) })
+    }
+
+    @Test fun cannotInventAnEndpointOrMergeDays() {
+        val robot = plan(listOf(time(0, 7)))
+        assertEquals(1, robot.lanes(dots.dropLast(1)).unavailable)
+        assertTrue(robot.lanes(dots + StoryInstant(1440L)).moves.isEmpty())
+    }
+
+    @Test fun listedTiesAndExplicitNothingKeepTheirIndices() {
+        val answers = listOf(EmptyAnswer, tie, SetOf(columns.drop(1).map { it.last() }))
+        val batch = plan(answers).lists(columns)
+        assertEquals(24, batch.moves.size)
+        assertFalse(batch.overflow)
+        assertEquals(21, batch.misses)
+        assertEquals(answers, batch.moves.take(3).map { it.input.target })
+        assertEquals(OptionKey(8, 0), batch.moves.first().key)
+        assertEquals(false, batch.moves.first().right)
+        assertEquals(24, batch.moves.distinctBy { it.input }.size)
+        for (move in batch.moves.drop(3)) {
+            val rows = (move.input.target as SetOf).items
+            assertTrue(columns.all { column -> rows.count { it in column } == 1 })
+        }
+    }
+
+    @Test fun missingRowsAndOverlappingColumnsFailClosed() {
+        val robot = plan(listOf(tie, SetOf(columns[0].take(2))))
+        assertEquals(1, robot.lists(columns).unavailable)
+        assertTrue(robot.lists(columns.map { it.drop(1) }).moves.isEmpty())
+        assertTrue(robot.lists(columns + listOf(columns[0])).moves.isEmpty())
+    }
+
+    @Test fun largeBindingSetsReportTruncationWithoutLosingPriority() {
+        val answers = columns[0].flatMap { a -> columns[1].flatMap { b ->
+            columns[2].map { c -> SetOf(listOf(a, b, c)) }
+        } }
+        val batch = plan(answers).lists(columns)
+        assertTrue(batch.overflow)
+        assertEquals(answers.take(24), batch.moves.map { it.input.target })
+        assertEquals(0, batch.misses)
+    }
+
+    @Test fun viewCoinIsStableAndExploresBothBranches() {
+        val results = (1L..32L).map { seed ->
+            val robot = plan(listOf(tie), seed)
+            val first = robot.openWhileViewing()
+            robot.lists(columns)
+            assertEquals(first, robot.openWhileViewing())
+            first
+        }
+        assertEquals(setOf(true, false), results.toSet())
+    }
+}

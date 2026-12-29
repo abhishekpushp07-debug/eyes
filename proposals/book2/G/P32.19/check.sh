@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+lib=$(realpath "$1")
+base=$(realpath "$2")
+core=$(realpath "$3")
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cp="$core:$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
+cp="$cp:$lib/kotlin-test-2.5.0.jar:$lib/kotlin-test-junit-2.5.0.jar"
+model="$base/script/model/src/main/kotlin/studio/script/model"
+input="$base/engine/src/main/kotlin/studio/engine/vm/Input.kt"
+[[ $(git hash-object "$input") == d069aed6aafe3ccee1bdeddd3adefd5ee5a10ff1 ]]
+{
+    echo 'package studio.engine.vm'
+    echo 'import studio.script.model.ir.Target'
+    grep '^public sealed interface Input ' "$input"
+    sed -n '/^    public data class Submit(/,/^    ) : Input {/ { /@/!p; }' "$input"
+    echo '    }'
+    echo '}'
+} > "$out/Input.kt"
+java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
+    -classpath "$cp" "$base/kernel/src/main/kotlin/studio/kernel"/{Hash,Rng,FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
+    "$model"/{FrozenCollections,IdSerializers}.kt \
+    "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
+    "$base/engine/src/main/kotlin/studio/engine/vm/Targets.kt" \
+    "$base"/sim/src/main/kotlin/studio/sim/{SessionTypes,Policy}.kt \
+    ../P26.05/script/model/src/main/kotlin "$out/Input.kt" ../P26.22/sim/src/main/kotlin sim/src/main/kotlin sim/src/test/kotlin -d "$out/tests.jar"
+java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.sim.ForensicMovesTest
