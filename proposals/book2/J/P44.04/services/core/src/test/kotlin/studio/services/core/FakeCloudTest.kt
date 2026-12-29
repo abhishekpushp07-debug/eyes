@@ -11,7 +11,6 @@ import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.fake.FakeCloud
-import studio.services.core.fake.FakeIdentity
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.IdentityState.SignedOut
 import studio.services.core.identity.IdentityState.Unavailable
@@ -22,10 +21,11 @@ class FakeCloudTest {
     private val other = TitleId("other")
     private val signed = SignedIn(PlayerRef(), "Sample")
     private val second = SignedIn(PlayerRef(), signed.displayName)
-    private val identity = FakeIdentity(signed)
+    private val phone = FakeCloud.Phone(signed)
+    private val identity = phone.identity
     private val store = FakeCloud.Store(signed.player)
-    private val a = FakeCloud(store, identity)
-    private val b = FakeCloud(store, FakeIdentity(signed))
+    private val a = phone.connect(store)
+    private val b = FakeCloud.Phone(signed).connect(store)
     private val meta = CloudMeta(2, 0.25f, 120, 3500, "a", 3)
     private val bytes = byteArrayOf(1, 2, 3)
 
@@ -44,7 +44,7 @@ class FakeCloudTest {
         check(copy.contentEquals(byteArrayOf(1, 2, 3)) && b.downloadedBytes == 3L)
         copy[0] = 0
         check((a.download(title) as Success).value[0] == 1.toByte())
-        check(FakeCloud(FakeCloud.Store(signed.player), identity).peek(title) == Success(null))
+        check(FakeCloud.Phone(signed).connect(FakeCloud.Store(signed.player)).peek(title) == Success(null))
         check(a.peek(TitleId("other")) == Success(null))
         check(b.delete(title) == Success(Unit))
         check(a.peek(title) == Success(null))
@@ -168,7 +168,7 @@ class FakeCloudTest {
 
     @Test
     fun consentIsLocalToOnePhoneProfileAndTitle() = runBlocking {
-        val alternate = FakeCloud(FakeCloud.Store(second.player), identity)
+        val alternate = phone.connect(FakeCloud.Store(second.player))
         a.allow()
         check(a.upload(title, bytes, meta) == Success(Unit))
         check(a.upload(other, bytes, meta) == Failure.ConsentRequired)
@@ -244,5 +244,93 @@ class FakeCloudTest {
             check((b.download(title) as Success).value.contentEquals(bytes))
         }
         check(a.upload(title, bytes, meta) == Success(Unit))
+    }
+
+    @Test
+    fun replacementPreservesLocalChoicesAndRetiresEditsEvenBeforeAnAnswer() = runBlocking {
+        a.allow()
+        check(checkNotNull(a.editConsent(other))(false))
+        val pending = checkNotNull(a.editConsent(title))
+        val unanswered = TitleId("new")
+        val prompt = checkNotNull(a.editConsent(unanswered))
+        val current = phone.connect(store)
+        check(!pending(false) && !prompt(true))
+        check(a.consent(title) == null && a.editConsent(title) == null)
+        check(current.consent(title) == true && current.consent(other) == false)
+        check(current.consent(unanswered) == null)
+        check(b.consent(title) == null && b.consent(other) == null)
+        check(current.upload(title, bytes, meta) == Success(Unit))
+        check(checkNotNull(current.editConsent(title))(false))
+        val latest = phone.connect(store)
+        check(latest.consent(title) == false)
+        check(latest.upload(title, bytes, meta) == Failure.ConsentRequired)
+        check(latest.uploadAttempts == 0)
+        check(b.peek(title) == Success(meta))
+        check(latest.delete(title) == Success(Unit))
+        check(b.peek(title) == Success(null))
+    }
+
+    @Test
+    fun retiredClientCannotBeginWorkEvenAfterNewApproval() = runBlocking {
+        a.allow()
+        val current = phone.connect(store)
+        check(checkNotNull(current.editConsent(title))(false))
+        current.allow()
+        check(current.upload(title, bytes, meta) == Success(Unit))
+        a.enqueue { error("retired transport") }
+        check(a.peek(title) == Failure.Conflict)
+        check(a.download(title) == Failure.Conflict)
+        check(a.upload(title, bytes, meta) == Failure.Conflict)
+        check(a.delete(title) == Failure.Conflict)
+        check(a.uploadAttempts == 0 && a.downloadedBytes == 0L)
+        check((b.download(title) as Success).value.contentEquals(bytes))
+    }
+
+    @Test
+    fun replacingAnActiveClientInvalidatesAllFourSuspendedCalls() = runBlocking {
+        a.allow()
+        check(a.upload(title, bytes, meta) == Success(Unit))
+        val resume = CompletableDeferred<Unit>()
+        repeat(4) {
+            a.enqueue {
+                resume.await()
+                null
+            }
+        }
+        val calls = listOf(
+            async(start = CoroutineStart.UNDISPATCHED) { a.peek(title) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.download(title) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.upload(title, byteArrayOf(7, 8, 9), meta) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.delete(title) },
+        )
+        check(calls.none { it.isCompleted })
+        val current = phone.connect(store)
+        resume.complete(Unit)
+        check(calls.all { it.await() == Failure.Conflict })
+        check(a.downloadedBytes == 0L)
+        check((current.download(title) as Success).value.contentEquals(bytes))
+    }
+
+    @Test
+    fun replacementOnlyRetiresOneProfileOnOnePhone() = runBlocking {
+        val secondStore = FakeCloud.Store(second.player)
+        val alternate = phone.connect(secondStore)
+        identity.publish(second)
+        alternate.allow()
+        identity.publish(signed)
+        a.allow()
+        b.allow()
+        val edit = checkNotNull(b.editConsent(other))
+        val current = phone.connect(store)
+        check(checkNotNull(current.editConsent(title))(false))
+        check(edit(true) && b.consent(title) == true)
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        identity.publish(second)
+        check(alternate.upload(title, bytes, meta) == Success(Unit))
+        val next = phone.connect(secondStore)
+        check(next.consent(title) == true)
+        identity.publish(signed)
+        check(current.consent(title) == false)
+        check(current.upload(title, bytes, meta) == Failure.ConsentRequired)
     }
 }
