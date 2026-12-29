@@ -18,7 +18,7 @@ P68.16,built,4482e62a5,2026-12-29,JVM PlaceCameraTest 10 PlaceStepsTest 7 in the
 P68.17,pending-device,3742d71d4,2026-12-29,JVM PlacePreflightTest 5 PlaceLevelsTest 4 in the real Android build (scene3d 122 of 122),first frame and ten minutes of turning wait for a phone; PlaceLifecycleTest is ready for it; nobody else has read it
 P68.18,built,23bc0506a,2026-12-29,JVM PlaceSessionTest 7 in the real Android build,nobody else has read it
 P68.19,built,011b29d4e,2026-12-29,JVM PlanLayoutTest 11 SHOT PlanShotsTest 8 pictures in the real Android build,"two rules broken by a second agent, both red, then green; pictures approved by the lead, who mended a name that ran through a wall; waits for P68.01"
-P68.20,built,2c833102b,2026-12-29,JVM RoundMathTest 7 PlaceScenesTest 2 PlacePicturesTest 3 SHOT RoundShotsTest 10 pictures in the real Android build,68 of 69 regions of the store room lie on their point; nobody else has read it
+P68.20,built,570b73550,2026-12-29,JVM PlaceScreenTest 7 RoundMathTest 7 PlaceScenesTest 2 PlacePicturesTest 3 in the real Android build,"the pictures of the page are open until the names of the plan are mended; the model itself is seen only on a phone; read by the lead; 68 of 69 regions of the store room lie on their point"
 P68.22,open,b0369985f,2026-12-29,JVM SurroundingsTest 4,built: the rules of what stands around a listener; screen part and words open
 P69.01,done,2339c9019,2026-12-29,JVM EpisodeMediaTest 5,"two rules broken by a second agent, both red, then green"
 P69.02,done,2339c9019,2026-12-29,JVM MediaGateTest (table of the document),confirmed by a second agent; numbers of films move to their owner when Book 2 is joined
