@@ -1,6 +1,6 @@
 # Phase 62 · the sound bench · report
 
-**DRAFT, 29 December 2026, 11:40 UTC.** The phase is not finished. What has no number yet says "open".
+**DRAFT, 29 December 2026, 11:40 UTC.** The phase is not finished; the work is paused, see `resume/s08.md`. What has no number yet says "open".
 
 ## The exit gate, line by line
 
