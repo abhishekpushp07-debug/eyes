@@ -114,7 +114,7 @@ private fun TitleSession.shownSet(
 ): Target? {
     val lines = pattern.items.filterIsInstance<Target.Message>()
     val sources = if (lines.isEmpty()) emptyList() else messageSources(frame).toList()
-    val rows = pairUp(lines.map { line -> sources.indices.filter { line.matches(sources[it]) } })
+    val rows = pairUp(lines.map { line -> sources.indices.filter { frame.isMeant(line, sources[it]) } })
     val shown =
         rows.values.map { sources[it] } +
             partsAtHand(frame, pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) })
@@ -124,7 +124,13 @@ private fun TitleSession.shownSet(
 private fun TitleSession.visibleMessage(
     frame: SessionState,
     message: Target.Message,
-): Target? = messageSources(frame).firstOrNull { message.matches(it) }
+): Target? = messageSources(frame).firstOrNull { frame.isMeant(message, it) }
+
+/** The row says all of its words, what is said in a voice note too. The piece in his hand keeps that to itself. */
+private fun SessionState.isMeant(
+    declared: Target.Message,
+    piece: Target,
+): Boolean = view.raw.selection(piece)?.let(declared::matches) == true
 
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =

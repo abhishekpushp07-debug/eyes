@@ -1,0 +1,2710 @@
+[
+ {
+  "id": "P52.01",
+  "phase": 52,
+  "title": "Every phase has a table in the packs",
+  "tier": "U",
+  "module": ":kernel: :script:model",
+  "deps": [],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/StoryTable.kt",
+   "script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt",
+   "script/model/src/test/kotlin/studio/script/model/StoryTableTest.kt",
+   "script/model/src/test/kotlin/studio/script/model/StoryTableDamageTest.kt"
+  ],
+  "tests": [
+   "StoryTableDamageTest",
+   "StoryTableTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "StoryTableTest: a pack without tables keeps its bytes, hash and version; a table travels and is decoded once"
+   },
+   {
+    "kind": "JVM",
+    "text": "StoryTableDamageTest: a wrong date, a failed check, a wrong shape and an unknown key read as absent; an empty table leaves no trace in either pack"
+   }
+  ]
+ },
+ {
+  "id": "P52.02",
+  "phase": 52,
+  "title": "The new targets, all at once",
+  "tier": "U",
+  "module": ":script:model: :engine",
+  "deps": [
+   "P52.01"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/ir/ReadingTargets.kt",
+   "engine/src/main/kotlin/studio/engine/vm/TargetForms.kt",
+   "engine/src/test/kotlin/studio/engine/vm/TargetWorldTest.kt",
+   "sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt"
+  ],
+  "tests": [
+   "RobotTargetsTest",
+   "TargetWorldTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "TargetFormsTest, TargetWorldTest: every form accepts itself in a played world; a phrase marked in one bubble is not taken from another"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest: a set of twenty loose parts is decided; GivenAnswerTest: what was handed in survives a restore and the end of the episode"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest, GivenNumberTest: a kept number means the same when it is read back; two papers are two worlds"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest: पिता is not पति, ₹500 is not $500; a whole bubble is never taken for a longer one around the same words"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest, GivenAfterUpdateTest: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer. When the thing itself is gone, the option stands and no other thing is shown in its place; a raw answer of an older save still opens"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest, WrappedMessageTest: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without"
+   },
+   {
+    "kind": "JVM",
+    "text": "TargetWorldTest, MessageTargetTest, VisibleToolOptionsTest: a packed message says what its bubble says; a voice note is never taken for another, on the board and in the list of last resort, and nobody is told its words"
+   },
+   {
+    "kind": "SIM",
+    "text": "RobotTargetsTest: the robot solves every nested form and offers nothing that was not delivered"
+   }
+  ]
+ },
+ {
+  "id": "P52.03",
+  "phase": 52,
+  "title": "One list of tool kinds",
+  "tier": "S",
+  "module": ":engine",
+  "deps": [],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt",
+   "engine/src/test/kotlin/studio/engine/ToolKindsTest.kt"
+  ],
+  "tests": [
+   "ToolKindsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ToolKindsTest: a table of what each reader does for each kind, green on the old readers first"
+   },
+   {
+    "kind": "BUILD",
+    "text": "`ArgumentLinks.kt` and `InstalledSurfaces.kt` read `InteractionView.roams`"
+   }
+  ]
+ },
+ {
+  "id": "P52.04",
+  "phase": 52,
+  "title": "Room in the files that everybody needs",
+  "tier": "S",
+  "module": ":engine: :ui:phone",
+  "deps": [],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/session/SessionActor.kt",
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
+   "app/src/main/kotlin/studio/app/RootHost.kt",
+   "engine/src/test/kotlin/studio/engine/TareekhE1VirtualPlayTest.kt"
+  ],
+  "tests": [
+   "TareekhE1VirtualPlayTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "TareekhE1VirtualPlayTest and all other tests of :engine: green before and after each commit, the dump of the API unchanged"
+   },
+   {
+    "kind": "BUILD",
+    "text": "each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own"
+   }
+  ]
+ },
+ {
+  "id": "P52.05",
+  "phase": 52,
+  "title": "The phones of a title and the one in hand",
+  "tier": "U",
+  "module": ":script:model: :engine",
+  "deps": [
+   "P52.01"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/Phones.kt",
+   "engine/src/main/kotlin/studio/engine/phone/Phones.kt",
+   "engine/src/test/kotlin/studio/engine/PhonesTest.kt",
+   "script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt"
+  ],
+  "tests": [
+   "PhonesTableTest",
+   "PhonesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt`: one conversation on two phones is refused and reads as absent"
+   },
+   {
+    "kind": "JVM",
+    "text": "PhonesTest: null for one phone; the hand changes at its row; old rows keep their holder; a damaged row leaves the phone where it is"
+   }
+  ]
+ },
+ {
+  "id": "P52.06",
+  "phase": 52,
+  "title": "Save format 3, and every phase's own fields in it",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P52.05"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/session/ViewState.kt",
+   "engine/src/main/kotlin/studio/engine/save/AtomicStore.kt",
+   "engine/src/test/kotlin/studio/engine/SavedPlayerTest.kt",
+   "engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt"
+  ],
+  "tests": [
+   "HistoricalSaveTest",
+   "SavedPlayerTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "v1 and v2 fixtures load, nothing lost, and are never rewritten by loading"
+   },
+   {
+    "kind": "JVM",
+    "text": "a v3 save with every field filled comes back equal; one with none filled is byte for byte a v2 save but for its number"
+   },
+   {
+    "kind": "JVM",
+    "text": "a replay slot cannot take the lease of the main slot"
+   },
+   {
+    "kind": "JVM",
+    "text": "SavedPlayerTest, AfterTheEndSaveTest: what the player opens after the last episode is kept"
+   },
+   {
+    "kind": "JVM",
+    "text": "HistoricalSaveTest, AcceptedOnceTest: an update that rewrites a marked line, moves a film or an hour, or takes a file away restarts no running evening and empties no finished one; the session itself refuses a mark that nobody said (PinPartTest)"
+   },
+   {
+    "kind": "JVM",
+    "text": "HistoricalSaveTest, LaidPapersTest: one file and one conversation more in front change no paper and no mark, below a running and below a finished episode"
+   }
+  ]
+ },
+ {
+  "id": "P52.07",
+  "phase": 52,
+  "title": "From a row to its line in the story",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P52.01"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/session/SessionStoryIndex.kt",
+   "engine/src/test/kotlin/studio/engine/SessionStoryIndexTest.kt",
+   "engine/src/test/kotlin/studio/engine/PhonesAfterReloadTest.kt"
+  ],
+  "tests": [
+   "PhonesAfterReloadTest",
+   "SessionStoryIndexTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "every row of the compiled fixture maps to its operation; rows of an answer map to question and option"
+   },
+   {
+    "kind": "JVM",
+    "text": "the index of a restored session equals the index of the one that never stopped"
+   }
+  ]
+ },
+ {
+  "id": "P52.08",
+  "phase": 52,
+  "title": "Silent rows",
+  "tier": "S",
+  "module": ":engine",
+  "deps": [
+   "P52.05"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/StoryEvents.kt",
+   "engine/src/main/kotlin/studio/engine/query/PillText.kt",
+   "engine/src/test/kotlin/studio/engine/SilentPillTest.kt"
+  ],
+  "tests": [
+   "SilentPillTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SilentPillTest: for each kind, no pause, no cue, no notice, no unread, no row, no words; an unknown kind behaves the same"
+   }
+  ]
+ },
+ {
+  "id": "P52.09",
+  "phase": 52,
+  "title": "`phones.toml`",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P52.05"
+  ],
+  "files": [
+   "docs/bindings/phones.md",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt"
+  ],
+  "tests": [
+   "PhoneFaultsTest",
+   "PhoneScriptTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "a table with only ids and owners compiles; each kind of mistake gives its code at its line"
+   },
+   {
+    "kind": "JVM",
+    "text": "a title without the file gives the same pack bytes as before this phase"
+   }
+  ]
+ },
+ {
+  "id": "P52.10",
+  "phase": 52,
+  "title": "`# PHONE` cuts a chapter into pieces",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P52.09"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneRows.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt"
+  ],
+  "tests": [
+   "PhoneFaultsTest",
+   "PhoneScriptTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`@ Ravi` on two phones gives two conversations with the right members; a group loses the holder and keeps the others"
+   },
+   {
+    "kind": "JVM",
+    "text": "a change behind a flag compiles when both roads meet again on one phone, and is refused at the meeting line when they do not"
+   },
+   {
+    "kind": "JVM",
+    "text": "a chapter that begins without a phone, and a message sent as `ME` by somebody who does not hold one, are errors with their line"
+   }
+  ]
+ },
+ {
+  "id": "P52.11",
+  "phase": 52,
+  "title": "One clock across all phones",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P52.10"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneClock.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt"
+  ],
+  "tests": [
+   "PhoneFaultsTest",
+   "PhoneScriptTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "09:00 to 10:00 on one phone, then 09:00 again on the next: both hours lie on the same date"
+   },
+   {
+    "kind": "JVM",
+    "text": "601 minutes and an unannounced step are refused, on one date and over midnight; every existing fixture keeps its minutes"
+   },
+   {
+    "kind": "JVM",
+    "text": "00:20 on hers, 23:55 on his, 00:30 on hers: the dates go back and forth with the hours, in the engine too"
+   }
+  ]
+ },
+ {
+  "id": "P52.12",
+  "phase": 52,
+  "title": "What came meanwhile, and the message met twice",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P52.11"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/SameMessagesTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt"
+  ],
+  "tests": [
+   "PhoneFaultsTest",
+   "SameMessagesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies in one conversation, another sender: each refused"
+   },
+   {
+    "kind": "JVM",
+    "text": "SameMessagesTest: an answer takes every copy, also inside a set or a sequence"
+   },
+   {
+    "kind": "JVM",
+    "text": "PhoneFaultsTest: a block that never ends, lies inside another or reaches past its change of phone is refused"
+   },
+   {
+    "kind": "JVM",
+    "text": "a question inside a block is refused: nobody could answer it"
+   }
+  ]
+ },
+ {
+  "id": "P52.13",
+  "phase": 52,
+  "title": "What came meanwhile waits there",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P52.12",
+   "P52.08"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/phone/Meanwhile.kt",
+   "engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt",
+   "engine/src/test/kotlin/studio/engine/MeanwhileTest.kt",
+   "engine/src/test/kotlin/studio/engine/HandOverStopTest.kt"
+  ],
+  "tests": [
+   "HandOverStopTest",
+   "MeanwhileTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "three messages that came while the phone lay away are unread, in their order, at their minutes; the visible clock never shows one of them"
+   },
+   {
+    "kind": "JVM",
+    "text": "a line of the owner in the block needs no press; the same line outside it does"
+   },
+   {
+    "kind": "JVM",
+    "text": "a restore in the middle of the change gives the same frame"
+   }
+  ]
+ },
+ {
+  "id": "P52.14",
+  "phase": 52,
+  "title": "Each phone counts for itself",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P52.13",
+   "P52.06"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt",
+   "engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt"
+  ],
+  "tests": [
+   "PhoneCountsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "two phones, ten messages each: after every change lists, badges and notices hold only the one in hand"
+   },
+   {
+    "kind": "JVM",
+    "text": "back on the first phone the player stands where he left it, also after a restore"
+   }
+  ]
+ },
+ {
+  "id": "P52.15",
+  "phase": 52,
+  "title": "An hour on three phones",
+  "tier": "U",
+  "module": ":sim: titles/_fixtures",
+  "deps": [
+   "P52.13"
+  ],
+  "files": [
+   "titles/_fixtures/three/",
+   "sim/src/main/kotlin/studio/sim/PhoneOrders.kt",
+   "sim/src/test/kotlin/studio/sim/PhoneOrdersTest.kt"
+  ],
+  "tests": [
+   "PhoneOrdersTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "every permitted order of the hour ends in the same facts, and the number of orders is printed"
+   },
+   {
+    "kind": "SIM",
+    "text": "10,000 seasons, zero stuck states, zero right answers refused"
+   },
+   {
+    "kind": "JVM",
+    "text": "a second run with the same seed gives the same hash after every step"
+   }
+  ]
+ },
+ {
+  "id": "P52.16",
+  "phase": 52,
+  "title": "The player picks the next phone",
+  "tier": "U",
+  "module": ":engine: :script:compiler",
+  "deps": [
+   "P52.15"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt",
+   "sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt"
+  ],
+  "tests": [
+   "PhoneChoiceTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "a piece that needs the other one is refused with both lines"
+   },
+   {
+    "kind": "SIM",
+    "text": "both orders end in the same facts; the phone taken second shows its hour, not the later one"
+   }
+  ]
+ },
+ {
+  "id": "P52.17",
+  "phase": 52,
+  "title": "The hand-over",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P52.14"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/phone/",
+   "ui/phone/src/test/kotlin/studio/ui/phone/HandOverTest.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/HandOverStoryTest.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/HandOverShotsTest.kt"
+  ],
+  "tests": [
+   "HandOverShotsTest",
+   "HandOverStoryTest",
+   "HandOverTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "six frames, tall and 360 dp, dark and light, font 1.0 and 1.5; the clock going back; reduced motion"
+   },
+   {
+    "kind": "JVM",
+    "text": "no frame shows the new lock screen, or its hour, before the picture has come to it"
+   },
+   {
+    "kind": "JVM",
+    "text": "the state machine: a rotation, a press of back or a killed process at each of its five moments ends on the right phone"
+   },
+   {
+    "kind": "DEV",
+    "text": "five people say whose phone it is and what hour, after every change"
+   }
+  ]
+ },
+ {
+  "id": "P52.18",
+  "phase": 52,
+  "title": "Every phone is somebody's",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P52.17"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneLook.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt"
+  ],
+  "tests": [
+   "PhoneFaultsTest",
+   "PhoneLookTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "three phones side by side: home, lock, one conversation; nobody can take one for another without reading"
+   },
+   {
+    "kind": "JVM",
+    "text": "contrast of every phone's colours is checked by the compiler, not only of the first"
+   },
+   {
+    "kind": "SHOT",
+    "text": "a title with one phone: every existing picture unchanged"
+   }
+  ]
+ },
+ {
+  "id": "P52.19",
+  "phase": 52,
+  "title": "Names, contacts, search and drafts belong to the phone",
+  "tier": "S",
+  "module": ":ui:phone: :apps:chat",
+  "deps": [
+   "P52.18"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/phone/PhoneNames.kt",
+   "engine/src/test/kotlin/studio/engine/PhoneNamesTest.kt",
+   "apps/chat/src/test/kotlin/studio/apps/chat/PhoneNamesShownTest.kt"
+  ],
+  "tests": [
+   "PhoneNamesShownTest",
+   "PhoneNamesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "one contact with two names, asked in all six places on both phones"
+   },
+   {
+    "kind": "JVM",
+    "text": "search on one phone finds nothing that lies only on another, and its history is its own"
+   },
+   {
+    "kind": "BUILD",
+    "text": "`:apps:chat` and `:ui:phone` compile and their tests are green"
+   }
+  ]
+ },
+ {
+  "id": "P52.20",
+  "phase": 52,
+  "title": "A kept thing remembers its phone",
+  "tier": "U",
+  "module": ":engine: :apps:evidence",
+  "deps": [
+   "P52.19"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/phone/Held.kt",
+   "engine/src/test/kotlin/studio/engine/HeldTest.kt",
+   "apps/evidence/src/test/kotlin/studio/apps/evidence/OriginOnTheBoardTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/PhoneHeldTest.kt"
+  ],
+  "tests": [
+   "HeldTest",
+   "OriginOnTheBoardTest",
+   "PhoneHeldTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "a thing kept on one phone is on the board with its phone after three changes and a restore"
+   },
+   {
+    "kind": "JVM",
+    "text": "a question whose answer lies elsewhere is refused with the line of the pin and of the question"
+   },
+   {
+    "kind": "SHOT",
+    "text": "the board with things of three phones"
+   }
+  ]
+ },
+ {
+  "id": "P52.21",
+  "phase": 52,
+  "title": "The keypad phone",
+  "tier": "U",
+  "module": ":ui:phone: :apps:chat",
+  "deps": [
+   "P52.18"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/keypad/",
+   "ui/phone/src/test/kotlin/studio/ui/phone/KeypadTest.kt",
+   "apps/chat/src/main/kotlin/studio/apps/chat/keypad/",
+   "apps/chat/src/test/kotlin/studio/apps/chat/KeypadWalkTest.kt"
+  ],
+  "tests": [
+   "KeypadTest",
+   "KeypadWalkTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "list, message, choice, contacts, empty; 360 dp and tall, font 1.0 and 1.5"
+   },
+   {
+    "kind": "JVM",
+    "text": "the whole fixture is played with the keys up, down, select, back and one to nine alone"
+   },
+   {
+    "kind": "JVM",
+    "text": "a question that this phone cannot show (a picture, a board) opens in its list form, and the compiler warns"
+   }
+  ]
+ },
+ {
+  "id": "P52.22",
+  "phase": 52,
+  "title": "Nobody needs eyes to know whose phone it is",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P52.17",
+   "P52.21"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt"
+  ],
+  "tests": [
+   "HandOverVoiceTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "the spoken lines of every change in the fixture, compared as text; none names a person whom the story has not shown"
+   },
+   {
+    "kind": "JVM",
+    "text": "no two announcements within one change; focus lands on the unlock action"
+   },
+   {
+    "kind": "DEV",
+    "text": "TalkBack through the whole fixture"
+   }
+  ]
+ },
+ {
+  "id": "P52.23",
+  "phase": 52,
+  "title": "Killed at any moment, back on the right phone",
+  "tier": "U",
+  "module": ":engine: :sim",
+  "deps": [
+   "P52.16",
+   "P52.20"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/PhoneSaves.kt",
+   "sim/src/test/kotlin/studio/sim/PhoneSavesTest.kt",
+   "engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt",
+   "titles/_fixtures/three/saves/"
+  ],
+  "tests": [
+   "HistoricalSaveTest",
+   "PhoneSavesTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "stop and load after every row of the fixture, and at each moment of a change"
+   },
+   {
+    "kind": "JVM",
+    "text": "every v1 and v2 save of Books 1 and 2 loads as one phone, compared field by field"
+   },
+   {
+    "kind": "JVM",
+    "text": "a save whose phone no longer exists in the title opens on the first phone and loses nothing"
+   }
+  ]
+ },
+ {
+  "id": "P52.24",
+  "phase": 52,
+  "title": "The player's walk",
+  "tier": "U",
+  "module": "",
+  "deps": [
+   "P52.01",
+   "P52.02",
+   "P52.03",
+   "P52.04",
+   "P52.05",
+   "P52.06",
+   "P52.07",
+   "P52.08",
+   "P52.09",
+   "P52.10",
+   "P52.11",
+   "P52.12",
+   "P52.13",
+   "P52.14",
+   "P52.15",
+   "P52.16",
+   "P52.17",
+   "P52.18",
+   "P52.19",
+   "P52.20",
+   "P52.21",
+   "P52.22",
+   "P52.23"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "a film strip of every change in the walk lies in the report"
+   },
+   {
+    "kind": "DEV",
+    "text": "the same walk on a phone"
+   }
+  ]
+ },
+ {
+  "id": "P52.25",
+  "phase": 52,
+  "title": "The gate",
+  "tier": "S",
+  "module": "",
+  "deps": [
+   "P52.24"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "every line of the exit gate has its command and its result in the report"
+   },
+   {
+    "kind": "BUILD",
+    "text": "`g.sh gate` green, or the exact list of what waits for the Android tools"
+   },
+   {
+    "kind": "DOC",
+    "text": "every row in `ledger/s02.csv` agrees with what ran"
+   }
+  ]
+ },
+ {
+  "id": "P55.01",
+  "phase": 55,
+  "title": "Taken in untouched",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/SealTest.kt"
+  ],
+  "tests": [
+   "SealTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SealTest: files with CRLF, a byte order mark, no last newline and Devanagari arrive with equal bytes; a write that fails half way leaves the old folder"
+   },
+   {
+    "kind": "JVM",
+    "text": "one flipped byte in a sealed chapter is named by file, never by content"
+   }
+  ]
+ },
+ {
+  "id": "P55.02",
+  "phase": 55,
+  "title": "A new version of a chapter",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [
+   "P55.01"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt"
+  ],
+  "tests": [
+   "NewVersionTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "a moved line keeps its binding, a changed line that is bound gives one question with both line numbers, an unchanged chapter changes nothing"
+   }
+  ]
+ },
+ {
+  "id": "P55.03",
+  "phase": 55,
+  "title": "Which file is which episode",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt"
+  ],
+  "tests": [
+   "ChapterFilesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "five ways of naming; a double, a gap and a wrong header each give their question and an untouched target"
+   }
+  ]
+ },
+ {
+  "id": "P55.04",
+  "phase": 55,
+  "title": "The title's skeleton",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt",
+   "titles/_template/title.toml",
+   "script/cli/src/test/kotlin/studio/script/cli/SkeletonTest.kt"
+  ],
+  "tests": [
+   "SkeletonTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "skeleton of the practice chapters compiles with zero errors; a second run changes zero bytes; a new sender in a new chapter adds one row and no more"
+   }
+  ]
+ },
+ {
+  "id": "P55.05",
+  "phase": 55,
+  "title": "People and phones from the chapters",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [
+   "P55.04",
+   "P51.07"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/People.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/PeopleTest.kt"
+  ],
+  "tests": [
+   "PeopleTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "on `big`: 14 turns, the right owner for each; a near miss of a name is a question with both spellings' line numbers"
+   }
+  ]
+ },
+ {
+  "id": "P55.06",
+  "phase": 55,
+  "title": "A question for the writer",
+  "tier": "U",
+  "module": ":script:model :script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/Question.kt",
+   "docs/questions.md",
+   "script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt"
+  ],
+  "tests": [
+   "QuestionTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "each code intake can raise has its question in plain words; an answer silences exactly one; no question holds a word of the chapter"
+   }
+  ]
+ },
+ {
+  "id": "P55.07",
+  "phase": 55,
+  "title": "What waits for a later phase plays as plain text",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P51.12"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt",
+   "docs/bindings/needs.md",
+   "script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt",
+   "sim/src/test/kotlin/studio/sim/PlainFormTest.kt"
+  ],
+  "tests": [
+   "PlainFormTest",
+   "WaitsForTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "`big` with every new prompt unmet: zero stuck states; [JVM] a need met twice, or a binding for one marked \"later\", is named at its line"
+   }
+  ]
+ },
+ {
+  "id": "P55.08",
+  "phase": 55,
+  "title": "Intake says who has to do what",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [
+   "P51.13",
+   "P55.06",
+   "P55.07"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/IntakeReport.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/IntakePageTest.kt"
+  ],
+  "tests": [
+   "IntakePageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "golden page for `big` in text and JSON; a planted secret sentence appears in neither"
+   }
+  ]
+ },
+ {
+  "id": "P55.09",
+  "phase": 55,
+  "title": "One command from folder to title",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [
+   "P55.01",
+   "P55.08"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt"
+  ],
+  "tests": [
+   "MoveInTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "practice chapters into an empty title: sums equal, zero errors; every step made to fail once, the tree byte for byte as before"
+   },
+   {
+    "kind": "JVM",
+    "text": "`big` in under 60 seconds, the time printed"
+   }
+  ]
+ },
+ {
+  "id": "P55.10",
+  "phase": 55,
+  "title": "Playable on the owner's phone tonight",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt"
+  ],
+  "tests": [
+   "PlayTonightTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "the pack opens in the runtime of the writer's road; [DEV] on a phone"
+   }
+  ]
+ },
+ {
+  "id": "P55.11",
+  "phase": 55,
+  "title": "Nothing outside the title moved",
+  "tier": "U",
+  "module": "build-logic",
+  "deps": [],
+  "files": [
+   "tools/book3/story-gate.sh",
+   "tools/book3/test_story_gate.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "a planted change in :engine, in another title and in a sealed chapter each fail with the path; a clean branch passes"
+   }
+  ]
+ },
+ {
+  "id": "P55.12",
+  "phase": 55,
+  "title": "No word of a story in the studio",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [
+   "P55.11"
+  ],
+  "files": [
+   "tools/book3/story-words.py",
+   "tools/book3/test_story_words.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "a planted name of the new title in a module fails; a title added at run time is covered without a change"
+   }
+  ]
+ },
+ {
+  "id": "P55.13",
+  "phase": 55,
+  "title": "The clue ledger from the chapters",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P51.22"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/ClueLedger.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/ClueLedgerTest.kt"
+  ],
+  "tests": [
+   "ClueLedgerTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "on the practice chapters the found places equal the hand-made ledger; a planted pin without a source is a question; the truth column is in no pack"
+   }
+  ]
+ },
+ {
+  "id": "P55.14",
+  "phase": 55,
+  "title": "Two families of made-up chapters",
+  "tier": "S",
+  "module": "titles",
+  "deps": [],
+  "files": [
+   "tools/book3/make_chapters.py",
+   "script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt"
+  ],
+  "tests": [
+   "HostileChaptersTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "each hostile file gives its one question and stops nothing else"
+   }
+  ]
+ },
+ {
+  "id": "P55.15",
+  "phase": 55,
+  "title": "Every road of a title that came in",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P51.14",
+   "P51.16"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/TitleRoads.kt",
+   "sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt"
+  ],
+  "tests": [
+   "TitleRoadsTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "`mini`, the practice title and `big`: zero stuck states; the same seeds give the same report"
+   }
+  ]
+ },
+ {
+  "id": "P55.16",
+  "phase": 55,
+  "title": "A twin that plays any title through the screens",
+  "tier": "U",
+  "module": ":app",
+  "deps": [],
+  "files": [
+   "app/src/test/kotlin/studio/app/SeasonTwin.kt",
+   "app/src/test/kotlin/studio/app/SeasonTwinTest.kt"
+  ],
+  "tests": [
+   "SeasonTwinTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "the practice title and `mini` without a line of code about either; a planted difference is found at its op"
+   }
+  ]
+ },
+ {
+  "id": "P55.17",
+  "phase": 55,
+  "title": "What the player could not know",
+  "tier": "S",
+  "module": ":sim",
+  "deps": [
+   "P51.22",
+   "P55.15"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "sim/src/test/kotlin/studio/sim/ProofInHandTest.kt"
+  ],
+  "tests": [
+   "ProofInHandTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "a planted question before its proof is found with one example road"
+   }
+  ]
+ },
+ {
+  "id": "P55.18",
+  "phase": 55,
+  "title": "The needs of a season, side by side",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/SeasonNeeds.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/SeasonNeedsTest.kt"
+  ],
+  "tests": [
+   "SeasonNeedsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "golden table on `big` and the practice chapters; counts equal the needs of the single chapters"
+   }
+  ]
+ },
+ {
+  "id": "P55.19",
+  "phase": 55,
+  "title": "The cold reader's sheet",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/story/ColdReader.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/ColdReaderTest.kt"
+  ],
+  "tests": [
+   "ColdReaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "five points a chapter, none after the answer is shown; the sheet names no pin that is not yet found"
+   }
+  ]
+ },
+ {
+  "id": "P55.20",
+  "phase": 55,
+  "title": "The writer's evening, on one page",
+  "tier": "S",
+  "module": "docs",
+  "deps": [],
+  "files": [
+   "docs/writers-evening.md",
+   "script/cli/src/test/kotlin/studio/script/cli/WritersEveningPageTest.kt"
+  ],
+  "tests": [
+   "WritersEveningPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "every command on the page is run by a test, and its output has the lines the page promises"
+   }
+  ]
+ },
+ {
+  "id": "P55.21",
+  "phase": 55,
+  "title": "Episodes 1 to 3 taken in",
+  "tier": "STORY",
+  "module": "",
+  "deps": [],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "STORY",
+    "text": "sums equal the writer's; zero open questions that stop"
+   }
+  ]
+ },
+ {
+  "id": "P55.22",
+  "phase": 55,
+  "title": "Bound and staged",
+  "tier": "STORY",
+  "module": "",
+  "deps": [],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "STORY",
+    "text": "coverage of prompts and voice 100 %; every placeholder in the list"
+   }
+  ]
+ },
+ {
+  "id": "P55.23",
+  "phase": 55,
+  "title": "Through the interface",
+  "tier": "STORY",
+  "module": "",
+  "deps": [],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "STORY",
+    "text": "every road through the real screens equals its engine-only twin; 10,000 seasons, zero stuck; a cold reader's sheet for each episode"
+   }
+  ]
+ },
+ {
+  "id": "P55.24",
+  "phase": 55,
+  "title": "The evening, walked",
+  "tier": "U",
+  "module": "all",
+  "deps": [],
+  "files": [
+   "script/cli/src/test/kotlin/studio/script/cli/EveningWalkTest.kt",
+   "docs/book3/phase-55-walk.md"
+  ],
+  "tests": [
+   "EveningWalkTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "the walk as a test; [DOC] his list, each line closed"
+   }
+  ]
+ },
+ {
+  "id": "P55.25",
+  "phase": 55,
+  "title": "The gate and the report",
+  "tier": "S",
+  "module": "all",
+  "deps": [],
+  "files": [
+   "tools/book3/gate55.sh",
+   "docs/book3/phase-55-report.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "gates 1 to 4 in one command; [DOC] `phase-55-report.md` with the numbers and what waits for the story"
+   }
+  ]
+ },
+ {
+  "id": "P65.01",
+  "phase": 65,
+  "title": "Empty modules for Book 3",
+  "tier": "U",
+  "module": ":app",
+  "deps": [],
+  "files": [
+   "settings.gradle.kts",
+   "docs/architecture/modules.toml",
+   "docs/decisions/ADR-3065-book3-modules.md",
+   "build-logic/convention/src/test/kotlin/StudioModulesTest.kt"
+  ],
+  "tests": [
+   "StudioModulesTest"
+  ],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "checkModuleGraph, checkPurity, checkGenericity and mountCheck name no new problem with all 30 modules"
+   },
+   {
+    "kind": "JVM",
+    "text": "StudioModulesTest: a file of `media/video` belongs to `:media:video` and not to `:media`"
+   }
+  ]
+ },
+ {
+  "id": "P65.02",
+  "phase": 65,
+  "title": "One wiring file per phase",
+  "tier": "U",
+  "module": ":app",
+  "deps": [
+   "P65.01"
+  ],
+  "files": [
+   "app/src/main/kotlin/studio/app/book3/PhaseWiring.kt",
+   "app/src/test/kotlin/studio/app/PluginWiringTest.kt",
+   "app/src/test/kotlin/studio/app/book3/PhaseOrderTest.kt",
+   "ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt"
+  ],
+  "tests": [
+   "PhaseOrderTest",
+   "PluginWiringTest",
+   "SettingsRowTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "PluginWiringTest: a phase that adds an app is in the phone and in the catalog; a kind that is registered twice stops the start and is named"
+   },
+   {
+    "kind": "JVM",
+    "text": "PluginWiringTest: the coach stands in a tool whose movement a phase names, and in no other"
+   },
+   {
+    "kind": "JVM",
+    "text": "PhaseOrderTest: the first phase stands outermost and the phone is drawn once"
+   },
+   {
+    "kind": "JVM",
+    "text": "SettingsRowTest: a line that a phase brings stands in the settings"
+   }
+  ]
+ },
+ {
+  "id": "P65.03",
+  "phase": 65,
+  "title": "Words of Book 3, one file per phase",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/Words.kt",
+   "script/model/src/main/kotlin/studio/script/model/words/P65Words.kt",
+   "script/model/src/test/kotlin/studio/script/model/WordsTest.kt",
+   "docs/book3/WORDS.md"
+  ],
+  "tests": [
+   "WordsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WordsTest: three forms for every key, the same placeholders in all three, Devanagari only in Hindi, no key twice"
+   }
+  ]
+ },
+ {
+  "id": "P65.04",
+  "phase": 65,
+  "title": "The ledger check reads several books",
+  "tier": "U",
+  "module": ":build-logic",
+  "deps": [],
+  "files": [
+   "build-logic/convention/src/main/kotlin/LedgerCheckTask.kt",
+   "build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt",
+   "tools/book3/pockets.py",
+   "tools/book3/test_pockets.py"
+  ],
+  "tests": [
+   "LedgerCheckTaskTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "LedgerCheckTaskTest: a foreign phase, a double id, a done row on a blocked one and a mark without its kind of check are refused by name"
+   },
+   {
+    "kind": "BUILD",
+    "text": "625 rows of Book 1 pass unchanged"
+   }
+  ]
+ },
+ {
+  "id": "P65.05",
+  "phase": 65,
+  "title": "The release check knows the fixtures by their folders",
+  "tier": "U",
+  "module": ":build-logic",
+  "deps": [],
+  "files": [
+   "build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt",
+   "build-logic/convention/src/main/kotlin/ReleaseInspection.kt",
+   "build-logic/convention/src/test/kotlin/CheckReleaseContentsTaskTest.kt"
+  ],
+  "tests": [
+   "CheckReleaseContentsTaskTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CheckReleaseContentsTaskTest: the leak of a new fixture folder is refused by name; an innocent `p52` is not"
+   },
+   {
+    "kind": "JVM",
+    "text": "CheckReleaseContentsTaskTest: an APK with a compressed asset of a title is refused by the name of the asset"
+   },
+   {
+    "kind": "BUILD",
+    "text": "a release APK of a title with one film and one recording passes checkReleaseContents"
+   }
+  ]
+ },
+ {
+  "id": "P65.06",
+  "phase": 65,
+  "title": "A gate for what a merge changed",
+  "tier": "U",
+  "module": ":build-logic",
+  "deps": [
+   "P65.01"
+  ],
+  "files": [
+   "build-logic/convention/src/main/kotlin/GateScope.kt",
+   "build-logic/convention/src/main/kotlin/StudioGatePlugin.kt",
+   "build-logic/convention/src/test/kotlin/GateScopeTest.kt",
+   "docs/gate.md"
+  ],
+  "tests": [
+   "GateScopeTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "GateScopeTest: a shared list file does not start the whole tree; a changed version catalog does; a nested module owns its files"
+   }
+  ]
+ },
+ {
+  "id": "P65.07",
+  "phase": 65,
+  "title": "Build the pure modules without Google's repository",
+  "tier": "U",
+  "module": ":build-logic",
+  "deps": [],
+  "files": [
+   "settings.gradle.kts",
+   "build-logic/convention/build.gradle.kts",
+   "build-logic/pure/Variant.kt",
+   "tools/book3/g.sh"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "in a clean checkout without Android's SDK the pure modules compile and their tests run; the numbers stand in the ledger"
+   }
+  ]
+ },
+ {
+  "id": "P65.08",
+  "phase": 65,
+  "title": "Orders, degrees and the three scenes as data",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/Order.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/Field.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt"
+  ],
+  "tests": [
+   "FieldTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FieldTest: an order survives the way through an answer; an answer that is no order is refused whole; every kind of scene survives the pack"
+   }
+  ]
+ },
+ {
+  "id": "P65.09",
+  "phase": 65,
+  "title": "A raid plays out",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P65.08"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/field/FieldRun.kt",
+   "engine/src/main/kotlin/studio/engine/field/RaidRun.kt",
+   "engine/src/test/kotlin/studio/engine/field/RaidRunTest.kt"
+  ],
+  "tests": [
+   "RaidRunTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RaidRunTest: the degree equals a reference solver written another way for 100 seeded houses and for every order of a house with three doors and three units; a unit that arrives in the same minute holds the door, one that arrives a minute later sees it open; the same order gives the same steps"
+   }
+  ]
+ },
+ {
+  "id": "P65.10",
+  "phase": 65,
+  "title": "Following somebody",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P65.08"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/field/FollowRun.kt",
+   "engine/src/test/kotlin/studio/engine/field/FollowRunTest.kt"
+  ],
+  "tests": [
+   "FollowRunTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FollowRunTest: all orders of three corners against a table worked out by hand; the names of who noticed come in their order; the walk ends at the corner where sight is lost; an order that stops too early is no order"
+   }
+  ]
+ },
+ {
+  "id": "P65.11",
+  "phase": 65,
+  "title": "Watching a place",
+  "tier": "S",
+  "module": ":engine",
+  "deps": [
+   "P65.08"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/field/WatchRun.kt",
+   "engine/src/test/kotlin/studio/engine/field/WatchRunTest.kt"
+  ],
+  "tests": [
+   "WatchRunTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WatchRunTest: the first and the last frame of a window are inside, one before and one after are not; a costly and a clean picture give clean; an empty roll is lost; a fourth picture on a roll of three is refused"
+   }
+  ]
+ },
+ {
+  "id": "P65.12",
+  "phase": 65,
+  "title": "An order finds its option",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P65.09",
+   "P65.10",
+   "P65.11",
+   "P52.01",
+   "P52.03"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/field/FieldAnswer.kt",
+   "engine/src/test/kotlin/studio/engine/field/FieldAnswerTest.kt"
+  ],
+  "tests": [
+   "FieldAnswerTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FieldAnswerTest: three options, forty orders, each lands on the option of its degree; the declared order of every option finds that option; a broken order changes neither the world nor the journal; replay gives the same world hash"
+   }
+  ]
+ },
+ {
+  "id": "P65.13",
+  "phase": 65,
+  "title": "What the screen may know",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P65.12"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/query/Field.kt",
+   "engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt"
+  ],
+  "tests": [
+   "FieldQueryTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every property by reflection; a corner that is not reached hides its cue; the run ends at the same step as the engine's"
+   }
+  ]
+ },
+ {
+  "id": "P65.14",
+  "phase": 65,
+  "title": "A scene in one block",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P65.08",
+   "P65.12",
+   "P51.01"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/FieldSpec.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt",
+   "docs/bindings.md"
+  ],
+  "tests": [
+   "FieldBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FieldBindingTest: one good scene of each kind compiles; each of the eight mistakes gives its own code at its own line; the message of the missing outcome names an order that reaches it"
+   }
+  ]
+ },
+ {
+  "id": "P65.15",
+  "phase": 65,
+  "title": "The fixture title of the phase",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [
+   "P65.14"
+  ],
+  "files": [
+   "titles/_fixtures/p65/title.toml",
+   "titles/_fixtures/p65/seasons/s1/e1.story",
+   "titles/_fixtures/p65/seasons/s1/e1.bind.toml",
+   "sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt"
+  ],
+  "tests": [
+   "FieldFixtureTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "simTitles for the fixture: nine outcomes reached, none stuck"
+   },
+   {
+    "kind": "JVM",
+    "text": "FieldFixtureTest: nine named playthroughs end with nine different sets of flags"
+   }
+  ]
+ },
+ {
+  "id": "P65.16",
+  "phase": 65,
+  "title": "The robot goes outside",
+  "tier": "S",
+  "module": ":sim",
+  "deps": [
+   "P65.14",
+   "P51.05"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/FieldMoves.kt",
+   "sim/src/test/kotlin/studio/sim/FieldMovesTest.kt"
+  ],
+  "tests": [
+   "FieldMovesTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "FieldMovesTest: 2,000 seeded orders for each scene, no crash, no stuck state, every outcome reached at least 50 times, replays equal"
+   }
+  ]
+ },
+ {
+  "id": "P65.17",
+  "phase": 65,
+  "title": "The watch",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P65.13"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/WatchScene.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/Roll.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/WatchSceneTest.kt"
+  ],
+  "tests": [
+   "WatchSceneTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word; laying down asks once"
+   },
+   {
+    "kind": "SHOT",
+    "text": "watch at 360 dp and tall, dark and light, font 1.0 and 1.5: running, one kept, roll full"
+   }
+  ]
+ },
+ {
+  "id": "P65.18",
+  "phase": 65,
+  "title": "The walk",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P65.13"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/PlanView.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/FollowSceneTest.kt"
+  ],
+  "tests": [
+   "FollowSceneTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FollowSceneTest: a way and a distance make one move; a step cannot be taken back; the ring replaces the dot when sight is lost"
+   },
+   {
+    "kind": "SHOT",
+    "text": "a crossing, sight lost, noticed; 360 dp and tall, dark and light, font 1.0 and 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P65.19",
+  "phase": 65,
+  "title": "The plan of a raid",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P65.13",
+   "P65.18"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/RaidScene.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/UnitCards.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/RaidSceneTest.kt"
+  ],
+  "tests": [
+   "RaidSceneTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit"
+   },
+   {
+    "kind": "SHOT",
+    "text": "empty plan, half planned, ready; 360 dp and tall, dark and light, font 1.0 and 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P65.20",
+  "phase": 65,
+  "title": "Playing it out",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P65.18",
+   "P65.19"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/RunStage.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/RunClock.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/RunStageTest.kt"
+  ],
+  "tests": [
+   "RunStageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RunStageTest: closing after minute two and coming back ends in the same world and shows the run again from the order; faster changes no step; exactly one answer is submitted"
+   },
+   {
+    "kind": "SHOT",
+    "text": "minute one, the open door, the end; dark and light, reduced motion"
+   }
+  ]
+ },
+ {
+  "id": "P65.21",
+  "phase": 65,
+  "title": "Voices over the plan",
+  "tier": "S",
+  "module": ":surfaces",
+  "deps": [
+   "P65.20"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/CallStrip.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/CallStripTest.kt"
+  ],
+  "tests": [
+   "CallStripTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CallStripTest: each step sets off its own calls once; without sound nothing is missing; a long line stays as long as its words need"
+   },
+   {
+    "kind": "SHOT",
+    "text": "three captions at font 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P65.22",
+  "phase": 65,
+  "title": "Slow and in words",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P65.17",
+   "P65.18",
+   "P65.19",
+   "P65.20"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/field/WordsForm.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/field/FieldA11y.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/field/SameWorldsTest.kt"
+  ],
+  "tests": [
+   "SameWorldsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SameWorldsTest: for the nine outcomes the three forms give byte for byte the same journal and the same world hash"
+   },
+   {
+    "kind": "SHOT",
+    "text": "the three scenes in words at font 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P65.23",
+  "phase": 65,
+  "title": "The field kit is in the phone",
+  "tier": "S",
+  "module": ":app",
+  "deps": [
+   "P65.15",
+   "P65.21",
+   "P65.22",
+   "P65.02",
+   "P65.03"
+  ],
+  "files": [
+   "app/src/main/kotlin/studio/app/book3/P65Wiring.kt",
+   "script/model/src/main/kotlin/studio/script/model/words/P65Words.kt",
+   "app/src/test/kotlin/studio/app/FieldKitTest.kt"
+  ],
+  "tests": [
+   "FieldKitTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FieldKitTest: the fixture title plays from its first line to its last through the real screens, three times, to three endings"
+   },
+   {
+    "kind": "BUILD",
+    "text": "the line of the phase in `config/unmounted-allow.txt` is gone"
+   }
+  ]
+ },
+ {
+  "id": "P65.24",
+  "phase": 65,
+  "title": "The player's walk",
+  "tier": "U",
+  "module": ":app",
+  "deps": [
+   "P65.23"
+  ],
+  "files": [
+   "docs/book3/phase-65-walk.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "phase-65-walk.md: nine runs, each with its order, its outcome and one honest sentence; every fault found has its commit"
+   },
+   {
+    "kind": "DEV",
+    "text": "the three scenes on a cheap phone: no dropped frame while the markers move, the click in the frame of the touch"
+   }
+  ]
+ },
+ {
+  "id": "P65.25",
+  "phase": 65,
+  "title": "Gate",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P65.24",
+   "P65.16"
+  ],
+  "files": [
+   "docs/book3/phase-65-report.md",
+   "docs/book3/ledger/s11.csv"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "the exit gate above, line by line, with its number"
+   },
+   {
+    "kind": "DOC",
+    "text": "phase-65-report.md"
+   }
+  ]
+ },
+ {
+  "id": "P75.01",
+  "phase": 75,
+  "title": "A season that fits in a hand",
+  "tier": "S",
+  "module": "titles",
+  "deps": [
+   "P65.05",
+   "P72.01"
+  ],
+  "files": [
+   "titles/_fixtures/p75/title.toml",
+   "titles/_fixtures/p75/seasons/s1/e1.story",
+   "titles/_fixtures/p75/seasons/s1/e2.story",
+   "sim/src/test/kotlin/studio/sim/SeasonFixtureTest.kt"
+  ],
+  "tests": [
+   "SeasonFixtureTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "SeasonFixtureTest: every option of both episodes can be chosen"
+   },
+   {
+    "kind": "JVM",
+    "text": "SeasonFixtureTest: the three endings are read from the table under the ids the folder promises"
+   }
+  ]
+ },
+ {
+  "id": "P75.02",
+  "phase": 75,
+  "title": "Three owners, one form",
+  "tier": "U",
+  "module": "tools",
+  "deps": [
+   "P65.04"
+  ],
+  "files": [
+   "tools/book3/season_reports.py",
+   "tools/book3/test_season_reports.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only a report of this build that saw something and found nothing is passed"
+   },
+   {
+    "kind": "TOOL",
+    "text": "test_season_reports: a text with a space, a field that nobody knows and a file that is no JSON fail with the name of the report"
+   }
+  ]
+ },
+ {
+  "id": "P75.03",
+  "phase": 75,
+  "title": "Ten thousand seasons",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P75.01"
+  ],
+  "files": [
+   "sim/src/test/kotlin/studio/sim/SeasonCampaignTest.kt",
+   "sim/build.gradle.kts",
+   "build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt",
+   "build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt"
+  ],
+  "tests": [
+   "SeasonCampaignTest",
+   "StudioCoveragePluginTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "SeasonCampaignTest: 10,000 seasons of the fixture: 0 stuck, 3 of 3 endings, the time in the ledger row"
+   },
+   {
+    "kind": "JVM",
+    "text": "SeasonCampaignTest: a stuck season is written down with a seed that replays it; the same seeds give the same report with one thread and with four"
+   },
+   {
+    "kind": "JVM",
+    "text": "StudioCoveragePluginTest names the new task"
+   }
+  ]
+ },
+ {
+  "id": "P75.04",
+  "phase": 75,
+  "title": "The debt list, dated",
+  "tier": "S",
+  "module": "tools",
+  "deps": [
+   "P75.02"
+  ],
+  "files": [
+   "tools/book3/season_debt.py",
+   "tools/book3/test_season_debt.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_debt: a second run on a later day keeps the first day; a paid debt gets its day once; a debt that comes back keeps its history"
+   },
+   {
+    "kind": "TOOL",
+    "text": "test_season_debt: `debt.json` holds counts and no id; without a report of this build nothing is paid"
+   }
+  ]
+ },
+ {
+  "id": "P75.05",
+  "phase": 75,
+  "title": "What each new screen may take",
+  "tier": "U",
+  "module": "docs",
+  "deps": [
+   "P65.04"
+  ],
+  "files": [
+   "docs/book3/screens.toml",
+   "tools/book3/screens.py",
+   "tools/book3/test_screens.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_screens: every tool kind and every app that a `PxxWiring.kt` brings has a line or stands in the list of plain screens; one that has neither is named with its crew"
+   },
+   {
+    "kind": "TOOL",
+    "text": "test_screens: a limit above \"3D viewer open\" of budgets.md, or one that budgets.md no longer has, is an error"
+   },
+   {
+    "kind": "DOC",
+    "text": "each number has its reason beside it in one sentence"
+   }
+  ]
+ },
+ {
+  "id": "P75.06",
+  "phase": 75,
+  "title": "Decoders are counted",
+  "tier": "U",
+  "module": ":app",
+  "deps": [
+   "P75.05",
+   "P65.02"
+  ],
+  "files": [
+   "app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt"
+  ],
+  "tests": [
+   "DecoderLimitTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "DecoderLimitTest: never more open than `screens.toml` allows; after each screen is left, and after the app goes to the background, none is open"
+   },
+   {
+    "kind": "JVM",
+    "text": "a player that is not closed on purpose is named with its screen"
+   }
+  ]
+ },
+ {
+  "id": "P75.07",
+  "phase": 75,
+  "title": "The limits of a season",
+  "tier": "S",
+  "module": "docs",
+  "deps": [
+   "P75.05"
+  ],
+  "files": [
+   "docs/book3/season.toml",
+   "tools/book3/season_limits.py",
+   "tools/book3/test_season_limits.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_limits: the reader finds each number at its place; a line that budgets.md no longer has is an error, not a zero"
+   },
+   {
+    "kind": "TOOL",
+    "text": "test_season_limits: an episode that is one byte over its limit fails with its number; one without a weight is waiting"
+   },
+   {
+    "kind": "DOC",
+    "text": "each number that is new here has its reason beside it in one sentence"
+   }
+  ]
+ },
+ {
+  "id": "P75.08",
+  "phase": 75,
+  "title": "One screen, ten minutes",
+  "tier": "S",
+  "module": "tools/device",
+  "deps": [
+   "P75.05"
+  ],
+  "files": [
+   "tools/device/screen_health.py",
+   "tools/device/test_screen_health.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_screen_health: recorded reports of three Android versions are read; a missing field is \"not measured\"; charging voids the battery line"
+   },
+   {
+    "kind": "DEV",
+    "text": "each line of `screens.toml` once on the weakest phone"
+   }
+  ]
+ },
+ {
+  "id": "P75.09",
+  "phase": 75,
+  "title": "The season without 3D and video",
+  "tier": "U",
+  "module": ":app",
+  "deps": [
+   "P75.06"
+  ],
+  "files": [
+   "app/src/debug/kotlin/studio/app/book3/PlainMode.kt",
+   "app/src/test/kotlin/studio/app/book3/PlainModeTest.kt"
+  ],
+  "tests": [
+   "PlainModeTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "with the switch on, the 3D host and the video engine are never opened, counted by their fakes"
+   },
+   {
+    "kind": "BUILD",
+    "text": "the release check does not find the class"
+   }
+  ]
+ },
+ {
+  "id": "P75.10",
+  "phase": 75,
+  "title": "Both forms reach the same world",
+  "tier": "U",
+  "module": ":app",
+  "deps": [
+   "P75.09"
+  ],
+  "files": [
+   "app/src/test/kotlin/studio/app/book3/SeasonWalkTest.kt"
+  ],
+  "tests": [
+   "SeasonWalkTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "six walks; for each ending both journals are equal byte for byte"
+   },
+   {
+    "kind": "SHOT",
+    "text": "the last screen of each ending, 360 dp, dark and light, full and plain"
+   }
+  ]
+ },
+ {
+  "id": "P75.11",
+  "phase": 75,
+  "title": "One season on one phone",
+  "tier": "S",
+  "module": "tools/device",
+  "deps": [
+   "P75.07"
+  ],
+  "files": [
+   "tools/device/season-run.sh",
+   "tools/device/season_run.py",
+   "tools/device/test_season_run.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_run: recorded device output gives the right lines; a crash in the middle is failed; a cable pulled out is waiting, not passed"
+   },
+   {
+    "kind": "DEV",
+    "text": "the fixture on one phone, both modes"
+   }
+  ]
+ },
+ {
+  "id": "P75.12",
+  "phase": 75,
+  "title": "Heat, battery, memory, start-up",
+  "tier": "S",
+  "module": "tools/device",
+  "deps": [
+   "P75.11"
+  ],
+  "files": [
+   "tools/device/season_health.py",
+   "tools/device/test_season_health.py",
+   "tools/device/season-run.sh"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_health: reports recorded on three Android versions are read; a missing field is \"not measured\"; charging voids the battery line"
+   },
+   {
+    "kind": "DEV",
+    "text": "one long episode on the weakest phone"
+   }
+  ]
+ },
+ {
+  "id": "P75.13",
+  "phase": 75,
+  "title": "An ending reached by hand",
+  "tier": "S",
+  "module": "tools",
+  "deps": [
+   "P75.03"
+  ],
+  "files": [
+   "docs/book3/endings.csv",
+   "tools/book3/endings.py",
+   "tools/book3/test_endings.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_endings: every ending of the table has a line or is waiting; an unknown id fails; a line with free text fails"
+   },
+   {
+    "kind": "DOC",
+    "text": "how to fill it in, on one page, for somebody who is no programmer"
+   }
+  ]
+ },
+ {
+  "id": "P75.14",
+  "phase": 75,
+  "title": "Twenty of thirty",
+  "tier": "S",
+  "module": ":panel",
+  "deps": [
+   "P57.01"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/SeasonReach.kt",
+   "panel/src/test/kotlin/studio/panel/SeasonReachTest.kt"
+  ],
+  "tests": [
+   "SeasonReachTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SeasonReachTest: 20 of 30 passes, 19 fails, 12 of 14 with 16 missing is waiting; an episode where fewer than five stopped gives no number"
+   },
+   {
+    "kind": "JVM",
+    "text": "who is still playing never counts as stopped"
+   }
+  ]
+ },
+ {
+  "id": "P75.15",
+  "phase": 75,
+  "title": "What they said, counted and not quoted",
+  "tier": "S",
+  "module": ":panel",
+  "deps": [
+   "P75.14"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/SaidOfEnding.kt",
+   "panel/src/test/kotlin/studio/panel/SaidOfEndingTest.kt"
+  ],
+  "tests": [
+   "SaidOfEndingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SaidOfEndingTest: the file holds no name, no number of a player and no time finer than a day; the count for the gate holds no words"
+   },
+   {
+    "kind": "JVM",
+    "text": "a path inside the repository is refused"
+   }
+  ]
+ },
+ {
+  "id": "P75.16",
+  "phase": 75,
+  "title": "The gate",
+  "tier": "U",
+  "module": "tools",
+  "deps": [
+   "P75.02",
+   "P75.03",
+   "P75.04",
+   "P75.07",
+   "P75.12",
+   "P75.13",
+   "P75.15"
+  ],
+  "files": [
+   "tools/book3/season_gate.py",
+   "tools/book3/test_season_gate.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1"
+   },
+   {
+    "kind": "TOOL",
+    "text": "test_season_gate: deleting any single report never makes the gate pass"
+   }
+  ]
+ },
+ {
+  "id": "P75.17",
+  "phase": 75,
+  "title": "The report a person reads",
+  "tier": "S",
+  "module": "tools",
+  "deps": [
+   "P75.16"
+  ],
+  "files": [
+   "tools/book3/season_report.py",
+   "tools/book3/test_season_report.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_season_report: the page of the fixture; no line above 140 characters; nothing in it that is not an id, a count, a date or our own words"
+   }
+  ]
+ },
+ {
+  "id": "P75.18",
+  "phase": 75,
+  "title": "One command",
+  "tier": "S",
+  "module": ":build-logic",
+  "deps": [
+   "P75.16",
+   "P75.17"
+  ],
+  "files": [
+   "build-logic/convention/src/main/kotlin/studio/build/SeasonGate.kt",
+   "build-logic/convention/src/test/kotlin/SeasonGateTest.kt",
+   "build.gradle.kts"
+  ],
+  "tests": [
+   "SeasonGateTest"
+  ],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "on the fixture: exit as the gate says, with the page printed"
+   },
+   {
+    "kind": "JVM",
+    "text": "SeasonGateTest: `gate` does not depend on it"
+   }
+  ]
+ },
+ {
+  "id": "P75.19",
+  "phase": 75,
+  "title": ".github: The same, by hand, in the hosted build",
+  "tier": "S",
+  "module": "",
+  "deps": [
+   "P75.18"
+  ],
+  "files": [
+   ".github/workflows/book3-season.yml"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "the file has `workflow_dispatch` and no other trigger; its permissions are read-only"
+   }
+  ]
+ },
+ {
+  "id": "P75.20",
+  "phase": 75,
+  "title": "What was planned and what was built",
+  "tier": "U",
+  "module": "tools",
+  "deps": [
+   "P65.04"
+  ],
+  "files": [
+   "tools/book3/handoff.py",
+   "tools/book3/test_handoff.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_handoff: 625 pockets add up; a pocket without a row is \"not begun\"; a `done` whose row is silent about one of its checks is a fault"
+   },
+   {
+    "kind": "DOC",
+    "text": "the page is made by the tool alone, so it can be made again tomorrow"
+   }
+  ]
+ },
+ {
+  "id": "P75.21",
+  "phase": 75,
+  "title": "The handoff to Book 4",
+  "tier": "S",
+  "module": "docs",
+  "deps": [
+   "P75.20"
+  ],
+  "files": [
+   "docs/book3/handoff.md",
+   "docs/book3/tomorrow.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "each open decision has a name, two choices and what we would take"
+   },
+   {
+    "kind": "DOC",
+    "text": "somebody who was not here finds the build, the gate and the join from this page alone"
+   }
+  ]
+ },
+ {
+  "id": "P75.22",
+  "phase": 75,
+  "title": "The real season, ten thousand times",
+  "tier": "STORY",
+  "module": ":sim",
+  "deps": [
+   "P75.03",
+   "P74.25"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "STORY",
+    "text": "10,000 robot seasons from Episode 1 to an ending: 0 stuck, every ending reached"
+   },
+   {
+    "kind": "STORY",
+    "text": "every ending reached once by hand, one line each in `docs/book3/endings.csv`"
+   }
+  ]
+ },
+ {
+  "id": "P75.23",
+  "phase": 75,
+  "title": "Three phones, and once without the pictures",
+  "tier": "STORY",
+  "module": "tools/device",
+  "deps": [
+   "P75.12",
+   "P75.22"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DEV",
+    "text": "the whole season on three phones of three tiers, from a clean install, in live mode and in one sitting: 0 crashes, 0 stuck"
+   },
+   {
+    "kind": "DEV",
+    "text": "once more in plain mode on the weakest one"
+   },
+   {
+    "kind": "DEV",
+    "text": "start-up, memory, heat, battery and the bytes of each episode inside their limits"
+   }
+  ]
+ },
+ {
+  "id": "P75.24",
+  "phase": 75,
+  "title": "Three strangers and the panel",
+  "tier": "LIVE",
+  "module": "people",
+  "deps": [
+   "P75.23"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "LIVE",
+    "text": "three people who have never seen the game finish the season on three different phones"
+   },
+   {
+    "kind": "LIVE",
+    "text": "of a panel of thirty at least twenty reach an ending; what each said of it is filed by the owner"
+   }
+  ]
+ },
+ {
+  "id": "P75.25",
+  "phase": 75,
+  "title": "The gate",
+  "tier": "U",
+  "module": "",
+  "deps": [
+   "P75.10",
+   "P75.18",
+   "P75.19",
+   "P75.21",
+   "P75.24"
+  ],
+  "files": [
+   "docs/book3/reports/phase-75.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "every machine check of this file, run once more in one tree"
+   },
+   {
+    "kind": "DOC",
+    "text": "each of the five faults, put in on purpose, with the line the gate printed for it"
+   },
+   {
+    "kind": "STORY",
+    "text": "`seasonGate` on the real season says passed"
+   }
+  ]
+ }
+]

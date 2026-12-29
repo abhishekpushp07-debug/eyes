@@ -208,6 +208,10 @@ internal class TargetWorldTest {
             assertFalse(same(one, other), "$one is not $other")
             assertFalse(same(other, one), "$other is not $one")
             assertTrue(same(one, one), one)
+            val whole = said("$one, he says")
+            assertFalse(whole.matches(said("$other, he says")), "the whole message")
+            assertFalse(accepts(pack(whole, "$other, he says"), Input.Submit(0, whole)), "found in the chat")
+            assertTrue(accepts(pack(whole, "$one,  He says"), Input.Submit(0, whole)))
         }
         assertTrue(same("Near  the Gate", "near the gate"))
         assertTrue(same("caf\u00e9", "cafe\u0301"))
