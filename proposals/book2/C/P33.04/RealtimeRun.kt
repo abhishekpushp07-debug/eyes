@@ -22,6 +22,8 @@ class RealtimeRun(
         val timeout get() = option == null
     }
     data class Prompt(val ageMs: Long, val initialMs: Long, val remainingMs: Long, val untimed: Boolean)
+    /** The line uses an exact ratio of sixths of nominal milliseconds, even after allowance edits. */
+    data class Fuse(val prompt: Prompt, val remainingUnits: Long, val durationUnits: Long)
 
     private val cues = schedule.toList()
     init {
@@ -40,6 +42,7 @@ class RealtimeRun(
     private var next = 0
     private var question: Int? = null
     private var openedAt = 0L
+    private var openedProgress = 0L
     private var initialMs = 0L
     private var optionCount = 0
     private var deadline = end
@@ -150,16 +153,21 @@ class RealtimeRun(
             question = item
             deadline = minOf(end, progress + minOf(capMs, durationMs) * 6)
             openedAt = activeMs
+            openedProgress = progress
             initialMs = realMs(deadline - progress)
             optionCount = choices
             true
         }
 
-        /** The initial announcement stays fixed. Only the current remainder scales with rate edits. */
-        fun prompt(nowMs: Long, item: Int): Prompt? = synchronized(this@RealtimeRun) {
+        /** Sample once for the line, the spoken duration and the input guard. Expiry wins a tie. */
+        fun fuse(nowMs: Long, item: Int): Fuse? = synchronized(this@RealtimeRun) {
             if (!sample(nowMs) || item != question) return null
-            Prompt(activeMs - openedAt, initialMs, realMs(deadline - progress), rate == Rate.Untimed)
+            val left = deadline - progress
+            val prompt = Prompt(activeMs - openedAt, initialMs, realMs(left), rate == Rate.Untimed)
+            Fuse(prompt, left, deadline - openedProgress)
         }
+
+        fun prompt(nowMs: Long, item: Int): Prompt? = fuse(nowMs, item)?.prompt
 
         fun choose(nowMs: Long, item: Int) = choose(nowMs, item, 0)
 

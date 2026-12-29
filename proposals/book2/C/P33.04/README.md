@@ -23,9 +23,16 @@ letPass advances through one tied group.
 Open a prompt with its duration and number of options. The three-argument form
 preserves a single option. On the selected host, prompt(nowMs, item) samples
 expiry first and exposes foreground age, the original capped presentation length
-and the rate-adjusted remainder. Untimed uses nominal milliseconds. After a
-speed edit the initial length remains the original announcement, so it is not
-the denominator for drawing the updated fuse. Pass the same nowMs and item to
+and the rate-adjusted remainder. Untimed uses nominal milliseconds.
+
+For a visible line call fuse(nowMs, item) once. It returns the same prompt plus
+remainingUnits and durationUnits, both in sixths of a nominal millisecond.
+Use that pair directly in FuseChoice.Sample. For example, change a 1,000 ms
+prompt to Extended after 200 ms. The announcement stays 1,000 ms, the new
+wall budget is 2,400 ms, and the line stays at 4,800 / 6,000. The denominator
+includes the span cap even when a fraction of a millisecond remains.
+
+Pass the same nowMs and item to
 choose with a zero-based index. Explicit null takes the timeout branch at the
 current instant, without fast-forwarding a cue. The old two-argument choose
 selects zero. A natural timeout wins a tie. Consume only the original receipt.

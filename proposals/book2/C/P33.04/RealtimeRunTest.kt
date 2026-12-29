@@ -148,6 +148,24 @@ private fun retainedPromptAndOption() {
     check(back.prompt(3_510, 9) == null && visit.journal().last() == Reveal(2, 121_000, false, false))
 }
 
+private fun clippedFuseAcrossRates() {
+    val visit = run(Rate.DoubleTime)
+    val owner = visit.attach()
+    check(owner.open(239_999, 3, 8_000))
+    check(owner.fuse(239_999, 3) == Fuse(Prompt(0, 1, 1, false), 3, 3))
+    check(owner.change(239_999, Rate.Extended))
+    check(owner.fuse(239_999, 3) == Fuse(Prompt(0, 1, 2, false), 3, 3))
+    val saved = checkNotNull(owner.pause(240_000))
+    val back = checkNotNull(visit.restore(saved, 0))
+    check(owner.fuse(240_001, 3) == null)
+    check(back.fuse(0, 3) == Fuse(Prompt(1, 1, 1, false), 1, 3))
+    check(back.change(0, Rate.Untimed))
+    check(back.fuse(1_200, 3) == Fuse(Prompt(1_201, 1, 1, true), 1, 3))
+    check(back.change(1_200, Rate.Standard))
+    check(back.fuse(1_201, 3) == null && !back.choose(1_201, 3))
+    check(visit.journal().takeLast(2) == listOf(Reveal(2, 241_201, false, false), Decision(3, 241_201, null)))
+}
+
 private fun replaySyntheticWorld() {
     data class World(val visible: List<Int> = emptyList(), val answers: Map<Int, Boolean> = emptyMap())
     fun World.apply(event: Event) = when (event) {
@@ -176,7 +194,7 @@ private fun replaySyntheticWorld() {
 fun main() {
     val cases = listOf(::pauseHurryAndCuts, ::allowanceAndInheritedDeadline, ::editedHistoryWinsAcrossOwners,
         ::originalDeadlineSurvivesEditedClaim, ::fractionalRemainderAndLateWake, ::deliberateActionsAndTies, ::staleSelectionsAndReversedSamples,
-        ::retainedPromptAndOption, ::replaySyntheticWorld)
+        ::retainedPromptAndOption, ::clippedFuseAcrossRates, ::replaySyntheticWorld)
     for (test in cases) {
         test()
         println("PASS ${test.name}")
