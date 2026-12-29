@@ -5,7 +5,6 @@ import studio.engine.session.History
 import studio.engine.session.SessionState
 import studio.engine.world.Carry
 import studio.engine.world.Ctx
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.storyTime
@@ -150,15 +149,11 @@ internal suspend fun History.book(
     val key = frame.episode
     val over = season.results.size >= key.episode && (frame.view.ended || frame.director.gate != null)
     val next = if (over) key.copy(episode = key.episode.inc()) else key
-    val past = episodes(next, season).filter { it.raw.result.tells(season.results[it.raw.episode.episode.dec()]) }
+    val past = episodes(next, season)
     val carries = season.results.take(next.episode.dec()).map { it.carry }
     val firstDay = if (next.episode == FIRST) frame.view.episodeDate else firstDay()
     return Book(title, if (over) past else past + frame.view, carries, firstDay)
 }
-
-/** Attempts know an option only by its number. What it left behind shows that the script still means the same by it. */
-internal fun EpisodeResult?.tells(old: EpisodeResult): Boolean =
-    this != null && attempts == old.attempts && flags == old.flags
 
 private const val FIRST = 1
 
