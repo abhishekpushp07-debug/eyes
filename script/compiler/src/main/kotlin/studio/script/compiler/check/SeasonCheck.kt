@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import java.io.IOException
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -14,7 +15,6 @@ import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
-import java.io.IOException
 
 /**
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with
@@ -108,16 +108,21 @@ internal class SeasonRules(
                 PhoneCheck,
                 SameCheck, // 52
                 // 53
+                WatchBooks,
+                WatcherQuoteCheck,
+                Channels,
                 // 54
                 // 57
                 // 58
                 PhotoCheck,
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64
                 // 65
+                SeasonCheck(::fieldProblems),
                 // 67
                 // 68
                 // 70
@@ -136,15 +141,19 @@ internal class SeasonRules(
             listOf<TableMaker>(
                 PhoneTurnsMaker, // 52
                 // 53
+                WatchBooks,
+                Channels,
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64
                 // 65
+                TableMaker(::fieldTables),
                 // 67
                 // 68
                 // 70

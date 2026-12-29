@@ -30,7 +30,7 @@ internal fun MutableList<Int>.word(text: String) {
 
 internal fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
 
-internal fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in 0..limit) }
+internal fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in NONE..limit) }
 
 private fun paper(paper: Target): List<Int>? =
     when (paper) {
@@ -62,6 +62,7 @@ private fun Iterator<Int>.paper(limit: Int): Target =
 
 /** An option that a tool did not name. */
 internal const val ANY = -1
+private const val NONE = 0
 private const val FILE = -1
 private const val MESSAGE = -3
 private const val PIN = -4

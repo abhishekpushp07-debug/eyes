@@ -9,11 +9,13 @@ import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.PackHeader
+import studio.script.model.story.LedgerBook
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
 import studio.script.model.story.ThreadBook
+import studio.script.model.story.WatchBook
 
 /**
  * A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else.
@@ -84,6 +86,7 @@ internal class StoryTables(
                 // 63
                 // 64
                 // 65
+                WriterTable(FieldSpecs.TABLE, packed = false),
                 // 67
                 // 68
                 // 70
@@ -98,11 +101,13 @@ internal class StoryTables(
             listOf<WriterTable<*>>(
                 WriterTable(PhonesTable.TABLE, packed = false), // 52: read before the scripts, see PhoneCast
                 // 53
+                WriterTable(WatchBook.TABLE, packed = false),
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                WriterTable(LedgerBook.TABLE, packed = false),
                 // 62
                 // 63
                 // 64

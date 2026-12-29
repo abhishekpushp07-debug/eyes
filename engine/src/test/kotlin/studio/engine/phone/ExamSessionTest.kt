@@ -116,13 +116,13 @@ internal class ExamSessionTest {
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.intent(Intent.Unlock())
             time.advance(A_WHILE)
-            // The other phone lies there locked too, until he takes it up.
-            while (true) {
-                val screen = session.state.value.director
-                if (!screen.locked && screen.mode != DirectorMode.WAITING_FOCUS) break
+            var screen = session.state.value.director
+            while (screen.locked || screen.mode == DirectorMode.WAITING_FOCUS) {
                 val next = screen.notices.lastOrNull()
-                session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(checkNotNull(next).context))
+                // The other phone lies there locked and without a notice, until it is taken up.
+                session.intent(if (screen.locked || next == null) Intent.Unlock(next) else Intent.Focus(next.context))
                 time.advance(A_WHILE)
+                screen = session.state.value.director
             }
         }
 

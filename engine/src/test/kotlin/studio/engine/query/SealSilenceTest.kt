@@ -79,7 +79,7 @@ internal class SealSilenceTest {
                 .first
                 .told()
                 .size
-        println("$seal: ${closed.size} frames, ${before.size} files, $names names")
+        System.out.appendLine("$seal: ${closed.size} frames, ${before.size} files, $names names")
     }
 
     private companion object {

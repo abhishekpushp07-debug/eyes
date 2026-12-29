@@ -191,9 +191,10 @@ internal object ExamSample {
             it.takeUp()
         }
 
-    /** After a change the other phone lies there locked, and the story stands still until he unlocks it. */
+    /** At a change of phone the story waits, until the other phone is taken up and opened. */
     fun SessionClock.takeUp() {
-        if (!director.state.value.director.locked) return
+        val screen = director.state.value.director
+        if (!screen.locked || screen.lockText != null) return
         perform(Intent.Unlock())
         followNotices()
     }

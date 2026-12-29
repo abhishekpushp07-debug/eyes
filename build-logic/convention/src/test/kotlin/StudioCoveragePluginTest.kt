@@ -11,11 +11,11 @@ class StudioCoveragePluginTest {
     val temp = TemporaryFolder()
 
     @Test
-    fun onlyTheSimulatorExcludesTheReleaseCampaignFromCoverage() {
+    fun onlyTheSimulatorExcludesItsCampaignsFromCoverage() {
         val root = ProjectBuilder.builder().withProjectDir(temp.root).build()
         val simulator = child(root, "sim")
         val control = child(child(root, "other"), "sim")
-        assertEquals(setOf(CLOCK_TEST, "finalCampaign"), disabledTasks(simulator))
+        assertEquals(setOf(CLOCK_TEST, "finalCampaign", "seasonCampaign"), disabledTasks(simulator))
         assertEquals(setOf(CLOCK_TEST), disabledTasks(control))
     }
 
