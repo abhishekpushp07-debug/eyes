@@ -94,6 +94,18 @@ class PicturesTest(unittest.TestCase):
                             self.assertEqual([True, True], inside, regions[spot])
         self.assertGreater(held, 12)
 
+    def test_a_point_behind_another_thing_is_not_offered(self):
+        """Three spots in a row, four metres ahead: one behind a foreign thing, one behind its own, one in the open."""
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        for name, x, y, half in (("thing.screen", -1, 2, 0.3), ("thing.own", 0, 2, 0.3), ("wall", 0, 6, 9)):
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata([(x - half, y, 0), (x + half, y, 0), (x + half, y, 3), (x - half, y, 3)], [], [range(4)])
+            bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
+        spots = {"hidden": Vector((-2, 4, 1.5)), "own": Vector((0, 4, 1.5)), "open": Vector((2, 4, 1.5))}
+        for kind in SIZES:
+            found = pictures.points(sight(), Vector((0, 0, 1.5)), kind, 0, spots)
+            self.assertEqual({"own", "open"}, set(found), kind)
+
     def test_the_way_to_a_place_leads_back_to_it(self):
         for kind in SIZES:
             for at in ((0.1, 0.2), (0.5, 1 / 3), (0.93, 0.97)):
