@@ -60,6 +60,10 @@ public interface ClipPlayback {
 
 /** Pieces of film that join without a gap. [frame] counts inside the [current] piece. */
 public interface ClipSequence : ClipPlayback {
+    /**
+     * Right whenever it is asked. To whoever only collects it, a decoder tells the change by itself; stills have nobody
+     * who would, so ask [frame] while drawing.
+     */
     public val current: StateFlow<AssetId>
 
     /**

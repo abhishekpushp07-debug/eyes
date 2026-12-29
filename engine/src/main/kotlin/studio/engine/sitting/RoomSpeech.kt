@@ -1,6 +1,7 @@
 package studio.engine.sitting
 
 import studio.kernel.ContactId
+import studio.script.model.Cast
 import studio.script.model.story.Sitting
 
 /** Words spoken aloud in a room, as a clerk takes them down. */
@@ -17,12 +18,18 @@ private val quoted = Regex(""""([^"]+)"?|“([^”]+)”?""")
  */
 internal fun spoken(
     beat: String,
-    seats: List<Sitting.Seat>,
+    names: Map<String, ContactId>,
 ): RoomSpeech? {
-    val name = beat.substringBefore(':', "").trim()
-    val seat = seats.firstOrNull { name in it.names } ?: return null
+    val who = names[beat.substringBefore(':', "").trim()] ?: return null
     val said = beat.substringAfter(':').trimStart()
     if (quoted.matchAt(said, said.indices.first) == null) return null
     val words = quoted.findAll(said).joinToString(" ") { it.value.trim('"', '“', '”').trim() }
-    return RoomSpeech(seat.who, words)
+    return RoomSpeech(who, words)
 }
+
+/** How the script calls everybody with a seat. It can say who hides behind a number, so it never leaves the engine. */
+internal fun Cast.called(seats: List<Sitting.Seat>): Map<String, ContactId> =
+    contacts
+        .filter { contact -> seats.any { it.who == contact.id } }
+        .flatMap { contact -> (contact.aliases + contact.name).map { it to contact.id } }
+        .toMap()

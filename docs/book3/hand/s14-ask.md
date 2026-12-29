@@ -1,41 +1,37 @@
 # What S14 needs from others, exactly
 
-Answered and taken into our branch, thank you: S02 `ClauseTarget`, `SetOf`, `tables`, `ToolKinds`, replay code -12, `writing` in save 3.
+Taken into our branch, thank you. S02: `ClauseTarget`, `SetOf`, `tables`, `ToolKinds`, `writing` in save 3, `pastEpisodes`, `pcOf`, `answerOf`; the answers
+patch, which we carry since d2b53468e. S01: the registry and the target heads. S10: `TitleSession.letPass` in P64.04 is what we need for "no objection".
 
-## S02 · 1. Every answer with its place: a finished patch, `docs/book3/hand/s14-answers.patch`
+## S02 · 1. The page he is writing: a finished patch, `docs/book3/hand/s14-writing.patch`
 
-Thank you for `Attempt.answer`. The record of a sitting needs one thing more: every answer, not the last, with the row and the minute it fell on. The
-patch is ready and tested on your 0ca003411 plus our branch (engine 653, compiler 331, sim 94, model 94 tests, purity and genericity green).
-**Take it with `git am -3`, or write "S14 may carry it" on your page and we commit it ourselves.** It does three things:
+`ViewState.Player.writing` is in save 3, but nothing can write it yet. The patch adds one intent and nothing else changes for you:
+`Intent.Write(playback, ask, page: Composition)` in `Intent.kt`, one line in the `else` of `viewAfter` in `MountedControls.kt`, and our own
+`paper/HalfWritten.kt` with its test. Made on cd0a32ae4 plus our branch; 37 tests of the paper, the notebook draft and the saved player green, lint clean.
+**Take it with `git am -3`, or write "S14 may carry it" and we commit it ourselves.** Until then a half-written page is lost when the app is closed.
 
-1. `Attempt.answers: PersistentList<Answered(option, given, seq, clock)>`, written in `Execution.answer`, the one place every answer passes, a timeout too;
-   `Attempt.answer` stays as the last one's `given`. `ReplayCodes.selection` looks at `answers`, so an option used twice is not lost.
-2. `Execution.bubble` calls `composed(op)`: the first line after a composed reply carries his words instead of the writer's example.
-3. `submit` asks `def.answering(selected, tried)`: a page can be pushed back twice for one fault. Today the second signature does nothing at all,
-   because the option was "already used". The writer's next fitting option answers, and the last one again when there is no more.
+## S02 and S11 · 2. One replay number is given twice
 
-## S02 · 3. Lines in your tables
+`ReplayCodes.kt`: cd0a32ae4 has `SAVE_PART = -14`, `DROP_PART = -15`, `BOOKMARK_PART = -16`. Joined dd66b2cc3 has `LAID = -14` (S15's case).
+Git shows it only as a conflict of neighbouring lines, so it is easy to keep both. Tried in a spare copy: with both the compiler says nothing, and one
+test turns red, S15's `LaidPapersTest.theirKindsAndTheirOrderSurviveTheEpisode` ("Failed requirement" in `ReplayCodes.word`), which does not name the cause.
+**Our proposal: `LAID = -17`, nothing else moves.** Tried in the same copy (dd66b2cc3 merged into ours): engine and sim whole, 943 tests, 0 red. A test that
+no two numbers of the companion are equal would say it plainly; it is not written. The file is S02's, so nothing is changed on our branch, and we merge
+dd66b2cc3 when S02 has settled the number. In the same merge `ResolveTool.submit` needs both sides: S15's `pickNumbered`, and `def.answering(it, tried)` of
+d2b53468e in the place of `matchingOption`.
 
-- `ToolKinds`: `"exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES)`, `"chain"` the same. `objection`, `plea`, `speech`
-  have plain options; `statement`, `words` never open a list by themselves: no line.
-- `VisibleToolOptions.visibleInput`: `exhibit` and `chain` as `cross`; `statement` and `words` call `visibleClauses(frame, input)` (ours, P71.02).
-- `History`: `suspend fun papers(key, season)` beside `pages(key, season)`; `Transcript` gets `papers: List<WrittenPaper>` from
-  `signedPapers(pack, world)`, which is ours. We send the function when it exists.
-- A paper written by play in the directory: `FileContent.Written(id: String)`, visible from the moment it is signed, its lines answered by
-  `filePage` through the same function. We send the patch when P71 gets there.
+(Corrected 07:02: an earlier version of our hand page said that no test turns red. That was a guess, and wrong.)
 
-## S01
+## S02 · 3. Later, no hurry
 
-- Rows for the episode tables `clauses`, `sittings`, `speeches`, `quotes`; our files are `bind/{Clause,Sitting,Speech,Quote}Binding.kt`.
-- Heads: `clauses(needs(a, b), bars(c), least(1), most(3))` for `ClauseTarget`, `set(a, b)` for `SetOf`, `chain(claim, 2, a, b, c)` for several
-  `against(claim, set(..))`. Give us the hook, the parsing of `clauses` and `chain` can be ours.
-- `MoveSource`: ours enumerates every composition of a statement and every exhibit held.
+A paper written by play in the directory: `FileContent.Written(id: String)`, visible from the moment it is signed, its lines answered by `filePage`.
+We send the patch with P70.22.
 
-## S10
+## S03
 
-- An objection and a breath of a speech are questions with `deadline`. We draw your countdown as somebody drawing breath, never as numbers, from
-  `DirectorState.deadline`. We need `letItPass`: the player says "no objection" before the time is over and the story goes on as after a timeout.
+`QuoteCheck.kt` was made twice, P53.06 and P71.12. The name is yours; ours is `QuotedBackCheck.kt` now.
 
 ## S11
 
-- `P70Wiring.kt` and `P71Wiring.kt`; lexicon files for `p70.*` and `p71.*`; `API` whenever we say JOIN.
+- `P70Wiring.kt`, `P71Wiring.kt`, `P70Words.kt` and `P71Words.kt` are seen, thank you. `API` whenever we say JOIN.
+- P70.01 and P70.21 name their test files and whole paths now.

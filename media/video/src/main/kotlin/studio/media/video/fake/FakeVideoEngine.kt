@@ -10,6 +10,7 @@ import studio.media.video.host.rules.DeckEvents
 import studio.media.video.host.rules.Decks
 import studio.media.video.host.rules.FilmPlayback
 import studio.media.video.host.rules.FilmVoice
+import studio.media.video.host.rules.Follower
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
 
@@ -67,8 +68,10 @@ public class FakeVideoEngine(
     }
 
     private inner class Simulated : Decks {
-        override fun open(events: DeckEvents): Deck =
-            SimDeck(events, nowMs, instant || events in ready).also { decks[events] = it }
+        override fun open(
+            events: DeckEvents,
+            small: Boolean,
+        ): Deck = SimDeck(events, nowMs, instant || events in ready).also { decks[events] = it }
 
         override fun trim(): Unit = Unit
     }
@@ -86,7 +89,8 @@ public class FakeVideoEngine(
 public class FakePlayback internal constructor(
     internal val film: FilmPlayback,
     private val engine: FakeVideoEngine,
-) : ClipSequence by film {
+) : ClipSequence by film,
+    Follower by film {
     /** The first picture has come. */
     public fun ready(): Unit = engine.ready(film)
 

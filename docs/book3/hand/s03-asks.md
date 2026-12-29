@@ -73,8 +73,19 @@ A label over more than a day: two lines under each other are always less than a 
 `if (timestamps.zipWithNext().any { (a, b) -> a.clock == target.from && b.clock == target.to }) return true`
 On such a label two stretches that share half of their hours are ONE answer for the machine (`Target.Time` has no date: 09:00-21:00 and 08:00-20:00 the next day). Worth BIND_TARGET_SHARED.
 
-## S06 · Files app, `LogScreen.kt` and `FileSubmission.kt`: any two lines can be marked
-01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half. `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
+## S06 · Files app: the night book, and any two lines can be marked
+
+`form = "book"` on a `[[log]]` is a register that a person kept by hand (P61.20, `log/NightBook.kt`, new, touches nothing of yours). It needs one line in `EpisodeFiles.reading`, at `logScreen(file.id, rows, headers, answers = answers)`:
+
+```kotlin
+if (pack.isBook(content)) nightBook(file.id, rows, headers, answers) else logScreen(file.id, rows, headers, answers = answers)
+```
+
+In the printed form 01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half, and 23:00 to 00:00 becomes 00:00 to 23:00 (`LogViewer.gap` sorts its two ends). `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
+
+## S01 · `BindingKeys`: one word for the night book
+
+`"log" to setOf("id", "rows", "columns", "form")`, and only `"book"` is a value of it.
 
 ## S01 · `:script:cli`: a verb for the writer's ledger page (P61.22)
 `LedgerReport.of(source, season): Outcome<String>` is there and has no caller, since `Commands.kt` is yours. As `missing` does it:

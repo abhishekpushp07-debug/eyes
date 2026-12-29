@@ -104,13 +104,14 @@ Depends on: P53.02
 
 Files:
 - `titles/_fixtures/p53/**`
+- `sim/src/test/kotlin/studio/sim/WatchWorldsTest.kt` (plays it)
 
 Two short episodes. The player has to tell a friend where the spare key lies. Her chat account is open on somebody else's laptop; her SMS is
 not. An app asks to read notifications. A device the player does not know stands on his own page. One thing can be said at the door instead
 of being typed. The watched way and the free way end in different last scenes. All words of its own, none from another title.
 
 Done when:
-- [SIM] the title compiles with zero findings and 400 robot seasons end without a stuck state
+- [SIM] WatchWorldsTest and `simTitles`: the title compiles with zero findings and 400 robot seasons end without a stuck state
 
 ## P53.05 [U] :script:compiler: Who could have read this line, by when
 
@@ -440,12 +441,13 @@ Depends on: all before
 
 Files:
 - `docs/book3/phase-53-walk.md`
+- `app/src/test/kotlin/studio/app/book3/P53WalkTest.kt`
 
 Somebody who built none of it plays the fixture from its first line to both ends through the real interface, once with the screen reader and once with font 1.5, and writes down where he stopped typing, what he noticed
 first and what he misread. Every point becomes a fault of its pocket or a line in the report.
 
 Done when:
-- [SIM] the walk through the session is recorded as a journal and replays to the same hash; [DEV] the same walk on a phone
+- [JVM] P53WalkTest: the walk through the real interface is recorded as a journal and replays to the same hash; [DEV] the same walk on a phone
 
 ## P53.25 [S] docs: Phase 53 gate
 

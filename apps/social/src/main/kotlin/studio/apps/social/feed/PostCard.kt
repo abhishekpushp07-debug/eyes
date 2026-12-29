@@ -19,11 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
-import studio.apps.social.SocialKeys
 import studio.apps.social.SocialWords
 import studio.kernel.AssetId
+import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
 import studio.ui.kit.components.Icon
@@ -49,6 +50,13 @@ internal data class Person(
 @Immutable
 internal data class Stamp(
     val day: String,
+    val minute: String,
+)
+
+/** Who did something, and in which minute. */
+@Immutable
+internal data class Signed(
+    val from: Person,
     val minute: String,
 )
 
@@ -85,14 +93,29 @@ internal data class SmallPrint(
     val kept: Boolean = false,
 )
 
+/** What stands in the feed: a post, or a line that nobody posted. */
+@Immutable
+internal sealed interface EntryFace {
+    val id: String
+    val stamp: Stamp
+}
+
 @Immutable
 internal data class PostFace(
-    val id: String,
-    val stamp: Stamp,
+    override val id: String,
+    override val stamp: Stamp,
     val from: Person,
     val said: Said,
     val print: SmallPrint = SmallPrint(),
-)
+) : EntryFace
+
+/** "Ann made her page private." The app says it, so it has neither a writer nor a card. */
+@Immutable
+internal data class NoteFace(
+    override val id: String,
+    override val stamp: Stamp,
+    val words: String,
+) : EntryFace
 
 /** Shared by every row of one screen and built once. */
 @Stable
@@ -111,7 +134,7 @@ internal fun PostCard(
     modifier: Modifier = Modifier,
 ) {
     val spoken = remember(post, style) { style.words.spoken(post) }
-    val page = remember(post, style) { style.words[SocialKeys.SAY_PAGE, "name" to post.from.name] }
+    val page = remember(post, style) { style.words[P63Words.A11Y_PAGE, "name" to post.from.name] }
     val size = Studio.dimens
     Box(modifier.railLine(style.rail).padding(bottom = size.space16)) {
         Pressable(
@@ -128,6 +151,24 @@ internal fun PostCard(
                 PrintRow(post.print, style)
             }
         }
+    }
+}
+
+/** It stands on the rail like every later change, in the quiet hand of the small print. */
+@Composable
+internal fun NoteRow(
+    note: NoteFace,
+    style: FeedStyle,
+    modifier: Modifier = Modifier,
+) {
+    val spoken = remember(note, style) { style.words.spoken(note) }
+    Box(modifier.railLine(style.rail).padding(bottom = Studio.dimens.space16)) {
+        RailRow(
+            style.rail,
+            note.stamp.minute,
+            Knot.CHANGE,
+            Modifier.clearAndSetSemantics { contentDescription = spoken },
+        ) { Small(note.words) }
     }
 }
 
@@ -184,7 +225,7 @@ private fun PrintRow(
     if (counts.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Small(counts) }
     print.edited?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.edited(it)) } }
     print.gone?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.gone(it)) } }
-    if (print.kept) RailRow(style.rail, "", Knot.NONE) { Marked(words[SocialKeys.KEPT]) { KeptMark() } }
+    if (print.kept) RailRow(style.rail, "", Knot.NONE) { Marked(words[P63Words.KEPT]) { KeptMark() } }
 }
 
 @Composable
