@@ -245,6 +245,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/field/FieldAnswer.kt`
 - `engine/src/test/kotlin/studio/engine/field/FieldAnswerTest.kt`
 - `engine/src/test/kotlin/studio/engine/field/FieldSamples.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
 
 For a question with a scene the option is the first whose declared order reaches the degree of the submitted one. A submission that is no
 order for this scene is refused and nothing is written; it is no miss. Letting the time pass is the declared silence of the question, else the
@@ -271,7 +272,6 @@ Depends on: P65.12
 Files:
 - `engine/src/main/kotlin/studio/engine/query/Field.kt`
 - `engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt`
-- `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
 - `engine/src/main/kotlin/studio/engine/field/KeptOrder.kt`
 
 One public object for the phase. Before the order: the brief, and in a walk the corners up to the one where he stands, never a later one, with
@@ -310,7 +310,6 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/FieldAssetsTest.kt`
-- `docs/bindings/field.md`
 
 `[[field]]` with the question it belongs to, the brief and the truth, and `order(gate: two, yard: one)` as the head of a target. Brief and truth of
 a corner stand in one row, so a truth with another number of corners than the brief cannot be written. A `TableMaker` parts them into `FieldTable`.
@@ -360,6 +359,7 @@ Depends on: P65.14, P51.05
 Files:
 - `sim/src/main/kotlin/studio/sim/FieldMoves.kt`
 - `sim/src/test/kotlin/studio/sim/FieldMovesTest.kt`
+- `docs/bindings/field.md`
 
 A source of moves: the declared orders first, then random ones that are real orders, half good and half foolish. The robot also lets the time pass.
 `FieldMoves(rng).moves(pack, step)` has the form of `MoveSource`, which P51.05 has not built yet. Until then `VmMoves` asks it directly, and a title
