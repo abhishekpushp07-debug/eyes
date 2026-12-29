@@ -14,6 +14,9 @@ import studio.ui.phone.speech.SpokenA11yHost.Settings
 import studio.ui.phone.speech.SpokenA11yHost.Signal
 import studio.ui.phone.speech.SpokenOutput
 import studio.ui.phone.speech.SpokenVoice
+import studio.ui.phone.speech.SpeechEvent
+import studio.ui.phone.speech.VoiceTransport
+import studio.ui.phone.speech.VoiceTransport.Event as TransportEvent
 import studio.ui.phone.speech.SpokenA11y.Command
 import studio.ui.phone.speech.SpokenA11y.Display
 import studio.ui.phone.speech.SpokenA11y.Line
@@ -1245,5 +1248,91 @@ class SpokenVoiceTest {
         assertEquals(listOf("read caption", "cancel caption"), log)
         readers.single()(Event.DRAINED)
         assertEquals(listOf("play 2"), log.drop(2))
+    }
+}
+
+class VoiceTransportTest {
+    private val events = mutableMapOf<Long, (TransportEvent) -> Unit>()
+    private val drains = mutableListOf<() -> Unit>()
+    private val log = mutableListOf<String>()
+    private var failRegistration = false
+    private val transport = VoiceTransport(
+        play = { id, emit ->
+            log.add("play $id")
+            events[id] = emit
+            id != 3L
+        },
+        cut = { id, fade -> log.add("cut $id $fade") },
+        awaitDrain = { id, silent ->
+            log.add("arm $id")
+            drains.add(silent)
+            if (failRegistration) error("lost registration reply")
+        },
+    )
+    private val reader = PoliteReader(
+        post = { token, emit ->
+            log.add("read ${token.text}")
+            emit(SpeechEvent.FINISHED)
+            emit(SpeechEvent.DRAINED)
+            true
+        },
+        cancel = { error("unexpected reader cut") },
+    )
+    private val host = SpokenA11yHost(true, true, SpokenOutput({}, reader::read, transport::speak))
+    private val first = SpokenA11y.Line(1, "A", voiced = true)
+
+    @Test fun naturalEndAndCloseBothPrecedeTheFinalSinkAcknowledgement() {
+        host.present(first)
+        val old = events.getValue(1)
+        old(TransportEvent.FINISHED)
+        host.present(first.copy(occurrence = 2, caption = "B", sounds = listOf("[tone]")))
+        host.reconcile()
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        repeat(2) { old(TransportEvent.CLOSED) }
+        assertEquals(listOf("arm 1"), log.drop(2))
+        repeat(2) { drains.single()() }
+        old(TransportEvent.FAILED)
+        assertEquals(listOf("read [tone]", "play 2"), log.drop(3))
+        events.getValue(2)(TransportEvent.FINISHED)
+        events.getValue(2)(TransportEvent.CLOSED)
+        drains.last()()
+        assertEquals(listOf("arm 2"), log.drop(5))
+    }
+
+    @Test fun muteDuringFadeWaitsForTheResultEvenIfTheSinkDrainsFirst() {
+        host.present(first)
+        repeat(2) { host.output(true, false) }
+        val old = events.getValue(1)
+        old(TransportEvent.CLOSED)
+        drains.single()()
+        assertEquals(listOf("play 1", "cut 1 30", "arm 1"), log)
+        repeat(2) { old(TransportEvent.CANCELLED) }
+        host.present(first)
+        assertEquals(listOf("read A"), log.drop(3))
+    }
+
+    @Test fun skipAndLostDrainRegistrationCannotReleaseOrInterruptTheNextLine() {
+        host.present(first)
+        val old = events.getValue(1)
+        old(TransportEvent.AUDIO_FOCUS_LOST)
+        host.skip(1)
+        host.present(first.copy(occurrence = 2, caption = "B"))
+        old(TransportEvent.FAILED)
+        failRegistration = true
+        old(TransportEvent.CLOSED)
+        failRegistration = false
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("play 1", "cut 1 30", "arm 1", "arm 1"), log)
+        drains.last()()
+        drains.first()()
+        old(TransportEvent.CLOSED)
+        old(TransportEvent.FINISHED)
+        assertEquals(listOf("play 2"), log.drop(4))
+    }
+
+    @Test fun definiteRejectionDoesNotNeedAProducerOrDrain() {
+        repeat(2) { host.present(first.copy(occurrence = 3)) }
+        events.getValue(3)(TransportEvent.CLOSED)
+        assertEquals(listOf("play 3", "read A"), log)
     }
 }

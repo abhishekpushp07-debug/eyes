@@ -1,5 +1,18 @@
 # P38.22 · Voices and screen readers
 
+## Transport drain
+
+For a callback transport with separate producer and sink signals, bind `VoiceTransport(play, cut, awaitDrain)::speak`.
+Report `CLOSED` once no more samples can be queued for the occurrence, including any fade. This arms a listener
+on that occurrence's sink. Acknowledge only final silence, immediately if already drained. Preserve the outcome
+callback even after closure. A failed registration can be retried by `host.reconcile()` with the same ID.
+
+Run `VoiceTransportTest.muteDuringFadeWaitsForTheResultEvenIfTheSinkDrainsFirst`. Mute, close the producer and
+acknowledge the sink. The reader waits for the missing cancellation result, then reads the caption once.
+The pinned clip player lacks these acknowledgements. These signals and fade requests are synthetic.
+
+## Host and reader
+
 Use one `SpokenA11yHost(readerOn, soundOn, defaultOutput)` on the UI thread for the recorder and connected call. Supply `present(line, output)` with each surface's `SpokenOutput(show, readPolitely, speak)`. Occurrences strictly increase across surfaces, including revisits. Reuse an ID for focus changes or recomposition. Send `skip(id)` on skip and `output(readerOn, soundOn)` for settings changes.
 
 A replacement snapshots its text and descriptions immediately. If the previous surface is still speaking or fading, the host waits for confirmed silence before choosing how to present the new line. Turning the reader on during that wait includes each queued sound description. Unmuting before the first display allows a voiced line to play. Skipping a queued occurrence retires it, even if the same ID is submitted again.
@@ -50,5 +63,5 @@ java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib 
     -classpath "$cp" -d "$out" src
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.ui.phone.SpokenA11yTest \
     studio.ui.phone.SpokenA11yHostTest studio.ui.phone.SpokenOutputTest studio.ui.phone.SpokenSurfaceTest \
-    studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest
+    studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest studio.ui.phone.VoiceTransportTest
 ```

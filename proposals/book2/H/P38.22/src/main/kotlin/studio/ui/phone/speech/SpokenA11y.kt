@@ -427,3 +427,41 @@ private fun <T> listen(
         speechReply { stop(token, fade) }
     }
 }
+
+/** The producer closes after its last possible write. Only then can the sink attest to final silence. */
+internal class VoiceTransport(
+    private val play: (Long, (Event) -> Unit) -> Boolean,
+    private val cut: (occurrence: Long, fadeMs: Int) -> Unit,
+    private val awaitDrain: (occurrence: Long, silent: () -> Unit) -> Unit,
+) {
+    enum class Event { FINISHED, CANCELLED, FAILED, AUDIO_FOCUS_LOST, CLOSED }
+
+    fun speak(occurrence: Long, report: (Signal) -> Unit): SpokenOutput.Request? {
+        var closed = false
+        var retry: (() -> Unit)? = null
+        fun arm(emit: (SpeechEvent) -> Unit) {
+            retry = null
+            // A lost registration reply can leave two listeners. The request deduplicates their acknowledgements.
+            if (speechReply { awaitDrain(occurrence) { emit(SpeechEvent.DRAINED) } } == null) {
+                retry = { arm(emit) }
+            }
+        }
+        return listen(occurrence, report, start = { id, emit ->
+            play(id) { event ->
+                when (event) {
+                    Event.FINISHED -> emit(SpeechEvent.FINISHED)
+                    Event.CANCELLED -> emit(SpeechEvent.CANCELLED)
+                    Event.FAILED -> emit(SpeechEvent.FAILED)
+                    Event.AUDIO_FOCUS_LOST -> emit(SpeechEvent.AUDIO_FOCUS_LOST)
+                    Event.CLOSED -> if (!closed) {
+                        closed = true
+                        arm(emit)
+                    }
+                }
+            }.also { if (!it) closed = true }
+        }, probe = {
+            retry?.invoke()
+            emptySet()
+        }, stop = cut)
+    }
+}
