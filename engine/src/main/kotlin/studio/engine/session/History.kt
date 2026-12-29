@@ -6,6 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
+import studio.engine.paper.WrittenPaper
+import studio.engine.paper.papers
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
@@ -75,6 +77,20 @@ internal class History(
             pages.build()
         }
 
+    /** What he wrote and signed on those evenings, and the records of them, the newest first. */
+    suspend fun papers(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<WrittenPaper> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes
+                .take(key.episode.dec())
+                .asReversed()
+                .flatMap { it.papers }
+                .toPersistentList()
+        }
+
     /** The same episodes at their end, oldest first. One whose pack is gone or no longer fits is left out. */
     suspend fun episodes(
         key: EpisodeKey,
@@ -130,12 +146,16 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
+        val rows = story.build()
+        // Papers are written here, where the pack still has its operations, pins and notes.
+        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
+        return Transcript(RevealedWorld(world, world.seq, pack.finished(), rows), pages, papers)
     }
 
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
+        val papers: List<WrittenPaper> = emptyList(),
     )
 
     private companion object {
