@@ -92,6 +92,12 @@ class SeasonGateTest(unittest.TestCase):
             found = self.run_gate(panel=report({"players": players, "ended": ended, "playing": playing}))
             self.assertEqual(word, found[-1].claim.word, (players, ended, playing))
 
+    def test_the_report_of_the_robots_has_the_form_that_is_read(self):
+        """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
+        sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()
+        claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc"), {"seasons": 200, "stuck": 0})
+        self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no_ending", "campaign: no robot reached adrift")), claim[:2])
+
     def test_the_real_limits_have_every_number_the_gate_asks_for(self):
         found, faults = gate.season_limits.load()
         self.assertEqual(([], set()), (faults, set(FOUND) - set(found)))
