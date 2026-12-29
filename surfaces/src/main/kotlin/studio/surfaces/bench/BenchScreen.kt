@@ -135,25 +135,28 @@ internal fun benchScreen(
     }
 }
 
-/** The strip takes what the words leave, but never less than a finger needs. Then the two of them scroll, and only they. */
+/** The strip takes what the words leave, but its picture never less than can be read. Then the two of them scroll, and only they. */
 @Composable
 private fun recording(
     modifier: Modifier,
     strip: @Composable () -> Unit,
     words: @Composable () -> Unit,
-) = Layout(
-    {
-        Box { strip() }
-        Box { words() }
-    },
-    modifier.verticalScroll(rememberScrollState()),
-) { (above, below), room ->
-    val said = below.measure(Constraints.fixedWidth(room.maxWidth))
-    val high = (room.minHeight - said.height).coerceAtLeast(LEAST.dp.roundToPx())
-    val tape = above.measure(Constraints.fixed(room.maxWidth, high))
-    layout(room.maxWidth, high + said.height) {
-        tape.place(FIRST, FIRST)
-        said.place(FIRST, high)
+) {
+    val least = figuresHigh() + LEAST.dp
+    Layout(
+        {
+            Box { strip() }
+            Box { words() }
+        },
+        modifier.verticalScroll(rememberScrollState()),
+    ) { (above, below), room ->
+        val said = below.measure(Constraints.fixedWidth(room.maxWidth))
+        val high = (room.minHeight - said.height).coerceAtLeast(least.roundToPx())
+        val tape = above.measure(Constraints.fixed(room.maxWidth, high))
+        layout(room.maxWidth, high + said.height) {
+            tape.place(FIRST, FIRST)
+            said.place(FIRST, high)
+        }
     }
 }
 
@@ -199,4 +202,4 @@ private fun figuresHigh() =
             .toDp()
     }
 
-private const val LEAST = 64
+private const val LEAST = 40

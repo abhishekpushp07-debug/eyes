@@ -114,11 +114,11 @@ private fun sideKey(
 
 /** Says when the recording began before it answers with it. Until an hour is laid there is nothing to say. */
 @Composable
-private fun clockBar(
+internal fun clockBar(
     desk: BenchDesk,
     answer: (Target) -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().heightIn(min = barHeight())) {
+    Box(Modifier.fillMaxWidth().heightIn(min = barHeight(lines = NEXT))) {
         val clock = desk.clock ?: return@Box
         val began = Studio.lexicon.text(P62Words.BEGAN, "time" to clock.begins.format())
         answerKey(began, desk.wrong(clock.answer)) { answer(clock.answer) }

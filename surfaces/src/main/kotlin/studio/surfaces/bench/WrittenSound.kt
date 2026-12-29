@@ -207,7 +207,7 @@ private fun somethingBehind(there: Boolean) {
             }.graphicsLayer { alpha = light.value }
             .fillMaxWidth()
             .background(soft)
-            .padding(horizontal = Studio.dimens.space24),
+            .padding(horizontal = Studio.dimens.space12),
         remember(style) { style.copy(textAlign = TextAlign.Center) },
         Studio.colors.onSurfaceMedium,
     )

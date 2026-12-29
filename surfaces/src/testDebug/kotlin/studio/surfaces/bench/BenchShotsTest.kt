@@ -16,46 +16,35 @@ import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 
+@Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BenchShotsTest {
     private val frames = benchFrames + hourFrames + roomFrames
 
+    private val lightAndTall =
+        "strip strip-voice-gone words-smudge words-clear hours-laid bench-pin bench-turned-left rooms-different"
+    private val large =
+        "words-smudge words-clear words-two-sides hours-laid bench-pin bench-began bench-turned-left " +
+            "rooms-different rooms-page rooms-page-miss rooms-page-open"
+    private val twice =
+        "words-smudge bench-pin bench-began bench-turned-right rooms-different rooms-page rooms-page-miss rooms-page-open"
+
     /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters. */
     @Test
-    fun smallAndTallDarkAndLightAndLargeLetters() {
-        val small = ShotConfig.PhoneSmall.copy(dark = true)
-        for (name in frames.keys) capture(name, small)
-        for (name in listOf(
-            "strip",
-            "strip-voice-gone",
-            "words-smudge",
-            "words-clear",
-            "hours-laid",
-            "bench-pin",
-            "bench-turned-left",
-            "rooms-different",
-        )) {
-            capture(name, small.copy(dark = false))
-            capture(name, ShotConfig.PhoneTall.copy(dark = true))
-            capture(name, ShotConfig.PhoneTall.copy(dark = false))
+    fun smallAndTallDarkAndLightAndLargeLetters() =
+        onOwnClock {
+            loudPhone()
+            val small = ShotConfig.PhoneSmall.copy(dark = true)
+            for (name in frames.keys) capture(name, small)
+            for (name in lightAndTall.split(' ')) {
+                capture(name, small.copy(dark = false))
+                capture(name, ShotConfig.PhoneTall.copy(dark = true))
+                capture(name, ShotConfig.PhoneTall.copy(dark = false))
+            }
+            for (name in large.split(' ')) capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
+            for (name in twice.split(' ')) capture("$name-twice", small, name, letters = 2f)
         }
-        for (name in listOf("bench-turned-right", "bench-pin", "bench-began", "rooms-different", "words-smudge")) {
-            capture("$name-twice", small, name, letters = TWICE)
-        }
-        for (name in listOf(
-            "words-smudge",
-            "words-clear",
-            "words-two-sides",
-            "hours-laid",
-            "bench-pin",
-            "bench-began",
-            "bench-turned-left",
-            "rooms-different",
-        )) {
-            capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
-        }
-    }
 
     private fun capture(
         name: String,
@@ -72,5 +61,3 @@ internal class BenchShotsTest {
         }
     }
 }
-
-private const val TWICE = 2f
