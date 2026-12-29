@@ -5,6 +5,7 @@ import studio.kernel.FlagId
 import studio.script.compiler.bind.WrittenTitle
 import studio.script.compiler.bind.endings
 import studio.script.compiler.lower.player
+import studio.script.model.ir.Op
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -44,6 +45,30 @@ internal class FourEndsTest {
                     "${road.flags.sortedBy(FLAGS::indexOf).joinToString("+")}: $end · ${written[line.dec()]}"
                 }.toSet()
         assertEquals(roads.lines().toSet(), found)
+    }
+
+    /** Weeks later. Lodd writes after three of the ends, and whoever waited at stop four never hears from him again. */
+    @Test
+    fun theRightOneWritesOnceMoreAfterEachEnd() {
+        val title = WrittenTitle("p73")
+        val season = title.season()
+        val input = SeasonInput(title.source, season.tree, season.episodes, season.books)
+        val table = assertNotNull(input.endings()?.getOrNull())
+        val late = season.episodes.last().pack
+        val roads = HandWalk(season.episodes.map { it.pack }, title.source.player).run().ends
+        val found =
+            roads.groupBy({
+                table
+                    .matching(it.flags, it.settled)
+                    .single()
+                    .id.value
+            }) { road ->
+                val shown = late.ops.indices.filter { late.header.episode to it in road.passed }
+                shown.mapNotNull { (late.ops[it] as? Op.Say)?.from?.value }
+            }
+        val writers =
+            mapOf("names" to "brae, lodd", "seat" to "lodd", "museum" to "lodd", "stop" to "fenn")
+        assertEquals(writers, found.mapValues { (_, some) -> some.toSet().single().joinToString() })
     }
 
     @Test
