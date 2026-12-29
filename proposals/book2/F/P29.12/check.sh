@@ -15,17 +15,32 @@ sed '/^import androidx.compose.runtime.Immutable$/d; /^@Immutable$/d' \
     "$root/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt" > "$out/QuestionBar.kt"
 sed -n -e '/^package /p' -e '/^public data class OptionView(/,/^)/p' \
     "$root/engine/src/main/kotlin/studio/engine/query/InteractionView.kt" > "$out/OptionView.kt"
-# Exercise the tray's own pick, acknowledgement and flight code with plain JVM storage.
-composer="$root/apps/chat/src/main/kotlin/studio/apps/chat/composer"
+# Compile the patched consumer from isolated copies. Replace Compose storage and synthetic frame imports only.
+path=apps/chat/src/main/kotlin/studio/apps/chat/composer
+composer=$root/$path
+mkdir -p "$out/$path"
+cp "$composer"/{SessionControls,OptionTray}.kt "$out/$path/"
+patch --batch --fuzz=0 -d "$out" -p1 < "$here/check/SessionControls.patch"
+sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live.DeadlineSlot/p' \
+    -e '/^import studio.engine.vm.Input/p; /^import studio.kernel.ThreadId/p' \
+    -e '/^internal class SessionControls(/,/^    private val session = playback.session$/p' \
+    -e '/^    fun project(/,/^}$/p' "$out/$path/SessionControls.kt" > "$out/SessionControls.kt"
+for file in OpenInteraction DirectorInteraction; do
+    sed '/^import studio.engine.query/d; /^import studio.engine.director/d; /^import studio.script.model.ir/d' \
+        "$composer/$file.kt" > "$out/$file.kt"
+done
+sed -n -e '/^package /p; /^import studio.kernel.ThreadId/p; /^internal enum class BottomKind/p' \
+    -e '/^internal enum class PendingKind/,/^)/p; /^internal data class BottomRequest(/,/^}/p' \
+    "$composer/BottomArea.kt" > "$out/BottomRequest.kt"
 sed -e '/^import androidx.compose\./d; /^import kotlinx.collections.immutable\./d; /^@Immutable$/d' \
     -e 's/ by mutableStateOf(null)/ = null/; s/ by mutableStateOf<Any?>(null)/: Any? = null/' \
-    -e 's/PersistentList/List/g' "$composer/OptionTray.kt" > "$out/OptionTray.kt"
+    -e 's/PersistentList/List/g' "$out/$path/OptionTray.kt" > "$out/OptionTray.kt"
 sed -n -e '/^package /p' -e '/^internal sealed interface ComposerState {/,/^}/p' \
     "$composer/ComposerState.kt" > "$out/ComposerState.kt"
 sed '/^internal class ReturningFlight(/,$d' "$composer/SendFlow.kt" > "$out/SendFlight.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
-    "$out"/*.kt "$root/proposals/book2/F/P29.11/src/main" "$here/src" "$here/check"
+    "$out"/*.kt "$root/proposals/book2/F/P29.11/src/main" "$here/src" "$here"/check/*.kt
 java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
     studio.apps.chat.DeadlineStripTest studio.apps.chat.DeadlineStripShotsTest studio.apps.chat.DeadlineStripBindingTest

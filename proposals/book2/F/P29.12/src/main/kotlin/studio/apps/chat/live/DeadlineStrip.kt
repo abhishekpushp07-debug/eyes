@@ -3,6 +3,8 @@ package studio.apps.chat.live
 import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
 
+internal typealias DeadlineConfirmation = (accepted: Boolean, body: String?, ownerClosed: Boolean) -> Unit
+
 /** One per serial playback host. Navigation changes the visible route, never ownership. */
 internal class DeadlineSlot {
     private var occurrence = 0L
@@ -112,6 +114,23 @@ internal class DeadlineSlot {
         fun dispose() {
             if (surface === this) route?.dispose()
         }
+    }
+
+    /** Bind once to the displayed frame. The mailbox samples the owner and reports both facts together. */
+    inner class Replies(
+        private val source: DeadlineStrip,
+        private val header: Surface,
+        private val run: Any?,
+        private val exit: () -> Unit,
+        private val post: (run: Any, option: Int, complete: DeadlineConfirmation) -> Boolean,
+    ) {
+        fun submit(prompt: Int, option: OptionView, complete: DeadlineConfirmation): Boolean =
+            prompt == interaction && header.reply(source, run, option) { token, physical ->
+                post(token, physical, complete)
+            }
+
+        fun acknowledge(accepted: Boolean, closed: Boolean): Boolean =
+            header.acknowledge(source, accepted, closed, exit)
     }
 
     /** Capture the view at registration. A delayed close cannot retire a replacement. */

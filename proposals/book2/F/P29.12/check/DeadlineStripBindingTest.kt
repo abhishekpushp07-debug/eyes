@@ -7,7 +7,16 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import studio.apps.chat.composer.BottomRequest
+import studio.apps.chat.composer.ChatPlayback
+import studio.apps.chat.composer.ChosenLine
 import studio.apps.chat.composer.ConfirmedReply
+import studio.apps.chat.composer.InteractionView
+import studio.apps.chat.composer.OpContext
+import studio.apps.chat.composer.SessionControls
+import studio.apps.chat.composer.SessionState
 import studio.apps.chat.composer.OptionTray
 import studio.apps.chat.composer.ReplyOption
 import studio.apps.chat.live.DeadlineSlot
@@ -92,29 +101,46 @@ internal class DeadlineStripBindingTest {
 
         private val mailbox = ArrayDeque<(Long) -> () -> Unit>()
 
-        fun tray(surface: DeadlineSlot.Surface, rows: List<OptionView>, spoken: String? = null): OptionTray {
+        val confirmed = mutableListOf<ChosenLine>()
+        val room = ThreadId("room")
+        var resumed = true
+        var uiMs = 0L
+        lateinit var playback: ChatPlayback
+
+        fun tray(
+            surface: DeadlineSlot.Surface,
+            rows: List<OptionView>,
+            spoken: String? = null,
+            prompt: Int = 0,
+            timed: Boolean = true,
+        ): OptionTray {
             val source = checkNotNull(mounted)
             val owner = checkNotNull(timer)
-            val run = owner.run
-            val options = rows.toList()
-            val labels = options.map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
-            return OptionTray.deferred(ThreadId("room"), labels) { position, _, done ->
-                mailbox.addLast { ms ->
-                    val accepted = surface.reply(source, run, options[position]) { token, index ->
-                        owner.choose(ms, token, index)
+            val frame = SessionState(InteractionView(prompt, rows, OpContext.InThread(room)))
+            val host = ChatPlayback(frame)
+            playback = host
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            val controls = SessionControls(host, scope, { resumed }, { uiMs }) { expected ->
+                if (!timed) return@SessionControls null
+                slot.Replies(source, surface, owner.run, { exits++ }) { token, physical, complete ->
+                    mailbox.addLast { ms ->
+                        val active = expected === host.session.state.value && surface.isCurrent(source)
+                        val accepted = active && owner.choose(ms, token, physical)
+                        val closed = owner.snapshot == null
+                        fun acknowledge() = complete(accepted, spoken, closed)
+                        ::acknowledge
                     }
-                    val closed = owner.snapshot == null
-                    fun acknowledge() {
-                        val reveal = surface.acknowledge(source, accepted, closed) { exits++ }
-                        done(if (reveal) ConfirmedReply(spoken) else null, ms)
-                    }
-                    ::acknowledge
+                    true
                 }
-                true
             }
+            val result = controls.project(frame, BottomRequest(room), room) { confirmed.add(it) }
+            return checkNotNull(result.tray)
         }
 
-        fun dispatch(ms: Long) = mailbox.removeFirst()(ms)
+        fun dispatch(ms: Long): () -> Unit {
+            uiMs = ms
+            return mailbox.removeFirst()(ms)
+        }
 
         fun deliver(ms: Long) = dispatch(ms)()
 
@@ -204,6 +230,7 @@ internal class DeadlineStripBindingTest {
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertFalse(tray.open)
         assertEquals(1, tray.chosen?.index)
+        assertSame(tray.chosen, host.confirmed.single())
         assertNull(tray.flight(249, 1))
         assertEquals("reply", tray.flight(250, 1)?.text)
         assertNull(tray.flight(251, 2))
@@ -244,8 +271,7 @@ internal class DeadlineStripBindingTest {
         val bar = assertNotNull(host.bar(false))
         host.deliver(103)
         val passive = host.tray(bar, rows)
-        assertTrue(passive.pick(1, 104))
-        host.deliver(105)
+        assertFalse(passive.pick(1, 104))
         val old = host.tray(host.header(), rows)
         assertTrue(old.pick(1, 106))
         host.restore(saved.occurrence)
@@ -524,5 +550,79 @@ internal class DeadlineStripBindingTest {
         host.checkpoint(40_000, run)
         assertEquals(due to Input.Timeout(0), host.inputs.single())
         assertEquals(0, host.exits)
+    }
+
+    @Test fun untimedProjectionPreservesPlayFromAndUsesTheSameConfirmedLine() {
+        val host = Host(saved)
+        val tray = host.tray(host.header(), rows, timed = false)
+        assertTrue(tray.pick(1, 1))
+        assertEquals(listOf(Input.Choose(0, 0)), host.playback.session.ordinary)
+        assertSame(tray.chosen, host.confirmed.single())
+        assertEquals("plain", host.confirmed.single().ready?.text)
+        assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
+    }
+
+    @Test fun timedRejectsMismatchedPromptsAndChangedPublicationsWithoutFallingBack() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val header = host.header()
+        val wrong = host.tray(header, rows, prompt = 1)
+        assertFalse(wrong.pick(1, 1))
+        assertTrue(host.playback.session.ordinary.isEmpty())
+        val tray = host.tray(header, rows)
+        assertTrue(tray.pick(1, 2))
+        val state = host.playback.session.state
+        state.value = SessionState(state.value.interaction)
+        host.deliver(3)
+        assertNull(tray.chosen)
+        assertFalse(tray.pick(1, 4))
+        assertTrue(host.playback.session.ordinary.isEmpty())
+        assertTrue(host.confirmed.isEmpty())
+        assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun timedConfirmationUsesUiTimeAndIsSilentWhenTheHostIsNoLongerResumed() {
+        for (visible in listOf(false, true)) {
+            val host = Host(saved)
+            host.lifecycle(0)
+            val tray = host.tray(host.header(), rows, "line")
+            assertTrue(tray.pick(1, 1))
+            val acknowledge = host.dispatch(2)
+            host.uiMs = 50
+            host.resumed = visible
+            acknowledge()
+            acknowledge()
+            assertEquals(1, host.exits)
+            assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+            assertTrue(host.playback.session.ordinary.isEmpty())
+            if (visible) {
+                assertSame(tray.chosen, host.confirmed.single())
+                assertEquals(50L, tray.chosen?.chosenAtMs)
+            } else {
+                assertTrue(host.confirmed.isEmpty())
+                assertNull(tray.chosen)
+            }
+        }
+    }
+
+    @Test fun supersededConfirmationCannotLaunchTheSendersFlightOrConsumeANewerPick() {
+        val callbacks = mutableListOf<(ConfirmedReply?, Long) -> Unit>()
+        val chosen = mutableListOf<ChosenLine>()
+        val tray = OptionTray.deferred(ThreadId("room"), listOf(ReplyOption("A", null))) { _, _, done ->
+            callbacks.add(done)
+        }
+        assertTrue(tray.pick(0, 0))
+        callbacks[0](null, 1)
+        assertTrue(tray.pick(0, 2))
+        val reply = ConfirmedReply("line") { chosen.add(it) }
+        callbacks[0](reply, 3)
+        assertTrue(chosen.isEmpty())
+        assertNull(tray.chosen)
+        assertFalse(tray.pick(0, 4))
+        callbacks[1](reply, 5)
+        callbacks[1](reply, 6)
+        assertSame(tray.chosen, chosen.single())
+        assertEquals(5L, chosen.single().chosenAtMs)
     }
 }

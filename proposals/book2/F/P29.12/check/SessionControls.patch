@@ -1,0 +1,96 @@
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OptionTray.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OptionTray.kt
+@@ -35,6 +35,7 @@
+ /** Null speech is an accepted silent action. A missing confirmation means the pick was rejected. */
+ internal class ConfirmedReply(
+     val spokenLine: String?,
++    val onChosen: (ChosenLine) -> Unit = {},
+ )
+
+ internal typealias ReplySubmit = (Int, Long, (ConfirmedReply?, Long) -> Unit) -> Boolean
+@@ -67,12 +68,12 @@
+             posted =
+                 submit(index, nowMs) { reply, acceptedAt ->
+                     if (pending === token) {
+-                        if (reply !=
+-                            null
+-                        ) {
+-                            chosen = ChosenLine(index, reply.spokenLine?.let(ComposerState::Ready), acceptedAt)
+-                        }
+                         pending = null
++                        if (reply != null) {
++                            val line = ChosenLine(index, reply.spokenLine?.let(ComposerState::Ready), acceptedAt)
++                            chosen = line
++                            reply.onChosen(line)
++                        }
+                     }
+                 }
+             return posted
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
+@@ -11,6 +11,7 @@
+ import kotlinx.coroutines.isActive
+ import kotlinx.coroutines.launch
+ import studio.apps.chat.live.ChatPlayback
++import studio.apps.chat.live.DeadlineSlot
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.DirectorState
+ import studio.engine.session.Intent
+@@ -41,6 +42,7 @@
+     private val ui: CoroutineScope,
+     private val resumed: () -> Boolean,
+     private val nowMs: () -> Long,
++    private val deadline: (SessionState) -> DeadlineSlot.Replies? = { null },
+ ) {
+     private val session = playback.session
+
+@@ -99,17 +101,21 @@
+         val scope = request.directorScope(expected.director, routedThread)
+         val current = { if (available(expected, owner)) expected.interaction else null }
+         return request.projectTray(scope, current) { prompt, labels ->
++            val timed = deadline(expected)
+             OptionTray.deferred(request.thread, labels) { index, _, done ->
+                 if (current() != prompt) return@deferred false
+-                val choice = Input.Choose(prompt.index, prompt.options[index].index)
+-                session.playFrom(expected, choice) { accepted, body ->
++                val option = prompt.options[index]
++                fun complete(accepted: Boolean, body: String?, closed: Boolean) {
+                     ui.launch {
+-                        val reveal = accepted && visible(session.state.value, owner)
+-                        val time = nowMs()
+-                        done(if (reveal) ConfirmedReply(body) else null, time)
+-                        if (reveal) onConfirmed(ChosenLine(index, body?.let(ComposerState::Ready), time))
++                        val won = timed?.acknowledge(accepted, closed) ?: accepted
++                        val reveal = won && visible(session.state.value, owner)
++                        done(if (reveal) ConfirmedReply(body, onConfirmed) else null, nowMs())
+                     }
+                 }
++                if (timed != null) return@deferred timed.submit(prompt.index, option, ::complete)
++                session.playFrom(expected, Input.Choose(prompt.index, option.index)) { accepted, body ->
++                    complete(accepted, body, false)
++                }
+                 true
+             }
+         }
+@@ -131,15 +137,19 @@
+ }
+
+ @Composable
+-internal fun rememberSessionControls(playback: ChatPlayback): SessionControls {
++internal fun rememberSessionControls(
++    playback: ChatPlayback,
++    deadline: (SessionState) -> DeadlineSlot.Replies? = { null },
++): SessionControls {
+     val lifecycle = LocalLifecycleOwner.current.lifecycle
+     val scope = rememberCoroutineScope()
+-    return remember(playback, scope, lifecycle) {
++    return remember(playback, scope, lifecycle, deadline) {
+         SessionControls(
+             playback,
+             scope,
+             { lifecycle.currentState == Lifecycle.State.RESUMED },
+             SystemClock::uptimeMillis,
++            deadline,
+         )
+     }
+ }
