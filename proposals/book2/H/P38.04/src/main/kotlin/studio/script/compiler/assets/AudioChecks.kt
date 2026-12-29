@@ -5,11 +5,25 @@ import studio.script.compiler.assets.AudioProvenance.Asset
 import studio.script.compiler.assets.AudioProvenance.Use
 
 internal object AudioChecks {
-    data class Target(val lufs: BigDecimal?, val peakExclusive: BigDecimal, val maxBytes: Long) {
+    data class Target(
+        val lufs: BigDecimal?,
+        val peakExclusive: BigDecimal,
+        val maxBytes: Long,
+        val cuePeak: BigDecimal? = null,
+    ) {
         init {
             require(maxBytes > 0 && peakExclusive <= BigDecimal.ZERO)
+            require(cuePeak == null || (lufs == null && cuePeak + BigDecimal("0.25") < peakExclusive))
         }
     }
+
+    // Voice has a duration-dependent byte limit. Replacement cues use a peak window.
+    fun intakeTargets(): Map<Use, Target> = mapOf(
+        Use.VOICE to Target(BigDecimal("-19"), BigDecimal("-2"), Long.MAX_VALUE),
+        Use.BED to Target(BigDecimal("-29"), BigDecimal("-6"), 700_000),
+        Use.TENSION to Target(BigDecimal("-32"), BigDecimal("-6"), 500_000),
+        Use.CUE to Target(null, BigDecimal.ZERO, 60_000, cuePeak = BigDecimal("-6")),
+    )
 
     private val decimal = Regex("-?[0-9]+(?:[.][0-9]+)?")
     private val tag = Regex("([0-9]{1,8})[.]([0-5][0-9])")
@@ -27,6 +41,10 @@ internal object AudioChecks {
         val peak = read("peak") ?: return "AUDIO_SIDECAR_INVALID"
         if (target.lufs != null && (loudness - target.lufs).abs() > BigDecimal("0.5")) return "AUDIO_LOUDNESS"
         if (peak >= target.peakExclusive) return "AUDIO_PEAK"
+        if (target.cuePeak != null) {
+            if ((peak - target.cuePeak).abs() > BigDecimal("0.25")) return "AUDIO_PEAK"
+            if (seconds > BigDecimal("0.4")) return "AUDIO_DURATION_MISMATCH"
+        }
         if (asset.bytes > target.maxBytes ||
             (asset.use == Use.VOICE && asset.bytes.toBigDecimal() > seconds * BigDecimal(6000))
         ) return "AUDIO_SIZE"

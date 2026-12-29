@@ -55,4 +55,17 @@ class AudioChecksTest {
         assertEquals("AUDIO_SIZE", issue(Use.CUE, 60001))
         for (use in listOf(Use.BED, Use.TENSION)) assertEquals("AUDIO_LOUDNESS", issue(use, 1024))
     }
+
+    @Test fun replacementCueUsesAnInclusivePeakWindowAndDecodedDuration() {
+        fun issue(peak: String, seconds: String = "0.4", bytes: Long = 60_000) = AudioChecks.check(
+            asset.copy(use = Use.CUE, bytes = bytes), data + mapOf("peak" to peak, "seconds" to seconds),
+            AudioChecks.intakeTargets(), emptyList(),
+        )
+        assertNull(issue("-6.25"))
+        assertNull(issue("-5.75"))
+        assertEquals("AUDIO_PEAK", issue("-6.25001"))
+        assertEquals("AUDIO_PEAK", issue("-5.74999"))
+        assertEquals("AUDIO_DURATION_MISMATCH", issue("-6", "0.400000001"))
+        assertEquals("AUDIO_SIZE", issue("-6", bytes = 60_001))
+    }
 }
