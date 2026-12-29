@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Forty-five synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Forty-seven synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -41,6 +41,24 @@ the slot already counts zero. In all four cases the rig closes once, the 12 shar
 the replacement never loads and the lower still answers at the linked pose. Loss of measurement
 after release stops the swap before a second quote. In the reverse swap, an eight-byte slot
 with four staging bytes fits at 109,999,987 shared bytes after release. One byte more blocks it.
+
+## Comparing retained bytes with the benchmark
+
+`Usage.retainedBytes` sums the shared pool and committed slots once, excluding reservations.
+It returns null on negative pools or overflow. It preserves a valid over-budget total for diagnosis.
+Admission separately charges all reservations and rejects totals at or above 110,000,000 bytes.
+
+The isolated `checks/PairMemoryTest.kt` replay models a process counter by adding a 2,000,000-byte
+baseline to the viewer's retained count. P37.24 subtracts that same baseline from each snapshot.
+The synthetic shared pool is 109,999,926 bytes. The JVM buffers commit 32 bytes each.
+One live slot adds 109,999,958 bytes and two add 109,999,990. The second open also reserves
+9 staging bytes. The closed delta reaches zero once the host drops its shared pool.
+
+For the P37.21 Mid swap, a 3-byte worker reservation overlaps the 32-byte replacement and
+9-byte staging request. A veto of either request leaves 109,999,955 shared bytes retained,
+zero live slots and both stills visible. The worker's 3 bytes stay reserved until it finishes.
+This fallback cannot stand in for a two-live-slot sample. Use independent device counter
+readings for P37.24. These JVM totals cannot establish physical memory or peak usage.
 
 ## Concurrent scratch space
 
@@ -77,4 +95,19 @@ pose=proposals/book2/H/P37.13/src/main/kotlin/studio/render/scene3d/api/ViewPose
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
     -Werror -classpath "$cp" -d "$out" "$src" "$pose"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectPairTest
+```
+
+To check the replay together with the viewer, P37.21 veto cases and P37.24 reducer,
+compile their synthetic fixtures together in a temporary directory. Keep `checks/`
+outside the evidence module. In the same Bash session, run
+
+```bash
+p=proposals/book2/H
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
+    -Werror -classpath "$cp" -d "$out/joint" "$p"/P37.{05,06,13,16,18}/src/main "$p"/P37.14/{src,checks} \
+    "$p"/P37.21/{src/test,checks/SwapAllocationTest.kt} "$p"/P37.24/src
+java -cp "$out/joint:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectPairTest \
+    studio.apps.evidence.PairMemoryTest studio.app.ObjectsUiTest studio.app.SwapAllocationTest \
+    studio.benchmark.ObjectsBenchmarkTest
 ```

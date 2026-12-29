@@ -370,6 +370,53 @@ internal class ObjectPairTest {
         assertEquals(listOf(false, true), pair.live())
     }
 
+    @Test fun malformedPoolsCannotWrapOrCancelAndAnOverBudgetReadingStaysVisible() {
+        for (usage in listOf(
+            Usage(-1, 1, 1), Usage(1, -1, 1), Usage(1, 1, Long.MIN_VALUE),
+            Usage(Long.MAX_VALUE, 1, 0), Usage(1, Long.MAX_VALUE - 1, 1),
+        )) assertNull(usage.retainedBytes)
+        assertEquals(Long.MAX_VALUE, Usage(1, Long.MAX_VALUE - 2, 1).retainedBytes)
+        assertEquals(110_000_000L, Usage(109_999_936, 32, 32).retainedBytes)
+        assertEquals(listOf(false, false), pair(bytes = Long.MAX_VALUE).live())
+    }
+
+    @Test fun busyMidVetoLeavesOnlySharedBytesRetainedUntilTheHostDropsTheStills() {
+        for (veto in listOf(32L, 9L)) {
+            var shared = 109_999_955L
+            var swapping = false
+            val requests = mutableListOf<Long>()
+            lateinit var slots: BufferViewer
+            slots = BufferViewer({ shared }, { side, _ -> Growth(32, if (side == Side.Upper) 8 else 9) },
+                { bytes, reserved ->
+                    if (swapping) {
+                        requests.add(bytes)
+                        assertEquals(44L, reserved)
+                        assertEquals(shared, slots.measure()!!.retainedBytes)
+                    }
+                    !swapping || bytes != veto
+                },
+            ) { side, _, _, _ ->
+                assertEquals(Side.Upper, side)
+                true
+            }
+            ObjectPair(upper.copy(liveBytes = 32), lower.copy(liveBytes = 32), Tier.Mid, slots).use { pair ->
+                assertEquals(listOf(true, false), pair.live())
+                swapping = true
+                whileWorkerHolds(slots, 3) {
+                    assertEquals(shared + 32, slots.measure()!!.retainedBytes)
+                    pair.touch(Side.Lower)
+                    assertEquals(listOf("a0", "b1"), pair.frames(400.0).map { it.still })
+                    assertEquals(Usage(shared, 0, 0, 3), slots.measure())
+                    assertEquals(shared, slots.measure()!!.retainedBytes)
+                }
+            }
+            assertEquals(if (veto == 32L) listOf(32L) else listOf(32L, 9L), requests)
+            assertEquals(Usage(shared, 0, 0), slots.measure())
+            shared = 0
+            assertEquals(0L, slots.measure()!!.retainedBytes)
+        }
+    }
+
     @Test fun bufferViewerChargesActualRetainedBytesAndReusesTemporaryCapacity() {
         val viewer = BufferViewer({ 109_999_900L }, { _, _ -> Growth(40, 19) }) { side, _, pixels, temp ->
             assertEquals(40, pixels.size)

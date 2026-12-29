@@ -21,6 +21,14 @@ internal class ObjectPair(
     data class Usage(val shared: Long, val upper: Long, val lower: Long, val reserved: Long = 0) {
         val free: Long get() = MAX_ADDED - shared - upper - lower - reserved
 
+        /** Count each retained pool once. Reservations are capacity, not committed payload. */
+        val retainedBytes: Long?
+            get() {
+                if (shared < 0 || upper !in 0L..(Long.MAX_VALUE - shared) ||
+                    lower !in 0L..(Long.MAX_VALUE - shared - upper)) return null
+                return shared + upper + lower
+            }
+
         // Count retained growth only. Concurrent reservations already consume capacity.
         fun growthFrom(before: Usage): Long = maxOf(0L, shared - before.shared) +
             maxOf(0L, upper - before.upper) + maxOf(0L, lower - before.lower)
@@ -214,9 +222,8 @@ internal class ObjectPair(
 
     private fun measured(): Usage? {
         val bytes = viewer.measure() ?: return null
-        if (bytes.shared !in 0L..MAX_ADDED || bytes.upper !in 0L..(MAX_ADDED - bytes.shared) ||
-            bytes.lower !in 0L..(MAX_ADDED - bytes.shared - bytes.upper) ||
-            bytes.reserved !in 0L..(MAX_ADDED - bytes.shared - bytes.upper - bytes.lower)) return null
+        val retained = bytes.retainedBytes ?: return null
+        if (bytes.reserved !in 0L..(MAX_ADDED - retained)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
         return bytes
     }
