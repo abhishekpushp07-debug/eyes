@@ -165,7 +165,7 @@ public object Social {
     )
 
     public interface Search {
-        /** The best first, then the newest. [Feed.at] leads from a comment to what it stands under. */
+        /** The newest first, as in the feed. [Feed.at] leads from a comment to what it stands under. */
         public fun find(text: String): PersistentList<Thing>
     }
 
@@ -246,6 +246,7 @@ public object Social {
      * Posts newest first. Stories with the shortest time left first, then the empty rings.
      * [kept] holds what the player has, in the words of the moment he took it, also when it stands nowhere else any more.
      */
+    @Suppress("LongParameterList")
     public data class Feed(
         val minute: StoryInstant?,
         val entries: PersistentList<Entry>,
@@ -253,6 +254,8 @@ public object Social {
         val kept: PersistentList<Thing>,
         /** The line whose words another line changed. */
         internal val changed: Map<PlayerPin, PlayerPin> = emptyMap(),
+        /** When every line was said. */
+        internal val said: Map<PlayerPin, StoryInstant?> = emptyMap(),
     ) {
         /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
         public fun at(place: PlayerPin): Thing? {

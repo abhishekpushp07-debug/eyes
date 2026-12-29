@@ -30,30 +30,22 @@ internal class SocialSearch(
 
     private val index =
         SearchIndex.rebuild(
-            things.entries.asSequence().flatMap { (place, thing) ->
-                thing.texts(cast).map { (field, text) ->
-                    val where = Location(place, place.seq.toLong(), field)
-                    SearchEntry(where, thing.line.at, thing.line.from) to text
-                }
+            things.entries.asSequence().map { (place, thing) ->
+                val where = Location(place, place.seq.toLong(), SearchField.CAPTION)
+                SearchEntry(where, thing.line.at, thing.line.from) to thing.text(cast)
             },
         )
 
-    override fun find(text: String): PersistentList<Thing> =
-        index
-            .query(Query(text))
-            .map { it.entry.location.context }
-            .distinct()
-            .map(things::getValue)
-            .toPersistentList()
+    override fun find(text: String): PersistentList<Thing> {
+        val found = index.query(Query(text)).mapTo(HashSet()) { it.entry.location.context }
+        return things.filterKeys(found::contains).values.toPersistentList()
+    }
 }
 
 /** Whoever is only a masked number here is not found by its digits. */
 private fun Cast.name(who: ContactId): String? =
     contacts.find { it.id == who }?.takeIf { it.kind != ContactKind.UNKNOWN_NUMBER }?.name
 
-private fun Thing.texts(cast: Cast): List<Pair<SearchField, String>> =
-    listOfNotNull(
-        line.body?.let { SearchField.CAPTION to it.shownText() },
-        cast.name(line.from)?.let { SearchField.WRITER to it },
-        (this as? PostView)?.reel?.let { SearchField.TRANSCRIPT to it.words },
-    )
+/** One text, so that a name and a word of the same post are found together. */
+private fun Thing.text(cast: Cast): String =
+    listOfNotNull(cast.name(line.from), line.body?.shownText(), (this as? PostView)?.reel?.words).joinToString("\n")

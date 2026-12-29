@@ -9,7 +9,6 @@ internal enum class SearchField {
     MESSAGE,
     HISTORY,
     CAPTION,
-    WRITER,
     TRANSCRIPT,
     PILL,
     NARRATION,
