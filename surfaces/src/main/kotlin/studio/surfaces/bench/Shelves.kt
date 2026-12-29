@@ -74,7 +74,8 @@ internal fun Modifier.wordsPlace(bench: SoundBench): Modifier {
     val margin = Studio.dimens.space12
     val place = remember(bench, measurer, style, hidden) { WordsPlace(bench, measurer, style, hidden) }
     return layout { words, room ->
-        val high = place.high(room.maxWidth, margin.roundToPx()).coerceAtMost(room.maxHeight)
+        val lines = place.high(room.maxWidth, margin.roundToPx())
+        val high = (lines + GAPS * GAP.dp.roundToPx()).coerceAtMost(room.maxHeight)
         val said = words.measure(Constraints.fixed(room.maxWidth, high))
         layout(said.width, said.height) { said.place(FIRST, FIRST) }
     }
@@ -129,4 +130,7 @@ private class WordsPlace(
 
 /** A thumb finds the tools when at least one of them shows, with the edge of the next. */
 private const val PEEK = 72
+
+/** Between the voice, the room, what lies behind and the bar of something hidden. */
+private const val GAPS = 3
 private const val LEAST_LINES = "\n\n"

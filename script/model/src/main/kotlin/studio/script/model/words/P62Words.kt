@@ -45,6 +45,8 @@ public object P62Words {
     public const val HALFWAY: String = "sound.turn.half"
     public const val FROM_LEFT: String = "sound.turn.from.left"
     public const val FROM_RIGHT: String = "sound.turn.from.right"
+    public const val NEXT_SOUND: String = "sound.next"
+    public const val TRIED: String = "sound.tried"
 
     internal val words =
         PhaseWords(
@@ -105,6 +107,8 @@ public object P62Words {
             HALFWAY to Line("Aadha {side}", "आधा {side}", "Halfway {side}"),
             FROM_LEFT to Line("Baayein se", "बाएँ से", "From the left"),
             FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
+            NEXT_SOUND to Line("Agli awaaz", "अगली आवाज़", "Next sound"),
+            TRIED to Line("Pehle hi aazmaya", "पहले ही आज़माया", "Already tried"),
         )
 
     public fun of(layer: LayerKind): String =
