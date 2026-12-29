@@ -1,3 +1,4 @@
+base 4ce025fcaf2573e5c7cdcd6c748cac8aece9fbc1 (in book3/s13). P69.05 whole, waits for S01's report/Need.kt, which is not in it (take it from origin/book3/s01 3c1c7cdef to try). 53 tests with it.
 diff --git a/docs/bindings/plain.md b/docs/bindings/plain.md
 new file mode 100644
 index 000000000..742f99a20
@@ -71,7 +72,7 @@ index 99e9c911d..5851f359e 100644
                  // 72
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
 new file mode 100644
-index 000000000..0e7baa7e5
+index 000000000..13be1461e
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
 @@ -0,0 +1,82 @@
@@ -121,7 +122,7 @@ index 000000000..0e7baa7e5
 +        return when {
 +            row == null -> {
 +                beats.map {
-+                    "${it.ref} asks for '${it.called}', and it is not bound. Bind it, or say why not in $FILE."
++                    "${it.ref.file}:${it.ref.line} asks for '${it.called}', and it is not bound. Bind it, or say why not in $FILE."
 +                }
 +            }
 +
