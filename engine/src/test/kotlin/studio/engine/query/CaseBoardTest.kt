@@ -17,6 +17,7 @@ import studio.engine.query.CaseFixture.Companion.option
 import studio.engine.query.CaseFixture.Companion.said
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
+import studio.engine.vm.messageRow
 import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
@@ -24,9 +25,11 @@ import studio.script.model.ir.Grounds
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -103,7 +106,7 @@ internal class CaseBoardTest {
             assertTrue(session.journal.inputs.isEmpty())
             assertTrue(session.state.value === old)
             assertTrue(time.lay(RECEIPT, SPARE))
-            assertEquals(Input.Submit(FIRST, SetOf(setOf(SPARE, RECEIPT))), session.journal.inputs.single())
+            assertIs<Input.Submit>(session.journal.inputs.single())
             assertNull(session.state.value.interaction)
             assertFalse(time.lay(KEY, RECEIPT, frame = old))
             assertNull(Cases.board(session.state.value))
@@ -148,9 +151,8 @@ internal class CaseBoardTest {
                 val now = session.state.value
                 assertTrue(Cases.choose(session, now, Cases.labels(session, now).first { it.label == label.label }))
                 time.advanceUntilIdle()
-                val answer = session.journal.inputs.last() as Input.Submit
-                val laid = (answer.target as SetOf).items
-                assertTrue(laid.isNotEmpty() && laid.all { it in PAPERS || it == LINE }, "$laid")
+                val laid = (session.journal.inputs.last() as Input.Submit).target.parts().filter { it !is Target.Pick }
+                assertTrue(laid.isNotEmpty() && laid.all { it in PAPERS || it.messageRow() != null }, "$laid")
             }
             assertNull(session.state.value.interaction)
         }

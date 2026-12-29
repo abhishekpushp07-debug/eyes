@@ -4,11 +4,16 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.MemoryFileSpace
+import studio.engine.SamplePacks
+import studio.engine.SaveRig
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.sample
+import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.TitleSession
 import studio.engine.sessionClock
 import studio.kernel.ContactId
 import studio.kernel.PinId
@@ -36,15 +41,17 @@ internal class CaseFixture(
     private val claims: Map<String, String> = emptyMap(),
     private val resolve: Resolution = Resolution.RETRY,
     private val thread: ThreadId = ThreadId("nell"),
+    private val sold: String = SOLD,
 ) {
-    private val title = sample().first
+    val title = sample().first
     private val header = sample().second.header
     private val chat = OpContext.InThread(thread)
+    private val walk = listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))
 
     val pack: EpisodePack
         get() {
             val before =
-                listOf(Op.Enter(chat)) + WORDS.map { Op.Say(ContactId("nell"), Body.Text(it)) } +
+                listOf(Op.Enter(chat)) + listOf(sold, NOBODY).map { Op.Say(ContactId("nell"), Body.Text(it)) } +
                     PAPERS.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Say(ContactId("nell"), Body.Text("Well?"))
             val question = InteractionDef(Presentation.TOOL, Cases.KIND, resolve, "So he came back.", null, options)
             // An open question that does not hold the story back needs something else that does.
@@ -77,19 +84,29 @@ internal class CaseFixture(
 
     fun open(): SessionClock =
         (title to pack).sessionClock().also { time ->
-            time.perform(Intent.SetPace(Pace.INSTANT))
-            time.perform(Intent.Unlock())
-            time.perform(Intent.Focus(chat))
+            walk.forEach(time::perform)
             assertNotNull(time.director.state.value.interaction)
+        }
+
+    /** The same phone after a restart. */
+    fun saved(store: AtomicStore = AtomicStore(MemoryFileSpace())): SaveRig =
+        SaveRig(store, source = SamplePacks { _, _ -> title to pack })
+
+    fun reopen(rig: SaveRig): TitleSession =
+        rig.open().also { session ->
+            for (intent in walk) {
+                session.intent(intent)
+                rig.time.advance(LONG)
+            }
         }
 
     companion object {
         const val FIRST = 0
         const val ANY = 1
+        const val LONG = 60_000L
         const val LATER = "Then I know enough."
         private const val SOLD = "The kiosk sold it at nine"
         private const val NOBODY = "Nobody was at the counter"
-        private val WORDS = listOf(SOLD, NOBODY)
         private val NAMES = listOf("KEY", "SPARE", "RECEIPT", "BILL", "PHOTO")
         val PAPERS = NAMES.map { Target.Pin(PinId(it)) }
         val UNSEEN = Target.Pin(PinId("LETTER"))
