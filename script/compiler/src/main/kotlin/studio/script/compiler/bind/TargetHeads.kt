@@ -27,6 +27,8 @@ internal object TargetHeads {
             "file" to PhoneTargets::file,
             "line" to PhoneTargets::line,
             "row" to PhoneTargets::row,
+            "side" to SoundTargets::side,
+            "recording" to SoundTargets::recording,
         )
 }
 
