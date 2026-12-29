@@ -27,6 +27,10 @@ internal class CallSpeech(
     private var filmAt = ZERO_MS
     private var resting = false
     private var reel: CallReel? = null
+
+    /** Where the piece that began last stands. Null without a film. */
+    var piece: Int? = null
+        private set
     private var face: Piece? = null
     private var lines = emptyList<Int>()
 
@@ -35,6 +39,7 @@ internal class CallSpeech(
         owedMs = ZERO_MS
         reel = call?.takeIf { it.video != null }?.let { CallReel(pack, it, book.me) }
         face = null
+        piece = null
         restart()
         reach(call?.opensAt)
     }
@@ -51,6 +56,7 @@ internal class CallSpeech(
         val piece = pieceAt(pc) ?: return
         if (piece.loop) face = piece else lines = reel?.lines(piece).orEmpty()
         running().show(piece)
+        this.piece = pc
     }
 
     /** The film stands still with the phone. While he thinks it runs on, although no other wait does. */

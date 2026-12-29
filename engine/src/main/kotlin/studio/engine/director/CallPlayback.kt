@@ -20,7 +20,7 @@ private const val CLOSED_MS = 1_800L
 internal const val AFTER_CALL_MS = 200L
 
 private fun Playback.showCall() {
-    current = current.copy(call = calls.state, callScript = calls.script)
+    current = current.copy(call = calls.state, callScript = calls.script, callPiece = calls.piece)
 }
 
 /** What has to pass on the phone before this row may come. An episode without calls never notices. */
@@ -103,6 +103,7 @@ internal fun Playback.enqueueTurn(step: Step) {
     queue.add {
         calls.rung = true
         calls.speech.reach(pc)
+        showCall()
     }
 }
 

@@ -41,7 +41,13 @@ internal fun Playback.rehydrate(step: Step) {
     }
     midLock = current.locked && current.lockText != null && current.ending == null
     current =
-        current.copy(typing = dots.active, presence = presence.states, call = calls.state, callScript = calls.script)
+        current.copy(
+            typing = dots.active,
+            presence = presence.states,
+            call = calls.state,
+            callScript = calls.script,
+            callPiece = calls.piece,
+        )
 }
 
 private fun Playback.replay(
