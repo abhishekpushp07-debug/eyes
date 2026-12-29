@@ -15,7 +15,9 @@ Construction withdraws prior gestures immediately and captures one route and one
 Queue only the captured publication's `present()`. It mounts the surface, binds the header rows
 and announces in that order. It returns null for cancelled, mismatched or superseded work.
 Call `dispose()` on cancellation or unmount. A speech callback may navigate or finish the wait
-synchronously. Read the binding's current actions after publication and draw through the surface.
+synchronously. After speech, publication checks the exact surface again, including the passive bar.
+A remount at the same time, even for the same question, leaves only the new surface usable.
+Read the binding's current actions after publication and draw through the surface.
 
 ## Returning through the lock
 
@@ -59,6 +61,19 @@ Deliver each action synchronously to the current owner with the captured run. Re
 
 Use only masked display text for the sender. Speak each Unicode decimal digit separately and each run of mask symbols (`xX*•●…#×∗`) as one localized hidden group. Bind a closed P29.07 bubble to the current tap handler. Both glass and flat tint have a button until open. Use the chat row’s actual receipt enum for tick words.
 
+## Replacing a paused playback
+
+For a paused timed question, keep the shell's route selection separate from the P35.23 warning.
+On suspension, pause the current run at the observed sample. Cancel any unfinished warning,
+discard outstanding speech and buttons, then claim the exact saved revision. Restore silently in
+the same slot. Use the new binding's `holdForReturn` with `AccessibleTimedReturn.deadline`.
+Read the remaining time only while the selected receipt, paused owner and saved wait agree.
+
+If restart is refused, discard the closed visit. If a replacement wins during restart,
+pause only the run captured for that attempt. Start a fresh warning for the replacement.
+After a successful press, publish fresh rows only for the visible destination.
+The shell's combined cue remains consumed across playback replacement.
+
 ## Reproduce
 
 From the repository root with JDK 21 and `LIB` pointing to the Kotlin 2.5.0 embeddable compiler and runtime, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3, run `bash proposals/book2/F/P29.24/check.sh`.
@@ -84,3 +99,17 @@ the host declarations without Compose, Android tracing or logging. ShellFixture 
 in-memory session frames, state delegates, lists and focus data. The cue override type is
 an unused placeholder. The test counts the combined request and checks the resolved sound
 and haptic. Live actor collection, Android state observation and device output remain open.
+
+For the lifecycle check use the same environment and set `A_ROOT` to the separate
+`proposals/book2/A` directory from commit `aff5294580ebe41201d51452aa545840fe47c094`.
+Include the P29.12 strip with `Surface.isMounted`. Run
+`bash proposals/book2/F/P29.24/check.sh --lifecycle` from the repository root.
+It includes both earlier suites and adds the phone's P35.05, P35.15 and P35.23 presenters
+only to the isolated JVM check.
+
+To reproduce a stale mount, queue either surface and start playback before presenting it.
+During its opening announcement, pause and restore the same occurrence on the same slot.
+The first publication returns null. A fresh warning and player press unlock a new projection.
+Other checks interrupt the warning or replace a blocked or newly active restart.
+A delayed half announcement crossing the last fifth also verifies one combined shell cue,
+silent restoration and a single expiry. The store, speech delivery and clock are synthetic.

@@ -27,13 +27,16 @@ internal class MessengersA11yBindingTest {
     private val fresh = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, at))
 
     class Host(
-        override var current: DeadlineSave,
+        initial: DeadlineSave,
         restored: Boolean = false,
         options: List<OptionView> = listOf("First", "Second", "Third").mapIndexed { i, label ->
             OptionView(i, label, tried = false)
         },
         val slot: DeadlineSlot = DeadlineSlot(),
+        private val store: DeadlineStore? = null,
     ) : DeadlineStore {
+        override var current = initial
+            get() = store?.current ?: field
         val inputs = mutableListOf<Pair<StoryInstant?, Input>>()
         val heard = mutableListOf<String>()
         val ticks = mutableListOf<String>()
@@ -41,7 +44,7 @@ internal class MessengersA11yBindingTest {
         var now = 0L
         var refuse: (Input?) -> Boolean = { false }
         var onSpeech: (String) -> Unit = {}
-        val owner = checkNotNull(DeadlineTimer.restore(current.occurrence, this))
+        val owner = checkNotNull(DeadlineTimer.restore(initial, this))
         val view = checkNotNull(owner.snapshot).let { state ->
             Deadline(
                 slot, current.occurrence, state.interaction, state.totalMs, state.remainingMs, state.closesAt,
@@ -71,6 +74,7 @@ internal class MessengersA11yBindingTest {
         fun header(rows: List<OptionView>) = checkNotNull(queue(Site.HEADER, rows = rows).present())
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
+            if (store != null) return store.commit(expected, next, at, input)
             if (expected != current || refuse(input)) return false
             current = next
             if (input != null) inputs.add(at to input)
@@ -486,6 +490,22 @@ internal class MessengersA11yBindingTest {
         assertEquals(listOf("Closes at 08:15"), host.heard)
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
+    }
+
+    @Test fun aSynchronousRemountDuringSpeechReturnsOnlyTheWinningSurface() {
+        for (site in Site.entries) {
+            val host = Host(fresh)
+            val pending = host.queue(site)
+            host.lifecycle(0)
+            lateinit var winner: DeadlineSlot.Surface
+            host.onSpeech = { winner = host.present(site) }
+            assertNull(pending.present())
+            pending.dispose()
+            assertTrue(winner.isMounted(host.view.strip))
+            assertEquals(site == Site.HEADER, winner.isCurrent(host.view.strip))
+            assertEquals(listOf("Closes at 08:15"), host.heard)
+            assertTrue(host.inputs.isEmpty())
+        }
     }
 
     @Test fun aCancelledOrUnrevealedBarCannotSpeakOnResume() {

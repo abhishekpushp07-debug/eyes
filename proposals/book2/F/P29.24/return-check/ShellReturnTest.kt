@@ -52,7 +52,7 @@ internal class ShellReturnTest {
     private val close = StoryInstant(495)
     private val save = DeadlineSave(4, 0, DeadlineState(0, 25_000, 25_000, close))
 
-    private inner class Visit(restored: Boolean = false, requestCue: Boolean = true) {
+    internal inner class Visit(restored: Boolean = false, requestCue: Boolean = true) {
         val host = Host(save, restored)
         val session = TitleSession(SessionState(DirectorState(locked = true)))
         val controller = ShellController(

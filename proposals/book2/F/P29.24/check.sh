@@ -21,7 +21,7 @@ sed '/^import androidx.compose.runtime.Immutable$/d; /^@Immutable$/d' \
 cp=$(printf '%s:' "$LIB"/*.jar)
 sources=()
 tests=()
-if [[ ${1:-} == --return ]]; then
+if [[ ${1:-} == --return || ${1:-} == --lifecycle ]]; then
     cp+="$SERIAL"
     # Exercise the host navigation and restore paths without Android tracing or logging.
     phone="$root/ui/phone/src/main/kotlin/studio/ui/phone"
@@ -57,6 +57,19 @@ if [[ ${1:-} == --return ]]; then
         "$drafts"/P30.{06,07,09,10,11}/ui/phone/src/main "$here/return-check"
     )
     tests=(studio.apps.chat.ReturnNoticeTest studio.apps.chat.ShellReturnTest)
+fi
+if [[ ${1:-} == --lifecycle ]]; then
+    # Optional cross-draft check. The chat module has no dependency on the return presenter.
+    a="${A_ROOT:?Set A_ROOT to the pinned proposals/book2/A directory}"
+    sources+=(
+        "$a"/P35.05/src/main/kotlin/studio/ui/phone/lock/EpisodeOpening.kt
+        "$a"/P35.15/src/main/kotlin/studio/ui/phone/lock/MidEpisodeReturn.kt
+        "$a"/P35.15/resume/src/main/kotlin/studio/ui/phone/lock/TimedReturn.kt
+        "$a"/P35.23/src/main/kotlin/studio/ui/phone/lock/MemoryA11y.kt
+        "$a"/P35.23/timed/src/main/kotlin/studio/ui/phone/lock/AccessibleTimedReturn.kt
+        "$here/lifecycle-check"
+    )
+    tests+=(studio.apps.chat.LifecycleReturnTest)
 fi
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \

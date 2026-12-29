@@ -181,7 +181,8 @@ internal class MessengersA11y(
                 val surface = route?.present(occurrence, interaction, site) ?: return null
                 if (site == Site.HEADER) publishOptions(surface, options)
                 announceProgress()
-                return surface
+                // Speech may synchronously retire this playback or mount another page.
+                return surface.takeIf { it.isMounted(strip) }
             }
 
             fun dispose() {
