@@ -59,10 +59,9 @@ internal class TargetScope(
     val anchors: Anchors,
     val file: BindingFile,
     val apps: Set<AppId>,
-) {
     /** The papers a player can hold here. */
-    val pins: Map<PinId, PinRecord> = anchors.tree.pins.upTo(anchors.episode.number)
-
+    val pins: Map<PinId, PinRecord> = anchors.tree.pins.upTo(anchors.episode.number),
+) {
     fun target(
         raw: String,
         ref: SourceRef,

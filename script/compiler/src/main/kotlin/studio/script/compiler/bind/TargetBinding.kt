@@ -8,7 +8,7 @@ import studio.script.model.ir.Target
 public class TargetBinding(
     private val anchors: Anchors,
     private val file: BindingFile,
-    apps: Set<AppId> = anchors.tree.apps,
+    private val apps: Set<AppId> = anchors.tree.apps,
 ) {
     private val scope = TargetScope(anchors, file, apps)
 
@@ -16,7 +16,9 @@ public class TargetBinding(
         val block = choice.block
         val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
         if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
-        val cases = GroundsBinding(choice) { scope.target(it, block.ref) }
+        // A ground may name any paper of the season: the check of cases knows the roads and says when one comes too late.
+        val season = TargetScope(anchors, file, apps, anchors.tree.pins.pins)
+        val cases = GroundsBinding(choice) { season.target(it, block.ref) }
         val parsed = if (tool == "case") cases.resolve() else collectTargets(choice, tool)
         val results = parsed.getOrNull() ?: return parsed
         val issue =

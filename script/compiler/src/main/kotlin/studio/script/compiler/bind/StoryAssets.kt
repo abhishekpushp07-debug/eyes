@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.SourceRef
 import studio.script.compiler.read.TomlSource
+import studio.script.model.StatusIndicator
 import studio.script.model.story.Shows
 
 /** A file of `assets/` that a story table names, and the line that names it. */
@@ -32,7 +33,8 @@ internal fun WriterTable<*>.assets(
 ): List<NamedAsset> =
     AssetWalk { id, kind, at -> NamedAsset(id, kind, SourceRef(file, source.line(at))) }
         .of(data, table.format.descriptor, path)
-        .filter { it.kind != Shows.PAPER }
+        // The sign of an open microphone is drawn by the phone itself.
+        .filter { it.kind != Shows.PAPER && it.id != StatusIndicator.microphone.value }
 
 /** Follows what is written along its type. What does not fit the type is reported by [StoryReader] and passed over here. */
 private class AssetWalk(

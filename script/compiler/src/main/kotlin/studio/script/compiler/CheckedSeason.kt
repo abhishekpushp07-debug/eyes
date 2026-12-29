@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
@@ -65,8 +66,14 @@ internal fun finishSeasons(
         val made = rules.make(input)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
-        season.copy(episodes = episodes, problems = problems.distinct(), books = books)
+        season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)
     }
+}
+
+/** A pack that does not hold together is told only when no fault of the writer's explains it. */
+private fun List<Problem>.withoutEchoes(): List<Problem> {
+    val (echoes, said) = partition { it.code == ProblemCode.PACK_INVARIANT }
+    return if (said.any { it.severity == Severity.ERROR }) said else said + echoes
 }
 
 /** The pack gets its tables here, once nothing can be added any more. */
