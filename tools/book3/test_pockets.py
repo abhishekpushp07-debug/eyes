@@ -75,8 +75,7 @@ class PocketsTest(unittest.TestCase):
 
     def test_a_malformed_pocket_is_named_with_its_line_and_nothing_is_written(self):
         good = order("P52.01")
-        for old, new in {"[U]": "[X]", "P52.01": "P53.01", "Depends on: nothing": "Depends on: P52.3",
-                         "- `engine": "- engine", "- [JVM]": "- [TEST]"}.items():
+        for old, new in {"## P52.01": "## P52.1", "P52.01": "P53.01", "- [JVM]": "- [TEST]"}.items():
             text = good.replace(old, new, 1)
             self.write(52, text)
             line = next(n for n, (a, b) in enumerate(zip(good.splitlines(), text.splitlines()), 1) if a != b)
@@ -86,6 +85,17 @@ class PocketsTest(unittest.TestCase):
             self.assertFalse((self.book / "pockets.json").exists())
         self.write(52, good + good)
         self.assertIn("here twice", self.run_it()[1])
+
+    def test_words_beside_the_numbers_are_read_past(self):
+        self.write(52, order("P52.01") + order("P52.02", "P52.01, S02's hook. Builder: B.")
+                   .replace("[U] :script:model: ", "").replace("Files:\n- `", "Files: `").replace("Done when:\n", "")
+                   + order("P52.03", "all above").replace("Test.kt`", "Test.kt`, `Second.kt`, its layout"))
+        self.assertEqual(0, self.run_it()[0])
+        index = json.loads((self.book / "pockets.json").read_text())
+        first, second, third = index["pockets"] if isinstance(index, dict) else index
+        self.assertEqual((["P52.01"], "", 1), (second["deps"], second["module"], len(second["checks"])))
+        self.assertEqual(["P52.01", "P52.02"], third["deps"])
+        self.assertEqual("engine/src/test/kotlin/Second.kt", third["files"][1])
 
     def test_each_rule_is_an_error_in_a_whole_phase_and_a_warning_before(self):
         rules = {
