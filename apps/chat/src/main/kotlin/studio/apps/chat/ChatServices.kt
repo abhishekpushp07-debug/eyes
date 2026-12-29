@@ -28,6 +28,8 @@ import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.VideoServices
+import studio.ui.phone.plugin.VideoSlot
 import kotlin.coroutines.CoroutineContext
 
 public class ChatTools(
@@ -46,6 +48,7 @@ public class ChatServices(
     private val voices: AudioServices,
     tools: ChatTools,
 ) : PhotoServices,
+    VideoServices,
     AudioServices by voices {
     public constructor(
         owner: TitleSession,
@@ -72,6 +75,7 @@ public class ChatServices(
         }
     internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
     override val images: PhotoSlot get() = pictures
+    override val video: VideoSlot? = (photos as? VideoServices)?.video
     public val unavailableAssets: Int get() = failures.count
 
     override fun close() {
