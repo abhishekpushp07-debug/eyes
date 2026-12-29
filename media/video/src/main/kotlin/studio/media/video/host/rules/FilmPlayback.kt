@@ -16,9 +16,7 @@ import studio.media.video.time.Timeline
 private const val HALF = 0.5f
 private const val NORMAL = 1f
 private const val MUTE = 0f
-private const val SAME = 0
-private const val NEXT_FRAME = 1
-private const val VSYNC_EARLY = 2
+private const val NO_ANSWER = "NO_ANSWER"
 
 /**
  * One open film. The timeline always knows the frame. While a deck shows the picture, the timeline follows the deck, so
@@ -29,6 +27,7 @@ internal class FilmPlayback(
     loop: Boolean,
     private val engine: StudioVideo,
 ) : ClipSequence,
+    Follower,
     DeckEvents {
     private val first = FilmPiece(clip, loop)
     private val timeline = Timeline(listOf(first), engine.host.nowMs)
@@ -41,48 +40,50 @@ internal class FilmPlayback(
     /** The surface went away. Before the first one a deck may make itself ready. */
     private var bereft = false
 
-    /** The decoder failed or was called back. The next press of play tries once more. */
+    /** The decoder failed or was called back. The next press of play tries once more, after a failure in [small]. */
     private var tired = false
-    private var deck: Deck? = null
-
-    /** Pieces that were over when the deck was loaded. */
-    private var before = SAME
-    private var picture = false
+    private var small = false
+    private var reel: Reel? = null
     private var main = false
     private var heard = false
     private var rate = NORMAL
+    private var nudge = NORMAL
     var closed: Boolean = false
         private set
 
     private val usable get() = !closed && status.value !is PlaybackState.Failed
-    private val leads get() = picture && timeline.running
     override val state: StateFlow<PlaybackState> = status.asStateFlow()
     override val live: StateFlow<Boolean> = moving.asStateFlow()
-    override val current: StateFlow<AssetId> = piece.asStateFlow()
+    private val on = piece.asStateFlow()
+
+    /** Whoever asks for the piece before the frame hears the same. */
+    override val current: StateFlow<AssetId>
+        get() {
+            reel?.follow()
+            timeline.frame()
+            piece.value = timeline.clip.assetId
+            return on
+        }
 
     override fun frame(): Int {
-        look()
+        if (reel?.stuck == true) lost(NO_ANSWER) else look()
         piece.value = timeline.clip.assetId
         return timeline.frame()
     }
 
-    /** Takes over where the deck stands, and notices the end. */
+    /** Takes over from the deck, and notices the end. */
     private fun look() {
-        val deck = deck
-        if (deck != null && leads) {
-            timeline.follow(before + deck.index, deck.millis)
-            if (deck.ended) timeline.finish()
-        }
+        reel?.follow()
         timeline.frame()
         if (!timeline.ended || status.value != PlaybackState.Playing) return
-        if (deck?.ended == false) deck.pause()
         hear()
         publish(PlaybackState.Ended)
+        reel?.end()
     }
 
     /** Whoever hears of the end may close the film at once. */
     private fun ready(): Boolean {
-        if (usable) look()
+        if (usable) frame()
         return usable
     }
 
@@ -90,7 +91,7 @@ internal class FilmPlayback(
         if (!ready() || !engine.visible) return
         val again = timeline.ended
         timeline.play()
-        if (again) seek()
+        if (again) reel?.seek()
         if (tired) {
             tired = false
             engine.share()
@@ -102,29 +103,15 @@ internal class FilmPlayback(
     override fun pause() {
         look()
         if (status.value != PlaybackState.Playing) return
-        val led = leads
-        deck?.pause()
-        timeline.pause()
-        if (led) stand()
+        reel?.pause() ?: timeline.pause()
         hear()
         publish(PlaybackState.Paused(timeline.frame()))
-    }
-
-    /** The surface can be a little ahead of the clock. What he saw when he lifted his finger is what stands. */
-    private fun stand() {
-        val seen = deck?.shown ?: return
-        val ahead = seen - timeline.frame()
-        if (ahead in NEXT_FRAME..VSYNC_EARLY) {
-            timeline.seekTo(seen)
-        } else if (ahead != SAME) {
-            seek()
-        }
     }
 
     override fun seekTo(frame: Int) {
         if (!ready()) return
         timeline.seekTo(frame)
-        seek()
+        reel?.seek()
         publish(if (timeline.running) PlaybackState.Playing else PlaybackState.Paused(timeline.frame()))
     }
 
@@ -132,7 +119,7 @@ internal class FilmPlayback(
         if (!ready()) return
         pause()
         timeline.step(frames)
-        seek()
+        reel?.seek()
         publish(PlaybackState.Paused(timeline.frame()))
     }
 
@@ -140,7 +127,25 @@ internal class FilmPlayback(
         if (!ready() || (times != HALF && times != NORMAL)) return
         rate = times
         timeline.half(times == HALF)
-        deck?.speed(times)
+        reel?.deck?.speed(rate * nudge)
+    }
+
+    override fun nudge(times: Float) {
+        if (times == nudge) return
+        nudge = times
+        reel?.deck?.speed(rate * nudge)
+    }
+
+    override fun millis(): Long {
+        frame()
+        return timeline.millis()
+    }
+
+    override fun place(millis: Long): Boolean {
+        frame()
+        if (reel?.leads == true) return false
+        timeline.follow(timeline.passed, millis)
+        return true
     }
 
     override fun next(
@@ -152,7 +157,7 @@ internal class FilmPlayback(
         if (next.fault != null) return fail(next.fault)
         val late = timeline.ended
         timeline.next(next)
-        deck?.queue(next)
+        reel?.deck?.queue(next)
         if (!late) return
         if (!engine.visible) timeline.pause()
         go()
@@ -164,11 +169,11 @@ internal class FilmPlayback(
     /** Null is the window of a test, which has no surface to give. */
     fun window(surface: Surface?) {
         if (closed) return
-        if (windowed && surface != null) picture = false
+        if (windowed && surface != null) reel?.blank()
         windowed = true
         bereft = false
         this.surface = surface
-        if (deck == null) engine.share() else surface?.let { deck?.surface(it) }
+        if (reel == null) engine.share() else surface?.let { reel?.deck?.surface(it) }
         publish()
     }
 
@@ -207,30 +212,22 @@ internal class FilmPlayback(
         granted: Boolean,
     ) {
         main = role == ClipRole.MAIN
-        if (granted && deck == null && usable && !tired && !bereft) {
-            val fresh = engine.host.decks.open(this)
-            deck = fresh
-            surface?.let(fresh::surface)
-            fresh.speed(rate)
-            fresh.audible(main)
-            load()
+        if (granted && reel == null && usable && !tired && !bereft) {
+            val deck = engine.host.decks.open(this, small)
+            surface?.let(deck::surface)
+            deck.speed(rate * nudge)
+            deck.audible(main)
+            Reel(deck, timeline, engine.host.nowMs).also { reel = it }.load()
         } else {
-            deck?.audible(main)
+            reel?.deck?.audible(main)
             hear()
         }
     }
 
-    private fun load() {
-        picture = false
-        before = timeline.passed
-        deck?.load(timeline.row, timeline.frame())
-    }
-
     fun drop() {
-        val deck = deck ?: return
+        val deck = reel?.deck ?: return
         look()
-        this.deck = null
-        picture = false
+        reel = null
         hear()
         deck.release()
     }
@@ -245,26 +242,19 @@ internal class FilmPlayback(
         tired = false
     }
 
-    private fun seek() {
-        val deck = deck ?: return
-        if (before + deck.index == timeline.passed) deck.seekTo(timeline.frame()) else load()
-    }
-
     private fun go() {
-        val deck = deck ?: return
-        if (before + deck.index != timeline.passed) load()
+        reel?.align()
         hear()
-        if (leads) deck.play()
+        if (reel?.leads == true) reel?.deck?.play()
     }
 
     /** Only the main film is heard, and only while it runs. */
     private fun hear() {
-        val deck = deck
-        val speaks = main && leads && deck?.sound == true
-        if (speaks == heard) return
-        heard = speaks
+        val deck = reel?.takeIf { main && it.runs }?.deck?.takeIf { it.sound }
+        if (heard == (deck != null)) return
+        heard = deck != null
         val voice = engine.host.voice
-        if (deck == null || !speaks) {
+        if (deck == null) {
             voice.give()
         } else if (!voice.take(::pause, deck::volume)) {
             deck.volume(MUTE)
@@ -272,13 +262,10 @@ internal class FilmPlayback(
     }
 
     override fun shown(frame: Int) {
-        if (deck == null) return
         look()
-        val fresh = !picture
-        picture = true
-        if (fresh) go()
-        if (!timeline.running && frame != timeline.frame()) seek()
-        if (fresh) publish()
+        if (reel?.shown(frame) != true) return
+        go()
+        publish()
     }
 
     override fun changed() {
@@ -287,8 +274,9 @@ internal class FilmPlayback(
     }
 
     override fun lost(reason: String) {
-        if (deck == null) return
+        if (reel == null) return
         engine.host.log("${timeline.clip.assetId}: $reason")
+        small = true
         tire()
     }
 
@@ -296,9 +284,9 @@ internal class FilmPlayback(
 
     /** The last thing in every change, because whoever listens may call back at once. */
     fun publish(next: PlaybackState = status.value) {
-        val settled = next == PlaybackState.Opening && (picture || deck == null)
+        val settled = next == PlaybackState.Opening && reel?.picture != false
         piece.value = timeline.clip.assetId
         status.value = if (settled) PlaybackState.Ready else next
-        moving.value = picture && windowed
+        moving.value = windowed && reel?.picture == true
     }
 }
