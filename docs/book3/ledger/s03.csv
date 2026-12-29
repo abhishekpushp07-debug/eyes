@@ -24,3 +24,4 @@ P53.14,done,6b8f503c2,2026-12-29,"SIM#1=tests=2, seasons=2000, stuck=0, untrue_s
 P61.12,done,9fb7b1921,2026-12-29,"JVM#1=tests=3, failed=0, mutations_caught=4 of 4","built by lead, checked by A; two faults found and mended (words of an answer, words of another season)"
 P61.13,done,94e4e6c1a,2026-12-29,"JVM#1=tests=11, failed=0, mutations_caught=1 of 1; SIM#1=tests=2, failed=0","built by B, checked by A"
 P53.15,pending-build,5e5b53f45,2026-12-29,"JVM#1=tests=9, failed=0 (builder's real Android build at 9fb7b1921); JVM#2=tests=4, failed=0, mutations_caught=2 of 3; SHOT#1=4 pictures","built by C, read and looked at by A; the words appear in the other composer and fly from there; an Android run by somebody else settles it"
+P53.07,done,337c41b98,2026-12-29,"JVM#1=tests=7, failed=0, mutations_caught=5 of 5","built by A, checked by B; a group with only a notice in it was refused, mended; three holes in the tests closed"
