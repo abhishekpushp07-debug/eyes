@@ -37,6 +37,7 @@ import studio.ui.phone.notify.sessionAlertContents
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
+import studio.ui.phone.phone.phoneInHand
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.scene.withDirector
@@ -80,7 +81,9 @@ public fun StoryPhone(
             }
         CompositionLocalProvider(LocalHistoryPlace provides history) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
-                surfaces.installedPages(slots, notices, theme, overrides, minute)
+                phoneInHand(installation, minute, theme.lock.heading.clock) {
+                    surfaces.installedPages(slots, notices, theme, overrides, minute)
+                }
             }
         }
     }
