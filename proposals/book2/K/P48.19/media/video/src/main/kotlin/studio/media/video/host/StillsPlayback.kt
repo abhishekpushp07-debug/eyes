@@ -22,6 +22,7 @@ internal class StillsPlayback(
         private set
     private var watching = false
     private var lost = false
+    private var attachment: Any? = null
     private val active get() = lease.active === this
 
     fun picture(): ClipPicture? {
@@ -37,8 +38,17 @@ internal class StillsPlayback(
         return ClipPicture(at, picture, wordsAt(at))
     }
 
-    // Count actual surface losses, never routine detach or duplicate notifications for a lost surface.
-    fun fault(reason: ClipFault) {
+    // Capture at registration. Even reattaching the same Surface starts a new lifetime.
+    fun captureFaults(): (ClipFault) -> Unit {
+        val source = attachment
+        return { reason ->
+            val local = reason == ClipFault.SURFACE_LOST || reason == ClipFault.DECODER_ERROR ||
+                reason == ClipFault.NO_DECODER
+            if (!local || (source != null && source === attachment)) fault(reason)
+        }
+    }
+
+    private fun fault(reason: ClipFault) {
         if (!active || size == ClipSize.STILLS || state.value is PlaybackState.Failed) return
         if (reason == ClipFault.SURFACE_LOST) {
             if (!clock.attached) return
@@ -56,19 +66,28 @@ internal class StillsPlayback(
     }
 
     override fun attach(surface: Surface) {
-        if (!active) return
+        if (!active || state.value is PlaybackState.Failed) return
         detach()
         player.attach(surface)
+        attachment = Any()
+    }
+
+    // A visible, drawable strip can drive silent playback without another decoder surface.
+    fun attachStrip() {
+        if (!active || size != ClipSize.STILLS || state.value is PlaybackState.Failed) return
+        if (clock.attached) detach()
+        if (attachment == null) attachment = Any()
     }
 
     override fun detach() {
-        if (!active || !clock.attached) return
+        if (!active || attachment == null) return
+        attachment = null
         lease.pressure()
         player.detach()
     }
 
     override fun play() {
-        if (!active || state.value is PlaybackState.Failed || !lease.visible || !clock.attached) return
+        if (!active || state.value is PlaybackState.Failed || !lease.visible || attachment == null) return
         val at = frame()
         if (watching) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
@@ -100,6 +119,7 @@ internal class StillsPlayback(
 
     override fun close() {
         if (!active) return
+        attachment = null
         pause()
         lease.close()
         player.close()

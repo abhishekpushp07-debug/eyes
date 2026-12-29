@@ -29,17 +29,19 @@ class ClipFaultsTest {
         var world = World()
         val p = f.open(lighter = small)
         p.attach(Surface())
+        var report = p.captureFaults()
         f.free = fault != ClipFault.NO_DECODER
         p.play()
         f.now = 1300
         if (fault == ClipFault.SURFACE_LOST) {
-            p.fault(fault)
-            p.fault(fault)
+            report(fault)
+            report(fault)
             assertEquals(ClipSize.LARGE, p.size)
             p.attach(Surface())
+            report = p.captureFaults()
             p.play()
         }
-        if (fault != null && fault != ClipFault.NO_DECODER) p.fault(fault)
+        if (fault != null && fault != ClipFault.NO_DECODER) report(fault)
         p.pause()
         assertEquals(when {
             fault != null -> ClipSize.STILLS
@@ -60,7 +62,7 @@ class ClipFaultsTest {
             val attempts = f.attempts.size
             p.attach(Surface())
             repeat(3) {
-                p.fault(fault)
+                report(fault)
                 p.play()
                 p.pause()
             }
@@ -77,6 +79,66 @@ class ClipFaultsTest {
         assertEquals(World(false, 1), expected)
         assertEquals(expected, run(null, small = true))
         for (fault in ClipFault.entries) assertEquals(expected, run(fault))
+    }
+
+    @Test fun lateLossCannotConsumeTheReplacementEvenWithTheSameSurface() {
+        val f = ClipFixture()
+        val p = f.open()
+        val surface = Surface()
+        p.attach(surface)
+        val retired = p.captureFaults()
+        p.detach()
+        p.attach(surface)
+        val first = p.captureFaults()
+        p.play()
+        retired(ClipFault.SURFACE_LOST)
+        assertEquals(PlaybackState.Playing, p.state.value)
+        first(ClipFault.SURFACE_LOST)
+        p.attach(surface)
+        p.play()
+        first(ClipFault.SURFACE_LOST)
+        first(ClipFault.DECODER_ERROR)
+        assertEquals(ClipSize.LARGE, p.size)
+        assertTrue(f.screen && f.voice && f.diagnostics.isEmpty())
+        first(ClipFault.MODEL_DISABLED)
+        assertEquals(listOf(ClipFault.MODEL_DISABLED), f.diagnostics)
+        p.close()
+    }
+
+    @Test fun secondLossCanContinueOnTheVisibleStripWithoutAnotherSurface() {
+        val f = ClipFixture()
+        val p = f.open()
+        repeat(2) {
+            p.attach(Surface())
+            val report = p.captureFaults()
+            p.play()
+            f.now += 500
+            report(ClipFault.SURFACE_LOST)
+            p.play()
+            assertEquals(PlaybackState.Paused(12 * (it + 1)), p.state.value)
+            assertTrue(!f.screen && !f.voice)
+        }
+        assertEquals(ClipSize.STILLS, p.size)
+        p.attachStrip()
+        p.play()
+        f.now += 500
+        assertEquals(ClipPicture(36, 24, "key.36"), p.picture())
+        assertTrue(f.screen && !f.voice)
+        f.lease.background()
+        p.play()
+        f.now += 500
+        assertEquals(36, p.frame())
+        f.lease.foreground()
+        p.play()
+        f.now += 500
+        p.detach()
+        p.play()
+        assertEquals(PlaybackState.Paused(48), p.state.value)
+        assertTrue(!f.screen && !f.voice)
+        assertEquals(2, f.attempts.size)
+        assertEquals(listOf(ClipFault.SURFACE_LOST), f.diagnostics)
+        p.close()
+        assertEquals(0L, f.lease.bytes())
     }
 
     @Test fun stillsUseEarlierTiesAndNeverCrossTheEnd() {
