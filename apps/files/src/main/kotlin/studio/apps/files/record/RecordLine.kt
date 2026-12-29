@@ -62,10 +62,15 @@ internal class RecordLine private constructor(
             if (last == DAY) NONE..DAY else points.first().minute / HOUR * HOUR..(last + HOUR - ONE) / HOUR * HOUR
         }
 
-    /** The row that a finger on this minute means. */
-    fun nearest(minute: Int): Point? =
-        points.firstOrNull { it.until != null && minute in it.minute..it.until }
-            ?: points.minByOrNull { abs(it.minute - minute) }
+    /** The row that a finger on this minute means, among all of them or among those with this [name]. */
+    fun nearest(
+        minute: Int,
+        name: String? = null,
+    ): Point? {
+        val meant = if (name == null) points else points.filter { it.name == name }
+        return meant.firstOrNull { it.until != null && minute in it.minute..it.until }
+            ?: meant.minByOrNull { abs(it.minute - minute) }
+    }
 
     private fun Point.follows(end: Int): Boolean = minute - end <= step * HALF
 
