@@ -12,6 +12,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.Threads
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -65,6 +66,27 @@ internal class OpenThingsTest {
         val minutes = open.map { assertNotNull(it.since) }
         assertEquals(minutes.sorted(), minutes)
         assertEquals(listOf("08:43", "08:46", "08:46", "08:50"), minutes.map { it.clock.format() })
+    }
+
+    /** Whoever promises the same again owes it since the first time, and it keeps its place. */
+    @Test
+    fun aPromiseMadeAgainIsAsOldAsTheFirst() {
+        val monday = FourDays.packs.first()
+        val again = FourDays.op(FourDays.FIRST, "Keep the sheet.")
+        val made =
+            assertNotNull(Threads.TABLE.of(monday)).all.map { promise ->
+                promise.run { Threads.Promise(id, words, if (id == "copy") listOf(again) + opens else opens, closes) }
+            }
+        val table = monday.direction + (Threads.TABLE.name to Threads.TABLE.encode(Threads(made)))
+        val pack = monday.with(monday.interactions, table)
+        val season = FourDays(days = listOf(pack)).play()
+        val first =
+            season
+                .book(season.evenings.single().frame(), History(quiet.title) { pack })
+                .caseFile()
+                .open
+                .first()
+        assertEquals("copy" to "08:43", first.id to first.since?.clock?.format())
     }
 
     /** Whoever names nobody hears of the copy from the one he did not name. */
