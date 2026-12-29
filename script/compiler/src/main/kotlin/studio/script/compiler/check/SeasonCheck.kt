@@ -133,6 +133,7 @@ internal class SeasonRules(
                 // 61
                 // 62
                 // 63
+                SocialEvenings,
                 // 64
                 // 65
                 // 67
