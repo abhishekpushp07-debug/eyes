@@ -10,6 +10,8 @@ import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.vm.evidenceId
 import studio.engine.vm.playerEvidence
+import studio.engine.vm.yields
+import studio.engine.world.Item
 import studio.engine.world.PLAYER_PIN_LIMIT
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
@@ -33,6 +35,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -76,9 +79,23 @@ internal class PinPartTest {
         assertNull(Input.DropPin.of(story))
         assertEquals("saved:${thread.id.value}:$ROW:$FIRST", row.evidenceId.value)
         val whole = row.evidenceId.value
-        for (raw in listOf("$whole:", "$whole:{}", "$whole:[", "$whole: ${row.copy(part = frame).evidenceId.value}")) {
+        val other = "saved:${thread.id.value}:+$ROW:$FIRST"
+        val part = row.copy(part = frame).evidenceId.value
+        for (raw in listOf(other, "$whole:", "$whole:{}", "$whole:[", "$whole: $part")) {
             assertNull(playerEvidence(raw), raw)
         }
+    }
+
+    /** Nobody keeps a picture of a film that this message does not show. */
+    @Test
+    fun aMessageGivesOnlyPicturesOfItsOwnFilms() {
+        fun gives(vararg shown: String): Boolean {
+            val body = Body.Media("video", assets = shown.map(::AssetId))
+            return Item.Bubble(ROW, null, thread.members.first(), body).yields(thread.id, frame)
+        }
+        assertTrue(gives("clip"))
+        assertFalse(gives("hall"))
+        assertTrue(gives(), "it does not say what it shows")
     }
 
     @Test
