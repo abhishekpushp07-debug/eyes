@@ -47,9 +47,14 @@ internal class SittingReaderTest {
             Sitting.Degree("lost", "The paper stands."),
         )
     private val first =
-        sitting(FROM, UNTIL, listOf(Sitting.Move(EXHIBIT, MoveKind.EXHIBIT))).copy(
+        sitting(FROM, UNTIL, listOf(Sitting.Move(line(WINDOW), MoveKind.EXHIBIT))).copy(
             degrees = degrees,
-            floors = listOf(Sitting.Floor(SECOND_LINE, nell), Sitting.Floor(WINDOW, ash), Sitting.Floor(ORDER, chair)),
+            floors =
+                listOf(
+                    SECOND_LINE to nell,
+                    WINDOW to ash,
+                    ORDER to chair,
+                ).map { Sitting.Floor(line(it.first), it.second) },
         )
     private val sittings = mapOf("first" to first, "second" to sitting(AGAIN, END).copy(degrees = degrees))
     private val room = room()
@@ -142,13 +147,6 @@ internal class SittingReaderTest {
         assertEquals("second", room.view(row("Rise again"))?.id)
         val lines = assertNotNull(room.view()).record.lines
         assertEquals(listOf("Next.", "Turned by a later answer."), lines.map { it.text })
-    }
-
-    @Test
-    fun aSeatDoesNotSayHowTheScriptCallsItsPerson() {
-        val seats = assertNotNull(room.view()).seats
-        assertEquals(listOf(chair, nell, ash), seats.map { it.who })
-        assertTrue(seats.all { it.names.isEmpty() })
     }
 
     @Test

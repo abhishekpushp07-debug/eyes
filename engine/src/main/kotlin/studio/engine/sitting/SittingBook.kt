@@ -12,6 +12,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.question
 
 /** The sittings of one pack, and what never changes about them. */
 internal class SittingBook(
@@ -22,7 +23,7 @@ internal class SittingBook(
             .of(pack)
             .orEmpty()
             .entries
-            .sortedByDescending { it.value.from }
+            .sortedByDescending { it.value.from.pc }
     private val origins by lazy { Origins(pack) }
 
     /** The sitting that is going on, until something after it is on the screen. */
@@ -40,7 +41,7 @@ internal class SittingBook(
         proceedings: Proceedings,
     ): SittingView {
         val said = recordLines(this, sitting, proceedings)
-        val outcome = if (proceedings.over) sitting.outcome(pack.settled(view.raw, sitting.until)) else null
+        val outcome = if (proceedings.over) sitting.outcome(pack.settled(view.raw, sitting.until.pc)) else null
         val custody = sitting.custody
         val record = said.toMutableList()
         custody?.overLine(proceedings.rows, words().text(RecordWords.HOURS_OVER))?.let(record::insert)
@@ -49,8 +50,7 @@ internal class SittingBook(
             id = id,
             name = sitting.name,
             kind = sitting.kind,
-            // How the script calls somebody can say who hides behind a number.
-            seats = sitting.seats.map { it.copy(names = emptyList()) }.toPersistentList(),
+            seats = sitting.seats.toPersistentList(),
             floor = floor(sitting, proceedings),
             speaker = said.lastOrNull()?.line?.by,
             record =
@@ -62,7 +62,7 @@ internal class SittingBook(
                     lines,
                 ),
             exhibits = persistentListOf(),
-            move = move(sitting),
+            move = move(pack, sitting),
             custody = custody?.at(view.storyClock),
             outcome = outcome,
         )
@@ -77,14 +77,17 @@ private fun SessionState.floor(
     val row = proceedings.rows.mapNotNull { it.origin?.pc }.maxOrNull() ?: return null
     val reached = if (interaction == null) row else maxOf(row, view.raw.cursor.pc)
     return sitting.floors
-        .filter { it.from <= reached }
-        .maxByOrNull { it.from }
+        .filter { it.from.pc <= reached }
+        .maxByOrNull { it.from.pc }
         ?.who
 }
 
-private fun SessionState.move(sitting: Sitting): SittingView.Move? {
+private fun SessionState.move(
+    pack: EpisodePack,
+    sitting: Sitting,
+): SittingView.Move? {
     val open = interaction?.index ?: return null
-    return sitting.moves.firstOrNull { it.ask == open }?.let { SittingView.Move(it.ask, it.kind, it.voices) }
+    return sitting.moves.firstOrNull { pack.question(it) == open }?.let { SittingView.Move(open, it.kind, it.voices) }
 }
 
 private fun Sitting.outcome(flags: Set<FlagId>): String? =

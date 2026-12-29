@@ -14,6 +14,7 @@ import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.PinId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -31,6 +32,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.StoryLine
 import kotlin.test.assertNotNull
 
 internal val ash = ContactId("ash")
@@ -45,6 +47,7 @@ internal val number = ThreadId("caller-line")
 internal val second = ThreadId("second-line")
 
 private const val DAY = "1 Mar 2028"
+private const val EPISODE = 1
 
 internal fun at(
     time: String,
@@ -64,6 +67,8 @@ internal fun says(
 
 internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thread))
 
+internal fun line(pc: Int): StoryLine = StoryLine(SeasonId("s1"), EPISODE, pc)
+
 /** The bench, the witness of the other side, and the player. */
 internal fun sitting(
     from: Int,
@@ -73,13 +78,13 @@ internal fun sitting(
     Sitting(
         name = "First sitting",
         kind = Sitting.Kind.HEARING,
-        from = from,
-        until = until,
+        from = line(from),
+        until = line(until),
         seats =
             listOf(
-                Sitting.Seat(chair, "Chair", Sitting.Side.BENCH, names = listOf("Chair")),
-                Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-", names = listOf("Nell")),
-                Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-", names = listOf("Ash", "ME")),
+                Sitting.Seat(chair, "Chair", Sitting.Side.BENCH),
+                Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-"),
+                Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-"),
             ),
         moves = moves,
         degrees = emptyList(),

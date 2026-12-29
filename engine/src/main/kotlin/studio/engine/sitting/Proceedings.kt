@@ -79,12 +79,12 @@ internal fun SessionState.proceedings(
     sitting: Sitting,
     origins: Origins,
 ): Proceedings? {
-    val rest = rows(origins).dropWhile { it.origin == null || it.origin.pc !in sitting.from until sitting.until }
+    val rest = rows(origins).dropWhile { it.origin == null || it.origin.pc !in sitting.from.pc until sitting.until.pc }
     if (rest.firstOrNull()?.seen != true) return null
-    val inside = rest.takeWhile { it.origin == null || it.origin.pc < sitting.until }
+    val inside = rest.takeWhile { it.origin == null || it.origin.pc < sitting.until.pc }
     val waiting = inside.any { it.origin != null && it.item.seq > view.revealed }
     val world = view.raw
-    val passed = inside.size < rest.size || world.cursor.pc >= sitting.until || world.status == Status.ENDED
+    val passed = inside.size < rest.size || world.cursor.pc >= sitting.until.pc || world.status == Status.ENDED
     return Proceedings(inside.filter { it.seen }, passed && !waiting, rest.getOrNull(inside.size)?.seen == true)
 }
 
