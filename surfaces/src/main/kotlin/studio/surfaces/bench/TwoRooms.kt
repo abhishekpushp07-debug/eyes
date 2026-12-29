@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.collections.immutable.PersistentList
-import studio.script.model.LexKeys
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
@@ -234,7 +233,7 @@ private fun roomName(
     choose: () -> Unit,
 ) {
     val colors = Studio.colors
-    val tried = Studio.lexicon.text(LexKeys.DECISION_TRIED)
+    val tried = Studio.lexicon.text(P62Words.TRIED)
     val face = if (chosen) Modifier.background(colors.surface3, Studio.shapes.pill) else Modifier
     val style =
         if (room.wrong) {

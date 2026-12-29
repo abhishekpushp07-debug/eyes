@@ -1,12 +1,16 @@
 package studio.surfaces.bench
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -27,6 +31,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -35,7 +41,6 @@ import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
-import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
 
@@ -80,7 +85,6 @@ internal fun markBar(
     modifier: Modifier = Modifier,
 ) {
     val answers by remember(desk) { derivedStateOf { desk.mark.answersAt(desk.reel.placeMs) } }
-    val meant by rememberMeant(answers)
     val pin = desk.mark.pinMs
     val words = Studio.lexicon
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -93,12 +97,10 @@ internal fun markBar(
                 SecondaryButton(words.text(P62Words.MARK), desk::pin, Modifier.weight(WHOLE))
             } else {
                 smallKey(P62Words.EARLIER, { desk.nudge(-NEXT) }) { step("−0.1") }
+                val label = words.text(P62Words.ANSWER, "place" to written(pin))
                 val spoken = words.text(P62Words.ANSWER, "place" to words.spokenPlace(pin))
-                PrimaryButton(
-                    words.text(P62Words.ANSWER, "place" to written(pin)),
-                    { if (meant) answer(pin) },
-                    Modifier.weight(WHOLE).semantics { contentDescription = spoken },
-                )
+                val face = Modifier.weight(WHOLE).semantics { contentDescription = spoken }
+                answerKey(label, pin in desk.mark.tried, answers, face) { answer(pin) }
                 smallKey(P62Words.LATER, { desk.nudge(NEXT) }) { step("+0.1") }
             }
             if (pin != null && desk.run != BenchRun.BROKEN) roundKey(desk)
@@ -115,24 +117,47 @@ internal fun rememberMeant(shown: Any?): State<Boolean> =
         value = true
     }
 
-/** After a miss the key steps back like the hollow pin, and still answers. */
+/**
+ * The key of all four forms. After a miss it steps back like the hollow pin and says so to the reader, until another answer is
+ * meant, and it still answers. Its corners stay as round as on one line, however many the words need.
+ */
 @Composable
 internal fun answerKey(
     label: String,
     wrong: Boolean,
     shown: Any = label,
+    modifier: Modifier = Modifier,
     press: () -> Unit,
 ) {
     val meant by rememberMeant(shown)
-    val act = { if (meant) press() }
-    if (wrong) {
-        SecondaryButton(
-            label,
-            act,
-            Modifier.fillMaxWidth(),
-        )
-    } else {
-        PrimaryButton(label, act, Modifier.fillMaxWidth())
+    val colors = Studio.colors
+    val size = Studio.dimens
+    val tried = Studio.lexicon.text(P62Words.TRIED)
+    val face =
+        if (wrong) {
+            Modifier.border(
+                size.outline,
+                colors.outline,
+                Corners,
+            )
+        } else {
+            Modifier.background(colors.accent, Corners)
+        }
+    Pressable(
+        { if (meant) press() },
+        modifier.fillMaxWidth().semantics { if (wrong) stateDescription = tried },
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = size.minTouchTarget)
+                .then(face)
+                .padding(size.space16, size.space12),
+            Alignment.Center,
+        ) {
+            val style = Studio.type.label.copy(textAlign = TextAlign.Center)
+            Text(label, style = style, color = if (wrong) colors.accent else colors.onAccent)
+        }
     }
 }
 
@@ -200,4 +225,8 @@ private const val OPEN_AT = 40f
 private const val OPEN_FOR = 320f
 private const val WIDE_POINT = 1.3f
 private const val FLAT = 0.6f
+
+/** Half of a key of one line. */
+private const val CORNER = 24
+private val Corners = RoundedCornerShape(CORNER.dp)
 private const val ANSWER_LINES = 2

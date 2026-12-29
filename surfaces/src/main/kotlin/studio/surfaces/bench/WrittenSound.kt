@@ -98,6 +98,8 @@ internal class Opening {
 
 /** Top, middle and ground. A line that comes or goes on one of them leaves the others where they are, as long as there is room. */
 private object Storeys : Arrangement.Vertical {
+    override val spacing = GAP.dp
+
     override fun Density.arrange(
         totalSize: Int,
         sizes: IntArray,
@@ -106,7 +108,10 @@ private object Storeys : Arrangement.Vertical {
         val (top, middle, ground) = sizes
         outPositions[FIRST] = FIRST
         outPositions[sizes.lastIndex] = totalSize - ground
-        outPositions[NEXT] = ((totalSize - middle) / TWO).coerceIn(top, maxOf(top, totalSize - ground - middle))
+        val gap = spacing.roundToPx()
+        val least = top + gap
+        outPositions[NEXT] =
+            ((totalSize - middle) / TWO).coerceIn(least, maxOf(least, totalSize - ground - gap - middle))
     }
 }
 
@@ -195,10 +200,10 @@ private fun somethingBehind(there: Boolean) {
         Modifier
             .layout { measurable, limits ->
                 val bar = measurable.measure(limits)
-                layout(
-                    bar.width,
-                    if (there) bar.height else FIRST,
-                ) { bar.place(FIRST, if (there) FIRST else -bar.height) }
+                val gap = GAP.dp.roundToPx()
+                layout(bar.width, if (there) gap + bar.height else FIRST) {
+                    bar.place(FIRST, if (there) gap else -bar.height)
+                }
             }.graphicsLayer { alpha = light.value }
             .fillMaxWidth()
             .background(soft)
@@ -230,3 +235,6 @@ private const val RISE_MS = 180
 private const val TWO = 2
 private const val EAR = 3
 private const val LYING = 0.3f
+
+/** Between two lines, so that nobody reads the one as the end of the other. */
+internal const val GAP = 4
