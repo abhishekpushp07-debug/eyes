@@ -17,6 +17,9 @@ public object P61Words {
     /** One line of a chat, spoken: with whom, when, what. */
     public const val LEAK_LINE: String = "knows.leak.line"
 
+    /** On the page of his own message, above his other messages about the same thing. */
+    public const val ALSO_TOLD: String = "knows.also"
+
     internal val words =
         PhaseWords(
             "knows.",
@@ -28,5 +31,6 @@ public object P61Words {
             LEAK_LAY to Line("Patti yahan rakho", "पट्टी यहाँ रखें", "Lay the strip here"),
             LEAK_LIFT to Line("Patti utha lo", "पट्टी उठा लें", "Take the strip off"),
             LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
+            ALSO_TOLD to Line("Ye inhe bhi likha", "यह इन्हें भी लिखा", "Also written to"),
         )
 }

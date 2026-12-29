@@ -77,6 +77,12 @@ public object Ledgers {
         fact: FactId,
     ): PersistentList<Version> = frame.ledger()?.versions(fact) ?: persistentListOf()
 
+    /** What else he wrote about the same thing as in this [message] of his. Empty for a message of anybody else. */
+    public fun others(
+        frame: SessionState,
+        message: Int,
+    ): PersistentList<Version> = frame.ledger()?.others(message) ?: persistentListOf()
+
     /** Null while nobody asks. It stays the same while he walks through his conversations to look things up. */
     public fun leak(frame: SessionState): Leak? = frame.leak()
 
