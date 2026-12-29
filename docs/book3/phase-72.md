@@ -51,7 +51,8 @@ Depends on: nothing. Builder: lead.
 Files:
 - `script/model/src/main/kotlin/studio/script/model/story/{Threads,CaseTable,EndingTable,Credits}.kt`
 - `engine/src/main/kotlin/studio/engine/query/{CaseFile,RoadMap}.kt`
-- `script/model/src/test/kotlin/studio/script/model/story/{StoryTablesTest,EndingTableTest}.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/StoryTablesTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/EndingTableTest.kt`
 
 No table of ours stands in the title pack (decision 40): every episode carries its own part, and nothing in it is a word of a later one. The case file joins the parts.
 Frozen for S05, S11 and S12. A `Mark` is a moment the player's own road has passed: an op that was revealed to him, or flags that his answers made
@@ -302,7 +303,8 @@ Depends on: P72.13, S11's module. Builder: C.
 
 Files:
 - `apps/casefile/src/main/kotlin/studio/apps/casefile/{CaseFilePlugin,CaseFileState,Tonight}.kt`
-- `apps/casefile/src/test/kotlin/studio/apps/casefile/{CaseFileStateTest,TonightShotsTest}.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt`
 - `app/src/main/kotlin/studio/app/book3/P72Wiring.kt`
 
 One page and not five tabs. On top what is open, at most three lines in the writer's words. Then today, then the days before, each a folded sheet with its number, its date and one line; the finger unfolds it. The strip of faces at the edge filters: a tap on a face leaves only the days with that person. Proved things carry a clip, sealed
@@ -444,4 +446,5 @@ Files:
 - `docs/book3/phase-72-report.md`
 
 Done when:
-- [SIM] the exit gate, point by point, with its numbers; [DOC] one page: what is there, what was measured, what is open and why
+- [SIM] the exit gate, point by point, with its numbers, points 3 and 4 from `sim/src/test/kotlin/studio/sim/CaseFileCampaignTest.kt`
+- [DOC] one page: what is there, what was measured, what is open and why
