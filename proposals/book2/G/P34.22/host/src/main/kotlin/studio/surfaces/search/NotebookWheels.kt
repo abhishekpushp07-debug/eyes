@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import studio.engine.session.SessionState
 import studio.surfaces.NotebookDays
+import studio.surfaces.NotebookFields
 import studio.ui.kit.components.QuietButton
 
 /** Use a localized prompt for null and a self-contained spoken value for each choice. */
@@ -27,7 +28,7 @@ internal fun <T : Any> NotebookSearch(
     actions: (FilterChip) -> SearchActions,
     input: TextFieldState,
     days: NotebookDays<T>,
-    readRevealed: (SessionState) -> List<DaySearch.Hit<T>>,
+    readRevealed: (SessionState) -> NotebookFields<T>,
     labels: NotebookDateLabels,
     nowMs: () -> Long,
 ) {

@@ -17,6 +17,14 @@ SearchTimeFilter, both SearchState instances and SearchSurface. They manually ru
 wheel, lazy item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
 recomposition or visual measurements run in this check.
 
+Append DATES PINNED ENGINE_SEARCH SERIALIZATION after SEARCH to include the producer checks.
+PINNED contains kernel and engine/SearchIndex at their repository paths. ENGINE_SEARCH contains
+SessionSearch.kt, EarlierMessages.kt and DisplayedText.kt from the same pinned revision.
+Use the existing serialization core 1.10.0 and coroutines core 1.11.0. The check applies
+producer/SessionSearch.patch only to a temporary copy and compiles engine and surfaces separately.
+Exclude both fixture directories from Android. The producer fixture substitutes the session,
+file grants, transcript receipt store, items and pack. Ordinary queries and history fail on use.
+
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
 Refresh after every change or action, even a refusal. Each page accepts one activation.
@@ -55,11 +63,15 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   creates a new wheel. A month change always replaces the day wheel, even for identical days.
   Restore uses the visit's pair and current choices. Disable platform view state
   saving so previous picker indices cannot select values in a new range.
-  Supply a synchronous reader of the given SessionState's revealed hits in append order.
+  For chat fields, bind PhoneNotebook to one PhoneDates(session, title, tokens) per playback
+  and a localized source label. Its engine reader uses ordinary chat and archive eligibility,
+  pre-folded text, captions, document names and exact renderer transcript receipts. The session
+  publication, file grant and receipt identities must still match at paint and activation.
+  Recompose on each grant change. Other producers supply NotebookFields with append-ordered
+  hits and a validity check for the captured grants.
   The post-composition effect reads on entry and frame changes, including while minimized.
   A hidden frame or history clears the projection without reading it. On return even the same
-  frame needs a new read. For a grant change within an unchanged visible frame, explicitly call
-  days.replace with a current reader. An unbound frame has no accessible wheels or rows.
+  frame needs a new read. An unbound frame has no accessible wheels or rows.
   Each replacement publishes an empty panel before the read, discards a superseded result
   and reselects the date if visible. A nested replacement takes precedence.
   Call refresh after an action or refusal if still on the same visible preview.
@@ -81,8 +93,9 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM calls only. The application still needs to adopt NotebookSearch and supply
-localized labels, ordinary actions and the live revealed field producer. The JVM recorders
+Synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
+labels and ordinary actions, and integrate history, pins, paper lines and info rows. Verify
+off-thread projection and incremental costs before adoption. The JVM recorders
 exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
 actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,

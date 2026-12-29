@@ -46,14 +46,14 @@ internal class NotebookSearchTest {
     private lateinit var select: (Int, Int) -> Unit
     private lateinit var leave: (Long) -> Unit
 
-    private fun read(frame: SessionState): List<DaySearch.Hit<Long>> {
+    private fun read(frame: SessionState): NotebookFields<Long> {
         assertSame(page.frames.value, frame)
         assertTrue(page.visible(frame))
         assertNull(page.reading)
         assertTrue(days.months.isEmpty())
         assertEquals(0, days.panel.size)
         reads.add(frame)
-        return revealed()
+        return NotebookFields(revealed())
     }
 
     private fun chip() = page.anyYearChip("Any year", days)

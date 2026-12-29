@@ -1,0 +1,11 @@
+--- a/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
++++ b/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
+@@ -149,7 +149,7 @@
+             !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
+ 
+     /** An archive owns the negative seed prefix only. Later revealed chat remains independently searchable. */
+-    private fun RevealedFiles.chatRows(frame: SessionState): MutableMap<Ctx, List<Item>> {
++    fun RevealedFiles.chatRows(frame: SessionState): MutableMap<Ctx, List<Item>> {
+         val opened = visibleArchives()
+         val seeds = frame.uniqueSeeds(opened)
+         val allowed = ordinary + opened

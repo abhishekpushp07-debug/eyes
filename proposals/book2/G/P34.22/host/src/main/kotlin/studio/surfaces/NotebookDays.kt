@@ -27,6 +27,11 @@ internal class NotebookPanel(
     operator fun get(index: Int): Item? = if (current()) items.getOrNull(index) else null
 }
 
+internal class NotebookFields<T : Any>(
+    val hits: List<DaySearch.Hit<T>>,
+    val current: () -> Boolean = { true },
+)
+
 /** One any-year visit on the UI thread. Both renderers read the same committed wheel page. */
 internal class NotebookDays<T : Any>(
     private val host: CaseA11y,
@@ -40,6 +45,7 @@ internal class NotebookDays<T : Any>(
     private var wheels: Pair<Int, Int>? = null
     private var visit: SearchResults? = null
     private var revealedFrame: SessionState? = null
+    private var grant: (() -> Boolean)? = null
     private var committed = emptyList<CaseA11y.DayGroup<T>>()
     private val visible = mutableStateOf(NotebookPanel(emptyList()) { false })
     val panel get() = visible.value
@@ -49,13 +55,14 @@ internal class NotebookDays<T : Any>(
     val months get() = if (stale()) emptyList() else search.months
     fun days(month: Int) = if (stale()) emptyList() else search.days(month)
 
-    fun boundTo(page: SearchResults) = visit === page && page.frames.value === revealedFrame
+    fun boundTo(page: SearchResults) = visit === page && page.frames.value === revealedFrame && grant?.invoke() == true
     private fun readable() = visit?.let { it.visible(it.frames.value) && it.reading == null } != false
     private fun stale() = visit?.let { !boundTo(it) || !readable() } == true
 
     fun enter(page: SearchResults) {
         visit = page
         revealedFrame = null
+        grant = null
         filter.useAnyYear()
         wheels = null
         show(emptyList())
@@ -65,6 +72,7 @@ internal class NotebookDays<T : Any>(
     fun leave(nowMs: Long) {
         filter.useWindow(nowMs)
         visit = null
+        grant = null
         revealedFrame = null
         wheels = null
         show(emptyList())
@@ -118,24 +126,33 @@ internal class NotebookDays<T : Any>(
         page: SearchResults,
         frame: SessionState,
         shown: NotebookPanel,
-        readRevealed: (SessionState) -> List<DaySearch.Hit<T>>,
+        readRevealed: (SessionState) -> NotebookFields<T>,
     ) {
         if (!anyYear || visit !== page || page.frames.value !== frame || panel !== shown) return
-        if (revealedFrame !== frame.takeIf { readable() }) replace { readRevealed(frame) }
+        if (revealedFrame !== frame.takeIf { readable() } || grant?.invoke() == false) {
+            publish { readRevealed(frame) }
+        }
     }
 
     /** Withdraw visible and spoken results before the first read, including a rollback to no fields. */
-    fun replace(readRevealed: () -> List<DaySearch.Hit<T>>): Boolean {
+    fun replace(readRevealed: () -> List<DaySearch.Hit<T>>): Boolean = publish { NotebookFields(readRevealed()) }
+
+    private fun publish(readRevealed: () -> NotebookFields<T>): Boolean {
         if (!anyYear) return false
         val page = visit
         val frame = page?.frames?.value
         fun current() = anyYear && visit === page && page?.frames?.value === frame && readable()
+        var fields: NotebookFields<T>? = null
         val installed = search.replace {
+            grant = null
             revealedFrame = null
             show(emptyList())
-            if (current()) readRevealed().takeIf { current() }.orEmpty() else emptyList()
+            if (current()) fields = readRevealed()
+            fields?.takeIf { current() && it.current() }?.hits.orEmpty()
         }
-        if (!installed || !current()) return false
+        val next = fields ?: return false
+        if (!installed || !current() || !next.current()) return false
+        grant = next.current
         revealedFrame = frame
         refresh()
         return true

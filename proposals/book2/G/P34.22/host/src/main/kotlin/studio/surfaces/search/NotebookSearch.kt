@@ -9,6 +9,7 @@ import studio.engine.session.SessionState
 import studio.script.model.LexKeys
 import studio.surfaces.NotebookDayResults
 import studio.surfaces.NotebookDays
+import studio.surfaces.NotebookFields
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 
@@ -34,7 +35,7 @@ internal fun <T : Any> ConversationSearch(
     actions: SearchActions,
     input: TextFieldState,
     days: NotebookDays<T>,
-    readRevealed: (SessionState) -> List<DaySearch.Hit<T>>,
+    readRevealed: (SessionState) -> NotebookFields<T>,
     controls: @Composable (
         months: List<Int>,
         daysIn: (Int) -> List<Int>,
@@ -50,7 +51,7 @@ internal fun <T : Any> ConversationSearch(
         return
     }
     if (!page.visible(frame) || page.frames.value !== frame || !days.boundTo(page)) return
-    fun current() = days.panel === panel && days.anyYear && page.frames.value === frame &&
+    fun current() = days.panel === panel && days.anyYear && days.boundTo(page) && page.frames.value === frame &&
         page.visible(frame) && page.reading == null
     val words = Studio.lexicon
     if (days.minimized) {
