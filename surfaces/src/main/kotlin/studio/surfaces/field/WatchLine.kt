@@ -15,8 +15,8 @@ import studio.script.model.story.FieldBrief
 @Immutable
 internal class WatchLine(
     sights: List<FieldBrief.Sight>,
-    private val from: StoryInstant? = null,
-    private val fps: Int = FPS,
+    private val from: StoryInstant?,
+    private val fps: Int,
 ) {
     private val sights: PersistentList<FieldBrief.Sight> = sights.sortedBy { it.frame }.toPersistentList()
 
@@ -55,8 +55,6 @@ internal class WatchLine(
     private fun Long.two(): String = toString().padStart(TWO, '0')
 
     private companion object {
-        /** Frames of a clip count with thirty a second where no film says otherwise. */
-        const val FPS = 30
         const val START = 0L
         const val LEAST = 4_000L
         const val REST = 8_000L

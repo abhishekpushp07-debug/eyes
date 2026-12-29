@@ -59,8 +59,6 @@ private fun unitCard(
     val colors = Studio.colors
     val size = Studio.dimens
     val shape = Studio.shapes.card
-    val alone = unit.strength == ONE
-    val people = words.text(if (alone) P65Words.PERSON else P65Words.PEOPLE, "count" to unit.strength.toString())
     Column(
         Modifier
             .fillMaxWidth()
@@ -80,12 +78,25 @@ private fun unitCard(
         ) {
             Column(Modifier.weight(FULL)) {
                 Text(unit.sign, style = Studio.type.header)
-                Text(people, style = Studio.type.bodySmall, color = colors.onSurfaceMedium)
+                Text(words.people(unit), style = Studio.type.bodySmall, color = colors.onSurfaceMedium)
             }
-            Text(draft.where(unit, words), Modifier.weight(FULL), Studio.type.bodySmall, colors.onSurfaceHigh)
+            // The open card has a button for each of its doors.
+            if (!chosen) {
+                Text(
+                    draft.where(unit, words),
+                    Modifier.weight(FULL),
+                    Studio.type.bodySmall,
+                    colors.onSurfaceHigh,
+                )
+            }
         }
         if (chosen) doors(draft, unit)
     }
+}
+
+private fun Lexicon.people(unit: FieldBrief.Unit): String {
+    val alone = unit.strength == ONE
+    return text(if (alone) P65Words.PERSON else P65Words.PEOPLE, "count" to unit.strength.toString())
 }
 
 @Composable
@@ -133,24 +144,33 @@ internal fun RaidDraft.sentence(words: Lexicon): String =
             ?: words.text(P65Words.HOME, "name" to unit.sign)
     }
 
-/** The order in words, and the two ways to give it. */
 @Composable
-internal fun orderBox(draft: RaidDraft) {
-    if (draft.posts.isEmpty()) return
+internal fun planInWords(draft: RaidDraft) {
     val words = Studio.lexicon
     Text(
         draft.sentence(words),
         Modifier.padding(top = Studio.dimens.space8).liveRegion(polite = true),
         Studio.type.body,
     )
-    if (draft.given != null) return
-    if (draft.asking) {
-        Text(words.text(P65Words.SURE), style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
-        PrimaryButton(words.text(P65Words.SEND), draft::give, Modifier.fillMaxWidth())
-        QuietButton(words.text(P65Words.NOT_YET), { draft.ask(open = false) }, Modifier.fillMaxWidth())
-    } else {
-        orderButton({ draft.ask(open = true) }, draft::give)
-        Text(words.text(P65Words.HOLD), style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+    if (draft.asking) Text(words.text(P65Words.SURE), style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+}
+
+/** The two ways to give the order. It stands under the page and not on it: large letters never push it out of sight. */
+@Composable
+internal fun orderBox(draft: RaidDraft) {
+    val words = Studio.lexicon
+    Column(
+        Modifier.fillMaxWidth().padding(Studio.dimens.space12),
+        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
+    ) {
+        if (draft.asking) {
+            val send = if (draft.posts.isEmpty()) P65Words.NOBODY else P65Words.SEND
+            PrimaryButton(words.text(send), draft::give, Modifier.fillMaxWidth())
+            QuietButton(words.text(P65Words.NOT_YET), { draft.ask(open = false) }, Modifier.fillMaxWidth())
+        } else {
+            orderButton({ draft.ask(open = true) }, draft::hold)
+            Text(words.text(P65Words.HOLD), style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+        }
     }
 }
 

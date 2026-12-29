@@ -58,7 +58,7 @@ internal class Accounting {
         private set
 
     inner class Viewer internal constructor(
-        private val rigId: String,
+        private val rigId: String?,
         private val resources: Resources,
         private val release: () -> Unit,
     ) : AutoCloseable {
@@ -70,7 +70,7 @@ internal class Accounting {
             try {
                 release()
                 viewers.remove(this)
-                rigs.getValue(rigId).users--
+                rigId?.let(rigs::getValue)?.let { it.users-- }
                 live -= resources
             } finally {
                 closing = false
@@ -88,15 +88,16 @@ internal class Accounting {
         rigs[id] = Rig(resources, release)
     }
 
+    /** What brings its own light with it has no rig. */
     fun track(
-        rigId: String,
+        rigId: String?,
         resources: Resources,
         release: () -> Unit,
     ): Viewer {
-        val rig = rigs.getValue(rigId)
-        check(!critical && !rig.releasing)
+        val rig = rigId?.let(rigs::getValue)
+        check(!critical && rig?.releasing != true)
         live += resources
-        rig.users++
+        rig?.let { it.users++ }
         return Viewer(rigId, resources, release).also { viewers += it }
     }
 

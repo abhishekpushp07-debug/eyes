@@ -98,15 +98,19 @@ internal class Beam(
     }
 }
 
-/** A piece of furniture: a top that one looks down on, a lit front edge, a front of boards. The lamp above it warms the top. */
+/**
+ * A piece of furniture: a top that one looks down on, a lit front edge, a front of boards. The lamp above it warms the top.
+ * It is as wide as the [seats] behind it need.
+ */
 internal class Desk(
     private val size: Size,
-    private val x: Float,
+    seats: ClosedFloatingPointRange<Float>,
     shape: DeskShape,
     private val tones: RoomTones,
     private val lit: List<Presence>,
 ) {
-    private val half = size.height * shape.reach
+    private val x = (seats.start + seats.endInclusive) * MIDDLE
+    private val half = size.height * shape.reach + (seats.endInclusive - seats.start) * MIDDLE
     private val edge = size.height * shape.top
     private val back = edge - size.height * shape.depth
     private val foot = size.height * shape.foot

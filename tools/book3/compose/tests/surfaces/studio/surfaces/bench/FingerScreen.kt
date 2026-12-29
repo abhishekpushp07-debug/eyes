@@ -29,4 +29,7 @@ internal class FingerScreen(private val desk: Desk) {
     }
 }
 
+/** The desk has no volume keys: it is never mute. */
+internal fun loudPhone() = Unit
+
 private const val FRAME = 16L

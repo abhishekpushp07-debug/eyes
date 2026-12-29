@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveFile
-import studio.engine.save.SaveSlot
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -14,21 +13,22 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.TitleId
 import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import java.io.IOException
 
 /** One live session per slot of an installed title, even when multiple launchers share a file root. */
 private object OpenTitles {
-    private val leases = mutableSetOf<Pair<TitleId, SaveSlot>>()
+    private val leases = mutableSetOf<Pair<TitleId, Loader.Slot>>()
 
     fun take(
         id: TitleId,
-        slot: SaveSlot,
+        slot: Loader.Slot,
     ): Boolean = synchronized(leases) { leases.add(id to slot) }
 
     fun release(
         id: TitleId,
-        slot: SaveSlot,
+        slot: Loader.Slot,
     ) {
         synchronized(leases) { leases.remove(id to slot) }
     }
@@ -48,8 +48,11 @@ public class Loader(
     private val autoSend: Boolean = false,
     private val debug: Boolean = false,
     @IntroducedAt("1.1")
-    private val slot: SaveSlot = SaveSlot.Main,
+    private val slot: Slot = Slot.Main,
 ) {
+    /** The playthrough that a session owns. Each slot has a private folder, so a replay cannot reach the first save. */
+    public enum class Slot { Main, Replay }
+
     public suspend fun open(titleId: TitleId): Outcome<TitleSession> {
         if (!OpenTitles.take(titleId, slot)) {
             return issue(ProblemCode.SAVE_SESSION_OPEN, "This title is already open")
@@ -144,9 +147,32 @@ internal suspend fun PackSource.restore(
     return if (key.title != manifest.id || key.episode < FIRST) {
         issue(ProblemCode.SAVE_CORRUPT, "Invalid saved episode")
     } else {
-        episode(key).flatMap { pack -> rebuild(title, pack, file, seed) }
+        when (val installed = episode(key)) {
+            is Outcome.Err -> installed
+            is Outcome.Ok -> begun(title, installed.value, file, seed) ?: rebuild(title, installed.value, file, seed)
+        }
     }
 }
+
+/** A corrected build must not cost him his evening: he finishes the episode in the edition in which he began it. */
+private suspend fun PackSource.begun(
+    title: TitlePack,
+    installed: EpisodePack,
+    file: SaveFile?,
+    seed: Long,
+): Outcome<Restored>? {
+    val current = file?.current ?: return null
+    if (current.structureHash.isEmpty() || current.update(installed) != Update.RESTART) return null
+    val pack = earlier(current.key, current.structureHash)?.takeIf { it.isEpisode(current.key) } ?: return null
+    // An edition in which his answers do not play is as good as none. Then he starts the installed one again.
+    val restored =
+        rebuild(title, pack, file, seed).takeIf { it is Outcome.Ok && it.value.notice == null } ?: return null
+    (this as? CachedPacks)?.begun = pack
+    return restored
+}
+
+internal fun EpisodePack.isEpisode(key: EpisodeKey): Boolean =
+    header.title == key.title && header.season == key.season && header.episode == key.episode
 
 internal fun issue(
     code: ProblemCode,

@@ -1,0 +1,47 @@
+id = "p67"
+name = "Quiet Hours"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A map leaves a locked drawer. Everybody was somewhere, and it is all on paper."
+[[seasons]]
+id = "s1"
+name = "One Evening"
+episodes = [{id="e1", number=1, file="e1.story", name="Quiet Hours"}]
+
+[vocab]
+me = "ME"
+unknownToken = "not sure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "i", "me", "him", "please"]
+actionWords = ["initial", "leave", "blank"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Counter"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Kept"
+
+# What Mrs Rao thinks of an answer. A wrong one takes a point, the right one gives it back.
+[[meters]]
+id = "standing"
+up = "M+"
+down = "M-"
+start = 0
+min = -6
+max = 2
+
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · The (?:stack room|yard door|porch) · .+$'
+
+[phone]
+owner = "Jo"

@@ -60,7 +60,6 @@ internal fun watchScene(
     stills: Stills,
     feel: (Roll.Reply) -> Unit,
 ) {
-    LaunchedEffect(watch) { watch.run() }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Text(prompt, Modifier.padding(Studio.dimens.space16), Studio.type.body)
         Box(Modifier.weight(FULL).fillMaxWidth().background(ColorTokens.Dark.surface0)) {
@@ -167,10 +166,11 @@ private fun controls(
     feel: (Roll.Reply) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(Studio.dimens.space12), horizontalAlignment = Alignment.CenterHorizontally) {
+        val type = Studio.type.label
         Text(
-            reply(watch.reply, watch.roll.left),
+            reply(watch),
             Modifier.liveRegion(polite = true),
-            Studio.type.label,
+            remember(type) { type.copy(textAlign = TextAlign.Center) },
             Studio.colors.onSurfaceMedium,
         )
         Row(
@@ -181,22 +181,27 @@ private fun controls(
             shutter(watch.roll.left > NONE) {
                 watch.press()?.let(feel)
             }
-            Box(Modifier.weight(FULL), Alignment.Center) {
-                QuietButton(Studio.lexicon.text(P65Words.DOWN), { watch.ask(open = true) })
-            }
+            Box(Modifier.weight(FULL).padding(start = Studio.dimens.space8), Alignment.Center) { layDown(watch) }
         }
     }
 }
 
+/** With a full roll, or when nothing more comes, this is the one step that is left. Then it looks like it. */
 @Composable
-private fun reply(
-    last: Roll.Reply?,
-    left: Int,
-): String {
+private fun layDown(watch: Watch) {
+    val label = Studio.lexicon.text(P65Words.DOWN)
+    val ask = { watch.ask(open = true) }
+    if (watch.over || watch.roll.left <= NONE) PrimaryButton(label, ask) else QuietButton(label, ask)
+}
+
+@Composable
+private fun reply(watch: Watch): String {
     val words = Studio.lexicon
+    val left = watch.roll.left
     return when {
-        last == Roll.Reply.TWICE -> words.text(P65Words.TWICE)
+        watch.twice -> words.text(P65Words.TWICE)
         left <= NONE -> words.text(P65Words.FULL)
+        watch.over -> words.text(P65Words.OVER)
         left == ONE -> words.text(P65Words.LEFT_ONE)
         else -> words.text(P65Words.LEFT, "count" to left.toString())
     }

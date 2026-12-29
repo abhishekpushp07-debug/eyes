@@ -3,20 +3,13 @@ package studio.media.bench
 import studio.media.audio.SILENT
 import studio.media.bench.LayerPcm.Companion.HOP
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sin
-
-internal enum class TapeStep { SOUND, REST, END }
 
 /**
- * Plays by one rule. Every 20 ms it asks where the sound should come from next. If that is where the last piece stopped, it
- * goes on; if not, the old place fades out while the new one fades in. A seek, half speed, a dragging finger, a start and a
- * stop are all this one change of place, so none of them can click.
+ * Plays by one rule. Every 20 ms it asks where the sound should come from next, and a [Seam] leads there. A seek, half speed, a
+ * dragging finger, a start and a stop are all this one change of place, so none of them can click.
  *
  * One thread fills. Any thread may set [order] and ask for [placeMs].
  */
@@ -27,10 +20,7 @@ internal class BenchTape(
     @Volatile
     var order: BenchOrder = BenchOrder()
 
-    private val old = ShortArray(HOP * pcm.channels)
-    private val new = ShortArray(HOP * pcm.channels)
-    private val piece = ByteBuffer.allocateDirect(HOP * pcm.channels * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())
-    private val rise = FloatArray(HOP) { sin((it + HALF) / HOP * PI * HALF).let { edge -> edge * edge }.toFloat() }
+    private val seam = Seam(pcm.channels)
     private val fit = PieceFit(pcm, mix)
     private var jumped = NOTHING
     private var place = NOTHING
@@ -54,8 +44,7 @@ internal class BenchTape(
         if (step != TapeStep.SOUND) return step
         if (flow == NOWHERE) mix.settle()
         val next = if (over(want)) NOWHERE else next(want)
-        blend(next)
-        mix.mix(piece, out)
+        mix.mix(seam.piece(pcm, flow, pcm, next), out)
         flow = if (next == NOWHERE) NOWHERE else next + HOP
         advance(if (next == NOWHERE) NOTHING else pace(want))
         return step
@@ -133,29 +122,10 @@ internal class BenchTape(
         return breath > NOTHING && breath-- > NOTHING
     }
 
-    private fun blend(next: Int) {
-        val on = next == flow
-        if (flow == NOWHERE) old.fill(NOTHING.toShort()) else pcm.read(flow, old)
-        if (next == NOWHERE) {
-            new.fill(NOTHING.toShort())
-        } else if (!on) {
-            pcm.read(next, new)
-        }
-        piece.clear()
-        for (at in old.indices) {
-            val from = old[at].toInt()
-            piece.putShort(
-                if (on) old[at] else (from + ((new[at] - from) * rise[at / pcm.channels]).roundToInt()).toShort(),
-            )
-        }
-        piece.flip()
-    }
-
     /** All places lie on the 20 ms of the picture. */
     private fun frame(ms: Long): Int = (ms * PIECES_A_SECOND / SECOND_MS).toInt() * HOP
 
     private companion object {
-        const val HALF = 0.5
         const val PIECES_A_SECOND = 50
         const val SECOND_MS = 1_000
         const val KEPT = 64
@@ -164,9 +134,6 @@ internal class BenchTape(
         const val AHEAD = 3
         const val HOLD = 6
         const val BREATH = 12
-
-        /** 100 ms, more than the phone keeps on its way to the ear. */
-        const val TAIL = 5
     }
 }
 
@@ -233,8 +200,6 @@ private class PieceFit(
     }
 }
 
-/** No place in the recording: silence. */
-private const val NOWHERE = -1
 private const val NOTHING = 0
 private const val ONE = 1
 private const val TWO = 2

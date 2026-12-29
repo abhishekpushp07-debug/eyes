@@ -9,6 +9,7 @@ public object P65Words {
     public const val LEFT: String = "field.watch.left"
     public const val LEFT_ONE: String = "field.watch.left.one"
     public const val FULL: String = "field.watch.full"
+    public const val OVER: String = "field.watch.over"
     public const val TWICE: String = "field.watch.twice"
     public const val EMPTY: String = "field.watch.empty"
     public const val KEPT: String = "field.watch.kept"
@@ -41,6 +42,7 @@ public object P65Words {
     public const val HOLD: String = "field.raid.hold"
     public const val SURE: String = "field.raid.sure"
     public const val SEND: String = "field.raid.send"
+    public const val NOBODY: String = "field.raid.nobody"
     public const val NOT_YET: String = "field.raid.later"
 
     internal val words =
@@ -56,6 +58,12 @@ public object P65Words {
                     "Reel khatam. Aur photo nahi.",
                     "रील ख़त्म। और फ़ोटो नहीं।",
                     "The roll is full. No more pictures.",
+                ),
+            OVER to
+                Line(
+                    "Bas itna hi. Ab kuch naya nahi.",
+                    "बस इतना ही। अब कुछ नया नहीं।",
+                    "That was all. Nothing new comes now.",
                 ),
             TWICE to Line("Yeh photo tumhare paas hai", "यह फ़ोटो तुम्हारे पास है", "You have this one already"),
             EMPTY to Line("Khaali jagah", "ख़ाली जगह", "Empty place"),
@@ -98,6 +106,7 @@ public object P65Words {
             HOLD to Line("Dabaye rakho, ya ek baar dabao", "दबाए रखो, या एक बार दबाओ", "Hold it, or press once"),
             SURE to Line("Iske baad kuch nahi badlega", "इसके बाद कुछ नहीं बदलेगा", "After this nothing can be moved"),
             SEND to Line("Bhej do", "भेज दो", "Send them"),
+            NOBODY to Line("Koi nahi jaayega", "कोई नहीं जाएगा", "Nobody goes"),
             NOT_YET to Line("Abhi nahi", "अभी नहीं", "Not yet"),
         )
 }

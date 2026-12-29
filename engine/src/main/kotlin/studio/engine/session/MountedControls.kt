@@ -116,19 +116,24 @@ internal fun SessionState.allows(
     exam: Examination? = null,
 ): Boolean {
     if (!matches(expected, screen)) return false
-    if (input == Input.Send) {
-        return screen.canFinish(expected.director)
-    }
-    if (!screen.acceptsDecision(input, view.raw.seq)) return false
-    return when (input) {
+    if (input == Input.Send) return screen.canFinish(expected.director)
+    return screen.acceptsDecision(input, view.raw.seq) && lets(screen, input, files, exam)
+}
+
+private fun SessionState.lets(
+    screen: DirectorState,
+    input: Input,
+    files: SessionFileIndex?,
+    exam: Examination?,
+): Boolean =
+    when (input) {
         is Input.PinIt -> input.pin in view.offers
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
-        is Input.Timeout -> examTimeout(exam) == input
+        is Input.Timeout -> screen.letsPass || examTimeout(exam) == input
         else -> allowsDecision(input)
     }
-}
 
 private fun DirectorState.canFinish(expected: DirectorState): Boolean =
     focus != null && expected.sendContextMatches() && sendContextMatches()

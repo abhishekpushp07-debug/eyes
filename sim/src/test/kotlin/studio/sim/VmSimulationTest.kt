@@ -21,6 +21,7 @@ internal object LocalSimulation {
     val mini by lazy { load("mini") }
     val three by lazy { load("three") }
     val field by lazy { load("p65") }
+    val calls by lazy { load("p64") }
     val reference by lazy {
         load(
             Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first(),

@@ -49,7 +49,7 @@ internal class FieldBindingTest {
         assertEquals(setOf("Which minute do you keep?", "Where does he go?", "Who stands where?"), scenes.keys)
 
         val watch = assertIs<FieldBrief.Watch>(scenes.getValue("Which minute do you keep?").brief)
-        assertEquals(AssetId("lane-view"), watch.clip)
+        assertEquals(AssetId("lane-view") to FPS, watch.clip to watch.fps)
         val frames = watch.sights.map { it.frame }
         assertEquals(frames.sorted(), frames, "in time, however he wrote them")
         val walk = scenes.getValue("Where does he go?")
@@ -204,6 +204,7 @@ internal class FieldBindingTest {
         const val ONCE = 1
         const val TWO = 2
         const val FOURTH = 4
+        const val FPS = 24
         const val TENTH = 10
         const val BARE_WATCH = "[field.watch]\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
         val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")

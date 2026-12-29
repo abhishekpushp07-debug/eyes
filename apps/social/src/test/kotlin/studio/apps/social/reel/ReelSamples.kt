@@ -31,15 +31,15 @@ internal object ReelSamples {
     const val HEARD = "Who is there?"
     const val WORDS = "Look who came by tonight"
     private const val ROOM = "A man crosses the room. A watch flashes on his wrist."
-    private val poster = Picture(AssetId("reel/poster"), 0.5625f, ROOM)
+    private val poster = Picture(AssetId("reel-poster"), 0.5625f, ROOM)
 
     fun film(id: String = "room"): FilmDef =
         FilmDef(
             AssetId(id),
             FilmSize(100, 25, 720, 1280),
-            FilmStills(poster.asset, FilmStrip(AssetId("reel/sheet"), 5, 4)),
+            FilmStills(poster.asset, FilmStrip(AssetId("reel-sheet"), 5, 4)),
             FilmWords(
-                listOf(MomentMark(40, 45, SEEN, AssetId("reel/watch"))),
+                listOf(MomentMark(40, 45, SEEN, AssetId("reel-watch"))),
                 listOf(HeardLine(38, 60, HEARD)),
             ),
         )
@@ -63,11 +63,11 @@ internal object ReelSamples {
         modifier: Modifier,
     ) {
         when (asset.value) {
-            "reel/poster" -> {
+            "reel-poster" -> {
                 Canvas(modifier) { room(Offset.Zero, size, 0f) }
             }
 
-            "reel/watch" -> {
+            "reel-watch" -> {
                 Canvas(modifier) {
                     room(Offset.Zero, size, 0.4f)
                     drawCircle(
@@ -81,7 +81,7 @@ internal object ReelSamples {
                 }
             }
 
-            "reel/sheet" -> {
+            "reel-sheet" -> {
                 Canvas(modifier) {
                     val cell = Size(size.width / 5, size.height / 4)
                     for (still in 0 until 20) {
