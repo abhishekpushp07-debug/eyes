@@ -145,6 +145,36 @@ internal class PaperReadingHostTest {
         assertTrue(sent.isEmpty())
     }
 
+    @Test fun closingDuringPageResolutionStopsBindingEvenOnFirstOpen() {
+        var calls = 0
+        lateinit var resolving: PaperReadingHost
+        resolving = PaperReadingHost(words, speech::add) {
+            calls++
+            resolving.close()
+            actions
+        }
+        assertTrue(resolving.document(pages, layout, alt) { true }.isEmpty())
+        assertEquals(1, calls)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun replacementDuringInitialDetailOfferKeepsTheNewPaperActive() {
+        val submissions = mutableListOf<DetailTarget>()
+        val attempt = DetailAttempt(submissions::add)
+        lateinit var replacement: List<Node>
+        var calls = 0
+        val abandoned = host.details(facts, "Details", {
+            calls++
+            replacement = read()
+            attempt
+        }) { true }
+        assertEquals(1, calls)
+        assertTrue(abandoned.isEmpty())
+        assertTrue(replacement[7].press("Answer"))
+        assertEquals(listOf(LineTarget("book", 8) to LineAction.ANSWER), sent)
+        assertTrue(submissions.isEmpty())
+    }
+
     @Test fun replacingPanelWhileRecheckingOfferCannotSubmit() {
         val submissions = mutableListOf<DetailTarget>()
         val attempt = DetailAttempt(submissions::add)

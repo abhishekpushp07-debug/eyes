@@ -11,15 +11,20 @@ import studio.apps.files.scan.ScanPage
 internal class PaperReadingHost(
     private val words: PapersA11y.Lexicon,
     private val announce: (String) -> Boolean,
-    private val actions: LineActions,
+    private val actionsFor: (ScanPage) -> LineActions,
 ) {
-    private var active: Any? = null
+    constructor(words: PapersA11y.Lexicon, announce: (String) -> Boolean, actions: LineActions) :
+        this(words, announce, { actions })
+
+    private var active = Any()
 
     fun close() {
-        active = null
+        active = Any()
     }
 
-    private fun publish(owner: Any, nodes: List<Node>, current: () -> Boolean): List<Node> {
+    private fun publish(previous: Any, owner: Any, nodes: List<Node>, current: () -> Boolean): List<Node> {
+        // A page resolver, translation or detail offer can synchronously close or replace the reading.
+        if (active !== previous) return emptyList()
         var busy = false
         var answered = false
         val result = nodes.map { node ->
@@ -54,7 +59,8 @@ internal class PaperReadingHost(
         val doc = pages.first().original.transcript.fallback
         require(pages.size == doc.pages.size && layout.sheets.size == pages.size)
         require(alternatives.all { (page, text) -> page in 1..pages.size && text.isNotBlank() })
-        val routes = mutableListOf<Pair<ScanPage, ReaderLine>>()
+        val previous = active
+        val routes = mutableListOf<Triple<ScanPage, ReaderLine, LineActions>>()
         val owner = Any()
         val lines = buildList {
             var headings: List<String>? = null
@@ -64,6 +70,8 @@ internal class PaperReadingHost(
                 require(original.image == null || index + 1 in alternatives)
                 val boxes = layout.sheets[index].lines.filter { it.source != null }
                 require(boxes.size == page.lines.size)
+                val actions = actionsFor(original)
+                if (active !== previous) return emptyList()
                 page.lines.forEachIndexed { offset, line ->
                     val box = boxes[offset]
                     require(box.source == line.marginNumber && line.marginNumber == size + 1)
@@ -83,14 +91,14 @@ internal class PaperReadingHost(
                         Part.ANNOTATION -> PapersA11y.Annotation(text)
                         else -> PapersA11y.Paragraph(text, box.slots.singleOrNull { it.part == Part.NUMBER }?.text)
                     }
-                    routes.add(original to line)
+                    routes.add(Triple(original, line, actions))
                     add(PapersA11y.Line(line.marginNumber.toString(), body))
                 }
             }
         }
         var selected: ScanPage? = null
         val reader = PapersA11y(words, { id, action ->
-            val (page, line) = routes[id.toInt() - 1]
+            val (page, line, actions) = routes[id.toInt() - 1]
             if (!page.select(line.source.target)) return@PapersA11y false
             if (selected !== page) selected?.clear()
             selected = page
@@ -113,7 +121,7 @@ internal class PaperReadingHost(
             require(label.isNotBlank())
             node.copy(actions = node.actions + CustomAction(Action.DESCRIBE_PICTURE, label) { announce(alt) })
         }
-        return publish(owner, nodes, current)
+        return publish(previous, owner, nodes, current)
     }
 
     fun details(
@@ -122,9 +130,11 @@ internal class PaperReadingHost(
         offer: (DetailTarget) -> DetailAttempt?,
         current: () -> Boolean,
     ): List<Node> {
+        val previous = active
         val owner = Any()
         var published = false
         fun eligible(target: DetailTarget): DetailAttempt? {
+            if (!published && active !== previous) return null
             val attempt = offer(target) ?: return null
             if (published && (active !== owner || !current() || active !== owner)) return null
             return attempt
@@ -135,6 +145,6 @@ internal class PaperReadingHost(
         val reader = PapersA11y(words, { _, _ -> false }, announce)
         val nodes = reader.read(emptyList(), panel.rows, answers = answers)
         published = true
-        return publish(owner, nodes, current)
+        return publish(previous, owner, nodes, current)
     }
 }
