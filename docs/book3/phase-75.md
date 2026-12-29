@@ -347,10 +347,10 @@ Files:
 - `tools/book3/test_handoff.py`
 
 Reads the index and all fifteen ledgers and writes, for each phase: how many pockets are done, waiting for a phone, for people, for the story,
-or not begun; what each waiting one needs; which pockets were built differently from their order, taken from the ledger's notes.
+or not begun; what each waiting one needs; which pockets were built differently from their order: a note in the ledger that says `Differs: ...`.
 
 Done when:
-- [TOOL] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose check did not run is named as a fault
+- [TOOL] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose row is silent about one of its checks is a fault
 - [DOC] the page is made by the tool alone, so it can be made again tomorrow
 
 ## P75.21 [S] docs: The handoff to Book 4
