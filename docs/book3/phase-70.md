@@ -379,10 +379,14 @@ Done when:
 
 Depends on: P70.05, S06, S02 `History.papers`
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, the patch for the directory
+Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, S02's two doors (`docs/book3/hand/s14-papers.patch`)
 
 `WrittenPapers` for a session: this episode's papers at this frame, and those of finished episodes rebuilt by replay. The record can be opened from the
 files at any time, also while the sitting runs, and its lines can be answers later.
+
+Decided while building: a written paper is no `FileContent`. The directory is data of the title, and a paper out of play has no folder, no date and no gate there. The
+files app (S06) lists `SessionPapers.now` and `earlier` beside its folders and opens the record page. The key is the episode and the id together, for every evening can
+have a `record.first`.
 
 Done when:
 - [JVM] SessionPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
