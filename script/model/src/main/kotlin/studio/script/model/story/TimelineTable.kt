@@ -81,9 +81,16 @@ public data class TimelineTable(
         get() {
             val names = lanes.map { it.id }
             val dials = clocks.map { it.id }
-            return names.distinct().size == names.size && dials.distinct().size == dials.size &&
-                lanes.all { (it.contact == null) != (it.name == null) } && ways.all { it.minutes >= NONE } &&
+            return names.distinct() == names && dials.distinct() == dials && measured && shortest > NONE &&
+                lanes.all { (it.contact == null) != (it.name == null) } &&
                 facts.all { it.lane in names && it.lasts >= NONE && (it.clock == null || it.clock in dials) }
+        }
+
+    /** Every road leads somewhere, and nobody says two things about one road. */
+    private val measured: Boolean
+        get() {
+            val roads = ways.map { setOf(it.from, it.to) }
+            return roads.distinct() == roads && ways.all { it.minutes >= NONE && it.from != it.to }
         }
 
     public companion object {

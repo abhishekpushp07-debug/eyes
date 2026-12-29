@@ -49,7 +49,9 @@ Files:
 
 The one rule everybody uses: compiler, engine, tool, hearing. A longer fact covers what lies inside it. A pair of places clashes when both hold the lane at
 once, or in the same minute; a stated road asks for its minutes too; a road of zero joins two names of one spot; no stated road means nobody knows, and the
-benefit of the doubt. Sorting once and one sweep a lane.
+benefit of the doubt. Two names of one spot share all their roads. Sorting once and one sweep a lane. The list names, for each fact and each other spot, only the
+closest earlier fact; to ask about one pair, give the function that pair alone (P67.05, P67.14, P67.18 and P67.19 must). Facts of one minute keep the order they were
+given in: always the table's, so that row four of the paper is row four for everybody.
 
 Done when:
 - [JVM] TimelineTest: 19 minutes between 21:10 and 21:29; midnight; a long stay is not hidden by a short sighting inside it; a corrected clock brings out a
@@ -92,9 +94,15 @@ fact: it goes on its sender's thread at its own minute, with no place. An unknow
 
 Contract:
 ```kotlin
-object Timelines {
-    fun read(session: TitleSession, frame: SessionState): Board?
-    class Board(val lanes: PersistentList<Lane>, val entries: PersistentList<Entry>, val clocks: PersistentList<Clock>) { fun facts(set: Set<String>): PersistentList<LaneFact> }
+class Timelines private constructor(table: TimelineTable, pack: EpisodePack) {
+    fun board(session: TitleSession, frame: SessionState): Board
+    class Entry(val source: Target, val text: String, val from: String, val clock: String?)
+    class Board(val lanes: PersistentList<Lane>, val entries: PersistentList<Entry>, val clocks: PersistentList<Clock>) {
+        fun facts(set: Set<String> = emptySet()): PersistentList<LaneFact>   // one for each entry, in the same order
+        fun gaps(set: Set<String> = emptySet()): List<Gap>
+        fun clashes(set: Set<String> = emptySet()): List<Clash>
+    }
+    companion object { fun of(pack: EpisodePack): Timelines? }               // null: this title keeps no timeline
 }
 ```
 
@@ -131,7 +139,7 @@ two could differ. Every message names the line and says what to write instead.
 
 Done when:
 - [JVM] TimelineBookTest: one good book gives the exact table; unknown lane, unknown place, `fast` with `slow`, an end before its start, a time on a row and an anchor
-  that is not in the script are `BIND_TIMELINE_INVALID` at their line
+  that is not in the script, a second length for one road and a road from a place to itself are `BIND_TIMELINE_INVALID` at their line
 
 ## P67.06 [U] :script:compiler: An operator's call record
 

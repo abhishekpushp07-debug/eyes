@@ -27,7 +27,8 @@ class TimelineTableTest {
     fun aFactIsLaidWithTheOffsetOfItsClock() {
         val clock = full.clocks.single()
         val laid = full.facts.first().laid(clock.offset)
-        assertEquals("12:00 11:53", "${laid.shown.clock} ${laid.at.clock}")
+        assertEquals("12:00 11:53 12:05", "${laid.shown.clock} ${laid.at.clock} ${laid.until.clock}")
+        assertEquals(LaneFact(ROW, guard.id, NOON, lasts = ROAD, place = HALL, offset = -FAST), laid)
     }
 
     @Test
@@ -42,10 +43,14 @@ class TimelineTableTest {
             listOf(
                 full.copy(lanes = full.lanes + guard),
                 full.copy(lanes = full.lanes + TimelineTable.Lane(LaneId("nobody"))),
+                full.copy(lanes = full.lanes + car.copy(LaneId("both"), contact = guard.contact)),
                 full.copy(facts = listOf(fact.copy(lane = LaneId("stranger")))),
                 full.copy(facts = listOf(fact.copy(clock = "sundial"))),
                 full.copy(facts = listOf(fact.copy(lasts = -ROAD))),
                 full.copy(ways = listOf(Way(HALL, YARD, minutes = -ROAD))),
+                full.copy(ways = listOf(Way(HALL, HALL, minutes = ROAD))),
+                full.copy(ways = full.ways + Way(YARD, HALL, minutes = FAST)),
+                full.copy(shortest = ROAD - ROAD),
                 full.copy(clocks = full.clocks + full.clocks),
             )
         for (table in broken) assertNull(read(table.toJson()), "$table")

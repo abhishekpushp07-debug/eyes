@@ -34,6 +34,28 @@ class TimelineTest {
     }
 
     @Test
+    fun findingsOfAllLanesStandInTheOrderOfTheNight() {
+        val night =
+            facts(
+                "a 21:00 @hall /late",
+                "b 21:10 @hall /late",
+                "c 21:10 @yard /late",
+                "d 20:00 @hall /early",
+                "e 20:10 @hall /early",
+                "f 20:10 @yard /early",
+            )
+        assertEquals("d>e 20:00-20:10 10, a>b 21:00-21:10 10", night.gaps(ANY).text())
+        assertEquals("e>f 20:10-20:10 0, b>c 21:10-21:10 0", night.clashes().text())
+    }
+
+    @Test
+    fun noSilenceIsShorterThanAMinute() {
+        val night = facts("a 21:00-21:10", "b 21:10", "c 21:05")
+        assertEquals("", night.gaps(ANY.dec()).text())
+        assertEquals("", night.gaps(-ANY).text())
+    }
+
+    @Test
     fun aSilenceMayCrossMidnight() {
         assertEquals("a>b 23:50-00:09 19", facts("a 23:50", "b 24:09").gaps(ANY).text())
     }
@@ -60,6 +82,20 @@ class TimelineTest {
         val night = facts("a 21:00 @hall", "b 21:00 @yard")
         assertEquals("a>b 21:00-21:00 0", night.clashes().text())
         assertEquals("", night.clashes(listOf(way("hall yard 0"))).text())
+    }
+
+    /** Whichever name of the spot a source uses, the road is as long. */
+    @Test
+    fun namesOfOneSpotShareTheirRoads() {
+        val roads = listOf("yard hall 25", "hall lobby 0", "porch lobby 0", "gate yard 0", "gate porch 30").map(::way)
+        for (here in listOf("hall", "lobby", "porch")) {
+            for (there in listOf("yard", "gate")) {
+                val night = facts("a 21:00 @$here", "b 21:24 @$there")
+                assertEquals("a>b 21:00-21:24 25", night.clashes(roads).text(), "$here $there")
+                assertEquals("", facts("a 21:00 @$here", "b 21:25 @$there").clashes(roads).text())
+            }
+            assertEquals("", facts("a 21:00 @$here", "b 21:00 @hall").clashes(roads).text())
+        }
     }
 
     /** The longest stay is remembered: a short sighting inside it does not hide it from what comes later. */
@@ -106,7 +142,10 @@ class TimelineTest {
                     .gaps(SHORTEST)
                     .gapTimes(),
             )
-            assertEquals(night.sharedMinutes(), night.clashes().map { it.second.source }.toSet())
+            val road = draw(LONGEST).inc()
+            for (ways in listOf(emptyList(), listOf(way("p0 p1 0"), way("p1 p2 $road"), way("p3 p0 $road")))) {
+                assertEquals(night.outOfReach(ways), night.clashes(ways).map { it.second.source }.toSet())
+            }
         }
     }
 
@@ -119,20 +158,40 @@ class TimelineTest {
         assertEquals(paper, Chronology(night.reversed(), listOf(gap)).rows)
     }
 
+    /** What the player marked is a silence or a contradiction. A fact handed in as a mark is not a second row. */
+    @Test
+    fun aFactStandsBeforeTheMarkOfItsMinuteAndIsNoMarkItself() {
+        val night = facts("a 21:00", "b 21:00", "c 21:20")
+        val marks = night.gaps(ANY) + night
+        assertEquals(
+            "a 21:00-21:00, b 21:00-21:00, b>c 21:00-21:20, c 21:20-21:20",
+            Chronology(night, marks).rows.joinToString { it.line() },
+        )
+        assertEquals("", Chronology(emptyList(), night).rows.joinToString { it.line() })
+    }
+
     @Test
     fun aFactCannotEndBeforeItBegins() {
         assertFailsWith<IllegalArgumentException> { fact("a 21:00").copy(lasts = -ANY) }
     }
 }
 
-/** Every fact that shares a minute of its own stay with an earlier fact elsewhere. */
-private fun List<LaneFact>.sharedMinutes(): Set<Target> {
+/** Every fact that an earlier one of another spot leaves no time for. The first way only joins two names. */
+private fun List<LaneFact>.outOfReach(ways: List<Way>): Set<Target> {
+    val twin = ways.firstOrNull()
+
+    fun spot(place: PlaceId?) = if (place == twin?.from) twin?.to else place
     val order = sortedBy { it.at }
-    val shared =
+    val late =
         order.filterIndexed { index, later ->
-            order.take(index).any { it.place != later.place && (later.at < it.until || later.at == it.at) }
+            order.take(index).any { sooner ->
+                val ends = setOf(spot(sooner.place), spot(later.place))
+                val road = ways.firstOrNull { setOf(spot(it.from), spot(it.to)) == ends }?.minutes ?: ANY.dec()
+                val together = later.at < sooner.until || later.at == sooner.at
+                ends.size > ANY && (together || later.at - sooner.until < road)
+            }
         }
-    return shared.map { it.source }.toSet()
+    return late.map { it.source }.toSet()
 }
 
 private fun facts(vararg lines: String) = lines.map(::fact)
@@ -182,7 +241,7 @@ private const val HOUR = 60L
 private const val SEED = 67L
 private const val ROUNDS = 300
 private const val ROWS = 13
-private const val PLACES = 3
+private const val PLACES = 4
 private const val SPREAD = 90
 private const val LONGEST = 9
 private const val SHORTEST = 2

@@ -95,19 +95,45 @@ private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
 
 /**
  * Every fact that cannot be true together with an earlier one of its lane, with the closest such fact for each other
- * place. A pair no [ways] names clashes only while both hold the lane, for nobody has said how far it is.
+ * spot. To ask about one pair, give only that pair. A pair no [ways] names clashes only while both hold the lane, for
+ * nobody has said how far it is.
  */
 public fun Collection<LaneFact>.clashes(ways: Collection<Way> = emptyList()): List<Clash> {
-    val roads = ways.flatMap { listOf((it.from to it.to) to it.minutes, (it.to to it.from) to it.minutes) }.toMap()
+    val roads = Roads(ways)
     return lanes().values.flatMap { it.clashesOfOne(roads) }.sortedBy { it.at }
 }
 
-private fun List<LaneFact>.clashesOfOne(roads: Map<Pair<PlaceId, PlaceId>, Int>): List<Clash> =
+/** Two names of one spot share every road. Where they were given different ones, the shorter is enough to be there. */
+private class Roads(
+    ways: Collection<Way>,
+) {
+    private val spots = mutableMapOf<PlaceId, PlaceId>()
+    private val roads = mutableMapOf<Set<PlaceId>, Int>()
+
+    init {
+        val (names, long) = ways.partition { it.minutes == NONE }
+        for (way in names) {
+            val from = spot(way.from)
+            val to = spot(way.to)
+            for (place in spots.filterValues { it == from }.keys + from) spots[place] = to
+        }
+        for (way in long) roads.merge(setOf(spot(way.from), spot(way.to)), way.minutes, ::minOf)
+    }
+
+    fun spot(place: PlaceId): PlaceId = spots[place] ?: place
+
+    fun between(
+        from: PlaceId,
+        to: PlaceId,
+    ): Int? = roads[setOf(from, to)]
+}
+
+private fun List<LaneFact>.clashesOfOne(roads: Roads): List<Clash> =
     buildList {
         val last = LinkedHashMap<PlaceId, LaneFact>()
         for (fact in this@clashesOfOne) {
-            val here = fact.place ?: continue
-            for ((place, held) in last) if (place != here) held.against(fact, roads[place to here])?.let(::add)
+            val here = fact.place?.let(roads::spot) ?: continue
+            for ((spot, held) in last) if (spot != here) held.against(fact, roads.between(spot, here))?.let(::add)
             val held = last[here]
             if (held == null || fact.until >= held.until) last[here] = fact
         }
@@ -119,7 +145,6 @@ private fun LaneFact.against(
 ): Clash? {
     val together = later.at < until || later.at == at
     return when {
-        road == NONE -> null
         together -> Clash(this, later)
         road != null && later.at - until < road -> Clash(this, later, road)
         else -> null
@@ -134,7 +159,10 @@ public class Chronology(
     facts: Collection<LaneFact>,
     marks: Collection<TimelineRow> = emptyList(),
 ) {
-    /** By true time. At one minute a fact stands before the mark that begins with it. */
+    /**
+     * By true time. At one minute a fact stands before the mark that begins with it, and facts keep the order in which
+     * they were given: the order of the table, never the order in which the player found them.
+     */
     public val rows: List<TimelineRow> =
         (facts + marks.filterNot { it is LaneFact }).distinct().sortedBy { it.at }.frozenList()
 }
