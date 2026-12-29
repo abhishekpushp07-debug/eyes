@@ -1,11 +1,14 @@
 package studio.media.bench
 
+import android.content.ContextWrapper
 import android.os.Looper
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.kernel.AssetId
+import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -60,7 +63,7 @@ class BenchThreadsTest {
         val asked = mutableListOf<AssetId>()
         val threads =
             BenchThreads(
-                cache,
+                { cache },
                 { file ->
                     sources.single { it.file == file }.touch()
                     synchronized(asked) { asked += file }
@@ -81,7 +84,7 @@ class BenchThreadsTest {
         val left = CountDownLatch(1)
         val threads =
             BenchThreads(
-                cache,
+                { cache },
                 {
                     left.await(5, TimeUnit.SECONDS)
                     null
@@ -99,11 +102,24 @@ class BenchThreadsTest {
     /** Without a recording nobody else can wake it. */
     @Test
     fun closingWakesTheOneThatSleeps() {
-        val threads = BenchThreads(cache, { null }, emptyList())
+        val threads = BenchThreads({ cache }, { null }, emptyList())
         threads.start(resting) { fails++ }
         assertTrue(asleep.await(5, TimeUnit.SECONDS))
         threads.close()
         ends()
         assertEquals(0, fails)
+    }
+
+    /** Android looks at the disk, and may write, as soon as it is asked for this folder. A page must not wait for that. */
+    @Test
+    fun aPageOpensWithoutAskingForAFolder() {
+        val phone =
+            object : ContextWrapper(RuntimeEnvironment.getApplication()) {
+                override fun getApplicationContext() = this
+
+                override fun getCacheDir(): File = error("Asked on the thread that draws")
+            }
+        benchPlayer(phone, { null }) { _, _ -> null }.close()
+        benchPair(phone, { null }) { _, _ -> null }.close()
     }
 }

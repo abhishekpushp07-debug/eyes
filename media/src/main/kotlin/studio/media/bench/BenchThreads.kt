@@ -35,11 +35,11 @@ internal interface TapeWork {
 }
 
 /**
- * One thread for each of [sources] decodes it, one more brings to the ear what a tape makes of them. Whatever a codec, a track
+ * One thread for each of [sources] decodes it into a file in [cache], one more brings to the ear what a tape makes of them. Whatever a codec, a track
  * or a full disk throws ends them all and is told.
  */
 internal class BenchThreads(
-    private val cache: File,
+    private val cache: () -> File,
     private val read: (AssetId) -> InputStream?,
     private val sources: List<LayerSource>,
 ) : AutoCloseable {
@@ -82,7 +82,7 @@ internal class BenchThreads(
     }
 
     private fun decode(source: LayerSource) {
-        source.pcm.open(cache)
+        source.pcm.open(cache())
         val file = read(source.file)?.use(InputStream::readBytes) ?: throw IOException("No file")
         LayerDecoder(source.pcm, source.channels) { closed }.decode(file)
     }
