@@ -315,7 +315,11 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
     killed just before and just after the answer, and each time finds the same facts and one receipt.
 110. **The contract of a moment in a picture is settled once**, before that scene is built: event, revision of the medium, viewpoint, unit and origin of time, whether the ends of an interval belong to it, space of the picture, turn, allowed action,
     when it is shown, caption, what replaces it, saved decision, receipt. S04 writes it as a section of `CONTRACT.md` from what the code does today, reads Book 2's side (P36, P38, P48) without touching it, and puts each difference into `BOOK2.md`.
-111. Kept for S03: does the audit count a control that Compose reports with an empty rectangle? Decided only when the small test has shown whether TalkBack finds such a row (39 of the 48 findings of `A11yAuditTest`). S03 took back its own
-    sentence that all 39 are real faults, and did not land the mend; that was right. The test stays a named red one until then.
+111. **The touch audit does not count a control that is placed nowhere.** S03 measured it (old code, 21:04 UTC, for text, photo, recording and quote): while a row is in the list the reader gets a real rectangle, once it has left he gets
+    (0,0-0,0), and by our rule in `ReadAloud.kt` he does not find it. So 39 of the 48 findings are the audit's and not the chat's, the chat stays as it is, and `wip/s03-green-gone-rows.patch` is not landed. Two tests with it: such a row is left out, and
+    a control that is seen but measured wrong still fails. Read from the semantics, not heard on a phone: that stays on the list for the phone.
 112. **The next join may carry two named red tests**: `A11yAuditTest` (3, never green, also not in Book 1) and `BenchShotsTest` (1, its pictures come with S08's next hash). Everything else must be green, guards too. Reason: `book3/joined` as it
     lies dies when it is opened, and fourteen crews wait on it. They are not hidden and not switched off; with both green the join counts as green.
+113. **No new digest of a season before its cause is known** (`CrossJvmTest`, seen by S01: 400 seasons of title one end with 193c960e instead of e66fd8a0). S11 runs `:sim:test --tests '*CrossJvmTest'` alone on `book3/joined` first thing on
+    30 December. Red there: the crew whose commit changes it says why, and S11 finds it by halving the join. Green there: it is S01's own merge.
+114. A crew whose phase is mounted sets its rows in `abilities.tsv` to `ready` in the same commit. Until then the answer list of its tool opens at once, and the player loses the game in it (S01).
