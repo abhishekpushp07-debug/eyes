@@ -96,6 +96,12 @@ internal class Campaign<W : Any, I : Any>(
         return CampaignResult(report, start.elapsedNow())
     }
 
+    /** One season again from the seed a failure names. It is the same one as long as [policyMix] does not read the visits. */
+    fun replay(
+        seed: Long,
+        policyMix: PolicyMix<I>,
+    ): List<RunTrace<W, I>> = season(ZERO, Rng(seed), List(episodes) { emptyMap() }, policyMix)
+
     private fun season(
         run: Int,
         rng: Rng,
