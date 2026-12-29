@@ -14,6 +14,7 @@ internal class TimelineReader(
     private val sources: BookSources,
 ) {
     private val clocks = mutableListOf<BookClock>()
+    private val named = mutableSetOf<String>()
 
     /** The clock that prints every time of a paper. */
     private val printed = mutableMapOf<String, String>()
@@ -31,13 +32,15 @@ internal class TimelineReader(
 
     private fun clock(row: BookRow) {
         val id = row.text("id", "gate")
+        // Named even when the rest of the row is wrong, so that one mistake is told once.
+        val first = id == null || named.add(id)
         val name = row.text("name", "The gate register")
         val offset = offset(row)
         paper(row, id)
         val told = row.text("learned", "message(thread, 21:05, \"first words\")")
         val found = told?.let { raw -> sources.find(raw) { row.say("learned", it) } }
+        if (!first) row.say("id", "A clock above is called \"$id\" already")
         if (id == null || name == null || offset == null || found == null) return
-        if (clocks.any { it.clock.id == id }) row.say("id", "A clock above is called \"$id\" already")
         clocks.add(BookClock(Clock(id, name, offset, found.target), found.home))
     }
 
@@ -124,11 +127,11 @@ internal class TimelineReader(
         printed: String?,
     ): String? {
         val clock = row.textOrNull(DIAL, "gate") ?: return printed
-        val known = clocks.map { it.clock.id }
         return when {
             printed != null -> row.say(DIAL, "The clock of this paper is \"$printed\" already. Take this line away")
-            clock !in known -> row.say(DIAL, "No [[clock]] is called \"$clock\". Write one of ${known.joinToString()}")
-            else -> clock
+            clock in named -> clock
+            named.isEmpty() -> row.say(DIAL, "This book has no [[clock]]. Add one, or take this line away")
+            else -> row.say(DIAL, "No [[clock]] is called \"$clock\". Write one of ${named.joinToString()}")
         }
     }
 

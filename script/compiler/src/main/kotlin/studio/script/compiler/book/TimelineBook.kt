@@ -9,6 +9,7 @@ import studio.script.compiler.read.TomlSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.Target
 import studio.script.model.story.LaneFact
 import studio.script.model.story.TimelineTable
 import studio.script.model.story.TimelineTable.Clock
@@ -47,13 +48,18 @@ internal class TimelineBook(
     fun truth(fact: Fact): LaneFact = fact.laid(clocks.find { it.clock.id == fact.clock }?.clock?.offset ?: RIGHT)
 
     /**
-     * Everything the player can hold by the end of [episode]. A clock nobody has spoken of yet is left out, so that a
-     * pack tells no more than its episode. Null before the first fact, and then the episode has no such tool.
+     * What the player can hold in [episode]: its own things, and the clues of earlier ones, for only clues travel.
+     * A clock nobody has spoken of yet is left out, so that a pack tells no more than its episode. Null without a fact.
      */
     fun table(episode: FileOrigin): TimelineTable? {
         val past = order.take(order.indexOf(episode).inc()).toSet()
         val told = clocks.filter { it.told.origin in past }
-        val here = facts.filter { it.found.home.origin in past }.map { it.fact.knowing(told) }.distinct()
+        val held =
+            facts.filter {
+                it.found.home.origin == episode ||
+                    (it.fact.source is Target.Pin && it.found.home.origin in past)
+            }
+        val here = held.map { it.fact.knowing(told) }.distinct()
         if (here.isEmpty()) return null
         val used = here.mapTo(mutableSetOf()) { it.lane }
         val dials = here.mapNotNullTo(mutableSetOf()) { it.clock }

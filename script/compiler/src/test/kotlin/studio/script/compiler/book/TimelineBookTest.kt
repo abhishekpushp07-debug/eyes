@@ -44,7 +44,7 @@ internal class TimelineBookTest {
             listOf(
                 Fact(leaving, nell, minute("21:00"), place = library),
                 Fact(register, nell, minute("0:05", NEXT_DAY), HALF_HOUR, yard, "gate"),
-                Fact(Target.Pin(PinId("P01")), LaneId("cart"), minute("21:07"), SOME, yard),
+                Fact(Target.Pin(PinId("P01")), LaneId("cart"), minute("21:07"), SOME, yard, "gate"),
                 Fact(Target.Line(AssetId("note"), LAST), LaneId("kit"), minute("21:15"), LONG),
             )
         val lanes = listOf(Lane(nell, ContactId("nell")), Lane(LaneId("kit"), ContactId("kit")), cart)
@@ -54,7 +54,9 @@ internal class TimelineBookTest {
         assertEquals(TimelineTable(lanes, facts, listOf(clock), listOf(way), QUIET), first)
         val more = Fact(Target.Pin(PinId("P02")), LaneId("kit"), minute("23:30"), place = library)
         val second = assertNotNull(book.table(title.episode(TWO)))
-        assertEquals(TimelineTable(lanes, facts + more, listOf(clock.copy(told = null)), listOf(way), QUIET), second)
+        val clues = facts.filter { it.source is Target.Pin } + more
+        val known = clock.copy(told = null)
+        assertEquals(TimelineTable(lanes.drop(ONE), clues, listOf(known), listOf(way), QUIET), second)
         for (table in listOf(first, second)) {
             assertEquals(table, TimelineTable.read(mapOf(TimelineTable.NAME to table.toJson())))
         }
@@ -214,6 +216,7 @@ internal class TimelineBookTest {
             who = "cart"
             place = "Yard"
             at = "28 Feb 2028 · 21:07"
+            clock = "gate"
             lasts = 4
             [[fact]]
             source = "line(note, 2)"
