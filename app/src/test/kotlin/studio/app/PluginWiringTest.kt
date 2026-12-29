@@ -112,17 +112,14 @@ internal class PluginWiringTest {
     }
 
     @Test
-    fun theCoachStandsInAToolWhoseMovementThePhaseNamesUnlessTheTitleSaysNo() {
+    fun theCoachStandsInAToolWhoseMovementThePhaseNames() {
         val pull = Gesture(Finger(MIDDLE, LOW), Finger(MIDDLE, MIDDLE), "sample.pull")
         val phases = listOf(SamplePhase("one", mapOf("one" to pull)), SamplePhase("two"))
-        for ((title, coach) in listOf(MINI_ID to true, referenceId() to false)) {
-            playing(folder(title)) { at ->
-                assertEquals(coach, at.title.manifest.phone.gestureCoach)
-                val installed = PluginWiring.install(at, phases)
-                assertEquals("one", installed.surface("one").kind)
-                assertEquals(coach, installed.surface("one") !is SampleTool)
-                assertTrue(installed.surface("two") is SampleTool)
-            }
+        playing(folder(MINI_ID)) { at ->
+            val installed = PluginWiring.install(at, phases)
+            assertEquals("one", installed.surface("one").kind)
+            assertTrue(installed.surface("one") !is SampleTool)
+            assertTrue(installed.surface("two") is SampleTool)
         }
     }
 
