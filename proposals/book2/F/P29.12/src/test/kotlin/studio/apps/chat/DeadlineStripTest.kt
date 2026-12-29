@@ -1,0 +1,89 @@
+package studio.apps.chat
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import studio.apps.chat.live.DeadlineStrip
+import studio.apps.chat.live.DeadlineStrip.Site
+import studio.kernel.StoryInstant
+
+internal class DeadlineStripTest {
+    @Test fun fullWaitReadsOnlyTheDrawClockAndSharesOneLineAcrossApps() {
+        val strip = DeadlineStrip(1000, 1000, StoryInstant(405))
+        var reads = 0
+        var draws = 0
+        val title = strip.titleLabel
+        assertEquals("06:45", title)
+        strip.anchor(10, 1000, Any())
+        for (ms in 0L..1000L) {
+            val here = ms !in 200L..799L
+            assertSame(title, strip.titleLabel)
+            assertEquals(draws, reads)
+            strip.draw(here, false, {
+                reads++
+                ms + 10
+            }) { site, fraction, alert ->
+                draws++
+                assertEquals(if (here) Site.HEADER else Site.QUESTION_BAR, site)
+                assertEquals((1000 - ms) / 1000f, fraction)
+                assertEquals(ms >= 800, alert)
+            }
+        }
+        assertEquals(1001, reads)
+        assertEquals(reads, draws)
+    }
+
+    @Test fun pauseFreezesWithoutAClockReadAndRejectsOldRuns() {
+        val strip = DeadlineStrip(1000, 1000, null)
+        val old = Any()
+        val next = Any()
+        assertNull(strip.titleLabel)
+        strip.anchor(0, 1000, old)
+        strip.anchor(750, 250, null)
+        strip.draw(false, true, { error("paused") }) { _, line, _ -> assertEquals(0.3f, line) }
+        strip.anchor(4_000_000, 250, next)
+        assertNull(strip.checkpoint(old, 190))
+        assertEquals("tick", strip.checkpoint(next, 200))
+        assertNull(strip.checkpoint(next, 200))
+        assertNull(strip.checkpoint(next, 250))
+        assertEquals("tick", strip.checkpoint(next, 100))
+        assertNull(strip.checkpoint(next, 0))
+    }
+
+    @Test fun zeroBudgetAndRetiredCallbacksCannotProduceAnExtraExit() {
+        val strip = DeadlineStrip(0, 0, StoryInstant(10))
+        strip.draw(true, false, { error("zero") }) { _, line, _ -> assertEquals(0f, line) }
+        var exits = 0
+        strip.retire {
+            exits++
+            strip.retire { error("nested exit") }
+        }
+        val stale = Any()
+        strip.anchor(10, 0, stale)
+        assertNull(strip.titleLabel)
+        assertNull(strip.checkpoint(stale, 0))
+        strip.draw(true, false, { error("retired") }) { _, _, _ -> error("retired") }
+        strip.retire { error("duplicate exit") }
+        assertEquals(1, exits)
+    }
+
+    @Test fun reducedMotionKeepsAPositiveWaitVisibleAcrossLongBoundaries() {
+        val total = Long.MAX_VALUE
+        val strip = DeadlineStrip(total, total, null)
+        strip.anchor(0, total, Any())
+        for (left in listOf(total, total / 5 + 1, total / 5, 1L, 0L)) {
+            val expected = when (left) {
+                total -> 1f
+                total / 5 + 1 -> 0.3f
+                total / 5 -> 0.2f
+                1L -> 0.1f
+                else -> 0f
+            }
+            strip.draw(true, true, { total - left }) { _, line, alert ->
+                assertEquals(expected, line)
+                assertEquals(left <= total / 5, alert)
+            }
+        }
+    }
+}
