@@ -162,7 +162,7 @@ private class CallFold(
                         view.raw.cast,
                         it,
                     )
-                }?.firstOrNull { it.kept && at in it.from..it.until }
+                }?.firstOrNull { it.kept && at in it.opensAt..it.endsAt }
         calls[index] = calls[index].copy(seconds = CallScript.seconds(event), kept = kept?.call?.thread)
         open = null
     }
