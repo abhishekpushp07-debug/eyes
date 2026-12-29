@@ -42,7 +42,7 @@ internal class OpenPlace(
     var state: PlaceState by mutableStateOf(if (ask == Ask.TAPE) session.measure(start, true) else start)
     var shelf: TapeShelf by mutableStateOf(kept)
 
-    /** How often a finger found nothing. */
+    /** How often a finger found nothing since he last found something or went elsewhere. */
     var misses: Int by mutableIntStateOf(NONE)
         private set
 
@@ -62,12 +62,17 @@ internal class OpenPlace(
     fun touch(names: List<String>) {
         val next = session.touch(state, names, ask)
         reads = next != null
-        if (next == null) misses++ else state = next
+        if (next == null) misses++ else found(next)
     }
 
     fun change(next: PlaceState) {
         if (next.at != state.at) reads = false
+        found(next)
+    }
+
+    private fun found(next: PlaceState) {
         state = next
+        misses = NONE
     }
 
     /** The ring is drawn only where the thing is seen. The tape leads also to an end behind a wall. */

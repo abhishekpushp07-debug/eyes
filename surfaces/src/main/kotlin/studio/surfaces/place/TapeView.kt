@@ -167,7 +167,8 @@ private fun TapeRow(
     }
 }
 
-/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well. */
+/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
+ * and with none the word goes at once. */
 @Composable
 internal fun NothingThere(
     misses: Int,
@@ -177,8 +178,8 @@ internal fun NothingThere(
     val aside = remember { Animatable(REST) }
     val calm = Studio.reduceMotion
     LaunchedEffect(misses) {
-        if (misses == NO_TOUCH) return@LaunchedEffect
-        shown = true
+        shown = misses != NO_TOUCH
+        if (!shown) return@LaunchedEffect
         if (!calm) aside.animateTo(REST, shake)
         delay(WORD_MS)
         shown = false
