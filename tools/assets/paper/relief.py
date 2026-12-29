@@ -104,31 +104,15 @@ def liveliness(share: np.ndarray, box: tuple) -> float:
     return float(blur(even, 0.8).std())
 
 
-def beside(box: tuple, taken: np.ndarray) -> tuple:
-    """The nearest place of the same size with nothing on it and nothing in it."""
-    x0, y0, x1, y1 = box
-    wide, high = x1 - x0, y1 - y0
-    spots = [
-        (abs(x - x0) + abs(y - y0), x, y)
-        for y in range(0, taken.shape[0] - high + 1, 10)
-        for x in range(0, taken.shape[1] - wide + 1, 10)
-        if not taken[y : y + high, x : x + wide].any()
-    ]
-    if not spots:
-        raise ValueError("there is no bare paper left to compare with")
-    _, x, y = min(spots)
-    return x, y, x + wide, y + high
-
-
-def play(share: np.ndarray, box: tuple, bare: tuple) -> float:
-    """How many times livelier a box is than the bare paper beside it."""
-    return (liveliness(share, box) + UNSEEN) / (liveliness(share, bare) + UNSEEN)
+def play(share: np.ndarray, box: tuple, bare: np.ndarray) -> float:
+    """How many times livelier a box is than the same place in the light on the [bare] sheet, the one without the dent."""
+    return (liveliness(share, box) + UNSEEN) / (liveliness(bare, box) + UNSEEN)
 
 
 def judge(name: str, found: float, named: bool, least: float = SHOWS) -> None:
     """Refuse a dent that hides where the binding says it shows, or shows where the binding says nothing."""
     if found < least if named else found > FLAT:
-        raise ValueError(f"dent {name}: {found:.2f} times bare paper, but the side is {'' if named else 'not '}named")
+        raise ValueError(f"dent {name}: {found:.2f} times the sheet without it, but the side is {'' if named else 'not '}named")
     print(f"{name}: {found:.2f}")
 
 
@@ -136,8 +120,7 @@ def pressed(record: dict, known: dict) -> dict:
     """All files of one sheet: the sheet, its height picture, three stills and the writer's block."""
     stem, size, seed = record["file"].removesuffix(".webp"), (hand.WIDTH, record["height"]), record["seed"]
     small, shrink = (MAP, round(MAP * size[1] / size[0])), MAP / size[0]
-    page = hand.sheet(size, seed, record.get("ruled", 0), record["top"])
-    own, taken = np.zeros(small[::-1]), np.zeros(size[::-1], bool)
+    page, own = hand.sheet(size, seed, record.get("ruled", 0), record["top"]), np.zeros(small[::-1])
 
     def press(writer: hand.Hand, strokes: list) -> np.ndarray:
         """The same strokes on the height picture; the paper gives way a little wider than the ink runs."""
@@ -147,7 +130,7 @@ def pressed(record: dict, known: dict) -> dict:
         writer = known[record["hand"]]
         strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], seed)
         cover = hand.ink(writer, strokes, size, seed)
-        page, own, taken = hand.inked(page, cover, writer.ink, seed), press(writer, strokes), cover > 0
+        page, own = hand.inked(page, cover, writer.ink, seed), press(writer, strokes)
     dents, boxes = [], {}
     for dent in record["dent"]:
         writer = replace(known[dent["hand"]], **dent.get("change", {}))
@@ -156,19 +139,23 @@ def pressed(record: dict, known: dict) -> dict:
         low, high = points.min(axis=0) - 14, points.max(axis=0) + 14
         boxes[dent["id"]] = tuple(np.clip([*low, *high], 0, [*size, *size]).round().astype(int).tolist())
         dents.append((press(writer, strokes), dent["sides"]))
-    for x0, y0, x1, y1 in boxes.values():
-        taken[y0:y1, x0:x1] = True
-    bare = {dent: beside(box, taken) for dent, box in boxes.items()}
     heights = height_picture(own, dents, seed)
     files = {f"{stem}.webp": hand.webp(page), f"{stem}-heights.webp": exact(heights)}
     clean = opened(files[f"{stem}.webp"]).astype(float)
+
+    # A dent is measured against the same sheet without it, so that nothing else inside its box counts for it.
+    without = []
+    for gone in range(len(dents)):
+        rest = [(cover * (n != gone), sides) for n, (cover, sides) in enumerate(dents)]
+        without.append(height_picture(own, rest, seed))
     for side, lamp in LAMPS.items():
         files[f"{stem}-{side}.webp"] = hand.webp(clean * light(heights, size, lamp), STILL_BYTES)
         still = opened(files[f"{stem}-{side}.webp"]).mean(axis=2) / np.maximum(clean.mean(axis=2), 1)
-        edge = light(heights, size, tuple(LOW * place for place in lamp)).mean(axis=2)
-        for dent in record["dent"]:
-            for road, share, least in (("still", still, SHOWS), ("edge of low", edge, FLAT)):
-                found = play(share, boxes[dent["id"]], bare[dent["id"]])
+        low = tuple(LOW * place for place in lamp)
+        edge = light(heights, size, low).mean(axis=2)
+        for dent, bare in zip(record["dent"], without):
+            for road, share, at, least in (("still", still, lamp, SHOWS), ("edge of low", edge, low, FLAT)):
+                found = play(share, boxes[dent["id"]], light(bare, size, at).mean(axis=2))
                 judge(f"{dent['id']!r}, {side}, {road}", found, side in dent["sides"], least)
     files[f"{stem}.paper.toml"] = block(stem, record, boxes, size).encode()
     return files
