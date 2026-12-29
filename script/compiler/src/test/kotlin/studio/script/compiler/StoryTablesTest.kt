@@ -8,14 +8,15 @@ import studio.kernel.ProblemCode
 import studio.kernel.StoryDate
 import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.model.ir.Op
-import studio.script.model.story.EpisodeTable
+import studio.script.model.ir.Target
 import studio.script.model.story.StoryLine
-import studio.script.model.story.TableUse
+import studio.script.model.story.StoryTable
 import studio.script.model.story.WriterOnly
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -53,11 +54,22 @@ internal data class Lamp(
     }
 }
 
+@Serializable
+internal data class Lamps(
+    val lamp: List<Lamp> = emptyList(),
+    val wires: Map<String, Target> = emptyMap(),
+)
+
+@Serializable
+internal data class Glows(
+    val glow: List<Lamp> = emptyList(),
+)
+
 @Suppress("MagicNumber")
 internal class StoryTablesTest {
     private val copies = mutableListOf<Path>()
-    private val lamps = EpisodeTable("lamp", Lamp.serializer())
-    private val glows = EpisodeTable("glow", Lamp.serializer(), TableUse.PICTURE)
+    private val lamps = StoryTable("lamps", Lamps.serializer())
+    private val glows = StoryTable("glows", Glows.serializer(), picture = true)
 
     @AfterTest
     fun remove() {
@@ -78,7 +90,7 @@ internal class StoryTablesTest {
         file.appendText(rows)
         val source = assertNotNull(ManifestReader.read(root).getOrNull())
         val season = SeasonAssembler.assemble(source, source.manifest.seasons.single())
-        val tree = Binder.bind(source, season, StoryTables(listOf(lamps, glows), emptyList()))
+        val tree = Binder.bind(source, season, StoryTables(listOf(WriterTable(lamps), WriterTable(glows)), emptyList()))
         val broken = tree.problems.filter { it.code.name.startsWith("BIND_") }
         if (broken.isNotEmpty()) return Outcome.Err(broken)
         return Lowering.lower(source, tree, tree.episodes.first())
@@ -108,24 +120,37 @@ internal class StoryTablesTest {
             at = "Reply"
             """.trimIndent()
         val lowered = assertNotNull(lower(rows).getOrNull())
-        val (desk, door) = lowered.story.of(lamps)
-        assertEquals(start + 1, desk.ref.line)
-        assertEquals("It was never switched off.", desk.value.truth)
-        assertIs<Op.Say>(lowered.pack.ops[desk.value.at.pc])
-        assertIs<Op.Ask>(lowered.pack.ops[door.value.at.pc])
+        val written = assertNotNull(lowered.tables.of(lamps))
+        val (desk, door) = written.value.lamp
+        assertEquals(start + 1, written.at("lamp[0]").line)
+        assertEquals(start + 11, written.at("lamp[0].stops[1].seconds").line)
+        assertEquals("It was never switched off.", desk.truth)
+        assertIs<Op.Say>(lowered.pack.ops[desk.at.pc])
+        assertIs<Op.Ask>(lowered.pack.ops[door.at.pc])
         assertIs<Op.Grant>(
             lowered.pack.ops[
-                desk.value.stops
+                desk.stops
                     .first()
                     .at.pc,
             ],
         )
-        assertEquals(listOf(1, 4), desk.value.stops.map { it.seconds })
+        assertEquals(listOf(1, 4), desk.stops.map { it.seconds })
 
-        val played = lamps.rows(lowered.story.rules)
-        assertEquals(listOf(desk.value.copy(truth = ""), door.value), played)
-        assertFalse("never switched" in lowered.story.rules.toString())
-        assertFalse("truth" in lowered.story.rules.toString(), "a default must not travel")
+        val pack = lowered.pack.withTables(lowered.tables.packed)
+        assertEquals(listOf(desk.copy(truth = ""), door), lamps.of(pack)?.lamp)
+        assertFalse("never switched" in pack.tables.toString())
+        assertFalse("truth" in pack.tables.toString(), "a default must not travel")
+    }
+
+    @Test
+    fun aTableCanNameAnythingAQuestionCanAskFor() {
+        val good = lower("[wires]\nred = 'message(nell, 23.49, \"Please\")'\n")
+        val red = assertNotNull(good.getOrNull()?.tables?.of(lamps)).value.wires.getValue("red")
+        assertIs<Target.Message>(red)
+        val packed = assertNotNull(good.getOrNull()).let { it.pack.withTables(it.tables.packed) }
+        assertEquals(red, lamps.of(packed)?.wires?.get("red"))
+        val fault = faults("[wires]\nred = 'message(nell, 23.49, \"Nobody\")'\n").single()
+        assertEquals(start + 2, fault.ref?.line)
     }
 
     @Test
@@ -134,8 +159,15 @@ internal class StoryTablesTest {
         val row = "[[glow]]\nid = \"desk\"\nat = \"Reply\"\n"
         val pack = assertNotNull(lower(row).getOrNull()).pack
         assertEquals(plain.header.structureHash, pack.header.structureHash)
-        assertEquals("desk", glows.rows(pack.direction).single().id)
-        assertEquals(emptyList(), glows.rows(plain.direction))
+        assertEquals(
+            "desk",
+            glows
+                .of(pack)
+                ?.glow
+                ?.single()
+                ?.id,
+        )
+        assertEquals(null, glows.of(plain))
     }
 
     @Test

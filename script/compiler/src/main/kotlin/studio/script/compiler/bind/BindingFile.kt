@@ -34,12 +34,15 @@ public class BindingBlock internal constructor(
 public class BindingFile private constructor(
     private val entries: Map<String, List<BindingBlock>>,
     public val questions: List<String>,
-    internal val story: StoryToml,
+    internal val story: StoryToml?,
 ) {
     public fun blocks(kind: String): List<BindingBlock> = entries[kind].orEmpty()
 
     public companion object {
         public val keys: Map<String, Set<String>> get() = bindingKeys
+
+        /** Of an episode without a file. */
+        internal val none: BindingFile = BindingFile(emptyMap(), emptyList(), null)
 
         public fun read(path: Path): Outcome<BindingFile> = read(path, StoryTables.all)
 
@@ -61,13 +64,12 @@ public class BindingFile private constructor(
                 val name = path.fileName.toString()
                 val problems = mutableListOf<Problem>()
                 val tables = if (infoOnly) source.data.filterKeys { it == "info" } else source.data
-                val typed = story.episode.map { it.name }
+                val typed = story.keys
                 val entries =
                     tables.mapValues { (kind, value) ->
                         val ref = SourceRef(name, source.line(kind))
-                        if ((kind !in keys && kind !in typed) || value !is JsonArray ||
-                            value.any { it !is JsonObject }
-                        ) {
+                        val blocks = value is JsonArray && value.all { it is JsonObject }
+                        if (kind !in typed && (kind !in keys || !blocks)) {
                             problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
                         }
                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->

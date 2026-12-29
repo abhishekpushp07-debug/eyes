@@ -7,37 +7,48 @@ row as `table.key`. A test fails when a key has no row.
 ## For the crew that adds one
 
 1. **The type**, in `:script:model`, package `studio.script.model.story`, one file per phase. It is the only schema there is: names, defaults
-   and what is required come from it, and rules about one row stand in its `init`.
+   and what is required come from it, the names of its fields are the blocks the writer types, and rules inside a row stand in its `init`.
 
    ```kotlin
    @Serializable
-   public data class WallRow(
+   public data class WallTable(val wall: List<Wall> = emptyList())   // [[wall]] in eNN.bind.toml
+
+   @Serializable
+   public data class Wall(
        val id: String,                              // two rows with one id are a fault
-       val at: StoryLine,                           // typed as words of the script, arrives as (episode, op)
+       val at: StoryLine,                           // typed as words of the script, arrives as (season, episode, op)
+       val proof: Target,                           // typed as in a question's options: 'hotspot(yard, gate)'
        val feeds: List<AssetId>,
        val seconds: Int = 150,
        @property:WriterOnly val why: String = "",   // read by the checks, never packed
    ) {
        init { require(feeds.size in FEEDS) { "A wall takes two to six feeds" } }
    }
-   public val Walls: EpisodeTable<WallRow> = EpisodeTable("wall", WallRow.serializer())
+   public val Walls: StoryTable<WallTable> = StoryTable("walls", WallTable.serializer())
    ```
-2. **One line** in `script/compiler/.../bind/StoryTables.kt` under the number of your phase, and the page here.
-3. **Read it back** with `Walls.rows(..)`, once when the episode loads. A row an older build cannot read is left out, never thrown.
+2. **One line** in `script/compiler/.../bind/StoryTables.kt` under the number of your phase, `WriterTable(Walls)`: in the first list for blocks of
+   an episode's binding file, in the second for a file of the whole title, `book/walls.toml`. And the page here.
+3. **Read it back** with `Walls.of(pack)` or `Walls.of(title)`, decoded once.
+4. **Rules across rows and episodes** are a `SeasonCheck`, one line under your number in `check/SeasonCheck.kt`. It gets a `SeasonInput`: the
+   script, every episode's instructions with their lines, `episode.tables.of(Walls)` and `books.of(Lanes)`; their `at("wall[2].id")` is the
+   line to blame. It runs only when every episode and file could be read, so it never sees half a season.
+5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: `SeasonInput` in, tables by episode number
+   out, with `Table.encode(value)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
 
-`TableUse.RULE` (the default) is packed and protects saved games; `PICTURE` is packed outside that hash; `WRITER` stays in the compiler, for
-data that is only checked, or that you turn into something else first. A whole file of the title, `book/<name>.toml`, is a `TitleTable`.
+A table is part of the hash that protects saved games. One that changes nothing but the picture is a `StoryTable(name, type, picture = true)`.
 
 ## What is checked for you, each fault at its own line
 
 Unknown keys with the nearest right one, missing keys, wrong kinds of value; every `PinId`, `FlagId`, `FlagExpr`, `MeterId`, `ThreadId`,
-`ContactId` and `AppId` against what the title declares; a `StoryLine` against the script; a second row with the same `id`.
+`ContactId` and `AppId` against what the title declares; a `StoryLine` or a `Target` against the script; a second row with the same `id`.
 
 ## What the writer types
 
 | For | He types |
 |---|---|
 | a line of the script | `'message(anna, 14.05, "Where")'`, `"pin(P07)"`, `'event("Call")'`, or the first words of a question |
+| the same in `book/<name>.toml` | the episode in front, `"e2 pin(P07)"`; with several seasons `"s2 e1 pin(P07)"` |
+| an answer | as in a question's options: `'message(anna, 14.05, "Where")'`, `"hotspot(yard, gate)"` |
 | a moment | `"28 Feb 2028, 23.49"` |
 | a time of day | `"23.49"` |
 | a condition | `"KEPT-LEFT"`, as in the script |
