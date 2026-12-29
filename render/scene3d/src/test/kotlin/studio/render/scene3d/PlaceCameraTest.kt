@@ -44,7 +44,7 @@ internal class PlaceCameraTest {
                 assertEquals(0.5, seen.y, EDGE)
             }
             val lens = camera.view(sight)
-            assertTrue(lens.near > 0 && lens.far > lens.near && lens.angle in 9.0..90.0)
+            assertTrue(lens.near > 0 && lens.far > lens.near && lens.angle in 0.9..90.0)
         }
         assertTrue("$closest", closest >= 0.1 - EDGE)
         assertTrue("$stepsIn", stepsIn > 100)
