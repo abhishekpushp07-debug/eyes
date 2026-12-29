@@ -38,12 +38,26 @@ internal class WallState(
         this.clock.picture(front, place).takeIf { it is FeedPicture.Dark || it == FeedPicture.Outside }
     }
 
+    /** True while the clock runs faster than life. The picture says so, or its digits would look broken. */
+    var hurrying by mutableStateOf(false)
+        private set
+    val walk = Walk(this)
+    private var showing: Showing? = null
+
+    /**
+     * True from a choice until somebody is seen, the time is over or a finger does anything. So long the strip shows
+     * nothing right of the line, or it would tell what the large picture is about to show.
+     */
+    var untold by mutableStateOf(false)
+        private set
+
     /** Where the finger would have brought the line, had nothing caught it. */
     private var finger = place.toDouble()
 
     /** Another camera comes to the front. The line stays where it is. */
     fun bring(feed: WallFeed) {
         front = feed
+        tell()
     }
 
     fun go(to: Long) {
@@ -52,15 +66,39 @@ internal class WallState(
     }
 
     fun toggle() {
+        if (playing) return pause()
         if (place == clock.places.last) go(clock.places.first)
-        playing = !playing
+        playing = true
+    }
+
+    fun pause() {
+        playing = false
+        hurrying = false
+        tell()
+    }
+
+    private fun tell() {
+        showing = null
+        untold = false
+    }
+
+    /** Runs on by itself, hurries until [from] and stops at [until]. */
+    fun show(
+        from: Long,
+        until: Long,
+    ) {
+        playing = true
+        showing = Showing(from, until)
+        untold = true
     }
 
     fun next() {
+        tell()
         lanes.next(place)?.let(::go)
     }
 
     fun before() {
+        tell()
         lanes.before(place)?.let(::go)
     }
 
@@ -72,23 +110,14 @@ internal class WallState(
         ms: Double,
         reach: Double,
     ): Boolean {
-        playing = false
+        pause()
         finger = (finger + ms).coerceIn(clock.places.first.toDouble(), clock.places.last.toDouble())
         val was = place
         val event = event()
         val off = finger - (event ?: place)
+        val slack = maxOf(NOTHING, abs(off) * TWICE - reach)
         val held = event != null && abs(off) < reach
-        place =
-            if (held) {
-                event +
-                    (
-                        sign(
-                            off,
-                        ) * maxOf(NOTHING, abs(off) * TWICE - reach)
-                    ).roundToLong()
-            } else {
-                finger.roundToLong()
-            }
+        place = if (held) event + (sign(off) * slack).roundToLong() else finger.roundToLong()
         return held && place == event && was != event
     }
 
@@ -100,23 +129,40 @@ internal class WallState(
 
     /**
      * One second is one second while somebody moves anywhere. In between the clock hurries, slows down before the next
-     * movement and never misses its beginning.
+     * movement and never misses its beginning. A page that lay under another one goes on where it was.
      */
-    fun tick(ms: Long) {
-        val end = clock.places.last
-        if (lanes.busy(place)) {
-            go(place + ms)
-        } else {
-            val goal = lanes.next(place) ?: end
-            go(minOf(goal, place + maxOf(ms, (goal - place) * ms / HURRY_MS)))
+    fun tick(sinceMs: Long) {
+        val ms = sinceMs.coerceAtMost(LONGEST_MS)
+        val run = showing
+        val end = minOf(run?.until ?: clock.places.last, clock.places.last)
+        val goal = if (run != null) run.goal(ms, place) else (lanes.next(place) ?: end).takeUnless { lanes.busy(place) }
+        val pace = if (goal == null) ms else maxOf(ms, (goal - place) * ms / HURRY_MS)
+        hurrying = pace > ms * VISIBLE
+        go(minOf(place + pace, goal ?: end, end))
+        if (run != null && place >= run.from) untold = false
+        if (place == end) pause()
+    }
+
+    /** The first moments run at the pace of life, until the picture has come to the front. */
+    private class Showing(
+        val from: Long,
+        val until: Long,
+    ) {
+        private var lead = LEAD_MS
+
+        fun goal(
+            ms: Long,
+            place: Long,
+        ): Long? {
+            lead -= ms
+            return from.takeIf { lead < NONE && place < it }
         }
-        if (place == end) playing = false
     }
 
     /** Single frames of the camera in front, exact as long as they lie in one film. */
     fun step(frames: Int) {
-        playing = false
-        val part = lanes[front].firstOrNull { it.film != null && place >= it.from && place < it.until }
+        pause()
+        val part = lanes[front].firstOrNull { it.film != null && it.holds(place) }
         go(part?.let { inside(it, frames) } ?: (place + frames * FRAME_MS))
     }
 
@@ -134,6 +180,10 @@ internal class WallState(
         const val NOTHING = 0.0
         const val TWICE = 2
         const val FIRST = 0
+        const val VISIBLE = 4
+        const val LEAD_MS = 460L
+        const val LONGEST_MS = 100L
+        const val NONE = 0L
         const val HURRY_MS = 300
         const val FRAME_MS = 40L
     }

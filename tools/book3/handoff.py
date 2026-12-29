@@ -14,6 +14,7 @@ import pockets as orders
 
 ROOT = Path(__file__).resolve().parents[2]
 PHASES = range(51, 76)
+FIELDS = 6  # id, status, commit, date, checks, notes
 FREE = "not begun"
 # The marks of decision 16, in the order in which a pocket comes nearer to done.
 MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
@@ -89,7 +90,10 @@ def load(root):
             faults.append(f"phase {phase}: has no work orders in this tree")
     for path in sorted(folder.glob("ledger/s*.csv")):
         with path.open(newline="", encoding="utf-8") as lines:
-            rows += csv.DictReader(lines)
+            for row in csv.DictReader(lines):
+                if len(row) != FIELDS or None in row.values():
+                    faults.append(f"{path.name}: {row['id']} needs {FIELDS} fields. A comma in a field needs quotes around the field")
+                rows.append(row)
     return pockets, rows, faults
 
 

@@ -362,7 +362,11 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallLane.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/CameraPicture.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallPageTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallShotsTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallSample.kt`
 
 Builder A.
 
@@ -383,7 +387,11 @@ Depends on: P54.05, P54.17
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallHands.kt`
 
 Builder A.
 

@@ -49,8 +49,9 @@ internal object WallSample {
         )
     private val exits =
         mapOf(
-            "yard" to FeedExit("door", "Door", listOf(0.94, 0.3, 0.06, 0.5), listOf("stairs", "corridor")),
-            "stairs" to FeedExit("top", "Upstairs", listOf(0.94, 0.1, 0.06, 0.5), listOf("corridor", "roof")),
+            "yard" to FeedExit("door", "Door", listOf(0.94, 0.3, 0.06, 0.5), listOf("stairs", "gate")),
+            "corridor" to FeedExit("hatch", "Hatch", listOf(0.3, 0.0, 0.3, 0.08), listOf("store", "roof")),
+            "stairs" to FeedExit("top", "Upstairs", listOf(0.94, 0.1, 0.06, 0.5), listOf("corridor", "gate")),
         )
     private val hues = listOf(0xFF3B5566, 0xFF5A4A66, 0xFF4E6152, 0xFF2F4A6B, 0xFF66543B, 0xFF45475C)
 
@@ -59,7 +60,9 @@ internal object WallSample {
     fun clock(
         cameras: Int,
         dark: List<DarkSpan> = emptyList(),
+        fast: Map<String, Long> = emptyMap(),
     ): WallClock {
+        val ids = names.take(cameras).map(String::lowercase)
         val feeds =
             names.take(cameras).mapIndexed { index, name ->
                 val id = name.lowercase()
@@ -67,9 +70,9 @@ internal object WallSample {
                 WallFeed(
                     id,
                     name,
-                    FeedCamera(AssetId("$id-quiet")),
+                    FeedCamera(AssetId("$id-quiet"), fast[id] ?: 0),
                     FeedRecord(films, if (index == cameras - 2) dark else emptyList()),
-                    listOfNotNull(exits[id]?.takeIf { cameras >= names.size }),
+                    listOfNotNull(exits[id]?.takeIf { exit -> exit.to.all { to -> to in ids } }),
                 )
             }
         val start = StoryInstant(StoryDate(2026, 3, 4), StoryClock(22 * 60))

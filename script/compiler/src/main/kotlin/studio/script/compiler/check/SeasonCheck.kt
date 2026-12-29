@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.film.Films
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
@@ -96,12 +97,14 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
-                // 52
+                PhoneCheck,
+                SameCheck, // 52
                 // 53
                 // 54
                 SeasonCheck { Films.check(it) },
                 // 57
                 // 58
+                PhotoCheck,
                 // 59
                 // 61
                 // 62
@@ -111,6 +114,7 @@ internal class SeasonRules(
                 // 67
                 // 68
                 // 70
+                SittingCheck,
                 // 71
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
@@ -121,7 +125,7 @@ internal class SeasonRules(
         /** The same, for tables that are worked out. */
         private val derived =
             listOf<TableMaker>(
-                // 52
+                PhoneTurnsMaker, // 52
                 // 53
                 // 54
                 TableMaker(Films::make),

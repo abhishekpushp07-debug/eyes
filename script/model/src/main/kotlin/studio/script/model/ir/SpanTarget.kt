@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.StoryInstant
 
-/** A stretch of story time that may cross midnight, in one lane of the timeline or in nobody's. */
+/** A stretch of story time that may cross midnight, in one lane of the timeline. A declaration without a lane takes any. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @SerialName("span")

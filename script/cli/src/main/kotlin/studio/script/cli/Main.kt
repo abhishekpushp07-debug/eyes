@@ -17,9 +17,10 @@ public fun runCli(
     output: PrintStream,
 ): Int =
     try {
+        panelCommand(args, root, output)?.let { return it }
         if (args.firstOrNull() == "scan-bundle") {
             scanBundle(args.asList(), root, output)
-        } else if (args.firstOrNull() in setOf("sim", "step")) {
+        } else if (args.firstOrNull() in setOf("sim", "step", "first")) {
             writerCommands(root).run(args, root, ::readlnOrNull, output)
         } else {
             runCompiler(args, root, output)
@@ -48,6 +49,7 @@ private fun runCompiler(
         output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
         output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
+        output.appendLine("Usage: studioc first <title>")
         return USAGE
     }
     if (request.command == "loose") return runLoose(request, root, output)

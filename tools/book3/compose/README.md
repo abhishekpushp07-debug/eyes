@@ -1,7 +1,7 @@
 # Compose without Android
 
 This computer cannot reach Google's Maven, so no Android module compiles here. This separate Gradle build compiles the real
-sources of `:kernel :script:model :engine :ui:kit :ui:phone :ui:testkit :media:video :surfaces` for the desktop JVM and draws composables into
+sources of `:kernel :script:model :engine :ui:kit :ui:phone :ui:testkit :media:video :surfaces :apps:files :apps:photos` for the desktop JVM and draws composables into
 PNG files with the fonts of a phone. Everything comes from Maven Central.
 
     tools/book3/look.sh :surfaces:compileKotlin                                      type-check, about 15 seconds

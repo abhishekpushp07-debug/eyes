@@ -1,24 +1,30 @@
 id,status,commit,date,checks,notes
-P54.01,built,c12704354,2026-12-29,"JVM FakeVideoEngineTest 11/11, FrameClockTest 3/3; the real Android build compiles ClipSurface, VideoSlot and the app","the fake is B's engine since P54.12; done together with it, when all 25 breaks fall"
+P54.01,done,c12704354,2026-12-29,"JVM FakeVideoEngineTest, StudioVideoTest, FrameClockTest on the merge; the Android build compiles ClipSurface, VideoSlot and the app; broken together with P54.12",the fake is the real engine over decoders that need no film
 P54.02,done,de72606e3,2026-12-29,JVM WallTableTest on the merge; broken by A with the wall (a64fae4ca),"ways out need three cameras, ids have to be slugs, a clock stays inside the wall"
 P54.03,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
 P54.04,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
 P54.05,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
-P54.06,built,31437e838,2026-12-29,"JVM FilmQueryTest, ToolKindsTest on the merge; broken in 24 places by the lead, 20 fell, 4 got a test (3c95ec67c)",an answer inside a film is judged on the frame; three misses open the list; the played walk (SIM) waits for the fixture of P54.11
+P54.06,built,31437e838,2026-12-29,"JVM FilmQueryTest, ToolKindsTest 8/8; broken in 24 places by the lead, all fall (3c95ec67c)",an answer inside a film is judged on the frame; three misses open the list; the played walk (SIM) waits for the fixture of P54.11
 P54.07,done,1c2c00371,2026-12-29,unittest 16/16 in 64 s; broken in 7 places by the lead and a test fell each time,every drawn film carries its frame number in the picture
 P54.08,done,b2ec3e4ab,2026-12-29,"JVM FilmHeaderTest and FilmBoxesTest 14/14: films of ffmpeg read as ffprobe reads them, 35,000 broken copies; broken by the lead in 28 places, all fell",the lead found: a film with the place of the phone in it was let through; mended
-P54.12,built,78d43300e,2026-12-29,JVM 25/25; broken in 25 and again in 5 places by the lead,one stands: an old window that goes late; B writes the test
-P54.13,built,f67b111b3,2026-12-29,"JVM and Robolectric 69/69: a real ExoPlayer over two small films lands on 51 of 51 wanted frames; broken in 16 places, all fell",the 200 ms after lifting the finger need a phone
-P54.14,built,f512f0390,2026-12-29,"JVM TakesInStepTest: ten minutes with a clock 1.5 % off stay within one frame; broken in 12 places, 8 fell",four wait for a test of B
-P54.17,built,69060ac51,2026-12-29,"JVM WallPageTest 6/6, 8 pictures looked at by the lead",waits for the film stage of P54.15 and a break by somebody else
+P54.09,built,ba0d899bb,2026-12-29,JVM FilmBindingTest and the compiler's own on the merge,read by the lead; not broken yet
+P54.12,done,78d43300e,2026-12-29,"JVM StudioVideoTest, StudioVideoOrdersTest, FakeVideoEngineTest; broken by the lead in 30 places, all fall",breaking it found a real fault: a film on its first frame went to stills when it moved to another window; mended
+P54.13,pending-device,f67b111b3,2026-12-29,"JVM and Robolectric 74/74: a real ExoPlayer over two small films lands on 51 of 51 wanted frames; broken in 18 places, all fall",the 200 ms after lifting the finger need a phone
+P54.14,done,f512f0390,2026-12-29,"JVM TakesInStepTest: ten minutes with a clock 1.5 % off stay within one frame; broken in 13 places, all fall",no phone has shown two films side by side yet
+P54.15,built,d84ed17e7,2026-12-29,BUILD the stage compiles,"only the stage; page, strip bar and their tests follow"
+P54.17,built,69060ac51,2026-12-29,"JVM WallPageTest 6/6, 8 pictures looked at by the lead and the CTO; broken in 23 places, 14 fell, 9 got tests in 3d9810fd9, to be broken again",nine wait for a test of A; the times move from the small pictures to the lanes; the film stage follows
+P54.18,built,57868c58d,2026-12-29,"JVM WayOutTest 8/8, 23 frames of the right, the wrong and the still way looked at by the lead",the strip told the answer a second early and a cross on the guess read as wrong; both sent back to A
 P54.22,pending-build,cc3fd7a92,2026-12-29,"JVM SpokenFilmTest 3/3: the list says what the picture shows at 85,000 places",the pure half only; the screen half waits for the pages
 P54.23,built,80784e8ec,2026-12-29,JVM P54WiringTest 1/1: a film is open only while its page lets it move; the app compiles,"the player half; the tool, the budgets and ADR-3054 follow with the pages"
-P56.01,built,4ea7b6bf2,2026-12-29,JVM WallTableTest 6/6,"`opening` is a field of the table films, no table of its own; the bands of the standard come with P56.17"
-P56.02,built,4ea7b6bf2,2026-12-29,"JVM OpeningPlayTest 5/5: 20,000 random orders end in the phone","fade 300 ms, ten minutes of patience"
-P56.06,built,ca0984b52,2026-12-29,SIM FirstChoiceTest 5/5: the time is the sum by hand; a longer line makes itself dearer and no other,the small fixture asks after 11.5 s
-P56.08,built,114167abb,2026-12-29,"JVM MissingTest 3/3, CliTest 4/4: one of each lack found, a release stops at the first with its line",films join the list with P54.09; a file without its record stops a release
+P56.01,done,4ea7b6bf2,2026-12-29,"JVM WallTableTest 7/7; C broke the limit of two minutes, a test fell; green run after it 32/32","`opening` is a field of the table films, no table of its own; the bands of the standard come with P56.17"
+P56.02,done,4ea7b6bf2,2026-12-29,"JVM OpeningPlayTest 5/5: 20,000 random orders end in the phone; C broke it in 3 places, all fell; green run after it 32/32","fade 300 ms, ten minutes of patience"
+P56.06,done,ca0984b52,2026-12-29,"SIM FirstChoiceTest 5/5: the time is the sum by hand; C broke it in 2 places, both fell; green run after it 32/32",the small fixture asks after 11.5 s
+P56.07,built,8d1301991,2026-12-29,JVM FirstChoiceGuardTest 3/3 over every compiled title; `studioc first` run by hand on seven,"found on the way: the clock of P56.06 stood still in front of a message on a locked phone, so it saw no first question in title one"
+P56.08,done,114167abb,2026-12-29,"JVM MissingTest, CliTest; C broke it in 4 places, 3 fell, 1 got a test (f95d518c8); green run after it 32/32","C found: a card's picture listed at the wrong line, a second use without words hidden, a release that hid the other lacks; mended in 14837d5b7"
+P56.09,done,262cf85d2,2026-12-29,"JVM MissingTest.thePageLeadsToTheLastFileAndSaysWhereItGoes; C broke it, it fell; SHOT read at 390 and 1280 px",read by C as somebody new: half the table lay outside a phone; now one tap to the last file
 P56.10,done,779fcb189,2026-12-29,unittest test_price 13/13: 200 records to the last paisa; C found files without a record left out of the sum and mended it,"a tool in Python beside the other makers' tools, not in the compiler"
 P56.11,pending-story,50f0165c7,2026-12-29,"DOC the page of an invented episode read by C, who found four wrong sums and mended them",the page of the real episode waits for the story
-P56.12,built,this,2026-12-29,"JVM TwinsTest 3/3: twelve planted faults found, good tables quiet",an answer that is a word is left to the phrase maps of P42.07 and is not checked here
+P56.12,done,this,2026-12-29,"JVM TwinsTest, SecondReaderTest; C broke it in 4 places, all fell; green run after it 32/32","still open: a name that is also an ordinary small word raises a finding, a quote of a part of a line is not checked"
 P56.16,done,b43805380,2026-12-29,"unittest test_measure 17/17 on drawn recordings with known times, right to one frame; C found four misreadings and mended them",no recording of a real phone has been measured yet
-P56.19,built,87ff9297a,2026-12-29,DOC the sheet is written,the dry run by somebody of the crew is open
+P56.17,built,8d1301991,2026-12-29,SIM StandardTest 5/5,"`book/standard.toml`; no title has one yet, so nothing is held to 45 s until its writer adds it"
+P56.19,pending-build,87ff9297a,2026-12-29,DOC the sheet is written,the dry run by somebody of the crew needs the episode of P56.18

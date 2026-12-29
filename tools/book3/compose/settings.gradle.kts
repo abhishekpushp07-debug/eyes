@@ -20,9 +20,9 @@ include(":collection", ":stand")
 
 // The real modules, with one build script of ours instead of their own.
 val root = settingsDir.resolve("../../..").canonicalFile
-listOf("script", "ui", "media").forEach { include(":$it"); project(":$it").projectDir = root.resolve(it) }
+listOf("script", "ui", "apps", "media").forEach { include(":$it"); project(":$it").projectDir = root.resolve(it) }
 project(":media").buildFileName = "only-a-folder-here"
-for (path in listOf("kernel", "script:model", "engine", "ui:kit", "ui:phone", "ui:testkit", "media:video", "surfaces")) {
+for (path in listOf("kernel", "script:model", "engine", "ui:kit", "ui:phone", "ui:testkit", "media:video", "surfaces", "apps:files", "apps:photos")) {
     include(":$path")
     project(":$path").run {
         projectDir = root.resolve(path.replace(':', '/'))

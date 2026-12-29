@@ -4,10 +4,11 @@ package studio.engine.sitting
 public sealed interface ChainVerdict {
     public data object Stands : ChainVerdict
 
-    /** Two proofs, by their places in the row, that are one voice speaking twice. */
+    /** Two proofs, by their places in the row, that are one [voice] speaking twice. Without a name it is only one hand. */
     public data class SameVoice(
         val first: Int,
         val second: Int,
+        val voice: String? = null,
     ) : ChainVerdict
 
     /** Every proof has its own voice, but [missing] more are needed. */
