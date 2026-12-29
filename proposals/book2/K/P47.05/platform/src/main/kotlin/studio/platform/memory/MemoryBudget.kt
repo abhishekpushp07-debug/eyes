@@ -54,10 +54,12 @@ public class MemoryBudget(tier: DeviceTier) {
         }
     }
 
+    private enum class Foreground { IDLE, SAMPLE, RECLAIM }
+
     private val pools = mutableMapOf<PoolKind, Account>()
     private var pendingFallback = false
     private var pendingQuarters: Int? = null
-    private var pendingSoftReclaim = false
+    private var foreground = Foreground.IDLE
     private var busy = false
     private var trimming = false
 
@@ -77,23 +79,25 @@ public class MemoryBudget(tier: DeviceTier) {
      * On refusal no growth runs. Trimming may still have reclaimed offscreen content.
      */
     public fun tryGrow(pool: Pool, additionalBytes: Long, grow: () -> Unit): Boolean =
-        admit(pool, additionalBytes) { grow() }
+        admit(pool, additionalBytes) { account ->
+            val before = account.bytes()
+            try {
+                grow()
+            } finally {
+                sample()
+            }
+            check(account.bytes() - before <= additionalBytes) { "Growth exceeded declared bytes" }
+        }
 
     private inline fun admit(pool: Pool, additionalBytes: Long, grow: (Account) -> Unit): Boolean = exclusive {
         val account = account(pool)
         require(additionalBytes >= 0L) { "Negative growth" }
         if (additionalBytes > hardBytes) return@exclusive false
         pendingQuarters?.let(::trimShares)
-        if (pendingSoftReclaim) reclaimSoft()
+        if (foreground != Foreground.IDLE) resumeForeground()
         val limit = hardBytes - additionalBytes
         if (reclaim(limit) > limit) return@exclusive false
-        val before = account.bytes()
-        try {
-            grow(account)
-        } finally {
-            sample()
-        }
-        check(account.bytes() - before <= additionalBytes) { "Growth exceeded declared bytes" }
+        grow(account)
         true
     }
 
@@ -124,6 +128,8 @@ public class MemoryBudget(tier: DeviceTier) {
 
         override fun tryGrow(additionalBytes: Long): Boolean =
             pending && admit(pool, additionalBytes) { account ->
+                // No caller owns the new capacity until this returns. Finish fallible reads first.
+                sample(additionalBytes)
                 account.reserved += additionalBytes
                 bytes += additionalBytes
             }
@@ -138,6 +144,7 @@ public class MemoryBudget(tier: DeviceTier) {
         }
 
         override fun release() = exclusive {
+            pending = false
             if (bytes > 0L) settle(0L)
         }
 
@@ -161,24 +168,31 @@ public class MemoryBudget(tier: DeviceTier) {
 
     public fun onPressure(level: PressureLevel): Unit = exclusive {
         trimShares(level.quarters)
-        if (pendingSoftReclaim) reclaimSoft()
+        if (foreground != Foreground.IDLE) resumeForeground()
     }
 
     public fun check(): BudgetAction = exclusive {
+        foreground = Foreground.SAMPLE
         pendingQuarters?.let(::trimShares)
-        var total = sample()
-        if (total > softBytes) {
-            pendingSoftReclaim = true
-            trimShares(4)
-        }
-        if (pendingSoftReclaim) total = reclaimSoft()
+        val total = resumeForeground()
         val fallback = pendingFallback
         pendingFallback = false
         BudgetAction(fallback, fallback, total, (total - hardBytes).coerceAtLeast(0L))
     }
 
     // Only foreground work survives a failure. An abandoned allocation no longer needs headroom.
-    private fun reclaimSoft(): Long = reclaim(softBytes).also { pendingSoftReclaim = false }
+    private fun resumeForeground(): Long {
+        if (foreground == Foreground.SAMPLE) {
+            val total = sample()
+            if (total <= softBytes) {
+                foreground = Foreground.IDLE
+                return total
+            }
+            foreground = Foreground.RECLAIM
+            trimShares(4)
+        }
+        return reclaim(softBytes).also { foreground = Foreground.IDLE }
+    }
 
     // A pinned pool can borrow another's share. Reclaim that excess in eviction order.
     private fun reclaim(limit: Long): Long {

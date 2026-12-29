@@ -1,6 +1,6 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 29 memory tests cover pressure, asynchronous
+Isolated Kotlin/JVM draft for `:platform`. The 33 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
@@ -33,8 +33,9 @@ the same order. A sampled hard crossing requests backdrop removal and stills at 
 point, even if pressure already trimmed the caches. Keep `peakBytes` for the crash recorder.
 
 If a trim or sample fails, the exception reaches the owner. The next check, pressure
-signal or admission retries the strongest unfinished share target. A foreground check
-that found an excess also owes a pass over the total, even if every share succeeded.
+signal or admission retries the strongest unfinished share target. If the first
+foreground reading failed, retry that check against the current total too. A check
+that found an excess owes a pass over the total, even if every share succeeded.
 Retry in eviction order using current charges. A repeat failure prevents growth.
 Cleanup and refunds remain available with valid reporting. Finishing the pass clears
 the request even when pins keep pools above target. Each admission then checks its own
@@ -52,13 +53,16 @@ Releasing six instead lets all eight stay. The test repeats both cases on every 
 1. Call `tryReserve(pool, bytes)` before dispatch. On null, skip the work and keep the fallback.
    The budget adds the charge to the pool's share. Exclude those bytes from `Pool.bytes()`.
    Use one handle per allocation. Post callbacks, including cleanup, to the same owner.
-2. Before allocating extra bytes, ask the handle to `tryGrow`. A refusal preserves the charge.
+2. Before allocating extra bytes, ask the handle to `tryGrow`. A refusal or a failed reading
+   preserves the previous charge. The budget samples the proposed total before committing
+   a reservation or its increase. A failed first attempt leaves no charge to release.
    On completion, call `retain(actualBytes)` once after freeing scratch space. A positive
    size within the reservation keeps that many bytes pinned through the last use. Publish
    only if accepted. An overrun violates the contract and a transient peak cannot be undone.
 3. Call `cancel()` to stop growth and reject late delivery. This leaves the whole charge
    in place. On failure, cancellation or successful use, call `release()` only after
-   terminal cleanup and the last reference. A failed cleanup leaves the charge until retry.
+   terminal cleanup and the last reference. If sampling fails during release, growth and
+   delivery stay closed. Repair reporting and retry `release()` to refund the charge.
    Duplicate releases have no effect. Use a fresh handle on redispatch.
 
 Existing pins above hard cannot be evicted safely. `overHardByBytes` exposes the shortfall.

@@ -27,7 +27,15 @@ class MemoryBudgetTest {
         var visible: Long = 0L,
     ) : Pool {
         var failingTarget: Long? = null
-        override fun bytes() = size
+        var readsBeforeFailure: Int? = null
+
+        override fun bytes(): Long {
+            readsBeforeFailure?.let {
+                check(it > 0) { "Meter unavailable" }
+                readsBeforeFailure = it - 1
+            }
+            return size
+        }
 
         override fun trim(toBytes: Long) {
             assertTrue(toBytes in 0L until size)
@@ -203,6 +211,34 @@ class MemoryBudgetTest {
         assertTrue(action.requestStills && action.dropBackdrops)
         assertFalse(budget.check().requestStills)
         assertEquals(budget.hardBytes + 1L, budget.peakBytes)
+    }
+
+    @Test fun unreadableForegroundTotalStillNeedsCheckingAfterPressureAndPartialRefund() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val visible = budget.softBytes - 8L
+            val pictures = Fake("decoded-pictures", visible, visible)
+            val cues = Fake("loaded-cues", 8L)
+            budget.register(pictures)
+            budget.register(cues)
+            val pin = requireNotNull(budget.tryReserve(cues, 9L))
+            cues.readsBeforeFailure = 0
+            assertThrows(IllegalStateException::class.java) { budget.check() }
+            assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.LOW) }
+            assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.MODERATE) }
+            cues.readsBeforeFailure = null
+            assertTrue(pin.retain(4L))
+            cues.failingTarget = 4L
+            assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.MODERATE) }
+            assertEquals(4L, pin.bytes)
+            cues.failingTarget = null
+            val next = requireNotNull(budget.tryReserve(cues, 1L))
+            assertEquals(4L, cues.size)
+            assertEquals(visible, pictures.size)
+            next.release()
+            assertEquals(budget.softBytes, budget.check().remainingBytes)
+            pin.release()
+        }
     }
 
     @Test fun failedForegroundShareStillOwesReclaimButAbandonedGrowthDoesNot() {
@@ -418,6 +454,50 @@ class MemoryBudgetTest {
         }
     }
 
+    @Test fun failedSampleAfterChargingRollsBackOnlyTheUndeliveredReservation() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pool = Fake("loaded-cues", 0L)
+            val meter = Fake("drawn-pages", 0L)
+            budget.register(pool)
+            budget.register(meter)
+            val pin = requireNotNull(budget.tryReserve(pool, 9L))
+            meter.readsBeforeFailure = 1 // Preflight works, verification fails.
+            assertThrows(IllegalStateException::class.java) { budget.tryReserve(pool, 7L) }
+            meter.readsBeforeFailure = 1
+            assertThrows(IllegalStateException::class.java) { pin.tryGrow(6L) }
+            meter.readsBeforeFailure = null
+            assertEquals(9L, pin.bytes)
+            assertEquals(9L, budget.check().remainingBytes)
+            assertTrue(pin.tryGrow(budget.hardBytes - 9L))
+            assertNull(budget.tryReserve(pool, 1L))
+            pin.release()
+            assertEquals(0L, budget.check().remainingBytes)
+        }
+    }
+
+    @Test fun interruptedTerminalReleaseRejectsGrowthAndDeliveryUntilTheRefundSucceeds() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = Fake("measured-text", 0L)
+        budget.register(pool)
+        val pin = requireNotNull(budget.tryReserve(pool, 9L))
+        pool.readsBeforeFailure = 0
+        repeat(2) { assertThrows(IllegalStateException::class.java) { pin.release() } }
+        pool.readsBeforeFailure = null
+        assertFalse(pin.tryGrow(1L))
+        assertFalse(pin.retain(4L))
+        pool.size = budget.hardBytes - 8L
+        pool.visible = pool.size
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(9L, pin.bytes)
+        assertNull(budget.tryReserve(pool, 1L))
+        repeat(2) { pin.release() }
+        val action = budget.check()
+        assertTrue(action.requestStills && action.dropBackdrops)
+        assertEquals(pool.visible, action.remainingBytes)
+        assertFalse(budget.check().requestStills)
+    }
+
     @Test fun cancelWaitsForTerminalCleanupAndOldCallbacksCannotReleaseARetry() {
         val budget = MemoryBudget(DeviceTier.Lite)
         val pool = Fake("engine-resources", 0L)
@@ -611,6 +691,25 @@ class MemoryBudgetTest {
             assertEquals(7L, budget.peakBytes)
             pin.release()
         }
+    }
+
+    @Test fun failedAggregateAfterStripValidationLeavesNoUnreachableAllowance() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val visible = budget.hardBytes - 9L
+        val strips = ThumbnailPool(budget, Fake("decoded-pictures", visible, visible))
+        val meter = Fake("loaded-cues", 0L)
+        budget.register(strips)
+        budget.register(meter)
+        val first = requireNotNull(strips.reserve(4L))
+        meter.readsBeforeFailure = 1
+        assertThrows(IllegalStateException::class.java) { strips.reserve(5L) }
+        meter.readsBeforeFailure = null
+        assertEquals(4L, strips.reservedBytes)
+        val retry = requireNotNull(strips.reserve(5L))
+        assertNull(strips.reserve(1L))
+        first.retire {}
+        retry.retire {}
+        assertEquals(visible, budget.check().remainingBytes)
     }
 
     @Test fun invalidOrNestedReservationChangesLeaveExistingHoldsIntact() {

@@ -34,17 +34,25 @@ public class ThumbnailPool(private val budget: MemoryBudget, private val picture
         require(payloadBytes > 0)
         require(owner.name == name)
         val strip = Reservation(payloadBytes)
-        val admitted = budget.tryGrow(owner, payloadBytes) {
-            val before = owner.bytes()
-            reservedBytes += payloadBytes
-            try {
-                require(owner.bytes() - before == payloadBytes) { "Strip missing or counted twice" }
-            } catch (failure: Throwable) {
-                reservedBytes -= payloadBytes
-                throw failure
+        var validated = false
+        try {
+            val admitted = budget.tryGrow(owner, payloadBytes) {
+                val before = owner.bytes()
+                reservedBytes += payloadBytes
+                try {
+                    require(owner.bytes() - before == payloadBytes) { "Strip missing or counted twice" }
+                    validated = true
+                } finally {
+                    // An invalid owner must not inflate the peak sampled as the callback exits.
+                    if (!validated) reservedBytes -= payloadBytes
+                }
             }
+            return if (admitted) strip else null
+        } catch (failure: Throwable) {
+            // The budget can still fail to sample a different pool after the callback returns.
+            if (validated) reservedBytes -= payloadBytes
+            throw failure
         }
-        return if (admitted) strip else null
     }
 
     public interface Strip {

@@ -4,7 +4,9 @@ Wrap decoded pictures in one `ThumbnailPool`. For a standalone pool, register th
 wrapper and call `strips.reserve(payloadBytes)`. When P48.04 owns the pool, pass
 the wrapper to `DecoderLease` as `images`. The lease registers itself. Pass that
 lease to `strips.reserve(payloadBytes, owner)`. The wrapper checks that its
-allowance appears exactly once in the aggregate and rolls back a mismatch.
+allowance appears exactly once in the aggregate. It removes that new allowance
+if validation fails or another pool cannot report during the final budget check.
+Previously returned strips keep their charges.
 Use the registered owner for all other picture growth and asynchronous charges.
 
 Reserve a positive pixel allowance before creating each P37.13 collection.
@@ -43,7 +45,7 @@ bash K/P47.05/strips.sh lib build-strips "$views"
 bash K/P47.05/strips.sh lib build-shared "$views" K
 ```
 
-Both runs compile the H source next to its synthetic caller and run 29 memory
+Both runs compile the H source next to its synthetic caller and run 33 memory
 tests plus the suspended H strip test. The fourth argument adds the P48.03
 fake timeline, P48.04 decoder and its regressions, plus five shared
 tests with temporary Surface and AssetId doubles. These exercise pressure on
