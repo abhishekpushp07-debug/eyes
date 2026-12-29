@@ -27,9 +27,14 @@ Pass the current view to edit or begin. The Begin button and system skip
 use the same begin action. The install owner must commit the edits and
 the receipt together, once across titles. Saved closes and starts play.
 AlreadyAccepted dismisses a stale concurrent sheet without starting again.
-Retry keeps the sheet available. Call close() on the old presenter before
-replacing the host. If that happens inside a write, only the current host
-may continue from the receipt. Retry cannot revive a retired presenter.
+Retry keeps the sheet available. Pass isCurrent as a pure comparison with
+the captured title and player generation, renewed on every switch. Its
+default assumes a fixed host. The install receipt still spans all players.
+On same-owner reconstruction, restore() transfers the uncommitted choices
+in memory once, retires old views and requires a fresh phone reading. It
+cannot transfer during a write. Close the sheet when leaving the owner.
+If ownership changes inside a write, only the current host may continue
+from the receipt. Retry cannot revive a retired presenter.
 The writer must resolve uncertain outcomes before returning. No storage
 work belongs on the render thread.
 

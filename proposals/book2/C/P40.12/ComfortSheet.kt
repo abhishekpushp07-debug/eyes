@@ -38,6 +38,7 @@ internal class ComfortSheet(
     private val accepted: () -> Boolean,
     defaultGuidance: GuideChoice,
     note: String?,
+    private val isCurrent: () -> Boolean = { true },
     private val commitIfFirst: (ComfortEdits) -> InstallWrite,
 ) {
     private val contentNote = note?.takeUnless { it.isBlank() }
@@ -53,8 +54,17 @@ internal class ComfortSheet(
 
     private fun available(): Boolean {
         if (closed || saving) return false
-        if (accepted()) close()
+        if (!isCurrent() || accepted() || !isCurrent()) close()
         return !closed
+    }
+
+    /** Move the uncommitted draft to one presenter under the same install and player owner. */
+    fun restore(): ComfortSheet? {
+        if (!available()) return null
+        close()
+        return ComfortSheet(accepted, edits.guidance, contentNote, isCurrent, commitIfFirst).also {
+            it.edits = edits
+        }
     }
 
     fun view(scale: Float?, captions: Boolean?, animationsOff: Boolean?): ComfortView? {
@@ -80,6 +90,7 @@ internal class ComfortSheet(
         saving = true
         try {
             val result = commitIfFirst(edits)
+            if (!closed && !isCurrent()) close()
             if (closed || result == InstallWrite.Retry) return false
             close()
             return result == InstallWrite.Saved

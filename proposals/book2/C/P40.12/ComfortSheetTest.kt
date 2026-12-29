@@ -4,6 +4,64 @@ import kotlin.test.*
 import studio.ui.hub.comfort.*
 
 class ComfortSheetTest {
+    @Test fun restoreKeepsTheDraftAndRetiresEachOldView() {
+        var saved: ComfortEdits? = null
+        var sheet = ComfortSheet({ saved != null }, GuideChoice.Full, " N ") {
+            assertNull(saved)
+            saved = it
+            InstallWrite.Saved
+        }
+        val first = checkNotNull(sheet.view(1f, true, false))
+        val draft = ComfortEdits(GuideChoice.Off, 1.5f, captions = false)
+        sheet.edit(first, draft)
+        repeat(3) {
+            val old = sheet
+            val shown = checkNotNull(old.view(1f, true, false))
+            sheet = checkNotNull(old.restore())
+            assertNull(old.restore())
+            assertNull(old.view(1f, true, false))
+            assertFalse(old.begin(shown))
+            assertEquals(shown, sheet.view(1f, true, false))
+            sheet.edit(shown, first.edits)
+            assertFalse(sheet.begin(shown))
+        }
+        val last = checkNotNull(sheet.view(1.5f, true, true))
+        assertEquals(draft, last.edits)
+        assertEquals(" N ", last.contentNote)
+        assertEquals(2f, last.sampleScale)
+        assertTrue(last.lessMotion && !last.captions)
+        assertTrue(sheet.begin(last))
+        assertEquals(draft, saved)
+        assertNull(sheet.restore())
+    }
+
+    @Test fun ownerSwitchBeforeReadDuringReadOrInsideSaveCannotLaunch() {
+        for (phase in 0..2) for (result in InstallWrite.entries) {
+            var current = true
+            var switchOnRead = false
+            var attempts = 0
+            lateinit var sheet: ComfortSheet
+            sheet = ComfortSheet({
+                if (switchOnRead) current = false
+                false
+            }, GuideChoice.Full, null, { current }) {
+                attempts++
+                assertNull(sheet.restore())
+                current = false
+                result
+            }
+            val shown = checkNotNull(sheet.view(1f, null, null))
+            if (phase == 0) current = false
+            switchOnRead = phase == 1
+            assertFalse(sheet.begin(shown))
+            current = true
+            switchOnRead = false
+            assertNull(sheet.restore())
+            assertNull(sheet.view(null, null, null))
+            assertEquals(if (phase == 2) 1 else 0, attempts)
+        }
+    }
+
     @Test fun oneInstallAcrossTitles() {
         var saved: ComfortEdits? = null
         fun open(note: String?) = ComfortSheet({ saved != null }, GuideChoice.Light, note) {
