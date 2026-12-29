@@ -267,7 +267,8 @@ internal class SpokenA11yHost(
         // Losing the surface invalidates a snapshot, but cannot undo a failure for this occurrence.
         if (fresh == null) {
             sampleFailed = true
-            output(Settings(settings.readerOn, false, true))
+            // Fail silent for this line without overwriting the player's sound-caption preference.
+            output(settings)
             return attached
         }
         if (!attached || version != attachmentVersion) return false

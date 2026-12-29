@@ -1118,6 +1118,30 @@ class SpokenVoiceTest {
         assertEquals(1, samples)
     }
 
+    @Test fun detachedFailureCannotEnableHiddenSoundsOnTheFirstSuccessfulRetry() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(false, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 1) {
+                current.setAttached(1, false)
+                error("volume unavailable")
+            }
+            current.output(readerOn = true, soundOn = true)
+            Settings(true, true, false)
+        })
+        val described = line.copy(sounds = listOf("[tone]"))
+        current.output(readerOn = false, soundOn = true, soundCaptions = false)
+        current.present(described)
+        current.output(readerOn = false, soundOn = true)
+        assertTrue(log.isEmpty())
+        repeat(2) { current.setAttached(1, true) }
+        assertEquals(listOf("show [tone]", "show caption"), log)
+        assertEquals(1, samples)
+        current.present(described.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("show next", "play 2"), log.drop(2))
+        assertEquals(2, samples)
+    }
+
     @Test fun detachedFailureOnSecondSoundDrainKeepsTheVoiceMutedOnReturn() {
         lateinit var current: SpokenA11yHost
         var samples = 0

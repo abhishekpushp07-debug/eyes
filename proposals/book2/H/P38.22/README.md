@@ -39,7 +39,7 @@ show both words immediately. At 400 ms of profile time the layout now shows only
 Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
-`766e2c9bedf6c57bf5ee8ac4550e62d7c97c8bed`. Set `LIB` to the jars listed below including
+`baf4f6933fd3ec8201a863e44dff18305ba4ffb6` (D46). Set `LIB` to the jars listed below including
 coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
 three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
 In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
@@ -126,6 +126,12 @@ Previously the recording started when the description drained. The reader now an
 caption once. Skip it and present a replacement. The new occurrence waits for silence and can
 play after its own settings read. In `withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample`,
 skip during the failed read. The replacement announces the same description once on its own token.
+
+Run `SpokenVoiceTest.detachedFailureCannotEnableHiddenSoundsOnTheFirstSuccessfulRetry`.
+Hide sound captions and turn off the reader. Detach during a failed volume read, then return.
+The failed line displays its description and caption in silence. Enable the reader during the
+next successful read with a two-argument settings update. Previously the host announced the
+hidden sound again. The next recording now plays once with the saved visibility intact.
 
 Run `SpokenVoiceTest.detachedFailureOnSecondSoundDrainKeepsTheVoiceMutedOnReturn`.
 Detach and turn off the reader during the second description’s drain, then fail the settings read.
