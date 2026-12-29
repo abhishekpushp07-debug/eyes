@@ -61,19 +61,27 @@ internal class FeedChanges(
         }
     }
 
-    /** What its writer has said on this page of a feed so far. A line without a row changes the last of it. */
+    /**
+     * What its writer has said on this page so far. A line without a row changes the last of it, so what stands before a
+     * message that comes on every road is safe.
+     */
     private fun said(
         at: StoryLine,
         event: SysEvent,
     ): List<StoryLine> {
-        val page = lines.thread(at)?.takeIf { it.host in lines.feeds } ?: return emptyList()
+        val page = lines.thread(at) ?: return emptyList()
         val writer = event.fields["who"]?.let { input.source.cast.resolve(it.trim()) }?.id ?: return emptyList()
-        return all
-            .takeWhile { it.first != at }
-            .filter { (_, op) -> op is Op.Say && op.from == writer && op.body is Body.Text }
-            .map { it.first }
-            .filter { lines.thread(it) == page }
+        val said =
+            all
+                .takeWhile { it.first != at }
+                .filter { (_, op) -> op is Op.Say && op.from == writer && op.body is Body.Text }
+                .map { it.first }
+                .filter { lines.thread(it) == page }
+        return said.drop(said.indexOfLast(::always).coerceAtLeast(0))
     }
+
+    private fun always(line: StoryLine) =
+        input.episodes.first { it.pack.header.episode == line.episode }.pack.guard(line.pc) == null
 }
 
 /** Every operation of the season with its line, in the order of the script. */

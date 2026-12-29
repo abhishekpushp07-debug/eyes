@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.script.model.story.SocialTable
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -70,6 +71,7 @@ internal class SocialRulesTest {
         assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("post(lite)"))
         assertEquals("$post 'coat'", asked("post(coat)").single().substringBefore(". Did"), "That one is a comment")
         assertEquals(listOf("e1.bind.toml:8 No comment is called 'cot'. Did you mean 'coat'?"), asked("comment(cot)"))
+        assertContains(asked("comment(late)").single(), "No comment is called 'late'", message = "That one is a post")
         assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("set(1 of post(late), post(lite))"))
     }
 
