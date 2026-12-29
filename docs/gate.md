@@ -34,3 +34,10 @@ It limits lint, unit tests, screenshots and coverage to these modules. Shared bu
 unavailable comparison ref trigger the full gate. Global guards and the included build’s tests still run.
 The ledger needs actual test results, so modules missing their JUnit XML also run.
 Use the full gate for release evidence.
+
+## Without Google's repository
+
+`STUDIO_PURE=1 ./gradlew ...` builds `:kernel`, `:script:*`, `:engine`, `:sim`, `:testkit` and `build-logic` alone, with the real build
+files, checks and tests. The Android plugins stay out; `build-logic/pure` holds the few names of the Android plugin that the other checks
+mention, as empty interfaces. `tools/book3/g.sh` chooses this road by itself while the computer has no Android SDK. A green pure run says
+nothing about Android modules: their pockets stay `pending-build`.
