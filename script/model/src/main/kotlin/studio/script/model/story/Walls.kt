@@ -4,10 +4,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
-import studio.kernel.Outcome
 import studio.kernel.StoryInstant
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
@@ -106,16 +103,11 @@ public data class WallTable(
 ) {
     public operator fun get(id: String): WallSpec? = walls.firstOrNull { it.id == id }
 
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
-
     public fun faults(films: FilmTable): List<String> =
         walls.repeated { it.id }.map { "two walls are called '$it'" } +
             walls.flatMap { wall -> wall.faults(films).map { "wall '${wall.id}': $it" } }
 
     public companion object {
-        public const val NAME: String = "walls"
-
-        /** An episode without the table has no wall. */
-        public fun read(table: JsonObject?): Outcome<WallTable> = readTable(NAME, serializer(), table, WallTable())
+        public val TABLE: StoryTable<WallTable> = StoryTable("walls", serializer())
     }
 }
