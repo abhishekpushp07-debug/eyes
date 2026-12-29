@@ -79,16 +79,14 @@ private fun Path.file(
     text: String,
 ) = resolve(name).createParentDirectories().writeText(text)
 
-/** `book/phones.toml` of the invented title. */
+/** `book/phones.toml` of the invented title. Which conversation lies on which phone follows from the script. */
 internal const val PHONES = """
 [[phone]]
 id = "mine"
 owner = "ash"
-threads = ["nell"]
 [[phone]]
 id = "found"
 owner = "kit"
-threads = ["kit-nell"]
 """
 
 private const val TITLE = """

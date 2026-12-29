@@ -1,8 +1,5 @@
 package studio.engine.phone
 
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CompletableDeferred
@@ -18,6 +15,9 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.story.Statement
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // One stands for any place, playback or option.
 class ExamTouchTest {
