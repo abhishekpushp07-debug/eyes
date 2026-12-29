@@ -6,6 +6,7 @@ import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.ExamTitle.Refusal
 import kotlin.test.assertEquals
 
+@Suppress("MagicNumber") // Lines of the script.
 class LockCheckTest {
     private val good = ExamTitle()
 
