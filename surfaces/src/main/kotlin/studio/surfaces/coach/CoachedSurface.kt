@@ -18,7 +18,6 @@ import kotlinx.coroutines.delay
 import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
-import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.compare.label
 import studio.surfaces.paper.paperForms
@@ -27,21 +26,15 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
-/** Install once with the playback's registry. The hint layer has no input, target or region access. */
+/**
+ * Install once with the playback's registry. The hint layer has no input, target or region access.
+ * A tool without a [gesture] stays as it is.
+ */
 public fun SurfacePlugin.coached(
     owner: TitleSession,
     enabled: Boolean = true,
-): SurfacePlugin {
-    val gesture =
-        when (kind) {
-            "compare" -> Gesture.DIVIDER
-            "cross" -> Gesture.CHIP
-            "search" -> Gesture.SEARCH
-            "clock" -> Gesture.RING
-            else -> return this
-        }
-    return if (enabled) CoachedSurface(this, owner, gesture) else this
-}
+    gesture: Gesture? = firstGestures[kind],
+): SurfacePlugin = if (enabled && gesture != null) CoachedSurface(this, owner, gesture) else this
 
 private class CoachedSurface(
     private val surface: SurfacePlugin,
@@ -67,7 +60,7 @@ private class CoachedSurface(
         // A paper tool says on its own table what the hands can do. The finger that pulls a divider would show it wrongly.
         if (kind == "compare" && form in paperForms) return surface.Surface(request, host)
         val still = Studio.reduceMotion
-        val caption = Studio.lexicon.text(gesture.caption())
+        val caption = Studio.lexicon.text(gesture.caption)
         var showing by remember(request.interaction.index) { mutableStateOf<CoachHint?>(null) }
         LaunchedEffect(request.interaction.index, still) {
             showing = coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = caption)
@@ -97,14 +90,6 @@ private class CoachedSurface(
         }
     }
 }
-
-private fun Gesture.caption(): String =
-    when (this) {
-        Gesture.DIVIDER -> LexKeys.GUIDE_DIVIDER
-        Gesture.RING -> LexKeys.GUIDE_RING
-        Gesture.CHIP -> LexKeys.GUIDE_CHIP
-        Gesture.SEARCH -> LexKeys.GUIDE_SEARCH
-    }
 
 private const val SINGLE = 1
 private const val PAD = 12

@@ -4,17 +4,13 @@ import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.invalid
+import studio.script.model.story.PaperSheet
 import studio.script.model.story.TornEdge
 
 /** What a sheet cannot know about itself: whether the other sheets of its episode leave the question fair. */
 internal object PaperChecks {
     fun problems(records: List<PaperRecord>): List<Problem> =
-        twice(records) + looks(records) + tears(records) + envelopes(records)
-
-    private fun twice(records: List<PaperRecord>): List<Problem> =
-        records.groupBy(PaperRecord::file).values.flatMap { same ->
-            same.drop(ONE).map { invalid(it.ref, "Paper ${it.file} is written twice", ProblemCode.BIND_PAPER_INVALID) }
-        }
+        looks(records) + letters(records) + tears(records) + envelopes(records)
 
     /** Whoever hears the page has only the words. Two traits that differ must not sound the same. */
     private fun looks(records: List<PaperRecord>): List<Problem> =
@@ -28,6 +24,15 @@ internal object PaperChecks {
                 val told = "Paper ${record.file}: ${trait.id} is called \"${trait.look}\" elsewhere with another value"
                 invalid(record.ref, told, ProblemCode.BIND_PAPER_INVALID)
             }
+
+    /** A letter that sinks or prints pale is a habit only where the page shows it. */
+    private fun letters(records: List<PaperRecord>): List<Problem> =
+        records.flatMap { record ->
+            record.sheet.letters().filter { it !in record.page }.map { letter ->
+                val told = "Paper ${record.file}: its machine is known by \"$letter\", which is nowhere on the page"
+                invalid(record.ref, told, ProblemCode.BIND_PAPER_INVALID)
+            }
+        }
 
     /** A torn piece has one other half. Between it and every other piece light must stay, wherever the player shoves it. */
     private fun tears(records: List<PaperRecord>): List<Problem> =
@@ -60,3 +65,6 @@ internal object PaperChecks {
     private const val SLIPS = 20 // A tenth of the edge to either side.
     private const val OPEN = 3 * TornEdge.CLOSED
 }
+
+/** The letters by which the machine of this sheet is known. */
+internal fun PaperSheet.letters(): List<String> = listOfNotNull(machine?.sinks, machine?.worn)

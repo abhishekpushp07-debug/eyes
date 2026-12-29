@@ -50,7 +50,14 @@ internal class DrawnPaper(
     private val page: ComparisonPaper?,
 ) {
     val title: String = sheet.source.file.details.name
-    private val scan = (sheet.source.file.source as? FileContent.Image)?.id?.value
+    val scan: String? = (sheet.source.file.source as? FileContent.Image)?.id?.value
+
+    /** Width by height. A picture has its own, whatever its record says about the size of the sheet. */
+    @Composable
+    fun ratio(image: @Composable (String) -> ImageBitmap?): Float {
+        val picture = scan?.let { image(it) } ?: return sheet.size.run { width.toFloat() / height }
+        return picture.run { width.toFloat() / height }
+    }
 
     @Composable
     fun Face(
@@ -104,7 +111,7 @@ internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Room for what the hands find out and for the answer. It is always there, so no paper shrinks when a line appears in it. */
+/** Room for the answer and for what the hands find out. It is always there, so no paper shrinks when a line appears in it. */
 @Composable
 internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)

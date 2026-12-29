@@ -4,6 +4,8 @@ package studio.engine.vm
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -88,17 +90,30 @@ public sealed interface Input {
 
     @Serializable
     @SerialName("save")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class SavePin(
         val thread: ThreadId,
         val seq: Int,
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val part: Target? = null,
     ) : Input
 
     @Serializable
     @SerialName("drop")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class DropPin(
         val thread: ThreadId,
         val seq: Int,
-    ) : Input
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val part: Target? = null,
+    ) : Input {
+        public companion object {
+            /** Takes back exactly the pin that carries this id, its part included. Null for a pin of the story. */
+            public fun of(pin: PinId): DropPin? = playerEvidence(pin.value)?.run { DropPin(thread, seq, part) }
+        }
+    }
 
     @Serializable
     @SerialName("act")

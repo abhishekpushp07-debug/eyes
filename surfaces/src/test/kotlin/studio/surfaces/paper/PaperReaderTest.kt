@@ -73,6 +73,22 @@ internal class PaperReaderTest {
         }
 
     @Test
+    fun charactersOfTwoNotesAreCutOutAndSaidToBeOneHand() =
+        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { notes ->
+            PaperPlay.of(notes.desk().question) {
+                val cut = { trait: String -> check(actions().first { trait in it.label }.action()) }
+                assertTrue(says("Touch the same letter on both papers"))
+                for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) {
+                    cut(trait)
+                    cut(trait)
+                }
+                pick("One hand")
+                val places = setOf("tail", "cross-stroke", "dot").map { Target.Hotspot(AssetId("note-c"), it) }
+                assertEquals(listOf(Target.Against(ClaimId("same"), SetOf(places.toSet()))), sent)
+            }
+        }
+
+    @Test
     fun aLowLampNamesWhatWasPressedIntoThePage() =
         PaperPlay.of(PaperSample.pressed) {
             assertTrue(says("Draw a finger across the page"))

@@ -19,6 +19,7 @@ import studio.script.model.story.PaperLayers
 import studio.script.model.story.PaperLight
 import studio.script.model.story.PaperRelief
 import studio.script.model.story.PaperSheet
+import studio.script.model.story.PaperTable
 import studio.script.model.story.TornEdge
 import studio.script.model.story.TypeHabits
 import java.lang.reflect.Method
@@ -85,23 +86,23 @@ internal class PapersTest {
 
     @Test
     fun eachFormBringsItsPapers() {
-        for (
-        (form, papers) in
-        mapOf(
-            "hand first second" to listOf("first", "second"),
-            "machine typed copied" to listOf("typed", "copied"),
-            "light dented" to listOf("dented"),
-            "layers inked" to listOf("inked"),
-            "fit upper" to listOf("upper", "lower", "stranger"),
-            "fit letter" to listOf("letter", "envelope"),
-            "bars plain" to listOf("plain"),
-            "bars plain clean" to listOf("plain", "clean"),
-            "bars clean plain" to listOf("clean", "plain"),
-        )
-        ) {
+        val questions =
+            mapOf(
+                "hand first second" to listOf("first", "second"),
+                "machine typed copied" to listOf("typed", "copied"),
+                "light dented" to listOf("dented"),
+                "layers inked" to listOf("inked"),
+                "fit upper" to listOf("upper", "lower", "stranger"),
+                "fit letter" to listOf("letter", "envelope"),
+                "bars plain" to listOf("plain"),
+                "bars plain clean" to listOf("plain", "clean"),
+                "bars clean plain" to listOf("clean", "plain"),
+            )
+        for ((form, papers) in questions) {
             val shown = asked(form) { question(it)?.run { listOf(held) + others } }
             assertEquals(papers, shown?.map { it.file.value }, form)
         }
+        assertEquals(PaperTable.FORMS, questions.keys.map { it.substringBefore(' ') }.toSet(), "And no other form")
     }
 
     @Test
