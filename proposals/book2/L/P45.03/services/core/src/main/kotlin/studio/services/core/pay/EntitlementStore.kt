@@ -81,6 +81,20 @@ class EntitlementStore(
         return true
     }
 
+    /** One complete account query. Require an explicit reason for every missing verified purchase. */
+    @Synchronized fun reconcile(
+        purchases: Map<ProductId, Purchase>,
+        removals: Map<ProductId, Removal>,
+    ): Boolean {
+        if (purchases.size > 4096) return false
+        val next = purchases.toMap()
+        if (next.any { (id, proof) -> id !in products || !verify(id, proof) }) return false
+        val held = verified()
+        if (held.keys - next.keys != removals.keys) return false
+        if (held != next) replace(next)
+        return true
+    }
+
     @Synchronized fun remove(id: ProductId, reason: Removal): Removal? {
         val held = verified()
         if (held.remove(id) == null) return null

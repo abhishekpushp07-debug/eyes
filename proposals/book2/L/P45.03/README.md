@@ -17,3 +17,11 @@ the current account. Within services, `productsFor()` distinguishes an unknown e
 a free one (empty set) and returns a copy of the pass options for a paid one.
 The fixture compares synthetic proofs. Production ID mapping, verifier wiring, the actual save-schema scan,
 Android storage compatibility, integration and dependency gates remain open. Do not ship this proposal.
+
+
+For the batch test with existing compiler jars, run `bash P45.11/check.sh` from the L
+pockets directory with the inputs listed in P45.11. The same EntitlementsTest also
+runs standalone above. A complete query must cover every verified disk purchase or
+supply a removal reason for it. Unexpected removals, a rejected proof or a purchase
+hidden by catalogue shrink reject the batch before replacement. Migration of retired
+products needs a separate decision. Configured grants survive and stay off disk.
