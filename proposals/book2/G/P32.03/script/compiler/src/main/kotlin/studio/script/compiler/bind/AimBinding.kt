@@ -42,6 +42,7 @@ private fun resolvePin(
     standing: List<B.Card>,
     id: PinId,
 ): B.Result {
+    if (ops.getOrNull(site.pc) !is Op.Ask) return B.Invalid("BIND_AIM_NOT_PROOF")
     val matches = standing.filter { card ->
         card.kind == B.Kind.EVENT && (ops.getOrNull(card.pc) as? Op.Grant)?.pin == id
     }.distinct()

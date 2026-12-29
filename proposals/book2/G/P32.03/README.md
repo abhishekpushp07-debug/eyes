@@ -8,8 +8,23 @@ operations, delivery graph and proof lookup from one episode. Each standing pin 
 whose pc indexes its Op.Grant. When only a subset stands in the conversation, supply that subset as
 standing. Otherwise the full inventory is considered. Both grant modes require an actual standing card.
 The reader validates pin(id) with PinId.of and matches the exact grant at one local card, independent of
-captions. A bypass in the graph rejects the aim. Revalidate visibility and proof lifetime on swipe,
-then pass the swiped card to destination. The default message remains valid.
+captions. A bypass in the graph rejects the aim. The resolved proof site must index an Op.Ask.
+
+## Visible swipes
+
+Build PinSwipe from the resolved proof instruction, both cards accepted by destination and the
+pin ID of that exact grant. Use immutable card keys including thread, kind and instruction.
+Row holds the rendered occurrence and the pin ID shown there, or null for the primary message.
+Mount a new Inventory with the live proof instruction and only visible rows on each visit, proof
+change or inventory replacement. Keep the same inventory for an unchanged display. Pass begin
+the touched row and a passive lookup of the currently mounted inventory. On release pass the
+actual ending row to the returned function once. Discard cancelled gestures. Only a non-null
+result identifies the row for the host to dispatch and animate.
+
+Withdraw the inventory during a picker edit, including across identical reinstalls. A terminal
+receipt alone cannot publish actions. Reconcile that exact child, finish acknowledgement and
+rebuild the reading before mounting a fresh inventory. Never transfer a Find request or replay
+a gesture. A new swipe and a new Find press remain independent actions.
 
 ## Picture input
 
@@ -35,7 +50,14 @@ G is the cumulative proposals/book2/G directory. BASE contains the pinned techni
   positioned reader. Use the P31.14 BASE with kernel, script/model and BindingFile.kt at
   5318a2bce38e7d2a08aaed51390d89613e977155. The script checks the BindingFile, Op and Ids blobs,
   applies both key patches in temporary storage and uses P31.03 fixture values at the TOML boundary.
-  It also uses the P26.08, P26.11, P32.04 and P32.06 proposal sources.
+  It also uses the P26.08, P26.11, P32.04 and P32.06 proposal sources. PinAimTest borrows
+  internal surfaces classes in the test harness only. Its synthetic host joins the positioned
+  binding to visible rows and exercises the file-backed PickerJournal and ReadingA11y.
+- `bash check.sh LIB G BASE` runs the same five PictureRowsTest and thirteen PinAimTest cases
+  without CORE. In temporary storage it removes serialization annotations and imports from
+  Document, Body and Op and keeps the collection helpers from FrozenCollections. The document
+  fixtures and binding reader use these declarations separately. The reader still takes
+  P31.03 fixture values. This mode gives no evidence about serialization or TOML parsing.
 - `bash android/check.sh LIB HOST BASE G` runs PictureRowLayerTest with the P32.01 layer and its existing
   offline host. HOST contains lib, plain, sdk and kotlinc as documented in P32.01. BASE contains
   CompareAnswer.kt, CompareState.kt and CompareSurface.kt under surfaces/src/main/kotlin/studio/surfaces/compare

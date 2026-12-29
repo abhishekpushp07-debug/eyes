@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
@@ -10,6 +11,10 @@ import studio.script.compiler.bind.*
 import studio.script.compiler.bind.AimBinding as B
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.*
+import studio.surfaces.ReadingA11y
+import studio.surfaces.cross.PickerJournal
+import studio.surfaces.tool.PinSwipe
+import studio.surfaces.tool.PinSwipe.Row
 
 internal class PinAimTest {
     private val primary = B.Card(0, "a", B.Kind.MESSAGE, "m")
@@ -169,6 +174,108 @@ internal class PinAimTest {
             val problem = result.problemsOrEmpty().single()
             assertEquals(code, problem.message)
             assertEquals(17, problem.ref?.line)
+        }
+    }
+
+    @Test fun proofMustPointToAnAskInTheSameProgram() {
+        for (program in listOf(ops.dropLast(1), ops.dropLast(1) + grant)) {
+            val errors = positioned(program = program).problemsOrEmpty()
+            assertEquals(listOf("BIND_AIM_NOT_PROOF"), errors.map { it.message })
+            assertEquals(17, errors.single().ref?.line)
+        }
+    }
+
+    private fun swipe(): PinSwipe<B.Card> {
+        val (proof, target) = positioned().getOrNull()!!.entries.single()
+        val message = requireNotNull(target.destination(primary))
+        val event = requireNotNull(target.destination(pin))
+        return PinSwipe(proof, message, event, (ops[event.pc] as Op.Grant).pin.value)
+    }
+
+    @Test fun liftRequiresTheDisplayedGrantOrDefaultOnTheCurrentProof() {
+        val aim = swipe()
+        val card = Row(pin.copy(), "p")
+        val message = Row(primary.copy())
+        val rows = listOf(message, card)
+        val first = aim.Inventory(3, rows)
+        var current: PinSwipe<B.Card>.Inventory? = first
+        for (row in rows) {
+            val release = requireNotNull(first.begin(row) { current })
+            assertSame(row, release(row))
+            assertNull(release(row))
+        }
+        val copy = Row(pin.copy(), "p")
+        assertNull(first.begin(copy) { current })
+        val displaced = requireNotNull(first.begin(card) { current })
+        assertNull(displaced(copy))
+        assertNull(displaced(card))
+        val hidden = requireNotNull(first.begin(card) { current })
+        val replaced = requireNotNull(first.begin(card) { current })
+        current = null
+        assertNull(hidden(card))
+        current = aim.Inventory(3, rows)
+        assertNull(replaced(card))
+        assertNull(first.begin(message) { current })
+        val other = aim.Inventory(2, rows)
+        assertNull(other.begin(card) { other })
+        val duplicated = aim.Inventory(3, rows + copy)
+        assertNull(duplicated.begin(card) { duplicated })
+        for (wrong in listOf(
+            Row(pin), Row(pin, "P"), Row(pin.copy(thread = "b"), "p"), Row(pin.copy(pc = 2), "p"), Row(primary, "p"),
+        )) {
+            val visible = aim.Inventory(3, listOf(wrong))
+            assertNull(visible.begin(wrong) { visible })
+        }
+    }
+
+    @Test fun aTerminalReceiptNeverReplaysASwipeOrFindOnAnIdenticalReturn() {
+        val folder = Files.createTempDirectory("pin-swipe")
+        val path = folder.resolve("journal")
+        try {
+            PickerJournal(path, "visit", setOf(2)).use { journal ->
+                val board = journal.board
+                val reader = ReadingA11y(board)
+                fun install() = assertTrue(board.install(requireNotNull(board.prepare())) { listOf("x", "y") })
+                fun rebuild() = reader.gather({ it }, Int::toString) { error("unexpected Send") }
+                val aim = swipe()
+                val row = Row(pin, "p")
+                val first = aim.Inventory(3, listOf(row))
+                var live: PinSwipe<B.Card>.Inventory? = first
+                install()
+                val find = requireNotNull(rebuild()?.find)
+                val retained = requireNotNull(first.begin(row) { live })
+                val request = requireNotNull(find())
+                live = null
+                val child = requireNotNull(reader.beginUse(request, "x") { eligible -> Any().takeIf { eligible() } })
+                install()
+                assertNull(first.begin(row) { live })
+                assertNull(rebuild())
+                assertNull(find())
+                assertFalse(board.receive(Any(), true))
+                assertTrue(journal.receipt(child, true))
+                assertNull(rebuild())
+                assertNull(board.find())
+                assertTrue(board.reconcile(child))
+                assertEquals(listOf("x"), board.chips)
+                assertNull(board.find())
+                assertNull(find())
+                val fresh = requireNotNull(rebuild()?.find)
+                val next = aim.Inventory(3, listOf(row))
+                live = next
+                assertNull(retained(row))
+                assertNull(first.begin(row) { live })
+                assertNull(board.pending)
+                assertSame(row, requireNotNull(next.begin(row) { live })(row))
+                assertNull(board.pending)
+                val nextRequest = requireNotNull(fresh())
+                assertNotSame(request, nextRequest)
+                assertNull(reader.beginUse<Any>(request, "y") { error("stale request reached picker") })
+                assertSame(nextRequest, board.pending)
+            }
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(folder.resolve("journal.lock"))
+            Files.delete(folder)
         }
     }
 }
