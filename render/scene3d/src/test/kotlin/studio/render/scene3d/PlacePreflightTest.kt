@@ -29,6 +29,8 @@ internal class PlacePreflightTest {
         val nodes: List<String> = room.levels.map { it.node },
         val file: Sizes = Sizes(),
         val needs: List<String> = listOf(BASIS, "KHR_materials_unlit"),
+        val atlases: Int = 1,
+        val mode: Int = 4,
     )
 
     private data class Sizes(
@@ -60,11 +62,25 @@ internal class PlacePreflightTest {
         assertEquals(SceneFault.EXTENSION, refused(House(needs = listOf(BASIS, "KHR_lights_punctual"))))
     }
 
+    /** Each of these is small enough alone. A phone holds all of them at once. */
+    @Test
+    fun allPicturesTogetherStayInsideTheirBudget() {
+        assertEquals(4 * 5_592_432L, preflight.inspect(House(atlases = 4).glb()).bytes)
+        assertEquals(SceneFault.TEXTURE_BUDGET, refused(House(atlases = 5)))
+    }
+
+    /** A strip draws far more triangles than its indices tell. */
+    @Test
+    fun trianglesAreCountedOnlyWhereTheyAreListed() {
+        for (mode in listOf(5, 6)) assertEquals(SceneFault.MODEL, refused(House(mode = mode)))
+    }
+
     @Test
     fun everyLevelHasItsOwnNode() {
         assertEquals("level.low", PlaceLevel("low", 0.0, 2.5).node)
         assertEquals(SceneFault.MODEL, refused(House(listOf("level.low"))))
-        assertEquals(SceneFault.MODEL, refused(House(listOf("level.low", "level.high", "level.low"))))
+        val light = Sizes(triangles = 100)
+        assertEquals(SceneFault.MODEL, refused(House(listOf("level.low", "level.high", "level.low"), light)))
         assertEquals(SceneFault.MODEL, refused(House(listOf("low", "high"))))
     }
 
@@ -110,14 +126,15 @@ internal class PlacePreflightTest {
     }
 
     private fun House.glb(): ByteArray {
+        val textures = List(atlases) { """{"extensions":{"$BASIS":{"source":0}}}""" }
         val names = nodes.joinToString { """{"name":"$it","mesh":0}""" }
-        val parts = List(file.draws) { """{"indices":0,"material":0}""" }
+        val parts = List(file.draws) { """{"indices":0,"material":0,"mode":$mode}""" }
         val needed = needs.joinToString { "\"$it\"" }
         val json =
             """
             {"asset":{"version":"2.0"},"buffers":[{"byteLength":$BINARY}],"accessors":[{"count":${file.triangles * 3}}],
              "bufferViews":[{"buffer":0,"byteLength":$BINARY}],"images":[{"bufferView":0,"mimeType":"image/ktx2"}],
-             "textures":[{"extensions":{"$BASIS":{"source":0}}}],"materials":${List(file.materials) { "{}" }},
+             "textures":$textures,"materials":${List(file.materials) { "{}" }},
              "meshes":[{"primitives":$parts}],"nodes":[$names],"extensionsRequired":[$needed]}
             """.trimIndent()
         val padded = maxOf((json.length + 3) / 4 * 4, file.bytes - OVERHEAD - BINARY)
