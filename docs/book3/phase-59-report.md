@@ -1,6 +1,6 @@
 # Phase 59 · Paper as an object · report
 
-State: not finished. The fixture (P59.06), the walk (P59.24) and the last finds of AUDIT-2 are open. Numbers below were measured on this branch.
+State: not finished. The walk (P59.24), the last break checks and the gate itself are open. Numbers below were measured on this branch.
 
 ## What is there
 
@@ -15,8 +15,8 @@ State: not finished. The fixture (P59.06), the walk (P59.24) and the last finds 
 
 | Point | State | Proof |
 |---|---|---|
-| 1 two hands from three traits, by the robot and by the interface | interface green, robot open | `HandSurfaceTest`, `PaperReaderTest`; the robot needs P59.06 |
-| 2 a torn page is fitted and gives its pin | the fit is green, the pin open | `TornHandsTest` (real fingers), `TornPoseTest`; the pin needs P59.06 |
+| 1 two hands from three traits, by the robot and by the interface | green | `PaperTitleTest` (robot, 4 of 4), `HandSurfaceTest`, `PaperReaderTest` |
+| 2 a torn page is fitted and gives its pin | green | `TornHandsTest` (real fingers), `TornPoseTest`; `PaperTitleTest`: the right road holds the pin of the fit, the wrong road does not |
 | 3 lit page and stills answer alike in every tier | green | `PaperTableTest`, `DentTouchTest` reads the pixels on both roads, `test_relief.py` measures every side |
 | 4 every tool to its right answer by the screen reader's actions alone | green | `PaperReaderTest`, six forms |
 | 5 a pack without "papers" is unchanged | green | all 43 files of seven titles, compiled with joined 96d7562e8 and with c5a1e23d9: equal byte for byte |
@@ -29,7 +29,7 @@ State: not finished. The fixture (P59.06), the walk (P59.24) and the last finds 
 
 ## What the checks changed
 
-- AUDIT-2 confirmed seven pockets and found 21 things, ten of them serious. The worst: a torn piece could be pushed over the other one and then fitted; Hindi words
+- AUDIT-2 confirmed seven pockets and found 21 things. All are mended, each with a test that turns red without the repair. The worst: a torn piece could be pushed over the other one and then fitted; Hindi words
   fell apart on a typed page and under a bar; a letter creased both ways drew lines through the air.
 - Found while mending: deep teeth and a steep turn would have crashed the torn page; with the lower piece held, a true half showed a gap; a paragraph broke the line
   gap of its machine, which is the very thing the player compares.
