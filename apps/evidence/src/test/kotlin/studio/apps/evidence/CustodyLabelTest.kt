@@ -56,6 +56,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.audit.readAloud
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -78,8 +79,17 @@ internal class CustodyLabelTest {
             assertEquals(4, lines.size)
             assertEquals("1 Mar 2031, 22:40, Front desk. Taken by: Ona. Until: 23:55", lines.first())
             assertTrue(lines[2].startsWith("2 Mar 2031, 06:10"), lines[2])
-            assertEquals(1, lines.count { english.text(P61Words.PAPER_UNREAD) in it }, "He knows two of the three")
+            assertEquals(1, lines.count { "you cannot read it yet" in it }, "He knows two of the three")
             assertTrue(view.shellNodes().none { it.press() != null }, "Nobody asks")
+        }
+
+    /** Whoever sees the nine lines sees that two scrawls are one hand and the third is another. */
+    @Test
+    fun theEarKnowsAHandAgainToo() =
+        shown(label(9)) { view, _ ->
+            val heard = view.shellNodes().map { it.spoken() }.filter { "Until" in it }
+            val hands = heard.mapNotNull { line -> Regex("Signature \\d").find(line)?.value }
+            assertEquals(listOf("Signature 3", "Signature 2", "Signature 2"), hands)
         }
 
     @Test
@@ -98,6 +108,14 @@ internal class CustodyLabelTest {
             view.settleShell(PROMPT_FRAMES)
             view.press(english.text(LexKeys.DECISION_CONFIRM))
             assertEquals(listOf(stretch("06:10", "09:40")), sent)
+        }
+
+    @Test
+    fun aQuestionSilencesNoLine() =
+        shown(label(4, asked = true)) { view, _ ->
+            val heard = view.readAloud()
+            assertEquals(4, heard.count { "Until" in it }, "$heard")
+            assertEquals(3, heard.count { it.startsWith("Between") }, "$heard")
         }
 
     @Test

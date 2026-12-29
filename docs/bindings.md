@@ -320,6 +320,8 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
+Who reads along and who knows what have a file for the whole title: `bindings/watch.md` and `bindings/ledger.md`.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.

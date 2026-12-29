@@ -2,9 +2,10 @@ package studio.ui.kit.components
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -113,41 +114,39 @@ private fun MeasureScope.stand(
     }
 }
 
+/**
+ * A finger may press anywhere between the two lines. A screen reader finds the space at the edge of the paper, where the
+ * bracket stands: it leaves out what lies wholly under something else, and that would be every line in the middle.
+ */
 @Composable
 private fun paperGap(
     index: Int,
     gaps: PaperGaps,
     touch: (Float) -> Unit,
 ) {
-    val label = gaps.label(index)
+    val label = gaps.label(index) ?: return Box(Modifier)
     val mark = rememberUpdatedState(gaps.mark)
     val press =
-        if (label == null) {
-            Modifier
-        } else {
-            Modifier
-                .pointerInput(index) {
-                    detectTapGestures {
-                        touch(it.y)
-                        mark.value(index)
-                    }
-                }.semantics {
-                    contentDescription = label
-                    role = Role.Button
-                    selected = gaps.marked == index
-                    onClick {
-                        mark.value(index)
-                        true
-                    }
-                }
+        Modifier.pointerInput(index) {
+            detectTapGestures {
+                touch(it.y)
+                mark.value(index)
+            }
         }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .fillMaxSize()
-            .semantics { traversalIndex = index + HEAD }
-            .then(press),
-    )
+    Box(Modifier.fillMaxSize().then(press)) {
+        Box(
+            Modifier.width(TOUCH_DP.dp).fillMaxHeight().semantics {
+                traversalIndex = index + HEAD
+                contentDescription = label
+                role = Role.Button
+                selected = gaps.marked == index
+                onClick {
+                    mark.value(index)
+                    true
+                }
+            },
+        )
+    }
 }
 
 /** Everything above a line comes before it. */

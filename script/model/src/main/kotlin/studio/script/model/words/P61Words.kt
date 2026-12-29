@@ -23,8 +23,11 @@ public object P61Words {
     /** Spoken for the space between two lines of a paper. */
     public const val PAPER_BETWEEN: String = "knows.paper.between"
 
-    /** Spoken for a name in a hand that he does not know yet. */
+    /** Spoken for a name that he cannot read yet. The number is that of the hand, for an ear that sees no scrawl. */
     public const val PAPER_UNREAD: String = "knows.paper.unread"
+
+    /** On the page of his own message, above his other messages about the same thing. */
+    public const val ALSO_TOLD: String = "knows.also"
 
     internal val words =
         PhaseWords(
@@ -47,9 +50,10 @@ public object P61Words {
                 Line("{start} aur {end} ke beech", "{start} और {end} के बीच", "Between {start} and {end}"),
             PAPER_UNREAD to
                 Line(
-                    "Ek signature jo abhi padha nahi jaata",
-                    "एक हस्ताक्षर जो अभी पढ़ा नहीं जाता",
-                    "A signature you cannot read yet",
+                    "Signature {hand}, abhi padha nahi jaata",
+                    "हस्ताक्षर {hand}, अभी पढ़ा नहीं जाता",
+                    "Signature {hand}, you cannot read it yet",
                 ),
+            ALSO_TOLD to Line("Ye inhe bhi likha", "यह इन्हें भी लिखा", "Also written to"),
         )
 }

@@ -88,7 +88,7 @@ private fun AppPluginHost.openWays(state: SessionState) {
 }
 
 /** The name in the header above, also when that is only a number. */
-private fun Cast.nameOf(thread: ThreadId): String {
+internal fun Cast.nameOf(thread: ThreadId): String {
     val known = threads.firstOrNull { it.id == thread } ?: return ""
     return if (known.isAnonymousNumber(anonymousContacts())) maskedNumber(known.title) else known.title
 }

@@ -22,6 +22,7 @@ internal object ToolKinds {
             "clock" to Kind(counted = true),
             "compare" to Kind(argued = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "devices" to Kind(),
             "envelope" to Kind(quiet = true),
             "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "field" to Kind(),

@@ -109,8 +109,30 @@ around the list. With them the file had 301 lines, so `messengerListHeader` stan
 ## S02 · `ui/phone/.../shell/InstalledQuestion.kt`: three lines (P53.15, P53.16)
 No owner in section 5, but it stands beside your files. A question with `tool = "channel"` that was asked in a conversation lies in its composer, so there
 the phone shows neither the bar nor the introduction. Elsewhere the bar stays. Outside a conversation the sheet comes by itself. The rules are in
-`ChannelQuestion.kt` (ours): `inComposer`, `toIntroduce`, `channelName`. Every other tool behaves as before.
+`ChannelQuestion.kt` (ours): `inComposer`, `toIntroduce`, `ownToolName`. Every other tool behaves as before.
+`tool = "devices"` is the second kind that explains itself: its page comes by itself, once, and the bar leads back to it.
 
 ## S01 and S06 · the paper of last week is empty (found by P61.18, checked in the code)
 The rows of a register lie only in the pack of its own episode (`direction["log.<id>"]`, `LogTable.of`: "One of an earlier episode has no rows here"). In the next episode the file still stands in his directory, but it opens empty, and the label is gone from the bag although he still has the bag. The player reads that as "they have wiped it".
 Proposal: lowering also copies every register that is visible in a later episode into that episode, under a name that says where it comes from: `log.<season>.<episode>.<id>`. `LogTable.of`, `GapAnswer.kt` and `Ledgers.page` then ask by the file's origin, one line each. Until then ours refuse another episode on purpose, so nothing false is shown.
+
+## S01 · a hint when a question about a device stays on a card (P53.23)
+A question of which an option shuts a `[[device]]` or a window on the player's own account should have `present = "tool"` and `tool = "devices"`.
+Without them it stands on a card, which works, but the page of devices with its buttons is then never used. A warning in the binding step would
+say so. The rule for "can be answered there" is `Watch.answeredByDevices` in the engine; `docs/bindings/watch.md` has it in words.
+
+## S01 · a row without a minute after a conditional block has a minute that is too early (found in the whole phone, P53.23)
+`* The laptop is awake.` stood after a block with 00:02 and 00:03 and got 23:20, the minute of the last line outside the block. The chat then shows
+"Yesterday" between 00:03 and 00:05. Proposal: without a minute of its own a row takes the latest minute of any branch before it. The fixture has a minute now.
+
+## Worker A, `WatchCodes.kt` · a `watch.seen` row without words (found in the whole phone, P53.23)
+When the pattern has no group `text`, the row in the chat is an empty button. A warning at the `[[eventPatterns]]` entry would have found it before the phone did.
+
+## S01 · `Emitter.prepare`: a warning that is an error in a release (P53.08)
+`STORY_WATCH_UNFAIR` is a warning while the season is written and an error in a release. `SeasonInput` does not know the mode, so the place is where the emitter collects, before `problems.none { it.severity == ERROR }`:
+
+```kotlin
+if (options.release) problems.replaceAll { if (it.code in shipped) it.copy(severity = Severity.ERROR) else it }
+
+private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
+```
