@@ -14,6 +14,7 @@ import studio.script.model.MeterDef
 import studio.script.model.ProofRules
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SayMeta
 
 /** A versioned, length-prefixed representation keeps field boundaries unambiguous. */
 public object WorldHash {
@@ -184,6 +185,9 @@ private class WorldEncoding {
         lockKeeps: Boolean,
     ): String = if (lockKeeps) "$kind.keep" else kind
 
+    private fun SayMeta.tag(): String =
+        tag(if (dated) "dated" else "bubble", lockKeeps) + setAt?.let { ".set.${it.epochMinute}" }.orEmpty()
+
     private fun Item.Narration.tag(): String = forwardedCount?.let { "narration.forward.$it" } ?: "narration"
 
     private fun Item.PlayerAction.tag(): String = glyph?.let { "action.$it" } ?: "action"
@@ -193,7 +197,7 @@ private class WorldEncoding {
         when (item) {
             is Item.Bubble -> {
                 fields(
-                    tag(if (item.meta.dated) "dated" else "bubble", item.meta.lockKeeps),
+                    item.meta.tag(),
                     item.from.value,
                     item.meta.forwarded.toString(),
                     item.meta.delayedStoryMinutes?.toString(),
