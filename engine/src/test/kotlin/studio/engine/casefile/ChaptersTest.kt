@@ -176,7 +176,7 @@ internal class ChaptersTest {
             season.evenings.map { evening ->
                 val answered =
                     evening.journal.inputs.indices
-                        .filter { evening.journal.inputs[it] !is Input.Send && !evening.opensAnEnvelope(it) }
+                        .filter { evening.journal.inputs[it] !is Input.Send && !evening.isQuiet(it) }
                 for (before in answered) {
                     val step = evening.steps[before.inc()]
                     val own =

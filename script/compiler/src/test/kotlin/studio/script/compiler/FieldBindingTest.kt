@@ -77,7 +77,7 @@ internal class FieldBindingTest {
         for (pack in packs - packs.evening(ONCE)) assertNull(FieldTable.TABLE.of(pack))
         val later = title("$FIRST_BINDING\n[[field]]\nat = \"CASE · Who had key 3?\"\n")
         // The books of the title say too that they cannot look into this evening.
-        assertContains(later.faults().single { "threads.toml" !in it }, "e1.bind.toml")
+        assertContains(later.faults().single { ".bind.toml" in it }, "e1.bind.toml")
     }
 
     @Test

@@ -13,6 +13,7 @@ import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
+import studio.script.compiler.check.NightAsk
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
@@ -49,9 +50,10 @@ public object Lowering {
         season: SeasonTree,
         episode: SeasonEpisode,
         history: SeedHistory?,
+        nights: List<NightAsk> = emptyList(),
     ): Outcome<LoweredEpisode> {
         val ast = episode.ast ?: return Outcome.Err(episode.problems)
-        return LoweringRun(source, season, episode, ast, history).run()
+        return LoweringRun(source, season, episode, ast, history).run(nights)
     }
 }
 
@@ -84,7 +86,8 @@ private class LoweringRun(
     private var beforeBranch: OpContext? = null
     private var firstAuthoredTime: StoryClock? = null
 
-    fun run(): Outcome<LoweredEpisode> {
+    /** The [nights] are asked where he is before the last line of the evening. */
+    fun run(nights: List<NightAsk>): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
         val seeds = history?.let { ProofAnchor.Seeds(it, player) }
         val result = ProofAnchor.resolve(ast, contexts, beats, choiceContexts, seeds)
@@ -93,7 +96,7 @@ private class LoweringRun(
         var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
-            phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
+            before(item, index, nights)
             if (item is Item.BranchOpen) {
                 beforeBranch = entered
                 branches.open(ops.size)
@@ -227,6 +230,25 @@ private class LoweringRun(
         append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
         append(seals.behind(item.ref))
+    }
+
+    private fun before(
+        item: Item,
+        index: Int,
+        nights: List<NightAsk>,
+    ) {
+        if (index == ast.items.lastIndex) nights.forEach(::ask)
+        phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
+    }
+
+    private fun ask(night: NightAsk) {
+        if (night.road != null) {
+            branches.open(ops.size)
+            append(Op.JumpUnless(night.road, ops.size), night.ref)
+        }
+        append(Op.Ask(interactions.size), night.ref)
+        interactions.add(night.asks)
+        if (night.road != null) branches.close(ops.size)
     }
 
     private fun append(pills: List<SealPill>) =

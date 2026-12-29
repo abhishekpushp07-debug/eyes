@@ -27,9 +27,13 @@ public data class FlagRegistry(
         public fun build(
             episodes: List<EpisodeAst>,
             meters: List<MeterDef>,
+            nights: Map<FlagId, Appearance> = emptyMap(),
         ): FlagRegistry {
             val collector = FlagCollector(meters)
-            episodes.sortedBy { it.number }.forEach(collector::scan)
+            for (episode in episodes.sortedBy { it.number }) {
+                collector.known(nights.filterValues { it.episode < episode.number })
+                collector.scan(episode)
+            }
             return collector.summary()
         }
     }
@@ -49,6 +53,11 @@ private class FlagCollector(
     private val used = mutableMapOf<FlagId, MutableList<Appearance>>()
     private val changes = mutableMapOf<String, MeterDelta>()
     private val problems = mutableListOf<Problem>()
+
+    /** Set by the questions that the earlier evenings ended with. */
+    fun known(nights: Map<FlagId, Appearance>) {
+        for ((flag, at) in nights) if (flag !in flags) flags[flag] = mutableListOf(at)
+    }
 
     fun scan(episode: EpisodeAst) {
         // An assignment later in this same file is a branch-order error, checked separately.

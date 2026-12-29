@@ -88,7 +88,8 @@ internal class BadGroundsTest {
             "others said it before" to
                 firstCase(SECOND_GROUND to "message(olm,08:58,\\\"Keep the sheet\\\")")
                     .change(FIRST_STORY, "Wick: Nor me." to "Wick: Keep the sheet. I have to answer upstairs.")
-                    .remove(THREADS),
+                    .remove(THREADS)
+                    .remove(SUSPECTS),
             "comes later" to firstCase(SECOND_GROUND to "pin(P05)"),
             "left lying" to
                 firstCase(

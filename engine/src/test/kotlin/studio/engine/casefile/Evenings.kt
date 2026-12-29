@@ -25,6 +25,7 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.CaseTable
+import studio.script.model.story.SuspectTable
 
 /** What stands in place of a name that he does not know. */
 internal const val MASKED: String = "••••"
@@ -86,9 +87,10 @@ internal fun Evening.shown(revealed: Int): List<Int> =
         .filter { it in FIRST..revealed }
         .sorted()
 
-/** Opening an envelope is an input like any other, but he answers nothing with it. */
-internal fun Evening.opensAnEnvelope(input: Int): Boolean =
-    (journal.inputs[input] as? Input.Choose)?.let { pack.interactions[it.interaction].tool } == CaseTable.ENVELOPE
+/** Opening an envelope, or a name in the night, is an input like any other, but no row stands for it. */
+internal fun Evening.isQuiet(input: Int): Boolean =
+    (journal.inputs[input] as? Input.Choose)?.let { pack.interactions[it.interaction].tool } in
+        setOf(CaseTable.ENVELOPE, SuspectTable.NIGHT)
 
 /** Every moment of an evening: after each input, row by row. */
 internal fun Evening.frames(): Sequence<SessionState> =

@@ -12,6 +12,7 @@ import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Overrides
+import studio.script.compiler.bind.flagsOfTheNight
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.SourceIndex
@@ -144,7 +145,7 @@ public object SeasonAssembler {
         val pins =
             pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
-        val flags = FlagRegistry.build(asts, source.manifest.meters)
+        val flags = FlagRegistry.build(asts, source.manifest.meters, source.flagsOfTheNight())
         val entries = files.map { bind(it, source.cast, resolved, flags) }
         val problems =
             buildList {

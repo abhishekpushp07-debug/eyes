@@ -8,6 +8,7 @@ import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.makeSuspects
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.bind.threadProblems
@@ -176,6 +177,7 @@ internal class SeasonRules(
                 // 72
                 TableMaker(::makeSeals),
                 TableMaker(::makeThreads),
+                TableMaker(::makeSuspects),
                 // 73
                 TableMaker(::makeEndings),
             )
