@@ -1,6 +1,8 @@
 # Unsaved group member
 
-P29.05 is an isolated chat draft. The host supplies P29.03 senders and threads keyed by the resolved cast identity, a title-formatted masked number, the group marker with spacing, common groups and any revealed profile fields. Each Message press checks the current visible thread IDs for this messenger. Only one visible direct match can open. Missing or ambiguous matches return one localized line. Call delegates the peer ID to the host's episode-scoped unwritten-call handler.
+P29.05 is an isolated chat draft. Pass the validated P29.03 player (ME) and the tapped unsaved PERSON or UNKNOWN to `fromGroup`. The host supplies the formatted masked number, group marker with spacing, groups in common and any revealed profile fields. Use the same resolved cast IDs for the member and thread membership.
+
+On each Message tap, pass this messenger's declared threads and currently visible row IDs. A CHAT, SMS or UNKNOWN_NUMBER thread can open only if the member is its sole distinct peer after excluding the player. A GROUP stays a group even with one peer. Missing or ambiguous matches return one localized line. Call delegates the peer ID to the host's episode-scoped unwritten-call handler.
 
 Synthetic JVM tests cover the same page before and after a private row appears and after rewind. P29.04 cast resolution, real row and call wiring, the episode check and both Android screenshots remain open.
 
