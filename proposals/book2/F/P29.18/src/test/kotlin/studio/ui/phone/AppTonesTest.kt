@@ -4,14 +4,18 @@ import org.junit.Test
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ProblemCode
+import studio.ui.kit.tokens.Sounds
 import studio.ui.phone.notify.AppTones
 import studio.ui.phone.notify.AppTones.Arrival
-import studio.ui.phone.notify.AppTones.Cue
 import studio.ui.phone.notify.AppTones.Source
+import studio.ui.phone.notify.NoticeHaptic
+import studio.ui.phone.notify.NoticeSound
+import studio.ui.phone.notify.NotifyCue
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class AppTonesTest {
@@ -19,64 +23,150 @@ class AppTonesTest {
     private val contact = ContactId("one")
     private val chat = Arrival(0, Source.CHAT, AppId("chat"))
     private val message = Arrival(1, Source.MESSAGES, app)
-    private val default = Cue("ui.notify", "soft")
-    private val known = setOf("ui.notify", "ui.receive.other", "personal", "custom", "new")
+    private val default = NotifyCue(NoticeSound.NOTIFY, NoticeHaptic.SOFT)
+    private val sounds = mutableListOf<String>()
+    private val pulses = mutableListOf<NoticeHaptic>()
 
-    private fun tones(limit: Int = 5) = assertNotNull(AppTones.create(limit, known).getOrNull())
+    private fun tones(limit: Int = 5) = assertNotNull(AppTones.create(limit).getOrNull())
+
+    private fun AppTones.start(through: Long = -1) = resume(through, sounds::add, pulses::add)
 
     @Test fun directArrivalsUseDistinctStudioCuesAndPatterns() {
-        val session = tones()
-        assertEquals(default, session.claim(chat, 0, default))
-        assertEquals(Cue("ui.receive.other", "pair"), session.claim(message, 0, default))
+        val live = tones().start()
+        live.arrive(chat, 0) { default }
+        live.arrive(message, 0) { default }
+        assertEquals(listOf("ui.notify", "ui.receive.other"), sounds)
+        assertEquals(listOf(NoticeHaptic.SOFT, NoticeHaptic.PAIR), pulses)
     }
 
     @Test fun birthIsAnExceptionThenContactWinsOverAppAndExternalKeepsSystemCue() {
         val mutable = mutableMapOf(app to "custom")
-        val session = assertNotNull(AppTones.create(5, known, mapOf(contact to "personal"), mutable, "new").getOrNull())
+        val custom = setOf("personal", "custom", "new")
+        val result = AppTones.create(5, custom, mapOf(contact to "personal"), mutable, "new")
+        val live = assertNotNull(result.getOrNull()).start()
         mutable.clear()
         val from = message.copy(sender = contact)
-        assertEquals("new", session.claim(from.copy(fresh = true), 0, default)?.sound)
-        assertEquals("personal", session.claim(from.copy(order = 2), 1, default)?.sound)
-        assertEquals("custom", session.claim(message.copy(order = 3), 2, default)?.sound)
+        live.arrive(from.copy(fresh = true), 0) { default }
+        live.arrive(from.copy(order = 2), 1) { default }
+        live.arrive(message.copy(order = 3), 2) { default }
         val external = from.copy(order = 4, source = Source.EXTERNAL, fresh = true)
-        assertEquals(default, session.claim(external, 3, default))
+        live.arrive(external, 3) { NotifyCue(NoticeSound.APP, NoticeHaptic.LONG_SOFT) }
+        assertEquals(listOf("new", "personal", "custom", "ui.notify"), sounds)
+        assertEquals(NoticeHaptic.LONG_SOFT, pulses.last())
     }
 
     @Test fun oneSlidingWindowCoversFiveArrivalsAcrossAppsAndTheSecondBoundary() {
-        val session = tones(2)
-        val sounds = listOf(900L, 999L, 1000L, 1300L, 1899L, 1900L, 1999L).mapIndexed { index, time ->
+        val live = tones(2).start()
+        val counts = listOf(900L, 999L, 1000L, 1300L, 1899L, 1900L, 1999L).mapIndexed { index, time ->
             val next = if (index % 2 == 0) chat else message
-            session.claim(next.copy(order = index.toLong()), time, default)?.sound
+            live.arrive(next.copy(order = index.toLong()), time) { default }
+            sounds.size
         }
-        assertEquals(listOf("ui.notify", "ui.receive.other", null, null, null, "ui.receive.other", "ui.notify"), sounds)
-        assertNull(session.claim(message.copy(order = 7), 1500, default)?.sound)
+        assertEquals(listOf(1, 2, 2, 2, 2, 3, 4), counts)
+        live.arrive(message.copy(order = 7), 1500) { default }
+        assertEquals(4, sounds.size)
+        assertEquals(8, pulses.size)
     }
 
     @Test fun interruptedHandoffAndSuppressedArrivalsCannotBeReplayed() {
-        val session = assertNotNull(AppTones.create(1, known, stranger = "new").getOrNull())
+        val session = assertNotNull(AppTones.create(1, stranger = Sounds.call).getOrNull())
         val first = chat.copy(fresh = true)
-        assertFailsWith<IllegalStateException> {
-            assertEquals("new", session.claim(first, 5, default)?.sound)
-            assertNull(session.claim(first, 5, default))
-            error("interrupted")
-        }
-        assertNull(session.claim(message, 500, default)?.sound)
-        assertNull(session.claim(first, 1100, default))
-        assertNull(session.claim(message, 1100, default))
-        assertEquals(default, session.claim(chat.copy(order = 2), 1100, default))
+        lateinit var live: AppTones.Live
+        live = session.resume(-1, {
+            sounds += it
+            live.arrive(first, 5) { throw AssertionError("reentrant replay") }
+            error("lost acknowledgement")
+        }, pulses::add)
+        assertFailsWith<IllegalStateException> { live.arrive(first, 5) { default } }
+        val resumed = session.start()
+        resumed.arrive(message, 500) { default }
+        resumed.arrive(first, 1100) { error("replayed stranger") }
+        resumed.arrive(message, 1100) { error("replayed suppressed arrival") }
+        resumed.arrive(chat.copy(order = 2), 1100) { default }
+        assertEquals(listOf(Sounds.call, Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.SOFT), pulses)
     }
 
     @Test fun silentAndVibrateChannelsStayMutedWithoutSpendingSoundBudget() {
-        val session = tones(1)
-        assertNull(session.claim(chat, 0, Cue(null, null)))
-        assertEquals(Cue(null, "pair"), session.claim(message, 0, Cue(null, "soft")))
-        assertEquals(default, session.claim(chat.copy(order = 2), 0, default))
-        assertEquals(Cue(null, "soft"), tones(0).claim(chat, 0, default))
+        val live = tones(1).start()
+        live.arrive(chat, 0) { NotifyCue(null, null) }
+        live.arrive(message, 0) { NotifyCue(null, NoticeHaptic.SOFT) }
+        live.arrive(chat.copy(order = 2), 0) { default }
+        tones(0).start().arrive(chat, 0) { default }
+        assertEquals(listOf(Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.SOFT, NoticeHaptic.SOFT), pulses)
     }
 
     @Test fun unknownReferencesFailTogetherBeforeAnyInstallation() {
-        val result = AppTones.create(1, known, mapOf(contact to "missing"), mapOf(app to "bad"), "typo")
+        val result = AppTones.create(1, setOf(""), mapOf(contact to "message.incoming"), mapOf(app to ""), "wrong")
         assertEquals(List(3) { ProblemCode.BIND_CUE_UNKNOWN }, result.problemsOrEmpty().map { it.code })
         assertNull(result.getOrNull())
+    }
+
+    @Test fun everyStudioSoundResolvesWithoutSupplyingACatalog() {
+        assertEquals(13, Sounds.all.distinct().size)
+        for (id in Sounds.all) {
+            val session = assertNotNull(AppTones.create(1, apps = mapOf(app to id)).getOrNull())
+            session.start().arrive(message, 0) { default }
+        }
+        assertEquals(Sounds.all, sounds)
+    }
+
+    @Test fun explicitNoneKeepsHapticsAndNoTitleCanUnmuteAChannel() {
+        val result = AppTones.create(1, contacts = mapOf(contact to "none"), apps = mapOf(app to Sounds.pin))
+        val live = assertNotNull(result.getOrNull()).start()
+        live.arrive(message.copy(sender = contact), 0) { default }
+        live.arrive(message.copy(order = 2), 0) { NotifyCue(null, null) }
+        live.arrive(message.copy(order = 3), 0) { NotifyCue(NoticeSound.NOTIFY, null) }
+        assertEquals(listOf(Sounds.pin), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun interruptionDuringResolutionSilencesBothChannelsAndDoesNotReserveSound() {
+        val session = tones(1)
+        val live = session.start()
+        live.arrive(chat, 0) {
+            live.interrupt()
+            default
+        }
+        assertTrue(sounds.isEmpty() && pulses.isEmpty())
+        val next = session.start()
+        live.interrupt()
+        live.arrive(message.copy(order = 100), 0) { error("retired listener") }
+        next.arrive(chat, 0) { error("interrupted replay") }
+        next.arrive(message, 0) { default }
+        assertEquals(listOf(Sounds.receiveOther), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun interruptionAndImmediateResumeInsideSoundRetiresTheOldVibration() {
+        val session = tones(1)
+        lateinit var previous: AppTones.Live
+        lateinit var current: AppTones.Live
+        previous = session.resume(-1, {
+            sounds += it
+            previous.interrupt()
+            current = session.start()
+        }, pulses::add)
+        previous.arrive(chat, 0) { default }
+        assertTrue(pulses.isEmpty())
+        current.arrive(chat, 1) { error("old sound") }
+        current.arrive(message, 999) { default }
+        current.arrive(chat.copy(order = 2), 1000) { default }
+        assertEquals(listOf(Sounds.notify, Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.SOFT), pulses)
+    }
+
+    @Test fun restoredAndPausedHistoryStaysSilentAcrossRebinding() {
+        val session = tones()
+        val old = session.start(199)
+        repeat(200) { old.arrive(chat.copy(order = it.toLong()), 0) { error("restored") } }
+        old.interrupt()
+        old.arrive(chat.copy(order = 200), 0) { error("paused") }
+        val current = session.start(200)
+        current.arrive(chat.copy(order = 200), 0) { error("paused replay") }
+        current.arrive(chat.copy(order = 201), 0) { default }
+        assertEquals(listOf(Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.SOFT), pulses)
     }
 }

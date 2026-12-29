@@ -6,6 +6,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.ui.kit.tokens.Sounds
 
 /** Retain one instance on the UI thread across interruption and resume, shared by all apps. */
 internal class AppTones private constructor(
@@ -24,27 +25,48 @@ internal class AppTones private constructor(
         val fresh: Boolean = false,
     )
 
-    /** Already gated by NotifyCues. A null channel must stay quiet. */
-    data class Cue(val sound: String?, val haptic: String?)
-
     private val attempts = ArrayDeque<Long>()
     private var lastOrder = -1L
+    private var active: Live? = null
 
-    /** Only live background arrivals. Use a session-wide order and monotonic elapsed milliseconds. */
-    fun claim(arrival: Arrival, nowMs: Long, base: Cue): Cue? {
-        if (arrival.order <= lastOrder) return null
-        lastOrder = arrival.order
-        val messages = arrival.source == Source.MESSAGES
-        val haptic = if (messages && base.haptic != null) "pair" else base.haptic
-        val sound = when {
-            base.sound == null -> null
-            arrival.source == Source.EXTERNAL -> base.sound
-            arrival.fresh && stranger != null -> stranger
-            else -> contacts[arrival.sender] ?: apps[arrival.app] ?: if (messages) MESSAGES else base.sound
+    /** Skip history up to and including the host's latest already revealed order. */
+    fun resume(
+        through: Long,
+        sound: (String) -> Unit,
+        haptic: (NoticeHaptic) -> Unit,
+    ): Live {
+        lastOrder = maxOf(lastOrder, through)
+        return Live(sound, haptic).also { active = it }
+    }
+
+    inner class Live internal constructor(
+        private val sound: (String) -> Unit,
+        private val haptic: (NoticeHaptic) -> Unit,
+    ) {
+        fun interrupt() {
+            if (active === this) active = null
         }
-        // Reserve before handing off. An interrupted callback may already have played the sound.
-        val allowed = sound?.takeUnless { it == "none" }?.takeIf { reserve(nowMs) }
-        return if (allowed == null && haptic == null) null else Cue(allowed, haptic)
+
+        /** Only live background arrivals. Resolve the existing notice cell with current ringer policy. */
+        fun arrive(arrival: Arrival, nowMs: Long, resolve: () -> NotifyCue) {
+            if (active !== this || arrival.order <= lastOrder) return
+            // A resolver or output may interrupt, re-enter or lose its acknowledgement.
+            lastOrder = arrival.order
+            val base = resolve()
+            if (active !== this) return
+            val messages = arrival.source == Source.MESSAGES
+            val tone = when {
+                base.sound == null -> null
+                arrival.source == Source.EXTERNAL -> base.sound.token
+                arrival.fresh && stranger != null -> stranger
+                else -> contacts[arrival.sender] ?: apps[arrival.app]
+                    ?: if (messages) Sounds.receiveOther else base.sound.token
+            }
+            if (tone != null && tone != "none" && reserve(nowMs)) sound(tone)
+            if (active === this && base.haptic != null) {
+                haptic(if (messages) NoticeHaptic.PAIR else base.haptic)
+            }
+        }
     }
 
     private fun reserve(nowMs: Long): Boolean {
@@ -57,22 +79,21 @@ internal class AppTones private constructor(
 
     companion object {
         private const val SECOND_MS = 1_000L
-        private const val MESSAGES = "ui.receive.other"
 
-        /** Supply the merged studio and title cue IDs. Never install a partially resolved mapping. */
+        /** Only checked cue asset keys may extend the studio catalog. A bed or event alias is not a tone. */
         fun create(
             limit: Int,
-            known: Set<String>,
+            titleCues: Set<String> = emptySet(),
             contacts: Map<ContactId, String> = emptyMap(),
             apps: Map<AppId, String> = emptyMap(),
             stranger: String? = null,
         ): Outcome<AppTones> {
             val byContact = contacts.toMap()
             val byApp = apps.toMap()
-            val used = byContact.values + byApp.values + listOfNotNull(stranger, MESSAGES)
-            val errors = used.distinct().filter { it != "none" && it !in known }.map {
-                Problem(ProblemCode.BIND_CUE_UNKNOWN, Severity.ERROR, "Unknown cue $it")
-            }
+            val used = byContact.values + byApp.values + listOfNotNull(stranger)
+            val errors = used.distinct()
+                .filter { it.isBlank() || (it != "none" && it !in Sounds.all && it !in titleCues) }
+                .map { Problem(ProblemCode.BIND_CUE_UNKNOWN, Severity.ERROR, "Unknown cue $it") }
             if (errors.isNotEmpty()) return Outcome.Err(errors)
             return Outcome.Ok(AppTones(limit, byContact, byApp, stranger))
         }
