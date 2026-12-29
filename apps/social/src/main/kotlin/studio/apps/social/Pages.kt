@@ -94,7 +94,7 @@ internal class Desk(
 
     /** Without the sheet of its stills no hand could go through it, so then it is a poster with its words. */
     fun reel(view: Social.PostView): ReelFace {
-        val film = view.reel?.let { Social.film(frame, past, it) }?.takeIf { art(it.stills.strip.sheet) != null }
+        val film = view.reel?.let { Social.film(frame, past, it.clip) }?.takeIf { art(it.stills.strip.sheet) != null }
         val room = film?.let { Social.keep(frame, view, it.size.frames) } != null
         val kept = Social.frames(frame, view.line).toPersistentSet()
         return ReelFace(faces.post(view, feed.minute?.date), film, room, kept)

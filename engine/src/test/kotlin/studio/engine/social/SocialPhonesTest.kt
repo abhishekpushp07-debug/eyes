@@ -113,7 +113,11 @@ internal class SocialPhonesTest {
     }
 
     private fun SessionState.said() =
-        Social.feed(this, square).entries.filterIsInstance<Social.PostView>().map { it.words }
+        Social
+            .feed(this, square)
+            .entries
+            .filterIsInstance<Social.PostView>()
+            .map { it.words }
 
     private fun SessionState.up() = Social.feed(this, square).stories.map { it.words }
 
@@ -159,7 +163,11 @@ internal class SocialPhonesTest {
     @Test
     fun theSearchOfThePhoneFindsNoPageOfAnotherOneAndNothingThatIsStillToCome() {
         fun gone(revealed: Int) =
-            frame(revealed).goneLines(Social.Past.None).filter { it.seq > 0 }.map { it.thread to it.seq }.toSet()
+            frame(revealed)
+                .goneLines(Social.Past.None)
+                .filter { it.seq > 0 }
+                .map { it.thread to it.seq }
+                .toSet()
         assertEquals(emptySet(), gone(3))
         assertEquals(setOf(hers to 1, hers to 2), gone(5))
         assertEquals(setOf(his to 5, hers to 2), gone(7))
@@ -186,7 +194,11 @@ internal class SocialPhonesTest {
             )
         val streams =
             listOf(
-                StreamDef(square, pc(1), counts = listOf(StreamCount(pc(1), viewers = 61), StreamCount(pc(3), viewers = 90))),
+                StreamDef(
+                    square,
+                    pc(1),
+                    counts = listOf(StreamCount(pc(1), viewers = 61), StreamCount(pc(3), viewers = 90)),
+                ),
                 StreamDef(square, pc(6), counts = listOf(StreamCount(pc(6), viewers = 7))),
             )
         val table = StreamTable.TABLE.name to StreamTable.TABLE.encode(StreamTable(streams))

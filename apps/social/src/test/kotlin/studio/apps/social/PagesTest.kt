@@ -11,6 +11,7 @@ import studio.engine.session.Intent
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.Comment
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.Post
@@ -52,6 +53,17 @@ internal class PagesTest {
             Op.Sys(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to HOME)), at(21, 5)),
             Op.Lock("Night", true),
             edits = EditTable(listOf(Edit(lineAt(3), lineAt(1)))),
+        )
+
+    private val answering =
+        evening(
+            Op.Enter(OpContext.InThread(pond)),
+            say(ann, HOME, 20),
+            say(ben, BEFORE, 20, 30),
+            say(me, MINE, 21),
+            say(me, LATER, 22),
+            Op.Lock("Night", true),
+            social = SocialTable(post = listOf(Post("home", lineAt(1))), comment = listOf(Comment(lineAt(3), "home"))),
         )
 
     private fun evening(check: RunningPhone.() -> Unit) =
@@ -127,6 +139,19 @@ internal class PagesTest {
             assertTrue(sees("Square") && !sees("Comments"), "${screen.said()}")
         }
 
+    /** The same words mean something else as an answer to the page he has open. So they say where they go. */
+    @Test
+    fun hisWordsSayWhereTheyGoWhateverPageIsOpen() =
+        played(answering) {
+            turnTo(OpContext.InApp(square))
+            touch(BEFORE)
+            assertTrue(sees("Comments") && sees("Comment to Ann") && sees(MINE), "under Ben's post: ${screen.said()}")
+            touch("Post")
+            assertTrue(sees("New post") && sees(LATER), "${screen.said()}")
+            touch("Post")
+            assertFalse(sees("New post") || sees("Comment to Ann"), "nothing waits any more")
+        }
+
     /** Every letter is a frame of the story. The feed behind the line has nothing to do with it. */
     @Test
     fun whileSomebodyTypesThePagesAreNotDrawnAnew() =
@@ -172,6 +197,7 @@ internal class PagesTest {
     private companion object {
         const val BEFORE = "Home by nine"
         const val HOME = "Home by ten"
+        const val LATER = "Good night, all."
         const val STORIES = 8
         const val MINE = "Sleep well"
         const val LONG = 4_000

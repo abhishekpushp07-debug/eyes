@@ -1,10 +1,13 @@
 package studio.script.compiler
 
+import studio.kernel.AssetId
+import studio.script.compiler.emit.AssetManifest
 import studio.script.model.StreamEffect
 import studio.script.model.StreamTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** From what the writer types to what he reads. */
 @Suppress("MagicNumber")
@@ -46,6 +49,27 @@ internal class StreamRulesTest {
             },
         )
         assertEquals(StreamEffect.LightsDown, stream.effects.single().show)
+    }
+
+    /** The phone gets the name of the film and the film itself. */
+    @Test
+    fun aBroadcastMayHaveAFilm() {
+        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam · Ines is live\")'\nclip = \"window\"\n"
+        val title = FeedTitle(Evening(ROOM, rows))
+        assertEquals(emptyList(), title.faults)
+        val pack =
+            title.season.episodes
+                .single()
+                .pack
+        assertEquals(
+            AssetId("window"),
+            StreamTable.TABLE
+                .of(pack)
+                ?.stream
+                ?.single()
+                ?.clip,
+        )
+        assertTrue("window" in title.read { AssetManifest.collect(it).missing }, "a release asks for the file")
     }
 
     @Test

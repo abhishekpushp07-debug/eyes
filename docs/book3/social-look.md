@@ -26,6 +26,18 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 - The feed has an end and says so, "Nothing earlier." A reader of evidence has to know that he has seen everything.
 - A person is an upright portrait at the *far* edge of the line, like the photo on a form. The row starts with the minute and the name.
 
+## What a stranger misread, and what changed
+
+Somebody who had never seen the app was shown the pages on 29 December. In his order, worst first:
+
+1. *His waiting words stood below every page and read as an answer to what was open.* A line above them says where they go: "New post" or "Comment to Ann".
+2. *A clip that would not run gave its description although he could go through its stills.* Now it says "Go through it by hand" and no more. The description comes only where there are no stills either.
+   Whoever cannot see hears it always.
+3. *In large type the picture jumped when he kept a frame.* The word at the far edge is one word, "Keep" or "Let go", and the arrows stand still. A story of words gives way to what people wrote under it.
+   The strip of stories takes two fifths of the smallest screen in the largest type. It stays so: a smaller card would cut "Up until 08:10", and the strip leaves with the first scroll.
+4. *Nothing said that a comment can be touched, and a found row that leads nowhere looked like one that does.* What opens has the small angle at the far edge. What has none does not answer.
+5. *The search page did not say that he should write.* It says "Type a word or a name", one touch empties it, and a word "appears nowhere".
+
 ## Parts, once for all screens
 
 | Part | How it is built |
@@ -143,11 +155,9 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  ┌──────────────────────┐
  │         clip         │   up to three fifths of the height, on the plain ground
  └──────────────────────┘
- ‹ One frame back   Hold still   One frame on ›
- 21:30 ●  Mira                      [▒]
-       │  Somebody tell him that the gate was locked at nine.
-       │  31 likes · 8 comments
- Keep this frame
+ ‹  0:01.68  ›                          Keep
+ Somebody tell him that the gate was locked at nine.
+ 31 likes · 8 comments
 ```
 
 - **Known apps.** The clip fills the glass, a column of signs stands at its right edge, name and words lie on the picture, a disc turns, the next one starts by itself.
@@ -178,14 +188,14 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 ## 8. Looking for something
 
 ```
- ←  gate|
+ ←  gate|                              ×
  Found: 3
 
  Yesterday
- 23:55 ●  Ben
+ 23:55 ●  Ben                            ›
        │  Which **gate**? The small one?
        │  Comment to Mira
- 21:04 ●  Ann Verghese
+ 21:04 ●  Ann Verghese                   ›
        │  Picture: The **gate** stands open. Rain.
        │  Story
 ```

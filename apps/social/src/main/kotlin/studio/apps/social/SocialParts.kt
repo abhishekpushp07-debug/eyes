@@ -48,6 +48,12 @@ internal fun Turned(open: Boolean) {
     )
 }
 
+/** Points to a page that a touch opens. */
+@Composable
+internal fun Leads() {
+    Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16.read), Studio.colors.accent)
+}
+
 /** A day, a month, or what the following rows are. */
 @Composable
 internal fun Heading(

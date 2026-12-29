@@ -83,7 +83,12 @@ internal class ReelScreenTest {
             heard(ReelSamples.SEEN)
             press(KEEP)
             assertEquals(listOf("one" to 41), kept)
-            assertTrue("The clip does not play. Its words are below." in said())
+            assertTrue("The clip does not play. Go through it by hand." in said())
+            val print = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            assertFalse(
+                print.any { ReelSamples.SEEN in it },
+                "he can go through it, so print does not tell him where to look",
+            )
         }
 
     /** The number of the picture is all that is kept and all that is handed in later, so either way he answers with the same one. */

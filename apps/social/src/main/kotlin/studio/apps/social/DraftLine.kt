@@ -1,6 +1,8 @@
 package studio.apps.social
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,10 +42,14 @@ internal fun DirectorState.draft(pages: List<ThreadId>): Draft? {
     }
 }
 
-/** One touch finishes the words, the next one puts them up. It is the only thing here that anybody else will see. */
+/**
+ * One touch finishes the words, the next one puts them up. It is the only thing here that anybody else will see.
+ * It stands under every page, so [place] says where the words go, or it would read as an answer to what is open.
+ */
 @Composable
 internal fun DraftLine(
     draft: Draft,
+    place: String,
     words: SocialWords,
     put: () -> Unit,
 ) {
@@ -55,7 +61,10 @@ internal fun DraftLine(
             .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(draft.words, Modifier.weight(FULL), Studio.type.body)
+        Column(Modifier.weight(FULL), Arrangement.spacedBy(size.space2)) {
+            if (place.isNotEmpty()) Text(place, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+            Text(draft.words, style = Studio.type.body)
+        }
         if (draft.open) {
             Pressable(put) {
                 Text(

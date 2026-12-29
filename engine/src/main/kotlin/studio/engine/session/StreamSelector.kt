@@ -2,7 +2,6 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import studio.engine.director.RevealedWorld
 import studio.engine.social.isDue
 import studio.engine.social.isOfThisPhone
 import studio.engine.world.Item
@@ -45,6 +44,7 @@ internal fun SessionState.stream(
 
 /** The same with its first and its last line, for whoever shows what was said in between. */
 internal class Broadcast(
+    val stream: StreamDef,
     val state: StreamState,
     val open: Item,
     val end: Item?,
@@ -55,7 +55,7 @@ internal fun SessionState.broadcast(
     line: (seq: Int) -> StoryLine?,
 ): Broadcast? {
     if (streams.isEmpty()) return null
-    val rows = view.arrivals().filter { isOfThisPhone(it) && isDue(it) }
+    val rows = arrivals()
     val lines = rows.mapNotNull { row -> line(row.seq)?.let { it to row } }.toMap()
     val (stream, open) =
         streams
@@ -68,13 +68,15 @@ internal fun SessionState.broadcast(
             end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
             else -> stream.live(lines, arriving(line))
         }
-    return Broadcast(state, open, end)
+    return Broadcast(stream, state, open, end)
 }
 
-/** Every revealed line, wherever it stands. */
-private fun RevealedWorld.arrivals(): List<Item> {
-    val contexts = raw.threads.keys.map { OpContext.InThread(it) } + raw.timelines.keys
-    return contexts.flatMap { items(it) }
+/** Every revealed line of the phone in hand, wherever it stands. */
+private fun SessionState.arrivals(): List<Item> {
+    val contexts =
+        view.raw.threads.keys
+            .map { OpContext.InThread(it) } + view.raw.timelines.keys
+    return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && isDue(it) }
 }
 
 /** Its own last line, or the first scene in another place on a road that does not have that line. */

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -36,8 +37,11 @@ import studio.apps.social.rememberWords
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import studio.ui.phone.shell.PageBackHandler
 
 private const val FULL = 1f
@@ -82,7 +86,7 @@ internal fun FindScreen(
     val days = remember(face) { face.found.orEmpty().days { one -> one.stamp.day.ifEmpty { null } } }
     PageBackHandler(leave)
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        PageBar(words, leave) { Field(input, words[P63Words.SEARCH]) }
+        PageBar(words, leave) { Field(input, words) }
         Standing(words.standing(face))
         key(face.typed) {
             val found = face.found.orEmpty()
@@ -100,8 +104,9 @@ internal fun FindScreen(
 @Composable
 private fun RowScope.Field(
     input: TextFieldState,
-    hint: String,
+    words: SocialWords,
 ) {
+    val hint = words[P63Words.SEARCH_HINT]
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { if (input.text.isEmpty()) focus.requestFocus() }
     BasicTextField(
@@ -117,6 +122,15 @@ private fun RowScope.Field(
             }
         },
     )
+    if (input.text.isEmpty()) return
+    val clear: () -> Unit = {
+        input.clearText()
+        focus.requestFocus()
+    }
+    Pressable(
+        clear,
+        description = words[P63Words.SEARCH_CLEAR],
+    ) { Icon(Icons.Close, null, tint = Studio.colors.accent) }
 }
 
 /** Only a change is read out by itself, so the line stands here before there is anything to tell. */

@@ -19,6 +19,7 @@ end = 'event("Beam · The broadcast has ended")'
 | `stream` | `effects` | Lines at which something happens to the picture. |
 | `stream` | `end` | The last line of it. Left out, it ends with the next scene in another place or with the episode. |
 | `stream` | `counts` | Numbers and symbols that you state yourself, see below. |
+| `stream` | `clip` | The film of the broadcast, its file name without folder and ending. It runs against the clock of the stretch, and nobody can stop it. Left out, the captions tell what happens. |
 | `stream` | `id` | A name for it. Nothing asks for it yet, so you may leave it out. |
 | `stream.effects` | `at` | The line. |
 | `stream.effects` | `show` | `lights-down`, `white-out` or `cut`. |

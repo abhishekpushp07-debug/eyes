@@ -66,8 +66,7 @@ internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
     }
 }
 
-private fun List<FeedLine>.places(): Set<PlayerPin> =
-    filter { it.item is Item.Bubble }.mapTo(HashSet()) { it.place }
+private fun List<FeedLine>.places(): Set<PlayerPin> = filter { it.item is Item.Bubble }.mapTo(HashSet()) { it.place }
 
 /** Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them. */
 private fun SessionState.lines(
