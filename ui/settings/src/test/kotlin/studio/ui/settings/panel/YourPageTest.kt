@@ -108,7 +108,7 @@ internal class YourPageTest {
         state.erase()
         assertEquals(emptyList(), page.records)
         assertFalse(page.offersToErase)
-        assertEquals(PanelYes(WORDING), page.yes)
+        assertEquals(PanelYes(WORDING, day = today), page.yes)
         assertFalse(folder.walk().filter(File::isFile).any { "lost" in it.readText() })
     }
 

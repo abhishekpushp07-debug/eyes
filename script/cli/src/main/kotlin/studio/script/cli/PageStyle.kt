@@ -22,7 +22,7 @@ internal object PageStrip {
             bars.entries.joinToString("") { (at, share) ->
                 "<rect x=${sheet.rows.indexOf(sheet.row(at))} y=${HIGH - share} width=$wide height=$share />"
             }
-        val clocks = sheet.rows.map { it.clock }.filter(String::isNotEmpty)
+        val clocks = sheet.rows.map { it.clock.safe() }.filter(String::isNotEmpty)
         val ends = "<span>${clocks.firstOrNull().orEmpty()}</span><span>${clocks.lastOrNull().orEmpty()}</span>"
         val size = "viewBox=\"0 0 ${sheet.rows.size} $HIGH\" preserveAspectRatio=none"
         val label = "aria-label=\"Where players were lost, from the first line to the last\""
