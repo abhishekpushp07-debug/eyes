@@ -125,7 +125,7 @@ private fun written(text: String): Trail {
     PanelFile.read(text)?.let { return Trail.Sign(it.mark.shown, IN_CLEAR) }
     (Invitation.of(text) ?: Invitation.find(text))?.let { return Trail.Sign(it.shown, WHOLE_CODE) }
     BuildMark.of(text)?.let { return Trail.Sign(it.shown, IN_CLEAR) }
-    return Trail.Cold("There is no build, picture, panel file, mark or code in it, and no such file")
+    return Trail.Cold(NO_SIGN)
 }
 
 internal const val NOT_WHOSE_HAND = "It says whose invitation this is, not whose hand it was in."
@@ -133,6 +133,8 @@ private const val ONE_DOOR =
     "The build has this one door only, so it was made for one person. Its signature was not looked at."
 private const val NO_MARK =
     "No mark of this book can be read in the picture. That does not clear anybody: a picture of a black page names nobody"
+private const val NO_SIGN =
+    "There is no build, picture, panel file, mark or single code in it, and no such file. Of several codes trace each alone"
 private const val DAMAGED = "The picture is damaged"
 private const val IN_CLEAR = "The mark stands there in clear, so whoever knew it could have written it."
 private const val WHOLE_CODE = "The code is whole. Nobody comes upon one by chance."

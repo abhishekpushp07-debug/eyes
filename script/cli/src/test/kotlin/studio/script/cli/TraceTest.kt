@@ -49,9 +49,11 @@ class TraceTest {
         return out
     }
 
+    /** [sure] is what he may build on when he speaks to somebody: every road has its own weak spot, and says it. */
     private fun assertNames(
         guest: PanelGuest,
         leak: Any,
+        sure: String,
     ) {
         val (code, said) = trace(leak)
         assertEquals(SUCCESS, code, said)
@@ -63,6 +65,7 @@ class TraceTest {
             },
             said,
         )
+        assertTrue(sure in said.lines()[SURE], said)
         assertTrue("whose invitation this is, not whose hand" in said, said)
         assertFalse(guest.door.code in said, "the code itself is not said again")
     }
@@ -82,10 +85,10 @@ class TraceTest {
         val (_, basalt) = invite("Quartz", "Basalt")
         val doors = Files.writeString(folder.resolve("one.txt"), with(basalt.door) { "$number $mark $code" })
         val out = build(doors)
-        assertNames(basalt, out)
-        assertNames(basalt, apk(out))
+        assertNames(basalt, out, NOT_VERIFIED)
+        assertNames(basalt, apk(out), NOT_VERIFIED)
         build(doors)
-        assertNames(basalt, temporary.root)
+        assertNames(basalt, temporary.root, NOT_VERIFIED)
     }
 
     @Test
@@ -100,8 +103,8 @@ class TraceTest {
     @Test
     fun aPictureIsTracedByItsMark() {
         val (quartz, basalt) = invite("Quartz", "Basalt")
-        assertNames(basalt, picture(BuildMark.of(basalt.door.mark)))
-        assertNames(quartz, picture(BuildMark.of(quartz.door.mark)))
+        assertNames(basalt, picture(BuildMark.of(basalt.door.mark)), COUNTED)
+        assertNames(quartz, picture(BuildMark.of(quartz.door.mark)), COUNTED)
         assertNobody("No mark of this book", picture(BuildMark.of("0000-0000")))
         assertNobody("a picture of a black page names nobody", picture(null))
         val damaged = picture(null).let { Files.write(it, Files.readAllBytes(it).copyOf(HEAD)) }
@@ -110,14 +113,16 @@ class TraceTest {
 
     @Test
     fun aPanelFileAndACodeAreTraced() {
-        val (_, basalt) = invite("Quartz", "Basalt")
+        val (quartz, basalt) = invite("Quartz", "Basalt")
         val mark = checkNotNull(BuildMark.of(basalt.door.mark))
         val message = "look, code ${basalt.door.code} works"
-        assertNames(basalt, Files.writeString(leaks.resolve("in.txt"), PanelFile(mark).text()))
-        assertNames(basalt, Files.writeString(leaks.resolve("chat.txt"), message))
-        for (typed in listOf(message, basalt.door.code, basalt.door.code.lowercase(), basalt.door.mark)) {
-            assertNames(basalt, typed)
+        assertNames(basalt, Files.writeString(leaks.resolve("in.txt"), PanelFile(mark).text()), IN_CLEAR)
+        assertNames(basalt, Files.writeString(leaks.resolve("chat.txt"), message), WHOLE)
+        for (typed in listOf(message, basalt.door.code, basalt.door.code.lowercase())) {
+            assertNames(basalt, typed, WHOLE)
         }
+        assertNames(basalt, basalt.door.mark, IN_CLEAR)
+        assertNobody("Of several codes trace each alone", "${quartz.door.code} or ${basalt.door.code}")
     }
 
     @Test
@@ -170,6 +175,11 @@ class TraceTest {
     }
 
     private companion object {
+        const val SURE = 1
+        const val NOT_VERIFIED = "Its signature was not looked at."
+        const val COUNTED = " signs in the picture agree, "
+        const val IN_CLEAR = "whoever knew it could have written it."
+        const val WHOLE = "The code is whole."
         const val CELL = 24
         const val WIDE = CELL * ScreenMark.SIDE
         const val TALL = 2 * WIDE
