@@ -1,0 +1,46 @@
+id = "p53"
+name = "The Third Pot"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A friend needs a bed for the night. All you have to do is tell her where the key is."
+[[seasons]]
+id = "s1"
+name = "One Night"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="The Third Pot"},
+  {id="e2", number=2, file="e2.story", name="A Green Lamp"},
+]
+
+[vocab]
+me = "ME"
+unknownToken = "unsure"
+appNames = ["Talk", "Texts", "Halt"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "your", "is", "how", "have", "don't"]
+actionWords = ["write", "send", "tell", "log", "leave", "allow", "say"]
+
+[[apps]]
+id = "talk"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "texts"
+kind = "messages"
+label = "Texts"
+[[apps]]
+id = "halt"
+kind = "external"
+label = "Halt"
+
+# Three places off the phone. What is said there stands in no conversation.
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · (?:At the laundry door|At the station|At the hospital) · .+$'
+# The moment the player may look at a conversation with somebody else's eyes.
+[[eventPatterns]]
+kind = "watch.seen"
+pattern = '^The (?<rule>laptop) is awake\. Our (?<thread>chat) is still open on it\.$'
+
+[phone]
+owner = "Ona"

@@ -49,7 +49,7 @@ internal class OpenCase private constructor(
         sentence: ClaimId?,
         papers: List<Target>,
     ): Target? {
-        val claims = frame.sentences(index).map { it.id }
+        val claims = pack.sentences(index).map { it.id }
         if (if (sentence == null) claims.isNotEmpty() else sentence !in claims) return null
         if (papers.isEmpty() || papers.size > Cases.MOST || papers.toSet().size < papers.size) return null
         if (!papers.all(::shows)) return null

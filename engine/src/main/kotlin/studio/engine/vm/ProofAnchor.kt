@@ -46,5 +46,3 @@ internal fun Execution.proofReply(
     if (destination != context) world = world.copy(context = context)
 }
 
-private const val MINUTE = 60
-private const val DIGITS = 2

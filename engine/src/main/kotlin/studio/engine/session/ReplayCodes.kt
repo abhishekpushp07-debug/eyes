@@ -121,11 +121,21 @@ internal class ReplayCodes(
     private fun paper(paper: Target): List<Int>? =
         when (paper) {
             is Target.Pick -> paper.option?.let { listOf(ANSWER, it, paper.index) }
-            is Target.Pin -> listOf(PIN, pins.position(paper.id))
-            is Target.File -> listOf(FILE, paper.id.value.code)
-            is Target.Line -> listOf(FILE, paper.file.value.code)
-            is LogRowTarget -> listOf(FILE, paper.file.value.code)
-            else -> paper.messageRow()?.let { (thread, seq) -> listOf(BOOKMARK, thread.value.code, seq) }
+            is Target.Pin -> named(PIN, paper.id.value)
+            is Target.File -> named(FILE, paper.id.value)
+            is Target.Line -> named(FILE, paper.file.value)
+            is LogRowTarget -> named(FILE, paper.file.value)
+            else -> paper.messageRow()?.let { (thread, seq) -> named(BOOKMARK, thread.value) + seq }
+        }
+
+    /** By its name and never by its place in a list: an update may put one more in front of it. */
+    private fun named(
+        kind: Int,
+        name: String,
+    ): List<Int> =
+        buildList {
+            add(kind)
+            word(name)
         }
 
     @Suppress("CyclomaticComplexMethod")

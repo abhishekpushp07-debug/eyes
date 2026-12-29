@@ -73,6 +73,7 @@ public object P63Words {
     public const val A11Y_EDITED: String = "social.a11y.edited"
     public const val A11Y_GONE: String = "social.a11y.gone"
     public const val A11Y_PICTURE: String = "social.a11y.picture"
+    public const val A11Y_PICTURE_ALONE: String = "social.a11y.picture.alone"
     public const val A11Y_PAGE: String = "social.a11y.page"
     public const val A11Y_STORY: String = "social.a11y.story"
     public const val A11Y_STORY_SEEN: String = "social.a11y.story.seen"
@@ -195,6 +196,7 @@ public object P63Words {
             A11Y_EDITED to Line("{time} par badla gaya", "{time} पर बदला गया", "Edited at {time}"),
             A11Y_GONE to Line("{time} par hataya gaya", "{time} पर हटाया गया", "Taken down at {time}"),
             A11Y_PICTURE to Line("Photo: {words}", "तस्वीर: {words}", "Picture: {words}"),
+            A11Y_PICTURE_ALONE to Line("Photo", "तस्वीर", "Picture"),
             A11Y_PAGE to Line("{name} ka page kholo", "{name} का पेज खोलो", "Open the page of {name}"),
             A11Y_STORY to Line("{name} ki story. {left}.", "{name} की स्टोरी। {left}।", "Story by {name}. {left}."),
             A11Y_STORY_SEEN to

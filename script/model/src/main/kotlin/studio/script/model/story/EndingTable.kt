@@ -105,7 +105,7 @@ public data class EndingTable private constructor(
     ): Ending? = matching(flags, settled).singleOrNull()
 
     public companion object {
-        /** This table in a title pack. */
-        public val TABLE: StoryTable<EndingTable> = StoryTable("endings", serializer())
+        /** This table in the packs from [after] on. No earlier episode knows that there are several ends. */
+        public val TABLE: StoryTable<EndingTable> = StoryTable("endings", serializer(), picture = true)
     }
 }

@@ -188,7 +188,16 @@ internal object ExamSample {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
             it.followNotices()
+            it.takeUp()
         }
+
+    /** At a change of phone the story waits, until the other phone is taken up and opened. */
+    fun SessionClock.takeUp() {
+        val screen = director.state.value.director
+        if (!screen.locked || screen.lockText != null) return
+        perform(Intent.Unlock())
+        followNotices()
+    }
 
     fun contents(
         frame: SessionState,

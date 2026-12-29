@@ -26,6 +26,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.UNMATCHED
 import studio.engine.vm.addressed
 import studio.engine.world.PlayerPin
+import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
@@ -84,16 +85,16 @@ internal class CodeReader(
     private fun paper(): Target? =
         when (next()) {
             ANSWER -> next().let { option -> Target.Pick(next(), option) }
-            PIN -> Target.Pin(pins[next()])
-            FILE -> file(next())
-            else -> Target.Sequence(listOf(Target.Thread(thread()), Target.Pick(next())))
+            PIN -> Target.Pin(PinId(word()))
+            FILE -> AssetId(word()).takeIf(::exists)?.let { Target.File(it) }
+            else -> Target.Sequence(listOf(Target.Thread(ThreadId(word())), Target.Pick(next())))
         }
 
-    private fun file(code: Int): Target.File? =
+    private fun exists(file: AssetId): Boolean =
         title.files
             ?.files
-            ?.firstOrNull { it.id.value.code == code }
-            ?.let { Target.File(it.id) }
+            .orEmpty()
+            .any { it.id == file }
 
     /** The saves of the first book hold its place in the list. */
     private fun thread(): ThreadId {
