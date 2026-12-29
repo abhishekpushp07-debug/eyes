@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import studio.engine.query.RouteReport.Choice
+import studio.engine.query.RouteReport.Finished
 import studio.engine.query.RouteReport.Key
 import studio.engine.query.RouteReport.Ledger
 import studio.engine.query.RouteReport.Marked
@@ -11,9 +12,54 @@ import studio.engine.query.RouteReport.Unmarked
 import studio.engine.session.SeasonFlow.Checkpoint
 import studio.engine.session.SeasonFlow.Stored
 import studio.engine.vm.Input
+import studio.kernel.ContactId
 import studio.kernel.SeasonId
+import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+
+/** Check compact evidence before requesting the original replay. Null preserves a send's exact journal position. */
+internal fun Stored.routeInputs(pack: Pack, ids: List<String>, row: Finished): List<RouteReport.Input?> {
+    require(pack.key.title == key.title.value && pack.key.episode == key.episode)
+    require(row.episode == key.episode && row.revision == pack.key.revision)
+    // The mini graph carries only ordered membership IDs. Reject labels instead of disclosing or dropping them.
+    require(facts.members.keys == facts.threads && facts.names.isEmpty() && facts.presence.isEmpty())
+    val members = facts.members.entries.associate { (thread, people) ->
+        require(ThreadId.of(thread.value).getOrNull() == thread)
+        require(people.distinct().size == people.size && people.all { ContactId.of(it.value).getOrNull() == it })
+        "members.${thread.value}" to people.joinToString(".").ifEmpty { "-" }
+    }
+    require(row.end.facts == members)
+    require(ids.distinct().size == ids.size && ids.toSet() == pack.steps.filterValues { it is Choice }.keys)
+    var offset = 0
+    val starts = ids.associateWith { name ->
+        val count = (pack.steps.getValue(name) as Choice).options.size
+        offset.also { offset = Math.addExact(offset, count) }
+    }
+    val codes = result.replay.codes.iterator()
+    val inputs = row.inputs.iterator()
+    return buildList {
+        while (codes.hasNext()) {
+            val code = codes.next()
+            if (code == -1) {
+                add(null)
+                continue
+            }
+            require(inputs.hasNext())
+            val input = inputs.next()
+            val choice = requireNotNull(pack.steps[input.choice] as? Choice)
+            val index = input.index
+            if (index == null) {
+                require(choice.expiry != null && code == -8 && codes.hasNext())
+                require(ids.getOrNull(codes.next()) == input.choice)
+            } else {
+                require(index in choice.options.indices && code == starts.getValue(input.choice) + index)
+            }
+            add(input)
+        }
+        require(!inputs.hasNext())
+    }
+}
 
 /** Developer only. The original reader supplies the complete replay and saved end projection for this edition. */
 internal fun Checkpoint.routeExport(
@@ -37,51 +83,39 @@ internal fun Checkpoint.routeExport(
         val row = save.finished[position]
         require(stored.key == first.copy(episode = position + 1))
         require(pack.key == Key(save.title, save.publication, row.episode, row.revision))
+        val ids = names[position]
+        val path = stored.routeInputs(pack, ids, row)
         val (route, end) = requireNotNull(original(pack.key, stored, results.getOrNull(position - 1)))
         require(route.source === stored && route.key == stored.key && route.ended && end == row.end)
         require(route.attempts == stored.result.attempts)
-        val codes = stored.result.replay.codes
-        require(route.consumedCodes == codes.size && route.clocks.size == route.journal.inputs.size)
-        val ids = names[position]
-        require(ids.size == route.interactions.size && ids.distinct().size == ids.size)
-        require(ids.toSet() == pack.steps.filterValues { it is Choice }.keys)
+        require(route.consumedCodes == stored.result.replay.codes.size && route.clocks.size == path.size)
+        require(ids.size == route.interactions.size)
         require(route.listed.all { it in ids.indices } && route.deadlines.keys.all { it in ids.indices })
-        var offset = 0
-        val starts = ids.mapIndexed { index, name ->
+        ids.forEachIndexed { index, name ->
             val choice = pack.steps.getValue(name) as Choice
-            val count = route.interactions[index].options.size
-            require(count == choice.options.size)
+            require(route.interactions[index].options.size == choice.options.size)
             when (val expiry = choice.expiry) {
                 is Marked -> require(route.deadlines[index] == expiry.index)
                 is Unmarked -> require(index in route.deadlines && route.deadlines[index] == null)
                 null -> require(index !in route.deadlines)
             }
-            offset.also { offset = Math.addExact(offset, count) }
         }
-        // ReplayCodes numbers options across the whole pack. Compare each code, including non-decision inputs.
-        var cursor = 0
-        fun take(value: Int) = require(codes.getOrNull(cursor++) == value)
-        val inputs = buildList {
-            for (input in route.journal.inputs) {
-                when (input) {
-                    Input.Send -> take(-1)
-                    is Input.Choose -> {
-                        require(input.interaction in ids.indices)
-                        require(input.option in route.interactions[input.interaction].options.indices)
-                        take(starts[input.interaction] + input.option)
-                        add(RouteReport.Input(ids[input.interaction], input.option))
-                    }
-                    is Input.Timeout -> {
-                        require(input.interaction in route.deadlines)
-                        take(-8)
-                        take(input.interaction)
-                        add(RouteReport.Input(ids[input.interaction], null))
-                    }
-                    else -> throw IllegalArgumentException("Unsupported mini replay input")
+        require(route.journal.inputs.size == path.size)
+        route.journal.inputs.forEachIndexed { index, input ->
+            val step = path[index]
+            when (input) {
+                Input.Send -> require(step == null)
+                is Input.Choose -> {
+                    require(step != null && input.option == step.index)
+                    require(ids.getOrNull(input.interaction) == step.choice)
                 }
+                is Input.Timeout -> {
+                    require(step != null && step.index == null && ids.getOrNull(input.interaction) == step.choice)
+                }
+                else -> throw IllegalArgumentException("Unsupported mini replay input")
             }
         }
-        require(cursor == codes.size && inputs == row.inputs)
+        val inputs = path.filterNotNull()
         require(route.attempts.map { it.index }.distinct().size == route.attempts.size)
         val expected = route.attempts.filter {
             require(it.index in ids.indices && it.presentation == route.interactions[it.index].present)
