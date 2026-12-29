@@ -1,0 +1,56 @@
+package studio.engine.director
+
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import studio.kernel.WallClock
+import studio.script.model.ir.ViewKey
+
+// Compile only the pinned timer path with a virtual host. No product class is replaced.
+private const val ZERO_MS = 0L
+internal enum class DirectorMode { IDLE, WAITING_FOCUS, PAUSED, ENDED }
+internal enum class Pace { NORMAL, INSTANT }
+internal data class Silence(val remainingMs: Long)
+internal data class Current(
+    val mode: DirectorMode = DirectorMode.IDLE,
+    val pace: Pace = Pace.NORMAL,
+    val receipts: Long = 0,
+    val presence: Long = 0,
+    val silence: Silence? = null,
+)
+
+internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
+    val queue = ArrayDeque<Playback.() -> Unit>()
+    val viewing = ViewingDrain(queue, clock, "session")
+    val receipts = Deadlines()
+    private val presence = object {
+        val states = 0L
+        val nextDelayMs = Long.MAX_VALUE
+        fun elapse(ms: Long) { require(ms >= 0) }
+    }
+    var current = Current()
+    var visible: ViewKey? = null
+    var gated = false
+    var timer: Job? = null
+    private var started = 0L
+    private var waitMs = ZERO_MS
+    private var skipping = false
+    private val fixed = false
+    private val midLock = false
+    private val waitingForRecap = false
+
+    class Deadlines {
+        var nextDelayMs: Long? = null
+        var states = 0L
+        fun elapse(ms: Long) {
+            states += ms
+            nextDelayMs = nextDelayMs?.minus(ms)?.takeIf { it > 0 }
+        }
+    }
+
+    private fun awaitingGate() = gated
+    private fun visibleKey() = visible
+    private fun nextWait() = if (waitMs > 0) waitMs else Long.MAX_VALUE
+    private fun elapseNudge(ms: Long): Unit = error("unexpected focus nudge at $ms")
+
+    // HOST_METHODS
+}

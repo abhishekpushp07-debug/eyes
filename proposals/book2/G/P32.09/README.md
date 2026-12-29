@@ -34,22 +34,8 @@ queue.add(ViewingStep<Playback>(item.seq, cue) { revealItem(event, reply) }).
 Keep a single ViewingDrain(queue, clock, token) per playback. The nonblank persisted token
 must identify the session, revision and queue generation. Use ordinary steps for unbound items.
 Keep Playback.pump's timer, pause and recap guards. Replace its drain through duration calculation with
-the following call. Supply the host's current view through visibleKey.
+the body in host/ViewPump.kt.inc. Supply the host's current view through visibleKey.
 
-```kotlin
-val duration = viewing.pump(
-    this,
-    canDrain = {
-        !gated && waitMs == ZERO_MS && !midLock &&
-            current.mode != DirectorMode.ENDED && current.mode != DirectorMode.WAITING_FOCUS
-    },
-    visible = { visibleKey() },
-    instant = { current.pace == Pace.INSTANT },
-    afterStep = { if (skipping && !fixed) waitMs = ZERO_MS },
-    otherDelay = { minOf(nextWait(), receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs) },
-)
-skipping = false
-```
 
 Keep the Long.MAX_VALUE return guard and existing timer identity check. The next ordinary deadline
 may change during a command. A receipt or presence wake must never consume a waiting reveal.
@@ -63,3 +49,12 @@ Pump on focus changes even while a host gate blocks delivery. An existing wait t
 continuous visibility and active fallback time through the gate. A newly queued step
 starts only when reachable. If a receipt and settle were due together, leaving the
 target before that deadline resets only settle. The receipt can wake the host on time.
+
+The gate is queried before **each** step. A command can close it synchronously,
+even at instant pace. A cached value from pump entry would deliver the next item early.
+
+The same check command also compiles the pinned Playback interrupt and elapse methods
+and timer portion of pump with this insertion. Supply the unmodified Playback.kt in BASE.
+The fixture substitutes virtual host fields, receipt deadlines and an unlimited mailbox.
+It exercises a queued stale wake, equal deadlines, pause and restore onto a rebuilt queue.
+No complete director, real receipt system or serialized journal is exercised.
