@@ -3,6 +3,7 @@ package studio.surfaces
 import java.nio.file.Files
 import studio.engine.query.StuckFacts
 import studio.script.model.Skill
+import studio.script.model.guidance.Interaction
 import studio.script.model.lexicon.HintWords
 import studio.script.model.lexicon.KindWord
 import studio.script.model.lexicon.PlaceWord
@@ -164,11 +165,73 @@ private fun foreignPlayer(book: SkillBook, other: SkillBook) {
     check(second.active && other.known().isEmpty())
 }
 
+private fun settingsReader(book: SkillBook, mark: CoachMark) {
+    val player = ReturningPlayer(true, emptySet()) { error("No import") }
+    book.record(Skill.Search, SkillEvent.Demonstrated)
+    val prompt = player.open(book, Skill.Search)
+    val heard = mutableListOf<String>()
+    var starts = 0
+    val before = GuidanceA11y(true, CoachPolicy { starts++ }, prompt) { error("Retired") }
+    fun GuidanceA11y.frame(at: Long, level: Int = 2, help: Guidance = Guidance.Full) =
+        visible(at, CoachContext(at, guidance = help, stuck = level), mark, "G")
+    check(before.restore(heard::add) == null)
+    val first = checkNotNull(prompt.openSettings())
+    before.promptSpoken(0)
+    check(before.restore(heard::add) == null && prompt.returnFromSettings(first, replay = true))
+    val current = checkNotNull(before.restore {
+        heard += it
+        check(prompt.returnFromSettings(checkNotNull(prompt.openSettings()), replay = false))
+    })
+    before.promptSpoken(1)
+    check(before.restore(heard::add) == null && !before.frame(7_000) && !current.frame(7_000))
+    current.promptSpoken(7_000)
+    check(!current.frame(12_999) && !current.frame(13_000, 1))
+    check(!current.frame(13_000, help = Guidance.Off) && heard.isEmpty())
+    check(!current.frame(13_000, help = Guidance.Light) && !current.frame(13_001))
+    val last = checkNotNull(current.restore(heard::add))
+    check(last.frame(13_001) && !last.frame(13_002, help = Guidance.Off) && !last.frame(13_003))
+    check(heard == listOf("M\nG") && starts == 1)
+    player.forget(book)
+}
+
+private fun settingsHint(book: SkillBook) {
+    val player = ReturningPlayer(true, emptySet()) { error("No import") }
+    val question = Interaction(Interaction.Kind.Search, setOf(Interaction.Form.LogRow, Interaction.Form.Message))
+    val prompt = player.open(book, question)
+    val ladder = HintLadder(8, 3, emptyList(), ShapeHint(KindWord.WrittenLine), true, ToolFallback.Never,
+        prompt = prompt)
+    val accepted = mutableListOf<HintTaken>()
+    fun visit() = check(prompt.returnFromSettings(checkNotNull(prompt.openSettings()), replay = false))
+    fun actions() = ladder.buttons(prompt, { baseFacts.copy(hintSteps = accepted.size) },
+        { d, n -> "$d/$n" }, { error("Place") }, {}, "O", {}) {
+        check(ladder.restore(prompt, 8, 3) == null)
+        visit()
+        accepted.add(it)
+    }
+    val old = checkNotNull(actions().single().activate)
+    visit()
+    old()
+    check(accepted.isEmpty())
+    val next = actions().single()
+    check(next.label == "1/1")
+    val press = checkNotNull(next.activate)
+    press()
+    press()
+    old()
+    val restored = checkNotNull(ladder.restore(prompt, 8, 3))
+    check(accepted.single() == HintTaken(8, 3, 0, HintType.Kind))
+    check(restored.view(baseFacts.copy(hintSteps = 1))?.line == HintWords().kind(KindWord.WrittenLine))
+    check(book.known().isEmpty())
+    player.forget(book)
+}
+
 fun main() {
     val dir = Files.createTempDirectory("guidance-test").toFile()
     try {
         val book = SkillBook(dir, "T")
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
+        settingsReader(book, mark)
+        settingsHint(book)
         foreignPlayer(book, SkillBook(dir.resolve("other"), "T"))
         exercise(book, mark)
         resetDuringCallback(book, mark)
@@ -180,5 +243,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.22 synthetic · 5999/6000, replay, 4 hints, stale routes, 4 nested resets, foreign prompts, 1 known tip")
+    println("P40.22 synthetic · 5999/6000, 4 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")
 }

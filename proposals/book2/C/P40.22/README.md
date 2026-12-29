@@ -17,8 +17,8 @@ kotlinc "$k"/{kernel/{Lexicon,Log},logging/{Log,MissingKeyLog}}.kt \
 kotlin -classpath "$out/test.jar" studio.surfaces.GuidanceA11yTestKt
 ```
 
-Keep one `GuidanceA11y(reader, policy, prompt, polite)` for each open
-P40.20 prompt. Pass the same prompt to `ladder.buttons(prompt, ...)`.
+Create `GuidanceA11y(reader, policy, prompt, polite)` for the initial
+P40.20 presentation. Pass the same prompt to `ladder.buttons(prompt, ...)`.
 For a bound P40.10 ladder the presenter must pass the original prompt
 object, including after restoring a presenter. A different active prompt
 gets no controls and no reads of its facts, even at the same local numbers.
@@ -30,7 +30,17 @@ its claim. The first-use allowance is separate. Call `promptSpoken` from
 the prompt's completion callback. Supply foreground director time, the real
 idle interval and current safety flags to `visible(now, context, mark, gesture)`.
 
-On replacement close the prompt, policy and ladder. On story reset call
+For a settings visit, retain the prompt, policy and ladder. Use
+`prompt.openSettings()` and `prompt.returnFromSettings(token, replay)`.
+After a successful return call `readerGuide.restore(currentPoliteSink)` once
+and bind fresh completion and button callbacks. The new guide keeps any
+completed read and announcement. Finish interrupted reads on the current
+guide only. Stale speech and controls are ignored even after a synchronous
+round trip. The policy's demonstration callback must belong to the retained
+prompt owner. Use the current guidance on the first frame back. Off hides
+the mark, while manual hint requests still follow the title's rules.
+
+When replacing the question close the prompt, policy and ladder. On story reset call
 `player.storyReset()`, on full forget call `player.forget(book)`. Use one
 serialized player across title handles. A reset in the replay callback
 suppresses the announcement and frame. A reset during speech suppresses
