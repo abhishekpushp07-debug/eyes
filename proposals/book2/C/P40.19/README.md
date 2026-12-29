@@ -13,7 +13,8 @@ kotlin -classpath "$out/doctor.jar" studio.script.cli.DoctorGuidanceTestKt
 Pass complete compiler roads and one evidence snapshot per source site.
 Use the bound, visible pool per place from P40.08. Supply held targets at that
 instant, with stable IDs per form. Search counts only distinct indexed,
-seen lines of the right form. Different inventories on different roads
+seen lines of the right form. Duplicate targets must agree on visibility and
+indexing. Supply a fresh snapshot after reset. Different inventories on different roads
 require separate snapshots and reports until an aggregation rule is chosen.
 
 Join P40.17 by episode and interaction mapped to compiler line. Count

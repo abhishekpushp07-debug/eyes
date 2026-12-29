@@ -56,9 +56,12 @@ internal fun doctorGuidance(
             unvisited += site
             continue
         }
-        val size = data.held.asSequence()
-            .filter { it.seen && it.form == form && (interaction.kind != Kind.Search || it.indexed) }
-            .map { it.id }.distinct().count()
+        val held = mutableMapOf<Int, HeldTarget>()
+        for (target in data.held) {
+            if (target.form != form) continue
+            require(held.getOrPut(target.id) { target } == target) { "Conflicting target visibility at $site" }
+        }
+        val size = held.values.count { it.seen && (interaction.kind != Kind.Search || it.indexed) }
         rows += Rank(site, plan.primary, size, data.lastSteps, data.visits)
     }
     return buildString {

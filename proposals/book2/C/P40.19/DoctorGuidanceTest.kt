@@ -50,7 +50,11 @@ fun main() {
         evidence - search.site,
         evidence + (search.site to lines.copy(lastSteps = 5)),
         evidence + (search.site to mixed),
+        evidence + (search.site to lines.copy(held = held + held.first().copy(seen = false))),
+        evidence + (search.site to lines.copy(held = listOf(held.first().copy(indexed = false)) + held)),
         evidence + (decision.site to lines.copy(rightIndex = null))
     )) check(runCatching { report(bad) }.exceptionOrNull() is IllegalArgumentException)
-    println("P40.19 synthetic · 24 sites, top 20, 7 indexed seen, mixed primary + shape, 4 invalid joins")
+    val reset = report(evidence + (search.site to lines.copy(held = held.filter { it.id != 0 })))
+    check("e1 L31 | Search | 6 | 3/4" in reset && report(evidence) == screen)
+    println("P40.19 synthetic · 24 sites, top 20, 7 then 6 indexed seen, mixed primary + shape, 6 invalid joins")
 }
