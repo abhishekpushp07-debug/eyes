@@ -108,6 +108,14 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
 | `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
 | `stage` | `hand` | `call` | the story dials by itself | `"call"` on a `Calling` line |
+| `call` | `at` | the ring or a line of the call | required | `'event("Incoming video call")'` |
+| `call` | `kept` | true or false | false | `true` |
+| `call` | `still` | image asset ID | absent | `"orla-window"` |
+| `call` | `alt` | spoken description of the still | absent | `"Orla at the kitchen window"` |
+| `call` | `piece` | tables with `at`, `clip`, `loop` | empty | see below |
+| `call.piece` | `at` | a line of the caller; for a loop also the ring or a question | required | `'message(call-orla, 00:54, "Then")'` |
+| `call.piece` | `clip` | clip asset ID | required | `"orla-names-him"` |
+| `call.piece` | `loop` | true for the face that waits | false | `true` |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
@@ -456,7 +464,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
 - `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
-- `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.
+- `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call, its clips and who may be filmed.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
 - `BIND_TIMELINE_INVALID` — give the entry a lane, a time and a source on the phone.
 - `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
@@ -511,6 +519,35 @@ three seconds. It is the deadline of the choice, so leave `deadline` and `onTime
 option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
 `hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
 Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
+
+## A call that is filmed or kept
+
+A call is heard and read without any of this. Point `at` to its ring or to one of its lines.
+
+```toml
+[[call]]
+at = 'event("Incoming video call · Orla")'
+still = "orla-window"
+alt = "Orla at the kitchen window"
+kept = true
+
+[[call.piece]]
+at = 'event("Incoming video call · Orla")'
+clip = "orla-waits"
+loop = true
+
+[[call.piece]]
+at = 'message(call-orla, 00:54, "Then it has to be")'
+clip = "orla-names-him"
+```
+
+`kept = true` works without any film: the words of the call can be read again, pinned and shown as a proof. The words of every
+other call are gone when it ends. A looping piece is the face that waits. One on the ring is enough for a whole call, and another one
+changes the mood from its place on. Every other piece carries the lines of the caller up to the next piece, a fork or the player's
+turn. An answer behind `=>` has no line of its own, so it is spoken over the waiting face. To film an answer, write it under `% IF`.
+`filmed = true` beside a person in `cast.toml` means that this face and voice may be shown on film, and only the owner sets it.
+The compiler refuses the clip of anybody else and names the person. No player's phone ever gets that word.
+`check` lists for each filmed call the seconds of film on its shortest and longest road, and in all of its clips.
 
 ## Models
 
