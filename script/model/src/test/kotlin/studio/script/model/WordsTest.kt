@@ -62,12 +62,10 @@ internal class WordsTest {
 
     @Test
     fun theLanguageTagChoosesTheForm() {
-        fun slow(tag: String?) = Words.of(tag).text(P65Words.SLOW)
-        assertEquals(listOf("Aaram se chalo"), listOf("hi-Latn-IN", "hi-Latn", "HI-latn").map(::slow).distinct())
-        assertEquals(listOf("आराम से चलो"), listOf("hi", "hi-IN", "hi-Deva-IN").map(::slow).distinct())
-        assertEquals(listOf("Take it slow"), listOf(null, "", "en", "en-IN", "hil", "ta").map(::slow).distinct())
-        val door = Words.of("hi-Latn").text(P65Words.DOOR, "name" to "Jo", "door" to "Gate 2")
-        assertEquals("Gate 2 pe Jo", door)
+        fun door(tag: String?) = Words.of(tag).text(P65Words.DOOR, "name" to "Jo", "door" to "Gate 2")
+        assertEquals(listOf("Gate 2 pe Jo"), listOf("hi-Latn-IN", "hi-Latn", "HI-latn").map(::door).distinct())
+        assertEquals(listOf("Gate 2 पर Jo"), listOf("hi", "hi-IN", "hi-Deva-IN").map(::door).distinct())
+        assertEquals(listOf("Jo at the Gate 2"), listOf(null, "", "en", "en-IN", "hil", "ta").map(::door).distinct())
     }
 
     @Test
@@ -76,7 +74,7 @@ internal class WordsTest {
         assertTrue(Lexicons.layered(own).warnings.isEmpty())
         val words = Lexicon.layered(Words.of("hi-Latn"), Lexicon(own))
         assertEquals("No hurry", words.text(P65Words.SLOW))
-        assertEquals("Padh ke dekho", words.text(P65Words.TEXT))
+        assertEquals("Gate 2 pe Jo", words.text(P65Words.DOOR, "name" to "Jo", "door" to "Gate 2"))
         val typo = Lexicons.layered(mapOf("field.form.slwo" to "x"))
         assertContains(typo.warnings.single().message, P65Words.SLOW)
     }
