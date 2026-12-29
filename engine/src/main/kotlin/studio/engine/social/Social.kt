@@ -64,6 +64,12 @@ public object Social {
         app: AppId,
     ): Intent? = frame.attendTo(app)
 
+    /** The search in [feed]. Build it once for a feed, away from the screen. */
+    public fun search(
+        frame: SessionState,
+        feed: Feed,
+    ): Search = SocialSearch(feed, frame.view.raw.cast)
+
     /** The words of a system line, as a chat has them. Null for one that says nothing. */
     public fun words(
         frame: SessionState,
@@ -157,6 +163,11 @@ public object Social {
         val at: StoryInstant?,
         val gone: Boolean,
     )
+
+    public interface Search {
+        /** The best first, then the newest. [Feed.at] leads from a comment to what it stands under. */
+        public fun find(text: String): PersistentList<Thing>
+    }
 
     /** Something with a place of its own, which the player can keep. */
     public sealed interface Thing {
