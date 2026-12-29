@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -46,6 +47,7 @@ private const val WIDTH = 360
 private const val HEIGHT = 640
 private const val SETTLE_MS = 700L
 private const val ONE_FRAME = 16L
+private const val FRAMES = 5
 private const val FIRST = 0
 private const val HALF = 2f
 
@@ -55,12 +57,22 @@ internal fun InWords(page: @Composable () -> Unit) {
     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
 }
 
-/** A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first. */
+/**
+ * A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first.
+ * A looper that was cleared after another test has lost the message by which Compose hears of a change: it is told here.
+ */
 @Composable
 internal fun Settled(page: @Composable () -> Unit) {
     val view = LocalView.current
     page()
-    LaunchedEffect(view) { view.post { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS)) } }
+    LaunchedEffect(view) {
+        view.post {
+            repeat(FRAMES) {
+                Snapshot.sendApplyNotifications()
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ONE_FRAME))
+            }
+        }
+    }
 }
 
 /** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
@@ -173,11 +185,13 @@ internal class PlaceDesk(
     }
 
     companion object {
+        @Suppress("LongParameterList") // Each test names the one thing that is different on its page.
         fun open(
             hand: TestHand,
             calm: Boolean = true,
             kept: SaveableStateRegistry = SaveableStateRegistry(null) { true },
             lost: String? = null,
+            page: @Composable (PlaceMedia) -> Unit = { PlaceScreen(StoreRoomPlace.named, it, hand) {} },
             play: PlaceDesk.() -> Unit,
         ) {
             val scene = FakeScene3d()
@@ -187,7 +201,7 @@ internal class PlaceDesk(
                 view.setContent {
                     CompositionLocalProvider(LocalSaveableStateRegistry provides kept) {
                         InWords {
-                            StudioTheme(reduceMotion = calm) { PlaceScreen(StoreRoomPlace.named, media, hand) {} }
+                            StudioTheme(reduceMotion = calm) { page(media) }
                         }
                     }
                 }
