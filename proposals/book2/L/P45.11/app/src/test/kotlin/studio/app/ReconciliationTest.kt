@@ -1,6 +1,7 @@
 package studio.app
 
 import java.nio.file.Files
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -84,5 +85,87 @@ class ReconciliationTest {
         val history = setOf("demo" to 1)
         check(row(play.unit, history) == EpisodeAccess.Ready)
         check(row(play.unit.copy(chapter = 3), history + ("demo" to 2)) == NeedsPass(old))
+    }
+
+    @Test fun partialRetryUsesFreshOwnershipAndExactRemovalReasons() = runBlocking {
+        val other = ProductId("legacy")
+        val second = Purchased(ProductId("gamma"), "two", "checked", "second")
+        val third = Purchased(ProductId("delta"), "three", "checked", "third")
+        val purchases = listOf(paid, second, third)
+        val incoming = purchases.map { it.product }.toSet()
+        val losses = mapOf(old to Removal.Refunded, other to Removal.Revoked)
+        val proofs = losses.keys.associateWith { Purchase(it.value, "checked") } +
+            purchases.associate { it.product to Purchase(it.receipt, it.signature) }
+        val catalogue = mapOf(TitleId("demo") to mapOf(2 to setOf(old), 3 to setOf(other), 4 to incoming))
+        for (removed in listOf(null, paid, second)) {
+            val file = files.newFolder().toPath().resolve("held")
+            fun disk() = EntitlementStore(file, catalogue) { id, proof -> proofs[id] == proof }
+            for (id in losses.keys) check(disk().record(id, proofs.getValue(id)))
+            val before = disk().read()
+            check(RevokePolicy.decide(before, Value(incoming), play, losses - old) == null)
+            check(RevokePolicy.decide(before, Value(incoming), play, losses + (next to Removal.Revoked)) == null)
+            val fake = FakeStore(purchases.map { ProductDetails(it.product, "Example", "STORE") })
+            for (row in purchases) {
+                fake.outcomes += row
+                check(fake.buy(row.product).last() == row)
+            }
+            val calls = mutableListOf<String>()
+            val cleared = mutableSetOf<ProductId>()
+            val published = mutableListOf<Set<ProductId>>()
+            var committed: RevokePolicy? = null
+            var expected = incoming
+            var evidence = losses
+            val source = object : Store by fake {
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    check(disk().read().purchased() == expected && committed?.removals == evidence)
+                    check(token !in fake.acknowledgements)
+                    calls += token
+                    if (calls.size == 2) return Failure(StoreFailure.Unavailable)
+                    return fake.acknowledge(token)
+                }
+            }
+            fun restart() = PurchaseCoordinator(
+                source, disk(), { it in purchases }, { it.token in fake.acknowledgements }, { true },
+                pending = { id, waiting ->
+                    check(!waiting && purchases.single { it.product == id }.token in fake.acknowledgements)
+                    cleared += id
+                },
+                publish = { held ->
+                    check(purchases.filter { it.product in expected }.all { it.token in fake.acknowledgements })
+                    published += held.purchased()
+                },
+                plan = { held, after ->
+                    val decision = checkNotNull(RevokePolicy.decide(held, Value(after), play, evidence, committed))
+                    PurchaseCoordinator.RemovalPlan(decision.removals) { committed = decision }
+                },
+            )
+            check(restart().refresh() == Failure(StoreFailure.Unavailable))
+            check(calls == listOf(paid.token, second.token) && cleared == setOf(next))
+            check(published.isEmpty() && committed?.removals == losses)
+            check(disk().read().purchased() == incoming)
+            val partial = Files.readAllBytes(file)
+            fake.failure = StoreFailure.Unavailable
+            check(restart().refresh() == Failure(StoreFailure.Unavailable))
+            check(Files.readAllBytes(file).contentEquals(partial) && published.isEmpty() && calls.size == 2)
+            fake.failure = null
+            evidence = removed?.let { mapOf(it.product to Removal.Revoked) }.orEmpty()
+            if (removed != null) fake.revoke(removed.product)
+            expected = incoming - evidence.keys
+            check((restart().refresh() as Value).value.purchased() == expected)
+            check(committed.removals == evidence && disk().read().purchased() == expected)
+            evidence = emptyMap()
+            check(restart().refresh() is Value && committed.removals.isEmpty())
+            val retried = listOf(second, third).filter { it != removed }.map { it.token }
+            check(calls == listOf(paid.token, second.token) + retried)
+            check(fake.acknowledgements == setOf(paid.token) + retried && published == listOf(expected, expected))
+            fun access(now: InProgress, unit: UnitId) = checkNotNull(committed).access(
+                AccessPolicy { 1L }, TitleSnapshot(Handover.Next, Pace.Live, null), unit,
+                setOf("demo" to (unit.chapter - 1)), AccessDelivery(unit, DeliveryState.Installed, 8, false, true, 0),
+                disk().read(), now,
+            )
+            check(access(play, play.unit) == EpisodeAccess.Ready)
+            check(access(InProgress(play.unit), play.unit) == NeedsPass(old))
+            check(access(play, play.unit.copy(chapter = 3)) == NeedsPass(other))
+        }
     }
 }
