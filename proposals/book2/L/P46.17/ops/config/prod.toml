@@ -1,0 +1,5 @@
+# Inert synthetic fixture only. No production configuration approved.
+minVersion = 1
+sampling = 0.0
+off = {}
+release = {}

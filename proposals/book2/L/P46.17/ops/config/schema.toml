@@ -1,0 +1,12 @@
+# Offline fixture limits. Replace registries only after review with the app.
+max_source_bytes = 8192
+min_version = 1
+max_version = 2147483647
+sampling_ceiling = 1.0
+features = ["scene3d", "video"]
+models = ["SampleModel"]
+notices = ["sample_maintenance"]
+max_release_ms = 253402300799999
+
+# Only unreleased episodes present in the build, mapped to their earliest allowed release in UTC milliseconds.
+[unreleased]
