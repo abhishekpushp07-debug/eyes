@@ -28,7 +28,7 @@ internal class MediaGateTest {
     @Test
     fun whatIsTooHeavySaysByHowMuchAndWhichFile() {
         assertEquals(
-            "Episode 3: place room weighs 3,001 KB of 3,000 KB. Drop a stand or make the rounds smaller. " +
+            "s1.e3: place room weighs 3,001 KB of 3,000 KB. Drop a stand or make the rounds smaller. " +
                 "Heaviest: room 2,621 KB, room-round 240 KB, room-door 140 KB.",
             faults(mapOf("place/room.glb" to 2_621)).single(),
         )
@@ -37,7 +37,7 @@ internal class MediaGateTest {
         assertContains(small, "its films in the small size weighs 8,001 KB of 8,000 KB")
         assertContains(small, "Heaviest: call 7,301 KB, cart 700 KB.")
         assertContains(
-            faults(mapOf("film/cart-540.mp4" to 21_501)).single(),
+            faults(mapOf("film/cart-540.mp4" to 21_501)).last(),
             "large size weighs 24,001 KB of 24,000 KB",
         )
         assertContains(faults(mapOf("img/e3/photo.webp" to 9_500)).single(), "everything but films weighs 12,")
@@ -47,7 +47,35 @@ internal class MediaGateTest {
     fun aPhoneWithoutTheBetterFormMustBeAbleToAnswer() {
         val hidden = faults(pack = MediaSample.pack(side = "back")).single()
         assertContains(hidden, "model box: option 1 of question 3 cannot be given in its pictures.")
-        assertContains(faults(mapOf("place/room-door.webp" to -1)).single(), "place room needs the picture room-door")
+        assertContains(
+            faults(mapOf("place/room-door.webp" to -1)).single(),
+            "place room needs room-door, and the folder",
+        )
+    }
+
+    @Test
+    fun aMissingFileIsNamedWhateverItsNeighboursAreCalled() {
+        val sample =
+            listOf("place/room.glb", "place/room-round.webp", "model/box.glb", "film/call-360.mp4", "film/cart-540.mp4")
+        for (path in sample) {
+            val name = path.substringAfter('/').removeSuffix(".webp")
+            assertContains(faults(mapOf(path to -1)).single(), " needs $name, and the folder has none. Make it again.")
+        }
+        val drawing = mapOf("place/room-door.webp" to -1, "place/room-door.json" to 4)
+        assertContains(faults(drawing).single(), "needs room-door,")
+    }
+
+    @Test
+    fun oneFilmHasALimitOfItsOwn() {
+        val long = faults(mapOf("film/cart-540.mp4" to 13_000)).single()
+        assertEquals("s1.e3: film cart weighs 13,000 KB of 12,000 KB. Shorten it.", long)
+    }
+
+    @Test
+    fun whereToStandIsAnsweredWithThePictureThatIsSeenFromThere() {
+        val pack = MediaSample.pack(MediaSample.room("lamp", "crate"), touched = "by-door")
+        assertEquals(emptyList(), faults(pack = pack))
+        assertContains(faults(pack = MediaSample.pack(touched = "cellar")).single(), "option 1 of question 1 cannot")
     }
 
     @Test
@@ -74,7 +102,7 @@ internal class MediaGateTest {
         val refs = listOf(AssetRef("photo", "image", true))
         assertEquals(emptyList(), faults(pack = MediaSample.pack(header = MediaSample.header(false, refs))))
         val release = MediaSample.pack(header = MediaSample.header(true, refs))
-        assertEquals("Episode 3: image photo is still a placeholder.", faults(pack = release).single())
+        assertEquals("s1.e3: image photo is still a placeholder.", faults(pack = release).single())
     }
 
     @Test

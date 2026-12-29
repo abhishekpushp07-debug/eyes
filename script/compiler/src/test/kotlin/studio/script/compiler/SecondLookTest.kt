@@ -79,16 +79,16 @@ internal class SecondLookTest {
         val rooms = listOf("office-door", "office-desk", "office-window").map { picture(it, 7) }
         assertEquals(
             listOf(
-                Proposal(3, 1, WhyBetter.TYPED_LOG, listOf(2)),
-                Proposal(3, 3, WhyBetter.TOUCHED_STILL, listOf(0)),
-                Proposal(3, 5, WhyBetter.HOW_FAR, listOf(1)),
-                Proposal(3, 6, WhyBetter.TOLD_FILM, emptyList()),
-                Proposal(3, 7, WhyBetter.ONE_ROOM, emptyList()),
+                Proposal("s1.e3", 1, WhyBetter.TYPED_LOG, listOf(2)),
+                Proposal("s1.e3", 3, WhyBetter.TOUCHED_STILL, listOf(0)),
+                Proposal("s1.e3", 5, WhyBetter.HOW_FAR, listOf(1)),
+                Proposal("s1.e3", 6, WhyBetter.TOLD_FILM, emptyList()),
+                Proposal("s1.e3", 7, WhyBetter.ONE_ROOM, emptyList()),
             ),
             pack(ops, questions, rooms).secondLook(),
         )
         assertEquals(
-            listOf("e3.q3", "e3.q1", "e3.q2", "e3.b7", "e3.b8"),
+            listOf("s1.e3.q3", "s1.e3.q1", "s1.e3.q2", "s1.e3.b7", "s1.e3.b8"),
             pack(ops, questions, rooms).secondLook().map {
                 it.item
             },
@@ -96,9 +96,30 @@ internal class SecondLookTest {
     }
 
     @Test
+    fun pricesDaysAndSeriesAreNoFilmAndNoRoomAndACameraInFrontOfTheTimeIsOne() {
+        val prices = say("12.50 tea\n14.00 rice\n09.75 milk")
+        val days = say("01.02 paid\n01.03 paid\n01.04 not paid")
+        val refs = listOf("card-p01", "card-p02", "card-p03", "face-ash", "face-rae", "face-kit").map { picture(it, 1) }
+        assertEquals(emptyList(), pack(listOf(prices, days), emptyList(), refs).secondLook())
+        val camera = say("CAM2 21:04 door\nCAM2 23:50 door\nCAM2 00:10 nobody")
+        assertEquals(listOf("s1.e3.b2"), pack(listOf(camera), emptyList(), emptyList()).secondLook().map { it.item })
+    }
+
+    @Test
+    fun theSameWordsInAnotherChatAreAnotherMessage() {
+        val log = say("21.04 a cart\n21.19 nobody\n21.32 the cart again")
+        val lines = listOf("21.04 a cart", "21.19 nobody", "21.32 the cart again").map(::say)
+        val elsewhere = question(listOf("Then"), listOf(Target.Message(ThreadId("other"), "21.19 nobody")))
+        val here = question(listOf("Then"), listOf(Target.Message(chat, "21.19 nobody")))
+        assertEquals(listOf("s1.e3.b2"), pack(listOf(log), listOf(elsewhere), emptyList()).secondLook().map { it.item })
+        val inTheMiddle = pack(lines, listOf(elsewhere, here), emptyList()).secondLook()
+        assertEquals(listOf("s1.e3.q2"), inTheMiddle.map { it.item })
+    }
+
+    @Test
     fun aLogSentLineByLineIsOneBeat() {
         val lines = listOf("21.04 a cart", "21.19 nobody", "21.32 the cart again").map(::say)
-        assertEquals(listOf("e3.b2"), pack(lines, emptyList(), emptyList()).secondLook().map { it.item })
+        assertEquals(listOf("s1.e3.b2"), pack(lines, emptyList(), emptyList()).secondLook().map { it.item })
     }
 
     @Test

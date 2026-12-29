@@ -1,18 +1,18 @@
 id,status,commit,date,checks,notes
-P68.01,built,4405b9ce5,2026-12-29,JVM FloorPlanTest 5 PlaceRefTest 4,ktlint detekt genericity purity clean; second reader open
-P68.22,open,b0369985f,2026-12-29,JVM SurroundingsTest 3,"built: the rules of what stands around a listener; screen part and words open"
-P69.08,built,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),second reader open; not named from main code before P69.15
-P69.01,built,2339c9019,2026-12-29,JVM EpisodeMediaTest 4,second reader open
-P69.02,built,2339c9019,2026-12-29,JVM MediaGateTest (table of the document),in the commit of P69.01; numbers of films move to their owner when Book 2 is joined
-P69.03,built,2339c9019,2026-12-29,JVM MediaGateTest 6,in the commit of P69.01; the command `studioc media` waits for S01
-P69.06,built,061b4b3fd,2026-12-29,JVM SecondLookTest 4,second reader open; named from main code with P69.16
-P69.07,built,1d481c3c8,2026-12-29,JVM SecondYesTest 5,second reader open; its line in Emitter comes with P69.16
+P68.01,built,4405b9ce5,2026-12-29,JVM FloorPlanTest 6 PlaceRefTest 5,read by a second agent and mended; second look at the mending open
+P68.22,open,b0369985f,2026-12-29,JVM SurroundingsTest 4,"built: the rules of what stands around a listener; screen part and words open"
+P69.08,built,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),read by a second agent and mended; not named from main code before P69.15
+P69.01,built,2339c9019,2026-12-29,JVM EpisodeMediaTest 5,read by a second agent and mended; second look at the mending open
+P69.02,done,2339c9019,2026-12-29,JVM MediaGateTest (table of the document),confirmed by a second agent; numbers of films move to their owner when Book 2 is joined
+P69.03,built,2339c9019,2026-12-29,JVM MediaGateTest 10,read by a second agent and mended; second look at the mending open; its command waits for S01
+P69.06,built,061b4b3fd,2026-12-29,JVM SecondLookTest 6,read by a second agent and mended; second look at the mending open
+P69.07,built,1d481c3c8,2026-12-29,JVM SecondYesTest 8,read by a second agent and mended; second look at the mending open
 P68.02,done,a1cfdf050,2026-12-29,BUILD test_house 5,confirmed by the lead who did not build it
 P68.03,done,280fb1211,2026-12-29,BUILD test_storeroom 4 (room builds in 0.8 s; three facts by numbers),confirmed by the lead; seen rendered from above and from stand A
 P68.09,done,30c248183,2026-12-29,JVM PlacesTableTest 3 PlaceRefTest 4,confirmed by the lead; reads the tables through StoryTables.kt until S02
 P68.10,built,242f47765,2026-12-29,JVM PlaceBindingTest 7,confirmed by the lead; the one line in Binder waits for S01
 P68.12,done,30f71a2d4,2026-12-29,JVM PlacesTest 8,confirmed by the lead; a tape target becomes SetOf when S02 is joined
-P69.16,built,4f55a5f10,2026-12-29,JVM MediaReportTest 4 EmitterTest,second reader open; seen at 390 px in light and dark; its command waits for S01
+P69.16,built,4f55a5f10,2026-12-29,JVM MediaReportTest 5 EmitterTest,read by a second agent and mended; second look at the mending open; page seen at 390 px in light only; its command waits for S01
 P68.11,built,8accd6ad9,2026-12-29,JVM PlaceBudgetTest 4 of 6 ran,confirmed by the lead; the two checks against budget.json and the real room run with P68.07
 P68.15,pending-build,f17a00e98,2026-12-29,JVM FakePlaceTest 7 in the side build,confirmed by the lead; the real Android build has not compiled it
 P69.11,open,50681913d,2026-12-29,SIM ThroughEpisodeTest 3,10000 seasons over p69 wait for P69.10

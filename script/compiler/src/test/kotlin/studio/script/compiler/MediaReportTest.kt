@@ -3,7 +3,10 @@ package studio.script.compiler
 import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.Said
 import studio.script.compiler.bind.SecondYes
+import studio.script.compiler.bind.ask
+import studio.script.compiler.bind.storyMark
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.MediaEpisode
 import studio.script.compiler.report.MediaReport
@@ -43,7 +46,7 @@ internal class MediaReportTest {
     @Test
     fun thePageHoldsEveryRowAndEveryProposal() {
         val page = report(SecondYes(emptyList())).page
-        for (item in listOf("film call", "camera wall north", "place room", "model box", "e3.b3", "line 4")) {
+        for (item in listOf("film call", "camera wall north", "place room", "model box", "s1.e3.b3", "line 4")) {
             assertContains(page, item)
         }
         assertContains(page, "Films, small phone <b>1,600 KB</b> of 8,000 KB")
@@ -64,10 +67,10 @@ internal class MediaReportTest {
         val title = Files.createTempDirectory("report")
         val file = Files.createDirectories(title.resolve("book")).resolve("second-look.toml")
         Files.writeString(file, report(SecondYes(emptyList())).questions)
-        assertContains(Files.readString(file), "item = \"e3.b3\"")
+        assertContains(Files.readString(file), "item = \"s1.e3.b3\"")
         val asked = report(read(title))
         assertEquals("", asked.questions)
-        assertContains(asked.page, "e3.b3")
+        assertContains(asked.page, "s1.e3.b3")
         val no =
             Files
                 .readString(
@@ -75,13 +78,23 @@ internal class MediaReportTest {
                 ).replace("answer = \"\"", "answer = \"no\"")
                 .replace("why = \"\"", "why = \"Good as it is\"")
         Files.writeString(file, no)
-        assertFalse("e3.b3" in report(read(title)).page)
+        assertFalse("s1.e3.b3" in report(read(title)).page)
         title.toFile().deleteRecursively()
+    }
+
+    @Test
+    fun aYesThatIsOutOfDateIsNamedAndAskedAgain() {
+        val stale = pack.ask("s1.e3.b3").copy(story = "older", said = Said.YES, why = "Seen")
+        val report = report(SecondYes(listOf(stale)))
+        assertContains(report.faults.single(), "s1.e3.b3 has a yes for a story that has changed since. Ask again.")
+        assertContains(report.page, report.faults.single())
+        assertContains(report.questions, pack.storyMark())
     }
 
     @Test
     fun aWholeTitleGoesThroughTheCompilerFirst() {
         val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val target = Files.createTempDirectory("mini").resolve("mini")
         val source = checkNotNull(ManifestReader.read(mini).getOrNull())
         val report = assertIs<Outcome.Ok<MediaReport>>(MediaReport.of(source)).value
         assertEquals(emptyList(), report.faults)
@@ -92,6 +105,14 @@ internal class MediaReportTest {
                 .isNotEmpty(),
         )
         assertContains(report.page, "Episode 1")
+        val stale = mini.toFile().copyRecursively(target.toFile()).let { target.resolve("book/second-look.toml") }
+        Files.createDirectories(stale.parent)
+        val head = "[[look]]\nitem = \"s1.e1.q1\"\nanswer = \"yes\"\nwhy = \"Seen\"\n"
+        val row = "${head}story = \"older\"\nearlier = \"[]\"\n"
+        Files.writeString(stale, row)
+        val again = checkNotNull(ManifestReader.read(target).getOrNull())
+        assertContains(assertIs<Outcome.Ok<MediaReport>>(MediaReport.of(again)).value.faults.single(), "Ask again")
+        target.toFile().deleteRecursively()
     }
 
     private fun read(title: Path): SecondYes = checkNotNull(SecondYes.read(title).getOrNull())
