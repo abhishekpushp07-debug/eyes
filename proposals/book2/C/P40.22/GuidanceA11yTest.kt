@@ -23,10 +23,8 @@ private fun dismissalAndReplay(book: SkillBook, mark: CoachMark) {
         if (replay) check(prompt.showAgain())
         val policy = CoachPolicy { starts++ }
         lateinit var reader: GuidanceA11y
-        fun frame(now: Long, stuck: Int) = reader.visible(
-            now, CoachContext(8_000, stuck = stuck), prompt.available, mark, "G", prompt.returning
-        ) { prompt.claim(stuck) }
-        reader = GuidanceA11y(true, policy) {
+        fun frame(now: Long, stuck: Int) = reader.visible(now, CoachContext(8_000, stuck = stuck), mark, "G")
+        reader = GuidanceA11y(true, policy, prompt) {
             heard.add(it)
             check(frame(6_001, 2))
             if (dismiss) policy.close()
@@ -49,23 +47,26 @@ private fun dismissalAndReplay(book: SkillBook, mark: CoachMark) {
     check(starts == 2 && heard == List(2) { "M\nG" })
 }
 
-fun main() {
+private fun exercise(book: SkillBook, mark: CoachMark) {
+    val owner = ReturningPlayer(true, emptySet()) { error("No import") }
     val heard = mutableListOf<String>()
-    val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
     val idle = CoachContext(50_000)
     var frames = 0
-    val reader = GuidanceA11y(true, CoachPolicy { frames++ }, heard::add)
-    fun visible(at: Long) = reader.visible(at, idle, frames == 0, mark, "G")
+    val prompt = owner.open(book, Skill.Clock)
+    val reader = GuidanceA11y(true, CoachPolicy { frames++ }, prompt, heard::add)
+    fun visible(at: Long) = reader.visible(at, idle, mark, "G")
     check(!visible(20_000))
     reader.promptSpoken(20_000)
     reader.promptSpoken(24_000)
     check(!visible(25_999) && heard.isEmpty())
     check(visible(26_000) && visible(26_010) && frames == 1 && heard == listOf("M\nG"))
-    val touched = GuidanceA11y(true, CoachPolicy { error("Interrupted") }, heard::add)
-    check(!touched.visible(0, idle.copy(touched = true), true, mark, "G"))
+    val next = owner.open(book, Skill.Proof)
+    val touched = GuidanceA11y(true, CoachPolicy { error("Interrupted") }, next, heard::add)
+    check(!touched.visible(0, idle.copy(touched = true), mark, "G"))
     touched.promptSpoken(5)
-    check(!touched.visible(6_005, idle, true, mark, "G"))
-    check(GuidanceA11y(false, CoachPolicy {}, heard::add).visible(0, idle, true, mark, "G"))
+    check(!touched.visible(6_005, idle, mark, "G"))
+    val plain = owner.open(book, Skill.Proof)
+    check(GuidanceA11y(false, CoachPolicy {}, plain, heard::add).visible(0, idle, mark, "G"))
     check(heard.size == 1)
 
     val shape = ShapeHint(KindWord.WrittenLine, place = HintPlace(7, "A7", PlaceWord.Paper, "P9"))
@@ -74,7 +75,7 @@ fun main() {
     val apps = mutableListOf<Int>()
     val opened = mutableListOf<Int>()
     fun facts() = StuckFacts(0, 0, 0, 0, accepted.size)
-    fun buttons() = ladder.buttons(::facts, { d, n -> "L$d/$n" }, { "Open $it" },
+    fun buttons() = ladder.buttons(prompt, ::facts, { d, n -> "L$d/$n" }, { "Open $it" },
         apps::add, "O", opened::add, accepted::add)
     val initial = buttons()
     check(initial.map { it.label } == listOf("L1/4", "L2/4", "L3/4", "L4/4"))
@@ -101,13 +102,54 @@ fun main() {
     check(accepted.map { it.kind } == listOf(HintType.Written, HintType.Kind, HintType.Place, HintType.Options))
 
     val cancelled = HintLadder(3, 1, emptyList(), null, false, ToolFallback.Always)
-    val stale = cancelled.buttons(::facts, { _, _ -> "D" }, { it }, {}, "O", {}) { error("Stale") }
+    val stale = cancelled.buttons(prompt, ::facts, { _, _ -> "D" }, { it }, {}, "O", {}) { error("Stale") }
     cancelled.close()
     checkNotNull(stale.single().activate)()
 
+    val waiting = HintLadder(4, 2, emptyList(), shape, true, ToolFallback.Always)
+    val late = waiting.buttons(prompt, ::facts, { _, _ -> "D" }, { it }, {}, "O", {}) { error("Reset") }
+    owner.storyReset()
+    checkNotNull(late.first().activate)()
+    check(!visible(30_000) && heard.size == 1)
+    owner.forget(book)
+}
+
+private fun resetDuringCallback(book: SkillBook, mark: CoachMark) {
+    val owner = ReturningPlayer(true, emptySet()) { error("No import") }
+    for (forget in listOf(false, true)) for (duringSpeech in listOf(false, true)) {
+        val prompt = owner.open(book, Skill.Compare)
+        var starts = 0
+        var announcements = 0
+        lateinit var reader: GuidanceA11y
+        fun frame() = reader.visible(6_000, CoachContext(6_000), mark, "G")
+        fun reset() {
+            if (forget) owner.forget(book) else owner.storyReset()
+            check(!frame())
+        }
+        val policy = CoachPolicy {
+            starts++
+            if (!duringSpeech) reset()
+        }
+        reader = GuidanceA11y(true, policy, prompt) {
+            announcements++
+            reset()
+        }
+        reader.promptSpoken(0)
+        check(!frame() && !frame() && !prompt.showAgain())
+        check(starts == 1 && announcements == (if (duringSpeech) 1 else 0))
+        val fresh = owner.open(book, Skill.Compare)
+        check(fresh.firstUse == forget && fresh.claim(1) == forget)
+        owner.forget(book)
+    }
+}
+
+fun main() {
     val dir = Files.createTempDirectory("guidance-test").toFile()
     try {
         val book = SkillBook(dir, "T")
+        val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
+        exercise(book, mark)
+        resetDuringCallback(book, mark)
         book.record(Skill.Search, SkillEvent.DoneUnaided)
         val page = TipsPage()
         check(page.open(book) { TipsPage.Words(it.name, "G") })
@@ -116,5 +158,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.22 synthetic · 5999/6000, dismissal, explicit replay, 4 ordered hints, stale routes, 1 known tip")
+    println("P40.22 synthetic · 5999/6000, replay, 4 hints, stale routes, 4 nested resets, 1 known tip")
 }

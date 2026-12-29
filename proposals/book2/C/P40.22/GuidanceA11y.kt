@@ -1,28 +1,27 @@
 package studio.surfaces.guide
 
 import studio.engine.query.StuckFacts
+import studio.ui.phone.guide.ReturningPlayer.Prompt
 
 /** Retain with one prompt. The reader's completion and frame use the same foreground director clock. */
 internal class GuidanceA11y(
     private val reader: Boolean,
     private val policy: CoachPolicy,
+    private val prompt: Prompt,
     private val polite: (String) -> Unit
 ) {
     private var spokenAt: Long? = null
     private var announced = false
 
     fun promptSpoken(nowMs: Long) {
-        if (nowMs >= 0 && spokenAt == null) spokenAt = nowMs
+        if (prompt.active && nowMs >= 0 && spokenAt == null) spokenAt = nowMs
     }
 
     fun visible(
         nowMs: Long,
         context: CoachContext,
-        firstTime: Boolean,
         mark: CoachMark,
-        gesture: String,
-        returning: Boolean = false,
-        claim: () -> Boolean = { true }
+        gesture: String
     ): Boolean {
         val start = spokenAt
         val ready = start != null && nowMs >= start
@@ -30,12 +29,15 @@ internal class GuidanceA11y(
             idleMs = if (ready) minOf(context.idleMs, nowMs - checkNotNull(start)) else 0,
             promptSpoken = ready && context.promptSpoken
         )
-        if (!policy.visible(timed, firstTime, returning, claim)) return false
+        val visible = prompt.whileActive {
+            policy.visible(timed, prompt.available, prompt.returning) { prompt.claim(timed.stuck) }
+        }
+        if (!visible) return false
         if (reader && !announced) {
             announced = true
             polite(tipDescription(mark.line, gesture))
             // The announcement can synchronously dismiss or replace this prompt.
-            return policy.visible(timed, firstTime = false, returning = returning)
+            return prompt.active && policy.visible(timed, firstTime = false, returning = prompt.returning)
         }
         return true
     }
@@ -48,6 +50,7 @@ internal data class HintButton(val label: String, val activate: (() -> Unit)?)
 
 /** Label by increasing disclosure. Only the next reveal is enabled. Keep destinations hidden until revealed. */
 internal fun HintLadder.buttons(
+    prompt: Prompt,
     facts: () -> StuckFacts,
     disclosure: (depth: Long, total: Long) -> String,
     openLabel: (String) -> String,
@@ -56,11 +59,16 @@ internal fun HintLadder.buttons(
     options: (Int) -> Unit,
     send: (HintTaken) -> Boolean
 ): List<HintButton> {
+    if (!prompt.active) return emptyList()
     val state = facts()
-    val shown = page(state, send) ?: return emptyList()
+    if (!prompt.active) return emptyList()
+    fun deliver(event: HintTaken) = prompt.whileActive { send(event) }
+    val shown = page(state, ::deliver) ?: return emptyList()
     val accepted = state.hintSteps.toLong()
-    fun current() = page(facts(), send)?.let { it.current === shown.current } == true
-    return buildList {
+    fun current() = prompt.whileActive {
+        page(facts(), ::deliver)?.let { it.current === shown.current } == true
+    }
+    val buttons = buildList {
         when (val step = shown.current) {
             is HintStep.Place -> {
                 val place = checkNotNull(step.hint.place)
@@ -70,10 +78,12 @@ internal fun HintLadder.buttons(
             else -> Unit
         }
         for (depth in 1..shown.remaining) {
+            if (!prompt.active) return emptyList()
             val action: (() -> Unit)? = if (depth == 1) {
                 { if (current()) shown.request?.invoke() }
             } else null
             add(HintButton(disclosure(accepted + depth, accepted + shown.remaining), action))
         }
     }
+    return if (prompt.active) buttons else emptyList()
 }
