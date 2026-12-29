@@ -18,5 +18,5 @@ internal class WalkSettingsTest : WalkCase() {
     /** Nobody touches the glass here: everything is done by its name, as a screen reader does it. */
     @Test fun `by names alone`() = evening(HeldPhone("spoken", spoken = true))
 
-    private fun evening(held: HeldPhone) = WalkStage(frames, held).use { it.play(it.season().take(1)) }
+    private fun evening(held: HeldPhone) = WalkStage(frames, held).use { it.play(listOf(it.season().first())) }
 }
