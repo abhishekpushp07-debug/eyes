@@ -50,7 +50,7 @@ internal fun InWords(page: @Composable () -> Unit) {
     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
 }
 
-/** The plainest hand: it lets the session judge, and remembers with which eyes the page has drawn. */
+/** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
 internal class TestHand(
     private val place: PlaceRef,
     state: PlaceState,
