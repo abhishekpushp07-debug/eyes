@@ -2,10 +2,17 @@ package studio.script.compiler
 
 import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.Severity
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.SeasonRules
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
+import studio.script.compiler.lower.StoryData
+import studio.script.compiler.lower.readBooks
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.CheckReport
 import studio.script.compiler.resolve.CallResolver
@@ -20,6 +27,7 @@ public data class CheckedSeason(
     val episodes: List<LoweredEpisode>,
     val report: CheckReport,
     val problems: List<Problem>,
+    val books: StoryData = StoryData(),
 )
 
 public fun checkSeason(
@@ -28,9 +36,49 @@ public fun checkSeason(
     strict: Boolean = false,
     authorRules: Path? = null,
 ): CheckedSeason {
-    val tree = bindSeason(source, season, strict)
-    return checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)), authorRules)
+    fun check(one: SeasonDef): CheckedSeason {
+        val tree = bindSeason(source, one, strict)
+        return checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)), authorRules)
+    }
+    // A file of the whole title may point into any season, so the others are read too, but only then.
+    val others = if (source.book.isEmpty()) emptyList() else source.manifest.seasons - season
+    return finishSeasons(source, listOf(check(season)) + others.map(::check)).first()
 }
+
+/**
+ * The last step, with every season at hand: the files of the whole title, the tables worked out from them and the rules of
+ * all phases. A season with an unreadable episode or file waits, for a rule that sees only half of it would accuse the rest.
+ */
+internal fun finishSeasons(
+    source: TitleSource,
+    seasons: List<CheckedSeason>,
+    tables: List<WriterTable<*>> = StoryTables.all.title,
+    rules: SeasonRules = SeasonRules.all,
+): List<CheckedSeason> {
+    val read = readBooks(source, seasons, tables)
+    return seasons.map { season ->
+        val books = read.getOrNull()
+        val whole = season.episodes.size == season.tree.episodes.size
+        if (books == null || !whole || season.tree.problems.any { it.severity == Severity.ERROR }) {
+            return@map season.copy(problems = (season.problems + read.problemsOrEmpty()).distinct())
+        }
+        val input = SeasonInput(source, season.tree, season.episodes, books)
+        val made = rules.make(input)
+        val problems = season.problems + made.problemsOrEmpty() + rules.check(input)
+        val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
+        season.copy(episodes = episodes, problems = problems.distinct(), books = books)
+    }
+}
+
+/** The pack gets its tables here, once nothing can be added any more. */
+private fun LoweredEpisode.with(all: StoryData): LoweredEpisode =
+    if (all.packed.isEmpty() &&
+        all.pictures.isEmpty()
+    ) {
+        this
+    } else {
+        copy(pack = pack.withTables(all.packed, all.pictures), tables = all)
+    }
 
 internal fun bindSeason(
     source: TitleSource,

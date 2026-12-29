@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.coroutines.CoroutineScope
+import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 
 /** The director says when. Only here its word becomes an input, and only for the question that is still open. */
@@ -17,8 +18,16 @@ internal fun SessionActor.expire(
     }
 }
 
+/** Why the story cannot take this input. */
+internal fun SessionActor.refusal(input: Input): String? =
+    when {
+        input is Input.SavePin && !output.current.hasPinRoom() -> "Player pin limit reached"
+        tooLate(input) -> "Time has run out"
+        else -> null
+    }
+
 /** An expiry wins an exact tie. Hints, pins and bookmarks answer nothing and are never too late. */
-internal fun SessionActor.tooLate(input: Input): Boolean {
+private fun SessionActor.tooLate(input: Input): Boolean {
     val interaction =
         when (input) {
             is Input.Choose -> input.interaction

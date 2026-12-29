@@ -15,10 +15,10 @@ public object P64Words {
         PhaseWords(
             "call.",
             CLOCK_RUNS to Line("Yahan time chalta hai", "यहाँ समय चलता है", "There is a clock here"),
-            CLOCK_STANDS to Line("Tumhare liye ghadi ruki hai", "तुम्हारे लिए घड़ी रुकी है", "No clock runs for you"),
+            CLOCK_STANDS to Line("Tumhare liye time ruka hai", "तुम्हारे लिए समय रुका है", "No clock runs for you"),
             CLOCK_STANDARD to Line("Jaisa kahani mein: {time}", "जैसा कहानी में: {time}", "As in the story: {time}"),
             CLOCK_EXTENDED to Line("Teen guna time: {time}", "तीन गुना समय: {time}", "Three times as long: {time}"),
-            CLOCK_UNTIMED to Line("Bina ghadi ke", "बिना घड़ी के", "Without a clock"),
+            CLOCK_UNTIMED to Line("Bina timer ke", "बिना टाइमर के", "Without a clock"),
             CLOCK_LATER to
                 Line(
                     "Baad mein settings mein badal sakte ho",

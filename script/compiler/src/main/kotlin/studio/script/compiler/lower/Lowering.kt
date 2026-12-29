@@ -7,9 +7,9 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
-import studio.script.compiler.ast.Option
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
-import studio.script.compiler.bind.actionGlyph
+import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
@@ -19,28 +19,17 @@ import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.resolve.withoutClockPrefix
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
-import studio.script.compiler.sem.Effects
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.Narration
-import studio.script.compiler.sem.Present
 import studio.script.compiler.sem.ProofAnchor
-import studio.script.compiler.sem.ResolveMode
-import studio.script.compiler.sem.SayMode
-import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
-import studio.script.model.ir.Anchor
-import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.MeterChange
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
-import studio.script.model.ir.Target
 import studio.script.compiler.sem.Anchor as SemanticAnchor
 
 public object Lowering {
@@ -80,15 +69,12 @@ private class LoweringRun(
     private val grammar = EventGrammar(source.manifest)
     private val narration = Narration()
     private val ledger by lazy { LedgerPages(source, ast, season, grammar) }
-    private val outcomes = Outcomes()
-    private val player =
-        source.cast.contacts
-            .single { it.kind == ContactKind.ME }
-            .id
+    private val player = source.player
     private val contexts = season.resolved.contexts
     private val choiceContexts = ChoiceContext.resolve(ast, contexts) + overrides.routes(season)
     private val cast = source.cast.withCalls(season)
     private val beats = Beats(source.manifest, cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
+    private val choices = LoweringChoice(source, season.flags, overrides, beats, problems)
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
@@ -127,8 +113,17 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
-        val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
-        return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
+        return tables(timeline.ops).flatMap { tables ->
+            val full = timeline.copy(direction = timeline.direction + tables.pictures)
+            val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
+        }
+    }
+
+    private fun tables(played: List<Op>): Outcome<StoryData> {
+        val file = overrides.file ?: return Outcome.Ok(StoryData())
+        val lines = ScriptLines(Anchors(season, episode), file, played, refs)
+        return StoryDataReader(StoryNames(source, listOf(season)), lines).also { file.story?.let(it::episode) }.result()
     }
 
     private fun emitPage(
@@ -169,7 +164,7 @@ private class LoweringRun(
 
             is Item.Choice -> {
                 val index = interactions.size
-                interactions.add(interaction(item, anchor))
+                interactions.add(choices.lower(item, choiceContexts.getValue(item.ref), anchor))
                 listOf(Op.Ask(index))
             }
 
@@ -211,66 +206,6 @@ private class LoweringRun(
         val resolved = season.resolved.speakers[item.ref] ?: player
         val from = if (source.cast.contacts.any { it.id == resolved }) resolved else player
         return lowerMessage(item, from, episode.media[item.ref], season.resolved.times[item.ref])
-    }
-
-    private fun interaction(
-        item: Item.Choice,
-        anchor: SemanticAnchor?,
-    ): InteractionDef {
-        val context = choiceContexts.getValue(item.ref)
-        val present = Present.infer(item, context, source.manifest.vocab)
-        val binding = overrides.choices[item.ref]
-        val resolution = binding?.effectMode ?: ResolveMode.infer(item, present, source.manifest.meters)
-        val options = item.options.mapIndexed { index, option -> option(option, index, present, resolution, context) }
-        val target =
-            when (anchor) {
-                is SemanticAnchor.ByText -> Anchor.ByText(anchor.thread, anchor.fragment)
-                is SemanticAnchor.LastFromContact -> Anchor.LastFromContact(anchor.thread)
-                null -> null
-            }
-        val interaction =
-            InteractionDef(
-                binding?.present ?: present.toIr(),
-                binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
-                binding?.resolve ?: Resolution.valueOf(resolution.name),
-                item.prompt,
-                target,
-                options,
-            )
-        IrVerifier.retryProblem(interaction, item.ref)?.let(problems::add)
-        return interaction
-    }
-
-    private fun option(
-        option: Option,
-        index: Int,
-        present: Present,
-        resolution: ResolveMode,
-        context: Context,
-    ): OptionDef {
-        val extracted = Effects.extract(option, season.flags, resolution)
-        problems.addAll(extracted.problemsOrEmpty())
-        val effects = extracted.getOrNull()
-        val inferred =
-            when (val mode = SayMode.infer(option.label, present, context, source.manifest.vocab)) {
-                SayMode.Label -> option.label
-                SayMode.None -> null
-                is SayMode.Quoted -> mode.text
-            }
-        val settings = overrides.options[option.ref]
-        val say = if (settings?.overridesSay == true) settings.say else inferred
-        return OptionDef(
-            option.label,
-            say,
-            ChoiceResult.valueOf(option.result.name),
-            effects?.pins.orEmpty(),
-            overrides.targets[option.ref]
-                ?: if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
-            effects?.flags.orEmpty(),
-            effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
-            outcome = outcomes.lower(beats.split(option.outcome, context), player, say),
-            glyph = settings?.actionGlyph(say, option.ref, problems),
-        )
     }
 
     private fun emit(

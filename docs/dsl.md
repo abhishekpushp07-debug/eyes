@@ -134,6 +134,33 @@ Conjunctions with optional negation: `ASKED`, `-WHY`, `RIG-WHY`, `VERB+SACH5`, `
 
 `e<N>.bind.toml` beside the script. Items are found by anchor (the start of a prompt; thread, time and start of a message; a pin id), which must match exactly once. Blocks: `choice` and `choice.option` (presentation, resolve, say, targets, weight, hints), `pin` (auto or manual, source), `art` (assets, depth, regions, alt), `stage` (hold, pause, typing, cue, tension), `doc`, `log`, `info`. A binding may change how a moment is performed, never what is said.
 
+## 7.12 The writer's notes
+
+A line `# WORD: ...` in capitals tells the platform something. One parser reads it (`NoteReader`), for the compiler and for `studioc story check --loose`. `episode.story.notes<StoryNote.Phone>()` gives each note with its place. A pack never carries the sentence, only ids, numbers and places.
+
+| Note | Reads | Stands |
+|---|---|---|
+| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast; the time may be missing | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
+| `AWAY: 09:00 to 09:20` ... `AWAY END` | what came while this phone lay away | around those lines, on one phone; an `% IF` block lies wholly inside or outside |
+| `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
+| `SEEN: 11:06` | when it was read | right **under** the message that was read |
+| `HOW: film V0101, second 9 to 11` | also `second 0.09 to 0.11`, `second 9`, or the film alone | above the question or line |
+| `HOW: object O0201, turn it over` | the object | above the line |
+| `HOW: search "words"` | also `in N0201` for one paper, `, finds 2` or `, finds nothing` | above the question |
+| `HOW: place a call`, `HOW: phone or face` | itself; every other `HOW` is left to a person | above the line |
+| `LOCKED: G0201, opens in chapter 5` | the chapter may be missing | above the locked line |
+| `REAL TIME: from 09:10 to 09:14` | also a length, `90`, `90 seconds`, `4 minutes` | above the first line of the stretch |
+| `DRAFT: D01` | the draft | above it |
+| `FUSE: 8` and `IF NO ANSWER: 2` | seconds, and which answer silence is, the first being 1; a fuse needs both | right above the question |
+| `MEDIA: P0101, P0102` | one or more pictures, sounds, films | above the message or paper |
+| `HINT 1: ...`, `HINT 2: ...` | the step; there are two | right above the question |
+| `TICKS: ...`, `THEN: ...` | words for a person | above the line |
+
+- An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing.
+- A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.
+- A slip of the hand is a warning with the nearest word: another case or space (`Phone :`), no colon (`PHONE Asha`), or one letter wrong, missing, extra or swapped in a word in capitals (`PHNE:`).
+- Everything else is a note between people and says nothing.
+
 # PART 8: Targets
 
 What the player can point at to answer a tool or action: a message (`message(thread, time, "start")`), a pin, a region of a picture (`hotspot(asset, region)`), a time or range, a file, a thread, an app, words (`text("...")`), or an ordered `sequence`. Two options of one choice never share a target. The option list always remains as a fallback.
