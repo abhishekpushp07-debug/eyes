@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.zip.CRC32
 import java.util.zip.ZipFile
 
@@ -93,7 +94,11 @@ private fun dexClasses(bytes: ByteArray, visit: (String) -> Unit): Int {
 }
 
 // R8 records original -> surviving names, including classes whose original descriptor disappeared.
-private fun mappedClasses(mapping: Path): Set<String> {
+private fun mappedClasses(
+    mapping: Path,
+    targets: MutableSet<String>?,
+    origins: MutableSet<String>,
+): Set<String> {
     val studio = mutableSetOf<String>()
     Files.newBufferedReader(mapping).useLines { lines ->
         for (raw in lines) {
@@ -110,6 +115,8 @@ private fun mappedClasses(mapping: Path): Set<String> {
             require(line.endsWith(':') && source.isNotEmpty() && target.isNotEmpty())
             require(source.none { it.isWhitespace() } && target.none { it.isWhitespace() })
             checkName(source.replace('.', '/'))
+            require(origins.add(source.replace('.', '/'))) { "Repeated mapping origin" }
+            targets?.add(target.replace('.', '/'))
             if (source.startsWith("studio.")) studio.add(target.replace('.', '/'))
         }
     }
@@ -117,11 +124,21 @@ private fun mappedClasses(mapping: Path): Set<String> {
     return studio
 }
 
-/** Run against all unshrunk release JARs, or the APK and bundle plus their shared R8 mapping. */
-fun auditRouteClasses(archives: List<Path>, mapping: Path? = null): Int = try {
+/** Diagnostic scan only. Release callers also need the producer inventory and full mapping coverage. */
+fun auditRouteClasses(archives: List<Path>, mapping: Path? = null): Int =
+    scanRouteClasses(archives, mapping, complete = false)
+
+private val nestedArchives = setOf("jar", "aar", "zip")
+
+internal fun scanRouteClasses(archives: List<Path>, mapping: Path?, complete: Boolean): Int = try {
     require(archives.isNotEmpty())
-    val mapped = mapping?.let(::mappedClasses)
-    archives.sumOf { archive ->
+    val targets = if (complete) mutableSetOf<String>() else null
+    val origins = mutableSetOf<String>()
+    val mapped = mapping?.let { mappedClasses(it, targets, origins) }
+    val seen = mutableSetOf<Any>()
+    val total = archives.sumOf { archive ->
+        val key = Files.readAttributes(archive, BasicFileAttributes::class.java).fileKey()
+        require(seen.add(key ?: archive.toRealPath())) { "Repeated archive" }
         val kind = archive.fileName.toString().substringAfterLast('.')
         require(kind in setOf("jar", "apk", "aab"))
         val android = kind != "jar"
@@ -133,6 +150,9 @@ fun auditRouteClasses(archives: List<Path>, mapping: Path? = null): Int = try {
                 if (entry.isDirectory) continue
                 val path = entry.name
                 require(paths.add(path)) { "Duplicate archive entry" }
+                require(!complete || path.substringAfterLast('.').lowercase() !in nestedArchives) {
+                    "Flatten nested archives before inspection"
+                }
                 val dex = path.endsWith(".dex", ignoreCase = true)
                 if (!dex && !path.endsWith(".class", ignoreCase = true)) continue
                 require(entry.size in 1L..(if (dex) 128L else 16L) * 1024 * 1024)
@@ -142,11 +162,14 @@ fun auditRouteClasses(archives: List<Path>, mapping: Path? = null): Int = try {
                     require(android && mapped != null) { "DEX requires an Android artifact and mapping" }
                     count += dexClasses(bytes) { name ->
                         checkName(name)
+                        require(targets == null || name in targets) { "Unmapped DEX definition" }
                         if (name in mapped) matched = true
                     }
                 } else {
                     val name = className(bytes)
                     checkName(name)
+                    if (!android) origins.remove(name)
+                    require(!android || targets == null || name in targets) { "Unmapped packaged class" }
                     require(path == "$name.class" || path.endsWith("/$name.class")) { "Class path mismatch" }
                     count++
                 }
@@ -161,6 +184,8 @@ fun auditRouteClasses(archives: List<Path>, mapping: Path? = null): Int = try {
         require(count > 0) { "No class definitions" }
         count
     }
+    require(!complete || origins.isEmpty()) { "Mapping origin missing from program inputs" }
+    total
 } catch (failure: IOException) {
     throw IllegalArgumentException("Unreadable release input", failure)
 } catch (failure: IndexOutOfBoundsException) {
@@ -171,5 +196,5 @@ fun main(args: Array<String>) {
     val mapping = if (args.firstOrNull() == "--mapping") Path.of(requireNotNull(args.getOrNull(1))) else null
     val archives = args.drop(if (mapping == null) 0 else 2).map { Path.of(it) }
     val count = auditRouteClasses(archives, mapping)
-    println("P35.14 checked $count definitions, no route classes found")
+    println("P35.14 diagnostic scan of $count definitions only. Release inventory unverified.")
 }
