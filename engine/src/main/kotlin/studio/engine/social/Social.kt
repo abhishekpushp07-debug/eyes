@@ -7,6 +7,7 @@ import studio.engine.query.eventText
 import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.StreamState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -93,6 +94,12 @@ public object Social {
         past: Past,
         reel: Reel,
     ): FilmDef? = (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { it.pack?.let(FILMS::of)?.get(reel.clip) }
+
+    /** The broadcast that runs on [app], or has just ended. */
+    public fun room(
+        frame: SessionState,
+        app: AppId,
+    ): RoomView = frame.room(app)
 
     /** The conversations that are pages of [app]. */
     public fun pages(
@@ -187,6 +194,17 @@ public object Social {
     ) : Thing {
         public val up: Boolean get() = left > GONE
     }
+
+    /**
+     * [name] is the page people write on, empty while nobody has written. [said] are their lines, the oldest first, the player's own too.
+     * [endedAt] stands as long as the player is told that it is over.
+     */
+    public data class RoomView(
+        val state: StreamState = StreamState.None,
+        val name: String = "",
+        val endedAt: StoryInstant? = null,
+        val said: PersistentList<Line> = persistentListOf(),
+    )
 
     /** [followers] at the minute of the feed. Null when the writer counts none. */
     public data class AccountView(

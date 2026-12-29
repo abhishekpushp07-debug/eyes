@@ -101,7 +101,7 @@ internal fun FeedSource.feed(): Social.Feed {
     )
 }
 
-private fun FeedSource.shown(
+internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
 ): Line {
