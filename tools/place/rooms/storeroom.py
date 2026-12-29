@@ -93,10 +93,10 @@ def hatch():
     """A frame around the hole and the four cut sides of the floor."""
     (x, y), (w, d) = HATCH
     inner, outer = [[(x - b, y - b), (x + w + b, y - b), (x + w + b, y + d + b), (x - b, y + d + b)] for b in (0, 7)]
-    faces = prism(outer, 0, 2.5, "steel", lid=False)
+    faces = prism(outer, 0, 2, "steel", lid=False)
     for a, b, c, e in zip(outer, outer[1:] + outer[:1], inner[1:] + inner[:1], inner):
-        faces.append(([(*a, 2.5), (*b, 2.5), (*c, 2.5), (*e, 2.5)], "steel"))
-        faces.append(([(*c, -15), (*e, -15), (*e, 2.5), (*c, 2.5)], "steel"))
+        faces.append(([(*a, 2), (*b, 2), (*c, 2), (*e, 2)], "steel"))
+        faces.append(([(*c, -15), (*e, -15), (*e, 2), (*c, 2)], "steel"))
     return faces
 
 
@@ -147,19 +147,19 @@ def ground_floor():
     wall(ground, "north", (520, 380), (0, 380), window("yard", 290, 100, 95, 205))
     wall(ground, "west", (0, 380), (0, 0))
     (x, y), (d, w, high) = SQUARE_AT, CRATE
-    thing(ground, "square", [([(x, y, 0.3), (x + w, y, 0.3), (x + w, y + d, 0.3), (x, y + d, 0.3)], "clean")], 0)
+    thing(ground, "square", [([(x, y, 0.3), (x + w, y, 0.3), (x + w, y + d, 0.3), (x, y + d, 0.3)], "clean")])
     for make in (shelf, crate, table, lamp, ladder, ledger, notices):
-        thing(ground, make.__name__, make(), 0 if make in (lamp, notices) else 0.6)
+        thing(ground, make.__name__, make())
     stand(ground, "a", (315, 35), 318)
     stand(ground, "b", (45, 60), 77)
     stand(ground, "c", (352, 336), 262)
-    spot(ground, "square", (90, 205, 0), 60, (152, 238, 0), 160)
+    spot(ground, "square", (90, 205, 0), 60, (160, 196, 0), 150)
     spot(ground, "crate", (465, 62, 40), 70, (405, 118, 0), 280)
     spot(ground, "ledger", (38, 338, 43), 40, (80, 332, 0), 90)
     spot(ground, "lamp", (492, 205, 100), 35, (470, 180, 74), 270)
     spot(ground, "ladder", (430, 235, 60), 45, (398, 222, 0), 250)
     x, y = CRATE_AT
-    for name, at in dict(a=(x, y, high), b=(x, y + w, high), c=(x + d, y + w, high)).items():
+    for name, at in dict(a=(x, y + w, high), b=(x, y, high), c=(x, y, 0)).items():
         tape(ground, f"crate-{name}", at)
     x, y = SQUARE_AT
     for name, at in dict(a=(x, y, 0), b=(x + w, y, 0), c=(x + w, y + d, 0)).items():
@@ -177,12 +177,12 @@ def loft():
     wall(top, "loft-north", (520, 380), (260, 380))
     wall(top, "loft-west", (260, 380), (260, 0))
     for make in (hatch, trunk, chair, stack):
-        thing(top, make.__name__, make(), 0 if make is hatch else 0.6)
+        thing(top, make.__name__, make())
     stand(top, "d", (300, 45), 27, eye=150)
     spot(top, "hatch", (430, 285, 0), 60, (368, 262, 0), 205)
     spot(top, "trunk", (320, 350, 25), 60, (382, 345, 0), 190)
     (x, y), (w, d) = HATCH
-    for name, at in dict(a=(x, y, 0), b=(x + w, y, 0), c=(x + w, y + d, 0)).items():
+    for name, at in dict(a=(x + w, y, 2), b=(x, y, 2), c=(x, y + d, 2)).items():
         tape(top, f"hatch-{name}", at)
 
 
