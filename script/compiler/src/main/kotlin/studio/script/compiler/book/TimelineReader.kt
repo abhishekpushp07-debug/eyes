@@ -46,7 +46,7 @@ internal class TimelineReader(
         val found = told?.let { raw -> sources.find(raw) { row.say("learned", it) } }
         if (!first) row.say("id", "A clock above is called \"$id\" already")
         if (id == null || name == null || offset == null || found == null) return
-        clocks.add(BookClock(Clock(id, name, offset, found.target), found.home))
+        clocks.add(BookClock(row, Clock(id, name, offset, found.target), found.home, sources.heard(found)))
     }
 
     private fun offset(row: BookRow): Int? {
