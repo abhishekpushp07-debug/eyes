@@ -1,9 +1,52 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w3, saved 20:48:25 UTC, not all of it compiled
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w3, saved 20:58:36 UTC; resume/s07.md says what of it ran
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
+index c89125ddb..3bf0dab22 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
+@@ -75,11 +75,12 @@ internal class Ink(
+ /**
+  * Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
+  * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
+- * [turn] before each try, so that no frame has to carry the whole search.
++ * [turn] before each try, so that no frame has to carry the whole search. [height] is that of the second in heights of the first.
+  */
+ internal suspend fun lay(
+     first: Ink,
+     second: Ink,
++    height: Float,
+     turn: suspend () -> Unit,
+ ): Laid {
+     val dots = second.dots
+@@ -91,7 +92,7 @@ internal suspend fun lay(
+         }
+     val best = tries.maxBy { it.common }
+     val unit = WHOLE / first.tall
+-    return Laid(best.right * unit, best.down * unit, second.tall * unit, best.angle)
++    return Laid(best.right * unit, best.down * unit, height, best.angle)
+ }
+ 
+ private class Meeting(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
-index 0bd80f496..317fdb66b 100644
+index 0bd80f496..4aa73beb3 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
-@@ -31,6 +31,7 @@ import studio.ui.phone.paper.says
+@@ -13,9 +13,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.layout.onPlaced
++import androidx.compose.ui.layout.onSizeChanged
++import androidx.compose.ui.layout.positionInParent
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.toSize
+ import studio.script.model.words.P59Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
+@@ -31,6 +37,7 @@ import studio.ui.phone.paper.says
  internal fun PaperDesk.layerSurface(
      strength: Int = BackLamp.DARK,
      first: String? = null,
@@ -11,6 +54,108 @@ index 0bd80f496..317fdb66b 100644
  ) {
      val layers = question.held.layers ?: return
      val lamp = rememberSaveable(key, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
+@@ -40,13 +47,23 @@ internal fun PaperDesk.layerSurface(
+     val lex = Studio.lexicon
+     val size = question.held.size
+     paperTable {
+-        Box(Modifier.weight(FILL).fillMaxWidth(), Alignment.Center) {
++        // The hands have all the room around the page, and the page takes it when they make it larger.
++        Box(
++            Modifier.weight(FILL).fillMaxWidth().clipToBounds().sheetHands(pose) { pose.corner },
++            Alignment.Center,
++        ) {
+             Box(
+-                Modifier.aspectRatio(size.width.toFloat() / size.height).semantics { contentDescription = held.title },
++                Modifier
++                    .aspectRatio(size.width.toFloat() / size.height)
++                    .onSizeChanged { pose.lie(it.toSize(), it.width.toFloat() / it.height.coerceAtLeast(1)) }
++                    .onPlaced { pose.corner = it.positionInParent() }
++                    .semantics { contentDescription = held.title },
+             ) {
+-                HeldSheet(lamp, image) { held.Face(image, it) }
++                HeldSheet(lamp, image) { held.Face(image, Modifier.brought(pose).then(it)) }
+                 for (layer in lamp.shown) {
+-                    TouchPlace(layer.place, layer.says(lex), layer.id == chosen) { chosen = layer.id }
++                    TouchPlace(layer.place, layer.says(lex), layer.id == chosen, { Rect(pose.at, it * pose.scale) }) {
++                        chosen = layer.id
++                    }
+                 }
+             }
+             Box(Modifier.say(lamp.risen.says(lex)).liveRegion(polite = true).size(DOT.dp))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt
+index 6a1092a26..2c34ff1b8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt
+@@ -18,10 +18,12 @@ import kotlin.math.roundToInt
+ @Stable
+ internal class Lying(
+     private val table: HandTable,
++    private val apart: Float,
+ ) {
+     private val known = mutableStateMapOf<Pair<PaperBox, PaperBox>, Laid>()
+ 
+-    fun of(trait: String): Laid = known[boxes(trait)] ?: Laid()
++    /** How large the cuts are is known at once. How they lie on one another is searched for. */
++    fun of(trait: String): Laid = boxes(trait).let { known[it] ?: Laid(height = it.tall(apart)) }
+ 
+     suspend fun find(
+         first: ImageBitmap,
+@@ -41,7 +43,8 @@ internal fun PaperDesk.lying(
+     table: HandTable,
+ ): Lying {
+     val (first, second) = papers.map { paper -> paper.scan?.let { image(it) } }
+-    val lying = remember(table) { Lying(table) }
++    val (shape, other) = papers.map { it.ratio(image) }
++    val lying = remember(table, shape / other) { Lying(table, shape / other) }
+     LaunchedEffect(lying, table.strip, first, second) {
+         if (first != null && second != null) lying.find(first, second)
+     }
+@@ -56,9 +59,13 @@ internal suspend fun lie(
+     turn: suspend () -> Unit,
+ ): Laid {
+     val cell = (boxes.first.height * first.height / first.width / CELLS).toFloat()
+-    return lay(first.ink(boxes.first, cell), second.ink(boxes.second, cell), turn)
++    val apart = first.run { width.toFloat() / height } / second.run { width.toFloat() / height }
++    return lay(first.ink(boxes.first, cell), second.ink(boxes.second, cell), boxes.tall(apart), turn)
+ }
+ 
++/** The height of the second cut in heights of the first. The first sheet is [apart] times as wide for its height as the second. */
++private fun Pair<PaperBox, PaperBox>.tall(apart: Float): Float = (second.height / first.height).toFloat() * apart
++
+ private fun ImageBitmap.ink(
+     place: PaperBox,
+     cell: Float,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
+index 525957f91..ae59da018 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
+@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.geometry.center
+ import studio.script.model.story.PaperBox
+ 
+ /** One place of a trait on its sheet. */
+@@ -30,13 +31,17 @@ internal class SheetPose {
+     private var window = Size.Zero
+     private var ratio = FITS
+ 
++    /** The eyes rest on the middle of the window, so what lies there stays there when the phone is turned. */
+     fun lie(
+         window: Size,
+         ratio: Float,
+     ) {
++        val old = this.window
++        val turned = old.width > START && old.width != window.width
++        val moved = if (turned) window.center - (old.center - at) * (window.width / old.width) else at
+         this.window = window
+         this.ratio = ratio
+-        keep(at)
++        keep(moved)
+     }
+ 
+     /** What lies between the fingers stays between them. */
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
 index fb127c7ac..7d1c4a891 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
@@ -67,20 +212,24 @@ index fb127c7ac..7d1c4a891 100644
  @Composable
  internal fun PaperDesk.inkCut(
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
-index 4da8eb9ee..0a17247b3 100644
+index 4da8eb9ee..7458ef44e 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
-@@ -1,11 +1,24 @@
+@@ -1,11 +1,28 @@
  package studio.surfaces.paper
  
 +import android.graphics.Bitmap
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.width
++import androidx.compose.runtime.BroadcastFrameClock
++import androidx.compose.runtime.MonotonicFrameClock
 +import androidx.compose.ui.graphics.asAndroidBitmap
 +import androidx.compose.ui.graphics.asImageBitmap
 +import androidx.compose.ui.layout.onSizeChanged
 +import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.launch
  import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.yield
  import org.junit.Test
  import org.junit.runner.RunWith
  import org.robolectric.RobolectricTestRunner
@@ -95,7 +244,7 @@ index 4da8eb9ee..0a17247b3 100644
  import kotlin.math.abs
  import kotlin.test.assertEquals
  import kotlin.test.assertTrue
-@@ -32,6 +45,45 @@ internal class InkFitTest {
+@@ -32,6 +49,68 @@ internal class InkFitTest {
          }
      }
  
@@ -137,6 +286,29 @@ index 4da8eb9ee..0a17247b3 100644
 +            }
 +        }
 +    }
++
++    /** The search takes many frames. Nobody may see a cut change its size at the end of it. */
++    @Test
++    fun theHeightIsKnownBeforeTheSearchIsOver() =
++        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { notes ->
++            val table = HandTable(notes.desk().question)
++            for (second in listOf(false, true)) table.lift(table.spots(second).first { it.trait == "lean" }, second)
++            val lying = Lying(table, 1f)
++            val before = lying.of("lean")
++            assertEquals(0f, before.turn)
++            runBlocking(BroadcastFrameClock()) {
++                val clock = coroutineContext[MonotonicFrameClock] as BroadcastFrameClock
++                val search = launch { lying.find(HandNotes.picture("note-a"), HandNotes.picture("note-c")) }
++                while (search.isActive) {
++                    clock.sendFrame(0)
++                    yield()
++                }
++            }
++            val after = lying.of("lean")
++            assertTrue(after.turn != 0f, "It was laid")
++            assertEquals(before.height, after.height)
++            assertTrue(abs(before.height - 1) > 0.01, "${before.height}")
++        }
 +
      private fun lay(
          other: String,
@@ -558,3 +730,124 @@ index 000000000..a8476e195
 +        val WIDE = Size(600f, 150f)
 +    }
 +}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
+index 29191d3f4..5e82b5d8c 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
+@@ -111,7 +111,7 @@ public fun <T : Any> PairStripView(
+                         val says = words.says(id, Studio.lexicon)
+                         Box(
+                             Modifier.held(says) { held = if (it) id else null }.padding(BETWEEN.dp),
+-                        ) { both(id, cut) }
++                        ) { both(id, words.lay(id).height, cut) }
+                     }
+                 }
+             }
+@@ -178,13 +178,19 @@ private fun slot() {
+     Box(Modifier.size(SLOT.dp, LOW.dp).drawBehind { drawRect(pen, style = dashes) })
+ }
+ 
++/** Both at one scale: the second is [tall] heights of the first. The taller one fills the strip, so its cards are all as high. */
+ @Composable
+ private fun <T : Any> both(
+     id: T,
++    tall: Float,
+     cut: @Composable (Cut<T>, Modifier) -> Unit,
+ ) {
+-    val size = Modifier.height(LOW.dp)
+-    CutPair(false, first = { cut(Cut(id, false), size) }, second = { cut(Cut(id, true), size) })
++    val first = LOW / tall.coerceAtLeast(1f)
++    CutPair(
++        false,
++        first = { cut(Cut(id, false), Modifier.height(first.dp)) },
++        second = { cut(Cut(id, true), Modifier.height((first * tall).dp)) },
++    )
+ }
+ 
+ /** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
+index dafd38a55..749778163 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
+@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+@@ -14,16 +17,22 @@ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.zIndex
+ import studio.script.model.story.PaperBox
+ import studio.ui.kit.Studio
+ import kotlin.math.roundToInt
+ 
+-/** Something on the page that can be touched now. It has no mark of its own until it is chosen. */
++/**
++ * Something on the page that can be touched now. It has no mark of its own until it is chosen. Of two that lie over one another
++ * the smaller one is on top. [sheet] says where in this room the whole page lies: a page that is brought closer grows, the line
++ * around a place and the least room for a finger do not.
++ */
+ @Composable
+ public fun TouchPlace(
+     place: PaperBox,
+     says: String,
+     chosen: Boolean,
++    sheet: (Size) -> Rect = { Rect(Offset.Zero, it) },
+     choose: () -> Unit,
+ ) {
+     val round = RoundedCornerShape(ROUND.dp)
+@@ -31,7 +40,8 @@ public fun TouchPlace(
+     val ring = Modifier.background(colors.paper.copy(alpha = WASH), round).border(LINE.dp, colors.pen, round)
+     Box(
+         Modifier
+-            .lying(place)
++            .zIndex(1 - (place.width * place.height).toFloat())
++            .lying(place, sheet)
+             .then(if (chosen) ring else Modifier)
+             .clickable(role = Role.Button, onClick = choose)
+             .semantics {
+@@ -41,20 +51,30 @@ public fun TouchPlace(
+     )
+ }
+ 
+-/** On its place of the page, and never too small for a finger. */
+-private fun Modifier.lying(place: PaperBox): Modifier =
++/** On its place of the page, never too small for a finger and never over the edge, where the finger would lose a part of it. */
++private fun Modifier.lying(
++    place: PaperBox,
++    sheet: (Size) -> Rect,
++): Modifier =
+     layout { measurable, room ->
++        val page = sheet(Size(room.maxWidth.toFloat(), room.maxHeight.toFloat()))
+         val least = TOUCH.dp.roundToPx()
+-        val width = (place.width * room.maxWidth).roundToInt().coerceAtLeast(least)
+-        val height = (place.height * room.maxHeight).roundToInt().coerceAtLeast(least)
++        val width = (place.width * page.width).roundToInt().coerceAtLeast(least)
++        val height = (place.height * page.height).roundToInt().coerceAtLeast(least)
+         val body = measurable.measure(Constraints.fixed(width, height))
+         layout(room.maxWidth, room.maxHeight) {
+-            val left = (place.x + place.width * HALF) * room.maxWidth - width * HALF
+-            val top = (place.y + place.height * HALF) * room.maxHeight - height * HALF
+-            body.place(left.roundToInt(), top.roundToInt())
++            val left = (place.x + place.width * HALF) * page.width - width * HALF
++            val top = (place.y + place.height * HALF) * page.height - height * HALF
++            body.place(
++                (page.left + left.inside(page.width - width)).roundToInt(),
++                (page.top + top.inside(page.height - height)).roundToInt(),
++            )
+         }
+     }
+ 
++/** A page can be narrower than a finger. Then the place begins where the page does. */
++private fun Double.inside(room: Float): Double = coerceAtMost(room.toDouble()).coerceAtLeast(0.0)
++
+ private const val HALF = 0.5
+ private const val LINE = 1.5f
+ private const val WASH = 0.14f

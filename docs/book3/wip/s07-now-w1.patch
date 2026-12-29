@@ -1,4 +1,4 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w1, saved 20:48:25 UTC, not all of it compiled
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w1, saved 20:58:36 UTC; resume/s07.md says what of it ran
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
 index 46984c211..c44829bcc 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
@@ -20,7 +20,7 @@ index 46984c211..c44829bcc 100644
              LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
              LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
-index 4d3a617e0..95c2f1162 100644
+index 4d3a617e0..f1963e73e 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/HabitRows.kt
 @@ -33,6 +33,7 @@ import studio.ui.kit.Studio
@@ -49,6 +49,15 @@ index 4d3a617e0..95c2f1162 100644
  
      private fun TypedPaper.does(lex: Lexicon): String {
          val habit =
+@@ -89,7 +97,7 @@ internal fun habitRow(
+ ) {
+     val lex = Studio.lexicon
+     val label = Studio.type.meta.copy(color = Studio.colors.onSurfaceMedium)
+-    val says = row.says(lex)
++    val says = row.says(lex, listOf(row.first, row.second).filter { it.shown(row.id) == null })
+     val touch = remember { MutableInteractionSource() }
+     val over by touch.collectIsPressedAsState()
+     Row(
 @@ -105,12 +113,11 @@ internal fun habitRow(
              Arrangement.spacedBy(PAD.dp),
          ) {
@@ -71,21 +80,8 @@ index 4d3a617e0..95c2f1162 100644
 -private const val LOW = 40
 -private const val TALL = 72
  private const val TOUCH = 48
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-index 59b38c829..2a07ab95c 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-@@ -187,7 +187,7 @@ internal fun PaperDesk.verdict(
-     val lex = Studio.lexicon
-     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-     var few by remember(proof) { mutableStateOf(false) }
--    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
-+    val told = if (few) P59Words.FEW else start
-     BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
-     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
-         for ((claim, word) in listOf(SAME to same, APART to apart)) {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
-index 41e447201..d08505245 100644
+index 41e447201..47c61e406 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt
 @@ -1,5 +1,7 @@
@@ -134,7 +130,7 @@ index 41e447201..d08505245 100644
 +        val wide = TypeHabits(leading = 200, afterStop = 2)
 +        val pages = PaperSample.machines(close, wide).pages()
 +        val bare = PaperSample.machines(close, wide, PaperSample.letter.take(1)).pages().last()
-+        val rows = listOf("The grey parce\nhad signed for", "The weather is\nthe day shift.", "Nothing to measure")
++        val rows = listOf("The grey parce\nsigned for it.", "The weather is\nday shift.", "Nothing to measure")
 +        spokenScreen(
 +            {
 +                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
@@ -206,7 +202,7 @@ index b2eb5c943..a84f653f0 100644
      }
  
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
-index abad7c7cb..1178fb7ea 100644
+index abad7c7cb..96736682c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt
 @@ -3,7 +3,7 @@ package studio.ui.phone.paper
@@ -297,7 +293,7 @@ index abad7c7cb..1178fb7ea 100644
      Box(
          modifier
 -            .height(height)
-+            .heightIn(TALL.dp, TALL.dp)
++            .heightIn(min = maxOf(paper.height(trait), beside.height(trait)))
              .background(Studio.colors.paper)
              .clipToBounds()
              .padding(start = edge),

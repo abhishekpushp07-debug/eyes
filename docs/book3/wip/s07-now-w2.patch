@@ -1,17 +1,16 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 20:48:25 UTC, not all of it compiled
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 20:58:36 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
 new file mode 100644
-index 000000000..693c1153b
+index 000000000..8b6a4774b
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,153 @@
 +package studio.surfaces.paper
 +
 +import androidx.compose.animation.core.animate
 +import androidx.compose.animation.core.tween
 +import androidx.compose.foundation.gestures.awaitEachGesture
 +import androidx.compose.foundation.gestures.awaitFirstDown
-+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 +import androidx.compose.foundation.gestures.drag
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.DisposableEffect
@@ -79,34 +78,48 @@ index 000000000..693c1153b
 +/** A slip of paper that goes with the finger and lies in its place again when it is [dropped]. */
 +@Composable
 +internal fun Modifier.slip(dropped: (finger: Offset) -> Unit): Modifier {
-+    val slip = remember { Slip() }
++    val slip = rememberSlip()
 +    val drop by rememberUpdatedState(dropped)
-+    val scope = rememberCoroutineScope()
-+    val time by rememberUpdatedState(if (Studio.reduceMotion) NOW else HOME_MS)
 +    return onGloballyPositioned { slip.place = it }
 +        .zIndex(if (slip.held) AWAY else THERE)
 +        .pointerInput(slip) {
 +            awaitEachGesture {
 +                val down = awaitFirstDown(requireUnconsumed = false)
-+                val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-+                if (start == null) return@awaitEachGesture
-+                slip.go(start.position - down.position)
++                // So short a way may still be a tap. The slip goes with it all the same.
++                var taken = false
 +                val let =
-+                    drag(start.id) {
-+                        it.consume()
-+                        slip.go(it.position - down.position)
++                    drag(down.id) {
++                        val way = it.position - down.position
++                        slip.go(way)
++                        taken = taken || way.getDistance() > viewConfiguration.touchSlop
++                        if (taken) it.consume()
 +                    }
-+                if (let) slip.finger(down.position)?.let(drop)
-+                slip.home(scope, time)
++                if (let && taken) slip.finger(down.position)?.let(drop)
++                slip.home()
 +            }
-+        }.graphicsLayer {
-+            translationX = slip.way.x
-+            translationY = slip.way.y
-+        }
++        }.liesWith(slip)
 +}
 +
++/** Only the layer moves while the finger does. */
++internal fun Modifier.liesWith(slip: Slip): Modifier =
++    graphicsLayer {
++        translationX = slip.way.x
++        translationY = slip.way.y
++    }
++
++@Composable
++internal fun rememberSlip(): Slip {
++    val time = rememberUpdatedState(if (Studio.reduceMotion) NOW else HOME_MS)
++    val scope = rememberCoroutineScope()
++    return remember { Slip(scope) { time.value } }
++}
++
++/** Paper under a finger: how far it is from its place, and its way back. */
 +@Stable
-+private class Slip {
++internal class Slip(
++    private val scope: CoroutineScope,
++    private val time: () -> Int,
++) {
 +    var place: LayoutCoordinates? = null
 +    var way by mutableStateOf(Offset.Zero)
 +        private set
@@ -124,19 +137,20 @@ index 000000000..693c1153b
 +    /** Where the finger is on the screen that took the slip at [from]. */
 +    fun finger(from: Offset): Offset? = place?.takeIf { it.isAttached }?.localToRoot(from + way)
 +
-+    fun home(
-+        scope: CoroutineScope,
-+        milliseconds: Int,
-+    ) {
++    fun home() {
 +        val from = way
++        val milliseconds = time()
++        if (milliseconds == NOW) return lie()
 +        going =
 +            scope.launch {
-+                if (milliseconds > NOW) {
-+                    animate(AWAY, THERE, animationSpec = tween(milliseconds)) { part, _ -> way = from * part }
-+                }
-+                way = Offset.Zero
-+                held = false
++                animate(AWAY, THERE, animationSpec = tween(milliseconds)) { part, _ -> way = from * part }
++                lie()
 +            }
++    }
++
++    private fun lie() {
++        way = Offset.Zero
++        held = false
 +    }
 +}
 +
@@ -297,12 +311,82 @@ index 525957f91..83fa43914 100644
      (finger - Offset(finger.x.coerceIn(left, right), finger.y.coerceIn(top, bottom))).getDistance()
  
  private const val START = 0f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
+new file mode 100644
+index 000000000..664a16721
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
+@@ -0,0 +1,64 @@
++package studio.surfaces.paper
++
++import androidx.compose.animation.core.animate
++import androidx.compose.animation.core.tween
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.TransformOrigin
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.layout.boundsInRoot
++import androidx.compose.ui.layout.onPlaced
++import androidx.compose.ui.layout.positionInRoot
++
++/** Alone, the held half lies in the middle. When a second one comes it goes to its own side, and nobody sees it jump. */
++@Stable
++internal class TornAside {
++    private var middle: Rect? = null
++    private var way by mutableStateOf(Offset.Zero)
++    private var size by mutableFloatStateOf(THERE)
++
++    /** The part of the way that is still before it. */
++    private var left by mutableFloatStateOf(NOTHING)
++
++    /** Without [milliseconds] it is on its side at once, as if it had never lain elsewhere. */
++    fun alone(milliseconds: Int): Modifier =
++        if (milliseconds == NOW) {
++            Modifier
++        } else {
++            Modifier.onPlaced {
++                middle = it.boundsInRoot()
++                left = THERE
++            }
++        }
++
++    /** Placed before it is drawn, it is seen in the middle once more before it goes. */
++    fun beside(): Modifier =
++        Modifier
++            .onPlaced {
++                val from = middle ?: return@onPlaced
++                way = from.topLeft - it.positionInRoot()
++                size = from.width / it.size.width
++            }.graphicsLayer {
++                translationX = way.x * left
++                translationY = way.y * left
++                scaleX = THERE + (size - THERE) * left
++                scaleY = scaleX
++                transformOrigin = TransformOrigin(NOTHING, NOTHING)
++            }
++
++    suspend fun go(milliseconds: Int) {
++        if (left > NOTHING) animate(left, NOTHING, animationSpec = tween(milliseconds)) { part, _ -> left = part }
++    }
++
++    private companion object {
++        const val THERE = 1f
++        const val NOTHING = 0f
++        const val NOW = 0
++    }
++}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
 new file mode 100644
-index 000000000..c0ea95db2
+index 000000000..fb570b3bf
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,169 @@
 +package studio.surfaces.paper
 +
 +import androidx.compose.animation.core.animate
@@ -311,6 +395,7 @@ index 000000000..c0ea95db2
 +import androidx.compose.foundation.gestures.awaitFirstDown
 +import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 +import androidx.compose.foundation.gestures.drag
++import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.Stable
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableFloatStateOf
@@ -319,6 +404,7 @@ index 000000000..c0ea95db2
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.input.pointer.PointerEventPass
 +import androidx.compose.ui.input.pointer.pointerInput
 +import androidx.compose.ui.layout.LayoutCoordinates
 +import androidx.compose.ui.layout.onGloballyPositioned
@@ -348,6 +434,7 @@ index 000000000..c0ea95db2
 +    private var fresh = false
 +    private var grown by mutableFloatStateOf(WHOLE)
 +    internal val tray = mutableMapOf<String, LayoutCoordinates>()
++    val aside: TornAside = TornAside()
 +
 +    private var above by mutableStateOf(false)
 +
@@ -393,7 +480,8 @@ index 000000000..c0ea95db2
 +        try {
 +            slide()
 +        } finally {
-+            above = false
++            // The next piece may be in the hand already.
++            if (piece == null) above = false
 +        }
 +
 +    suspend fun grow(milliseconds: Int) {
@@ -449,6 +537,25 @@ index 000000000..c0ea95db2
 +                }
 +            }
 +        }
++
++/** Nobody knows yet whether the finger will take the paper, move the tray or only touch. The paper goes with its first steps. */
++@Composable
++internal fun Modifier.tornLed(): Modifier {
++    val slip = rememberSlip()
++    return pointerInput(slip) {
++        awaitEachGesture {
++            val down = awaitFirstDown(requireUnconsumed = false)
++            do {
++                awaitPointerEvent()
++                // When all the others have seen the step, it is clear whether one of them took it.
++                val step = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
++                val free = step != null && step.pressed && !step.isConsumed
++                if (free) slip.go(step.position - down.position)
++            } while (free)
++            slip.home()
++        }
++    }.liesWith(slip)
++}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
 index 13c7686b7..6fc6e9761 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
@@ -463,10 +570,18 @@ index 13c7686b7..6fc6e9761 100644
      fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
  
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-index 2084d2b0a..c4a5ca9fb 100644
+index 2084d2b0a..4a9ba54a8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
+@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+@@ -26,6 +27,8 @@ import androidx.compose.runtime.setValue
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.graphics.ImageBitmap
@@ -475,7 +590,7 @@ index 2084d2b0a..c4a5ca9fb 100644
  import androidx.compose.ui.platform.LocalDensity
  import androidx.compose.ui.semantics.Role
  import androidx.compose.ui.semantics.contentDescription
-@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.stateDescription
+@@ -35,6 +38,8 @@ import androidx.compose.ui.semantics.stateDescription
  import androidx.compose.ui.unit.Dp
  import androidx.compose.ui.unit.DpSize
  import androidx.compose.ui.unit.dp
@@ -484,7 +599,7 @@ index 2084d2b0a..c4a5ca9fb 100644
  import kotlinx.coroutines.launch
  import studio.script.model.ir.Target
  import studio.script.model.story.TornEdge
-@@ -58,6 +62,9 @@ internal fun PaperDesk.tornSurface(
+@@ -58,12 +63,15 @@ internal fun PaperDesk.tornSurface(
  ) {
      val held = question.held
      var chosen by rememberSaveable(key) { mutableStateOf(opened.piece) }
@@ -494,7 +609,14 @@ index 2084d2b0a..c4a5ca9fb 100644
      val pieces = question.others.map { drawn(it) }
      val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
      paperTable {
-@@ -74,12 +81,18 @@ internal fun PaperDesk.tornSurface(
+         if (loose == null) {
+             Box(Modifier.weight(UNIT).fillMaxWidth(), Alignment.Center) {
+-                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image)
++                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image, hand.aside.alone(time))
+             }
+             val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+             BasicText(Studio.lexicon.text(P59Words.START_TEAR), style = body)
+@@ -74,12 +82,19 @@ internal fun PaperDesk.tornSurface(
                      rememberSaveable(key, saver = TornTable.saver(pair.first, pair.second)) {
                          TornTable(pair.first, pair.second, opened.pose)
                      }
@@ -507,15 +629,16 @@ index 2084d2b0a..c4a5ca9fb 100644
 -            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image)
 +            val id = paper.sheet.file.value
 +            val taken =
-+                Modifier.tornTaken(hand, id) {
-+                    chosen = id
-+                    scope.launch { hand.grow(time) }
-+                }
++                Modifier
++                    .tornTaken(hand, id) {
++                        chosen = id
++                        scope.launch { hand.grow(time) }
++                    }.tornLed()
 +            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image, taken)
          }
      }
  }
-@@ -88,11 +101,12 @@ internal fun PaperDesk.tornSurface(
+@@ -88,11 +103,12 @@ internal fun PaperDesk.tornSurface(
  @Composable
  private fun ColumnScope.pair(
      table: TornTable,
@@ -530,8 +653,11 @@ index 2084d2b0a..c4a5ca9fb 100644
      val lex = Studio.lexicon
      val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
      val scope = rememberCoroutineScope()
-@@ -111,11 +125,13 @@ private fun ColumnScope.pair(
+@@ -109,15 +125,19 @@ private fun ColumnScope.pair(
+             },
+         )
      }
++    LaunchedEffect(hand) { hand.aside.go(time) }
      val level = table.held.level
      BoxWithConstraints(
 -        Modifier.weight(UNIT).fillMaxWidth(),
@@ -544,9 +670,13 @@ index 2084d2b0a..c4a5ca9fb 100644
 +
 +        fun letGo() = hands { hand.rest { release(near / px, time) } }
          val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
-         held.cut(table.held, length, image, Modifier.along(table.held, start + length * table.place(table.held)))
+-        held.cut(table.held, length, image, Modifier.along(table.held, start + length * table.place(table.held)))
++        val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
++        held.cut(table.held, length, image, side)
          val state = lex.text(table.word())
-@@ -125,13 +141,19 @@ private fun ColumnScope.pair(
+         loose.cut(
+             table.loose,
+@@ -125,13 +145,19 @@ private fun ColumnScope.pair(
              image,
              Modifier
                  .along(table.loose, start + length * table.place(table.loose))
@@ -882,32 +1012,233 @@ index 7c5fe02b9..b028d0ca4 100644
  
      val copies: Papers.Question by lazy {
          val before = receipt.map { it.replace("██████", "Norton") }
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
 new file mode 100644
-index 000000000..e46bf25c4
+index 000000000..0ec442662
 --- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
-@@ -0,0 +1,371 @@
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
+@@ -0,0 +1,115 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.size
-+import androidx.compose.runtime.CompositionLocalProvider
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Rect
 +import androidx.compose.ui.platform.LocalView
-+import androidx.compose.ui.semantics.SemanticsNode
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
 +import androidx.compose.ui.unit.dp
 +import kotlinx.coroutines.CoroutineScope
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.awaitCancellation
 +import kotlinx.coroutines.launch
 +import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.script.model.story.TornEdge
++import studio.surfaces.SpokenScreen
++import studio.surfaces.paper.TornTray.FRAME
++import studio.surfaces.paper.TornTray.LONG
++import studio.surfaces.paper.TornTray.NEAR
++import studio.surfaces.spokenScreen
++
++/** The second in which a piece is taken: no paper on the page jumps. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class TornStepsTest {
++    private lateinit var view: View
++
++    /** It makes room for the second one from where it was seen last. Without motion it is on its side at once. */
++    @Test
++    fun theHeldHalfGoesToItsSideInSmallSteps() {
++        for (question in listOf(PaperSample.torn, PaperSample.upright(TornEdge.Side.LEFT))) {
++            for (still in listOf(true, false)) {
++                play(question, still) {
++                    val alone = held()
++                    val from = thumb(NEAR).center
++                    val hand = PaperHand(view)
++                    hand.down(listOf(from))
++                    hand.move(listOf(from - Offset(0f, 30f)))
++                    val seen =
++                        List(20) {
++                            advance(FRAME)
++                            held(initialNodes())
++                        }
++                    hand.up()
++                    val whole = (seen.last().center - alone.center).getDistance()
++                    val steps = (listOf(alone) + seen).zipWithNext { a, b -> (b.center - a.center).getDistance() }
++                    assertTrue("$alone ${seen.last()}", whole > 50f)
++                    if (still) {
++                        assertEquals(seen.last(), seen.first())
++                    } else {
++                        assertTrue("$steps of $whole", steps.all { it < whole / 3 })
++                    }
++                }
++            }
++        }
++    }
++
++    /** Nobody knows yet what the finger wants. Taken, the paper in the tray lies in its place again: there is only one in the hand. */
++    @Test
++    fun thePaperInTheTrayGoesWithTheFirstStepOfTheFinger() {
++        for (still in listOf(true, false)) {
++            play(PaperSample.torn, still) {
++                val home = paper(view)
++                val hand = PaperHand(view)
++                for (last in listOf(Offset(-3f, -5f), Offset(20f, -90f))) {
++                    hand.down(listOf(home.center))
++                    for (way in listOf(Offset(1f, -2f), Offset(-3f, -5f))) {
++                        hand.move(listOf(home.center + way))
++                        advance(FRAME)
++                        assertTrue("$way", (paper(view).center - home.center - way).getDistance() < 1f)
++                    }
++                    hand.move(listOf(home.center + last))
++                    if (last.y < -50f) advance(LONG).also { assertEquals(home, paper(view)) }
++                    hand.up()
++                    advance(LONG)
++                    assertEquals(home, paper(view))
++                    assertLies()
++                }
++            }
++        }
++    }
++
++    /** The piece before is still sliding to its rest when the next one is taken. */
++    @Test
++    fun thePieceInTheHandIsOverEverythingUntilItRests() {
++        val hand = TornHand()
++        spokenScreen({
++            view = LocalView.current
++            Box(Modifier.size(80.dp).tornTaken(hand, NEAR) { })
++        }) {
++            nodes()
++            val before = CoroutineScope(Dispatchers.Unconfined).launch { hand.rest { awaitCancellation() } }
++            val finger = PaperHand(view)
++            finger.down(listOf(Offset(40f, 60f)))
++            finger.move(listOf(Offset(40f, 20f)))
++            before.cancel()
++            assertEquals(1f, hand.height)
++            finger.up()
++            assertEquals(0f, hand.height)
++        }
++    }
++
++    private fun play(
++        question: Papers.Question,
++        still: Boolean = true,
++        game: SpokenScreen.() -> Unit,
++    ) = tornPage(question, still, { view = it }, game)
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+new file mode 100644
+index 000000000..048256bdc
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+@@ -0,0 +1,89 @@
++package studio.surfaces.paper
++
++import android.view.View
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
 +import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import studio.engine.paper.Papers
++import studio.script.model.Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.paper.TornTray.AROUND
++import studio.surfaces.paper.TornTray.NEAR
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import kotlin.test.assertNotNull
++
++/** The torn page as the game opens it. The fingers go to its [view]. */
++internal fun tornPage(
++    question: Papers.Question,
++    still: Boolean,
++    view: (View) -> Unit,
++    game: SpokenScreen.() -> Unit,
++) {
++    val desk = PaperSample.desk(question)
++    spokenScreen({
++        view(LocalView.current)
++        StudioTheme(dark = false, reduceMotion = still) {
++            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
++        }
++    }, game)
++}
++
++internal fun SpokenScreen.thumbs(): List<Rect> =
++    nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
++
++/** The piece in the tray itself, without the room around it that belongs to the finger. */
++internal fun SpokenScreen.paper(view: View): Rect {
++    nodes()
++    return (view as RootForTest)
++        .semanticsOwner
++        .getAllSemanticsNodes(mergingEnabled = false)
++        .single { NEAR in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) == null }
++        .boundsInRoot
++}
++
++internal fun SpokenScreen.thumb(name: String): Rect =
++    nodes().single { it.clickable && name in it.description }.boundsInRoot.deflate(AROUND)
++
++/** The piece on the table says how it lies, the one in the tray does not. */
++internal fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNode? =
++    on.singleOrNull {
++        "Half from" in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) != null
++    }
++
++internal fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
++    on.single { "Upper half" in it.description }.boundsInRoot
++
++internal fun SpokenScreen.state(): String =
++    loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
++
++internal fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
++
++/** On the table paper is beside paper: neither piece covers the middle of the other. */
++internal fun SpokenScreen.assertLies() {
++    val (piece, held) = assertNotNull(loose(), "Nothing on the table").boundsInRoot to held()
++    assertFalse("$piece $held", piece.contains(held.center) || held.contains(piece.center))
++    assertTrue("$piece", piece.center.y < thumbs().first { !it.isEmpty }.top)
++}
++
++/** The pieces in the tray and the time their paper takes. */
++internal object TornTray {
++    const val NEAR = "Half from the coat"
++    const val FAR = "Half from the bin"
++    const val FRAME = 16L
++    const val LONG = 400L
++
++    /** The tray's own edge around a paper. */
++    const val AROUND = 8f
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
+new file mode 100644
+index 000000000..a90ca309b
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
+@@ -0,0 +1,235 @@
++package studio.surfaces.paper
++
++import android.view.View
++import androidx.compose.ui.geometry.Offset
++import org.junit.Assert.assertEquals
 +import org.junit.Assert.assertNull
 +import org.junit.Assert.assertTrue
 +import org.junit.Test
@@ -916,15 +1247,13 @@ index 000000000..e46bf25c4
 +import org.robolectric.annotation.Config
 +import studio.engine.paper.Papers
 +import studio.kernel.AssetId
-+import studio.script.model.Words
 +import studio.script.model.story.TornEdge
 +import studio.surfaces.SpokenScreen
-+import studio.surfaces.clickable
 +import studio.surfaces.description
-+import studio.surfaces.label
-+import studio.surfaces.spokenScreen
-+import studio.ui.kit.LocalStudioLexicon
-+import studio.ui.kit.StudioTheme
++import studio.surfaces.paper.TornTray.FAR
++import studio.surfaces.paper.TornTray.FRAME
++import studio.surfaces.paper.TornTray.LONG
++import studio.surfaces.paper.TornTray.NEAR
 +import kotlin.math.abs
 +import kotlin.test.assertNotNull
 +
@@ -1103,95 +1432,11 @@ index 000000000..e46bf25c4
 +            }
 +        }
 +
-+    /** It makes room for the second one from where it was seen last. Without motion it is on its side at once. */
-+    @Test
-+    fun theHeldHalfGoesToItsSideInSmallSteps() {
-+        for (question in listOf(PaperSample.torn, PaperSample.upright(TornEdge.Side.LEFT))) {
-+            for (still in listOf(true, false)) {
-+                play(question, still) {
-+                    val alone = held()
-+                    val from = thumb(NEAR).center
-+                    val hand = PaperHand(view)
-+                    hand.down(listOf(from))
-+                    hand.move(listOf(from - Offset(0f, 30f)))
-+                    val seen =
-+                        List(20) {
-+                            advance(FRAME)
-+                            held(initialNodes())
-+                        }
-+                    hand.up()
-+                    val whole = (seen.last().center - alone.center).getDistance()
-+                    val steps = (listOf(alone) + seen).zipWithNext { a, b -> (b.center - a.center).getDistance() }
-+                    assertTrue("$alone ${seen.last()}", whole > 50f)
-+                    if (still) {
-+                        assertEquals(seen.last(), seen.first())
-+                    } else {
-+                        assertTrue("$steps of $whole", steps.all { it < whole / 3 })
-+                    }
-+                }
-+            }
-+        }
-+    }
-+
-+    /** Back at the tray while the piece before still grows: only the new one is in the hand, and it grows from its own size. */
-+    @Test
-+    fun aHandQuickerThanThePaperHoldsOnlyTheNewPiece() =
-+        play(PaperSample.torn, still = false) {
-+            val thumb = thumb(FAR)
-+            PaperHand(view).run {
-+                val from = thumb(NEAR).center
-+                down(listOf(from))
-+                move(listOf(from - Offset(0f, 150f)))
-+                advance(5 * FRAME)
-+                initialNodes()
-+                up()
-+            }
-+            val hand = PaperHand(view)
-+            hand.down(listOf(thumb.center))
-+            val widths =
-+                (30..240 step 15).map { way ->
-+                    hand.move(listOf(thumb.center - Offset(0f, way.toFloat())))
-+                    advance(FRAME)
-+                    checkNotNull(loose(initialNodes())).boundsInRoot.width
-+                }
-+            hand.up()
-+            assertTrue("$widths of ${thumb.width}", widths.first() < 2 * thumb.width)
-+            assertTrue("$widths", widths.zipWithNext().all { (before, next) -> next - before in -1f..widths.last() / 3 })
-+        }
-+
-+    /** The piece before is still sliding to its rest when the next one is taken. */
-+    @Test
-+    fun thePieceInTheHandIsOverEverythingUntilItRests() {
-+        val hand = TornHand()
-+        spokenScreen({
-+            view = LocalView.current
-+            Box(Modifier.size(80.dp).tornTaken(hand, NEAR) { })
-+        }) {
-+            nodes()
-+            val before = CoroutineScope(Dispatchers.Unconfined).launch { hand.rest { awaitCancellation() } }
-+            val finger = PaperHand(view)
-+            finger.down(listOf(Offset(40f, 60f)))
-+            finger.move(listOf(Offset(40f, 20f)))
-+            before.cancel()
-+            assertEquals(1f, hand.height)
-+            finger.up()
-+            assertEquals(0f, hand.height)
-+        }
-+    }
-+
 +    private fun play(
 +        question: Papers.Question,
 +        still: Boolean = true,
 +        game: SpokenScreen.() -> Unit,
-+    ) {
-+        val desk = PaperSample.desk(question)
-+        spokenScreen({
-+            view = LocalView.current
-+            StudioTheme(dark = false, reduceMotion = still) {
-+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
-+            }
-+        }, game)
-+    }
++    ) = tornPage(question, still, { view = it }, game)
 +
 +    /** Eight pieces are more than a screen is wide. */
 +    private fun many(): Papers.Question =
@@ -1219,43 +1464,8 @@ index 000000000..e46bf25c4
 +        advance(LONG)
 +    }
 +
-+    private fun SpokenScreen.thumbs(): List<Rect> =
-+        nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
-+
-+    private fun SpokenScreen.thumb(name: String): Rect =
-+        nodes().single { it.clickable && name in it.description }.boundsInRoot.deflate(AROUND)
-+
-+    /** The piece on the table says how it lies, the one in the tray does not. */
-+    private fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNode? =
-+        on.singleOrNull {
-+            "Half from" in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) != null
-+        }
-+
-+    private fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
-+        on.single { "Upper half" in it.description }.boundsInRoot
-+
-+    private fun SpokenScreen.state(): String =
-+        loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
-+
-+    private fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
-+
-+    /** On the table paper is beside paper: neither piece covers the middle of the other. */
-+    private fun SpokenScreen.assertLies() {
-+        val (piece, held) = assertNotNull(loose(), "Nothing on the table").boundsInRoot to held()
-+        assertFalse("$piece $held", piece.contains(held.center) || held.contains(piece.center))
-+        assertTrue("$piece", piece.center.y < thumbs().first { !it.isEmpty }.top)
-+    }
-+
 +    private companion object {
-+        const val NEAR = "Half from the coat"
-+        const val FAR = "Half from the bin"
-+        const val FRAME = 16L
-+        const val LONG = 400L
-+
 +        /** The longest teeth of both halves reach into one another. */
 +        const val TOOTH = 12f
-+
-+        /** The tray's own edge around a paper. */
-+        const val AROUND = 8f
 +    }
 +}

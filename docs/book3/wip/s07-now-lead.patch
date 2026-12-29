@@ -1,4 +1,4 @@
-# base 34d52d18cce1f57ab83c9867ef03a94a393b7324 · work in progress of the lead, not run yet
+# base 34d52d18cce1f57ab83c9867ef03a94a393b7324 · work in progress of lead, saved 20:58:36 UTC; resume/s07.md says what of it ran
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 new file mode 100644
 index 000000000..4e16f37b3
@@ -204,7 +204,7 @@ index 000000000..bd85e2cca
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
 new file mode 100644
-index 000000000..a0f0c0048
+index 000000000..f803a38a0
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
 @@ -0,0 +1,108 @@
@@ -252,7 +252,7 @@ index 000000000..a0f0c0048
 +        fun PaperPlay.drag(
 +            from: Offset,
 +            way: Offset,
-+        ) = touch(*Array(21) { lerp(from, from + way, it / 20f) })
++        ) = touch(List(21) { lerp(from, from + way, it / 20f) })
 +
 +        /** The same letter on both notes, each where it is seen. */
 +        fun PaperPlay.touchLetters(vararg traits: String) =
@@ -264,7 +264,7 @@ index 000000000..a0f0c0048
 +                        val page = HandNotes.picture(note)
 +                        val pose = SheetPose().apply { lie(window.size, page.width.toFloat() / page.height) }
 +                        val letter = table.spots(second).first { it.trait == trait }
-+                        touch(window.topLeft + pose.box(letter.box).center)
++                        touch(listOf(window.topLeft + pose.box(letter.box).center))
 +                    }
 +                }
 +            }
@@ -302,8 +302,8 @@ index 000000000..a0f0c0048
 +                },
 +                "fit" to {
 +                    // The letter is folded where the finger touches it, above the first crease and below the last one.
-+                    touch(seen("Letter").run { Offset(center.x, top + height / 8) })
-+                    touch(seen("Letter").run { Offset(center.x, bottom - height / 8) })
++                    touch(listOf(seen("Letter").run { Offset(center.x, top + height / 8) }))
++                    touch(listOf(seen("Letter").run { Offset(center.x, bottom - height / 8) }))
 +                    tap("Long envelope")
 +                    tap("Slide it in")
 +                    tap("Use this envelope")
@@ -317,7 +317,7 @@ index 000000000..a0f0c0048
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
-index 9fee0c227..c0f012263 100644
+index 9fee0c227..17bb53681 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 @@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
@@ -343,11 +343,11 @@ index 9fee0c227..c0f012263 100644
 +        screen.nodes().last { what(it) && !it.boundsInRoot.isEmpty }.boundsInRoot
 +
 +    /** A fingertip in its middle. */
-+    fun tap(words: String) = touch(seen(words).center)
++    fun tap(words: String) = touch(listOf(seen(words).center))
 +
 +    /** A finger comes down on the first point and lifts at the last. */
-+    fun touch(vararg way: Offset) {
-+        screen.touch(way.toList())
++    fun touch(way: List<Offset>) {
++        screen.touch(way)
 +        screen.advance(SETTLE)
 +    }
 +
@@ -368,14 +368,14 @@ index 3d052196d..0d8253799 100644
      val heard = mutableListOf<String>()
  
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
-index 388cbccab..7912cbe89 100644
+index 388cbccab..f27efcf9e 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
 @@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonObject
  import kotlinx.serialization.json.JsonPrimitive
  import studio.engine.director.Pace
  import studio.engine.query.InteractionView
-+import studio.engine.session.AtomicStore
++import studio.engine.save.AtomicStore
  import studio.engine.session.Intent
 +import studio.engine.session.SessionStorage
  import studio.engine.session.TitleSession
