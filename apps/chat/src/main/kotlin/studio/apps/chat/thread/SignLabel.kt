@@ -25,8 +25,10 @@ import studio.apps.chat.list.excerpt
 import studio.apps.chat.live.ChatPlayback
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
+import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 
 private const val SPOKEN_DP = 1
 private const val SINGLE = 1
@@ -39,23 +41,29 @@ private const val RIM_DP = 20
 /** Read in the header only, so a frame of the story never composes the conversation again. */
 internal val LocalSign = compositionLocalOf<State<Boolean>?> { null }
 
-/** A conversation opened while a sign stands shows it at once. Only a new sign waits for the message to leave. */
 @Composable
 internal fun ChatHost.signed(thread: ThreadId): State<Boolean> {
     val playback = (this as? RouteHost)?.playback
     val signs =
         remember(playback, thread) {
             val frames = playback?.session?.state ?: return@remember flowOf(false)
-            frames.map { playback.signed(it, thread) }.afterTheMessage()
+            frames.map { playback.signedMessage(it, thread) }.afterTheMessage()
         }
-    val now = remember(playback, thread) { playback?.run { signed(session.state.value, thread) } == true }
+    val now = remember(playback, thread) { playback?.run { signedMessage(session.state.value, thread) } != null }
     return signs.collectAsStateWithLifecycle(now)
 }
 
-private fun ChatPlayback.signed(
+/** While a sign stands, the last message is the player's and the sign belongs to it. Two in a row have one each. */
+private fun ChatPlayback.signedMessage(
     frame: SessionState,
     thread: ThreadId,
-): Boolean = owns(frame) && Watch.sign(frame, thread) != null
+): Int? {
+    if (!owns(frame) || Watch.sign(frame, thread) == null) return null
+    return frame.view
+        .items(OpContext.InThread(thread))
+        .lastOrNull { it is Item.Bubble }
+        ?.seq
+}
 
 /** A skin or a conversation that never says who is online has no second word either. */
 @Composable
