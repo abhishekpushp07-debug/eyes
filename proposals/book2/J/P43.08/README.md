@@ -13,3 +13,11 @@ Use one serialized, non-reentrant app writer. Send network, setting and space ch
 Warm handover preserves outstanding demand and its Stop. Trusted setup can abandon the exact ticket or commit its named client. Creating a new owner over the same service journal retires both the previous client and any proposed client. The journal retains the operation, transport attempt, producer epoch and service generation. A selected replacement may only drain or rescan that operation and consume its receipt once. A new live client and selection must establish fresh authority. The tests replace the owner at each of seven phases, including before start, during transfer and after verification. The original constructor without a transport remains a control for the simulated acknowledgment tests.
 
 These are isolated JVM fixtures. They assume immediate fetch acceptance, trusted catalogue facts and a scripted verification result. Durable journal writes, independent storage inspection, actual file verification, process death, the real channel, device behavior and product integration remain open.
+
+### Recovery control
+
+Trusted setup obtains each client from the current owner's `openClient()`. Replacing an owner rotates a session token in the journal. The journal has no pointer back to the old owner and needs no callback from it. Even a previously unused client or a client of another journal with matching site and generation cannot be installed. The service generation must still match on every turn.
+
+A cold replacement rejects selection until the exact old operation settles and a new live client is installed. Reissue with a higher producer epoch and obtain new approval if needed. If another attempt now occupies the same unit, recovery keeps the receipt pending and does not cancel the occupant. This control assumes the same in-memory journal and transport survive. It does not demonstrate disk recovery or a killed process.
+
+The serialized writer has exclusive use of the transport between reservation and immediate fetch. An adapter that allows other writers there must recheck availability and handle a failed start before attaching an attempt. The foreign-attempt control injects a mismatch after start to test cancellation on recovery only.

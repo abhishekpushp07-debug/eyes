@@ -31,7 +31,6 @@ class PrefetchPolicyTest {
     private val baseline = Facts(Trigger.Entered, "a", 1, 1, catalogue, emptySet(), Network.Unmetered)
     private val request = baseline.copy(trigger = Trigger.CurrentRequested, chapter = 2, completed = setOf("a" to 1),
         network = Network.Metered)
-    private fun client() = Client("service", 1)
 
     @Test fun oneAheadOnly() {
         for (trigger in listOf(Trigger.Entered, Trigger.Finished, Trigger.ForegroundBetweenChapters)) {
@@ -79,7 +78,7 @@ class PrefetchPolicyTest {
     @Test fun interruptedRescan() = runBlocking {
         for (cold in listOf(false, true)) for (stop in listOf(false, true)) {
             val host = DeliveryOwner("service") { 1 }
-            val old = client()
+            val old = host.openClient()
             check(host.commit(old, checkNotNull(host.prepare(old))))
             val firstWake = checkNotNull(host.select(request))
             check(host.approve(firstWake))
@@ -90,21 +89,21 @@ class PrefetchPolicyTest {
             val demand = checkNotNull(host.select(request.copy(epoch = 2)))
             check(!host.confirm(old, op, Phase.Rescanned))
             for (step in listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)) check(host.confirm(old, op, step))
-            val alien = client()
-            check(!host.consume(alien, op) && host.prepare(Client("other", 1)) == null)
+            val alien = host.openClient()
+            check(!host.consume(alien, op) && host.prepare(DeliveryOwner("other") { 1 }.openClient()) == null)
             val lost = checkNotNull(host.prepare(alien))
-            check(!host.consume(old, op) && !host.commit(client(), lost))
+            check(!host.consume(old, op) && !host.commit(host.openClient(), lost))
             if (cold) check(host.coldReplace()) else check(host.abandon(lost))
             check(!host.commit(alien, lost) && host.operation === op)
             check(host.wake === if (cold) null else demand)
             if (stop) check(host.stop(demand) == !cold)
-            val recovery = client()
+            val recovery = host.openClient()
             check(host.commit(recovery, checkNotNull(host.prepare(recovery))))
             check(!host.consume(old, op) && !host.consume(alien, op))
             check(!host.consume(recovery, DeliveryOwner.Operation(op.file)))
             check(host.consume(recovery, op) && !host.consume(recovery, op))
             check(host.reserve(recovery, demand) == null && host.prepare(old) == null)
-            val fresh = client()
+            val fresh = host.openClient()
             check(host.commit(fresh, checkNotNull(host.prepare(fresh))))
             val retry = if (cold || stop) checkNotNull(host.select(request.copy(epoch = 3))) else demand
             check(host.reserve(fresh, retry) == null && !host.approve(firstWake) && host.approve(retry))
@@ -116,7 +115,7 @@ class PrefetchPolicyTest {
 
     @Test fun queuedConsentAndVersionAreRechecked() = runBlocking {
         val host = DeliveryOwner("service") { 1 }
-        val client = client()
+        val client = host.openClient()
         check(host.commit(client, checkNotNull(host.prepare(client))))
         val demand = checkNotNull(host.select(request))
         check(host.approve(demand))
@@ -142,7 +141,7 @@ class PrefetchPolicyTest {
     @Test fun staleProducerAndService() = runBlocking {
         var generation = 1L
         val host = DeliveryOwner("service") { generation }
-        val client = client()
+        val client = host.openClient()
         check(host.commit(client, checkNotNull(host.prepare(client))))
         val old = checkNotNull(host.select(request.copy(catalogue =
             mapOf(2 to listOf(Asset(second.copy(version = "0"), Status.Missing))))))
@@ -157,7 +156,7 @@ class PrefetchPolicyTest {
 
     private fun FileKey.id() = UnitId(title, name, version, chapter)
 
-    private fun DeliveryOwner.install(): Client = client().also { check(commit(it, checkNotNull(prepare(it)))) }
+    private fun DeliveryOwner.install(): Client = openClient().also { check(commit(it, checkNotNull(prepare(it)))) }
 
     @Test fun installedFilesAdvanceOnlyAfterRescan() = runBlocking {
         val files = listOf(second, second.copy(name = "b"), second.copy(name = "c"))
@@ -207,7 +206,7 @@ class PrefetchPolicyTest {
             val drain = listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)
             for (step in drain.take(drain.indexOf(boundary) + 1)) check(old.confirm(live, op, step))
             check(old.phase == boundary)
-            val lost = client()
+            val lost = old.openClient()
             val ticket = old.prepare(lost)
             val host = DeliveryOwner(journal)
             check(host.operation === op && host.wake == null && host.select(request) == null)
@@ -218,7 +217,7 @@ class PrefetchPolicyTest {
             for (step in drain) {
                 if (host.phase == Phase.Rescanned || step.ordinal <= checkNotNull(host.phase).ordinal) continue
                 if (host.phase == Phase.Verified && step != Phase.Rescanned) continue
-                check(!old.confirm(live, op, step) && !host.confirm(client(), op, step))
+                check(!old.confirm(live, op, step) && !host.confirm(host.openClient(), op, step))
                 check(!host.confirm(recovery, DeliveryOwner.Operation(op.file), step))
                 check(host.confirm(recovery, op, step))
             }
@@ -273,5 +272,55 @@ class PrefetchPolicyTest {
         }
         val valid = request.copy(epoch = 2, network = Network.Unmetered)
         check(host.reserve(c, checkNotNull(host.select(valid))) != null)
+    }
+
+    @Test fun coldRecoveryRequiresFreshClientAndSelection() = runBlocking {
+        val script = FakeDelivery(mapOf(second.id() to 8L))
+        val journal = Journal("service", script) { 1 }
+        val old = DeliveryOwner(journal)
+        val c = old.install()
+        val unopened = old.openClient()
+        val demand = checkNotNull(old.select(request))
+        check(old.approve(demand))
+        val op = checkNotNull(old.reserve(c, demand))
+        check(old.start(c, op))
+        val fresh = DeliveryOwner(journal)
+        val foreign = DeliveryOwner("service") { 1 }.openClient()
+        check(fresh.prepare(unopened) == null && fresh.prepare(foreign) == null)
+        check(fresh.prepare(old.openClient()) == null && fresh.prepare(c) == null)
+        check(fresh.select(request.copy(epoch = 2)) == null && fresh.wake == null)
+        val recovery = fresh.openClient()
+        val ticket = checkNotNull(fresh.prepare(recovery))
+        check(!fresh.confirm(recovery, op, Phase.Stopped))
+        check(fresh.commit(recovery, ticket))
+        check(fresh.select(request.copy(epoch = 3)) == null && !fresh.approve(demand))
+        for (step in listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)) check(fresh.confirm(recovery, op, step))
+        check(fresh.consume(recovery, op) && fresh.wake == null)
+        check(fresh.select(request.copy(epoch = 4)) == null)
+        val live = fresh.install()
+        check(fresh.select(request.copy(epoch = 4)) == null)
+        val next = checkNotNull(fresh.select(request.copy(epoch = 5)))
+        check(fresh.reserve(live, next) == null && !fresh.approve(demand) && fresh.approve(next))
+        check(fresh.start(live, checkNotNull(fresh.reserve(live, next))))
+    }
+
+    @Test fun sameUnitDifferentAttemptCannotBeCancelledByRecovery() = runBlocking {
+        val script = FakeDelivery(mapOf(second.id() to 8L))
+        val journal = Journal("service", script) { 1 }
+        val old = DeliveryOwner(journal)
+        val c = old.install()
+        val demand = checkNotNull(old.select(request.copy(network = Network.Unmetered)))
+        val op = checkNotNull(old.reserve(c, demand))
+        check(old.start(c, op))
+        val first = checkNotNull(script.active)
+        script.cancel(first.unit)
+        check(script.advance(first, Event.Stopped) && script.advance(first, Event.Discard(first)))
+        script.fetch(first.unit, false)
+        val replacement = checkNotNull(script.active)
+        val fresh = DeliveryOwner(journal)
+        val recovery = fresh.install()
+        check(!fresh.confirm(recovery, op, Phase.Stopped))
+        check(fresh.operation === op && script.active === replacement && !script.draining)
+        check(script.advance(replacement, Event.Progress(1)))
     }
 }

@@ -16,21 +16,23 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
     /** Kept by the service fixture, separately from any one client or app owner. */
     internal class Journal(val site: String, val script: FakeDelivery?, val generation: () -> Long) {
         val pinned = generation()
-        var owner: DeliveryOwner? = null
+        var session: Any? = null
         var operation: Operation? = null
         var attempt: FakeDelivery.Attempt? = null
         var phase: Phase? = null
         var epoch = Long.MIN_VALUE
-        val retired = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Client, Boolean>())
     }
 
     private val script = journal.script
     private val port: PackDelivery? = script
-    private val retired = journal.retired
-    private fun live() = journal.owner === this && journal.generation() == journal.pinned
+    private var session = Any()
+    private val retired = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Client, Boolean>())
+    private var needsLiveClient = journal.session != null
+    private fun live() = journal.session === session && journal.generation() == journal.pinned
     private fun FileKey.id() = UnitId(title, name, version, chapter)
 
-    class Client(val site: String, val generation: Long)
+    class Client internal constructor(val site: String, val generation: Long, internal val session: Any)
+    fun openClient() = Client(journal.site, journal.pinned, session)
     class Wake internal constructor(val file: FileKey, val current: Boolean)
     class Ticket internal constructor(internal val client: Client, internal val cleanup: Operation?)
     class Operation internal constructor(val file: FileKey)
@@ -53,11 +55,14 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
 
     init {
         check(journal.generation() == journal.pinned)
-        journal.owner?.let { check(it.coldReplace()) }
-        journal.owner = this
+        check(port != null || operation == null || phase == Phase.Rescanned)
+        journal.session = session
+        // The previous owner may already be gone. Recover from the service journal alone.
+        withdrawActive()
     }
 
-    private fun valid(c: Client) = live() && c.site == journal.site && c.generation == journal.pinned
+    private fun valid(c: Client) = live() && c.session === session &&
+        c.site == journal.site && c.generation == journal.pinned
     private fun owns(c: Client, op: Operation) = c === selected && op === operation && valid(c)
 
     // A rotated client gets only the exact outstanding receipt. Live work needs a second setup.
@@ -72,6 +77,7 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
         selected?.let { retired.add(it) }
         selected = c
         cleanupOnly = operation != null
+        if (!cleanupOnly) needsLiveClient = false
         proposal = null
         consent = null
         return true
@@ -88,6 +94,7 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
     fun select(facts: Facts): Wake? {
         if (!live() || facts.epoch <= journal.epoch) return null
         journal.epoch = facts.epoch
+        if (needsLiveClient) return null
         val view = facts.copy(
             catalogue = facts.catalogue.mapValues { it.value.toList() },
             completed = facts.completed.toSet(),
@@ -190,7 +197,7 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
         if (phase != Phase.Reserved && phase != Phase.Started) return
         phase = Phase.Withdrawing
         consent = null
-        journal.attempt?.let { port?.cancel(it.unit) }
+        journal.attempt?.takeIf { script?.active === it }?.let { port?.cancel(it.unit) }
     }
 
     fun withdraw(c: Client, op: Operation): Boolean {
@@ -260,8 +267,10 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
     fun coldReplace(): Boolean {
         if (!live() || port == null && operation != null && phase != Phase.Rescanned) return false
         withdrawActive()
-        proposal?.let { retired.add(it.client) }
-        selected?.let { retired.add(it) }
+        session = Any()
+        journal.session = session
+        needsLiveClient = true
+        retired.clear()
         selected = null
         proposal = null
         wake = null
