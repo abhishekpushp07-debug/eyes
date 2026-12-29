@@ -48,6 +48,15 @@ internal fun Playback.comesAnyway(item: Item): Boolean {
     return clocks.keepsTime && (item.storyTime ?: end) <= end
 }
 
+/** A row that stopped for his eyes goes on by itself as soon as real time is back. */
+internal fun Playback.comeAnyway() {
+    val item = watching?.item ?: return
+    if (current.mode != DirectorMode.WAITING_FOCUS || !comesAnyway(item)) return
+    nudgeIn = null
+    waitMs = momentOf(item) ?: ZERO_MS
+    current = current.copy(mode = DirectorMode.REVEALING, nudge = null)
+}
+
 /** Typing, gaps and holds are cut to fit: no wait may push the next moment. */
 internal fun Playback.fitted(ms: Long): Long = minOf(ms, momentMs() ?: ms)
 
@@ -71,7 +80,7 @@ internal fun Playback.passMoment(event: Emit.ItemAdded) {
 }
 
 /** Neither pace nor hurry moves anything in real time. */
-private val Playback.rhythm: Pace get() = if (clocks.keepsTime) Pace.NORMAL else current.pace
+internal val Playback.rhythm: Pace get() = if (clocks.keepsTime) Pace.NORMAL else current.pace
 
 internal fun Playback.enqueueDelay(
     ctx: Ctx,

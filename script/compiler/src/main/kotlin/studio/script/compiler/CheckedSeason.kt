@@ -8,6 +8,7 @@ import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
+import studio.script.compiler.bind.callProblems
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
@@ -114,6 +115,7 @@ internal fun verifyEpisodes(
         problems.addAll(result.problemsOrEmpty())
         val lowered = result.getOrNull() ?: return@mapNotNull null
         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
+        problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
         lowered
     }
 }

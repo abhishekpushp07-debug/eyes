@@ -126,7 +126,7 @@ private fun Playback.advanceComposer(line: Composer) {
         }
 
         composer.typed == line.count -> {
-            val delay = if (autoSend) pacing.scale(profile.autoSendMs, current.pace) else null
+            val delay = if (autoSend) pacing.scale(profile.autoSendMs, rhythm) else null
             val ready = if (delay == null) line.ready else line.ready.copy(autoSendRemainingMs = delay)
             current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
             if (delay != null) {
@@ -139,7 +139,7 @@ private fun Playback.advanceComposer(line: Composer) {
             val typed = composer.typed
             val visible = Composing(line.context, line.text, typed)
             current = current.copy(mode = DirectorMode.REVEALING, composing = visible, ready = null)
-            val duration = pacing.scale(line.durationMs, current.pace, typing = true)
+            val duration = pacing.scale(line.durationMs, rhythm, typing = true)
             waitMs = componentDelay(typed, line.count, duration)
             queue.addFirst {
                 if (composer.generation == token) {

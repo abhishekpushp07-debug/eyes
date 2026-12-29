@@ -28,6 +28,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "optionPolicy",
                 "optionDelayMs",
                 "deadline",
+                "ring",
                 "option",
                 "thread",
                 "draft",
@@ -42,7 +43,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "claim",
             ),
         "choice.claim" to setOf("id", "from"),
-        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph"),
+        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call"),
         "model" to
             setOf(
                 "pin",
@@ -67,7 +68,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
         "art.regions" to setOf("id", "shape", "coords", "altLabel"),
         "stage" to
-            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount"),
+            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") + "hand",
         "doc" to setOf("id", "template", "pages", "pin"),
         "info" to
             setOf(
@@ -147,7 +148,7 @@ private fun scalar(
             choiceRule(key, raw)
         }
 
-        "missLimit", "deadline", "nth", "forwardedCount" -> {
+        "missLimit", "deadline", "ring", "nth", "forwardedCount" -> {
             positiveInteger(raw)
         }
 

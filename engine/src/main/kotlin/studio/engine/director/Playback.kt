@@ -106,7 +106,7 @@ internal class Playback(
         minutes: Int,
     ) {
         queue.add {
-            waitMs = fitted(holds.silence(minutes, current.pace))
+            waitMs = fitted(holds.silence(minutes, rhythm))
             current =
                 current.copy(
                     mode = DirectorMode.HOLDING,
@@ -127,7 +127,7 @@ internal class Playback(
             fixed = false
             progress.hold = ZERO_MS
             paidHoldMs = plan.fixedMs
-            waitMs = pacing.scale(plan.skippableMs, current.pace)
+            waitMs = pacing.scale(plan.skippableMs, rhythm)
         }
     }
 
@@ -199,7 +199,7 @@ internal class Playback(
         // A scene's skippable reading time can follow a completed, mandatory lock hold.
         val spent = if (readingScene) progress.hold else (progress.hold - remaining).coerceAtLeast(ZERO_MS)
         // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
-        val paid = if (current.pace == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
+        val paid = if (rhythm == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
         // A restored recap can be saved again before fixedWait consumes the offset.
         return current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
     }

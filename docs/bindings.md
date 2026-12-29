@@ -31,6 +31,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `optionPolicy` | `always` or `never` | tool setting | `"always"` |
 | `choice` | `optionDelayMs` | positive integer in milliseconds | tool setting | `12000` |
 | `choice` | `deadline` | positive integer in seconds | no deadline | `10` |
+| `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
@@ -50,6 +51,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
+| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -103,6 +105,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
 | `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
 | `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
+| `stage` | `hand` | `call` | the story dials by itself | `"call"` on a `Calling` line |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
@@ -420,6 +423,39 @@ A silent `[[choice.option]]` may specify `glyph = "opened"`, `"called"`, `"visit
 A `[[stage]]` pointing to narration in a conversation may specify `forwardedCount = 2` for two forwarded lines.
 The count must be a positive integer. A scene, spoken option or unrelated event cannot carry the mark.
 The title setting `showActions = false` suppresses action rows and leaves the original narration in place.
+
+## A ringing phone
+
+A call needs no binding. Bind one to put a choice on the ringing screen, or to let the player press the button.
+
+```toml
+[[choice]]
+at = "Wim is calling"
+ring = 6
+
+[[choice.option]]
+at = "Pick up"
+call = "answer"
+
+[[choice.option]]
+at = "I have it"
+say = true
+call = "message"
+
+[[choice.option]]
+at = "Let it ring"
+call = "ringout"
+
+[[stage]]
+at = 'event("Calling · Tove")'
+hand = "call"
+```
+
+Give every option of the choice one role, and no role twice. `message` needs an option that is sent as text. `ring` counts rings of
+three seconds. It is the deadline of the choice, so leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout`
+option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
+`hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
+Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## Models
 
