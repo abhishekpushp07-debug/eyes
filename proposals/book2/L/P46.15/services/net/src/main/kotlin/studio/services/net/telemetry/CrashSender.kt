@@ -69,8 +69,11 @@ class CrashSender<T>(
                         val reservation = CrashQuota(start, today, used + 1)
                         replace(reservation)
                         // Reserve a deletion reference even if the reply never arrives.
-                        if (!queue.sent(id) || id !in queue.remembered()) return@send
-                        if (!available(start, current, reservation) || post(body) == 400) queue.forget(setOf(id))
+                        if (!queue.sent(id)) return@send
+                        // A deletion can begin and finish while the final window is being sampled.
+                        val ready = available(start, current, reservation)
+                        if (id !in queue.remembered()) return@send
+                        if (!ready || post(body) == 400) queue.forget(setOf(id))
                     }
                 } finally {
                     active = false

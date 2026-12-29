@@ -6,11 +6,13 @@ with JDK 21 and JARS pointing to the existing Kotlin 2.5.0 and JUnit jars.
 ```bash
 set -e
 build=$(mktemp -d)
+trap 'rm -rf -- "$build"' EXIT
+vm=(-XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC)
 cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/junit-4.13.2.jar:$JARS/hamcrest-core-1.3.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
+java "${vm[@]}" -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
   -cp "$cp" P46.04/fixtures P46.0{2,4,5,6}/services/core/src/main P46.20/services/core/src/main \
   -d "$build/core.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
+java "${vm[@]}" -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
   -cp "$build/core.jar:$cp" P46.08/services/net/src/main P46.15/services/net/src -d "$build/net.jar"
 java -cp "$build/net.jar:$build/core.jar:$cp" org.junit.runner.JUnitCore studio.services.net.CrashSenderTest
 ```
@@ -36,11 +38,20 @@ Diagnostics only. Bind to the actual crash row and endpoint before integration.
 
 Five attempted posts per day at most, including refusals after reservation. Before
 posting, reserve the slot, replace the pending body with a deletion reference, then
-check the grant and window again. An interruption can cost a slot or lose a report.
+check the grant and window again. Check the live reference last, because deletion
+can retire it and reset its pending flag during the last check. Keep IDs unique
+across all writers and launches. The final queue read must be non-reentrant.
+An interruption can cost a slot or lose a report.
 This gives at most one attempt per queued ID. Timeouts and ambiguous outcomes retain
 the reference for the queue's 30-day deletion window. A definitive validation
 rejection (400) or a final local refusal removes it. Never retry an uncertain post.
 A failed purge or lost storage still requires recovery before enabling producers.
+
+Two synthetic restart paths stop after the reference write or inside the fake
+post, reopen from the saved settings, quota and bytes, then withdraw Diagnostics.
+Usage alone cannot send. Offline deletion survives another restart. One live
+reference remains until confirmation. A fresh report’s deletion reference expires on day 30.
+The collector must serialize deletion against late writes and deduplicate retries.
 
 P46.08 and P46.14 remain drafts. Keep guard timing, interrupted sends, authentic
 settings and storage, the production codec, P46.07, P44.21, P46.22, real build
