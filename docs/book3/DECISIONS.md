@@ -234,3 +234,7 @@ Seventeenth round, 29 December, 09:50 UTC. The second reader of AUDIT-3 is throu
     another option. That is wanted, since his answer would then stand for something he never said.
 82. **`Slug` is not touched** (S12/3): its ids stand in saves. Whoever makes an id from a written name compares the written names and reports the second one that gets a taken id, with both lines:
     `BookNames` and `Narration`.
+
+83. S07 carries its 15 lines in `Placeholders.kt` and `FilesReader.kt` itself: a picture that only `files.toml` names must reach the pack, or the page in Files is a title over nothing (found by the walk
+    P59.24). With its test that was red, and with the proof that every title without such a file comes out byte for byte as before. S01 is told. The rule behind 63, 77 and 83: **a crew may carry a small
+    line into S01's compiler itself** if it blocks its own pocket, S01 is told, the test was red before, and the other titles keep their bytes. More than about twenty lines goes to S01 as a patch.
