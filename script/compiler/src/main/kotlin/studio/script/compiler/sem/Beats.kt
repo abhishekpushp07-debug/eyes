@@ -47,6 +47,7 @@ public class Beats(
             "ride.shared",
             "ride.update",
             "msg.deleted",
+            EventKinds.CALL_ENDED,
         )
 
     public fun split(
@@ -55,13 +56,30 @@ public class Beats(
     ): List<Segment> =
         buildList {
             var previous: ContactId? = null
-            for (beat in Split.outsideQuotes(outcome).value) {
+            for (beat in beats(Split.outsideQuotes(outcome).value)) {
                 for (segment in read(beat, context, previous)) {
                     add(segment)
                     if (segment.speaker != null || segment.kind == "narration.foreign") previous = segment.speaker
                 }
             }
         }
+
+    /** The end of a call holds the separator itself: who, how long and sometimes a note, which is never speech. */
+    private fun beats(parts: List<String>): List<String> =
+        buildList {
+            var rest = parts
+            while (rest.isNotEmpty()) {
+                val size = endOfCall.firstOrNull { rest.size >= it && hangsUp(rest.take(it)) } ?: ONE
+                add(rest.take(size).joinToString(" · "))
+                rest = rest.drop(size)
+            }
+        }
+
+    private fun hangsUp(parts: List<String>): Boolean =
+        '"' !in parts.last() && event(parts.joinToString(" · ")).kind == EventKinds.CALL_ENDED
+
+    /** The mark that begins such a line on its own may stand here as well. */
+    private fun event(beat: String): EventDef = grammar.classify(beat.removePrefix("* "))
 
     private fun read(
         beat: String,
@@ -94,7 +112,7 @@ public class Beats(
             val (lead, text) = it.destructured
             return listOf(Segment("say.led", text, previous, lead))
         }
-        val event = grammar.classify(beat)
+        val event = event(beat)
         return if (event.kind in system) {
             listOf(
                 Segment("sys", beat, event = event),
@@ -126,6 +144,14 @@ public class Beats(
         message: Segment,
         tail: String,
     ): List<Segment> = if (tail.isBlank()) listOf(message) else listOf(message, Segment("narration", tail.trim()))
+
+    private companion object {
+        const val ONE = 1
+
+        const val WITH_NOTE = 4
+        const val WITHOUT = 3
+        val endOfCall = listOf(WITH_NOTE, WITHOUT)
+    }
 }
 
 // The reference also allows speakers already seen in an authored thread, including scene overlays.

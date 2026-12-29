@@ -5,47 +5,9 @@ import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundSide
 
-/** What an ear catches of a sound: the sound itself, something without a name, or nothing. */
-public enum class Clarity { CLEAR, SMUDGE, SILENT }
+public typealias Clarity = Bench.Clarity
 
-/** The faders from 0 to 100 and the turn of the head from -100, left, to 100, right. As it opens it is the plain note. */
-public data class Mix(
-    val voice: Int = FULL,
-    val room: Int = FULL,
-    val behind: Int = FULL,
-    val turn: Int = AHEAD,
-) {
-    public fun level(kind: LayerKind): Int =
-        when (kind) {
-            LayerKind.VOICE -> voice
-            LayerKind.ROOM -> room
-            LayerKind.BEHIND -> behind
-        }.coerceIn(NOTHING, FULL)
-
-    public fun with(
-        kind: LayerKind,
-        level: Int,
-    ): Mix =
-        when (kind) {
-            LayerKind.VOICE -> copy(voice = level)
-            LayerKind.ROOM -> copy(room = level)
-            LayerKind.BEHIND -> copy(behind = level)
-        }
-
-    /** What the turned head leaves of a side, in hundredths. The near side and the middle stay whole. */
-    public fun share(side: SoundSide): Int =
-        when (side) {
-            SoundSide.LEFT -> FULL - turn
-            SoundSide.MIDDLE -> FULL
-            SoundSide.RIGHT -> FULL + turn
-        }.coerceIn(NOTHING, FULL)
-
-    private companion object {
-        const val NOTHING = 0
-        const val AHEAD = 0
-        const val FULL = 100
-    }
-}
+public typealias Mix = Bench.Mix
 
 /** What an ear catches of [mark] in its best moment: a pause of the voice may give it away without any fader. */
 public fun SoundBench.clarity(
@@ -83,6 +45,7 @@ public fun SoundBench.clearFrom(
 }
 
 /**
+ * The end of a voice that covers [mark] at [atMs], with the moment an ear needs to come free of it. Others may go on after it.
  * Only the voice hides what lies behind it, and only while it is more than half as high as that sound: in a recording it
  * stands 10 to 20 dB over the rest, and half a level takes 18 dB away. A voice nobody hears hides nothing.
  */
@@ -93,14 +56,13 @@ private fun SoundBench.coveredUntil(
 ): Long? {
     if (layer(mark)?.kind == LayerKind.VOICE) return null
     val heard = heard(mark, mix)
-    var until: Long? = null
-    for (over in marks) {
-        val end = over.toMs + EDGE_MS
-        if (atMs < over.fromMs - EDGE_MS || atMs >= end || layer(over)?.kind != LayerKind.VOICE) continue
-        val voice = heard(over, mix)
-        if (voice >= AUDIBLE && voice * TWICE > heard) until = maxOf(end, until ?: end)
-    }
-    return until
+    val cover =
+        marks.firstOrNull { over ->
+            layer(over)?.kind == LayerKind.VOICE &&
+                atMs in over.fromMs - EDGE_MS until over.toMs + EDGE_MS &&
+                heard(over, mix).let { it >= AUDIBLE && it * TWICE > heard }
+        }
+    return cover?.let { it.toMs + EDGE_MS }
 }
 
 private fun SoundBench.heard(

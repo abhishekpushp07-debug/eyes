@@ -12,7 +12,7 @@ internal class DefaultCuesTest {
         val src = File("src/main/assets/cues")
         val folder = if (src.isDirectory) src else File("media/src/main/assets/cues")
         val files = folder.listFiles { f -> f.extension == "ogg" }.orEmpty()
-        assertEquals(13, files.size)
+        assertEquals(15, files.size)
         for (file in files) {
             assertTrue(file.length() in 1..12_000L)
             checkFormat(file)

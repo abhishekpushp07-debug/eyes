@@ -1,0 +1,67 @@
+package studio.surfaces.paper
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toImmutableList
+import studio.engine.paper.Papers
+import studio.script.model.ir.Target
+import studio.script.model.words.P59Words
+import studio.ui.kit.Studio
+import studio.ui.phone.paper.TypedPaper
+import studio.ui.phone.paper.TypedSheet
+
+/** Null for a sheet that no machine wrote. */
+private fun Papers.Sheet.typed(): TypedPaper? =
+    machine?.let { habits -> TypedPaper(source.passages.map { it.second }.toImmutableList(), size, habits) }
+
+/** Both pages, each knowing what is looked for on the other one. */
+internal fun Papers.Question.pages(): List<TypedPaper> {
+    val written = listOfNotNull(held.typed(), others.first().typed())
+    return written.zip(written.reversed()) { page, other -> page.beside(other) }
+}
+
+/** Two typed pages. The player keeps the habits that prove his point and says whether one machine wrote both. */
+@Composable
+internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+    val later = question.others.first()
+    val pages = remember(question) { question.pages() }
+    val rows = remember(pages) { HabitRow.of(pages.first(), pages.last()) }
+    var shown by rememberSaveable(key) { mutableStateOf(opened.lastOrNull()) }
+    var kept by rememberSaveable(key) { mutableStateOf(opened) }
+    paperTable {
+        Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
+            for ((page, sheet) in pages.zip(listOf(question.held, later))) {
+                val name = sheet.source.file.details.name
+                TypedSheet(page, Modifier.weight(FILL).semantics { contentDescription = name }, shown)
+            }
+        }
+        // Six rows at most, and each of them can be found by a reader without scrolling first.
+        Column(Modifier.weight(FILL).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
+            for (row in rows) {
+                habitRow(row, row.id == shown, row.id in kept, { shown = row.id }) { keep ->
+                    shown = row.id
+                    kept = if (keep) kept + row.id else kept - row.id
+                }
+            }
+        }
+        val proof = kept.map { Target.Hotspot(later.file, it) }
+        verdict(proof, P59Words.ONE_MACHINE, P59Words.TWO_MACHINES, P59Words.START_MACHINE)
+    }
+}
+
+private const val FILL = 1f
+private const val PAGES = 0.75f
+private const val GAP = 8

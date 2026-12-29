@@ -54,7 +54,7 @@ private fun hearingRoom(
                 spot.desk()?.takeIf { seated.isNotEmpty() }?.let { shape ->
                     Desk(
                         size,
-                        seated.map { it.value.x }.average().toFloat() * size.width,
+                        seated.minOf { it.value.x } * size.width..seated.maxOf { it.value.x } * size.width,
                         shape,
                         tones,
                         seated.map { present[it.index] },
@@ -109,7 +109,7 @@ private fun underTheLamp(
     val middle = size.width * MIDDLE
     val always = Presence(ON, ON)
     val beam = Beam(size, middle, LAMP..TABLE_LIGHT, tones, always)
-    val desk = Desk(size, middle, DeskShape.TABLE, tones, listOf(always))
+    val desk = Desk(size, middle..middle, DeskShape.TABLE, tones, listOf(always))
     val people =
         plan.places.mapIndexed { at, place ->
             val unit = size.height * place.spot.size

@@ -88,6 +88,8 @@ internal class SameMessagesTest {
         val open = Target.Sequence(listOf(alone, onAsh), openTail = true)
         assertEquals(listOf(open, Target.Sequence(listOf(alone, onKit), openTail = true)), forms(open))
         assertEquals(listOf(alone), forms(alone))
+        val shorter = Target.Message(onAsh.thread, "com")
+        assertEquals(listOf(shorter), forms(shorter), "Another message whose words stand in the copy")
     }
 
     @Test

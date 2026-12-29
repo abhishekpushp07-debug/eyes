@@ -294,9 +294,7 @@ Done when:
 Depends on: P61.11, P61.14
 
 Files:
-- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt`
-- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt`
-- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/Scrawl.kt`
+- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt`, with LabelState and Scrawl beside it
 - `engine/src/main/kotlin/studio/engine/query/LabelPage.kt`
 - `engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
@@ -329,7 +327,7 @@ Files:
 - `apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt`
 - `apps/files/src/test/kotlin/studio/apps/files/NightBookTest.kt`
 - `ui/kit/src/main/kotlin/studio/ui/kit/components/PaperLines.kt`, with PaperBracket and Tick beside it (for the label of P61.18 too)
-- `ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt`, what the phone's own reader finds, and `ui/kit/src/test/kotlin/studio/ui/kit/PaperLinesSpokenTest.kt`
+- `ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt`, what the phone's own reader finds, with PaperLinesSpokenTest in the kit
 
 A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, a page for each night, noon to noon, under each other so that the space over a page turn can be pressed too. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
 Lists of cameras keep the printed form.
@@ -395,7 +393,7 @@ Depends on: P61.24
 
 Files:
 - `docs/book3/phase-61-report.md`
-- `docs/bindings.md` (the part on `book/ledger.toml`)
+- `docs/bindings/ledger.md`
 
 The five exit gates with their numbers, what is pending and for whom.
 
