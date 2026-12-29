@@ -11,6 +11,8 @@ internal class ObjectPinCard<S : Any>(
     interface Host {
         /** Cheap capability and settings check. Unknown, disabled and unavailable all return false. */
         val canTurn: Boolean
+        /** Shared lists also check the opening item in the current pack. Never start a viewer here. */
+        fun itemAvailable(origin: Origin): Boolean = true
         fun detail(origin: Origin, view: () -> Unit)
         /** Called only on View. Return false after releasing a failed start. */
         fun tryViewer(origin: Origin): Boolean
@@ -18,8 +20,8 @@ internal class ObjectPinCard<S : Any>(
     }
 
     class Card<S : Any>(val slot: S, private val origin: Origin, private val host: Host) {
-        private val offered = host.canTurn
-        val showTurnGlyph: Boolean get() = offered && host.canTurn
+        private val offered = host.availableFor(origin)
+        val showTurnGlyph: Boolean get() = offered && host.availableFor(origin)
 
         fun open() = host.openDetail(origin, showTurnGlyph)
     }
@@ -33,9 +35,11 @@ internal class ObjectPinCard<S : Any>(
     }
 }
 
+private fun ObjectPinCard.Host.availableFor(origin: ObjectPinCard.Origin) = canTurn && itemAvailable(origin)
+
 // Keep the list slot out of the detail callback and check availability again when View is tapped.
 private fun ObjectPinCard.Host.openDetail(origin: ObjectPinCard.Origin, offered: Boolean) {
     detail(origin) {
-        if (!offered || !canTurn || !tryViewer(origin)) stills(origin)
+        if (!offered || !availableFor(origin) || !tryViewer(origin)) stills(origin)
     }
 }

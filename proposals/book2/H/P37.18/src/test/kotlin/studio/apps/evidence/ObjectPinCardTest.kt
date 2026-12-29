@@ -13,6 +13,11 @@ import studio.script.compiler.assets.MicroPreview
 
 internal class ObjectPinCardTest : ObjectPinCard.Host {
     override var canTurn = true
+    private val unavailable = mutableSetOf<Origin>()
+    override fun itemAvailable(origin: Origin): Boolean {
+        check(canTurn) { "Disabled cards need no item lookup" }
+        return origin !in unavailable
+    }
     private var viewerStarts = true
     private val details = mutableListOf<Origin>()
     private val viewers = mutableListOf<Origin>()
@@ -99,6 +104,35 @@ internal class ObjectPinCardTest : ObjectPinCard.Host {
         tapView()
         assertTrue(viewers.isEmpty())
         assertEquals(listOf(first), stills)
+    }
+
+    @Test
+    fun sharedListChecksEachPinEvenWhenTheOpeningStillIsTheSame() {
+        unavailable += first
+        val missing = cards.bind("p", states)!!
+        val other = cards.bind("q", states)!!
+        assertFalse(missing.showTurnGlyph)
+        assertTrue(other.showTurnGlyph)
+        unavailable.clear()
+        missing.open()
+        tapView()
+        assertEquals(listOf(first), stills)
+        assertTrue(viewers.isEmpty())
+        assertTrue(cards.bind("p", states)!!.showTurnGlyph)
+    }
+
+    @Test
+    fun itemLostAfterOpeningDetailFallsBackToItsOwnStill() {
+        val card = cards.bind("p", states)!!
+        val other = cards.bind("q", states)!!
+        card.open()
+        unavailable += first
+        assertFalse(card.showTurnGlyph)
+        assertTrue(other.showTurnGlyph)
+        tapView()
+        assertEquals(listOf(first), details)
+        assertEquals(listOf(first), stills)
+        assertTrue(viewers.isEmpty())
     }
 
     @Test
