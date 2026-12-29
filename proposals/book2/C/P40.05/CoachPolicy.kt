@@ -21,8 +21,12 @@ data class CoachContext(
 
 /** One controller per open prompt. The host persists a demonstration on the first visible frame. */
 class CoachPolicy(private val recordShown: () -> Unit) {
-    private var visible = false
-    private var finished = false
+    private enum class State { Waiting, Claiming, Visible, Finished }
+    private var state = State.Waiting
+
+    fun close() {
+        state = State.Finished
+    }
 
     fun visible(
         context: CoachContext,
@@ -30,24 +34,31 @@ class CoachPolicy(private val recordShown: () -> Unit) {
         returning: Boolean = false,
         claim: () -> Boolean = { true }
     ): Boolean {
-        if (finished) return false
+        if (state == State.Finished) return false
         with(context) {
-            if (touched) finished = true
-            val safe = !finished && !lineArriving && !hold && !deadline && !realTime && !call &&
+            val safe = !touched && !lineArriving && !hold && !deadline && !realTime && !call &&
                 !anotherMarkVisible && promptSpoken && guidance != Guidance.Off
             val eligible = safe && (!(returning || guidance == Guidance.Light) || stuck >= 2)
-            if (visible && !eligible) finished = true
-            if (finished || !eligible) return false
-            if (!visible && firstTime && idleMs >= 6_000) {
-                // A second prompt may have consumed this skill since the opening snapshot.
-                if (!claim()) {
-                    finished = true
-                    return false
-                }
-                recordShown()
-                visible = true
+            if (!eligible) {
+                if (touched || state != State.Waiting) close()
+                return false
             }
-            return visible
+            if (state != State.Waiting) return state == State.Visible
+            if (!firstTime || idleMs < 6_000) return false
+            // Either callback may synchronously trigger a frame or retire this prompt.
+            state = State.Claiming
+            val reserved = try {
+                claim()
+            } finally {
+                if (state == State.Claiming) state = State.Waiting
+            }
+            if (!reserved || state == State.Finished) {
+                close()
+                return false
+            }
+            state = State.Visible
+            recordShown()
+            return state == State.Visible
         }
     }
 }

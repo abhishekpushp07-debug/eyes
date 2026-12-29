@@ -37,5 +37,27 @@ fun main() {
     val lost = policy()
     check(!lost.visible(ready, true) { false })
     check(!lost.visible(ready, true) && marks == 3)
-    println("P40.05 PASS compare 5999/6000 ms, touch 3000 ms, 8 exclusions, light, returning, lost claim")
+
+    lateinit var nested: CoachPolicy
+    nested = CoachPolicy {
+        marks++
+        check(nested.visible(ready, true) { error("second claim during replay") })
+        check(!nested.visible(ready.copy(guidance = Guidance.Off), true))
+    }
+    check(!nested.visible(ready, true) {
+        check(!nested.visible(ready, true) { error("second claim during reservation") })
+        true
+    })
+    check(!nested.visible(ready, true) && marks == 4)
+    val closing = policy()
+    check(!closing.visible(ready, true) {
+        closing.close()
+        true
+    })
+    check(!closing.visible(ready, true) && marks == 4)
+    val retry = policy()
+    val failure = runCatching { retry.visible(ready, true) { error("unavailable") } }
+    check(failure.exceptionOrNull() is IllegalStateException)
+    check(retry.visible(ready, true) && marks == 5)
+    println("P40.05 PASS 5999/6000 ms, 8 exclusions, light, returning, reentrant frames, close, retry")
 }

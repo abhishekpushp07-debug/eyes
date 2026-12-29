@@ -15,6 +15,9 @@ across prompts. Use the primary skill's unseen demonstration flag for firstTime 
 in the tips set for returning. This lets a known skill without a prior demonstration wait for
 stuck level two. The claim callback reserves that demonstration once. Use recordShown to start
 one gesture replay. Neither callback needs a dependency from surfaces to the phone.
+Retire the policy with `close()` when the question closes. Calls run on one
+serialized owner. A frame triggered by either callback cannot reserve a
+second mark. A dismissal during either callback wins over its return value.
 
 Measure the lexicon line and its padding in pixels. Use coachMark before claiming, and defer
 if the line cannot fit beside the control. Draw the returned box in the overlay layer without
