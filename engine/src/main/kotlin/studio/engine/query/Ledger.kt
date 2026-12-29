@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.FactId
@@ -19,7 +20,6 @@ import studio.script.model.story.Told
 internal class Ledger(
     private val frame: SessionState,
     private val table: LedgerTable,
-    private val trail: StoryTrail,
 ) {
     private val now: Int = frame.view.revealed
 
@@ -54,7 +54,7 @@ internal class Ledger(
     }
 
     private fun learned(who: ContactId): List<Ledgers.Knows> =
-        trail.pills(LedgerTable.FACT_LEARNED).filter { it.seq <= now }.mapNotNull { pill ->
+        frame.view.pills(LedgerTable.FACT_LEARNED).mapNotNull { pill ->
             val fields = pill.event.fields
             val person =
                 frame.view.raw.cast
@@ -75,16 +75,16 @@ internal class Ledger(
                 ?.getOrNull(row.at) as? Op.Ask
         val seq =
             when {
-                option == null -> trail.playedAt(row.at)
+                option == null -> frame.view.playedAt(row.at)
                 question == null -> null
-                else -> trail.answeredAt(question.interaction, option)
+                else -> frame.view.answeredAt(Input.Choose(question.interaction, option))
             } ?: return null
         return seq.takeIf { it <= now && row.given.held(it) }
     }
 
     /** As it was then. Shutting a window later takes back nothing that was read through it. */
     private fun FlagExpr?.held(seq: Int): Boolean =
-        this == null || terms.all { term -> (trail.setAt(term.flag)?.let { it < seq } ?: false) != term.negated }
+        this == null || terms.all { term -> (frame.view.setAt(term.flag)?.let { it < seq } ?: false) != term.negated }
 }
 
 private const val START = 0

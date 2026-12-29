@@ -20,7 +20,6 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 
 public enum class SessionStatus { BOOTING, PLAYING, EPISODE_ENDED, FAULTED, CLOSED }
@@ -114,17 +113,15 @@ internal const val INITIAL = 0
 
 internal fun SessionState.advance(
     screen: DirectorState,
-    visible: World,
-    episode: EpisodePack,
+    visible: RevealedWorld,
     restart: Boolean,
     accepted: Boolean,
 ): SessionState {
     if (status == SessionStatus.FAULTED && !restart) return copy(director = screen)
-    val view =
-        this.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
-            ?: RevealedWorld(visible, screen.revealed, episode)
-    val status = visible.status(screen)
-    val activeView = viewState.after(visible, restart)
+    // An equal frame keeps the projections that readers have already made from it.
+    val view = this.view.takeIf { it.raw === visible.raw && it.revealed == visible.revealed } ?: visible
+    val status = view.raw.status(screen)
+    val activeView = viewState.after(view.raw, restart)
     return copy(
         view = view,
         director = screen,

@@ -81,7 +81,7 @@ internal class WatchSignsTest {
         )
         val taken = played(linked, say(PLAYER), say(PLAYER))
         assertNull(
-            taken.of(taken.frame().deleting(ONA_CHAT, 2)).sign(ONA_CHAT),
+            taken.deleting(ONA_CHAT, 2).sign(ONA_CHAT),
             "the one before does not light up again",
         )
         val monday = StoryInstant(StoryDate(2020, 3, 2), StoryClock(1_430))
@@ -189,7 +189,7 @@ internal class WatchSignsTest {
         assertEquals(1, played(mine, say(ONA), thread = CLUB).at().openedElsewhere(CLUB))
         assertEquals(0, played(mine, say(ONA), thread = OLD_CHAT).at().openedElsewhere(OLD_CHAT))
         val scrolls = played(listOf(rule(through = PLAYER, past = true)), say(ONA))
-        val seeded = scrolls.frame().rows(ONA_CHAT) { rows -> rows.map { (it as Item.Bubble).copy(seq = -3) } + rows }
+        val seeded = scrolls.rows(ONA_CHAT) { rows -> rows.map { (it as Item.Bubble).copy(seq = -3) } + rows }
         assertEquals(1, opened(seeded), "old messages are on no badge")
         val others = listOf(rule(), rule("app", through = PLAYER, way = WatchWay.GRANTED))
         assertEquals(0, played(others, say(ONA)).at().openedElsewhere(ONA_CHAT))

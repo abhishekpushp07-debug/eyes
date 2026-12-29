@@ -126,7 +126,7 @@ internal class WatchWindowsTest {
         val other = pill("watch.closed", "rule" to "desk")
         val ops = listOf(inThread(ONA_CHAT), say(ONA), shut, say(ONA), open, say(ONA), other, say(ONA))
         val story = WatchStory(listOf(rule()), ops)
-        assertEquals(listOf(1, 4, 5, 6, 7), story.itemsRead())
+        assertEquals(listOf(1, 5, 7), story.itemsRead(), "the pills themselves are rows that no screen shows")
         assertEquals(listOf(0, 1, 4, 5, 6, 7), (0..7).filter { story.at(it).readersOf(ONA_CHAT).isNotEmpty() })
     }
 

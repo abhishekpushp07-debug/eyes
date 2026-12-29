@@ -76,7 +76,4 @@ public object Ledgers {
 }
 
 /** The seam to the pack and the session, as in [Watch]. */
-internal fun SessionState.ledger(): Ledger? {
-    val table = view.pack?.let(LedgerTable.TABLE::of) ?: return null
-    return story()?.let { Ledger(this, table, it) }
-}
+internal fun SessionState.ledger(): Ledger? = view.pack?.let(LedgerTable.TABLE::of)?.let { Ledger(this, it) }

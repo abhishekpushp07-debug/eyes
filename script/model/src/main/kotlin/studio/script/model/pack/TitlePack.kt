@@ -13,6 +13,7 @@ import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.filled
 import studio.script.model.story.DecodedTables
 
 @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
@@ -75,9 +76,9 @@ public data class TitlePack(
 
     private fun json(): ByteArray = CanonicalJson.encode(serializer(), this)
 
-    private fun hash(): String = PackEnvelope.hash(copy(contentHash = "").json())
+    private fun hash(): String = PackEnvelope.hash(copy(contentHash = "", tables = tables.filled()).json())
 
-    public fun encode(): ByteArray = PackEnvelope.encode(copy(contentHash = hash()).json())
+    public fun encode(): ByteArray = PackEnvelope.encode(copy(contentHash = hash(), tables = tables.filled()).json())
 
     public companion object {
         public fun decode(bytes: ByteArray): Outcome<TitlePack> =
