@@ -74,6 +74,18 @@ class SoundprintTest(unittest.TestCase):
             for late in (10, 25, 45):
                 self.refused(told + "(29|3[01])", self.with_voice(layer, -30, late=late))
 
+    def test_a_voice_in_one_side_of_another_layer(self):
+        voices = [{"kind": "babble", "hz": hz, "side": side, "level": -20} for hz, side in ((112, -1), (205, 1))]
+        behind = [{"kind": "wheels", "side": 0, "level": -34}]
+        layers = soundscape.render({"length": 9, "seed": 5, "voice": voices, "behind": behind})[0]
+        self.assertLess(self.export(layers)[1]["behind"], -40)
+        for speaker in (0, 1):
+            for ear in (0, 1):
+                heard = layers["behind"].astype(float)
+                heard[:, ear] += .05 * layers["voice"][:, speaker]
+                self.refused("behind: at [0-9.]+ s the voice is in it at -2[5-7]",
+                             {**layers, "behind": heard.round().astype("<i2")})
+
     def test_somebody_else_may_speak_behind_the_voice(self):
         for hz, other in ((118, 119), (118, 236), (205, 112), (97, 96)):
             voice, behind = ({"kind": "babble", "hz": tone, "at": .2, "level": -24} for tone in (hz, other))
@@ -148,6 +160,8 @@ class SoundprintTest(unittest.TestCase):
         tones = [[50, -40], [100, -36], [150, -49], [300, -54]]
         louder = soundscape.render({"length": 9, "room": [{"kind": "room", "tones": tones}]})[0]
         self.refused("the tone at 100.0 Hz is [5-7]\\.. dB off", louder, others=porch)
+        tones[1][1] = -40  # 3 dB more than on the porch, where nothing else has changed: a machine that works harder
+        self.export(soundscape.render({"length": 9, "room": [{"kind": "room", "tones": tones}]})[0], others=porch)
         self.refused("no hum to compare", {"voice": self.layers["porch"]["voice"]}, others=porch)
 
     def test_the_same_room_from_farther_away_and_a_room_with_one_tone_less(self):
@@ -169,6 +183,15 @@ class SoundprintTest(unittest.TestCase):
         encode = soundprint.encode
         with mock.patch.object(soundprint, "encode", lambda whole, target: np.roll(encode(whole, target), 1, 1)):
             self.refused("the encoder did not put it on the channels", self.layers["porch"])
+        # The two sides of a voice are equally loud: changed for each other they would make the player's answer wrong.
+        with mock.patch.object(soundprint, "encode", lambda whole, target: encode(whole, target)[:, [1, 0, 2, 3, 4]
+                               if whole.shape[1] == soundprint.CHANNELS else [0]]):
+            self.refused("voice: the encoder did not put it on the channels", self.layers["attic"])
+
+    def test_an_encoder_that_loses_the_end(self):
+        read = soundprint.read
+        with mock.patch.object(soundprint, "read", lambda path: read(path)[:-960 if path.suffix == ".ogg" else None]):
+            self.refused("the file holds", self.layers["porch"])
 
     def test_a_tone_is_drawn_where_it_is(self):
         first, last = 61, 130  # columns
@@ -185,6 +208,24 @@ class SoundprintTest(unittest.TestCase):
             lit = np.flatnonzero(pitch.max(0) >= 128)
             self.assertAlmostEqual(first, lit[0], delta=1)
             self.assertAlmostEqual(last - 1, lit[-1], delta=1)
+
+    def test_after_40_seconds_the_picture_goes_on_in_the_row_below(self):
+        time_ = np.arange(50 * RATE) / RATE
+        tone = sum(((time_ >= at) & (time_ < at + 1)) * 9000 * np.sin(2 * np.pi * hz * time_)
+                   for at, hz in ((10, 500), (45, 3000)))
+        self.export({"voice": tone.round().astype("<i2")[:, None]})
+        mask = self.mask("made-voice")
+        self.assertEqual((2 * ROW, soundprint.COLUMNS), mask.shape)
+        low, first, second, high = soundprint.ear([40, 500, 3000, 8000])
+        for row, column, tall in ((0, 500, first), (1, 250, second)):  # 10 s, and 45 s: 5 s into the second row
+            pitch = mask[row * ROW + soundprint.WAVE:(row + 1) * ROW - soundprint.FOOT]
+            place = (high - tall) / (high - low) * soundprint.PITCH
+            self.assertAlmostEqual(place, pitch[:, column + 25].argmax(), delta=2)
+            lit = np.flatnonzero(pitch.max(0) >= 128)
+            self.assertAlmostEqual(column, lit[0], delta=1)
+            self.assertAlmostEqual(column + 49, lit[-1], delta=1)
+        facts = self.export({"voice": tone.round().astype("<i2")[:40 * RATE + 40, None]})[0]
+        self.assertEqual((40_000, ROW), (facts["lengthMs"], len(self.mask("made-voice"))), "no row for less than 1 ms")
 
     def test_the_hum_is_cut_to_the_eye_where_it_breaks(self):
         facts, _, _, (found,) = self.export(self.layers["stair"])
@@ -211,13 +252,33 @@ class SoundprintTest(unittest.TestCase):
         self.assertGreaterEqual((knock > 0).sum(), soundprint.WAVE - 4, "a knock is as high as it is loud")
         self.assertIn((knock > 200).sum(), range(10, 20), "and thin, because it is short")
 
+    def test_a_picture_too_heavy_gets_fewer_shades_and_one_long_noise_gets_none(self):
+        for rows, shades in ((1, 16), (4, 4), (7, None)):
+            target = self.folder / "noise.webp"
+            noise = np.random.default_rng(1).random((rows * ROW, soundprint.COLUMNS))
+            if shades is None:
+                with self.assertRaisesRegex(soundprint.Refused, "noise.webp: its picture is over 300000 bytes"):
+                    soundprint.paint(noise, target)
+            else:
+                soundprint.paint(noise, target)
+                self.assertEqual(shades, len(np.unique(self.mask("noise"))), rows)
+                self.assertLessEqual(target.stat().st_size, 300_000)
+
     def test_a_layer_that_is_none(self):
         voice, room = self.layers["porch"]["voice"], self.layers["porch"]["room"]
         self.refused("room: there is no sound in it", {"voice": voice, "room": 0 * room})
         self.refused("room: 2 channels, expected one$", {"voice": voice, "room": np.concatenate([room, room], 1)})
         self.refused("behind: 3 channels, expected one or two", {"behind": np.concatenate([voice] * 3, 1)})
         self.refused("0.990 s: a bench is 1 s to 600 s long", {"voice": voice[RATE:][:RATE * 99 // 100]})
+        self.refused("600.020 s: a bench is 1 s to 600 s long", {"room": np.ones((600 * RATE + RATE // 50, 1), "<i2")})
         self.export({"voice": voice[RATE:][:RATE]})
+
+    def test_left_stays_left(self):
+        self.export(self.layers["attic"])  # a deep voice from the left until 6.1 s, then a high one from the right
+        sound = soundprint.read(self.folder / "made-layers.ogg").astype(float)
+        deep, high = (np.square(sound[first * RATE:last * RATE, :2]).mean(0) for first, last in ((1, 6), (7, 13)))
+        self.assertGreater(deep[0], 4 * deep[1])
+        self.assertGreater(high[1], 4 * high[0])
 
     def test_what_the_files_say(self):
         facts = self.export(self.layers["attic"])[0]
@@ -285,6 +346,12 @@ class SoundprintTest(unittest.TestCase):
         for cut, code, told in (("6.4", 0, "breaks: 6."), ("2", 1, "refused: --cut 2.000")):
             done = subprocess.run(["python3", soundprint.__file__, "v.wav", "r.wav", "-", "--out", "two", "--cut", cut],
                                   cwd=self.folder, capture_output=True, text=True)
+            self.assertEqual(code, done.returncode, done.stderr)
+            self.assertIn(told, done.stdout + done.stderr)
+        for score, code, told in (("porch", 0, "breaks: none"), ("attic", 1, "refused: --same-room two-layers.ogg")):
+            soundscape.save(self.folder / "r.wav", self.layers[score]["room"])
+            done = subprocess.run(["python3", soundprint.__file__, "-", "r.wav", "-", "--out", "one", "--same-room",
+                                   "two-layers.ogg"], cwd=self.folder, capture_output=True, text=True)
             self.assertEqual(code, done.returncode, done.stderr)
             self.assertIn(told, done.stdout + done.stderr)
 
