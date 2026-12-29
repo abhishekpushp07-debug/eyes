@@ -41,19 +41,19 @@ internal class CallScriptTest {
 
     private fun pack(direction: Map<String, kotlinx.serialization.json.JsonObject> = emptyMap()): EpisodePack {
         val header =
-            PackHeader(TitleId("sample"), SeasonId("s1"), 1, "One", StoryDate(2030, 1, 2), "A call")
+            PackHeader(TitleId("sample"), SeasonId("s1"), FIRST, "One", StoryDate(YEAR, FIRST, FIRST), "A call")
         return EpisodePack(header, spoken, direction = direction)
     }
 
     @Test
     fun aSpokenCallNeedsNothingButTheScript() {
         val call = CallScript.of(cast, pack()).single()
-        assertEquals(CallScript(CallDef(line, jay, SIX_FORTY), from = 1, until = 4), call)
+        assertEquals(CallScript(CallDef(line, jay, SIX_FORTY), FIRST_WORD, HANGS_UP), call)
     }
 
     @Test
     fun picturesHangOnTheSameCallAndNeverMoveIt() {
-        val waiting = VideoCall.Piece(at = 2, AssetId("jay-waits"), loop = true)
+        val waiting = VideoCall.Piece(ANCHOR, AssetId("jay-waits"), loop = true)
         val fields =
             buildJsonObject {
                 put("kept", true)
@@ -73,7 +73,7 @@ internal class CallScriptTest {
                 )
             }
         val plain = pack()
-        val filmed = pack(mapOf("call.1" to fields))
+        val filmed = pack(mapOf("call.$FIRST_WORD" to fields))
         val call = CallScript.of(cast, filmed).single()
         assertEquals(VideoCall(AssetId("jay-call"), listOf(waiting)), call.video)
         assertEquals(CallScript.of(cast, plain).single(), call.copy(kept = false, video = null))
@@ -93,7 +93,7 @@ internal class CallScriptTest {
             cap: Double?,
         ) = pack(
             mapOf(
-                "stage.2" to
+                "stage.$ANCHOR" to
                     buildJsonObject {
                         putJsonObject(RealtimeSpan.FIELD) {
                             put(RealtimeSpan.UNTIL, until)
@@ -102,14 +102,21 @@ internal class CallScriptTest {
                     },
             ),
         )
-        assertEquals(RealtimeSpan(2, QUARTER_PAST_NINE, 120_000L), RealtimeSpan.at(staged("21:15", 120.0), 2))
-        assertEquals(RealtimeSpan.PLAYERS_PACE, RealtimeSpan.at(staged("21.15", null), 2)?.capMs)
-        assertNull(RealtimeSpan.at(staged("25:00", 120.0), 2))
-        assertNull(RealtimeSpan.at(pack(), 2))
+        assertEquals(RealtimeSpan(ANCHOR, QUARTER_PAST_NINE, CAP_MS), RealtimeSpan.at(staged("21:15", CAP), ANCHOR))
+        assertEquals(RealtimeSpan.PLAYERS_PACE, RealtimeSpan.at(staged("21.15", null), ANCHOR)?.capMs)
+        assertNull(RealtimeSpan.at(staged("25:00", CAP), ANCHOR))
+        assertNull(RealtimeSpan.at(pack(), ANCHOR))
     }
 
     private companion object {
+        const val YEAR = 2030
+        const val FIRST = 1
+        const val FIRST_WORD = 1
+        const val ANCHOR = 2
+        const val HANGS_UP = 4
         const val SIX_FORTY = 400
         const val QUARTER_PAST_NINE = 1_275
+        const val CAP = 120.0
+        const val CAP_MS = 120_000L
     }
 }

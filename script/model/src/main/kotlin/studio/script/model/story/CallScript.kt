@@ -13,6 +13,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 
 /**
  * A connected call as it stands in the pack: from the instruction that opens the line to the one that ends it.
@@ -27,7 +28,7 @@ public data class CallScript(
 ) {
     public companion object {
         public const val ENDED: String = "call.ended"
-        private val length = Regex("""(\d+) min (\d+) sec""")
+        private val length = Regex("""(\d{1,4}) min (\d{1,4}) sec""")
         private const val MINUTE_SEC = 60
 
         /** Every connected call of an episode, in the order it was written. */
@@ -48,14 +49,19 @@ public data class CallScript(
             from: Int,
         ): CallScript? {
             val with = line.members.singleOrNull() ?: return null
-            val end = pack.ops.drop(from).indexOfFirst { (it as? Op.Sys)?.event?.kind == ENDED }
-            if (end < 0) return null
-            val written = (pack.ops[from + end] as Op.Sys).event.fields["dur"]?.let(length::matchEntire)
-            val seconds = written?.destructured?.let { (min, sec) -> min.toInt() * MINUTE_SEC + sec.toInt() }
+            val until = (from..pack.ops.lastIndex).firstOrNull { pack.ended(it) != null } ?: return null
+            val seconds = pack.ended(until)?.let(::seconds)
             val fields = pack.direction["call.$from"]
             val kept = (fields?.get("kept") as? JsonPrimitive)?.booleanOrNull == true
-            return CallScript(CallDef(line.id, with, seconds), from, from + end, kept, fields?.let(VideoCall::read))
+            return CallScript(CallDef(line.id, with, seconds), from, until, kept, fields?.let(VideoCall::read))
         }
+
+        private fun seconds(ended: SysEvent): Int? {
+            val (minutes, seconds) = ended.fields["dur"]?.let(length::matchEntire)?.destructured ?: return null
+            return minutes.toInt() * MINUTE_SEC + seconds.toInt()
+        }
+
+        private fun EpisodePack.ended(pc: Int): SysEvent? = (ops[pc] as? Op.Sys)?.event?.takeIf { it.kind == ENDED }
     }
 }
 
