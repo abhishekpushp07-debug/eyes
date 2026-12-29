@@ -39,6 +39,7 @@ internal class WayOutTest {
             assertEquals(emptyList(), given)
             press(HeavyChoice.HOLD_MS + 100)
             assertEquals(listOf(way("yard", "stairs", "corridor")), given)
+            find(GIVE)
         }
 
     @Test
@@ -96,8 +97,13 @@ internal class WayOutTest {
             assertEquals(LEAVES, state.place)
             assertTrue(SemanticsProperties.Disabled in find("Corridor").config)
             tap("Corridor")
-            state.walk.choose(state.clock.wall.feeds[2])
             assertEquals("yard", state.front.id)
+            val open = state.walk.now
+            state.walk.choose(state.wall.feeds[2])
+            assertEquals("yard", state.front.id, "a dimmed lane is no camera he can come into")
+            assertEquals(open, state.walk.now)
+            assertEquals(emptyList(), state.walk.trail.steps)
+            assertEquals(LEAVES, state.place)
             tap("$OUT Door")
             assertEquals(Way.None, state.walk.now)
             tap("Gate")

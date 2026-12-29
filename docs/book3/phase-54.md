@@ -394,6 +394,8 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallHands.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WayLookTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/HeldAnswerTest.kt`
 
 Builder A.
 
