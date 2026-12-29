@@ -4,7 +4,6 @@ import android.content.Context
 import studio.kernel.TitleId
 import studio.platform.PackIntegrityFailure
 import studio.platform.bounded
-import studio.script.model.seal.Door
 import studio.script.model.seal.SealVerdict
 import studio.script.model.seal.SealedFolder
 import studio.script.model.seal.TrustedKeys
@@ -15,12 +14,11 @@ import java.io.InputStream
 /**
  * Stands before every title folder on this phone. Whom the app trusts is a list inside the app itself. An app without
  * that list has nothing sealed and reads its folders as they lie there.
- *
- * @param key the key of a door, if this phone was let in through it.
  */
 public class TitleSeal(
     trusted: () -> TrustedKeys?,
-    private val key: (TitleId, Door) -> ByteArray?,
+    /** The doors through which a player came in on this phone. */
+    public val doors: DoorKeys,
 ) {
     private val trusted by lazy(trusted)
 
@@ -31,14 +29,14 @@ public class TitleSeal(
     ): SealVerdict {
         // A folder that is not there is missing. It is no broken seal.
         open(SealedFolder.INDEX).close()
-        return SealedFolder(id, trusted) { path -> open(path).use { it.bounded(MAX_FILE) } }.open { key(id, it) }
+        return SealedFolder(id, trusted) { path -> open(path).use { it.bounded(MAX_FILE) } }.open { doors.key(id, it) }
     }
 
     public companion object {
         private const val LIST = "seal/keys.txt"
         private const val MAX_FILE = 65 * 1024 * 1024
 
-        public fun of(context: Context): TitleSeal = TitleSeal({ trusted(context) }) { _, _ -> null }
+        public fun of(context: Context): TitleSeal = TitleSeal({ trusted(context) }, DoorKeys(context))
 
         /** A list that is there and cannot be read lets nobody in. */
         private fun trusted(context: Context): TrustedKeys? =

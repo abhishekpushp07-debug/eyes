@@ -19,6 +19,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.Invitation
 import studio.script.model.seal.SealStatement
 import java.io.File
 import java.io.IOException
@@ -33,7 +34,7 @@ public class AssetPackSource(
     context: Context,
     private val dispatchers: AppDispatchers,
     private val release: Boolean,
-    seal: TitleSeal = TitleSeal.of(context.applicationContext),
+    private val seal: TitleSeal = TitleSeal.of(context.applicationContext),
 ) : PackSource {
     private val app = context.applicationContext
     private val folders = TitleFolders(app, release, seal)
@@ -88,6 +89,19 @@ public class AssetPackSource(
     public suspend fun lock(id: TitleId): SealStatement? =
         withContext(dispatchers.io) {
             folders.lock(id)
+        }
+
+    /** Lets a player in. The phone keeps the key of his door and not the invitation, so the next build knows him. */
+    public suspend fun admit(
+        id: TitleId,
+        invitation: Invitation,
+    ): Boolean =
+        withContext(dispatchers.io) {
+            val statement = folders.lock(id) ?: return@withContext false
+            val key = statement.admit(invitation) ?: return@withContext false
+            val door = statement.door(invitation.door) ?: return@withContext false
+            seal.doors.keep(id, door, key)
+            true
         }
 
     /** Only expose reached dates from the exact catalog selected on the IO dispatcher. */

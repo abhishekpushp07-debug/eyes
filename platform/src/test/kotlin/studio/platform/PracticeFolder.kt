@@ -8,13 +8,16 @@ import kotlinx.serialization.json.put
 import studio.kernel.AssetId
 import studio.kernel.Hash
 import studio.kernel.TitleId
+import studio.platform.seal.DoorKeys
 import studio.platform.seal.TitleSeal
+import studio.platform.seal.Vault
 import studio.script.model.CanonicalJson
 import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
 import studio.script.model.pack.PackReader
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.DoorPlace
+import studio.script.model.seal.Invitation
 import studio.script.model.seal.KeyRing
 import studio.script.model.seal.PackSignature
 import studio.script.model.seal.SealStatement
@@ -39,11 +42,22 @@ internal class PracticeFolder(
     private val trusted = TrustedKeys.read(assertNotNull(TrustedKeys.line(signer.public)))
     private val ring = KeyRing(listOf("title", "s1/e01", "s1/e02").associateWith { bytes(SealedPack.KEY_BYTES) })
     private val mark = BuildMark.create(bytes(BuildMark.LENGTH))
-    val doorKey = bytes(SealedPack.KEY_BYTES)
+    private val door = DoorPlace(ID, DOOR, mark)
+    val invitation = Invitation.create(DOOR, bytes(Invitation.RANDOM_BYTES))
+    private val doorKey = invitation.keyFor(door)
 
     private fun bytes(size: Int) = ByteArray(size).also(random::nextBytes)
 
-    fun seal(key: ByteArray? = doorKey) = TitleSeal({ trusted }) { _, _ -> key }
+    /** A phone that trusts this studio, and knows this key for the door unless it is null. */
+    fun seal(
+        key: ByteArray? = doorKey,
+        doors: DoorKeys = DoorKeys(File(app.cacheDir, "doors${bytes(ONE).toHexString()}"), PracticeVault()),
+    ): TitleSeal {
+        if (key != null) doors.keep(ID, ring.wrap(door, key, bytes(NONCE)), key)
+        return TitleSeal({ trusted }, doors)
+    }
+
+    val wrongKey: ByteArray get() = doorKey.reversedArray()
 
     fun plain(version: Int): Map<String, ByteArray> {
         val picture = "assets/${Hash.sha256(PICTURE).hex}"
@@ -68,7 +82,7 @@ internal class PracticeFolder(
                 val key = assertNotNull(ring[slot])
                 if (path == "index.json") bytes else SealedPack.seal(bytes, slot, key, bytes(NONCE), ID, path)
             }
-        return locked + statement(files, DoorPlace(ID, DOOR, mark))
+        return locked + statement(files, door)
     }
 
     private fun statement(
@@ -119,6 +133,27 @@ internal class PracticeFolder(
         val CLIP = AssetId("clip")
         val PICTURE = "a photograph".encodeToByteArray()
         const val DOOR = 1
+        private const val ONE = 8
         private const val NONCE = SealedPack.NONCE
+    }
+}
+
+/** The key store of a phone, as a test needs it: it can be another phone's, and it can be out of order. */
+internal class PracticeVault(
+    var phone: Byte = 1,
+    var works: Boolean = true,
+) : Vault {
+    override fun close(
+        plain: ByteArray,
+        name: String,
+    ): ByteArray? = if (works) byteArrayOf(phone) + name.encodeToByteArray() + plain.reversedArray() else null
+
+    override fun open(
+        closed: ByteArray,
+        name: String,
+    ): ByteArray? {
+        val start = byteArrayOf(phone) + name.encodeToByteArray()
+        val mine = closed.size > start.size && closed.copyOf(start.size).contentEquals(start)
+        return if (works && mine) closed.copyOfRange(start.size, closed.size).reversedArray() else null
     }
 }

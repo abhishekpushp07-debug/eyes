@@ -68,7 +68,7 @@ public class SealedSourceTest {
     public fun aLockedTitleSaysSoAndGivesNothing(): Unit =
         runTest {
             folder.install(folder.sealed(folder.plain(NEWER)))
-            for (key in listOf(null, folder.doorKey.reversedArray())) {
+            for (key in listOf(null, folder.wrongKey)) {
                 val source = source(folder.seal(key))
                 assertIs<Outcome.Err>(source.title(id))
                 assertIs<Outcome.Err>(source.episode(EpisodeKey(id, FIRST_SEASON, PracticeFolder.DOOR)))
