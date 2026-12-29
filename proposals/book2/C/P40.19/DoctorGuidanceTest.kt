@@ -10,7 +10,24 @@ import studio.script.model.guidance.Interaction.Form
 import studio.script.model.guidance.Interaction.Kind
 import studio.script.model.guidance.Interaction.Stage
 
+private fun nestedTargets() {
+    val line = AnswerShape(Form.LogRow)
+    val file = AnswerShape(Form.File)
+    val pair = AnswerShape(Form.Pair, parts = listOf(line, file))
+    val shapes = listOf(pair, line)
+    val q = Question(Site(1, 2), Interaction(Kind.Proof, shapes))
+    val data = GuidanceEvidence(shapes, 0, 0, listOf(HeldTarget(1, Form.Pair, true)), 1, 2)
+    fun screen(row: GuidanceEvidence) =
+        doctorGuidance(1, listOf(listOf(q)), emptyMap(), mapOf(q.site to row))
+    check("e1 L2 | Compare | 1 | 1/2" in screen(data))
+    for (changed in listOf(pair.copy(parts = listOf(line, AnswerShape(Form.ControlTarget))), AnswerShape(Form.Pair))) {
+        val stale = data.copy(options = listOf(changed, line))
+        check(runCatching { screen(stale) }.exceptionOrNull() is IllegalArgumentException)
+    }
+}
+
 fun main() {
+    nestedTargets()
     val search = Question(Site(1, 31), Interaction(Kind.Search, setOf(Form.LogRow)))
     val proof = Question(Site(1, 42), Interaction(Kind.Proof, setOf(Form.Pin, Form.Pair), setOf(Stage.Deadline)))
     val decision = search.copy(site = Site(1, 50))
@@ -56,5 +73,5 @@ fun main() {
     )) check(runCatching { report(bad) }.exceptionOrNull() is IllegalArgumentException)
     val reset = report(evidence + (search.site to lines.copy(held = held.filter { it.id != 0 })))
     check("e1 L31 | Search | 6 | 3/4" in reset && report(evidence) == screen)
-    println("P40.19 synthetic · 24 sites, top 20, 7 then 6 indexed seen, mixed primary + shape, 6 invalid joins")
+    println("P40.19 synthetic · 24 sites, top 20, 7 then 6 indexed seen, mixed primary + shape, 6 invalid joins + 2 stale nested forms")
 }

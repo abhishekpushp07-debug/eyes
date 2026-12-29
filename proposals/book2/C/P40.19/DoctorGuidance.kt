@@ -7,6 +7,7 @@ import studio.script.compiler.report.Question
 import studio.script.compiler.report.Site
 import studio.script.compiler.report.skillTable
 import studio.script.model.Skill
+import studio.script.model.guidance.Interaction
 import studio.script.model.guidance.Interaction.Form
 import studio.script.model.guidance.Interaction.Kind
 
@@ -42,7 +43,7 @@ internal fun doctorGuidance(
         val data = evidence.getValue(site)
         val interaction = q.interaction
         require(data.lastSteps in 0..data.visits && data.writtenHints >= 0) { "Invalid counts at $site" }
-        require(data.options.map { it.form }.toSet() == interaction.forms) { "Stale forms at $site" }
+        require(Interaction(interaction.kind, data.options, interaction.staging) == interaction) { "Stale forms at $site" }
         val plan = shapeHints(interaction.kind, data.options, data.rightIndex, interaction.staging)
         if (plan.hint == null) {
             require(data.lastSteps == 0) { "Decision has a ladder at $site" }
