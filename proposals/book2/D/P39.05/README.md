@@ -5,12 +5,17 @@ new handover can begin an increasing occurrence. Bind its release to that exact 
 Retire on selection changes. Never reconstruct an owner or issue a new occurrence from a restored save.
 Loss of authority holds. After an uncertain release reconcile the committed handover before proceeding.
 
-Pass the adjusted eligibility deadline independently of notification quiet hours. Resume on load or tick,
+Use beginTimed for a new live wait with its original set time and the host-supplied pure
+P39.04 CadenceMath::effectiveEnd. Plain begin accepts an already adjusted gate or no wait.
+On load, tick or clock change call resume before publishing eligibility. A shorter deadline
+replaces the saved gate without changing its occurrence. Publish the latest saved projection
+even on Waiting. An old projection cannot issue OpenNow after a change. Notification
+quiet hours never change eligibility. Resume with the current projection to wait,
 or pass OpenNow for a free exit. Persist the resulting saved projection. When availability fails after
 expiry or exit the wait stays cleared. Retry from that cleared projection with fresh handover checks.
 Only a current, eligible selection may start. A callback attempting a start spends the occurrence first.
 
-The digest and replay comparison uses a toy transition. Actual world hashing, replay, clock adjustment,
+The digest and replay comparison uses a toy transition. Actual world hashing, replay, host clock wiring,
 storage and process recovery remain open. P39.02, P09.18, P35.07 and P11.24 require integration.
 Keep Book 1 GO, P25.25, approved immutable P26.01 and P35.25 GO.
 

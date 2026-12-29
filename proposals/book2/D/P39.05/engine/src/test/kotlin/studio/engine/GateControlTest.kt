@@ -107,4 +107,45 @@ class GateControlTest {
             assertContentEquals(immediate.second, actual.second)
         }
     }
+
+    @Test fun rollbackShortensTheLiveGateAndRetiresBothLongerCopies() {
+        var reads = 0
+        val timed = GateControl({
+            reads++
+            now
+        }, { selected })
+        val first = assertNotNull(timed.beginTimed(1, gate, 6, { set, end, at ->
+            assertEquals(6L, set)
+            assertEquals(10L, end)
+            minOf(end, at + (end - set))
+        }) { starts++ })
+        val backup = first.copy()
+        now = 2
+        assertEquals(Result.Waiting, timed.resume(first) { error("early") })
+        val shorter = assertNotNull(timed.saved)
+        assertEquals(6L, shorter.gate?.untilEpochMs)
+        now = 5
+        assertEquals(Result.Waiting, timed.resume(shorter) { error("extended") })
+        assertEquals(shorter, timed.saved)
+        for (stale in listOf(first, backup)) {
+            assertEquals(Result.Held, timed.resume(stale, OpenNow) { true })
+        }
+        now = 6
+        assertEquals(Result.Released, timed.resume(shorter.copy()) { true })
+        assertEquals(Result.Held, timed.resume(shorter) { true })
+        assertEquals(3, reads)
+        assertEquals(1, starts)
+    }
+
+    @Test fun invalidReplacementCannotDisarmAndOpenNowDoesNotDependOnClock() {
+        val timed = GateControl({ error("clock") }, { selected })
+        val current = assertNotNull(timed.beginTimed(1, gate, 9, { _, _, _ -> error("cap") }) { starts++ })
+        assertNull(timed.beginTimed(2, gate, 11, { _, _, _ -> 0L }) { error("invalid") })
+        assertEquals(Result.Held, timed.resume(current, OpenNow) { false })
+        val cleared = assertNotNull(timed.saved)
+        assertNull(cleared.gate)
+        assertEquals(Result.Held, timed.resume(current) { true })
+        assertEquals(Result.Released, timed.resume(cleared) { true })
+        assertEquals(1, starts)
+    }
 }
