@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.Severity
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
 import studio.testkit.Fixtures
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -20,13 +21,15 @@ internal class FeedTitle(
     private vararg val evenings: Evening,
     private val files: Map<String, String> = emptyMap(),
 ) {
-    val season: CheckedSeason by lazy {
+    val season: CheckedSeason by lazy { read { checkSeason(it, it.manifest.seasons.single()) } }
+
+    /** Its files are on the disk only as long as [use] runs. */
+    fun <T> read(use: (TitleSource) -> T): T {
         val root = createTempDirectory("feed-title")
-        try {
+        return try {
             write(root)
             val read = ManifestReader.read(root)
-            val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
-            checkSeason(source, source.manifest.seasons.single())
+            use(assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString()))
         } finally {
             root.toFile().deleteRecursively()
         }

@@ -10,6 +10,7 @@ import studio.script.compiler.resolve.Context
 import studio.script.model.AppDef
 import studio.script.model.ThreadDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.nearestKey
 import studio.script.model.story.StoryLine
 
@@ -61,6 +62,9 @@ internal class SeasonLines(
 
     fun thread(line: StoryLine): ThreadDef? =
         (resolved.contexts[ref(line)] as? Context.InThread)?.let { resolved.threads.threads[it.id] }
+
+    fun thread(context: OpContext): ThreadDef? =
+        (context as? OpContext.InThread)?.let { resolved.threads.threads[it.id] }
 
     fun minute(line: StoryLine): StoryInstant? =
         (op(line) as? Op.Say)?.let { say -> say.at.takeUnless { say.meta.dated } }

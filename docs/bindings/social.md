@@ -61,3 +61,6 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
 | `account` | `followers` | How many follow the page, the earliest number first. Without them no number is shown. |
 | `account.followers` | `at` | From this moment on. |
 | `account.followers` | `count` | So many people follow. |
+
+- What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
+- A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post.

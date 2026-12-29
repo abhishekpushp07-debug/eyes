@@ -159,7 +159,17 @@ internal class SocialRulesTest {
         )
     }
 
+    @Test
+    fun aQuestionStandsWhereSomebodyCanAnswer() {
+        fun ask(heading: String) =
+            faults(script = "@ Noticeboard · Ines\n21:40 Ines: Who is there?\n21:41 Orla: Me.\n$heading\n$QUESTION")
+        val says = "Nobody can answer under @ Noticeboard · Ines. Ask this in a chat or in a scene"
+        assertEquals(listOf("seasons/s1/e1.story:6 $says"), ask("* The lamp flickers."))
+        assertEquals(emptyList(), ask("@ Bruno"))
+    }
+
     private companion object {
+        const val QUESTION = "? Reply\n- [ok] Yes => You nod.\n- [ok] No => You wait."
         const val MORNING = "@ Noticeboard · Ines\n07:30 Bruno: Good morning.\n07:31 Ines: Hello."
         const val EVENING = """
             @ Noticeboard · Ines
