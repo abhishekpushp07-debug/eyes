@@ -22,10 +22,10 @@ to stop a script in which somebody acts on what he could not have known.
 **Reads.** `CONTRACT.md` 2 to 6, `docs/book3/phase-53.md`, `docs/bindings.md`.
 
 **Stands on.** `Readable`, `Reach`, `WatchTable`, `object Watch` (Phase 53); `[[log]]`, `FileContent.Log`, `Target.Time`, `Target.Message`, `Target.Line` (Book 1);
-`EpisodePack.tables`, `SessionStoryIndex`, `ToolKinds`, `Target.Contact` (S02), `SeasonCheck`, `book/*.toml` (S01), `P61Wiring` (S11).
+`EpisodePack.tables`, `SessionStoryIndex`, `ToolKinds`, `ContactTarget` (S02), `SeasonCheck`, `book/*.toml` (S01), `P61Wiring` (S11).
 
-**Gives.** `Told`, `Held`, `Unheld`, `Acted`, `LedgerTable` in `studio.script.model.story`; `object Ledgers` in `studio.engine.query`: `known(frame, who)`, `versions(frame, fact)`,
-`chain(frame, thing)`, `eyes(frame, place)`, `acted(frame, fact)`; the pill `fact.learned` with `fact`, `who`, `wording`.
+**Gives.** `Told`, `Label`, `Held`, `Unheld`, `LedgerTable` in `studio.script.model.story`; `object Ledgers` in `studio.engine.query`: `known(frame, who)`, `versions(frame, fact)`,
+`shared(here, there)`, `label(frame, files, pin)`; the pill `fact.learned` with `fact`, `who`, `wording`.
 
 **Three decisions that carry the phase**
 1. *One message, many rows.* The writer ties a fact to a message once. Who learned it follows from who could read that message: members, late scrollers, and the
@@ -51,7 +51,7 @@ Files:
 Done when:
 - [JVM] LedgerTest: gaps between rows in any order, overlapping rows, an open end; the wire format stands word for word
 
-## P61.02 [U] :script:model: Who acted on it
+## P61.02 [U] :script:model: What a pack may know
 
 Depends on: P61.01
 
@@ -59,11 +59,11 @@ Files:
 - `script/model/src/main/kotlin/studio/script/model/story/Ledger.kt`
 - `script/model/src/test/kotlin/studio/script/model/story/LedgerTest.kt`
 
-`Acted(fact, who, at, given)`: at this op somebody does or says what only that fact explains. The table of an episode carries these rows beside the others. What a fact is about, and whether it is true, stays in the writer's file: a pack holds its id and nothing else, so nobody who opens a pack reads
-that a message was a lie.
+The table of an episode carries who was told (`Told`) and which paper hangs on which thing (`Label(pin, file)`), and nothing else. What a fact is about, whether it is true, who acts on it, who really had a thing and in which hour nobody was at the gate stay in the
+writer's file and in the compiler's checks (`Held` is a type for those checks). Nobody who opens a pack reads that a message was a lie or which hour was empty.
 
 Done when:
-- [JVM] LedgerTest: a table without such rows keeps its form; one with them stands word for word
+- [JVM] LedgerTest: the keys of a full table are exactly those that were weighed; an empty table; the way through a pack and back
 
 ## P61.03 [S] :script:compiler: The writer's file of facts and papers
 
@@ -101,9 +101,8 @@ Done when:
 Depends on: P61.03
 
 Files:
-- `titles/_fixtures/p61/title.toml`, `cast.toml`, `book/ledger.toml`, `book/watch.toml`
-- `titles/_fixtures/p61/seasons/s1/*`
-- `titles/_fixtures/p61/COVERAGE.md`
+- `titles/_fixtures/p61/**`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BookFixturesTest.kt`
 
 Three short episodes with one feeling each: *I told only you* (the leak: two friends, two times for one meeting, and a stranger who comes at one of them), *it was not there yesterday* (the planted thing: a glove in a bag whose label has two
 lines that do not meet), *nobody was at the gate* (the unwatched hour: a night book with one round missing). Which friend got which wording is the player's choice, so the right answer differs from game to game. A wrong name costs something the
@@ -191,32 +190,32 @@ the search (case, Devanagari marks, punctuation, digits written as words are not
 Done when:
 - [JVM] VersionsTest: Hinglish, Hindi, English, emoji, equal texts, no common word; ranges always cut at whole words; 1,000 random pairs keep both directions equal
 
-## P61.11 [U] :engine: Hands it went through
+## P61.11 [U] :engine: The paper that hangs on it
 
-Depends on: P61.09
-
-Files:
-- `engine/src/main/kotlin/studio/engine/query/Custody.kt`
-- `engine/src/test/kotlin/studio/engine/query/CustodyTest.kt`
-
-`chain(frame, thing)`: the rows of a thing whose paper the player can open, in order, as name, from, until. `eyes(frame, place)` the same for an eye on a place. No row says that something is missing, and the result carries no gap: the caller shows what is written, the
-player sees what is not. For tools there is the internal `gapAt(from, until)` that says whether an answer lies on a real gap.
-
-Done when:
-- [JVM] CustodyTest: rows appear with their paper; a forged row reads as it is written; no text in the result says "gap"
-
-## P61.12 [S] :engine: Who came to the bait
-
-Depends on: P61.09
+Depends on: P61.02
 
 Files:
-- `engine/src/main/kotlin/studio/engine/query/Bait.kt`
-- `engine/src/test/kotlin/studio/engine/query/BaitTest.kt`
+- `engine/src/main/kotlin/studio/engine/query/Ledgers.kt`
+- `engine/src/test/kotlin/studio/engine/query/LedgerLabelTest.kt`
 
-`acted(frame, fact)`: who has acted on a fact so far, at which item, and by which of the player's messages it can have reached him. Empty until it is revealed. It never says whether a fact is true.
+`label(frame, files, pin)`: the file that is the label of a kept thing, once the player holds the thing and can open the paper, else null. The rows of a label are the rows of that file as they are written, forged ones included. The engine has no second reading of a
+register and no idea of a gap: it shows what is written, the player sees what is not.
 
 Done when:
-- [JVM] BaitTest: on the watched way one name after his line and none before; on the other way nobody, ever
+- [JVM] LedgerLabelTest: no thing, no paper yet, both; a paper of another season
+
+## P61.12 [S] :script:compiler: The writer's file stays on his desk
+
+Depends on: P61.03, P61.04
+
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/LedgerSecrets.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/LedgerSecretsTest.kt`
+
+The words of `book/ledger.toml` (what a fact is, the names of watched places, `forged`) are words that must not be found in a release. The test takes the packs of the fixture apart and looks for each of them and for the empty hour, except where the script itself says it.
+
+Done when:
+- [JVM] LedgerSecretsTest: the fixture's packs hold none; a pack into which the words of a fact were put on purpose is refused
 
 ## P61.13 [U] :engine: The leak as an answer
 
@@ -254,7 +253,7 @@ Depends on: P61.05, P61.13, P61.14
 Files:
 - `sim/src/test/kotlin/studio/sim/LedgerSolverTest.kt`
 
-A solver gets nothing but what `versions`, `chain` and `eyes` return and the sentence that came back. It answers the leak, the planted thing and the empty hour in every world. Then the ledgers are taken away and the solver counts how many answers are still possible: at least two each. Then both
+A solver gets nothing but what `versions` returns, the rows of the two papers as they are written, the messages with their minutes, and the sentence that came back. It answers the leak, the planted thing and the empty hour in every world. Then the papers and versions are taken away and the solver counts how many answers are still possible: at least two each. Then both
 baits against their twins, and 10,000 seasons, in parts that each take about a minute.
 
 Done when:

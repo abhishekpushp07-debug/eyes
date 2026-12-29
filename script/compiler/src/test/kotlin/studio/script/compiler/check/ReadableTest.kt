@@ -4,8 +4,9 @@ import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.script.compiler.SmallTitle
-import studio.script.compiler.lower.WatchLowering
+import studio.script.compiler.bookFaults
 import studio.script.model.story.BEFORE_EPISODE
+import studio.script.model.story.WatchTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -19,14 +20,11 @@ internal class ReadableTest {
         bind: String = "",
     ) {
         private val title = SmallTitle(*episodes).also { if (bind.isNotEmpty()) it.bind(1, bind) }
+        private val checked = title.with("watch" to watch).also { assertEquals(emptyList(), it.bookFaults()) }
         private val tables =
-            if (watch.isEmpty()) {
-                emptyMap()
-            } else {
-                val rows = assertNotNull(title.read(watch).getOrNull(), title.read(watch).problemsOrEmpty().toString())
-                val lowered = WatchLowering(title.season, title.episodes).lower(rows)
-                assertNotNull(lowered.getOrNull(), lowered.problemsOrEmpty().toString()).mapValues { it.value.table }
-            }
+            checked.episodes
+                .mapNotNull { one -> WatchTable.TABLE.of(one.pack)?.let { one.pack.header.episode to it } }
+                .toMap()
         val readable = Readable(title.source.cast, title.season, title.episodes, tables)
 
         fun line(words: String): SourceRef {
@@ -140,16 +138,16 @@ internal class ReadableTest {
             @ Rask
             09:10 Rask: Third word.
             """
-        val open = Season(script, watch = watch("from = 'e1'"))
+        val open = Season(script, watch = watch(""))
         assertEquals(Reach.Yes, open.ask("Second", "rask", "Third"))
         assertEquals(Reach.No, open.ask("Second", "runa", "Third"))
-        val cut = Season(script, watch = watch("from = 'e1'\ngiven = '-CUT'"))
+        val cut = Season(script, watch = watch("given = '-CUT'"))
         assertEquals(Reach.Yes, cut.ask("First", "rask", "Third"), "a later cut does not take it back")
         assertEquals(unless("CUT"), cut.ask("Second", "rask", "Third"))
         assertEquals(listOf("tove e1:3", "rask e1:3 -CUT desk"), cut.roads("Second"))
-        val late = Season(script, watch = watch("from = 'e1 · message(tove, \"Second\")'"))
+        val late = Season(script, watch = watch("from = 'e1 message(tove, \"Second\")'"))
         assertEquals(listOf(Reach.No, Reach.Yes), listOf("First", "Second").map { late.ask(it, "rask", "Third") })
-        val done = Season(script, watch = watch("from = 'e1'\nuntil = 'e1 · message(tove, \"Second\")'"))
+        val done = Season(script, watch = watch("until = 'e1 message(tove, \"Second\")'"))
         assertEquals(listOf(Reach.Yes, Reach.No), listOf("First", "Second").map { done.ask(it, "rask", "Third") })
     }
 
@@ -168,9 +166,9 @@ internal class ReadableTest {
                 10:10 Rask: Third word.
                 """,
             )
-        val blind = Season(*script, watch = watch("from = 'e1'\ngiven = 'LENT'"))
+        val blind = Season(*script, watch = watch("given = 'LENT'"))
         assertEquals(Reach.No, blind.ask("First", "rask", "Third"))
-        val season = Season(*script, watch = watch("from = 'e1'\ngiven = 'LENT'\npast = true"))
+        val season = Season(*script, watch = watch("given = 'LENT'\npast = true"))
         assertEquals(unless("-LENT"), season.ask("First", "rask", "Third"))
         assertEquals(Reach.No, season.ask("First", "rask", "First"))
         assertEquals(listOf("tove e1:1", "rask e2:1 [0] LENT desk"), season.roads("First"))
@@ -197,7 +195,7 @@ internal class ReadableTest {
             09:10 Rask: Second word, she says.
             % END
             """
-        val season = Season(script, watch = watch("from = 'e1 · message(tove, \"Now\")'"))
+        val season = Season(script, watch = watch("from = 'e1 message(tove, \"Now\")'"))
         assertEquals(Reach.No, season.ask("Second word.", "rask", "Give it"))
         assertEquals(Reach.Yes, season.ask("Second word.", "rask", "Second word, she"))
         assertEquals(listOf("tove e1:4", "rask e1:4 LENT desk"), season.roads("Second word."))

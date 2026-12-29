@@ -5,7 +5,6 @@ reader = "rask"
 through = "tove"
 way = "linked"
 over = ["chat"]
-from = "e1"
 given = "-CUT"
 past = true
 
@@ -16,9 +15,9 @@ reader = "rask"
 through = "ona"
 way = "granted"
 over = ["sms"]
-from = "e1 · Halt asks for your texts"
+from = "e1 Halt asks for your texts"
 given = "GRANTED"
-told = 'e1 · event("Halt wants permission")'
+told = 'e1 event("Halt wants permission")'
 name = "Halt"
 place = "reads your texts"
 
@@ -27,5 +26,4 @@ place = "reads your texts"
 id = "tablet"
 name = "SM-T510"
 place = "Norrby"
-from = "e1"
 given = "-OUT"

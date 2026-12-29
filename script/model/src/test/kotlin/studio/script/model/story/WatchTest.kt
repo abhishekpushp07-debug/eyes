@@ -46,7 +46,7 @@ internal class WatchTest {
         val bytes = CanonicalJson.encode(WatchTable.serializer(), table)
         val rule =
             """{"from":10,"given":"-CUT","id":"laptop","reader":"clerk","threads":["hall"],""" +
-                """"through":"me","way":"LINKED"}"""
+                """"through":"me","way":"linked"}"""
         assertEquals(rule, bytes.decodeToString().substringAfter('[').substringBefore(",{"))
         assertEquals(
             table,

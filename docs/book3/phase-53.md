@@ -103,9 +103,7 @@ Done when:
 Depends on: P53.02
 
 Files:
-- `titles/_fixtures/p53/title.toml`, `cast.toml`, `book/watch.toml`
-- `titles/_fixtures/p53/seasons/s1/e1.story`, `e1.bind.toml`
-- `titles/_fixtures/p53/COVERAGE.md`
+- `titles/_fixtures/p53/**`
 
 Two short episodes. The player has to tell a friend where the spare key lies. Her chat account is open on somebody else's laptop; her SMS is
 not. An app asks to read notifications. A device the player does not know stands on his own page. One thing can be said at the door instead
@@ -142,8 +140,8 @@ Done when:
 Depends on: P53.05
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/check/QuoteCheck.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/check/QuoteCheckTest.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt`
 - `titles/_fixtures/bad-watch/**`
 
 A quotation is a run of four or more folded words that stands in an earlier line and either sits between quotation marks or is bound with
@@ -153,7 +151,7 @@ one of them reached him. Everyday phrases are no quotation: a run must hold at l
 Spoken lines are covered by the same rule, so a thing said at the door cannot be repeated by somebody who was not there.
 
 Done when:
-- [JVM] QuoteCheckTest: five seeded faults with their exact lines; the repaired twin of each is clean; `mini` and the practice title give none
+- [JVM] WatcherQuoteCheckTest: five seeded faults with their exact lines; the repaired twin of each is clean; `mini` and the practice title give none
 
 ## P53.07 [U] :script:compiler: One message, two ways
 

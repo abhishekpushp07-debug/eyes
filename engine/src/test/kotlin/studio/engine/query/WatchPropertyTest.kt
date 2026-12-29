@@ -1,8 +1,6 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -15,6 +13,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Resolution
 import studio.script.model.story.BEFORE_EPISODE
+import studio.script.model.story.DeviceName
 import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
 import studio.testkit.Bench
@@ -80,7 +79,7 @@ internal class WatchPropertyTest {
                 )
             }
         val rules = List(1 + below(3)) { rule(it, size) }
-        val words = rules.associate { "watch.${it.id}" to JsonObject(mapOf("name" to JsonPrimitive("Lamp desk"))) }
+        val words = deviceNames(rules.associate { it.id to DeviceName("Lamp desk") })
         return WatchStory(rules, ops, questions, direction = words).also { run(it) }
     }
 

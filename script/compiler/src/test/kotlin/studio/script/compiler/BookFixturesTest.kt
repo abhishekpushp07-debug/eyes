@@ -2,45 +2,66 @@ package studio.script.compiler
 
 import studio.kernel.ContactId
 import studio.kernel.FlagId
-import studio.script.compiler.bind.fileDeclarations
-import studio.script.compiler.lower.Papers
+import studio.kernel.PinId
+import studio.script.compiler.check.LedgerReading
+import studio.script.model.story.DeviceNames
 import studio.script.model.story.Held
+import studio.script.model.story.LedgerBook
+import studio.script.model.story.LedgerTable
+import studio.script.model.story.StoryTable
+import studio.script.model.story.WatchTable
 import studio.script.model.story.gaps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** The books of the two fixtures against their own scripts: every line they name is there, and the papers say what is meant. */
+/** The books of the two fixtures against their own scripts, and what of them reaches a pack. */
 internal class BookFixturesTest {
+    private val two = BookTitle("p61")
+
+    private fun <T : Any> BookTitle.tables(table: StoryTable<T>): List<T?> = checked.episodes.map { table.of(it.pack) }
+
     @Test
-    fun theWatchersOfBothTitlesAreFound() {
-        assertEquals(listOf("laptop", "card", "tablet"), BookTitle("p53").watch.map { it.rule.id })
-        val windows = BookTitle("p61").watch
-        assertEquals(listOf("bea", "ivo").map(::ContactId), windows.map { it.rule.through })
+    fun theWatchersOfBothTitlesReachTheirPacks() {
+        val one = BookTitle("p53")
+        val rules = one.tables(WatchTable.TABLE).map { table -> table?.rules?.map { it.id } }
+        assertEquals(listOf("laptop", "card", "tablet"), rules.first())
         assertEquals(
-            windows.map { it.rule.through.value },
-            windows.flatMap { row ->
-                row.rule.threads.map { it.value }
-            },
+            setOf("card", "tablet"),
+            one
+                .tables(DeviceNames.TABLE)
+                .first()
+                ?.device
+                ?.keys,
         )
+        val windows = two.tables(WatchTable.TABLE).filterNotNull().flatMap { it.rules }
+        assertEquals(setOf("bea", "ivo").map(::ContactId).toSet(), windows.map { it.through }.toSet())
+        for (rule in windows) assertEquals(setOf(rule.through.value), rule.threads.map { it.value }.toSet())
     }
 
     @Test
-    fun everyFactIsToldBeforeSomebodyActsOnIt() {
-        val book = BookTitle("p61").ledger
-        assertEquals(listOf("meeting", "kiln", "coat", "window"), book.facts.map { it.id.value })
-        assertEquals(listOf("kiln"), book.facts.filter { it.lie }.map { it.id.value })
-        for (act in book.acts) assertEquals(true, book.told.any { it.fact == act.fact && it.at <= act.at }, "${act.at}")
+    fun aPackKnowsWhereThePaperHangsButNoFactAndNoHour() {
+        val tables = two.tables(LedgerTable.TABLE)
+        val pins = tables.map { table -> table?.labels?.map { it.pin } }
+        assertEquals(listOf(null, listOf(PinId("P01")), listOf(PinId("P01"))), pins)
+        val book = assertNotNull(two.input.books.of(LedgerBook.TABLE)).value
+        assertEquals(listOf("meeting", "kiln", "coat", "window"), book.fact.map { it.id.value })
+        assertEquals(listOf("kiln"), book.fact.filter { it.lie }.map { it.id.value })
+        for (episode in two.checked.episodes) {
+            val packed = episode.pack.tables.toString()
+            for (fact in book.fact) assertEquals(false, fact.words in packed, fact.words)
+        }
     }
 
     @Test
     fun theBagIsAloneOnceAndTheGateIsEmptyInAnotherHourInEachWorld() {
-        val title = BookTitle("p61")
-        val rows = title.papers()
-        assertEquals(listOf("11:30" to "12:45"), rows.alone("bag 31", "HEARD"))
-        assertEquals(listOf("11:30" to "12:45"), rows.alone("bag 31", "UNHEARD"))
-        assertEquals(listOf("01:00" to "02:00"), rows.alone("the harbour gate", "HEARD"))
-        assertEquals(listOf("04:00" to "05:00"), rows.alone("the harbour gate", "UNHEARD"))
+        val book = assertNotNull(two.input.books.of(LedgerBook.TABLE))
+        val rows = LedgerReading(two.input, book).read()
+        val held = assertNotNull(rows.getOrNull(), rows.toString()).held
+        assertEquals(listOf("11:30" to "12:45"), held.alone("bag 31", "HEARD"))
+        assertEquals(listOf("11:30" to "12:45"), held.alone("bag 31", "UNHEARD"))
+        assertEquals(listOf("01:00" to "02:00"), held.alone("the harbour gate", "HEARD"))
+        assertEquals(listOf("04:00" to "05:00"), held.alone("the harbour gate", "UNHEARD"))
     }
 
     private fun List<Held>.alone(
@@ -48,12 +69,4 @@ internal class BookFixturesTest {
         world: String,
     ): List<Pair<String, String>> =
         gaps(thing, setOf(FlagId(world))).map { it.from.clock.format() to it.until.clock.format() }
-
-    private fun BookTitle.papers(): List<Held> {
-        val papers = Papers(source.cast, source.fileDeclarations().getOrNull(), season)
-        return ledger.papers.flatMap { paper ->
-            val lines = papers.read(paper)
-            assertNotNull(lines.getOrNull(), lines.toString()).mapNotNull { it.held }
-        }
-    }
 }

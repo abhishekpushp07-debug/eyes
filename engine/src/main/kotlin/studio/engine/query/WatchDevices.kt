@@ -2,13 +2,13 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.RevealedWorld
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.story.DeviceNames
 import studio.script.model.story.WatchWay
 
 /** Everything that was let into the player's account in this episode, his own and any other, in the order it came. */
@@ -25,14 +25,14 @@ internal fun Watching.devices(): PersistentList<Watch.Device> {
 
 /** A row for which the writer gave no name is no row. */
 private fun Watching.device(window: Window): Watch.Device? {
-    val words =
+    val name =
         frame.view.pack
-            ?.direction
-            ?.get("watch.${window.rule.id}")
-    val word = { key: String -> (words?.get(key) as? JsonPrimitive)?.content }
+            ?.let(DeviceNames.TABLE::of)
+            ?.device
+            ?.get(window.rule.id) ?: return null
     return Watch.Device(
-        name = word("name") ?: return null,
-        place = word("place"),
+        name = name.name,
+        place = name.place.takeIf { it.isNotEmpty() },
         active = lastActive(window),
         app = window.rule.way == WatchWay.GRANTED,
         open = window.openAt(now),

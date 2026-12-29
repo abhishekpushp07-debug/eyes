@@ -4,6 +4,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.ContactId
@@ -23,7 +24,16 @@ public const val BEFORE_EPISODE: Int = -1
 
 /** By what road somebody reads along: a second device on the account, an app that was allowed to, the phone itself. */
 @Serializable
-public enum class WatchWay { LINKED, GRANTED, IN_HAND }
+public enum class WatchWay {
+    @SerialName("linked")
+    LINKED,
+
+    @SerialName("granted")
+    GRANTED,
+
+    @SerialName("in-hand")
+    IN_HAND,
+}
 
 /**
  * Somebody who is not in a conversation can read it. [through] is the person whose account or phone stands open: the
@@ -92,5 +102,22 @@ public data class WatchTable private constructor(
     public companion object {
         public const val NAME: String = "watch"
         public val TABLE: StoryTable<WatchTable> = StoryTable(NAME, serializer())
+    }
+}
+
+/** What the page of open devices calls one of them, and where it says it is. */
+@Serializable
+public data class DeviceName(
+    val name: String,
+    val place: String = "",
+)
+
+/** The names by the id of their rule. They only look different, so a new word for one breaks no saved game. */
+@Serializable
+public data class DeviceNames(
+    val device: Map<String, DeviceName> = emptyMap(),
+) {
+    public companion object {
+        public val TABLE: StoryTable<DeviceNames> = StoryTable("devices", serializer(), picture = true)
     }
 }

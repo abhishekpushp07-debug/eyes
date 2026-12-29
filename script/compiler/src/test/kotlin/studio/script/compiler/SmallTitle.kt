@@ -1,13 +1,10 @@
 package studio.script.compiler
 
-import studio.kernel.Outcome
-import studio.script.compiler.bind.WatchReader
-import studio.script.compiler.bind.WatchRow
+import studio.kernel.Problem
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.read.TomlSource
 import studio.script.compiler.resolve.SeasonTree
 import java.nio.file.Files
 import java.nio.file.Path
@@ -52,9 +49,12 @@ internal class SmallTitle(
         }
     }
 
-    fun read(watch: String): Outcome<List<WatchRow>> {
-        val file = Files.writeString(root.resolve("watch.toml"), watch.trimIndent())
-        return TomlSource.read(file).flatMap { WatchReader(it, source.cast, season).read() }
+    /** The whole season with files of `book/` beside it, checked as `studioc check` does it. */
+    fun with(vararg books: Pair<String, String>): CheckedSeason {
+        val folder = Files.createDirectories(root.resolve("book"))
+        for ((name, text) in books) Files.writeString(folder.resolve("$name.toml"), text.trimIndent())
+        val title = assertNotNull(ManifestReader.read(root).getOrNull(), "manifest")
+        return checkSeason(title, title.manifest.seasons.single())
     }
 
     /** Writes `eN.bind.toml` before [source] is first asked for. */
@@ -116,3 +116,6 @@ internal class SmallTitle(
                 thread("old", "ARCHIVE · Old", "ARCHIVE", "ona", "tove")
     }
 }
+
+/** The faults of a file of `book/`, in its own order. */
+internal fun CheckedSeason.bookFaults(): List<Problem> = problems.filter { it.ref?.file?.startsWith("book/") == true }

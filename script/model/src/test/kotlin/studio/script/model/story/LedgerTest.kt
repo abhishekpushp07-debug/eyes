@@ -1,10 +1,12 @@
 package studio.script.model.story
 
 import kotlinx.serialization.json.Json
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
@@ -61,24 +63,24 @@ internal class LedgerTest {
     fun theTableKeepsItsWordsOnTheWayThroughThePack() {
         val spoken = Told(FactId("door"), porter, "a", at = 4, by = clerk)
         val read = Told(FactId("door"), clerk, "b", at = 9, option = 1, on = ThreadId("hall"), watch = "laptop")
-        val table = LedgerTable(listOf(spoken, read), listOf(held(clerk, 0, 5)), emptyList())
-        val text = CanonicalJson.encode(LedgerTable.serializer(), table).decodeToString()
-        assertEquals(table, Json.decodeFromString(LedgerTable.serializer(), text))
+        val table = LedgerTable(listOf(spoken, read), listOf(Label(PinId("P02"), AssetId("bag"))))
+        assertEquals(table, Json.decodeFromString(LedgerTable.serializer(), table.text()))
         assertEquals(
             """{"at":4,"by":"clerk","fact":"door","to":"porter","wording":"a"}""",
-            text.substringAfter("told\":[").substringBefore(",{"),
+            table.text().substringAfter("told\":[").substringBefore(",{"),
         )
     }
 
+    /** Whoever opens a pack finds papers and messages. A new field has to be weighed before it may stand here. */
     @Test
-    fun whoActedIsWrittenOnlyWhereSomebodyDid() {
-        fun text(table: LedgerTable) = CanonicalJson.encode(LedgerTable.serializer(), table).decodeToString()
-        assertEquals("""{"held":[],"told":[],"watched":[]}""", text(LedgerTable()))
-        val table = LedgerTable(acted = listOf(Acted(FactId("door"), porter, at = 12)))
-        assertEquals(
-            """{"acted":[{"at":12,"fact":"door","who":"porter"}],"held":[],"told":[],"watched":[]}""",
-            text(table),
-        )
-        assertEquals(table, Json.decodeFromString(LedgerTable.serializer(), text(table)))
+    fun noHourWithoutAHandAndNoLieTravels() {
+        val told = Told(FactId("door"), porter, "a", 4, 1, FlagExpr(emptyList()), clerk, ThreadId("hall"), "laptop")
+        val table = LedgerTable(listOf(told), listOf(Label(PinId("P02"), AssetId("bag"))))
+        val keys = Regex("\"([a-z]+)\":").findAll(table.text()).map { it.groupValues[1] }.toSet()
+        val message = setOf("at", "by", "fact", "given", "on", "option", "to", "watch", "wording")
+        assertEquals(message + setOf("told", "labels", "pin", "file"), keys)
+        assertEquals("""{"labels":[],"told":[]}""", LedgerTable().text())
     }
+
+    private fun LedgerTable.text() = CanonicalJson.encode(LedgerTable.serializer(), this).decodeToString()
 }

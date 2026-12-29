@@ -40,6 +40,7 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SayMeta
@@ -90,17 +91,28 @@ private fun chat(
 ) = ThreadDef(id, id.value, kind, id.value, chatApp, listOf(PLAYER) + others)
 
 /** A few conversations played through the real machine. Any item can be asked for as the last one on the screen. */
+@Suppress("LongParameterList") // What a story needs, and most need only the first two.
 internal class WatchStory(
     private val rules: List<WatchRule>,
     ops: List<Op>,
     interactions: List<InteractionDef> = emptyList(),
     private val carried: Set<FlagId> = emptySet(),
     direction: Map<String, JsonObject> = emptyMap(),
+    pins: List<PinDef> = emptyList(),
+    tables: Map<String, JsonObject> = emptyMap(),
 ) {
     private val mini = sample()
     private val title = mini.first.copy(cast = watchCast)
     val pack =
-        EpisodePack(mini.second.header, ops + Op.Lock("End", true), interactions, direction = direction)
+        EpisodePack(
+            mini.second.header,
+            ops + Op.Lock("End", true),
+            interactions,
+            emptyList(),
+            pins,
+            direction = direction,
+            tables = tables,
+        )
     val steps = mutableListOf<Step>()
     private val inputs = mutableListOf<Input>()
     private val fold = StoryRows.Builder()
