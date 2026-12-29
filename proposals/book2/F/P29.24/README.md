@@ -12,8 +12,13 @@ the routed, revealed interaction and its projected `OptionView` rows in display 
 interaction when hidden, locked or when the phone's travelling question bar is absent.
 
 Construction withdraws prior gestures immediately and captures one route and one snapshot.
-Queue only the captured publication's `present()`. It mounts the surface, binds the header rows
-and announces in that order. It returns null for cancelled, mismatched or superseded work.
+Queue only the captured publication's `present()`. For a mounted reply provider, capture the
+playback publication, visible frame, foreground visit and timer run before preparing the route.
+Use `present { header -> ... }` to publish the P29.12 replies for that exact header. Return the
+provider's result. Rows and speech wait for acceptance. A rejection, exception, run change or
+replacement withdraws only the proposed surface. The passive bar never calls this callback.
+Recheck the captured publication, foreground visit and frame on the serial owner before spending
+an action. A visible frame can still be waiting for a newer save.
 Call `dispose()` on cancellation or unmount. A speech callback may navigate or finish the wait
 synchronously. After speech, publication checks the exact surface again, including the passive bar.
 A remount at the same time, even for the same question, leaves only the new surface usable.
@@ -33,7 +38,10 @@ locked page, active scene, modal or inactive playback. On the first exact match,
 captures a fresh projection for the current page. Use the header for the question’s own thread
 and a passive travelling bar elsewhere if available. Continue the ordinary hidden publication
 on later locks and retire the binding on playback replacement. A newer hold, expiry or
-replacement makes a delayed release inert. Reserve `holdForReturn()` for an open callback
+replacement makes a delayed release inert. Suspending an active run also revokes pending
+navigation. Capture a fresh `PhoneReturn` before allowing the next run to publish. The first
+activation of a suspended question can still follow an earlier route selection.
+Reserve `holdForReturn()` for an open callback
 that already guarantees a visible destination.
 
 Only the shell stages the stack and requests the combined cue. Never request another cue at
@@ -67,9 +75,13 @@ For a paused timed question, keep the shell's route selection separate from the 
 On suspension, pause the current run at the observed sample. Cancel any unfinished warning,
 discard outstanding speech and buttons, then claim the exact saved revision. Restore silently in
 the same slot. Use the new binding's `holdForReturn` with `AccessibleTimedReturn.deadline`.
-Read the remaining time only while the selected receipt, paused owner and saved wait agree.
+Capture `ResumeAccess.current` once per foreground visit. Read the run from the captured timer
+and return its remaining time only while the selected receipt and saved wait agree.
 
-If restart is refused, discard the closed visit. If a replacement wins during restart,
+Restart the original timer and return its exact run before invoking observers. In `confirm`,
+anchor the restored strip and call `playback.holdReplies` with the captured publication, frame,
+strip, run and foreground visit. This keeps the tray hidden until a fresh header is accepted.
+If restart or confirmation is refused, discard the closed visit. If a replacement wins,
 pause only the run captured for that attempt. Start a fresh warning for the replacement.
 After a successful press, publish fresh rows only for the visible destination.
 The shell's combined cue remains consumed across playback replacement.
@@ -100,9 +112,10 @@ in-memory session frames, state delegates, lists and focus data. The cue overrid
 an unused placeholder. The test counts the combined request and checks the resolved sound
 and haptic. Live actor collection, Android state observation and device output remain open.
 
-For the lifecycle check use the same environment and set `A_ROOT` to the separate
-`proposals/book2/A` directory from commit `aff5294580ebe41201d51452aa545840fe47c094`.
-Include the P29.12 strip with `Surface.isMounted`. Run
+For the lifecycle check add GNU patch and the cached coroutines-core-jvm 1.11.0 jar.
+Set `A_ROOT` to the separate `proposals/book2/A` directory at A39
+`5886de4d48c71a9c85e97d02e3d1a1e9ab6533b0`. Include the P29.12 `--provider` harness.
+Run
 `bash proposals/book2/F/P29.24/check.sh --lifecycle` from the repository root.
 It includes both earlier suites and adds the phone's P35.05, P35.15 and P35.23 presenters
 only to the isolated JVM check.
@@ -113,3 +126,16 @@ The first publication returns null. A fresh warning and player press unlock a ne
 Other checks interrupt the warning or replace a blocked or newly active restart.
 A delayed half announcement crossing the last fifth also verifies one combined shell cue,
 silent restoration and a single expiry. The store, speech delivery and clock are synthetic.
+
+To reproduce the delayed route failure, pause and resume at the same sample while reading a
+selected destination. The old route must stay closed even with an identical receipt. For the
+save case, hold a new step while a visible tray posts a reply, then relock. A stale save
+acknowledgement cannot publish the step. After the current acknowledgement, restore from the
+same slot at half time and complete a fresh warning. Only the current header can choose zero.
+The first later reminder occurs at the last fifth. The shell requests one combined cue in total.
+
+The lifecycle check uses the pinned ResumeAccess body with A39 lifecycle substitutes. P29.12
+supplies patched playback, selection and mailbox sources. The command reader and save callback
+run on a reduced actor. The shell and session frames are synthetic. Semantic decisions use the
+serial test host's synchronous guard. The tray uses the mailbox. No disk IO, production actor
+startup, Compose mounting, actual speech or hardware output is exercised.

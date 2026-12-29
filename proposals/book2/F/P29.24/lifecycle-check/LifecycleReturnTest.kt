@@ -8,11 +8,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.apps.chat.MessengersA11yBindingTest.Host
+import studio.apps.chat.composer.OptionTray
+import studio.apps.chat.composer.View
 import studio.apps.chat.live.DeadlineStrip.Site
 import studio.engine.director.DeadlinePause
 import studio.engine.director.DeadlineSave
 import studio.engine.director.DeadlineState
 import studio.engine.query.OptionView
+import studio.engine.session.SaveHealth
+import studio.engine.session.committed
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
 import studio.ui.phone.lock.AccessibleTimedReturn
@@ -22,6 +26,8 @@ import studio.ui.phone.lock.MidEpisodeReturn.Closed
 import studio.ui.phone.lock.MidEpisodeReturn.Question
 import studio.ui.phone.lock.MidEpisodeReturn.Saved
 import studio.ui.phone.lock.MidEpisodeReturn.Windows
+import studio.ui.phone.shell.DirectorState
+import studio.ui.phone.shell.SessionState
 
 /** The return presenter owns the warning. All playback generations claim one serial store and slot. */
 internal class LifecycleReturnTest {
@@ -32,14 +38,26 @@ internal class LifecycleReturnTest {
 
     private fun Host.replace() = Host(current, restored = true, slot = slot, store = this)
 
-    private fun Host.visit(restart: () -> Any? = { lifecycle(resumeAt); owner.run }): AccessibleTimedReturn<Any> {
+    private fun Host.visit(
+        resumed: () -> Boolean = { true },
+        confirm: (Any) -> Boolean = { true },
+        restart: () -> Any? = {
+            now = resumeAt
+            owner.lifecycle(resumeAt, emptySet())
+            owner.run
+        },
+    ): AccessibleTimedReturn<Any> {
         val receipt = current
         val state = assertNotNull(receipt.wait)
         val saved = Saved(question = Question(emptyList(), emptyList()), windows = Windows(state.remainingMs))
-        return assertNotNull(AccessibleTimedReturn.deadline(saved, labels, {
-            state.remainingMs.takeIf { current == receipt && owner.run == null && owner.snapshot == state }
-        }, view::holdForReturn, { run ->
-            if (owner.run === run) lifecycle(resumeAt, DeadlinePause.APP)
+        return assertNotNull(AccessibleTimedReturn.deadline(saved, labels, resumed, {
+            state.remainingMs.takeIf { current == receipt && owner.snapshot == state }
+        }, view::holdForReturn, owner::run, { run ->
+            assertSame(run, owner.run)
+            lifecycle(resumeAt, DeadlinePause.APP)
+        }, { active ->
+            view.anchor(resumeAt, state.remainingMs, active)
+            confirm(active)
         }, restart))
     }
 
@@ -177,5 +195,171 @@ internal class LifecycleReturnTest {
             assertEquals(0, first.exits)
             assertEquals(1, next.exits)
         }
+    }
+
+    private fun MountedReplies.warning(host: Host): AccessibleTimedReturn<Any> {
+        val previous = playback.deadline.value
+        val frame = actor.state.value
+        val resumed = access.current
+        return host.visit(resumed, confirm = { active ->
+            assertNull(host.queue(Site.HEADER).present())
+            playback.holdReplies(previous, frame, host.view.strip, active, resumed)
+        })
+    }
+
+    @Test fun rejectedProviderKeepsActionsAndOpeningHiddenAndCannotDisposeANewerMount() {
+        val provider = MountedReplies()
+        val host = Host(save)
+        assertNull(host.queue(Site.HEADER, locked = true).present())
+        host.lifecycle(0)
+        provider.actor.output.offer(provider.initial.copy(view = View()))
+        assertNull(provider.mount(host, provider.initial))
+        assertNull(host.view.actions)
+        assertFalse(host.slot.isPresented(host.view.strip))
+        assertTrue(host.heard.isEmpty())
+        val stale = host.queue(Site.HEADER)
+        assertNull(stale.present { surface ->
+            host.view.publishOptions(surface, emptyList())
+            host.view.announceProgress()
+            assertNull(host.view.actions)
+            assertTrue(host.heard.isEmpty())
+            assertNotNull(provider.mount(host))
+            false
+        })
+        stale.dispose()
+        assertEquals(listOf("Closes at 08:15"), host.heard)
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(close to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+        assertTrue(provider.actor.ordinary.isEmpty())
+    }
+
+    @Test fun rejectedConfirmationAndRetiredForegroundBothNeedANewWarning() {
+        val provider = MountedReplies()
+        val host = Host(save, restored = true)
+        val first = provider.warning(host)
+        val stale = first.continueButton()
+        provider.actor.output.offer(provider.initial.copy(view = View()))
+        assertFalse(first.perform(stale))
+        assertSame(Closed, first.screen)
+        assertNull(host.owner.run)
+        val second = provider.warning(host)
+        val press = second.continueButton()
+        provider.life.cycle()
+        assertFalse(second.perform(press))
+        assertNull(host.owner.run)
+        assertNull(host.queue(Site.HEADER).present())
+        val current = provider.warning(host)
+        assertTrue(current.perform(current.continueButton()))
+        assertNull(provider.tray())
+        assertNotNull(provider.mount(host))
+        assertTrue(host.heard.isEmpty())
+        assertTrue(host.actions.options[1].invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertTrue(provider.confirmed.isEmpty())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aDelayedRouteCannotPublishTheRunThatReplacedItsConfirmingVisit() {
+        val provider = MountedReplies()
+        val host = Host(save, restored = true)
+        val receipt = host.current
+        val resumed = provider.access.current
+        val previous = provider.playback.deadline.value
+        lateinit var late: () -> Boolean
+        lateinit var replacement: Any
+        val old = host.visit(resumed, confirm = { run ->
+            assertTrue(provider.playback.holdReplies(previous, provider.initial, host.view.strip, run, resumed))
+            val route = host.view.PhoneReturn({ "question" }) { error("stale route") }
+            route.opened("question")
+            late = route::afterNavigation
+            host.lifecycle(resumeAt, DeadlinePause.APP)
+            host.lifecycle(resumeAt)
+            replacement = assertNotNull(host.owner.run)
+            assertTrue(replacement !== run)
+            true
+        })
+        assertFalse(old.perform(old.continueButton()))
+        assertSame(Closed, old.screen)
+        assertFalse(late())
+        assertSame(replacement, host.owner.run)
+        assertSame(receipt, host.current)
+        assertNull(provider.tray())
+        assertNull(provider.mount(host))
+        val next = host.view.PhoneReturn({ "question" }) { assertNotNull(provider.mount(host)) }
+        next.opened("question")
+        assertTrue(next.afterNavigation())
+        assertFalse(late())
+        assertTrue(host.heard.isEmpty())
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(close to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun relockDuringAPendingSaveCannotSpendTheOldFrameOrRepeatTheReturnCue() {
+        val shell = ShellReturnTest().Visit()
+        val stack = shell.stack
+        val first = shell.host
+        var cues = 0
+        shell.phone.wakeAndCue(stack) { cues++ }
+        assertTrue(shell.phone.choose(stack, 1))
+        assertTrue(shell.update())
+        val provider = MountedReplies()
+        assertNotNull(provider.mount(first))
+        first.tick(12_500)
+        val actor = provider.actor
+        val pending = provider.initial.copy(view = View())
+        actor.output.offer(pending, 1)
+        assertSame(provider.initial, actor.state.value)
+        val stale = assertNotNull(provider.tray())
+        val actions = first.actions
+        assertTrue(stale.pick(1, first.now))
+        assertFalse(actions.letTimePass.invoke())
+        assertFalse(shell.update(SessionState(DirectorState(locked = true))))
+        first.lifecycle(first.now, DeadlinePause.APP)
+        provider.life.cycle()
+        assertFalse(actions.options[1].invoke())
+        actor.withReader {
+            assertNull(stale.chosen)
+            assertTrue(first.inputs.isEmpty())
+            assertTrue(actor.world.reads.isEmpty())
+            actor.committed(actor.run - 1, 1, pending, SaveHealth.OK)
+            assertSame(provider.initial, actor.state.value)
+            actor.committed(actor.run, 1, pending, SaveHealth.OK)
+            assertSame(pending.view, actor.state.value.view)
+            assertEquals(1, actor.state.value.committedInputs)
+            assertFalse(shell.update())
+            provider.finishRestore(first, stale)
+        }
+        assertEquals(listOf("Closes at 08:15", "Half"), first.heard)
+        shell.phone.wakeAndCue(stack) { cues++ }
+        assertEquals(1, cues)
+    }
+
+    private fun MountedReplies.finishRestore(first: Host, stale: OptionTray) {
+        val next = first.replace()
+        assertEquals(12_500L, next.owner.snapshot?.remainingMs)
+        val gate = warning(next)
+        assertTrue(gate.perform(gate.continueButton()))
+        assertNull(tray())
+        assertFalse(stale.pick(1, resumeAt))
+        assertNull(mount(next, initial))
+        assertNull(next.view.actions)
+        assertNotNull(mount(next))
+        assertTrue(next.heard.isEmpty())
+        assertTrue(next.ticks.isEmpty())
+        next.tick(resumeAt + 7_500)
+        assertEquals(listOf("Fifth"), next.heard)
+        assertEquals(listOf("tick"), next.ticks)
+        val current = assertNotNull(tray())
+        assertTrue(current.pick(1, next.now))
+        assertSame(current.chosen, confirmed.single())
+        assertEquals(listOf(Input.Choose(0, 0)), actor.world.reads)
+        assertTrue(actor.ordinary.isEmpty())
+        assertEquals(null to Input.Choose(0, 0), first.inputs.single())
+        assertFalse(stale.pick(1, next.now))
+        assertNull(next.view.actions)
+        assertEquals(0, first.exits)
+        assertEquals(1, next.exits)
     }
 }

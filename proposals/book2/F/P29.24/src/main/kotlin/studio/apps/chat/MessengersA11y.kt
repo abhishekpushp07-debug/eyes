@@ -106,6 +106,7 @@ internal class MessengersA11y(
     ) {
         val strip = slot.replace(occurrence, interaction, totalMs, remainingMs, closesAt)
         private var header: DeadlineSlot.Surface? = null
+        private var pending: DeadlineSlot.Surface? = null
         private var held: Hold? = null
         private var resolving = false
         private var question = MessengersA11y(totalMs, emptyList(), passLabel, speech(strip.titleLabel)) {
@@ -123,9 +124,9 @@ internal class MessengersA11y(
         val actions: MessengersA11y?
             get() = question.takeIf { run != null && it.live && header?.isCurrent(strip) == true }
 
-        private val presented get() = held == null && slot.isPresented(strip)
+        private val presented get() = held == null && pending?.isMounted(strip) != true && slot.isPresented(strip)
 
-        private inner class Hold {
+        private inner class Hold(val navigation: Boolean = false) {
             init {
                 held = this
                 slot.route(strip)?.dispose()
@@ -150,7 +151,7 @@ internal class MessengersA11y(
             private val visibleRoute: () -> R?,
             private val publish: (R) -> Unit,
         ) {
-            private val hold = Hold()
+            private val hold = Hold(navigation = true)
             private var target: R? = null
 
             fun opened(route: R) {
@@ -177,9 +178,21 @@ internal class MessengersA11y(
             private val options =
                 if (route != null && site == Site.HEADER && interaction != null) rows.toList() else emptyList()
 
-            fun present(): DeadlineSlot.Surface? {
+            fun present(acceptHeader: (DeadlineSlot.Surface) -> Boolean = { true }): DeadlineSlot.Surface? {
                 val surface = route?.present(occurrence, interaction, site) ?: return null
-                if (site == Site.HEADER) publishOptions(surface, options)
+                if (site == Site.HEADER) {
+                    val expected = run
+                    var accepted = false
+                    pending = surface
+                    try {
+                        accepted = acceptHeader(surface) && expected === run && surface.isCurrent(strip)
+                    } finally {
+                        if (pending === surface) pending = null
+                        if (!accepted) surface.dispose()
+                    }
+                    if (!accepted) return null
+                    publishOptions(surface, options)
+                }
                 announceProgress()
                 // Speech may synchronously retire this playback or mount another page.
                 return surface.takeIf { it.isMounted(strip) }
@@ -192,7 +205,7 @@ internal class MessengersA11y(
 
         /** A fresh mount owns one projection. Navigation revokes gestures before the next rows arrive. */
         fun publishOptions(source: DeadlineSlot.Surface, optionViews: List<OptionView>) {
-            if (held != null || source === header || !source.isCurrent(strip)) return
+            if (held != null || source === pending || source === header || !source.isCurrent(strip)) return
             val current = run
             question = question.rebind(optionViews) { dispatch(current, it) } ?: return
             header = source
@@ -231,6 +244,8 @@ internal class MessengersA11y(
             remaining = remainingMs
             val current = activeRun.takeIf { remainingMs > 0 }
             if (current !== run) {
+                // Keep the lock closed. Only a fresh navigation may release a successor run.
+                if (run != null && held?.navigation == true) Hold()
                 question = checkNotNull(question.rebind { dispatch(current, it) })
                 run = current
             }

@@ -61,7 +61,13 @@ fi
 if [[ ${1:-} == --lifecycle ]]; then
     # Optional cross-draft check. The chat module has no dependency on the return presenter.
     a="${A_ROOT:?Set A_ROOT to the pinned proposals/book2/A directory}"
+    ROOT="$root" bash "$drafts/P29.12/check.sh" --provider "$out/provider"
+    sed '/^import androidx\./d' "$shell/ResumeAccess.kt" > "$out/ResumeAccess.kt"
+    # ShellFixture already supplies the state delegate used by ResumeAccess.
+    sed '/^import kotlin.properties.Delegates$/d; /^internal fun <T> mutableStateOf(/d' \
+        "$a/P35.23/deadline/check/Lifecycle.kt" > "$out/Lifecycle.kt"
     sources+=(
+        "$out"/provider/*.kt
         "$a"/P35.05/src/main/kotlin/studio/ui/phone/lock/EpisodeOpening.kt
         "$a"/P35.15/src/main/kotlin/studio/ui/phone/lock/MidEpisodeReturn.kt
         "$a"/P35.15/resume/src/main/kotlin/studio/ui/phone/lock/TimedReturn.kt

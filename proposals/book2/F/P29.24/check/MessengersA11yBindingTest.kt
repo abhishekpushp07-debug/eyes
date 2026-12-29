@@ -43,6 +43,7 @@ internal class MessengersA11yBindingTest {
         var exits = 0
         var now = 0L
         var refuse: (Input?) -> Boolean = { false }
+        var canSpend: () -> Boolean = { true }
         var onSpeech: (String) -> Unit = {}
         val owner = checkNotNull(DeadlineTimer.restore(initial, this))
         val view = checkNotNull(owner.snapshot).let { state ->
@@ -82,6 +83,7 @@ internal class MessengersA11yBindingTest {
         }
 
         private fun dispatch(run: Any, decision: Decision): Boolean {
+            if (!canSpend()) return false
             val accepted = when (decision) {
                 is Decision.Choose -> owner.choose(now, run, decision.index)
                 Decision.Timeout -> owner.letTimePass(now, run)
@@ -621,6 +623,33 @@ internal class MessengersA11yBindingTest {
             assertEquals(expected, host.inputs.single())
             assertEquals(listOf("Closes at 08:15"), host.heard)
         }
+    }
+
+    @Test fun delayedNavigationCannotReleaseAnotherRunAtTheSameSample() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val first = host.owner.run
+        val receipt = host.current
+        var published = 0
+        val late = host.view.PhoneReturn({
+            host.lifecycle(0, DeadlinePause.APP)
+            host.lifecycle(0)
+            "question"
+        }) { published++ }
+        late.opened("question")
+        assertFalse(late.afterNavigation())
+        assertTrue(first !== host.owner.run)
+        assertEquals(receipt, host.current)
+        assertEquals(0, published)
+        assertNull(host.queue(Site.HEADER).present())
+        val current = host.view.PhoneReturn({ "question" }) { published++ }
+        current.opened("question")
+        assertTrue(current.afterNavigation())
+        assertFalse(late.afterNavigation())
+        assertEquals(1, published)
+        host.header(emptyList())
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
     }
 
     @Test fun onlyTheCurrentReturnCanReleaseAndItStillNeedsFreshRows() {
