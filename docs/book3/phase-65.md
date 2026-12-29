@@ -347,6 +347,7 @@ Files:
 
 One evening in a made-up market: a watch on a gate, a walk behind a man with an umbrella, a raid on a printing shed. Each outcome says a different
 line and sets a different flag. The cues are fair: a reader who thinks finds the clean way without luck.
+A robot misses on purpose where a wrong thing can be shown. A scene takes orders only, so `VmMoves` offers no miss there.
 
 Done when:
 - [SIM] FieldFixtureTest: the robots of `simTitles` reach nine outcomes on the fixture and none is stuck
