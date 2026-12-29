@@ -4,6 +4,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +21,7 @@ import studio.script.model.Words
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.Target
 import studio.script.model.scene.around
+import studio.script.model.words.P68Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.clickable
@@ -46,10 +48,11 @@ internal class PlaceA11yTest {
 
     private fun open(
         ask: Ask? = null,
-        stand: String = "a",
+        stand: String? = "a",
         means: PlaceMeans = PlaceMeans(model = false, rounds = false),
-    ) = OpenPlace(place, ask, PlaceSession(place).open(means)).apply { touch(listOf(stand)) }
+    ) = OpenPlace(place, ask, PlaceSession(place).open(means)).apply { if (stand != null) touch(listOf(stand)) }
 
+    /** Decision 85: when `View.readAloud()` of S03 (d357abb42) is on this branch, one line with it belongs in here. */
     private fun listed(
         open: OpenPlace,
         given: MutableList<Target>? = null,
@@ -170,6 +173,57 @@ internal class PlaceA11yTest {
         assertEquals(wanted.map { (ask, on) -> Places.answer(place, ask, on) }, answers.toList<Target?>())
     }
 
+    private fun SpokenScreen.dead() =
+        SemanticsProperties.Disabled in nodes().single { it.label == words.text(LexKeys.DECISION_CONFIRM) }.config
+
+    @Test
+    fun theLineSaysHowToBeginAndTheButtonIsDeadUntilHeHasChosen() {
+        val begins =
+            mapOf(
+                Ask.TOUCH to ("Choose it in the list" to "Touch it in the picture"),
+                Ask.STAND to ("Choose where to stand" to "Choose where to stand"),
+                Ask.TAPE to ("Choose two points in the list" to "Touch two crosses"),
+            )
+        for ((ask, line) in begins) {
+            val answers = mutableListOf<Target>()
+            val open = open(ask, stand = null)
+            listed(open, answers) {
+                assertTrue(dead() && nodes().any { it.label == line.first }, "$ask in the list")
+                pick("List")
+                assertTrue(dead() && nodes().any { it.label == line.second }, "$ask in the picture")
+                pick("List")
+                when (ask) {
+                    Ask.TOUCH -> row("crate")
+                    Ask.STAND -> pick("A")
+                    Ask.TAPE -> listOf("crate-a", "crate-b").forEach { row(it) }
+                }
+                assertFalse(dead() || nodes().any { it.label == line.first }, "$ask is answered")
+                pick(words.text(LexKeys.DECISION_CONFIRM))
+            }
+            assertEquals("a", open.state.at.stand, "he has not moved")
+            assertEquals(1, answers.size)
+        }
+    }
+
+    /** A reader tells what becomes of a line that it knows. A new line in its place says nothing by itself. */
+    @Test
+    fun whereHeIsStaysOneLineAndTheChosenRowIsMarked() {
+        listed(open()) {
+            fun head() = nodes().single { SemanticsProperties.Heading in it.config }
+
+            fun chosen() = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map { it.label }
+            val first = head()
+            assertEquals("You are here: A, by the door", first.label)
+            row("crate")
+            assertEquals(listOf("Right, low, near: 2, Crate", "A", "Ground floor", "List"), chosen())
+            pick("C")
+            assertEquals(first.id to "You are here: C, under the window", head().run { id to label })
+            assertEquals(listOf("Left, low: 2, Crate", "C", "Ground floor", "List"), chosen())
+            pick("Loft")
+            assertEquals(first.id to "storeroom, from outside", head().run { id to label })
+        }
+    }
+
     @Test
     fun aRowDoesWhatAFingerDoesOnTheThingItself() {
         var both = 0
@@ -245,6 +299,58 @@ internal class PlaceA11yTest {
             pick("List")
             assertFalse(nodes().any { it.description == "Turn left" }, "a still lies still")
         }
+    }
+
+    /** Worked out by hand from the plan of the store room. */
+    @Test
+    fun whatIsToldFromEveryStandAndFromOutside() {
+        val ground =
+            listOf("1, Clean square in the dust", "2, Crate", "3, Book on a stool", "4, Lamp", "5, Ladder")
+                .map { "Ground floor: $it" }
+        val told =
+            mapOf(
+                "a" to
+                    listOf(
+                        "Ahead, low: 1, Clean square in the dust",
+                        "Right, low, near: 2, Crate",
+                        "Right: 5, Ladder",
+                        "Right: 4, Lamp",
+                    ),
+                "b" to
+                    listOf(
+                        "Ahead: 5, Ladder",
+                        "Ahead, low: 2, Crate",
+                        "Ahead: 4, Lamp",
+                        "Left, low: 1, Clean square in the dust",
+                    ),
+                "c" to
+                    listOf(
+                        "Ahead, low: 1, Clean square in the dust",
+                        "Ahead, low: 3, Book on a stool",
+                        "Left, near: 5, Ladder",
+                        "Left: 4, Lamp",
+                        "Left, low: 2, Crate",
+                    ),
+                "d" to listOf("Ahead, low: 6, Hatch", "Ahead, low: 7, Trunk"),
+                "ground" to ground,
+                "loft" to ground + listOf("Loft: 6, Hatch", "Loft: 7, Trunk"),
+            )
+        for ((from, rows) in told) {
+            val open = if (from in stands) open(stand = from) else open()
+            if (from !in stands) open.state = open.state.copy(at = Whereabouts(Showing.PLAN, "a", from))
+            assertEquals(rows, place.told(open.state, words).map { it.words }, from)
+        }
+    }
+
+    @Test
+    fun everyWordOfThePlaceIsThereInThreeLanguages() {
+        val keys = P68Words::class.java.fields.mapNotNull { it.get(null) as? String }
+        val texts = listOf("hi-Latn", "hi", "en").map { tag -> Words.of(tag).snapshot().filterKeys(keys::contains) }
+        for (text in texts) assertEquals(emptySet(), keys.toSet() - text.keys)
+        val (hinglish, hindi, english) = texts
+        assertEquals(emptyList(), keys.filter { hindi[it] == english[it] || hindi[it] == hinglish[it] })
+        // Two words are the same in both.
+        assertEquals(setOf(P68Words.LENGTH, P68Words.MODEL), keys.filter { hinglish[it] == english[it] }.toSet())
     }
 
     @Test

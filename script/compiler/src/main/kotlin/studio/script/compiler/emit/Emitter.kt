@@ -20,6 +20,7 @@ import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.filmReport
+import studio.script.compiler.report.media
 import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -55,7 +56,8 @@ public object Emitter {
         try {
             val prepared = prepare(source, options)
             val stops = if (options.release) prepared.needs.stops() else emptyList()
-            val diagnostics = prepared.compilation.problems + stops
+            val media = prepared.media(options.release)
+            val diagnostics = prepared.compilation.problems + stops + media
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {

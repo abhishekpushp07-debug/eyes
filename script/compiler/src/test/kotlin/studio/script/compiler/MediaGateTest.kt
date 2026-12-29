@@ -89,6 +89,31 @@ internal class MediaGateTest {
         assertContains(faults(full + ("img/e3/photo.webp" to 10_000)).single(), "what else it installs weighs")
     }
 
+    /** The other files of the sample are 3,210 KB, so the picture brings them to 79, 80 and more than 100 percent. */
+    @Test
+    fun whatIsNearlyFullIsSaidBeforeItIsForbidden() {
+        fun near(photo: Int): List<String> {
+            val files = MediaSample.files(mapOf("img/e3/photo.webp" to photo))
+            return MediaGate(MediaWeights(files)).warnings(listOf(MediaSample.pack())).map { it.sentence }
+        }
+        assertEquals(emptyList(), near(6_570))
+        val warned = "s1.e3: what else it installs weighs 9,600 KB of 12,000 KB, so little is left. Heaviest: photo "
+        assertContains(near(6_690).single(), warned)
+        assertEquals(emptyList(), faults(mapOf("img/e3/photo.webp" to 6_690)), "it still fits")
+        assertEquals(emptyList(), near(9_300), "now it is a fault")
+        assertContains(faults(mapOf("img/e3/photo.webp" to 9_300)).single(), "weighs 12,210 KB of 12,000 KB. Make one")
+    }
+
+    @Test
+    fun aVoiceCountsBesideThePictures() {
+        val refs = listOf(AssetRef("photo", "image", false), AssetRef("rae-1", "voice", false))
+        val pack = MediaSample.pack(header = MediaSample.header(refs = refs))
+        assertContains(
+            faults(mapOf("voice/e3/rae-1.ogg" to 9_000), pack).single(),
+            "weighs 12,210 KB of 12,000 KB. Make one of the heaviest smaller. Heaviest: rae-1 9,000 KB, room 1,200 KB,",
+        )
+    }
+
     @Test
     fun aRoomThatStaysOpenIsWeighedOnlyWhereItCame() {
         fun both(

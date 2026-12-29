@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 import check_place
 
 SHIPPED = Path(__file__).resolve().parents[2] / "titles/_fixtures/p68/assets/place"
@@ -62,6 +64,15 @@ class CheckTest(unittest.TestCase):
         self.glb.write_bytes(data[:at] + struct.pack("<I", 2052) + data[at + 4:])
         self.refused("2052 of 2048 pixels", "smaller atlas")
 
+    def test_more_materials_and_textures_than_a_phone_holds(self):
+        self.model(lambda model: model.update(materials=model["materials"] * 5))
+        self.refused("5 of 4 materials", "Bake them")
+        shutil.copy(SHIPPED / self.glb.name, self.glb)
+        self.model(lambda model: model.update(images=model["images"] * 2))
+        count, memory = check_place.problems(self.folder, NAME)
+        self.assertIn("2 of 1 textures", count)
+        self.assertIn("of 24000000 bytes of textures in memory", memory)
+
     def test_a_texture_the_app_cannot_read(self):
         self.model(lambda model: model["images"][0].update(mimeType="image/webp"))
         self.refused("without KTX2")
@@ -73,6 +84,32 @@ class CheckTest(unittest.TestCase):
     def test_a_name_the_plan_does_not_know(self):
         self.model(lambda model: model["nodes"].append(dict(name="spot.nobody")))
         self.refused("unknown name 'spot.nobody'")
+
+    def test_a_name_the_model_does_not_have(self):
+        self.model(lambda model: next(n for n in model["nodes"] if n.get("name") == "spot.lamp").pop("name"))
+        found = check_place.problems(self.folder, NAME)
+        self.assertTrue(any("has no 'spot.lamp'" in text for text in found), found)
+
+    def test_a_region_that_no_finger_can_use(self):
+        """Each time one region of a picture is wrong: its name, its width on the phone, and where it lies."""
+        for kind, change, words in (("still", dict(id="nobody"), "unknown name 'nobody'"),
+                                    ("still", dict(wide=0.12), "too small for a finger"),
+                                    ("round", dict(wide=0.02), "too small for a finger"),
+                                    ("still", dict(left=0.95), "outside the picture"),
+                                    ("still", dict(top=-0.01), "outside the picture")):
+            def add(place):
+                left, top, wide, high = 0.5, 0.5, 0.2, 0.2
+                coords = [change.get("left", left), change.get("top", top), change.get("wide", wide), high]
+                region = dict(id=change.get("id", "a"), shape="rect", coords=coords, altLabel=None)
+                place["stands"][1]["pictures"][kind]["regions"].append(region)
+            shutil.copy(SHIPPED / self.json.name, self.json)
+            self.place(add)
+            with self.subTest(kind=kind, change=change):
+                self.refused(kind.upper(), words)
+
+    def test_a_picture_of_another_size(self):
+        Image.new("RGB", (1440, 1080)).save(self.folder / f"{NAME}-a.webp")
+        self.refused("STILL", "1440 by 1080, not 1080 by 1440")
 
     def test_a_thing_that_no_picture_shows(self):
         for kind, name in (("still", "ledger"), ("round", "crate-c")):
@@ -92,7 +129,8 @@ class CheckTest(unittest.TestCase):
         self.refused("'crate' and 'lamp' on top of each other", "Move a marker")
 
     def test_too_many_bytes(self):
-        self.glb.write_bytes(self.glb.read_bytes().ljust(3_000_000, b"\0"))
+        """The model alone would pass. The pictures travel with it."""
+        self.glb.write_bytes(self.glb.read_bytes().ljust(2_900_000, b"\0"))
         self.refused("All tiers", "of 3000000 bytes")
 
     def test_a_picture_that_is_too_heavy(self):

@@ -16,13 +16,14 @@ internal class MediaPage(
     fun html(
         episodes: List<MediaEpisode>,
         faults: List<String>,
+        near: List<String> = emptyList(),
     ): String {
-        val head =
-            if (faults.isEmpty()) GOOD else list(faults)
+        val head = (if (faults.isEmpty()) GOOD else list(faults)) + soon(near)
         val loads = episodes.map { it.pack }.loads()
         val films = loads.values.flatMap { it.films }.sumOf(weights::small)
         val average = (weights.installed() - films) / episodes.size.coerceAtLeast(ONE_EPISODE)
-        val season = bar("Without films, an episode on average", average, MediaLimit.SEASON)
+        val season =
+            bar("Without films, with the room tones of the title, an episode on average", average, MediaLimit.SEASON)
         return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season +
             episodes.joinToString("") { episode(it, loads.getValue(it.pack)) } +
             "</main></html>\n"
@@ -34,6 +35,9 @@ internal class MediaPage(
             "<h2 class=bad>${faults.size} to mend</h2><ul class=bad>",
             "</ul>",
         ) { "<li>${it.safe()}</li>" }
+
+    private fun soon(near: List<String>) =
+        if (near.isEmpty()) "" else "<h2>Nearly full</h2>" + near.joinToString("") { "<p>${it.safe()}</p>" }
 
     private fun episode(
         episode: MediaEpisode,
