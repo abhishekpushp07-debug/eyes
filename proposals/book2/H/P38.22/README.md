@@ -1,6 +1,6 @@
 # P38.22 · Voices and screen readers
 
-This isolated JVM draft adds a callback port to the H27 host. Construct `SpokenA11yHost(readerOn, soundOn, output)` and use it on one UI thread. Give each new presentation a strictly increasing occurrence ID. Reuse the ID for accessibility focus changes or recomposition. Send `skip(id)` on skip and `output(readerOn, soundOn)` when output settings change.
+Construct `SpokenA11yHost(readerOn, soundOn, output)` and use it on one UI thread. Give each new presentation a strictly increasing occurrence ID. Reuse the ID for accessibility focus changes or recomposition. Send `skip(id)` on skip and `output(readerOn, soundOn)` when output settings change.
 
 ## Callback contract
 
@@ -16,7 +16,11 @@ Pass the eligible P38.08 descriptions in order and a complete caption, including
 
 A failed or cancelled voice falls back to one polite caption if the reader is enabled. A failed reader request leaves its visual text available and advances without retry. Skipped and superseded items stay retired. `cut` must silence that token and call `silent()` after cancellation or fade. Either confirmation of silence can arrive first. Late callbacks cannot stop a replacement.
 
-Adapters must translate platform errors to signals before returning or as callbacks. A missing confirmation stalls playback to avoid overlap. The 25 synthetic tests cover policy, dispatch and callback races. Real reader completion, polite regions, focus, the player fade and Android integration with P38.08, P38.13, P27.23 and P28.23 remain open.
+## Missed callbacks
+
+Call `host.reconcile()` on resume or after a suspected lost callback. It asks `Output.status(token)` once about the playback still holding the path, including a pending cut. The adapter can return a signal from an independent, nonblocking check. Match the exact token by identity, even across two identical descriptions of one line. Confirm silence only after queued speech and any fade have ended with no possible restart. Return `null` for uncertain or pending results. A timeout, a quiet instant or a focus event cannot confirm silence. A terminal callback that arrives during the check takes precedence over a conflicting result.
+
+The default status is unknown. Without fresh evidence the path remains blocked. Adapters must translate platform errors to signals. The 29 synthetic tests cover policy, dispatch and recovery. Real reader completion, polite regions, focus, independent status checks, the player fade and Android integration with P38.08, P38.13, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
 

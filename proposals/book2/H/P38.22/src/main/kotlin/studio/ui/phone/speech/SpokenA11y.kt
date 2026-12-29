@@ -110,6 +110,7 @@ internal class SpokenA11yHost private constructor(
     readerOn: Boolean,
     soundOn: Boolean,
     private val dispatch: SpokenA11yHost.(SpokenA11y.Command) -> Unit,
+    private val status: (SpokenA11y.Playback) -> Signal? = { null },
 ) {
     // Only the first three signals confirm silence. A failure after possible output requires a cut.
     enum class Signal { FINISHED, CANCELLED, NOT_STARTED, FAILED, AUDIO_FOCUS_LOST }
@@ -118,6 +119,9 @@ internal class SpokenA11yHost private constructor(
         fun display(command: SpokenA11y.Display)
         fun start(token: SpokenA11y.Playback, report: (Signal) -> Unit)
         fun cut(token: SpokenA11y.Playback, silent: () -> Unit)
+
+        // Nonblocking. Return null unless the exact token has a known outcome, including any queued audio.
+        fun status(token: SpokenA11y.Playback): Signal? = null
     }
 
     constructor(readerOn: Boolean, soundOn: Boolean, emit: (SpokenA11y.Command) -> Unit) :
@@ -130,7 +134,7 @@ internal class SpokenA11yHost private constructor(
                 is SpokenA11y.Playback -> output.start(command) { receive(command, it) }
                 is SpokenA11y.Stop -> output.cut(command.playback) { ended(command.playback) }
             }
-        })
+        }, status = output::status)
 
     private val policy = SpokenA11y(readerOn, soundOn)
     private val displays = ArrayDeque<SpokenA11y.Display>()
@@ -156,6 +160,9 @@ internal class SpokenA11yHost private constructor(
 
     fun ended(token: SpokenA11y.Playback) = receive(token, Signal.FINISHED)
 
+    // One independent observation after a possible missed callback. Elapsed time cannot prove silence.
+    fun reconcile() = drain(checkStatus = true)
+
     private fun receive(token: SpokenA11y.Playback, signal: Signal) {
         if (playing !== token) return
         when (signal) {
@@ -179,9 +186,15 @@ internal class SpokenA11yHost private constructor(
                 is SpokenA11y.Stop -> if (wanted === command.playback) wanted = null
             }
         }
+        drain()
+    }
+
+    private fun drain(checkStatus: Boolean = false) {
         if (draining) return
         draining = true
         try {
+            val token = playing
+            if (checkStatus && token != null) status(token)?.let { receive(token, it) }
             while (!stopping) {
                 val current = playing
                 val next = wanted

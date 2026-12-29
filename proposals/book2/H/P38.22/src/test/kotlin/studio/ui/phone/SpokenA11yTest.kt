@@ -186,6 +186,7 @@ class SpokenA11yHostTest {
     private val host = SpokenA11yHost(readerOn = true, soundOn = true, ::record)
     private lateinit var report: (Signal) -> Unit
     private lateinit var silent: () -> Unit
+    private var probe: (Playback) -> Signal? = { null }
     private val connected = SpokenA11yHost(true, true, object : SpokenA11yHost.Output {
         override fun display(command: Display) = record(command)
 
@@ -198,6 +199,8 @@ class SpokenA11yHostTest {
             this@SpokenA11yHostTest.silent = silent
             record(Stop(token))
         }
+
+        override fun status(token: Playback) = probe(token)
     })
 
     private fun record(command: Command) {
@@ -391,5 +394,70 @@ class SpokenA11yHostTest {
             listOf("show bell", "read bell", "cut", "show tick", "read tick", "show caption", "voice 1"),
             events,
         )
+    }
+
+    @Test
+    fun missedFadeCallbackWaitsForIndependentSilenceBeforeFallback() {
+        connected.present(line)
+        val voice = held as PlayVoice
+        val late = report
+        connected.output(readerOn = true, soundOn = false)
+        repeat(3) { connected.reconcile() }
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+        held = null
+        probe = { if (it === voice) Signal.CANCELLED else null }
+        repeat(2) { connected.reconcile() }
+        silent()
+        late(Signal.FAILED)
+        assertTrue(held is ReadPolitely)
+        assertEquals(listOf("show caption", "voice 1", "cut", "read caption"), events)
+    }
+
+    @Test
+    fun recoveredDescriptionCannotReleaseAnotherWithIdenticalText() {
+        connected.present(line.copy(sounds = listOf("bell", "bell")))
+        val first = held as ReadPolitely
+        val late = report
+        held = null
+        probe = { if (it === first) Signal.FINISHED else null }
+        repeat(2) { connected.reconcile() }
+        late(Signal.FINISHED)
+        assertEquals(listOf("show bell", "read bell", "show bell", "read bell"), events)
+        finish(Signal.FINISHED)
+        assertTrue(held is PlayVoice)
+    }
+
+    @Test
+    fun uncertainOutcomeCutsOnlyOnceAndRetiredRequestsStaySkipped() {
+        connected.present(line)
+        probe = { Signal.FAILED }
+        repeat(3) { connected.reconcile() }
+        connected.present(described.copy(occurrence = 2))
+        connected.skip(2)
+        held = null
+        var queries = 0
+        probe = {
+            queries++
+            Signal.FINISHED
+        }
+        repeat(2) { connected.reconcile() }
+        assertEquals(1, queries)
+        assertNull(held)
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+    }
+
+    @Test
+    fun callbackDuringProbeWinsAndNextStartWaitsUntilProbeReturns() {
+        connected.present(described)
+        probe = {
+            assertSame(held, it)
+            connected.reconcile()
+            finish(Signal.FINISHED)
+            assertNull(held)
+            Signal.FAILED
+        }
+        connected.reconcile()
+        assertTrue(held is PlayVoice)
+        assertEquals(listOf("show bell", "read bell", "show caption", "voice 1"), events)
     }
 }
