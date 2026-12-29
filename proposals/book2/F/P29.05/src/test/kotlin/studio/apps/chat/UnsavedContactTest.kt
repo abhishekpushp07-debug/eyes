@@ -12,6 +12,7 @@ import studio.apps.chat.skin.SenderThreadKind
 import studio.engine.query.ThreadBirth
 import studio.engine.query.ThreadBirth.Position
 import studio.engine.query.ThreadBirth.Reveal
+import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.Contact
@@ -19,6 +20,8 @@ import studio.script.model.ContactKind
 import studio.script.model.Identity
 import studio.script.model.NumberDirectory
 import studio.script.model.NumberId
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 
 internal class UnsavedContactTest {
     private val player = Sender("self", "Player", SenderKind.ME)
@@ -43,6 +46,87 @@ internal class UnsavedContactTest {
             mapOf(ContactId("peer") to identity, ContactId("peer2") to Identity(NumberId("8•• 12"))),
         ),
     )
+
+    private val app = AppId("primary")
+    private val other = AppId("secondary")
+    private val room = ThreadId("room")
+    private val host = UnsavedContact.Host()
+    private fun thread(id: String, kind: ThreadKind, owner: AppId = app, peer: String = member.id) =
+        ThreadDef(ThreadId(id), id, kind, id, owner, listOf(ContactId(player.id), ContactId(peer)))
+
+    private val table = listOf(
+        thread("room", ThreadKind.GROUP),
+        thread("dm", ThreadKind.UNKNOWN_NUMBER),
+        thread("foreign", ThreadKind.SMS, other),
+        thread("archive", ThreadKind.ARCHIVE),
+        thread("app", ThreadKind.APP),
+        thread("another", ThreadKind.CHAT, peer = "peer2"),
+    )
+
+    @Test fun hostReadsBothListsButOpensOnlyTheGroupMessengersDirectRow() {
+        val before = table.filter { it.id != ThreadId("dm") }.mapIndexed { i, def -> Reveal(Position(1, i), def.id) }
+        var state = checkNotNull(ThreadBirth.resume(before).getOrNull())
+        val declarations = table.toMutableList()
+        val binding = checkNotNull(host.bind(page, app, room, declarations) {
+            state.rows.mapTo(mutableSetOf()) { it.id }
+        })
+        declarations.clear()
+        assertEquals(Message.Line("none"), binding.message { "none\nnext" })
+        val arrival = Reveal(Position(1, before.size), room, ThreadId("dm"))
+        state = checkNotNull(state.reveal(arrival).getOrNull()).next
+        assertEquals(Message.Open("dm"), binding.message { error("unexpected lookup") })
+        state = checkNotNull(ThreadBirth.resume(before).getOrNull())
+        assertEquals(Message.Line("none"), binding.message { "none" })
+        val calls = mutableListOf<String>()
+        binding.call { calls += it }
+        assertEquals(listOf("peer"), calls)
+    }
+
+    @Test fun invalidSourceOrReusedThreadIdCannotSelectADestination() {
+        val ids = table.mapTo(mutableSetOf()) { it.id }
+        assertNull(host.bind(page, other, room, table) { ids })
+        assertNull(host.bind(page, app, ThreadId("dm"), table) { ids })
+        assertNull(host.bind(page, app, room, listOf(thread("room", ThreadKind.GROUP, peer = "peer2"))) { ids })
+        assertNull(host.bind(page, app, room, table + thread("dm", ThreadKind.SMS, other)) { ids })
+        val twin = thread("twin", ThreadKind.CHAT)
+        val binding = checkNotNull(host.bind(page, app, room, table + twin) { ids + twin.id })
+        assertEquals(Message.Line("none"), binding.message { "none" })
+    }
+
+    @Test fun staleOrMissingGroupSuppressesBothActions() {
+        var rows: Set<ThreadId>? = null
+        val binding = checkNotNull(host.bind(page, app, room, table) { rows })
+        fun silent() {
+            assertNull(binding.message { error("stale lookup") })
+            binding.call { error("stale call") }
+        }
+        silent()
+        rows = setOf(ThreadId("dm"))
+        silent()
+        rows = setOf(room, ThreadId("dm"))
+        assertEquals(Message.Open("dm"), binding.message { error("unexpected lookup") })
+        assertNull(host.bind(page, other, room, table) { rows })
+        silent()
+    }
+
+    @Test fun replacingOrClosingThePageRevokesRetainedAndInFlightActions() {
+        val visible = setOf(room, ThreadId("dm"))
+        val old = checkNotNull(host.bind(page, app, room, table) { error("old rows read") })
+        val next = checkNotNull(host.bind(page, app, room, table) {
+            host.clear()
+            visible
+        })
+        assertNull(old.message { error("stale lookup") })
+        old.call { error("stale call") }
+        assertNull(next.message { error("stale lookup") })
+        next.call { error("stale call") }
+        val last = checkNotNull(host.bind(page, app, room, table) { setOf(room) })
+        assertNull(last.message {
+            host.clear()
+            "none"
+        })
+        last.call { error("stale call") }
+    }
 
     @Test fun castAliasAndFullNumberFollowTheSamePrivateRowAcrossRestore() {
         val speaker = member.copy(id = checkNotNull(directory.resolve("7…12")).value, name = "7…12")
