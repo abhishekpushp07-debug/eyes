@@ -1,0 +1,144 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+import intake
+
+
+def report(kind="clip", n=600, fps=30):
+    def file(tag):
+        return dict(width=720, height=1280, bytes=100, sha256=tag * 64, metadata_blocks=0)
+
+    files = {"poster": file("a")}
+    for side in ([540, 360] if kind == "clip" else [540]):
+        files[str(side)] = dict(file("b" if side == 540 else "c"), width=side, codec="H.264", cfr=True,
+                                fps=fps, frame_count=n, keyframes=list(range(0, n, fps // 2)), large_swings=[],
+                                voice=dict(channels=1, hz=48000, lufs=-19.0, peak_dbtp=-2.1))
+    if kind == "clip":
+        files["strip"] = dict(file("d"), stills=list(range(0, n, fps)))
+    return dict(synthetic=True, nobody_real=True, consent_ref=None, tool="fixture", model="synthetic",
+                input_sha256="e" * 64, lock_sha256="f" * 64, files=files)
+
+
+COMMAND = [sys.executable, "-B", str(Path(intake.__file__)), "test", "sample", "--as", "demo", "--kind", "clip",
+           "--source", "generated", "--by", "fixture", "--licence", "test-only"]
+
+
+def run(data, cmd=COMMAND):
+    return subprocess.run(cmd, input=data, capture_output=True, timeout=5, check=False)
+
+
+class VideoIntakeTest(unittest.TestCase):
+    def test_twenty_seconds_canonical_metadata(self):
+        data = report()
+        a = run(json.dumps(data).encode())
+        b = run(json.dumps(data, sort_keys=True, indent=2).encode())
+        for result in (a, b):
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(a.stdout, b.stdout)
+        out = json.loads(a.stdout)
+        self.assertEqual(out["status"], "SYNTHETIC_METADATA_ONLY")
+        self.assertEqual(out["files"], data["files"])
+        self.assertEqual(len(out["files"]["strip"]["stills"]), 20)
+        for side in ("360", "540"):
+            row = out["files"][side]
+            self.assertEqual(row["width"], int(side))
+            keys = row["keyframes"]
+            self.assertEqual(max(b - a for a, b in zip(keys, keys[1:])), 15)
+
+    def test_required_provenance_cli(self):
+        for flag in ("--licence", "--source", "--by"):
+            i = COMMAND.index(flag)
+            for extra in ([], [flag, "  "]):
+                result = run(json.dumps(report()).encode(), COMMAND[:i] + extra + COMMAND[i + 2:])
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+
+    def test_corrupt_input_and_duplicate_keys(self):
+        for data in (b"{", b"[]", b'{"a":0,"a":1}', b"\xff"):
+            result = run(data)
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn(b"Traceback", result.stderr)
+            self.assertFalse(result.stdout)
+
+    def test_duration_and_partial_strip(self):
+        for kind, seconds in [("clip", 90), ("film", 120)]:
+            intake.validate(report(kind, seconds * 30), kind)
+            with self.assertRaisesRegex(ValueError, "duration"):
+                intake.validate(report(kind, seconds * 30 + 1), kind)
+        data = report(n=601)
+        self.assertEqual(len(data["files"]["strip"]["stills"]), 21)
+        intake.validate(data, "clip")
+        data["files"]["strip"]["stills"].pop()
+        with self.assertRaisesRegex(ValueError, "strip"):
+            intake.validate(data, "clip")
+
+    def test_exact_output_set(self):
+        for name in ("poster", "360", "strip", "540"):
+            data = report()
+            del data["files"][name]
+            with self.assertRaisesRegex(ValueError, "outputs"):
+                intake.validate(data, "clip")
+        with self.assertRaisesRegex(ValueError, "outputs"):
+            intake.validate(report(), "film")
+
+    def test_odd_fps_and_final_visible_frame(self):
+        data = report("film", n=25, fps=25)
+        row = data["files"]["540"]
+        row["keyframes"] = [0, 12]
+        intake.validate(data, "film")
+        for keys in ([0, 13], [0, 11], [1], [0, 0], [0, 25], [], [False, 12], [0, 12, 11]):
+            row["keyframes"] = keys
+            with self.assertRaises(ValueError):
+                intake.validate(data, "film")
+
+    def test_flash_windows(self):
+        data = report()
+        row = data["files"]["360"]
+        row["large_swings"] = [15, 25, 35, 45]
+        intake.validate(data, "clip")
+        for events in ([15, 25, 35, 44], list(range(0, 30, 3))):
+            row["large_swings"] = events
+            with self.assertRaisesRegex(ValueError, "flash rate"):
+                intake.validate(data, "clip")
+        result = run(json.dumps(data).encode())
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"flash rate", result.stderr)
+        self.assertFalse(result.stdout)
+
+    def test_track_facts_and_metadata(self):
+        for key, value in [("width", 541), ("codec", "x"), ("cfr", 1), ("frame_count", 599), ("fps", 31),
+                           ("bytes", 0), ("metadata_blocks", 1), ("sha256", "x" * 64), ("voice", None)]:
+            data = report()
+            data["files"]["540"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                intake.validate(data, "clip")
+        data = report()
+        data["files"]["poster"]["location"] = "synthetic"
+        with self.assertRaisesRegex(ValueError, "poster fields"):
+            intake.validate(data, "clip")
+
+    def test_voice_and_silence(self):
+        data = report("film")
+        row = data["files"]["540"]
+        row["voice"]["lufs"] = -18.5
+        intake.validate(data, "film")
+        for key, value in (("lufs", -19.51), ("peak_dbtp", -2), ("peak_dbtp", float("-inf")),
+                           ("lufs", float("nan")), ("channels", True), ("hz", 44100)):
+            voice = row["voice"].copy()
+            row["voice"][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                intake.validate(data, "film")
+            row["voice"] = voice
+        row["voice"] = None
+        intake.validate(data, "film")
+
+    def test_generated_only(self):
+        for key, value in [("tool", " "), ("model", ""), ("synthetic", 1), ("nobody_real", False),
+                           ("consent_ref", "test"), ("input_sha256", None), ("lock_sha256", "")]:
+            data = report()
+            data[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                intake.validate(data, "clip")
