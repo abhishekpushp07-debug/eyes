@@ -11,6 +11,7 @@ import studio.kernel.FlagId
 import studio.kernel.Rng
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.PhoneProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
@@ -21,10 +22,11 @@ public class DeskMove internal constructor(
     public val label: String,
 )
 
-/** [now] is the line that waits for the player. [played] are the lines the last move brought. */
+/** [now] is the line that waits for the player. [played] are the lines the last move brought, [road] all lines so far. */
 public class DeskLines internal constructor(
     public val now: SourceRef,
     public val played: List<SourceRef>,
+    public val road: Set<SourceRef>,
 )
 
 /** [forced] names every flag that was changed by hand. While it is not empty this is not a road of the season. */
@@ -36,25 +38,39 @@ public class DeskFrame internal constructor(
     public val forced: Map<FlagId, Boolean>,
 )
 
-/** An episode played at the desk. The run is its journal: each state is the engine's own answer to the moves so far. */
+/**
+ * An episode played at the desk. The run is its journal: each state is the engine's own answer to the moves so far.
+ * [script] holds the lines of the episode's file as the writer typed them.
+ */
 public class DeskRun internal constructor(
     private val title: TitlePack,
     private val episode: LoweredEpisode,
     private val carry: Carry,
+    public val script: List<String>,
 ) {
     private val pack = episode.pack
     private val refs = episode.sources.refs
     private val forced = mutableMapOf<FlagId, Boolean>()
     private val moves = mutableListOf<Move<Input>>()
     private val steps = mutableListOf(opening())
+    private val words = DeskWords(title, episode, script)
     private val choices: List<Move<Input>> get() =
         VmMoves.valid(pack, steps.last(), Rng(SAMPLE), title.manifest.vocab)
 
+    public val phone: PhoneProfile get() = title.manifest.phone
+    public val talk: DeskTalk get() = words.talk(steps)
+
+    /** Every flag that this episode reads or sets, or that an earlier one left. */
+    public val flags: List<FlagId> =
+        (
+            pack.ops.filterIsInstance<Op.JumpUnless>().flatMap { it.expr.flags } +
+                pack.interactions.flatMap { it.options }.flatMap { it.flags } + carry.flags
+        ).distinct().sortedBy { it.value }
+
     public val frame: DeskFrame get() {
         val step = steps.last()
-        val answer = moves.lastOrNull()?.key?.let(::line)
-        val lines =
-            DeskLines(refs[step.world.cursor.pc], (listOfNotNull(answer) + step.visited.map(refs::get)).distinct())
+        val road = steps.indices.map(::brought)
+        val lines = DeskLines(refs[step.world.cursor.pc], road.last(), road.flatten().toSet())
         return DeskFrame(
             step,
             lines,
@@ -100,6 +116,12 @@ public class DeskRun internal constructor(
         steps.clear()
         steps.add(opening())
         for (move in again) if (!accept(move)) break
+    }
+
+    /** The lines that move brought: the answer itself, then what came of it. */
+    private fun brought(step: Int): List<SourceRef> {
+        val answer = moves.getOrNull(step.dec())?.key?.let(::line)
+        return (listOfNotNull(answer) + steps[step].visited.map(refs::get)).distinct()
     }
 
     private fun opening(): Step {

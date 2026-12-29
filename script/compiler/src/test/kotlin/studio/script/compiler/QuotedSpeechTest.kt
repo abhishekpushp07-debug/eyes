@@ -40,6 +40,17 @@ internal class QuotedSpeechTest {
     }
 
     @Test
+    fun quotesUnderAToolOrAProofAreNobodysSpeech() {
+        val pack = compile("quotedSpeech = true\ntools = { CLOCK = \"clock\" }", SHOWN)
+        assertEquals(listOf(Presentation.TOOL, Presentation.PROOF), pack.interactions.map { it.present })
+        assertEquals(setOf<String?>(null), pack.interactions.flatMap { it.options }.mapTo(mutableSetOf()) { it.say })
+        assertEquals(
+            setOf("\"Ten.\"", "\"The note.\""),
+            pack.interactions.mapTo(mutableSetOf()) { it.options.first().label },
+        )
+    }
+
+    @Test
     fun theOlderRuleStaysForATitleThatSaysNothing() {
         assertEquals(compile("").encode().toList(), compile("quotedSpeech = false").encode().toList())
         val said = compile("").interactions.map { question -> question.options.map { it.say } }
@@ -57,10 +68,13 @@ internal class QuotedSpeechTest {
         assertEquals(listOf(Body.Media("video", seconds = FILM_SECONDS, caption = "the gate")), media)
     }
 
-    private fun compile(vocab: String): EpisodePack {
+    private fun compile(
+        vocab: String,
+        story: String = STORY,
+    ): EpisodePack {
         val folder = Files.createTempDirectory("quoted")
         try {
-            write(folder, vocab)
+            write(folder, vocab, story)
             val source = assertNotNull(ManifestReader.read(folder).getOrNull())
             val tree = Binder.bind(source, SeasonAssembler.assemble(source, source.manifest.seasons.single()))
             assertEquals(emptyList(), tree.problems)
@@ -73,11 +87,12 @@ internal class QuotedSpeechTest {
     private fun write(
         folder: Path,
         vocab: String,
+        story: String,
     ) {
         val season = folder.resolve("seasons/s1").createDirectories()
         folder.resolve("title.toml").writeText("$TITLE[vocab]\n$vocab\n$APPS")
         folder.resolve("cast.toml").writeText(CAST)
-        season.resolve("e1.story").writeText(STORY)
+        season.resolve("e1.story").writeText(story)
     }
 
     private companion object {
@@ -111,6 +126,17 @@ title = "Guest"
 kind = "CHAT"
 host = "chat"
 members = ["me", "guest"]
+"""
+        const val SHOWN = """= EP 1 | Quoted | 1 Jan 2030 | A short day at the front desk, made up.
+@ Guest
+10:00 Guest: When was it, and how do you know?
++ P01 | A note | It says ten.
+? CLOCK · When was it?
+- [ok] "Ten." => That fits.
+- [x] "Nine." => Too early.
+? Show how you know.
+- [pin P01] "The note." => Guest: "Fine."
+! 23:00 · Guest · See you tomorrow
 """
         const val STORY = """= EP 1 | Quoted | 1 Jan 2030 | A short day at the front desk, made up.
 @ Guest

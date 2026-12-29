@@ -105,6 +105,20 @@ internal class NeedsTableTest {
         }
 
     @Test
+    fun aMediaNoteIsBoundWhereItsPictureIs() =
+        copy { folder ->
+            val script = folder.resolve("seasons/s1/e1.story")
+            val lines = script.readLines().toMutableList()
+            for (start in listOf("+ P03 ", "+ P01 ")) {
+                lines.add(lines.indexOfFirst { it.startsWith(start) }, "# MEDIA: P0101")
+            }
+            Files.write(script, lines)
+            val notes = needs(read(folder)).filter { it.kind == NeedKind.NOTE }
+            assertEquals(listOf("media", "media"), notes.map { it.name })
+            assertEquals(listOf(true, false), notes.map { it.bound })
+        }
+
+    @Test
     fun aTableOfALaterPhaseIsANeedAtItsLine() =
         copy { folder ->
             val file = folder.resolve("seasons/s1/e2.bind.toml")

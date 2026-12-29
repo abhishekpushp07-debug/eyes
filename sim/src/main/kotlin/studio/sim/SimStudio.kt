@@ -80,8 +80,17 @@ public class SimStudio(
         episode: Int,
     ): DeskRun? {
         val inputs = input(title) ?: return null
-        val source = traced(inputs, source(title))?.getOrNull(episode.dec()) ?: return null
-        return DeskRun(inputs.title, source, inputs.carry(episode) ?: return null)
+        val author = source(inputs.title.manifest.id.value)
+        val source = traced(inputs, author)?.getOrNull(episode.dec()) ?: return null
+        val script =
+            Files.readAllLines(
+                author.resolve(
+                    source.sources.refs
+                        .first()
+                        .file,
+                ),
+            )
+        return DeskRun(inputs.title, source, inputs.carry(episode) ?: return null, script)
     }
 
     /** Compiled packs with the lines of their source, when both come from the same script. */

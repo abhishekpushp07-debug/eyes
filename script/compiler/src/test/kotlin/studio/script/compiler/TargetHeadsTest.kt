@@ -3,6 +3,7 @@ package studio.script.compiler
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.TargetHeads
 import studio.script.compiler.bind.TargetScope
 import studio.script.model.ir.ContactTarget
@@ -17,12 +18,14 @@ import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.testkit.Fixtures
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class TargetHeadsTest {
@@ -128,5 +131,20 @@ class TargetHeadsTest {
             assertContains(scope.advice(raw), TargetHeads.all.getValue(raw.substringBefore('(')).example)
         }
         assertContains(scope.advice("strech(clip, 3, 9)"), "stretch(clip, 310, 420, 4)")
+    }
+
+    @Test
+    fun aNearMissStandsAtTheLineOfItsQuestion() {
+        val source = storySource("_fixtures/mini")
+        val lines = Files.readAllLines(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
+        val rows = lines.indices.filter { lines[it].startsWith("targets = ") }
+        assertTrue(rows.size > 3)
+        for (row in rows) {
+            val text = lines.toMutableList().also { it[row] = "targets = [\"tme(23:58,23:58)\"]" }.joinToString("\n")
+            val bound = Binder.apply(storyTree(source), mapOf(1 to bindingFile(text)))
+            val problem = bound.problems.single { "tme(" in it.message }
+            val question = lines.take(row).indexOfLast { it == "[[choice]]" }
+            assertEquals(question.inc(), problem.ref?.line)
+        }
     }
 }
