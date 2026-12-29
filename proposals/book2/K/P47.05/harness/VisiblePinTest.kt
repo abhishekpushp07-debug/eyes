@@ -17,12 +17,15 @@ internal class VisiblePinTest : Pool, ObjectStates.Facade<Int>, StatePreload.Fac
     private val worker: MemoryBudget.Reservation
     private var staged: MemoryBudget.Reservation? = null
     private var visible: MemoryBudget.Reservation? = null
+    private var retired: MemoryBudget.Reservation? = null
+    private var readable = true
+    private val outage = IllegalStateException("Engine meter offline")
     private var shown = 0
     private var loaded = 0
     private var fallback = 0
 
     override val name = "engine-resources"
-    override fun bytes() = baseline
+    override fun bytes() = if (readable) baseline else throw outage
     override fun trim(toBytes: Long) = Unit
     override fun viewerBytes() = TextureChoice.CAP_BYTES - 24 +
         (if (shown != 0) 12L else 0L) + (if (loaded != 0 && loaded != shown) 12L else 0L)
@@ -46,12 +49,19 @@ internal class VisiblePinTest : Pool, ObjectStates.Facade<Int>, StatePreload.Fac
     override val applicableVariants = emptySet<String>()
     override fun swap(asset: Int, nodes: Set<String>?, variant: String?): Boolean {
         check(asset == loaded)
+        if (retired != null) return false
         val next = staged?.share() ?: return false
-        val old = visible
+        retired = visible
         visible = next
         shown = asset
-        old?.release()
         return true
+    }
+
+    // Run after publication and the last draw. A failed refund must keep its own handle.
+    private fun finishDraw(done: MemoryBudget.Reservation) {
+        if (retired !== done) return
+        done.release()
+        retired = null
     }
 
     override fun dirty() = Unit
@@ -82,6 +92,7 @@ internal class VisiblePinTest : Pool, ObjectStates.Facade<Int>, StatePreload.Fac
         assertEquals(2, shown)
         assertEquals(0, fallback)
         repeat(2) { states.close() }
+        finishDraw(first)
         first.release()
         assertTrue(worker.tryGrow(12))
         assertFalse(worker.tryGrow(1))
@@ -89,6 +100,59 @@ internal class VisiblePinTest : Pool, ObjectStates.Facade<Int>, StatePreload.Fac
         worker.release()
         assertEquals(baseline, budget.check().remainingBytes)
         assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
+    @Test fun anOfflineRefundCannotUndoPublicationOrFreeTheReplacement() {
+        val first = checkNotNull(visible)
+        val moment = ObjectStates.Moment(2)
+        val request = checkNotNull(states.select(moment))
+        states.wipeFrame(request, true)
+        readable = false
+        states.firstFrame(request, true)
+        assertNull(states.select(moment))
+        assertEquals(2, shown)
+        assertEquals(0, fallback)
+        assertSame(first, retired)
+        val next = checkNotNull(visible)
+        states.close() // Only the preload handle goes away.
+        assertSame(outage, assertThrows(IllegalStateException::class.java) { finishDraw(first) })
+        assertNull(first.share())
+        assertEquals(12L, first.bytes)
+        assertEquals(12L, next.bytes)
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertFalse(worker.tryGrow(1))
+        repeat(2) { finishDraw(first) }
+        assertTrue(worker.tryGrow(12))
+        first.release()
+        assertFalse(worker.tryGrow(1))
+        assertEquals(12L, next.bytes)
+        next.release()
+        worker.release()
+        assertEquals(baseline, budget.check().remainingBytes)
+    }
+
+    @Test fun delayedDrawCompletionCannotRetireTheNextFrame() {
+        val first = checkNotNull(visible)
+        val secondRequest = checkNotNull(states.select(ObjectStates.Moment(2)))
+        states.wipeFrame(secondRequest, true)
+        states.firstFrame(secondRequest, true)
+        finishDraw(first)
+        val second = checkNotNull(visible)
+        val again = checkNotNull(states.select(ObjectStates.Moment(1)))
+        states.wipeFrame(again, true)
+        states.firstFrame(again, true)
+        assertEquals(1, shown)
+        assertNotSame(first, visible)
+        finishDraw(first)
+        assertSame(second, retired)
+        assertFalse(worker.tryGrow(1))
+        finishDraw(second)
+        assertTrue(worker.tryGrow(12))
+        states.close()
+        visible?.release()
+        worker.release()
+        assertEquals(baseline, budget.check().remainingBytes)
     }
 
     @Test fun oneByteShortKeepsTheOldFrameThroughFallbackUntilViewerDisposal() {

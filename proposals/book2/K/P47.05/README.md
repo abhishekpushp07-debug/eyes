@@ -94,11 +94,41 @@ Point `h` at the H proposals from `cead93b21ed8c36c5970cc73e04404fee7be0c8d`
 and use the same `texture` as above. Run
 `bash K/P47.05/visible.sh lib build-visible "$h" "$texture"`.
 The joint run adds H P37.04 and H62's P37.17 pressure checks to the preload run.
-Two new swap tests give a Mid worker eight of the last 32 bytes. A new request
+Two swap tests give a Mid worker eight of the last 32 bytes. A new request
 clears staged work while the first frame holds 12 bytes through critical pressure.
 The replacement needs exactly 12 more until publication. Giving the worker one
-extra byte instead forces stills before upload. Physical cleanup, thread handoff,
-production swap transactions and device pressure are still open.
+extra byte instead forces stills before upload.
+
+Two further Mid tests cover failed and delayed retirement. The host stores the
+previous viewer handle and lets the swap return. After the last draw and physical
+teardown, call `finishDraw(done)` outside the swap with the handle that completed.
+Clear the retired handle only when its refund succeeds. This example has one
+retirement slot and declines another swap while it is occupied. Closing the
+preload and retrying retirement frees exactly the previous 12 bytes. Ignore an
+old completion even when the original asset appears again.
+
+## Pair pressure during replacement
+
+With the same `h` and `texture`, point `pair` at H P37.14 from
+`bc75547eb87a717ca1554780edb492f2c589bbcb` and run
+`bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
+This also runs H's ObjectPair tests, the ten Mid allocation cases and two
+Reference cases. The shared baseline leaves 19 bytes under the pair ceiling
+and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
+worker force a swap to admit eight retained and four staging bytes. The worker
+returns either just before the eviction lock or after critical pressure during
+the lower load. Only the scratch borrower runs off the platform owner.
+
+The pair drops its old buffer under the lock. Its host keeps the old charge
+through the final draw notification. Both slots use the same asset key but
+different allocations. Count each once even when the preload and viewer
+both hold it. After publication, stop the meter and release both preloads.
+The last upper refund fails. On recovery only 11 bytes fit. Retry the upper
+refund and exactly eight more fit. A duplicate cannot spend the lower slot.
+
+The draws and teardown notifications are synthetic. No pixel reference escapes
+the viewer. Native resource disposal, production wiring and device pressure
+remain open.
 
 ## Tier limits
 
