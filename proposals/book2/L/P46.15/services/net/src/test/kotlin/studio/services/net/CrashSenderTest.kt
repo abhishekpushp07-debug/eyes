@@ -24,6 +24,7 @@ class CrashSenderTest {
         var online = true
         var atGate: () -> Unit = {}
         var atPost: () -> Unit = {}
+        var atStart: () -> Unit = {}
         var atQuota: () -> Unit = {}
         var afterReplace: () -> Unit = {}
         var atWindow: () -> Unit = {}
@@ -55,8 +56,9 @@ class CrashSenderTest {
             },
             { quota }, {
                 if (failReservation && it.attempts > quota.attempts) error("quota write")
+                val starting = it.start != quota.start
                 disk.quota = it
-                if (it.attempts > 0) atQuota()
+                if (starting) atStart() else atQuota()
             }, { purpose ->
                 check(purpose == Diagnostics)
                 UsageGate { send ->
@@ -251,6 +253,105 @@ class CrashSenderTest {
             check(posts.isEmpty() && queue.remembered().isEmpty())
             check(quota.attempts == 1)
             check(queue.body(purpose, id(1))!!.single() == 2.toByte())
+        }
+    }
+
+    @Test fun startupWriteCannotAdmitReportsFromThisLaunch() {
+        for (turnover in listOf(false, true)) with(Trial()) {
+            grant()
+            check(open(1).incident(1, id(1), 1))
+            val original = consent.state(Diagnostics)
+            atStart = {
+                if (turnover) {
+                    consent.decline(Diagnostics)
+                    grant()
+                    check(original == consent.state(Diagnostics) && original !== consent.state(Diagnostics))
+                }
+                check(queue.append(Diagnostics, id(2), byteArrayOf(2)))
+            }
+            open(2)
+            check(posts == if (turnover) emptyList<Int>() else listOf(1))
+            check(queue.pending(Diagnostics) == listOf(id(2)) && quota.attempts == posts.size)
+            atStart = {}
+            open(3)
+            check(posts == if (turnover) listOf(2) else listOf(1, 2))
+        }
+    }
+
+    @Test fun offlineAtQuotaCommitCostsOneSlotAndKeepsTheUnattemptedBody() {
+        val disk = Disk()
+        with(Trial(disk)) {
+            grant()
+            val sender = open(1)
+            for (n in 1..6) check(sender.incident(1, id(n), n))
+            atQuota = { online = false }
+            open(2)
+            check(posts.isEmpty() && quota == CrashQuota(2, day, 1))
+            check(queue.remembered().isEmpty() && queue.pending(Diagnostics) == (1..6).map(::id))
+        }
+        with(Trial(disk)) {
+            open(2)
+            check(posts.isEmpty())
+            open(3)
+            check(posts == (1..4).toList() && quota == CrashQuota(3, day, 5))
+            day++
+            open(4)
+            check(posts == (1..6).toList() && quota == CrashQuota(4, day, 2))
+        }
+    }
+
+    @Test fun stopAfterCommittedQuotaBeforeQueueWrite() {
+        val disk = Disk()
+        with(Trial(disk)) {
+            grant()
+            check(open(1).incident(1, id(1), 1))
+            atQuota = { error("stop after quota") }
+            check(runCatching { open(2) }.exceptionOrNull()?.message == "stop after quota")
+            check(posts.isEmpty() && disk.quota == CrashQuota(2, day, 1))
+        }
+        with(Trial(disk)) {
+            check(queue.pending(Diagnostics) == listOf(id(1)) && queue.remembered().isEmpty())
+            open(2)
+            check(posts.isEmpty())
+            open(3)
+            open(4)
+            check(posts == listOf(1) && quota.attempts == 2 && queue.remembered() == listOf(id(1)))
+        }
+    }
+
+    @Test fun deletionInterruptedDuringQuotaWriteSurvivesSameDayRegrant() {
+        val disk = Disk()
+        with(Trial(disk)) {
+            grant()
+            val sender = open(1)
+            for (n in 1..3) check(sender.incident(1, id(n), n))
+            atQuota = {
+                if (quota.attempts == 2) {
+                    consent.invalidatePendingWork()
+                    ForgetRequest(queue, settings, { true }) {
+                        check(it == setOf(id(1)))
+                        error("stop during deletion")
+                    }.request()
+                }
+            }
+            check(runCatching { open(2) }.exceptionOrNull()?.message == "stop during deletion")
+            check(posts == listOf(1) && disk.pending && quota == CrashQuota(2, day, 2))
+        }
+        with(Trial(disk)) {
+            val previous = consent.state(Diagnostics)
+            consent.decline(Diagnostics)
+            grant()
+            check(previous == consent.state(Diagnostics) && previous !== consent.state(Diagnostics))
+            check(!open(3).incident(3, id(4), 4) && posts.isEmpty() && disk.pending)
+            val removed = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+            repeat(2) { deletion.trigger() }
+            check(removed == listOf(setOf(id(1))) && !disk.pending && disk.data.isEmpty())
+            val fresh = open(4)
+            for (n in 5..8) check(fresh.incident(4, id(n), n))
+            open(5)
+            check(posts == listOf(5, 6, 7) && quota == CrashQuota(5, day, 5))
+            check(queue.pending(Diagnostics) == listOf(id(8)))
         }
     }
 

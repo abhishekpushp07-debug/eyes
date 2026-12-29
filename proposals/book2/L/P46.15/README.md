@@ -74,3 +74,20 @@ Use the same queue's `withPost` guard for both senders. A deletion inside the
 fake crash post stays pending through the reply. Retry on a natural trigger
 or on recovery. A 400 retires only its own reference. An uncertain attempt
 keeps its ID available for deletion.
+
+Capture the Diagnostics grant and P46.06 startup selections before writing the
+launch number. Only that original set can cross the gate. A report inserted
+during the write waits for a later start, even after a same-day regrant. After
+writing a quota slot, recheck the exact quota, grant and send window before
+replacing the body with its reference. Going offline here keeps the unattempted
+body and spends the slot. Check again after the queue write. Once the body is
+gone, recovery must never replay it from history.
+
+Four additional cases interrupt startup in the synthetic settings and queue.
+Previously, inserting a report during the startup write let it send immediately.
+Losing connectivity during the quota write also erased an unattempted report.
+The checks cover both faults, a stop just after quota commit, and a stop inside
+deletion after the second slot is spent. A fresh grant on that same day leaves
+deletion pending until confirmation and preserves the three remaining slots.
+The first two cases inject changes inside synchronous callbacks to test ordering.
+Production still requires one serialized writer. No new stored fields.

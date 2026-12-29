@@ -31,8 +31,8 @@ class CrashSender<T>(
 ) {
     private var opened = 0L
 
-    private fun grant(today: Int): Granted? {
-        if (build != CrashBuild.Release || window().deletionPending) return null
+    private fun grant(today: Int, now: SendWindow = window()): Granted? {
+        if (build != CrashBuild.Release || now.deletionPending) return null
         return (consent.state(Diagnostics) as? Granted)?.takeIf { it.day in 0..today }
     }
 
@@ -50,10 +50,12 @@ class CrashSender<T>(
     fun start(start: Long) {
         val previous = read()
         if (start <= previous.start || build != CrashBuild.Release) return
-        replace(previous.copy(start = start))
+        // The startup write can outlive a grant or overlap arrival of this launch's reports.
         val current = grant(day())
+        val tickets = if (current == null) emptyList() else queue.selectCrashes()
+        replace(previous.copy(start = start))
         if (current != null) {
-            for (ticket in queue.selectCrashes()) {
+            for (ticket in tickets) {
                 if (!available(start, current)) break
                 var active = true
                 try {
@@ -67,6 +69,8 @@ class CrashSender<T>(
                         if (today < quota.day || used >= 5 || !queue.pendingCrash(ticket)) return@send
                         val reservation = CrashQuota(start, today, used + 1)
                         replace(reservation)
+                        // A spent slot cannot be returned. Leave the unsent body queued if the window closed.
+                        if (!available(start, current, reservation)) return@send
                         // Reserve a deletion reference even if the reply never arrives.
                         val body = queue.reserveCrash(ticket) ?: return@send
                         // A deletion can begin and finish while the final window is being sampled.
@@ -89,6 +93,6 @@ class CrashSender<T>(
         val slot = if (reserved == null) today > quota.day || (today == quota.day && quota.attempts < 5)
             else quota == reserved && today == reserved.day
         return now.online && now.openOrClosing && !now.handlingInput && !now.deletionPending &&
-            quota.start == start && slot && current === grant(today)
+            quota.start == start && slot && current === grant(today, now)
     }
 }
