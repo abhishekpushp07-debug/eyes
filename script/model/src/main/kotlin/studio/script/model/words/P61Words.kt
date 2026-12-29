@@ -17,6 +17,9 @@ public object P61Words {
     /** One line of a chat, spoken: with whom, when, what. */
     public const val LEAK_LINE: String = "knows.leak.line"
 
+    /** Spoken for the space between two lines of a paper. */
+    public const val PAPER_BETWEEN: String = "knows.paper.between"
+
     internal val words =
         PhaseWords(
             "knows.",
@@ -28,5 +31,7 @@ public object P61Words {
             LEAK_LAY to Line("Patti yahan rakho", "पट्टी यहाँ रखें", "Lay the strip here"),
             LEAK_LIFT to Line("Patti utha lo", "पट्टी उठा लें", "Take the strip off"),
             LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
+            PAPER_BETWEEN to
+                Line("{start} aur {end} ke beech", "{start} और {end} के बीच", "Between {start} and {end}"),
         )
 }
