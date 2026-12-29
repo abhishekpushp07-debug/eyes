@@ -88,7 +88,7 @@ private fun moment(
     if (day.isNotEmpty()) return StoryDate.parse(day).getOrNull()?.let { StoryInstant(it, clock) }
     val today = StoryInstant(goes.date, clock)
     val before = today + -DAY
-    return if (today >= goes && goes - before <= HALF_A_DAY) before else today
+    return if (goes - before <= HALF_A_DAY) before else today
 }
 
 private fun Op.Say.setAt(moment: StoryInstant?): Op.Say =
