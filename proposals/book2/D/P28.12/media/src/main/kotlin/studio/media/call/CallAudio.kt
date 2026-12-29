@@ -69,6 +69,12 @@ class CallAudio(
         output(next)
     }
 
+    private fun silence(call: CallOccurrence?) {
+        // A stopped incoming ring waiting for its first grant has no output left to stop.
+        if (call?.incoming == true && call.answered && !call.connected && mix == CallMix()) return
+        apply(CallMix())
+    }
+
     // A null authority fails closed. A withdrawn occurrence cannot be reselected by a stale host.
     fun select(next: CallOccurrence?): Boolean = change {
         if (next === selected) return@change true
@@ -92,6 +98,17 @@ class CallAudio(
     /** Check the selected direction after director reads and before claiming a silent ring. */
     fun canListenRing(call: CallOccurrence, incoming: Boolean): Boolean =
         !changing && selected === call && call.incoming == incoming && !call.answered &&
+            listener == null && mix.cueLoop == null
+
+    /** Seal the silent performed ring before a terminal write can call back or lose its reply. */
+    fun retireRing(call: CallOccurrence): Boolean {
+        if (!canListenRing(call, incoming = true)) return false
+        call.answered = true
+        return true
+    }
+
+    fun ringRetired(call: CallOccurrence): Boolean =
+        !changing && selected === call && call.incoming && call.answered && !call.connected &&
             listener == null && mix.cueLoop == null
 
     /** Release this listener in silence before a connected writer can take over. */
@@ -129,7 +146,7 @@ class CallAudio(
         visible = show
         if (!show) {
             listener = null
-            apply(CallMix())
+            silence(selected)
         }
         true
     }
@@ -173,7 +190,7 @@ class CallAudio(
     private fun stop(call: CallOccurrence, audible: Boolean) {
         selected = null
         listener = null
-        apply(CallMix(blip = if (audible) "end" else null))
+        if (audible) apply(CallMix(blip = "end")) else silence(call)
         if (call.connected && path.current.value === call.grant) path.release(call.grant)
     }
 }

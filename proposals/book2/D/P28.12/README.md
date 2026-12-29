@@ -1,6 +1,6 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Nineteen fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Twenty-two fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
 Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with `select(null)`. A new call needs a new grant. Bind that same occurrence to the P28.21 writer. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
@@ -42,12 +42,22 @@ live interval with `ringing(call, listener)`. Stop with `pause(call, listener)`.
 Reserve `pause(call)` for a supervisor that independently fences a writer.
 Keep direct resume methods out of delayed callbacks.
 
+For a performed answer, use `retireRing(call)` after listener silence
+and before the terminal journal write. It accepts only the selected
+incoming occurrence with no live ring. Check `ringRetired(call)` after
+the terminal read. A retired ring cannot restart, even when a recording
+reserves the path during that write. Neither method takes a voice grant.
+The writer must hold if the terminal reply is lost.
+
 Only after ring silence and the director's answer may the connected writer call
 `listen` on the same occurrence. One slot prevents overlapping listeners. A late
 loss from the old ring cannot silence the answer or a new ringback cycle. A busy
 answer cannot resume its ring. The fake host checks both cases and verifies that
 the wrong direction, an equal replacement and an already answered call cannot
 claim a silent ring. Ending a call releases only the grant it still holds.
+During the gap after an incoming answer, rejected gains and withdrawal
+of the already silent call send no further stop to the output. A fresh
+outgoing attempt still requests silence when a recording owns the path.
 
 ## Replacing a listener on the same call
 

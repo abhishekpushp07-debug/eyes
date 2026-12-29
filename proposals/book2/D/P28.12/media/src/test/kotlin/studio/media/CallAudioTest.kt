@@ -96,6 +96,62 @@ class CallAudioTest {
         assertEquals(1, frames.count { it.blip == "connect" })
     }
 
+    @Test fun retireOnlyTheSelectedSilentIncomingRingWithoutTakingAVoice() {
+        val outgoing = CallOccurrence(false)
+        assertFalse(audio.retireRing(incoming))
+        assertTrue(audio.select(outgoing))
+        assertFalse(audio.retireRing(outgoing))
+        assertTrue(audio.select(incoming))
+        assertEquals(CallMix(), frames.single())
+        frames.clear()
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertFalse(audio.retireRing(incoming))
+        assertTrue(audio.ringing(incoming, ring))
+        assertTrue(audio.pause(incoming, ring))
+        assertFalse(audio.retireRing(CallOccurrence(true, "custom")))
+        assertFalse(audio.ringRetired(incoming))
+        assertTrue(audio.retireRing(incoming))
+        assertTrue(audio.ringRetired(incoming))
+        assertFalse(audio.retireRing(incoming))
+        assertFalse(audio.canListenRing(incoming, true))
+        assertNull(audio.listenRing(incoming))
+        assertFalse(audio.resumeRing(incoming))
+        assertNull(path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+    }
+
+    @Test fun failedFocusAndWithdrawalCannotStopTheRecordingInTheAnswerGap() {
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertTrue(audio.pause(incoming, ring))
+        assertTrue(audio.retireRing(incoming))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        repeat(2) {
+            assertNull(audio.listen(incoming, "bed", "line"))
+            assertFalse(audio.pause(incoming, ring))
+            assertNull(audio.listenRing(incoming))
+        }
+        assertTrue(audio.end(incoming))
+        assertFalse(audio.ringRetired(incoming))
+        assertFalse(audio.end(incoming))
+        assertSame(recording, path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+        path.release(recording)
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertNull(path.current.value)
+    }
+
+    @Test fun aFreshOutgoingFocusStillRequestsSilenceWhenTheRecorderIsBusy() {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        val outgoing = CallOccurrence(false)
+        assertTrue(audio.select(outgoing))
+        assertFalse(audio.resumeConnected(outgoing, null, "line"))
+        assertEquals(listOf(CallMix()), frames)
+        assertSame(recording, path.current.value)
+    }
+
     @Test fun aGrantLostInsideOutputStopsBeforeEitherConnectionCanSucceed() {
         for (scoped in listOf(true, false)) {
             val voice = VoicePath()
