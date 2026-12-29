@@ -18,3 +18,4 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0014](ADR-0014-simulation-cli.md) runs the simulation through the writer CLI.
 - [ADR-0015](ADR-0006-engine-api-v1.md) proposes the engine versioning rule and records its open conditions.
 - [ADR-2024](ADR-2024-evidence-lexicon.md) checks evidence copy against the real title reader in tests.
+- [ADR-3057](ADR-3057-sealed-packs.md) seals a build for invited players and keeps its keys.

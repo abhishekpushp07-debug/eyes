@@ -45,6 +45,7 @@ private val commands: Map<String, (PanelCall) -> Int> =
     mapOf(
         "seal" to ::sealCommand,
         "seal-check" to ::sealCheckCommand,
+        "keys" to ::keysCommand,
     )
 
 /** Null when the command is not one of the panel's. */

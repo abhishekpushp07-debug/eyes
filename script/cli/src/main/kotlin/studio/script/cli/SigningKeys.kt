@@ -53,3 +53,19 @@ internal object SigningKeys {
             refuse("The key store does not open. The pass phrase is wrong, or this is not a PKCS12 store")
         }
 }
+
+/**
+ * `studioc keys trust <store>...` prints the list of public keys the app is built with, one line a store, all or nothing.
+ * Stores with pass phrases of their own are asked for one at a time, and their lines put into one list.
+ */
+internal fun keysCommand(call: PanelCall): Int {
+    val stores = call.words - TRUST
+    if (call.words.firstOrNull() != TRUST || stores.isEmpty()) {
+        call.output.appendLine("Usage: studioc keys $TRUST <store>...")
+        return USAGE
+    }
+    stores.map { TrustedKeys.line(SigningKeys.open(call, it).public) }.forEach(call.output::appendLine)
+    return SUCCESS
+}
+
+private const val TRUST = "trust"
