@@ -125,6 +125,22 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         }
     }
 
+    /** Build detached receipts. Publish them only if this handover still describes the same writer state. */
+    fun bindPending(snapshot: List<Pending>, bind: (Pending) -> Boolean): Boolean {
+        val reservation = active
+        val stop = stopping
+        val end = terminal
+        val sequence = foreground
+        val entries = snapshot.toList()
+        fun current() = active === reservation && stopping == stop && terminal === end &&
+            foreground == sequence && matchesPending(entries)
+        if (!current()) return false
+        for (entry in entries) {
+            if (!bind(entry) || !current()) return false
+        }
+        return true
+    }
+
     /** Pin the trusted terminal before notifying the shell, even if no shell is attached. */
     fun pinDiscard(attempt: Dispatch, generation: Long, at: Long): Boolean {
         val installed = installation(attempt, generation, at) ?: return false

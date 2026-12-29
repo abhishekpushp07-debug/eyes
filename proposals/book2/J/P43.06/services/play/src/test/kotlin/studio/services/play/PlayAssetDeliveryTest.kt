@@ -284,4 +284,37 @@ class PlayAssetDeliveryTest {
         check(session.verify(first, 7, true, 5))
         check(!session.matchesPending(prior) && session.matchesPending(emptyList()))
     }
+
+    @Test fun arrivalDuringBindingInvalidatesTheWholeBatchAndPreservesOriginalClients() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val snapshot = session.pending()
+        val next = checkNotNull(session.admit(Any(), file.copy(version = "2"), 2, true))
+        check(!session.bindPending(snapshot) { row ->
+            check(row.attempt === first)
+            session.settle(next, null, 3, 8)
+        })
+        check(!session.bindPending(snapshot) { error("superseded") })
+        check(!session.beginForeground(1))
+        val restored = mutableListOf<ForegroundAttempts.Dispatch>()
+        check(session.bindPending(session.pending()) { restored.add(it.attempt) })
+        check(restored == listOf(first, next) && next.client !== first.client)
+        check(session.admit(client, next.id, 4, true) == null)
+        check(session.verify(next, 8, true, 4) && session.verify(first, 7, true, 4))
+    }
+
+    @Test fun reservationChangesAndPartialBindingsInvalidateTheCandidate() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val snapshot = session.pending()
+        check(!session.bindPending(snapshot) { false })
+        val next = checkNotNull(session.admit(client, file.copy(version = "2"), 2, true))
+        check(!session.bindPending(snapshot) { session.requestStop(next) })
+        check(session.active === next && session.stopping && !session.requestStop(next))
+        check(!session.bindPending(snapshot) { session.settle(next, null, 3) })
+        check(session.matchesPending(snapshot) && session.bindPending(snapshot) { it.attempt === first })
+        check(!session.bindPending(snapshot) { session.pinDiscard(first, 7, 4) })
+        check(!session.verify(first, 7, true, 5))
+        check(session.pending().single().discardedAt == 4L)
+    }
 }
