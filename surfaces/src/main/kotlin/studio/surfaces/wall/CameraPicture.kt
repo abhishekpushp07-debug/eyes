@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import studio.media.video.api.VideoEngine
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
@@ -29,10 +30,14 @@ import studio.surfaces.film.part
 import studio.ui.kit.Studio
 import kotlin.math.roundToInt
 
-/** What the pictures of a wall are drawn with. A still that is missing leaves its camera black, never a fault. */
+/**
+ * What the pictures of a wall are drawn with. A still that is missing leaves its camera black, never a fault. Without a
+ * [video] engine the large picture shows stills as the small ones always do.
+ */
 @Immutable
 internal class WallLook(
     val pictures: FilmPictures,
+    val video: VideoEngine?,
     private val text: TextMeasurer,
     large: TextStyle,
     private val name: TextStyle,
@@ -48,12 +53,12 @@ internal class WallLook(
 }
 
 @Composable
-internal fun rememberWallLook(): WallLook {
+internal fun rememberWallLook(video: VideoEngine? = null): WallLook {
     val pictures = LocalFilmPictures.current
     val text = rememberTextMeasurer()
     val large = Studio.type.mono
     val name = Studio.type.meta
-    return remember(pictures, text, large, name) { WallLook(pictures, text, large, name) }
+    return remember(pictures, video, text, large, name) { WallLook(pictures, video, text, large, name) }
 }
 
 /** What one camera shows at [place], filling [at]. */

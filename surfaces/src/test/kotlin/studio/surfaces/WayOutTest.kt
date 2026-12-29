@@ -102,6 +102,7 @@ internal class WayOutTest {
             assertEquals(LEAVES, state.place)
             assertTrue(SemanticsProperties.Disabled in find("Corridor").config)
             tap("Corridor")
+            state.walk.choose(state.clock.wall.feeds[2])
             assertEquals("yard", state.front.id)
             tap("$OUT Door")
             assertEquals(Way.None, state.walk.now)
