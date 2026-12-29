@@ -14,7 +14,7 @@ Do not wait on another process while holding the owner.
 The last successful callback selects the invocation inside the same lock as retirement.
 Consumption rechecks selection and retires it before applying one local effect.
 This JVM component does not authenticate the verifier or detect an unreported edit.
-Gradle wiring, process loss, persistent publication and the two-book build remain open.
+Gradle wiring, persistent publication and the two-book build remain open.
 
 Supply the local parser to `consume`. Under the checkout lock it reads the books
 and rows once, validates eligibility and passes a detached row list to the effect.
@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest CheckoutBuildTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -43,7 +43,7 @@ and remove scratch after writers stop.
 Abort on false, null or exception. This assumes trusted writers, stable file
 keys, no external modification and bounded reports. It rejects unexpected
 entries, directory substitution with a different key and symbolic links.
-Gradle registration, actual process loss and device evidence remain open.
+Gradle registration and device evidence remain open.
 
 TaskReports admits a leaf under the checkout lock before recording its descriptor.
 An edit, cancellation, unknown case or second start for the same task and case
@@ -85,3 +85,15 @@ terminal callback. TestEvents checks their original paths again before reading
 inputs and immediately before applying the result. A late change or failed
 accessor retires that invocation. These observations require the same checkout
 owner throughout. They cannot detect an external edit that was already undone.
+
+For cooperating JVM supervisors call CheckoutBuild.run with one stable private
+directory per checkout on a local filesystem that supports exclusive locks.
+Use a single shared supervisor class loader per JVM. Never replace, alias,
+open separately or delete producer.lock. A busy checkout returns false without
+invoking the callback. True means only that the callback ran to completion.
+Check TestEvents.complete separately. Use the supplied owner and scratch for
+the entire build, including edits and synchronous consumption. Join all writers
+before returning. A failed process leaves its directory behind. A new run
+never reads it. Remove abandoned scratch only after all writers have stopped.
+The test uses a separate local JVM to check contention and abrupt process loss.
+This does not recover partial external writes or fence independent orphan writers.
