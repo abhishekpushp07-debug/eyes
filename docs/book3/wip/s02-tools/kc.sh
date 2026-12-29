@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# kc.sh <modules...>: compiles pure modules (main and test) of the current checkout outside Gradle, errors only, in $S/kc
+# kc.sh <modules...>: compiles pure modules (main and test) of the current checkout outside Gradle, errors only, in $BOOK3_KC/kc (/home/user/w/kc)
 exec 8>/tmp/book3-kc.lock; flock 8  # one of these beside Gradle, or the kernel kills the daemon
 cd "$(git rev-parse --show-toplevel)" || exit 1
-S=/tmp/claude-0/s/235108069651/scratchpad; M=~/.gradle/caches/modules-2/files-2.1; out=$S/kc/$(basename "$PWD"); mkdir -p $out
+S=${BOOK3_KC:-/home/user/w}; M=~/.gradle/caches/modules-2/files-2.1; out=$S/kc/$(basename "$PWD"); mkdir -p $out
 j() { find $M -name "$1" | grep -v sources | head -1; }
 K=$(j 'kotlin-compiler-embeddable-2.5.0.jar'):$(j 'kotlin-stdlib-2.5.0.jar'):$(j 'kotlin-script-runtime-2.5.0.jar'):$(j 'kotlin-reflect-*.jar'):$(j 'kotlinx-coroutines-core-jvm-1.8.0.jar'):$(j 'annotations-13.0.jar'):$(j 'kotlin-daemon-embeddable-2.5.0.jar')
 P=$(j 'kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar')
