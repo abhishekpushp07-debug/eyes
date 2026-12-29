@@ -4,12 +4,7 @@ Isolated JVM draft. From the L pockets directory with JARS set to the existing K
 run in Bash on JDK 21.
 
 ```sh
-mkdir -p build/l2
-cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror \
-  -cp "$cp" P45.{03,04,12}/services/core/src/main P45.0{8,9}/ui/hub/src/main \
-  P45.14/ui/hub/src -d build/l2/purchases.jar &&
-java -Djava.io.tmpdir=build/l2 -cp "build/l2/purchases.jar:$cp" studio.ui.hub.PurchasesSectionTest
+bash P45.14/check.sh
 ```
 
 Create a section for each settings visit. Bind its file and P45.12 service to one store
@@ -18,7 +13,10 @@ for the P45.09 row and the section. Grants open episodes without becoming purcha
 On success report the verified purchase count even when a title or product name is missing.
 Show only named rows. Never substitute an identifier or proof for a missing name.
 
-On the section's writer call `section.restore(purchases)` once per tap. Do not also dispatch
+On one writer bind `session::current` from P45.12 to both the service and the section.
+The default guard is for a fixed session with explicit retirement. Call
+`section.restore(purchases, progress::ownership)` once per tap to publish a current,
+verified result to P45.09. Omit the callback when no row is bound. Do not also dispatch
 `pressRestore()` or feed that same reply back via `ownership()`. Independent updates supersede
 an outstanding request. Failed queries leave rows intact. Capture the originating section
 in every callback and publish ownership in order. Never forward a superseded restore
@@ -26,7 +24,7 @@ result to P45.09. Keep verification and disk work off the UI path.
 
 To reproduce a lost restore line, restore a named pass, then publish a fresh verified
 snapshot with the same purchased IDs. Previously the line disappeared. Keep the count
-until the IDs change, a new restore starts or the visit ends. Compare IDs even when
+or failure message until the IDs change, a new restore starts or the visit ends. Compare IDs even when
 both lists of visible rows are empty. An already cancelled caller leaves the line intact.
 
 Bind the order history and refunds tap to the originating section's `openOrderHistoryAndRefunds`.
@@ -40,6 +38,13 @@ permanently, even if the same account returns. Cancel the visit scope and subscr
 On account change retire the service session and discard its storage binding as well.
 Retiring a section cannot cancel a service write or protect callbacks redirected by a host
 to another section.
+
+The JVM offer fixture uses the same service and a separate feedback instance per
+sheet opening. It exercises Restore with Buy disabled, retires the dismissed opening
+before reopening the same product, and checks verified delivery after a retry.
+The settings fixture replaces a session during a query. The late Rejected result
+retires the old section without showing an error or touching the replacement.
+An active session's Rejected result still shows a failure.
 
 This isolated compile uses the draft `:ui:hub` imports from `:services:core`. The P26.04
 scaffold covers the app only. The hub's module edges and coroutine classpath remain unproven.

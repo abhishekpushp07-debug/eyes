@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.services.core.pay.*
 import studio.ui.hub.pay.BuyProgress
+import studio.ui.hub.pay.OfferSheet
 import studio.ui.hub.pay.OwnedPass
 import studio.ui.hub.pay.PurchasesAction
 import studio.ui.hub.pay.PurchasesSection
@@ -80,6 +81,7 @@ object PurchasesSectionTest {
             section.restored(restore(), empty)
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
             restoreQuery(y, second, empty, single)
+            restoreLinks(y, second, empty, single)
             for (supersede in listOf(false, true)) retirement(y, second, empty, single, supersede)
             historyAndRefunds(y, second, single)
             val shots = PurchasesSectionShots()
@@ -90,6 +92,64 @@ object PurchasesSectionTest {
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    private fun restoreLinks(id: ProductId, pass: OwnedPass, empty: Entitlements, owned: Entitlements) = runBlocking {
+        val sessions = RestorePurchases.Sessions()
+        val session = sessions.replace()
+        val names = mapOf(id to pass)
+        val settings = PurchasesSection(names, owned, session::current)
+        val progress = BuyProgress(id, "waiting") { it.name }
+        var calls = 0
+        var reply = CompletableDeferred<StoreResult<Entitlements>>()
+        reply.complete(StoreResult.Failure(StoreFailure.Unavailable))
+        val purchases = RestorePurchases.start(session::current, {
+            calls++
+            reply.await()
+        }) { check(it == StoreResult.Failure(StoreFailure.Unavailable)) }
+        val sheet = OfferSheet(
+            OfferSheet.Words("now", "later", "dates", "once", "single", "restore", "buy"),
+            mapOf(2 to setOf(id)), setOf(2), emptyMap(),
+        )
+        fun open(): PurchasesSection {
+            val offer = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, id))
+            sheet.details(offer, StoreResult.Failure(StoreFailure.Unavailable))
+            check(!checkNotNull(sheet.visible).buyEnabled)
+            return PurchasesSection(names, empty, session::current)
+        }
+        val offer = open()
+        for (surface in listOf(settings, offer)) {
+            surface.restore(purchases) { error("Offline results cannot change delivery") }
+            surface.ownership(if (surface === settings) owned else empty)
+            check(surface.status == "Could not reach the store. Try again later.")
+        }
+        check(calls == 3 && settings.rows == listOf(pass) && offer.rows.isEmpty())
+        reply = CompletableDeferred()
+        val dismissed = launch(start = CoroutineStart.UNDISPATCHED) {
+            offer.restore(purchases) { error("Dismissed opening published ownership") }
+        }
+        offer.retire()
+        sheet.dismiss()
+        val reopened = open()
+        reply.complete(StoreResult.Value(owned))
+        dismissed.join()
+        check(offer.status == null && reopened.status == null && progress.row.action == BuyProgress.Action.Offer)
+        reopened.restore(purchases, progress::ownership)
+        check(reopened.status == "Found one pass on this store account.")
+        check(progress.row.action == BuyProgress.Action.Delivery)
+        sheet.dismiss()
+        reopened.retire()
+        reply = CompletableDeferred()
+        val old = launch(start = CoroutineStart.UNDISPATCHED) {
+            settings.restore(purchases) { error("Replaced session published ownership") }
+        }
+        val replacement = sessions.replace()
+        val fresh = PurchasesSection(names, empty, replacement::current)
+        reply.complete(StoreResult.Value(owned))
+        old.join()
+        settings.restore(purchases)
+        check(calls == 6 && settings.actions.isEmpty() && settings.rows.isEmpty() && settings.status == null)
+        check(fresh.rows.isEmpty() && fresh.status == null && fresh.actions.size == 2)
     }
 
     private fun historyAndRefunds(id: ProductId, pass: OwnedPass, owned: Entitlements) {
@@ -189,14 +249,15 @@ object PurchasesSectionTest {
             section.ownership(empty)
         }
         check(calls == 1 && section.status == null)
-        fun request() = launch(start = CoroutineStart.UNDISPATCHED) { section.restore(purchases) }
+        fun request() = launch(start = CoroutineStart.UNDISPATCHED) {
+            section.restore(purchases, progress::ownership)
+        }
         reply = CompletableDeferred()
         val loading = request()
         request().join()
         check(calls == 2 && section.rows.isEmpty())
         reply.complete(StoreResult.Value(owned))
         loading.join()
-        progress.ownership(owned)
         check(progress.row.action == BuyProgress.Action.Delivery)
         check(section.rows == listOf(pass) && section.status == "Found one pass on this store account.")
         launch {
@@ -217,9 +278,11 @@ object PurchasesSectionTest {
         check(section.rows == listOf(pass) && section.status == null)
         val stale = request()
         section.ownership(empty)
+        progress.ownership(empty)
         val current = checkNotNull(section.pressRestore())
         reply.complete(StoreResult.Value(owned))
         stale.join()
+        check(progress.row.action == BuyProgress.Action.Offer)
         check(section.pressRestore() == null && section.rows.isEmpty() && section.status == null)
         section.restored(current, empty)
         section.ownership(empty)

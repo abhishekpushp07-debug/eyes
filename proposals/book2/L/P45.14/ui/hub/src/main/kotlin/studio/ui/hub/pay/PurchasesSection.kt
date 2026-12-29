@@ -13,12 +13,16 @@ data class OwnedPass(val titleName: String, val productName: String)
 enum class PurchasesAction { Restore, OrderHistoryAndRefunds }
 
 /** One writer and one instance per settings visit and store session. Publish verified snapshots only. */
-class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlements) {
+class PurchasesSection(
+    catalogue: Map<ProductId, OwnedPass>,
+    initial: Entitlements,
+    private val current: () -> Boolean = { true },
+) {
     class Restore internal constructor()
 
     private val names = catalogue.filterValues { it.titleName.isNotBlank() && it.productName.isNotBlank() }
     private var active: Restore? = null
-    private var restoredIds: Set<ProductId>? = null
+    private var displayedIds: Set<ProductId>? = null
     private var retired = false
     var rows: List<OwnedPass> = emptyList()
         private set
@@ -41,29 +45,35 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
     fun retire() {
         retired = true
         active = null
-        restoredIds = null
+        displayedIds = null
         rows = emptyList()
         status = null
         historyError = null
     }
 
-    /** The host opens the store's fixed destination and reports whether it could launch. */
-    fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
-        if (retired) return
-        val opened = openStorePage()
-        // Leaving for the store may have retired this visit during launch.
-        if (!retired) historyError = if (opened) null else "Could not open order history and refunds. Try again later."
+    private fun live(): Boolean {
+        if (!retired && !current()) retire()
+        return !retired
     }
 
-    fun ownership(snapshot: Entitlements) = display(snapshot, restored = false)
+    /** The host opens the store's fixed destination and reports whether it could launch. */
+    fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
+        if (!live()) return
+        val opened = openStorePage()
+        // Leaving for the store may have retired this visit during launch.
+        if (live()) historyError = if (opened) null else "Could not open order history and refunds. Try again later."
+    }
+
+    fun ownership(snapshot: Entitlements) {
+        if (live()) display(snapshot, restored = false)
+    }
 
     private fun display(snapshot: Entitlements, restored: Boolean) {
-        if (retired) return
         active = null
         val ids = snapshot.purchased()
-        // Keep the restore line on an equivalent refresh, including products without names.
-        if (!restored && ids == restoredIds) return
-        restoredIds = if (restored) ids else null
+        // A cached refresh must not erase the outcome of a failed or successful restore.
+        if (!restored && ids == displayedIds && status != null) return
+        displayedIds = ids
         rows = names.filterKeys { it in ids }.values.toList()
         val missing = rows.size != ids.size
         status = when {
@@ -79,22 +89,24 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
     }
 
     fun pressRestore(): Restore? {
-        if (retired || active != null) return null
-        restoredIds = null
+        if (!live() || active != null) return null
         status = null
         return Restore().also { active = it }
     }
 
     /** Run on the section's writer. Independent ownership updates supersede a suspended query. */
-    suspend fun restore(purchases: RestorePurchases) {
+    suspend fun restore(purchases: RestorePurchases, publish: (Entitlements) -> Unit = {}) {
         currentCoroutineContext().ensureActive()
         val request = pressRestore() ?: return
         try {
             val result = purchases.restore()
             currentCoroutineContext().ensureActive()
-            if (active !== request) return
+            if (!live() || active !== request) return
             when (result) {
-                is StoreResult.Value -> restored(request, result.value)
+                is StoreResult.Value -> {
+                    display(result.value, restored = true)
+                    publish(result.value)
+                }
                 is StoreResult.Failure -> if (result.reason == StoreFailure.Unavailable) restored(request, null)
                     else status = "Could not restore purchases. Try again later."
             }
@@ -105,7 +117,7 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
 
     // A failed query must never look like a successful query that found no passes.
     fun restored(request: Restore, found: Entitlements?) {
-        if (active !== request) return
+        if (!live() || active !== request) return
         if (found == null) {
             active = null
             status = "Could not reach the store. Try again later."
