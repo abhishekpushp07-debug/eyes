@@ -5,6 +5,8 @@ import org.junit.Test
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
+import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.query.InteractionView
 import studio.engine.sample
@@ -79,6 +81,8 @@ internal class ExamRoadsTest {
                 settle()
             }
 
+        fun pass() = rig.time.advance(60_000)
+
         /** The screen says so once the purse is empty, and not before. */
         fun over() {
             assertEquals(0, left)
@@ -133,6 +137,18 @@ internal class ExamRoadsTest {
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
             val list = listOf("10 CHAT Rosa", "13 PICTURE null", "14 PAPER Shared car, 9 May", "16 PAPER Who has a key")
             assertEquals(list, list())
+        }
+
+    /** The conversations of last week lie there and do not come. Nobody helps the story on, and it asks at once. */
+    @Test
+    fun theFirstQuestionCostsNothing() =
+        play {
+            give(right[0])
+            session.intent(Intent.Play(right[1]))
+            pass()
+            assertEquals(2 to 16, asks to left)
+            val story = session.state.value.director
+            assertEquals(DirectorMode.IDLE to emptyList<Notice>(), story.mode to story.notices)
         }
 
     /** He chooses the reason from the list, after a wrong one, and stands where the solver stands. */
