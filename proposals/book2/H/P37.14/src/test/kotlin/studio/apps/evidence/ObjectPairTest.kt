@@ -315,4 +315,68 @@ internal class ObjectPairTest {
         assertEquals(listOf("open/a"), viewer.events)
         assertEquals(listOf(false, true), pair.live())
     }
+
+    @Test fun bufferViewerChargesActualRetainedBytesAndReusesTemporaryCapacity() {
+        val viewer = BufferViewer({ 109_999_900L }, { _, _ -> Growth(40, 19) }) { side, _, pixels, temp ->
+            assertEquals(40, pixels.size)
+            assertEquals(19, temp.size)
+            temp[0] = (side.ordinal + 1).toByte()
+            pixels[39] = temp[0]
+            true
+        }
+        val pair = ObjectPair(upper.copy(liveBytes = 1), lower.copy(liveBytes = 1), Tier.Reference, viewer)
+        assertEquals(listOf(true, true), pair.live())
+        assertEquals(Usage(109_999_900, 40, 40), viewer.measure())
+        assertEquals(listOf(1, 2), Side.entries.map { viewer.pixels(it)!!.last().toInt() })
+        pair.useStills()
+        assertTrue(Side.entries.all { viewer.pixels(it) == null })
+        assertNull(viewer.peakGrowth(Side.Upper, "a"))
+    }
+
+    @Test fun bufferViewerConsumesOnlyAnExactSingleUseQuoteWithinTheApprovedLimit() {
+        val viewer = BufferViewer({ 0 }, { _, _ -> Growth(10, 5) }) { _, _, _, _ -> error("unapproved") }
+        fun quote() = assertEquals(Growth(10, 5), viewer.peakGrowth(Side.Upper, "a"))
+        quote()
+        assertFalse(viewer.open(Side.Upper, "a", 14))
+        assertFalse(viewer.open(Side.Upper, "a", 15))
+        quote()
+        assertFalse(viewer.open(Side.Upper, "b", 15))
+        quote()
+        assertFalse(viewer.open(Side.Lower, "a", 15))
+        quote()
+        viewer.release(Side.Lower)
+        assertFalse(viewer.open(Side.Upper, "a", 15))
+        assertEquals(Usage(0, 0, 0), viewer.measure())
+    }
+
+    @Test fun bufferViewerChecksSharedGrowthBeforeEachAllocation() {
+        for (failedRead in 1..2) {
+            var reads = 0
+            val viewer = BufferViewer(
+                { if (++reads == failedRead) 109_999_985L else 109_999_984L },
+                { _, _ -> Growth(10, 5) },
+            ) { _, _, _, _ -> error("over budget") }
+            viewer.peakGrowth(Side.Upper, "a")
+            assertFalse(viewer.open(Side.Upper, "a", 15))
+            assertEquals(failedRead, reads)
+            assertNull(viewer.pixels(Side.Upper))
+        }
+    }
+
+    @Test fun bufferViewerFailedMidSwapDropsBothBuffersAndKeepsTheAnswer() {
+        lateinit var viewer: BufferViewer
+        viewer = BufferViewer({ 0 }, { _, _ -> Growth(8, 0) }) { side, _, pixels, _ ->
+            assertTrue(Side.entries.all { viewer.pixels(it) == null })
+            pixels.fill(1)
+            side == Side.Upper
+        }
+        val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+        assertEquals(listOf(true, false), pair.live())
+        pair.touch(Side.Lower)
+        assertEquals(listOf("a0", "b1"), pair.frames(400.0).map { it.still })
+        assertEquals(Usage(0, 0, 0), viewer.measure())
+        val answers = mutableListOf<String>()
+        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+        assertEquals(listOf("b/b1"), answers)
+    }
 }

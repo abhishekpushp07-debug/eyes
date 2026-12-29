@@ -38,6 +38,67 @@ internal class ObjectPair(
         fun release(side: Side)
     }
 
+    /** Synchronous JVM renderer storage. The loader borrows fixed buffers and must not retain either. */
+    class BufferViewer(
+        private val sharedBytes: () -> Long?,
+        private val layout: (Side, String) -> Growth?,
+        private val load: (Side, String, ByteArray, ByteArray) -> Boolean,
+    ) : Viewer {
+        private data class Quote(val side: Side, val asset: String, val growth: Growth)
+        private val slots = arrayOfNulls<ByteArray>(2)
+        private var pending: Quote? = null
+        private var closed = false
+
+        override fun measure(): Usage? {
+            val shared = sharedBytes()?.takeIf { it in 0L..MAX_ADDED } ?: return null
+            return Usage(shared, slots[0]?.size?.toLong() ?: 0L, slots[1]?.size?.toLong() ?: 0L)
+        }
+
+        override fun peakGrowth(side: Side, asset: String): Growth? {
+            pending = null
+            if (closed || slots[side.ordinal] != null) return null
+            val growth = layout(side, asset) ?: return null
+            if (!growth.fits(MAX_ADDED)) return null
+            pending = Quote(side, asset, growth)
+            return growth
+        }
+
+        override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
+            val quote = pending ?: return false
+            pending = null
+            if (quote.side != side || quote.asset != asset) return false
+            val growth = quote.growth
+            if (!growth.fits(maxGrowthBytes) || !growth.fits(measure()?.free ?: return false)) return false
+            val retained = allocate(growth.retained) ?: return false
+            // The first array is still private, so check the full overlap again before staging.
+            if (!growth.fits(measure()?.free ?: return false)) return false
+            val staging = allocate(growth.staging) ?: return false
+            if (!load(side, asset, retained, staging)) return false
+            slots[side.ordinal] = retained
+            return true
+        }
+
+        private fun allocate(bytes: Long): ByteArray? = try {
+            ByteArray(bytes.toInt())
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+
+        /** Borrow only during the synchronous draw. */
+        fun pixels(side: Side): ByteArray? = slots[side.ordinal]
+
+        override fun release(side: Side) {
+            pending = null
+            slots[side.ordinal] = null
+        }
+
+        override fun close() {
+            closed = true
+            pending = null
+            slots.fill(null)
+        }
+    }
+
     data class Still(val id: String, val pose: ViewPose)
     data class Item(
         val asset: String,
