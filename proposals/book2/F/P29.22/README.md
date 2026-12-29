@@ -3,19 +3,25 @@
 Run `LIB=/path/to/jars bash proposals/book2/F/P29.22/check.sh` from the repository root with JDK 21,
 the Kotlin 2.5.0 embeddable compiler and runtime, JUnit 4.13.2 and Hamcrest Core 1.3.
 
-Create one VmDeadlines(pack, sites) per episode from its validated bindings. For the earliest active
-question timer, call valid(step, rng, interaction, remainingMs, vocab) and pass the same instance's expiry
-method to WaitPolicy and coverage. It checks the binding indices and rejects stale or closed questions
-before adding a timeout to the VM move set. With no timer call VmMoves.valid directly.
+Create one VmDeadlines per episode. It reads positive numeric deadlines and optional onTimeout
+indices from the pack's choice directions. The direction key addresses an Ask by operation index.
+Timeout addresses it by interaction index. The domain includes questions on unvisited routes.
+Omitting onTimeout means a timed skip. Option zero is a real option.
 
-For a VM campaign use the same bindings to drive the existing Bot, starting from the opening Step.
-For example, given a host function active that returns the earliest question timer as a pair of
-interaction index and remaining milliseconds, or null when untimed,
+For a VM campaign, supply a host function active that returns the earliest question timer as a pair
+of interaction index and remaining milliseconds, or null when untimed. The World overload starts
+with Vm.run and commits each accepted input through Vm.apply.
 
 ```kotlin
+val deadlines = VmDeadlines(pack)
+val waits = WaitCampaign(listOf(deadlines.domain), deadlines::expiry)
 val policy = WaitPolicy(40, ordinary, deadlines::expiry)
-val trace = deadlines.play(Vm.run(pack, start), policy, rng, ::active, vocab, advance = Vm::apply)
+val trace = deadlines.play(start, policy, rng, ::active, vocab)
 ```
+
+For the Step overload, a host can supply its own validated bindings and transition.
+The World overload rejects bindings that disagree with the VM's compiled outcomes.
+Both routes reject stale or closed questions before offering an expiry.
 
 The simulated wait consumes no wall time. A host running a timer store can supply its own advance
 function to elapse and submit at the boundary. The trace returns the last accepted World, starting
@@ -49,11 +55,11 @@ Any unfinished run, missing observation or duplicate prevents a successful repor
 skip later episodes. Observation lets the campaign finish and retain its failure traces.
 
 The host check compiles the repository's VmMoves, InteractionMoves, Moves, Coverage, Bot and Campaign
-unchanged. It extracts the interaction, target, page, input and block types without serialization.
-It also extracts the Step, World and Pending data declarations. Read-only Kotlin collections stand in
-for persistent collections. Cast, proof rules, pack, query, emits, transitions, diagnostics and
-compiler types are synthetic. No chat dependency enters sim. One virtual-time check drives P29.11 and two P29.07
-controllers.
+unchanged. The VM runs its actual dispatch, cursor, timeout, choice, flag, attempt, stats and ending logic.
+The harness replaces persistent collections with read-only Kotlin collections and omits serialization.
+Startup, cast, pack container, integer JSON values, query, diagnostics and compiler types are synthetic.
+Unrelated input and instruction handlers fail the check if reached. No chat dependency enters sim.
+One virtual-time check drives P29.11 and two P29.07 controllers.
 The synthetic route uses one timeout to option zero, two performed event fallbacks and one timed skip.
 It repeats 200 runs with one and four workers and a changed seed. CHOOSE and TARGET are outcome families
 in this fixture. The simulator steps are never VM journal entries.
@@ -74,5 +80,10 @@ a closed question. A two-episode campaign checks reused interaction zero with bo
 The Step campaign also exercises an untimed send followed by a timeout, refused and unchanged
 transitions, a soft lock followed by a successful run, a fault and budget exhaustion.
 
-Production pack loading, world startup, real queries, Vm.run and Vm.apply, durable restore,
+The direct VM check drives 200 runs through a forward jump, a committed question and an ending.
+It preserves all four source references, including the skipped second question. Additional checks
+compare option zero, option one, a legacy skip, a manual zero and an untimed pack. They reject
+mismatched coverage, invalid directions and a timeout followed by a missing ending.
+
+Production pack loading and lowering, world startup, real queries, story-clock updates, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.

@@ -1,14 +1,18 @@
 package studio.sim.policy
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.sim.Bot
 import studio.sim.CampaignReport
 import studio.sim.ExecutionCounts
@@ -36,13 +40,32 @@ internal sealed interface Expiry {
     }
 }
 
-/** One pack's validated deadline bindings, including questions that no run visits. */
-internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>) {
-    private val byIndex = sites.associateBy { it.interaction }
+/** The VM reads choice directions by the first Ask's op index. Timeout inputs carry interaction indices. */
+private fun EpisodePack.deadlines(): Set<Expiry.Deadline> = buildSet {
+    if (direction.isEmpty()) return@buildSet
+    val seen = mutableSetOf<Int>()
+    for ((pc, op) in ops.withIndex()) {
+        if (op !is Op.Ask) continue
+        val first = seen.add(op.interaction)
+        val fields = direction["choice.$pc"] ?: continue
+        if ("deadline" !in fields && "onTimeout" !in fields) continue
+        require(first) { "Deadline on repeated Ask at op $pc" }
+        val seconds = (fields["deadline"] as? JsonPrimitive)?.intOrNull
+        require(seconds != null && seconds > 0) { "Invalid deadline at op $pc" }
+        val option = fields["onTimeout"]?.let { requireNotNull((it as? JsonPrimitive)?.intOrNull) }
+        add(Expiry.Deadline(op.interaction, option))
+    }
+}
+
+/** A host can supply independent bindings for a custom Step transition. */
+internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>? = null) {
+    private val compiled = pack.deadlines()
+    val domain = sites?.toSet() ?: compiled
+    private val byIndex = domain.associateBy { it.interaction }
 
     init {
-        require(byIndex.size == sites.size)
-        for (site in sites) {
+        require(byIndex.size == (sites?.size ?: compiled.size))
+        for (site in domain) {
             val question = requireNotNull(pack.interactions.getOrNull(site.interaction))
             require(site.option == null || site.option in question.options.indices)
         }
@@ -50,6 +73,19 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
 
     fun expiry(input: Input): Expiry.Deadline? =
         if (input is Input.Timeout) requireNotNull(byIndex[input.interaction]) else null
+
+    /** Run a compiled pack in virtual time. Coverage must match the option the VM actually commits. */
+    fun play(
+        start: World,
+        policy: Policy<Input>,
+        rng: Rng,
+        timer: (Step) -> Pair<Int, Long>?,
+        vocab: Vocab? = null,
+        budget: Int = Bot.DEFAULT_BUDGET,
+    ): RunTrace<World, Input> {
+        require(domain == compiled) { "Deadline coverage differs from the pack" }
+        return play(Vm.run(pack, start), policy, rng, timer, vocab, budget, Vm::apply)
+    }
 
     /** Start at Vm.run. The host supplies the earliest running (interaction, remainingMs) and Vm::apply. */
     fun play(

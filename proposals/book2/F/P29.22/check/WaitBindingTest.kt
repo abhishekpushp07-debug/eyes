@@ -1,5 +1,7 @@
 package check
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.apps.chat.media.WaitingPhoto
@@ -13,6 +15,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.world.Attempt
+import studio.engine.world.AttemptState
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Inventory
 import studio.engine.world.Pending
@@ -20,16 +23,20 @@ import studio.engine.world.Stats
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.ContactId
+import studio.kernel.FlagId
 import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.kernel.SeasonId
 import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.kernel.TitleId
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.Sources
 import studio.script.model.Cast
 import studio.script.model.ProofRules
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
@@ -82,6 +89,107 @@ internal class WaitBindingTest {
     private val step = Step(start, emptyList(), Block.NeedsChoice(0), listOf(0, 2))
     private val timeout = Input.Timeout(0)
     private val manual = Input.Choose(0, 0)
+
+    private val clean = start.copy(pending = Pending())
+    private val marked = FlagId("marked")
+    private val other = FlagId("other")
+    private val question = InteractionDef(
+        Presentation.REPLY, null, Resolution.COMMIT, "", null,
+        listOf(OptionDef("0", flags = listOf(marked)), OptionDef("1", flags = listOf(other))),
+    )
+    private val endOp = Op.Lock("", true)
+    private fun binding(option: Int?, seconds: Int = 25) = JsonObject(buildMap {
+        put("deadline", JsonPrimitive(seconds))
+        if (option != null) put("onTimeout", JsonPrimitive(option))
+    })
+
+    @Test fun vmCampaignReadsAskAddressesAndKeepsEverySourceAndUnvisitedQuestion() {
+        val episode = EpisodePack(
+            listOf(question, question),
+            ops = listOf(Op.Jump(2), Op.Ask(1), Op.Ask(0), endOp),
+            direction = mapOf("choice.1" to binding(null), "choice.2" to binding(0)),
+        )
+        val active = VmDeadlines(episode)
+        check(active.domain == sites)
+        val refs = List(episode.ops.size) { SourceRef("test", it + 1) }
+        val coverage = Coverage(LoweredEpisode(episode, Sources(refs)), emptySet())
+        val waits = WaitCampaign(listOf(active.domain), active::expiry)
+        val campaign = Campaign<World, Input>(1, { run, number, trace ->
+            waits.observe(run, number, trace)
+            coverage.record(trace.ops, trace.picks, trace.world.flags)
+            val result = checkNotNull(trace.world.result)
+            check(result.attempts.single().settled == 0 && result.flags == setOf(marked))
+            check(result.stats.inputs == 1 && result.stats.choices == 1)
+            check(trace.journal.single() == manual || trace.journal.single() == timeout)
+        }) { _, _, _, policy, rng ->
+            active.play(clean, policy, rng, timer = {
+                check(it.block == Block.NeedsChoice(0) && it.visited == listOf(0, 2))
+                0 to 25_000L
+            })
+        }
+        val mix = PolicyMix<Input> { _, _ -> WaitPolicy(40, expiry = active::expiry) }
+        val report = campaign.run(200, 31, mix, 2).report
+        val waitsBySite = waits.report(report).single()
+        check(report.stops.single() == mapOf(Stop.ENDED to 200))
+        check(waitsBySite.hits == mapOf(site to 66, skip to 0) && waitsBySite.missedDeadlines == listOf(1))
+        val reached = coverage.report()
+        check(reached.total == 4 && reached.executed == 3 && reached.unreachable.single().lines == 2..2)
+        check(reached.options.size == 4 && reached.options.getValue(OptionKey(0, 0)) == 200)
+        println("Vm.run/apply seed=31 runs=200 timeouts=${waitsBySite.hits} missed=${waitsBySite.missedDeadlines}")
+    }
+
+    @Test fun vmCommitsTheMarkedOptionOrSkipsWithoutInventingAChoice() {
+        for (option in listOf(0, 1, null)) {
+            val episode = EpisodePack(
+                listOf(question), ops = listOf(Op.Ask(0), endOp), direction = mapOf("choice.0" to binding(option)),
+            )
+            val active = VmDeadlines(episode)
+            val policy = WaitPolicy(0, expiry = active::expiry)
+            val due = active.play(clean, policy, Rng(1), timer = { 0 to 0L })
+            val result = checkNotNull(due.world.result)
+            check(due.stop == Stop.ENDED && due.journal == listOf(timeout))
+            val record = result.attempts.single()
+            check(record.settled == option && result.stats.inputs == 1)
+            if (option == null) {
+                check(record.state == AttemptState.TIMED_OUT && record.tries == 0 && result.stats.choices == 0)
+                check(due.picks.isEmpty() && result.flags.isEmpty())
+            } else {
+                check(record.state == AttemptState.RESOLVED && record.tries == 1 && result.stats.choices == 1)
+                check(due.picks == mapOf(OptionKey(0, option) to 1))
+                check(result.flags == setOf(if (option == 0) marked else other))
+            }
+            val early = active.play(clean, policy, Rng(1), timer = { 0 to 1L })
+            check(early.journal == listOf(manual) && early.world.flags == setOf(marked))
+        }
+    }
+
+    @Test fun vmRefusesWrongCoverageBeforeItCanCreditAnUnrelatedOption() {
+        val ops = listOf(Op.Ask(0), endOp)
+        val episode = EpisodePack(listOf(question), ops = ops, direction = mapOf("choice.0" to binding(1)))
+        val wrong = VmDeadlines(episode, listOf(site))
+        assertThrows(IllegalArgumentException::class.java) {
+            wrong.play(clean, WaitPolicy(100, expiry = wrong::expiry), Rng(1), timer = { 0 to 0L })
+        }
+        for (invalid in listOf(binding(2), binding(null, 0), binding(-1))) {
+            assertThrows(IllegalArgumentException::class.java) {
+                VmDeadlines(EpisodePack(listOf(question), ops = ops, direction = mapOf("choice.0" to invalid)))
+            }
+        }
+        val untimed = VmDeadlines(EpisodePack(listOf(question), ops = ops))
+        val ordinary = untimed.play(clean, WaitPolicy(100, expiry = untimed::expiry), Rng(1), timer = { null })
+        check(ordinary.stop == Stop.ENDED && ordinary.journal == listOf(manual) && untimed.domain.isEmpty())
+    }
+
+    @Test fun missingLockAfterVmTimeoutRetainsTheAcceptedJournalAndFailsCoverage() {
+        val episode = EpisodePack(listOf(question), ops = listOf(Op.Ask(0)), direction = mapOf("choice.0" to binding(0)))
+        val active = VmDeadlines(episode)
+        val trace = active.play(clean, WaitPolicy(100, expiry = active::expiry), Rng(1), timer = { 0 to 1L })
+        check(trace.stop == Stop.FAULTED && trace.world.status == Status.FAULTED)
+        check(trace.journal == listOf(timeout) && trace.world.lastGood?.pending?.interaction == 0)
+        val waits = WaitCoverage(active.domain, active::expiry)
+        waits.record(trace)
+        assertThrows(IllegalStateException::class.java) { waits.report() }
+    }
 
     private inner class Store : DeadlineStore {
         override var current = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, closes))
