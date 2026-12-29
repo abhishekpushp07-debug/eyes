@@ -78,6 +78,11 @@ external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
     "androidx.media3:media3-exoplayer",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
 ]
 
 [":render:fx"]

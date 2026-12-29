@@ -1,5 +1,5 @@
 plugins {
-    id("studio.android.library")
+    id("studio.android.compose")
 }
 
 android {
@@ -7,6 +7,10 @@ android {
 }
 
 dependencies {
-    implementation(project(":kernel"))
+    api(project(":kernel"))
+    api(project(":script:model"))
     api(libs.coroutines.core)
+    implementation(project(":platform"))
+    implementation(project(":media"))
+    implementation(libs.media3.exoplayer)
 }

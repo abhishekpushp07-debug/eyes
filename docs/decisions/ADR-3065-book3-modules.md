@@ -15,7 +15,7 @@ Add seven empty modules. Each holds only its `Module.kt`.
 
 | Module | Kind | First used by |
 |---|---|---|
-| `:media:video` | Android library | 54 |
+| `:media:video` | Android Compose library | 54 |
 | `:apps:calls` | Android, Compose | 64, and Phase 28 of Book 2 |
 | `:apps:photos` | Android, Compose | 58 |
 | `:apps:social` | Android, Compose | 63 |
@@ -36,7 +36,7 @@ Add seven empty modules. Each holds only its `Module.kt`.
 - `:panel` is pure because consent, counts and the rule of five are plain
   logic, used by the phone and by the writer's page. Its screens live in
   `:ui:hub`, `:ui:settings` and `:app`.
-- `media3-exoplayer` is allowed in `:media:video` and not used yet. It is the
+- `media3-exoplayer` is allowed in `:media:video` and declared by S04 for the player. It is the
   library `:media` already ships. No library is new.
 
 ## Consequences
