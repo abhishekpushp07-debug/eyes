@@ -12,6 +12,7 @@ MESSAGES, BLOCKS, CHANGES, QUESTIONS, PAPERS = 400, 222, 14, 45, 30
 TURNS = CHANGES + 1
 HOLDERS, OTHERS = ["Olin", "Bram", "Tess"], ["Nora", "Pell", "Dorn"]
 IDS = {name: name.lower() for name in HOLDERS + OTHERS} | {"SMS · Dorn": "sms-dorn", "GROUP · Stock Floor": "floor"}
+OPENING = ["* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van", "# TICKS: one, then two"]
 WAITED = {3, 6, 9, 12}  # turns that open with what came while the phone lay away
 COPIED = {2, 4, 5, 7, 8, 10, 11, 13}  # turns that open with the last message of the phone before
 FORMS = ["reply", "card", "clock", "proof", "find", "diff", "action", "cross", "dialog", "scene"]
@@ -167,7 +168,7 @@ class Episode:
     def ask_cross(self, n):
         who, new, prompt = self.friend(), self.papers, f"CROSS · Which slip speaks against list {n}?"
         self.message(who, f"List {n} was finished before the van came.")
-        claim = f"message({IDS[self.place]},{at(self.clock)},\"{self.last}\")"
+        claim = f"message({IDS[self.holder]}-{IDS[self.place]},{at(self.clock)},\"{self.last}\")"
         self.add(f"? {prompt}", f"- [ok] Newest slip => {self.said_back()} {self.flag('A')}",
                  "- [x] Slip before => That one agrees.")
         self.tool(prompt, ['present = "tool"', 'tool = "cross"', "missLimit = 3", "[[choice.claim]]", 'id = "finished"',
@@ -222,7 +223,7 @@ class Episode:
         self.holder = HOLDERS[turn % len(HOLDERS)]
         if turn in WAITED:
             self.clock += 12
-        self.add(f"# PHONE: {self.holder}, from {at(self.clock)}", f"* {self.holder} has the phone now.")
+        self.add(f"# PHONE: {self.holder}, from {at(self.clock)}", *([] if turn else OPENING), f"* {self.holder} has the phone now.")
         if turn in WAITED:
             self.add(f"# AWAY: {at(start)} to {at(self.clock)}")
             self.enter("Nora")
@@ -268,8 +269,6 @@ def share(total, turn):
 
 def episode():
     big = Episode()
-    big.add("* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van",
-            "# TICKS: one, then two")
     for turn in range(TURNS):
         big.turn(turn)
     big.add("# LOCKED: G0101, opens in chapter 2", "* The last drawer is locked.",

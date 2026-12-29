@@ -1,5 +1,7 @@
 package studio.script.compiler
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
@@ -21,6 +23,7 @@ import studio.script.model.story.FilmThing
 import studio.script.model.story.FilmWords
 import studio.script.model.story.HeardLine
 import studio.script.model.story.MomentMark
+import studio.script.model.story.PlaceTable
 import studio.script.model.story.ThingPlace
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -49,6 +52,16 @@ internal class MediaGateTest {
     @Test
     fun theSampleIsAllowed() = assertEquals(emptyList(), faults())
 
+    /** The phone would open the episode without them and say nothing. */
+    @Test
+    fun aTableThatNobodyCanReadIsNamed() {
+        val torn = JsonObject(listOf("films", "walls", "places").associateWith { JsonPrimitive("?") })
+        val pack = MediaSample.pack()
+        val broken = pack.withTables(emptyMap(), torn.mapValues { torn })
+        val named = faults(pack = broken).filter { "cannot be read" in it }
+        assertEquals(listOf("films", "walls", "places").map { "s1.e3: $it cannot be read" }, named)
+    }
+
     @Test
     fun whatIsTooHeavySaysByHowMuchAndWhichFile() {
         assertEquals(
@@ -66,6 +79,25 @@ internal class MediaGateTest {
         )
         val whole = faults(mapOf("img/e3/photo.webp" to 14_000)).single()
         assertContains(whole, "of 16,778 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
+    }
+
+    @Test
+    fun aRoomThatStaysOpenIsWeighedOnlyWhereItCame() {
+        fun both(
+            change: Map<String, Int>,
+            isAsked: Boolean,
+        ): List<String> {
+            val first = MediaSample.pack()
+            val next = MediaSample.pack(header = MediaSample.header().copy(episode = 4))
+            val quiet = EpisodePack(next.header, next.ops, direction = next.direction)
+            val packs = listOf(first, if (isAsked) next else quiet)
+            return MediaGate(MediaWeights(MediaSample.files(change))).faults(packs).map { it.substringBefore(" of ") }
+        }
+        val heavy = mapOf("place/room.glb" to 2_621)
+        assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
+        assertEquals(2, both(heavy, isAsked = true).size)
+        val whole = both(mapOf("img/e3/photo.webp" to 14_000), isAsked = true)
+        assertContains(whole.single(), "s1.e3: what it installs weighs")
     }
 
     @Test

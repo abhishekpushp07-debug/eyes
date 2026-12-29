@@ -104,9 +104,9 @@ internal object MediaSample {
         ).withTables(
             emptyMap(),
             mapOf(
+                FilmTable.TABLE.run { name to encode(FilmTable(films)) },
+                WallTable.TABLE.run { name to encode(WallTable(listOf(wall))) },
                 PlaceTable.TABLE.run { name to encode(PlaceTable(listOf(PlaceEntry(PinId("P05"), place)))) },
-                FilmTable.NAME to FilmTable(films).encode(),
-                WallTable.NAME to WallTable(listOf(wall)).encode(),
             ),
         )
 

@@ -1,4 +1,179 @@
 base 88148ddb5a4b8c9639d96c8fa6e41b83e7806e4c
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-notnight-1.0.png
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+index d37aaa410..c57f48dfb 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -35,6 +35,7 @@ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.say
+ import studio.ui.phone.plan.PlanDrawing
+ import studio.ui.phone.plan.PlanPins
++import studio.ui.phone.plan.PlanShadow
+ import studio.ui.phone.plan.pins
+ 
+ private const val OPEN = 0f
+@@ -46,7 +47,7 @@ private const val AT_ONCE = 0
+ private const val ABOVE_MS = 450
+ 
+ /** A model that was opened for this page, and whether its walls rise when it is first seen. */
+-private class OpenModel(
++internal class OpenModel(
+     val viewer: PlaceViewer,
+     val rises: Boolean,
+ )
+@@ -58,7 +59,7 @@ private class ReadShot(
+ )
+ 
+ @Composable
+-private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
++internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
+ 
+ /**
+  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
+@@ -68,14 +69,14 @@ private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAs
+ @Composable
+ internal fun PlacePicture(
+     page: PlacePage,
++    model: OpenModel?,
++    waits: Boolean,
+     modifier: Modifier = Modifier,
+ ) {
+     val at = page.hand.state.at
+     val shot = rememberShot(page)
+     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
+-    val model = rememberModel(page)
+     val ready = model.shows()
+-    val waits = at.showing == Showing.MODEL && !ready
+     val drawn = waits || at.showing == Showing.PLAN
+     val plan = rememberCover(drawn, arrives = ready)
+     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
+@@ -120,7 +121,7 @@ private fun rememberCover(
+ 
+ /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
+ @Composable
+-private fun rememberModel(page: PlacePage): OpenModel? {
++internal fun rememberModel(page: PlacePage): OpenModel? {
+     if (page.hand.state.tier != PlaceTier.FULL) return null
+     val calm = Studio.reduceMotion
+     val lifecycle = LocalLifecycleOwner.current.lifecycle
+@@ -188,12 +189,16 @@ private fun BoxScope.PlanView(
+     val floor = page.place.floors.find { it.id == state.at.level } ?: return
+     val pins =
+         remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
+-    PlanDrawing(
+-        floor,
+-        modifier.matchParentSize().background(Studio.colors.surface0).say(page.place.label),
+-        pins,
+-        onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
+-    ) { layout -> with(page.hand) { over(layout) } }
++    val under = remember(page, floor) { page.place.floors.filter { it.frame.base < floor.frame.base } }
++    Box(modifier.matchParentSize().background(Studio.colors.surface0)) {
++        PlanShadow(floor, under, Modifier.matchParentSize())
++        PlanDrawing(
++            floor,
++            Modifier.matchParentSize().say(page.place.label),
++            pins,
++            onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
++        ) { layout -> with(page.hand) { over(layout) } }
++    }
+ }
+ 
+ @Composable
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
+index ef97f044d..8a4571c2a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
+@@ -34,12 +34,16 @@ internal fun PlaceScreen(
+     val inside = rememberSaveable(place.id.value) { mutableStateOf(false) }
+     val page = remember(place, media, hand) { PlacePage(place, media, hand, enters = !inside.value) }
+     LaunchedEffect(page) { inside.value = true }
++    val at = hand.state.at
++    val model = rememberModel(page)
++    // Until the model can be seen the drawing stands in its place, and nobody shall take one for the other.
++    val waits = at.showing == Showing.MODEL && !model.shows()
+     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+         Box(Modifier.fillMaxWidth().weight(WHOLE)) {
+-            PlacePicture(page, Modifier.matchParentSize())
++            PlacePicture(page, model, waits, Modifier.matchParentSize())
+             over()
+         }
+-        PlaceWays(page)
++        PlaceWays(page, if (waits) Showing.PLAN else at.showing)
+         below()
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
+index fbb648be5..8375c2263 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
+@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.FlowRow
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.style.TextAlign
+ import studio.kernel.Lexicon
+ import studio.script.model.scene.FloorPlan
+ import studio.script.model.scene.PlaceRef
+@@ -23,9 +25,12 @@ import studio.ui.phone.plan.pins
+ 
+ private const val ONE = 1
+ 
+-/** Where he can go. Exactly one of the first row is chosen, and none of them ever does nothing. */
++/** Where he can go. Of the first row exactly the one that he sees now is chosen, and none of them ever does nothing. */
+ @Composable
+-internal fun PlaceWays(page: PlacePage) {
++internal fun PlaceWays(
++    page: PlacePage,
++    seen: Showing,
++) {
+     val state = page.hand.state
+     val at = state.at
+     val words = Studio.lexicon
+@@ -37,13 +42,13 @@ internal fun PlaceWays(page: PlacePage) {
+     ) {
+         FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+             for (stand in page.place.stands) {
+-                val here = at.showing == Showing.ROOM && at.stand == stand.id
++                val here = seen == Showing.ROOM && at.stand == stand.id
+                 Way(letters.getValue(stand.id), here, stand.label) { page.go(stand.id) }
+             }
+             if (state.tier == PlaceTier.FULL) {
+-                Way(words.text(P68Words.MODEL), at.showing == Showing.MODEL) { page.show(Showing.MODEL) }
++                Way(words.text(P68Words.MODEL), seen == Showing.MODEL) { page.show(Showing.MODEL) }
+             }
+-            Way(words.text(P68Words.PLAN), at.showing == Showing.PLAN) { page.show(Showing.PLAN) }
++            Way(words.text(P68Words.PLAN), seen == Showing.PLAN) { page.show(Showing.PLAN) }
+         }
+         if (page.place.floors.size > ONE) {
+             FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+@@ -76,13 +81,16 @@ private fun Way(
+     go: () -> Unit,
+ ) {
+     val colors = Studio.colors
++    val type = Studio.type.label
++    val style = remember(type) { type.copy(textAlign = TextAlign.Center) }
+     Pressable(go, Modifier.semantics { selected = chosen }, description = said) {
+         Text(
+             name,
+             Modifier
+                 .background(if (chosen) colors.accent else colors.surface2, Studio.shapes.pill)
+-                .padding(Studio.dimens.space12),
+-            Studio.type.label,
++                .padding(Studio.dimens.space12)
++                .widthIn(min = Studio.dimens.space16),
++            style,
+             if (chosen) colors.onAccent else colors.onSurfaceHigh,
+         )
+     }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
 index 3fa4b5854..ffc356260 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
@@ -25,9 +200,22 @@ index 3fa4b5854..ffc356260 100644
  
      private fun point(id: String) =
          (place.things.spots.associate { it.id to it.at } + place.things.tape.associate { it.id to it.at })
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
+index 4bbc5d259..41d255250 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
+@@ -50,7 +50,7 @@ internal fun InWords(page: @Composable () -> Unit) {
+     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
+ }
+ 
+-/** The plainest hand: it lets the session judge, and remembers with which eyes the page has drawn. */
++/** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
+ internal class TestHand(
+     private val place: PlaceRef,
+     state: PlaceState,
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
 new file mode 100644
-index 000000000..a54c28693
+index 000000000..faaf63b74
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
 @@ -0,0 +1,57 @@
@@ -43,7 +231,7 @@ index 000000000..a54c28693
 +import studio.ui.testkit.Shot
 +import studio.ui.testkit.ShotConfig
 +
-+/** What the renderer draws is not here: the model is seen as the page shows it before its first frame. */
++/** What the renderer draws is not here: of the model only the page is seen that stands there until its first frame. */
 +@RunWith(RobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK])
 +internal class PlaceScreenShotsTest {
@@ -69,8 +257,8 @@ index 000000000..a54c28693
 +    }
 +
 +    @Test
-+    fun theModelBeforeItsFirstFrame() {
-+        shoot("place-page-model", PlaceTier.FULL, Whereabouts(Showing.MODEL, "b", "ground"))
++    fun theDrawingUntilTheModelIsReady() {
++        shoot("place-page-waiting", PlaceTier.FULL, Whereabouts(Showing.MODEL, "b", "ground"))
 +    }
 +
 +    @Test
@@ -88,16 +276,193 @@ index 000000000..a54c28693
 +        shoot("place-page-plan", PlaceTier.STILL, Whereabouts(Showing.PLAN, "d", "loft"))
 +    }
 +}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+index 7712d861b..ac5d5f4f0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+@@ -117,6 +117,15 @@ internal class PlaceScreenTest {
+         }
+     }
+ 
++    @Test
++    fun theDrawingIsNotCalledTheModelWhileTheModelIsNotReady() {
++        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.MODEL))) {
++            assertTrue("Plan" in chosen() && "Model" !in chosen())
++            firstFrame()
++            assertTrue("Model" in chosen() && "Plan" !in chosen())
++        }
++    }
++
+     @Test
+     fun theOwnLetterLooksStraightAheadAgainAndAPinchIsAStepLikeAnyOther() {
+         PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
+index 537040ad2..71ed46621 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
+@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.draw.drawWithCache
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.platform.LocalDensity
+@@ -65,20 +66,41 @@ public fun PlanDrawing(
+     }
+ }
+ 
++/** The walls of the floors [under] this one, hardly to be seen, for beneath its drawing: a loft does not hang in the air. */
++@Composable
++public fun PlanShadow(
++    plan: FloorPlan,
++    under: List<FloorPlan>,
++    modifier: Modifier = Modifier,
++) {
++    val pen = rememberPen()
++    Spacer(
++        modifier.drawWithCache {
++            val layout = PlanLayout(plan.frame, size, pen.sizes.band)
++            val walls = under.map { PlanPaths(it, layout, pen.pane).walls }
++            onDrawBehind { walls.forEach { drawPath(it, pen.colors.outline, style = Stroke(pen.fine)) } }
++        },
++    )
++}
++
+ @Composable
+ private fun rememberSheet(
+     plan: FloorPlan,
+     pins: List<PlanPin>,
+ ): PlanSheet {
++    val pen = rememberPen()
++    return remember(plan, pins, pen) { PlanSheet(plan, pins, pen) }
++}
++
++@Composable
++private fun rememberPen(): PlanPen {
+     val density = LocalDensity.current
+     val measurer = rememberTextMeasurer(NAMES)
+     val colors = Studio.colors
+     val style = Studio.type.meta
+-    val pen =
+-        remember(density, measurer, colors, style) {
+-            PlanPen(density, measurer, colors, style.copy(color = colors.onSurfaceMedium, textAlign = TextAlign.Center))
+-        }
+-    return remember(plan, pins, pen) { PlanSheet(plan, pins, pen) }
++    return remember(density, measurer, colors, style) {
++        PlanPen(density, measurer, colors, style.copy(color = colors.onSurfaceMedium, textAlign = TextAlign.Center))
++    }
+ }
+ 
+ /** The signs of the last size. Drawing and touching ask on the same thread. */
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-index 9972203ef..15b91bd9c 100644
+index 9972203ef..d5b9cb084 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-@@ -109,7 +109,7 @@ internal class PlanSigns(
+@@ -98,26 +98,37 @@ internal class PlanSigns(
+         return PlacedPin(pin, box.center)
+     }
+ 
+-    /** Rooms, then things, large ones first. A name that only fits across a line is left out: a touch says it. */
++    /** What has a number is asked for, so its name comes first. Then rooms, then the rest. Large ones go before small ones. */
+     private fun names(numbers: List<PlanPin>): List<PlacedLabel> {
+-        val areas =
+-            plan.areas.mapNotNull { area ->
+-                val box = area.corners.map(layout::toPicture).box()
+-                area.label.placed { room.within(box, it) ?: room.beside(box, it) }
+-            }
+-        val marks =
++        val (asked, rest) =
              plan.marks
-                 .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
+-                .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
++                .zip(outlines) { mark, (_, corners) -> mark to corners.place() }
                  .sortedByDescending { (_, box) -> box.width * box.height }
 -                .mapNotNull { (label, box) -> label.placed { room.beside(box, it, THING_COST) } }
-+                .mapNotNull { (label, box) -> label.placed { room.beside(box, it) } }
++                .partition { (mark) -> numbers.any { it.id == mark.id } }
          val known = plan.marks.map { it.id }.toSet()
-         val points =
-             pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
+-        val points =
+-            pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
+-                placed.pin.label.placed { room.beside(Rect(placed.centre, sizes.disc), it, THING_COST) }
+-            }
+-        return areas + marks + points
++        val points = pins.filter { it.pin in numbers && it.pin.id !in known }
++        return asked.mapNotNull { (mark, box) -> mark.label.asked(box) } +
++            points.mapNotNull { it.pin.label.asked(Rect(it.centre, sizes.disc)) } +
++            plan.areas.mapNotNull { area ->
++                val box = area.corners.map(layout::toPicture).box()
++                area.label.placed { room.within(box, it) ?: room.beside(box, it) }
++            } +
++            rest.mapNotNull { (mark, box) -> mark.label.beside(box) }
+     }
+ 
++    /** A name that is wider than what its thing stands on, as a lamp on a small table, still finds a place beside that. */
++    private fun String.asked(thing: Rect): PlacedLabel? {
++        val below =
++            outlines
++                .filter { (_, corners) ->
++                    corners.holds(thing.center)
++                }.map { (_, corners) -> corners.box() }
++        return beside(thing) ?: below.maxByOrNull { it.width * it.height }?.let { beside(it) }
++    }
++
++    /** Nowhere rather than across a line. */
++    private fun String.beside(thing: Rect): PlacedLabel? = placed { room.beside(thing, it, THING_COST) }
++
+     private fun String.placed(place: (Size) -> Rect?): PlacedLabel? =
+         takeIf(String::isNotBlank)?.let { place(sizes.measure(it)) }?.let { PlacedLabel(this, it) }
+ 
+@@ -187,7 +198,7 @@ private class FreeRoom(
+         dearest: Int = Int.MAX_VALUE,
+     ): Rect? {
+         val own = size.around(thing.center)
+-        val alone = own.takeIf { (it.fits(thing) || thing.isEmpty) && it.free() }
++        val alone = own.takeIf { (it.fits(thing) || thing.isEmpty) && it.free() && price(it) < dearest }
+         return alone?.also(::keep) ?: cheapest(around(thing, size), dearest)
+     }
+ 
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
+index ca4822ad8..03ebc93de 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
+@@ -136,6 +136,20 @@ internal class PlanLayoutTest {
+         }
+     }
+ 
++    @Test
++    fun whatHasANumberHasItsNameWithLargeTypeAsWell() {
++        for (floor in StoreRoom.place.floors) {
++            val asked =
++                StoreRoom.place.things.spots
++                    .filter { it.at.floor == floor.id }
++                    .map { it.label }
++            for (tall in listOf(860f, 940f, 1520f)) {
++                val written = signsOf(floor, Size(720f, tall), 1.5f).labels.map { it.text }
++                assertEquals("${floor.id} at $tall", emptyList<String>(), asked - written.toSet())
++            }
++        }
++    }
++
+     private fun signsOf(
+         floor: FloorPlan,
+         picture: Size,
+@@ -276,18 +290,8 @@ internal class PlanLayoutTest {
+             }
+         val pins =
+             List(count) {
+-                PlanPin(
+-                    "pin$it",
+-                    "Pin $it",
+-                    point(),
+-                    if (it % 3 ==
+-                        0
+-                    ) {
+-                        PlanSign.Stand("A", 0)
+-                    } else {
+-                        PlanSign.Thing(it)
+-                    },
+-                )
++                val sign = if (it % 3 == 0) PlanSign.Stand("A", 0) else PlanSign.Thing(it)
++                PlanPin("pin$it", "Pin $it", point(), sign)
+             }
+         val whole = listOf(PlanPoint(0, 0), PlanPoint(600, 0), PlanPoint(600, 400), PlanPoint(0, 400))
+         val plan = FloorPlan("plan", PlanFrame(600, 400), emptyList(), listOf(PlanArea("room", "Room", whole)), marks)

@@ -4,10 +4,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
-import studio.kernel.Outcome
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.ir.ImageRegion
@@ -139,8 +136,6 @@ public data class FilmTable(
 ) {
     public operator fun get(id: AssetId): FilmDef? = films.firstOrNull { it.id == id }
 
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
-
     public fun faults(): List<String> =
         films.repeated { it.id }.map { "two films are called '$it'" } +
             films.flatMap { film -> film.faults().map { "film '${film.id}': $it" } } +
@@ -156,9 +151,6 @@ public data class FilmTable(
     }
 
     public companion object {
-        public const val NAME: String = "films"
-
-        /** An episode without the table has no film. */
-        public fun read(table: JsonObject?): Outcome<FilmTable> = readTable(NAME, serializer(), table, FilmTable())
+        public val TABLE: StoryTable<FilmTable> = StoryTable("films", serializer(), picture = true)
     }
 }

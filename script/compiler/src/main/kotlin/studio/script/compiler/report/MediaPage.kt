@@ -21,7 +21,9 @@ internal class MediaPage(
             if (faults.isEmpty()) GOOD else list(faults)
         val average = weights.installed() / episodes.size.coerceAtLeast(ONE_EPISODE)
         val season = bar("The season, an episode on average", average, MediaLimit.SEASON)
-        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season + episodes.joinToString("") { episode(it) } +
+        val loads = episodes.map { it.pack }.loads()
+        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season +
+            episodes.joinToString("") { episode(it, loads.getValue(it.pack)) } +
             "</main></html>\n"
     }
 
@@ -32,27 +34,25 @@ internal class MediaPage(
             "</ul>",
         ) { "<li>${it.safe()}</li>" }
 
-    private fun episode(episode: MediaEpisode): String {
-        val rows = episode.pack.mediaRows()
+    private fun episode(
+        episode: MediaEpisode,
+        load: MediaLoad,
+    ): String {
+        val rows = episode.pack.mediaRows().filter(load::concerns)
         val title =
             episode.pack.run {
                 "<h2>Episode ${header.episode} · ${header.name.safe()} <small>$address</small></h2>"
             }
         if (rows.isEmpty() && episode.open.isEmpty()) return "$title<p>Words and pictures only.</p>"
-        return title + shares(episode.pack, rows) + rows.joinToString("") { row(it, episode.pack) } + proposals(episode)
+        return title + shares(load) + rows.joinToString("") { row(it, episode.pack) } + proposals(episode)
     }
 
-    private fun shares(
-        pack: EpisodePack,
-        rows: List<MediaRow>,
-    ): String {
-        val films = pack.filmIds()
-        val installed = pack.shown() + rows.flatMap { it.files }
+    private fun shares(load: MediaLoad): String {
         val bars =
             listOf(
-                Triple("Films, small phone", films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
-                Triple("Films, large phone", films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
-                Triple("All it installs", installed.sumOf(weights::small), MediaLimit.EPISODE),
+                Triple("Films, small phone", load.films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
+                Triple("Films, large phone", load.films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
+                Triple("All it brings", load.files.sumOf(weights::small), MediaLimit.EPISODE),
             )
         return bars.joinToString("") { (label, bytes, limit) -> bar(label, bytes, limit) }
     }
