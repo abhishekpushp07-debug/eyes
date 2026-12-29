@@ -11,6 +11,7 @@ import studio.engine.sessionClock
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Presentation
 import studio.testkit.EngineDriver
 import kotlin.test.assertEquals
 
@@ -58,8 +59,14 @@ internal class KeyStory(
     /** At this pace a line that is ready may have gone out by itself. */
     private fun SessionClock.take(input: Input) {
         if (input == Input.Send && director.state.value.director.ready == null) return
-        perform(Intent.Play(input))
+        perform(Intent.Play((input as? Input.Choose)?.submitted() ?: input))
         followNotices()
+    }
+
+    /** Where the question is a tool, the hand gives a target and no number. */
+    private fun Input.Choose.submitted(): Input? {
+        val question = pack.interactions[interaction].takeIf { it.present == Presentation.TOOL } ?: return null
+        return Input.Submit(interaction, question.options[option].targets.first())
     }
 
     private companion object {
