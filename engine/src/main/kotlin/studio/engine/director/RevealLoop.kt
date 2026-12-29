@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.World
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
@@ -62,14 +63,27 @@ public class RevealLoop(
         mailbox.trySend { enqueue(step) }
     }
 
+    /** Read marks belong to the session. The director only asks whether what waited on a phone was read. */
+    internal fun onStep(
+        step: Step,
+        read: Map<ThreadId, Int>,
+    ) {
+        mailbox.trySend {
+            this.read = read
+            enqueue(step)
+        }
+    }
+
     internal fun beginStep(
         step: Step,
+        read: Map<ThreadId, Int>,
         recap: Boolean,
         attendedDraft: Int?,
     ) {
         mailbox.trySend {
             waitingForRecap = recap
             restoredDraft = attendedDraft
+            this.read = read
             enqueue(step)
         }
     }

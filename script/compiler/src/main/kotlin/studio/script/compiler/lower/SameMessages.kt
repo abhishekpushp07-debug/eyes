@@ -1,6 +1,5 @@
 package studio.script.compiler.lower
 
-import studio.kernel.Fold
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
@@ -24,13 +23,14 @@ internal class SameMessages(
         val id: String,
         val message: Item.Message,
         val thread: ThreadId,
+        val words: String,
     )
 
     val copies: List<Copy> =
         episode.story.notes<StoryNote.Same>().mapNotNull { mark ->
             val message = episode.ast?.items?.find { it.ref == mark.item } as? Item.Message
             val place = message?.let { contexts[it.ref] } as? Context.InThread
-            place?.let { Copy(mark.note.id, message, it.id) }
+            place?.let { Copy(mark.note.id, message, it.id, episode.words(message)) }
         }
 
     fun widen(overrides: Overrides): Overrides {
@@ -47,14 +47,7 @@ internal class SameMessages(
 
     /** A target carries every word of its message. One that merely contains them is another message. */
     private fun others(target: Target.Message): List<ThreadId> {
-        val words = Fold.normalize(target.fragment)
-        val here =
-            copies
-                .filter {
-                    it.thread == target.thread && Fold.normalize(
-                        it.message.text,
-                    ) == words
-                }.map { it.id }
+        val here = copies.filter { it.thread == target.thread && it.words == target.fragment }.map { it.id }
         return copies.filter { it.id in here && it.thread != target.thread }.map { it.thread }.distinct()
     }
 }

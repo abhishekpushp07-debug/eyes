@@ -3,11 +3,10 @@ package studio.engine.sitting
 import studio.engine.query.pinOrigin
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
-import studio.engine.vm.searchableText
+import studio.engine.vm.bubblesOf
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
@@ -135,11 +134,6 @@ internal fun Target.paperId(): AssetId? =
         else -> null
     }
 
-/** The revealed bubble a selected message stands for: the first that holds its words, as in the machine. */
-internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? {
-    val key = Fold.normalize(message.fragment)
-    if (key.isEmpty()) return null
-    return view.items(OpContext.InThread(message.thread)).firstOrNull {
-        it is Item.Bubble && key in Fold.normalize(it.searchableText())
-    } as? Item.Bubble
-}
+/** The revealed bubble a selected message stands for, by the rule of the machine. */
+internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? =
+    view.items(OpContext.InThread(message.thread)).bubblesOf(message).firstOrNull()

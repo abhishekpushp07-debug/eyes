@@ -20,7 +20,6 @@ import studio.script.compiler.readLines
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
 import studio.script.compiler.sem.noteProblem
-import studio.script.model.Cast
 import studio.script.model.EpisodeRef
 import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
@@ -145,7 +144,7 @@ public object SeasonAssembler {
             pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
         val flags = FlagRegistry.build(asts, source.manifest.meters)
-        val entries = files.map { bind(it, source.cast, resolved, flags) }
+        val entries = files.map { bind(it, source, resolved, flags) }
         val problems =
             buildList {
                 addAll(numbering(season, entries))
@@ -209,7 +208,7 @@ public object SeasonAssembler {
 
     private fun bind(
         file: SeasonEpisode,
-        cast: Cast,
+        source: TitleSource,
         resolved: ResolvedEpisodes,
         flags: FlagRegistry,
     ): SeasonEpisode {
@@ -219,10 +218,11 @@ public object SeasonAssembler {
         val paired = VoicePairing.pair(ast, media.value)
         // Branch offsets must address the final timeline after transcript bubbles have been consumed.
         val blocks = BranchBlocks.build(paired.value.episode, flags)
+        val story = StoryNotes.read(ast, notes.value.notes, source.cast, source.phones?.names.orEmpty())
         return file.copy(
             ast = paired.value.episode,
             bindings =
-                EpisodeBindings(paired.value.media, notes.value, story = StoryNotes.read(ast, notes.value.notes, cast)),
+                EpisodeBindings(paired.value.media, notes.value, story = story),
             branches = blocks.blocks,
             problems = file.problems + media.warnings + notes.warnings + paired.warnings + blocks.problems,
         )

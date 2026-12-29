@@ -16,17 +16,18 @@ import kotlin.test.assertNotNull
 
 /** A title of one chapter with four people in it, written into a folder of its own and compiled as any other. */
 internal class PhoneRig : TemporaryFolder() {
-    /** [bind] is the file beside the script. */
+    /** [bind] is the file beside the script, [cast] stands in place of the usual four people. */
     fun source(
         script: String,
         phones: String? = null,
         bind: String? = null,
+        cast: String? = null,
     ): TitleSource {
         val root = newFolder().toPath()
         val files =
             mapOf(
                 "title.toml" to TITLE,
-                "cast.toml" to CAST,
+                "cast.toml" to (cast?.trimIndent() ?: CAST),
                 "seasons/s1/e1.story" to "= EP 1 | One | 1 Jan 2030 | Three phones.\n" + script.trimIndent() + "\n",
                 "seasons/s1/e1.bind.toml" to bind?.trimIndent(),
                 "book/phones.toml" to phones?.trimIndent(),
@@ -43,14 +44,16 @@ internal class PhoneRig : TemporaryFolder() {
         script: String,
         phones: String? = null,
         bind: String? = null,
-    ): List<Problem> = Emitter.prepare(source(script, phones, bind), CompileOptions()).errors()
+        cast: String? = null,
+    ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast), CompileOptions()).errors()
 
     fun played(
         script: String,
         phones: String? = null,
         bind: String? = null,
+        cast: String? = null,
     ): Pair<TitlePack, EpisodePack> {
-        val result = Emitter.prepare(source(script, phones, bind), CompileOptions())
+        val result = Emitter.prepare(source(script, phones, bind, cast), CompileOptions())
         assertEquals(emptyList(), result.errors())
         val title = assertNotNull(TitlePack.decode(result.files.getValue("title.pack")).getOrNull())
         return title to assertNotNull(PackCodec.V1.decode(result.files.getValue("s1/e01.pack")).getOrNull())
@@ -66,7 +69,12 @@ internal class PhoneRig : TemporaryFolder() {
             version = 1
             engineApi = 1
             seasons = [{ id = 's1', name = 'One', episodes = [{ id = 'e1', number = 1, file = 'e1.story' }] }]
-            apps = [{ id = 'chat', kind = 'chat', label = 'Chats' }]
+            apps = [
+                { id = 'chat', kind = 'chat', label = 'Chats' },
+                { id = 'messages', kind = 'messages', label = 'Messages' },
+                { id = 'files', kind = 'files', label = 'Files' },
+                { id = 'book', kind = 'ledger', label = 'Day book' },
+            ]
             """.trimIndent()
         private val CAST =
             """
@@ -81,6 +89,12 @@ internal class PhoneRig : TemporaryFolder() {
                 { id = 'crew', written = 'GROUP · Crew', title = 'Crew', kind = 'GROUP', host = 'chat', members = ['self', 'ash', 'kit', 'nana'] },
             ]
             """.trimIndent()
+
+        /** Two answers, of which the first one leaves the flag SEEN. */
+        const val REPLY = "? Reply\n- [ok] Yes => Kit: \"Good.\" {SEEN}\n- [ok] No => Kit: \"Pity.\"\n"
+
+        /** Ash's phone from nine o'clock on, with one message from Kit. */
+        const val MORNING = "# PHONE: Ash, from 09:00\n@ Kit\n09:01 Kit: Look.\n"
 
         /** Ash's morning, the same morning on Kit's phone, and Ash again five minutes in. */
         val HOUR =

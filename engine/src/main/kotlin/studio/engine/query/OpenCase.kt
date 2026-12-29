@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
 import studio.engine.vm.matches
 import studio.engine.vm.matchesSource
@@ -16,7 +17,6 @@ import studio.engine.vm.settledBy
 import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -112,16 +112,20 @@ internal class OpenCase private constructor(
 
     private fun held(wanted: Target): Target? {
         if (wanted !is Target.Message) return wanted.takeIf(::shows)
-        val key = Fold.normalize(wanted.fragment)
-        val words = readable(wanted.thread).firstOrNull { key in Fold.normalize(it.second) }?.second
-        return words?.let { Target.Message(wanted.thread, it) }
+        val rows = readable(wanted.thread).toMap()
+        val row =
+            rows.keys
+                .toList()
+                .bubblesOf(wanted)
+                .firstOrNull() ?: return null
+        return Target.Message(wanted.thread, rows.getValue(row), row.seq)
     }
 
     /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */
     private fun shows(paper: Target): Boolean =
         when (paper) {
             is Target.Pin -> paper.id in frame.visiblePins().held
-            is Target.Message -> readable(paper.thread).any { it.second == paper.fragment }
+            is Target.Message -> rowsOf(paper).any()
             is Target.File -> files.any { it.file.id == paper.id }
             is Target.Line -> holdsPassage(paper.file, paper)
             is LogRowTarget -> holdsPassage(paper.file, paper)
@@ -143,13 +147,18 @@ internal class OpenCase private constructor(
             .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it.fragment } }
             .filter { it.second.isNotBlank() }
 
+    private fun rowsOf(paper: Target.Message): Sequence<Item.Bubble> =
+        readable(paper.thread)
+            .filter { (row, words) -> words == paper.fragment && (paper.row ?: row.seq) == row.seq }
+            .map { it.first }
+
     /**
      * He may lay the message itself where the case knows it as an exhibit. A proof understands him in the same way,
      * and a listener who asks what the very message has to do with it would be a fool.
      */
     private fun asKnown(paper: Target): Target {
         if (paper !is Target.Message || namesItself(paper)) return paper
-        val rows = readable(paper.thread).filter { it.second == paper.fragment }.map { it.first }.toList()
+        val rows = rowsOf(paper).toList()
         val held = frame.visiblePins().held
         val exhibit =
             world.inventory.pins.entries.firstOrNull { (id, state) ->

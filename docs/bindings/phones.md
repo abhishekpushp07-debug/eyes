@@ -3,14 +3,51 @@
 A title is told on several phones as soon as its script says `# PHONE: Asha, from 09:00`. Then everybody named in such a note has a
 plain phone, and this file is only needed to give each phone its own look. With the file, everybody named must have a phone in it.
 
-What follows from the script by itself, without a line here:
+## What the script decides
 
-- Each heading `@ Name` under a phone is a conversation of that phone. The same two people have one on each of their phones. Its id
-  is the phone, a hyphen and the usual id: `asha-ravi`. A chat in `cast.toml` with such an id is written for this phone alone.
-- `ME` is whoever holds the phone. The owner's own name means the same on their phone.
-- `# PHONE` inside an `% IF` ends with it, and the phone from before is back in the hand.
-- The clock may go back at a `# PHONE`, inside one day and by ten hours at most: `# PHONE: Asha, from 09:05, the same morning again`.
-- `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up at the note above.
+No line here is needed for any of this. The names are Asha, Ravi and Nana; the group is `Family`.
+
+**Whose phone**
+- Every line stands below a `# PHONE:` note, so the first note comes before the first line of the episode.
+- `# PHONE: Asha` takes a name of the cast. `# PHONE: old` takes the `id` of a phone in this file, for somebody who has two.
+- Inside an `% IF` the note ends with it, and the phone from before is back in the hand. Under every note something has to happen.
+
+**Who speaks**
+- `ME` is whoever holds the phone, and so is `You` in an event. ME is a contact of its own in `cast.toml`, beside Asha and Ravi.
+- On Asha's phone her own name means the same: `09:04 Asha: Yes.`, `=> Asha: "Yes."`, `* Asha is typing…`, `* Asha added Ravi`.
+  A line that only others could see is refused there: `* Asha · online`, or a lock line from Asha.
+- A guest speaks as `ME` too, because the player holds the phone. The guest's own name is refused there: `09:31 ME: This is Joe.`
+
+**Which chat**
+- Each heading `@ Name` under a note is a conversation of that phone. The same two people have one on each of their phones. Its id is
+  the phone, a hyphen and the usual id: `asha-ravi`, `asha-family`. A bind file names it so: `message(asha-ravi, 09:04, "Yes")`.
+- A chat in `cast.toml` whose id begins so, `asha-ravi`, is for this phone alone. A group for everybody must not begin like a phone.
+- `members` of a group names everybody who is in it, the owners of the phones too: `members = ["asha", "ravi", "nana"]`. Each phone leaves
+  its owner out by itself. Who is not named has to be brought in before the first message: `* Ravi added Nana`.
+- After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
+  a question without one is refused.
+- A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
+  points at one copy takes the other.
+- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
+
+**What time**
+- The date of the first note is the one in the first line of the episode. From then on the clock runs on over all phones.
+- A later hour is the same day. An hour more than ten hours back is the next day. An hour that lies just before, over midnight too, needs
+  a word right after it, or the note is refused:
+
+| Above it is | The note | It is then |
+|---|---|---|
+| 17:30 | `# PHONE: Asha, from 09:05, the same morning again` | 09:05 of this day, ten hours back at most |
+| 00:20 | `# PHONE: Asha, from 23:55, the same night again` | 23:55 of the day before |
+| 00:20 | `# PHONE: Asha, from 23:55, later the same day` | 23:55 of this day |
+| 17:30 | `# PHONE: Asha, from 09:05, the next day` | 09:05 of the next day, also when the hour is later |
+
+- Only these three forms count, with any word for the time of day, and only there. All other words are for people.
+- An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute.
+- `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up. It stands right
+  under the note, begins no earlier than this phone was last laid down, and may begin the evening before: `# AWAY: 23:00 to 07:30`.
+
+## The file
 
 ```toml
 [[phone]]
@@ -31,8 +68,8 @@ skin = "KEYPAD"
 | Block | Key | What it means |
 |---|---|---|
 | `phone` | `id` | One word without a hyphen. Conversations of this phone begin with it. |
-| `phone` | `owner` | Whose phone it is, a contact. |
-| `phone` | `guests` | Contacts without a phone of their own. Named in a `# PHONE` note, they hold this one. |
+| `phone` | `owner` | Whose phone it is, a contact. Of two with one owner, the name means the first and the `id` either. |
+| `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one. |
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
 | `phone` | `profile` | How the phone looks: the keys of `phone.profile`. Without it, it looks as `title.toml` says. |
 | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |

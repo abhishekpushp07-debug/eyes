@@ -35,7 +35,8 @@ public data class StoryNotes(
             episode: EpisodeAst,
             bound: List<BuilderNote>,
             cast: Cast,
-        ): StoryNotes = NotePlacer(episode, bound, cast).place()
+            phones: List<String> = emptyList(),
+        ): StoryNotes = NotePlacer(episode, bound, cast, phones).place()
     }
 }
 
@@ -43,6 +44,7 @@ private class NotePlacer(
     private val episode: EpisodeAst,
     private val bound: List<BuilderNote>,
     private val cast: Cast,
+    private val phones: List<String>,
 ) {
     private val readings = bound.associate { it.ref to NoteReader.read(it.text, it.ref) }
     private val items = episode.items.associateBy { it.ref }
@@ -136,7 +138,7 @@ private class NotePlacer(
     }
 
     private fun unknown(who: String): String? {
-        if (cast.resolve(who) != null) return null
+        if (cast.resolve(who) != null || who in phones) return null
         val near = nearestKey(who, cast.contacts.flatMap { it.aliases + it.name })
         return "Nobody in the cast is called '$who'. Did you mean '$near'?"
     }

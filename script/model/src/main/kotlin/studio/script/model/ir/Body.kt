@@ -55,3 +55,20 @@ public sealed interface Body {
         val asset: AssetId? = null,
     ) : Body
 }
+
+/** Every word of a bubble: what it shows, how long a voice note is, and what is said in it. */
+public fun Body.words(): String =
+    when (this) {
+        is Body.Text -> text
+        is Body.Doc -> name
+        is Body.Forward -> what
+        is Body.Media -> listOfNotNull(described(), caption, transcript).joinToString(" ")
+    }
+
+private fun Body.Media.described(): String {
+    val duration = seconds.takeIf { kind == "voice" } ?: return kind
+    return "voice note ${duration / MINUTE}:${(duration % MINUTE).toString().padStart(DIGITS, '0')}"
+}
+
+private const val MINUTE = 60
+private const val DIGITS = 2

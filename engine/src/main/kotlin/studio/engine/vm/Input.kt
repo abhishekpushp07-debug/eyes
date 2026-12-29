@@ -3,6 +3,7 @@
 package studio.engine.vm
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.json.intOrNull
+import studio.engine.save.SavedList
 import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -53,6 +55,8 @@ public sealed interface Input {
     /** A message can be selected by thread and sequence, without sending a copy of the text. */
     @Serializable
     @SerialName("submit")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
+    @Suppress("LongParameterList")
     public data class Submit(
         val interaction: Int,
         @Serializable(with = JournalTarget::class)
@@ -60,6 +64,10 @@ public sealed interface Input {
         val seq: Int? = null,
         val saved: Boolean = false,
         val episode: Int? = null,
+        /** The option that took it, or [UNANSWERED]. Only a journal says it, and then nothing is looked up again. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val option: Int? = null,
     ) : Input {
         public constructor(interaction: Int, pin: PlayerPin) :
             this(interaction, Target.Message(pin.thread, ""), pin.seq, saved = true, episode = pin.episode)
@@ -74,12 +82,24 @@ public sealed interface Input {
     @Serializable
     @SerialName("fill")
     @ConsistentCopyVisibility
+    @OptIn(ExperimentalSerializationApi::class)
     public data class Fill private constructor(
         val page: Int,
         @Serializable(with = BankValues::class)
         val values: PersistentList<Int>,
+        /** What a journal keeps in place of [values]: his words, blank by blank. An empty one was right. */
+        @Serializable(with = SavedList::class)
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        internal val signed: PersistentList<String>? = null,
     ) : Input {
-        public constructor(page: Int, values: List<Int>) : this(page, values.toPersistentList())
+        public constructor(page: Int, values: List<Int>) : this(page, values.toPersistentList(), null)
+
+        internal companion object {
+            fun signed(
+                page: Int,
+                words: List<String>,
+            ): Fill = Fill(page, persistentListOf(), words.toPersistentList())
+        }
     }
 
     @Serializable
@@ -138,9 +158,18 @@ public sealed interface Input {
 
     @Serializable
     @SerialName("timeout")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Timeout(
         val interaction: Int,
+        /** The option that silence took, or [UNANSWERED] for none. Only a journal says it. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val option: Int? = null,
     ) : Input
+
+    public companion object {
+        internal const val UNANSWERED: Int = -1
+    }
 }
 
 private object BankValues : KSerializer<PersistentList<Int>> {
