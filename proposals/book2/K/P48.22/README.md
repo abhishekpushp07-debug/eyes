@@ -27,7 +27,10 @@ Pass twins::cancel when entering a question. Close the old projection before lea
 For deferred delivery, pass the host queue as ClipTwins' dispatch argument. Schedule the
 supplied action intact on the same serialized owner. The second press checks the timeout.
 An ordinary redraw preserves the pending action. A cover, new attempt, edit, departure or
-replacement visit cancels it. Delivery consumes the attempt before calling confirm. Perform
+replacement visit cancels it, even during dispatch. If dispatch throws, its undelivered
+callback becomes inert and the failure propagates. An attempt started inside that call
+remains valid. Delivery consumes the attempt before calling confirm, so a sender can
+navigate without allowing the same callback to send again. Perform
 the live question check and ClipAnswer.confirmed synchronously there. Deferring the raw preview
 beyond that call would lose the guard, particularly when a new attempt uses the same preview.
 The tap tests compare the resulting targets to P48.15, including stills and stale callbacks.

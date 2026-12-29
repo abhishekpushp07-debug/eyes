@@ -48,6 +48,7 @@ internal class ClipRoute @JvmOverloads constructor(
         afterCancel()
     }
     val sent = mutableListOf<Target>()
+    var afterSend: () -> Unit = {}
     var confirmations = 0
     val point = RegionId("p")
     var beforeLabel: () -> Unit = {}
@@ -61,7 +62,7 @@ internal class ClipRoute @JvmOverloads constructor(
         },
     ) {
         confirmations++
-        answer.confirmed(it, sent::add)
+        answer.confirmed(it) { target -> sent.add(target).also { afterSend() } }
     }
 
     fun hit(frame: Int, x: Float, y: Float): RegionId? = when {

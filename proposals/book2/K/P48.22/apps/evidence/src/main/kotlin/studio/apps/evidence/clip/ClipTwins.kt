@@ -48,11 +48,17 @@ internal class ClipTwins(
             cancel()
             // The same preview can be armed again before the host delivers this press.
             pending = attempt
-            dispatch {
-                if (pending === attempt) {
-                    pending = null
-                    confirm(shown)
+            try {
+                dispatch {
+                    if (pending === attempt) {
+                        pending = null
+                        confirm(shown)
+                    }
                 }
+            } catch (failure: Throwable) {
+                // The host may have kept the callback or started another attempt before failing.
+                if (pending === attempt) pending = null
+                throw failure
             }
         } else {
             // Navigation can cancel a first press without replacing the preview.

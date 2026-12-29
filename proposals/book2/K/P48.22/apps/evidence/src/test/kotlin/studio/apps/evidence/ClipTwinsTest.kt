@@ -2,6 +2,7 @@ package studio.apps.evidence
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import studio.apps.evidence.clip.ClipButton
 import studio.apps.evidence.clip.ClipForm
@@ -11,6 +12,119 @@ import studio.script.model.ir.Moment
 import studio.ui.phone.media.ImagePoint
 
 class ClipTwinsTest {
+    @Test fun navigationInsideDispatchCancelsOnlyTheOutgoingPress() {
+        for (small in listOf(false, true)) for (action in listOf("DESCRIPTION", "ZOOM_IN", "NEXT", "Second change")) {
+            with(ClipRoute(ClipForm.MOMENT, small)) {
+                tap("DESCRIPTION", "First change", "ARM")
+                val shown = checkNotNull(answer.preview)
+                lateinit var retry: () -> Unit
+                dispatch = { old ->
+                    tap(action)
+                    if (action == "NEXT" || action == "Second change") {
+                        assertEquals(if (action == "NEXT") 14 else 68, player.frame())
+                        tap("First change")
+                    } else {
+                        assertTrue(answer.preview === shown)
+                    }
+                    old()
+                    retry = delayedConfirmation()
+                    old()
+                }
+                tap("CONFIRM")
+                assertEquals(0, confirmations)
+                assertTrue(sent.isEmpty())
+                retry()
+                retry()
+                assertEquals(1, confirmations)
+                assertEquals(Moment(clip.assetId, 13), sent.single())
+                assertEquals(if (small) null else 25, engine.stillFrame())
+            }
+        }
+    }
+
+    @Test fun cancellationInsideDispatchRetiresDeliveryBeforeTheCoverReturns() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            lateinit var retry: () -> Unit
+            dispatch = { old ->
+                afterCancel = { old() }
+                val dismiss = described.block()
+                afterCancel = {}
+                assertTrue(buttons().isEmpty())
+                dismiss()
+                retry = delayedConfirmation()
+                old()
+            }
+            tap("CONFIRM")
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            retry()
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+            assertEquals(if (small) null else 25, engine.stillFrame())
+        }
+    }
+
+    @Test fun rejectedDispatchRevokesItsCallbackAndPreservesANestedRetry() {
+        for (nested in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            val shown = checkNotNull(answer.preview)
+            lateinit var rejected: () -> Unit
+            lateinit var retry: () -> Unit
+            val failure = IllegalStateException("dispatch rejected")
+            dispatch = {
+                rejected = it
+                if (nested) {
+                    tap("ZOOM_IN")
+                    retry = delayedConfirmation()
+                }
+                throw failure
+            }
+            assertTrue(failure === assertFailsWith<IllegalStateException> { tap("CONFIRM") })
+            rejected()
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            assertTrue(answer.preview === shown)
+            if (!nested) retry = delayedConfirmation()
+            rejected()
+            retry()
+            retry()
+            assertEquals(1, confirmations)
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+            assertEquals(25, engine.stillFrame())
+        }
+    }
+
+    @Test fun sendingCanReenterDeliveryAndNavigateWithoutRepeatingTheAnswer() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            lateinit var first: () -> Unit
+            lateinit var next: () -> Unit
+            val failure = IllegalStateException("dispatch failed after delivery")
+            dispatch = {
+                first = it
+                first()
+                throw failure
+            }
+            afterSend = {
+                afterSend = {}
+                first()
+                tap("NEXT")
+                next = delayedConfirmation()
+                first()
+            }
+            assertTrue(failure === assertFailsWith<IllegalStateException> { tap("CONFIRM") })
+            first()
+            assertEquals(1, confirmations)
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+            assertEquals(14, player.frame())
+            next()
+            next()
+            assertEquals(2, confirmations)
+            assertEquals(Moment(clip.assetId, 14), sent.last())
+            assertEquals(if (small) null else 25, engine.stillFrame())
+        }
+    }
+
     @Test fun aDelayedConfirmationCannotFollowADismissalBackToTheSameFrame() {
         for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
             tap("DESCRIPTION", "First change")
