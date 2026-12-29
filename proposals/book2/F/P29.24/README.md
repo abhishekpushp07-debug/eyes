@@ -17,13 +17,26 @@ and announces in that order. It returns null for cancelled, mismatched or supers
 Call `dispose()` on cancellation or unmount. A speech callback may navigate or finish the wait
 synchronously. Read the binding's current actions after publication and draw through the surface.
 
-When the shell owns input for a return, call `binding.holdForReturn()` once before staging the
-stack. Keep its release function with the shell's open callback for this departure. Discard
-any prior pending publication. Until release, even newly queued unlocked projections stay
-hidden. Only after a successful release capture the current route and rows again. A silent
-return uses the same callback for the prior route. A stale or repeated release fails, as does
-release after replacement or expiry. The shell alone stages notices and requests the combined
-cue. A hold never changes the timer's lifecycle or authorizes real-time overlap with a scene.
+## Returning through the lock
+
+Before presenting a committed return, create one `binding.PhoneReturn(visibleRoute, publish)`
+on the serial owner. This withdraws outstanding gestures immediately. In the P30.11 open callback
+call `opened` with the full destination, including its app. Ask the existing navigation owner to
+open it. For a silent return, pass the restored route and keep the existing stack. Call
+`afterNavigation()` once the navigation call returns and after each subsequent shell update.
+A selection can precede unlock, and the director may still hold a scene.
+
+Read `visibleRoute` synchronously from that playback’s committed shell state. Return null for a
+locked page, active scene, modal or inactive playback. On the first exact match, `publish`
+captures a fresh projection for the current page. Use the header for the question’s own thread
+and a passive travelling bar elsewhere if available. Continue the ordinary hidden publication
+on later locks and retire the binding on playback replacement. A newer hold, expiry or
+replacement makes a delayed release inert. Reserve `holdForReturn()` for an open callback
+that already guarantees a visible destination.
+
+Only the shell stages the stack and requests the combined cue. Never request another cue at
+unlock or speech. The hold leaves the timer lifecycle unchanged. A real-time wait can start
+only after the away span ends.
 
 Use the ordinary option list, expose “Let the time pass” separately and disable tried rows with `Action.enabled`.
 Submit each original `index` even when labels repeat or visible order differs. An empty projection
@@ -63,3 +76,11 @@ queue, P30.10 shell and P30.11 presenter with their existing scene sources. It e
 same AttentionMode, Arrival and NoticeGroup declarations as P30.11. A synthetic reminder yields
 one accepted notice targeting the held question. The timer starts after the away span ends.
 The fixture counts requests at the host boundary. Hardware delivery remains unverified.
+
+
+The same command runs `ShellReturnTest` with the shell’s SessionNavigation, ShellController,
+withDirector, PhoneReducer, saved stack restoration and NotifyCues resolution. It extracts
+the host declarations without Compose, Android tracing or logging. ShellFixture supplies
+in-memory session frames, state delegates, lists and focus data. The cue override type is
+an unused placeholder. The test counts the combined request and checks the resolved sound
+and haptic. Live actor collection, Android state observation and device output remain open.

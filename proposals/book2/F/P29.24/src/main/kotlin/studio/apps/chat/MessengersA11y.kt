@@ -106,7 +106,7 @@ internal class MessengersA11y(
     ) {
         val strip = slot.replace(occurrence, interaction, totalMs, remainingMs, closesAt)
         private var header: DeadlineSlot.Surface? = null
-        private var held: Any? = null
+        private var held: Hold? = null
         private var resolving = false
         private var question = MessengersA11y(totalMs, emptyList(), passLabel, speech(strip.titleLabel)) {
             false
@@ -125,19 +125,44 @@ internal class MessengersA11y(
 
         private val presented get() = held == null && slot.isPresented(strip)
 
-        /** The lock stack owns input until its open callback. Only that return may allow fresh projections. */
-        fun holdForReturn(): () -> Boolean {
-            val token = Any()
-            held = token
-            slot.route(strip)?.dispose()
-            return {
-                val release = held === token && strip.live && question.live && remaining > 0
-                if (release) {
-                    // Also revoke a lower-level strip mount captured while the lock owned input.
-                    slot.route(strip)?.dispose()
-                    held = null
-                }
-                release
+        private inner class Hold {
+            init {
+                held = this
+                slot.route(strip)?.dispose()
+            }
+
+            val active get() = held === this && strip.live && question.live && remaining > 0
+
+            fun release(): Boolean {
+                if (!active) return false
+                // Also revoke a lower-level strip mount captured while the lock owned input.
+                slot.route(strip)?.dispose()
+                held = null
+                return true
+            }
+        }
+
+        /** Only for a host whose open callback already means the destination is visible. */
+        fun holdForReturn(): () -> Boolean = Hold()::release
+
+        /** Selection may queue navigation behind a director lock. Wait for the exact committed route. */
+        inner class PhoneReturn<R : Any>(
+            private val visibleRoute: () -> R?,
+            private val publish: (R) -> Unit,
+        ) {
+            private val hold = Hold()
+            private var target: R? = null
+
+            fun opened(route: R) {
+                if (hold.active && target == null) target = route
+            }
+
+            /** Call after synchronous navigation and after each subsequent shell update. */
+            fun afterNavigation(): Boolean {
+                val route = target ?: return false
+                if (!hold.active || visibleRoute() != route || !hold.release()) return false
+                publish(route)
+                return true
             }
         }
 

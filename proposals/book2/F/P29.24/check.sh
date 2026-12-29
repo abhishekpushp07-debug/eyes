@@ -23,6 +23,27 @@ sources=()
 tests=()
 if [[ ${1:-} == --return ]]; then
     cp+="$SERIAL"
+    # Exercise the host navigation and restore paths without Android tracing or logging.
+    phone="$root/ui/phone/src/main/kotlin/studio/ui/phone"
+    shell="$phone/shell"
+    for file in PhoneUiState PhoneReducer ShellRestore; do
+        sed '/^import androidx\./d; /^import kotlinx\./d; /^@Immutable$/d' "$shell/$file.kt" > "$out/$file.kt"
+    done
+    {
+        echo 'package studio.ui.phone.shell'
+        echo 'import studio.kernel.AppId'
+        echo 'import studio.kernel.ThreadId'
+        sed -n '/^internal class ShellController</,/^}/p' "$shell/ShellLayers.kt" | sed '/Trace\./d'
+        sed -n '/^internal fun <R> PhoneUiState<R>.withDirector(/,/^}/p' "$phone/scene/SceneProjection.kt"
+        sed -n '/^internal fun DirectorState.awaitingInput(/,/^$/p; /^internal class SessionNavigation</,/^}/p' \
+            "$shell/SessionNavigation.kt" | sed '/Log\.w {/d'
+    } > "$out/Host.kt"
+    {
+        sed -n -e '/^package /p' -e '/^internal enum class NoticeKind {/,/^}/p' \
+            -e '/^internal enum class Situation /,/^internal class NotifyCues(/p' -e '/^    overrides: Map</,/^}/p' \
+            "$phone/notify/NotifyCues.kt" | sed '/^@Stable$/d'
+        echo 'internal class DirectedOverride'
+    } > "$out/NotifyCues.kt"
     model="$root/script/model/src/main/kotlin/studio/script/model"
     notify="$root/ui/phone/src/main/kotlin/studio/ui/phone/notify/NotificationCenter.kt"
     sed -n -e '/^package /p' -e '/^public enum class AttentionMode {/,/^}/p' "$model/TitleManifest.kt" > "$out/Mode.kt"
@@ -35,7 +56,7 @@ if [[ ${1:-} == --return ]]; then
         "$drafts"/P30.02/script/model/src/main "$drafts"/P30.{04,05}/engine/src/main
         "$drafts"/P30.{06,07,09,10,11}/ui/phone/src/main "$here/return-check"
     )
-    tests=(studio.apps.chat.ReturnNoticeTest)
+    tests=(studio.apps.chat.ReturnNoticeTest studio.apps.chat.ShellReturnTest)
 fi
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
