@@ -1,0 +1,17 @@
+[[choice]]
+at = "CASE · Who had key 3?"
+present = "tool"
+tool = "case"
+resolve = "retry"
+[[choice.option]]
+at = "The one from the workshop"
+targets = ["grounds(pin(P07) | message(tarn,08:36,\"The porter gave key 3\"), pin(P07) | pin(P10), pin(P08) | pin(P09))"]
+[[choice.option]]
+at = "Nothing about the key"
+targets = ["lacks(1)"]
+[[choice.option]]
+at = "Nothing about the hour"
+targets = ["lacks(2)"]
+[[choice.option]]
+at = "Nothing that points at him"
+targets = ["lacks(3)"]

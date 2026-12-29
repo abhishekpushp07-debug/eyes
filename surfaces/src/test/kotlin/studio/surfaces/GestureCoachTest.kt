@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.surfaces.coach.CoachHint
 import studio.surfaces.coach.Gesture
 import studio.surfaces.coach.GestureCoach
+import studio.surfaces.coach.firstGestures
 
 internal class GestureCoachTest {
     @Test
@@ -35,7 +36,7 @@ internal class GestureCoachTest {
 
     @Test
     fun allPositionsComeOnlyFromTheGesture() {
-        for (kind in Gesture.entries) {
+        for (kind in firstGestures.values) {
             val demo = GestureCoach<String>().open("tool", kind, true, false, "") as CoachHint.Demo
             assertEquals(kind.from, demo.position(START))
             assertEquals(kind.to, demo.position(END))

@@ -86,10 +86,12 @@ public data class InteractionBinding(
                     .any { route == "thread($it)" }
         }
 
-        private fun validTimeout(block: BindingBlock): Boolean {
-            val marked = block.children("option").filter { it["onTimeout"] == "true" }
-            return marked.isEmpty() || (marked.singleOrNull() != null && block["deadline"] != null)
-        }
+        /** Without a deadline of its own the option waits for the end of an examination, see `ExamCheck`. */
+        private fun validTimeout(block: BindingBlock): Boolean =
+            block.children("option").filter { it["onTimeout"] == "true" }.let {
+                it.isEmpty() ||
+                    it.singleOrNull() != null
+            }
 
         private fun options(
             item: Item.Choice,

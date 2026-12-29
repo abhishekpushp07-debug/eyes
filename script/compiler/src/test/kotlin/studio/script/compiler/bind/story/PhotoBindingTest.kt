@@ -101,6 +101,36 @@ class PhotoBindingTest {
         assertEquals(1 to "keepDays = 0 must be 1 or more", days.ref?.line to days.message)
     }
 
+    /** The found phone is Kit's. His own picture lay in it, Nell's comes with her message. */
+    @Test
+    fun `a picture that somebody sends is not there before its message`() {
+        fun row(asset: String) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\""
+        val text = "[[photo]] roof would lie there before e1.story line 9 brings it, write at = that message"
+        assertEquals(1 to text, refused(row("roof")))
+        table(row("roof") + "\nat = 'message(kit-nell, \"And this is\")'")
+        table(row("lane"))
+        table(row("wall"))
+        val alone = "[[photo]] wall would lie there before e1.story line 5 brings it, write at = that message"
+        assertEquals(1 to alone, refused("[[photo]]\nasset = \"wall\"", phones = null))
+    }
+
+    @Test
+    fun `a picture sent in another episode is there after it and not before`() {
+        val quiet = "= EP 1 | Quiet | 8 May 2031 | Nothing yet.\n@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"
+        val row = "[[photo]]\nasset = \"wall\"\n"
+        val busy = SCRIPT.trimIndent().replace("EP 1", "EP 2")
+
+        fun errors(vararg episodes: Pair<String, String>) =
+            smallTitle(
+                episodes.map { it.first },
+                episodes.withIndex().associate { "seasons/s1/e${it.index + 1}.bind.toml" to it.value.second },
+            ).errors.map { it.message }
+        val text = "wall would lie there before e2.story line 5 brings it, write the row into episode 2 with at = that message"
+        assertEquals(listOf("[[photo]] $text"), errors(quiet to row, busy to ART))
+        val later = quiet.replace("EP 1", "EP 2").replace("8 May", "10 May")
+        assertEquals(emptyList(), errors(SCRIPT to ART, later to row))
+    }
+
     @Test
     fun `nobody throws away what is still to come`() {
         val row = "phone = \"found\"\nat = 'message(nell, 12.00, \"Just\")'\ndeleted = \"9 May 2031, "
@@ -152,7 +182,8 @@ private const val SCRIPT = """
 12:00 Nell: Just taken. [photo]
 12:06 Nell: And the door. [photo]
 @ Kit and Nell
-12:08 Kit: This one is mine.
+12:08 Kit: This one is mine. [photo]
+12:09 Nell: And this is my roof. [photo]
 ! 12:10 · Chats · Nell is calling
 """
 
@@ -164,6 +195,12 @@ device = "Rear camera"
 [[art]]
 at = 'message(nell, "And the door")'
 assets = ["door"]
+[[art]]
+at = 'message(kit-nell, "This one")'
+assets = ["lane"]
+[[art]]
+at = 'message(kit-nell, "And this is")'
+assets = ["roof"]
 """
 
 private const val FULL = """

@@ -50,6 +50,16 @@ public fun TitleSession.examination(
     title: TitlePack,
 ): Examination? = if (state.value === frame) frame.examination(title, frame.looks) else null
 
+/** The phone goes back: the story hears that the minutes are over. False while there are some left, or it is not asking. */
+public fun TitleSession.endExamination(
+    frame: SessionState,
+    title: TitlePack,
+): Boolean {
+    val end = frame.examTimeout(examination(frame, title)) ?: return false
+    playFrom(frame, end) { _, _ -> }
+    return true
+}
+
 /** Null while the phone in the player's hand is his own, or nobody's business. */
 internal fun SessionState.examination(
     title: TitlePack,

@@ -50,7 +50,10 @@ class ExamTableTest {
             assertEquals(text, fault(row.copy(minutes = minutes)))
         }
         assertNull(fault(row.copy(minutes = 1_440)))
-        assertEquals("chat, paper and picture must be 0 or more", fault(row.copy(cost = LookCost(paper = -1))))
+        for (cost in listOf(LookCost(paper = -1), LookCost(chat = 1_441), LookCost(picture = Int.MAX_VALUE))) {
+            assertEquals("chat, paper and picture must be 0 to 1440", fault(row.copy(cost = cost)))
+        }
+        assertNull(fault(row.copy(cost = LookCost(1_440, 0, 0))))
         assertEquals("note must be one line of text", fault(row.copy(note = "two\nlines")))
         assertEquals("phone found has an examination already, keep one row", fault(exam))
     }
