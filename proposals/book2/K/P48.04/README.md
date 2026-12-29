@@ -27,6 +27,15 @@ At natural completion, silence the clip once, even if accounting fails. The acti
 viewer retries the outstanding release on the next poll, move or replay. Only after
 the final frame is returned may replay request a new decoder and voice focus.
 Polling an ended, replaced viewer cannot release the current viewer's decoder.
+On replay from Ended, give the lease both the requested decoder start and the
+last visible frame. Until voice focus succeeds, the decoder can be at zero while
+the pin still shows the end. A failed accounting read or denied focus returns
+that decoder via `releaseReplay(0, last)` after sampling succeeds. Keep the old
+picture and Ended state until play succeeds or the viewer moves or closes.
+Legacy hosts use `release(last)` to preserve the picture. Override `releaseReplay`
+to observe both frame numbers. Equal frames, including a one-frame clip, use
+ordinary release. The regression reattaches the same surface after a failed
+sample, checks 4608 then 512 bytes and replays successfully to frame 27.
 Detach retires the surface before accounting. Reattaching, even to the same surface,
 retries an outstanding release before accepting play at the saved frame or replay at zero.
 

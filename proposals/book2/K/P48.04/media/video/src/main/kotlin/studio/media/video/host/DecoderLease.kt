@@ -10,6 +10,8 @@ import studio.platform.memory.PoolKind
 internal interface ClipHost {
     fun acquire(clip: ClipRef, frame: Int): Boolean
     fun release(frame: Int)
+    // A rejected replay never presented its decoder frame. Legacy hosts pin only the picture.
+    fun releaseReplay(decoderFrame: Int, picture: Int) = release(picture)
     fun clearPicture()
     fun takeVoice(): Boolean
     fun dropVoice()
@@ -27,6 +29,7 @@ internal class DecoderLease(
     override val name = PoolKind.DECODED_PICTURES.id
     private var held = false
     private var pinned = false
+    private var pendingReplay: Pair<Int, Int>? = null
     var releasePending = false
         private set
     var visible = true
@@ -46,19 +49,29 @@ internal class DecoderLease(
         return open().also { owner = it }
     }
 
-    fun acquire(clip: ClipRef, frame: Int): Boolean {
+    fun acquire(clip: ClipRef, frame: Int, picture: Int = frame): Boolean {
         if (held) return true
         val growth = decoderBytes + if (pinned) 0L else pictureBytes
         budget.tryGrow(this, growth) {
             held = host.acquire(clip, frame)
             if (held) {
                 pinned = true
+                if (frame != picture) pendingReplay = frame to picture
                 // Until both post-growth reads succeed, only cleanup may use this decoder.
                 releasePending = true
             }
         }
         releasePending = false
         return held
+    }
+
+    fun takeVoice(): Boolean {
+        if (host.takeVoice()) {
+            pendingReplay = null
+            return true
+        }
+        release()
+        return false
     }
 
     fun release() {
@@ -68,7 +81,10 @@ internal class DecoderLease(
         budget.sampleBeforeRefund()
         releasePending = false
         held = false
-        host.release(checkNotNull(owner).frame())
+        val replay = pendingReplay
+        pendingReplay = null
+        if (replay == null) host.release(checkNotNull(owner).frame())
+        else host.releaseReplay(replay.first, replay.second)
     }
 
     fun close(viewer: ClipPlayback, retire: () -> Unit) {

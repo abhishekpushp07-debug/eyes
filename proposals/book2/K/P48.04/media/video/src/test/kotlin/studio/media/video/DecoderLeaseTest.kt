@@ -38,6 +38,7 @@ class DecoderLeaseTest {
         var attempts = 0
         var clears = 0
         var picture: Int? = null
+        val refunds = mutableListOf<Int>()
         var acquiredAt = -1
         var voice = false
         var note = false
@@ -55,7 +56,14 @@ class DecoderLeaseTest {
         override fun release(frame: Int) {
             check(held == 1 && !voice && !screen)
             held--
+            refunds += frame
             picture = frame
+        }
+
+        override fun releaseReplay(decoderFrame: Int, picture: Int) {
+            check(this.picture == picture)
+            release(decoderFrame)
+            this.picture = picture
         }
 
         override fun clearPicture() {
@@ -445,6 +453,46 @@ class DecoderLeaseTest {
         assertTrue(host.screen && !host.voice)
         p.close()
         assertEquals(0L, owner.bytes())
+    }
+
+    @Test
+    fun unfinishedReplayReturnsZeroAndKeepsTheFinalPicture() {
+        for (denyFocus in listOf(false, true)) {
+            val images = Pictures().apply { resident = 0 }
+            val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+            val p = MediaVideoEngine(owner, clock).open(clip)
+            val surface = Surface()
+            p.attach(surface)
+            p.play()
+            now += 10_000
+            assertEquals(239, p.frame())
+            host.refunds.clear()
+            host.note = denyFocus
+            var reads = 0
+            val failAt = if (denyFocus) 3 else 1
+            images.unreadable = { host.held == 1 && ++reads >= failAt }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(0, host.acquiredAt)
+            assertFailsWith<IllegalArgumentException> { p.attach(surface) }
+            assertFalse(host.voice || host.screen || clock.attached)
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertTrue(host.refunds.isEmpty())
+            images.unreadable = { false }
+            assertEquals(4608L, owner.bytes())
+            p.attach(surface)
+            assertEquals(listOf(0), host.refunds)
+            assertEquals(239, host.picture)
+            assertEquals(239, p.frame())
+            assertEquals(512L, owner.bytes())
+            host.note = false
+            p.play()
+            now += 1125
+            owner.pressure()
+            assertEquals(listOf(0, 27), host.refunds)
+            assertEquals(27, host.picture)
+            p.close()
+            assertEquals(0L, owner.bytes())
+        }
     }
 
     @Test
