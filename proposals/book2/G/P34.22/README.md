@@ -16,7 +16,10 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. Expose the switch on narrow layouts. Bind playback requests
   to the player and feed its current state to the question before redrawing. Keep the play control
-  on both tabs if audio exists. Without audio, read the same transcript.
+  on both tabs if audio exists. Without audio, read the same transcript. Note.highlighted gives
+  the zero-based indices of the visible sentences highlighted at the last playback sample.
+  Refresh after each change. Mark playback separately from the document radio selection.
+  Do not move document focus or announce each playback tick.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with

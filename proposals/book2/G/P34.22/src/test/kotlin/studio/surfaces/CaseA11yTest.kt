@@ -54,6 +54,7 @@ class CaseA11yTest {
         assertTrue(requireNotNull(first.note.control).perform())
         val page = read()
         assertEquals("Pause", page.note.control?.label)
+        assertEquals(listOf(0, 1), page.note.highlighted)
         assertNull(page.answer)
         val rows = requireNotNull(page.document).radios
         assertEquals(lines.map { it.words }, rows.map { it.text })
@@ -62,6 +63,33 @@ class CaseA11yTest {
         assertTrue(requireNotNull(read().answer).perform())
         assertTrue(chosen.isEmpty())
         assertTrue(requireNotNull(read().answer).perform())
+        assertEquals(listOf(3), chosen)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun markedPlaybackFollowsTheVisibleSentenceWithoutChangingTheDocumentAnswer() {
+        val question = HeardAgainstRead(lines, listOf("Same", "Same"), listOf(10L, 20L))
+        val host = CaseA11y(ForensicsA11y(words, true, speech::add) { question.answer ?: question })
+        assertTrue(requireNotNull(host.read(question).document?.radios?.last()?.choose).perform())
+        val shown = question.answer
+        assertTrue(requireNotNull(host.read(question).answer).perform())
+        val prior = mutableListOf<CaseA11y.Note>()
+        for (position in listOf(9L, 10L, 20L, 15L)) {
+            assertTrue(question.playback(true, position))
+            val page = host.read(question)
+            prior.add(page.note)
+            for (index in question.sentences.indices) {
+                assertEquals(question.highlighted(index), index in page.note.highlighted)
+            }
+            assertEquals(listOf(false, false, true), requireNotNull(page.document).radios.map { it.selected })
+            assertSame(shown, question.answer)
+            assertEquals("Confirm", page.answer?.label)
+        }
+        assertTrue(question.playback(false, 15L))
+        val paused = host.read(question)
+        assertTrue(paused.note.highlighted.isEmpty())
+        assertEquals(listOf(emptyList(), listOf(0), listOf(1), listOf(0)), prior.map { it.highlighted })
+        assertTrue(requireNotNull(paused.answer).perform())
         assertEquals(listOf(3), chosen)
         assertEquals(listOf("Final"), speech)
     }
@@ -75,6 +103,7 @@ class CaseA11yTest {
         assertTrue(requireNotNull(read().answer).perform())
         val armed = read()
         assertTrue(armed.note.sentences.isEmpty())
+        assertTrue(armed.note.highlighted.isEmpty())
         assertEquals("Note", armed.switch?.label)
         assertTrue(requireNotNull(armed.switch).perform())
         assertFalse(requireNotNull(armed.answer).perform())
@@ -82,6 +111,7 @@ class CaseA11yTest {
         assertNull(note.document)
         assertNull(note.answer)
         assertEquals(notes, note.note.sentences)
+        assertEquals(listOf(0, 1), note.note.highlighted)
         assertEquals("Pause", note.note.control?.label)
         assertTrue(requireNotNull(note.note.control).perform())
         assertTrue(requireNotNull(read().switch).perform())
@@ -97,6 +127,7 @@ class CaseA11yTest {
         val silent = host.read(HeardAgainstRead(lines, notes, audio = false))
         assertNull(silent.note.control)
         assertEquals(notes, silent.note.sentences)
+        assertTrue(silent.note.highlighted.isEmpty())
         val question = HeardAgainstRead(lines, notes)
         val old = requireNotNull(host.read(question).note.control)
         assertTrue(question.playback(true, 7))

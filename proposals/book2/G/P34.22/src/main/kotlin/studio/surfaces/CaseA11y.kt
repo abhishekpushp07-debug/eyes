@@ -48,7 +48,12 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         }
     }
 
-    class Note(val heading: String, val control: Action?, val sentences: List<String>)
+    class Note(
+        val heading: String,
+        val control: Action?,
+        val sentences: List<String>,
+        val highlighted: List<Int>,
+    )
     class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
 
     fun <T : Any> hearing(
@@ -76,7 +81,8 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         val control = if (!question.playVisible) null else page.action(if (playing) pause else play) {
             question.playing == playing && question.playPause(request)
         }
-        val note = Note(noteTitle, control, if (transcript) question.sentences else emptyList())
+        val sentences = if (transcript) question.sentences else emptyList()
+        val note = Note(noteTitle, control, sentences, sentences.indices.filter(question::highlighted))
         val switch = when {
             !document -> page.action(documentTitle) { question.tab(Panel.DOCUMENT) }
             !transcript -> page.action(noteTitle) { question.tab(Panel.TRANSCRIPT) }
