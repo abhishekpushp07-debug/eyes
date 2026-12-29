@@ -1,24 +1,17 @@
-# P28.21 · Call focus
+# P28.21 · Call focus and recovery
 
-Partial JVM proposal using the retained P28.06 ring and P28.07 opening match. The serial director supplies active deltas and withdraws before a call or phase changes. A newly revealed line retires the old listener and keeps the connected grant. Request fresh focus after each loss or line change. The playback port maps silence to P28.12 show(false) and a fresh start to show(true) then ring or connect on the same occurrence. A rejected start must leave silence. The director owns outgoing MoveOn.
+Partial synthetic JVM proposal. From this folder run `bash verify.sh` on JDK 21 with LIB pointing to the pinned Kotlin 2.5.0 and JUnit 4.13.2 jars. The script includes neighboring incoming, connected, lapse, reply and accessibility regressions. BoundRecoveryTest is a cross-module harness only. It binds the P28.09 graph, gives P28.06 the actual duration and original option indices, then drives P28.12 ring and haptic requests. The five supported deadlines each exercise decline, timeout, message and answer. No compiler dependency belongs in the app.
 
-The director may correct a rejected offer before the first grant. Validation failures spend no ring. A granted ring stays spent after withdrawal, timeout or a lost submission reply. A new visit reuses the original duration and remaining budget.
+## Fresh writer
 
-Audio callbacks must return synchronously without throwing or reentry. A null frame requests immediate silence. Only return true once silence is confirmed. A failed stop holds the entire writer, including further submissions and new calls, because playback may still be active.
+The serial authority selects one occurrence, opening, offer and original timeout index independently of both display saves. For a timed choice supply the original zero-based indices as decimal option IDs, including the separate timeout target. Untimed choices stay held. Only an independently authorized initial or quiescent receipt may be Paused. Rebuild the selector from ordered facts and match the exact frame. Call `recover` once per fresh writer with that key, saved frame, journal and monotonic millisecond clock. Never use a save to create authority or call `authorize` as a recovery fallback.
 
-`focus.advance(activeDeltaMs, Control.Message)` opens the single P28.06 reply when offered. Only the returned sheet can submit its option via `confirm(activeDeltaMs)`. Timeout wins an exact tie. Keep reporting active time while the sheet is open. Cancel dismisses the sheet at the current sample. Losing focus or going into the background retires it. Resume with the original grant and remaining time, then open a fresh sheet. A late confirmation from the old sheet spends no time. The synthetic test uses an option ID. The compiled label, caller thread and delivery still depend on P28.09 and P28.10.
+The journal and clock adapters are synchronous, nonthrowing and nonreentrant. Return null for an unknown selection, false for a rejected or uncertain write and a negative clock sample for unavailable time. The journal must atomically compare the entire selected receipt and advance its revision. The visit claims it before playing. Pass one tick or gesture to `sample`, open a message with Message and confirm separately. Loss samples the final active interval, closes the sheet, requests silence, then checkpoints Paused. Discard the writer. A fresh visit starts a new cycle while the original ring timer keeps the elapsed prefix. Connected recovery checks the original speaker, line and elapsed time. The director owns outgoing MoveOn.
 
-The independent writer and its grants must survive both projections. A save is a display checkpoint only. Missing authority holds. No reauthorization from saves, automatic retry, durable process recovery, Android callbacks or hardware audio. The real P28.12 adapter, P23.07 and P14.20 remain open. DEV pending. Keep P25.25, Book 1 GO and P26.01 holds.
+Only a successful transition to Spent after confirmed silence permits submission. A lost reply never permits retry. If the clock regresses, authority disappears, silence fails or a write is uncertain, stop and reconcile independently. An Active record left by an abrupt kill needs external confirmation of prior silence and a current checkpoint before another Paused grant. The JVM journal is in memory. Disk durability, that reconciliation, Android focus and process-death delivery, real sound and vibration, P23.07 and P14.20 remain open.
 
-Run here with Bash, JDK 21 and LIB pointing to the pinned Kotlin 2.5.0 and JUnit 4.13.2 jars.
+## Retained writer
 
-```bash
-set -eu
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
-cp=$(printf '%s:' "${LIB:?}"/*.jar)
-compile=(java -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx384m -cp "${cp%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect)
-"${compile[@]}" -cp "${cp%:}" -d "$out/engine" ../P28.0{4,5}/engine/src/main
-"${compile[@]}" -cp "$out/engine:${cp%:}" -d "$out/calls" ../P28.0{6,7,8}/apps/calls/src apps/calls/src
-java -cp "$out/calls:$out/engine:${cp%:}" org.junit.runner.JUnitCore studio.apps.calls.{IncomingCallTest,ConnectedCallTest,CallLapseTest,RealInterruptionsTest}
-```
+For unchanged in-process hosts the director supplies active deltas to `Focus.advance` and withdraws before changing segment. A newly revealed line retires the old listener. Request fresh focus after each loss or line change. The message sheet alone may submit its option. Keep sampling while it is open. Timeout wins an exact tie. A stale sheet spends no time. The independent writer and grant must outlive both restored views.
+
+Audio callbacks are synchronous, nonthrowing and nonreentrant. A null frame requests silence. Return true only after confirmed silence. A rejected start must leave silence. Keep the same selected audio occurrence across focus changes. The device script is pending. Preserve P25.25, Book 1 owner GO, approved immutable P26.01 and all later holds.

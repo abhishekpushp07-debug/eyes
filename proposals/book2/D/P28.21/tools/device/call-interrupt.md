@@ -13,3 +13,7 @@ DEV pending. No phone results yet. Use an approved test build with synthetic cal
 | Incoming with reply sheet open | No submission on opening or interruption. On resume, reopen and confirm once before the original active deadline. Repeat without confirming and expect one timeout. | Pending |
 | Outgoing ring | Same contact, ringback starts a fresh cycle, no second dial | Pending |
 | Connected on the second line | Same line and speaker, elapsed time resumes, no new connect blip or repeated caption | Pending |
+
+Repeat the incoming case with a nine-second bound ring. Interrupt at 3,134 ms and wait at least 90 seconds. A fresh cycle should begin with 5,866 ms of active time left. Verify a gesture with one millisecond remaining, then a separate run with timeout winning the tie. Compare original option indices and record one submission only. Try a delayed gain after prior loss and a stale confirmation from the abandoned sheet. Both must leave the current visit unchanged.
+
+For an abrupt kill before a paused checkpoint, record whether independent recovery can confirm the prior output stopped and the latest frame matches. A held active receipt is a recovery gap. Do not promote it to a pass or replay the input.

@@ -293,4 +293,76 @@ internal class RealInterruptionsTest {
         director.accept(next)
         assertNull(writer.authorize(next, choice))
     }
+
+    private val key = RealInterruptions.Key(5, open, Offer.Choice("2", null, "0", 9000), 1)
+    private val savedRing = RealInterruptions.Save(open, Ringing("a"), null, 3200)
+    private var now = 123L
+    private var stored = RealInterruptions.Receipt(key, savedRing)
+    private var available = true
+    private val journal = object : RealInterruptions.Journal {
+        override fun selected() = stored.takeIf { available }
+        override fun replace(previous: RealInterruptions.Receipt, next: RealInterruptions.Receipt): Boolean {
+            if (!available || previous != stored) return false
+            stored = next
+            return true
+        }
+    }
+
+    @Test fun freshWritersCannotStealFocusOrChangeTheAuthorizedDeadline() {
+        assertNull(host.recover(null, savedRing, journal) { now })
+        assertNull(host.recover(key.copy(occurrence = 6), savedRing, journal) { now })
+        assertNull(host.recover(key.copy(offer = choice), savedRing, journal) { now })
+        assertNull(host.recover(key, savedRing.copy(activeMs = 0), journal) { now })
+        available = false
+        assertNull(host.recover(key, savedRing, journal) { now })
+        available = true
+        val other = RealInterruptions(director, { fail() }) { _, _ -> fail() }
+        val cancelled = RealInterruptions(director, { fail() }) { _, _ -> fail() }
+        val pending = assertNotNull(cancelled.recover(key, savedRing, journal) { now })
+        pending.loss()
+        assertFalse(pending.gain())
+        val stale = assertNotNull(other.recover(key, savedRing.copy(), journal) { now })
+        val owner = assertNotNull(host.recover(key, savedRing.copy(), journal) { now })
+        assertTrue(owner.gain())
+        assertFalse(stale.gain())
+        now += 5799
+        owner.sample()
+        assertTrue(inputs.isEmpty())
+        now++
+        owner.sample(Control.Answer)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+    }
+
+    @Test fun disappearingReceiptAndClockRegressionBothHold() {
+        for (missing in listOf(true, false)) {
+            available = true
+            stored = RealInterruptions.Receipt(key, savedRing)
+            val writer = RealInterruptions(director, audio::add) { _, _ -> fail() }
+            val visit = assertNotNull(writer.recover(key, savedRing, journal) { now })
+            assertTrue(visit.gain())
+            if (missing) available = false else now--
+            visit.sample(Control.Answer)
+            assertTrue(writer.paused)
+            assertNull(audio.last())
+            assertEquals(RealInterruptions.Status.Active, stored.status)
+        }
+    }
+
+    @Test fun connectedRestoreResumesOnlyTheSelectedLineAndSpeaker() {
+        director.accept(Answer(open.id))
+        director.accept(Position(open.id, 850, "s"))
+        val saved = RealInterruptions.Save(open, director.call, "L2", 350)
+        val connected = RealInterruptions.Key(6, open, null)
+        stored = RealInterruptions.Receipt(connected, saved)
+        assertNull(host.recover(connected, saved.copy(lineId = "L1"), journal) { now })
+        val visit = assertNotNull(host.recover(connected, saved, journal) { now })
+        assertTrue(visit.gain())
+        assertEquals(saved, audio.last())
+        now += 50
+        visit.loss()
+        assertEquals(Connected("a", 900, "s"), stored.frame.state)
+        assertEquals(400L, stored.frame.activeMs)
+        assertEquals("L2", stored.frame.lineId)
+        assertEquals(RealInterruptions.Status.Paused, stored.status)
+    }
 }

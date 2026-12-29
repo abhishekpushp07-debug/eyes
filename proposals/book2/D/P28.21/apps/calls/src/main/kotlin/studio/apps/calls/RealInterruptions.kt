@@ -16,13 +16,121 @@ internal class RealInterruptions(
     data class Save(val open: Open, val state: CallState, val lineId: String?, val activeMs: Long)
     class Grant(val ring: IncomingCall.Grant?)
 
+    data class Key(val occurrence: Long, val open: Open, val offer: Offer?, val onTimeout: Int? = null)
+    enum class Status { Paused, Active, Spent }
+    data class Receipt(val key: Key, val frame: Save, val revision: Long = 0, val status: Status = Status.Paused)
+
+    /** Selected independently of both saves. Replace must compare the entire previous record atomically. */
+    interface Journal {
+        fun selected(): Receipt?
+        fun replace(previous: Receipt, next: Receipt): Boolean
+    }
+
+    /** Recover only a quiescent segment. The authority, never a projection, confirms prior silence. */
+    fun recover(key: Key?, restored: Save, journal: Journal, clock: () -> Long): Visit? {
+        val record = journal.selected() ?: return null
+        if (key == null || key.occurrence <= 0 || record.key != key || key.open != restored.open) return null
+        if (record.status != Status.Paused || record.revision !in 0 until Long.MAX_VALUE - 1) return null
+        if (record.frame != restored || restored.state != selected.call || restored.activeMs < 0) return null
+        if (restored.lineId?.isBlank() == true || current != null || recovery != null) return null
+        val offer = key.offer
+        if (offer is Offer.Choice) {
+            val timeout = key.onTimeout ?: return null
+            val options = listOfNotNull(offer.answer, offer.decline, offer.message) + timeout.toString()
+            if (options.toSet() != options.indices.map { it.toString() }.toSet()) return null
+        } else if (key.onTimeout != null) return null
+        if (offer != null && restored.activeMs >= offer.durationMs) return null
+        val connected = restored.state as? Connected
+        if (connected != null && restored.activeMs > connected.elapsedMs) return null
+        val grant = authorize(key.open, offer, restored.lineId) ?: return null
+        // Replay only the elapsed prefix, never a terminal sample or a sheet.
+        grant.ring?.let {
+            val replay = incoming.attach(it, selected, 0) ?: return null
+            replay.detach(restored.activeMs)
+        }
+        save = restored
+        val focus = request(grant, restored) ?: return null
+        return Visit(record, journal, clock, focus).also { recovery = it }
+    }
+
+    private var recovery: Visit? = null
+
+    /** One focus interval per fresh writer. Clock is monotonic milliseconds, sampled once per event. */
+    inner class Visit internal constructor(
+        private var record: Receipt,
+        private val journal: Journal,
+        private val clock: () -> Long,
+        private val focus: Focus,
+    ) {
+        private var last = 0L
+        private var sheet: Focus.Reply? = null
+
+        internal fun spend() = write(Status.Spent)
+
+        private fun write(status: Status, frame: Save = record.frame): Boolean {
+            if (record.revision == Long.MAX_VALUE || record.status == Status.Spent) return false
+            val next = record.copy(frame = frame, revision = record.revision + 1, status = status)
+            if (!journal.replace(record, next)) return false
+            record = next
+            return true
+        }
+
+        fun gain(): Boolean {
+            if (!owns(focus) || record.status != Status.Paused) return false
+            last = clock()
+            if (last < 0 || !write(Status.Active)) {
+                focus.loss()
+                return false
+            }
+            focus.gain()
+            if (!focus.playing && !uncertain && save != null) write(Status.Paused)
+            return focus.playing
+        }
+
+        private fun delta(): Long? {
+            if (!focus.playing || !owns(focus)) return null
+            val now = clock()
+            if (now < last || journal.selected() != record) {
+                focus.loss()
+                return null
+            }
+            val elapsed = now - last
+            last = now
+            return elapsed
+        }
+
+        fun sample(press: Control? = null): String? {
+            val opened = focus.advance(delta() ?: return null, press)
+            val frame = save ?: return null
+            if (!focus.playing) return null
+            if (frame != record.frame && !write(Status.Active, frame)) {
+                focus.loss()
+                return null
+            }
+            if (opened != null) sheet = opened
+            return opened?.option
+        }
+
+        fun confirm() {
+            sheet?.confirm(delta() ?: return)
+        }
+
+        fun loss() {
+            if (!focus.playing) return focus.loss()
+            sample()
+            if (!focus.playing) return
+            focus.loss()
+            if (!uncertain) save?.let { write(Status.Paused, it) }
+        }
+    }
+
     private var current: Grant? = null
     private var owner: Focus? = null
     private var uncertain = false
     private val issued = mutableSetOf<Pair<String, Boolean>>()
     private val incoming = IncomingCall { id, input ->
         current?.let(::withdraw)
-        if (!uncertain) submit(id, input)
+        if (!uncertain && recovery?.spend() != false) submit(id, input)
     }
     var save: Save? = null
         private set
@@ -31,7 +139,7 @@ internal class RealInterruptions(
     /** Called by the director once per ring or connected segment, never by a restoring view. */
     fun authorize(open: Open, offer: Offer? = null, lineId: String? = null): Grant? {
         val state = selected.call
-        if (uncertain || current != null || !selected.matches(open)) return null
+        if (uncertain || recovery != null || current != null || !selected.matches(open)) return null
         if (state !is Ringing && state !is Dialing && state !is Connected) return null
         if ((state is Ringing) != (offer != null) || (state !is Connected && lineId != null)) return null
         val segment = open.id to (state is Connected)
