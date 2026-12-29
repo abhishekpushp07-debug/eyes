@@ -2,6 +2,8 @@ package studio.surfaces.paper
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.click
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +20,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 
-/** The lamp under real fingers. On the desk only: the repository's own helper has no pointer. */
+/** The two lamps under real fingers. On the desk only: the repository's own helper has no pointer. */
 class LampFingersTest {
     private val sent = mutableListOf<Target>()
 
@@ -58,6 +60,15 @@ class LampFingersTest {
         val after = nodes().first { it.description.endsWith("3864") && it.clickable }.boundsInRoot
         assertTrue("$before $after", after.height > before.height * 1.5f)
         assertEquals(2, places("Pressed").size)
+    }
+
+    @Test
+    fun aFingerOnTheRailRaisesTheLampBehindThePage() = play(PaperSample.lit, DeviceTier.LOW) {
+        val rail = nodes().single { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null }.boundsInRoot
+        fingers { down(rail.centerLeft + Offset(4f, 0f)); repeat(10) { moveBy(Offset(rail.width / 20, 0f)) } }
+        assertEquals(1, places("").size)
+        fingers { repeat(12) { moveBy(Offset(rail.width / 20, 0f)) }; up() }
+        assertEquals(3, places("").size)
     }
 
     private fun play(question: Papers.Question, tier: DeviceTier, game: SpokenScreen.() -> Unit) = spokenScreen(

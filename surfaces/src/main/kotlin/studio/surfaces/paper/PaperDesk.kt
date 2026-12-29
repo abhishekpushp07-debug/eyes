@@ -110,15 +110,18 @@ internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)
 }
 
-/** The chosen place as the answer, for as long as the light still shows it. */
+/** The chosen place as the answer, for as long as the light still shows it. Until the lamp moves, [start] says what the hands can do. */
 @Composable
 internal fun PaperDesk.answerWith(
     id: String?,
     text: String?,
+    start: String?,
 ) = answerPlace {
-    if (id == null || text == null) return@answerPlace
+    val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    answerBar(text, Studio.lexicon.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
+    if (start != null) BasicText(lex.text(start), style = body)
+    if (id == null || text == null) return@answerPlace
+    answerBar(text, lex.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
 }
 
 /** What can be laid on the table, side by side. No paper looks better than another here. */

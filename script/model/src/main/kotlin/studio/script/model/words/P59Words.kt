@@ -9,6 +9,8 @@ public object P59Words {
     public const val START_TEAR: String = "paper.start.tear"
     public const val START_FOLD: String = "paper.start.fold"
     public const val START_BAR: String = "paper.start.bar"
+    public const val START_LIGHT: String = "paper.start.light"
+    public const val START_LAYERS: String = "paper.start.layers"
     public const val USE_PLACE: String = "paper.usePlace"
     public const val ONE_HAND: String = "paper.hand.one"
     public const val TWO_HANDS: String = "paper.hand.two"
@@ -94,6 +96,18 @@ public object P59Words {
                     "Fold it along a crease, then take an envelope",
                 ),
             START_BAR to Line("Ek kaali patti chhuo", "एक काली पट्टी छुओ", "Touch a black bar"),
+            START_LIGHT to
+                Line(
+                    "Panne par ungli chalao, lamp neeche aata hai",
+                    "पन्ने पर उँगली चलाओ, लैंप नीचे आता है",
+                    "Draw a finger across the page to lower the lamp",
+                ),
+            START_LAYERS to
+                Line(
+                    "Panne ke peeche ki roshni badhao",
+                    "पन्ने के पीछे की रोशनी बढ़ाओ",
+                    "Turn up the light behind the page",
+                ),
             USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),
             ONE_HAND to Line("Ek hi likhawat", "एक ही लिखावट", "One hand"),
             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),

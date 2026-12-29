@@ -25,6 +25,8 @@ import studio.script.model.story.PaperBar
 import studio.script.model.story.PaperBox
 import studio.script.model.story.PaperDent
 import studio.script.model.story.PaperFolds
+import studio.script.model.story.PaperLayer
+import studio.script.model.story.PaperLayers
 import studio.script.model.story.PaperLight
 import studio.script.model.story.PaperRelief
 import studio.script.model.story.PaperSize
@@ -134,6 +136,41 @@ internal object PaperSample {
         Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents)))
     }
 
+    /** `tools/assets/paper/layers.py` put the three things into it. */
+    val lit: Papers.Question by lazy {
+        val layers =
+            listOf(
+                PaperLayer(
+                    "wheel",
+                    PaperLayer.Kind.WATERMARK,
+                    AssetId("slip-wheel"),
+                    "a wheel with six spokes",
+                    PaperBox(0.5333, 0.6467, 0.3658, 0.2927),
+                    0,
+                    50,
+                ),
+                PaperLayer(
+                    "note",
+                    PaperLayer.Kind.SECOND_INK,
+                    AssetId("slip-note"),
+                    "and one more by night",
+                    PaperBox(0.1108, 0.388, 0.8042, 0.1107),
+                    35,
+                    80,
+                ),
+                PaperLayer(
+                    "line",
+                    PaperLayer.Kind.RUBBED_OUT,
+                    AssetId("slip-line"),
+                    "Take it back on Tuesday",
+                    PaperBox(0.0875, 0.5193, 0.8533, 0.124),
+                    65,
+                    95,
+                ),
+            )
+        Papers.Question("layers", scan("slip", "Receipt", layers = PaperLayers(layers)))
+    }
+
     fun desk(
         question: Papers.Question,
         submit: (Target) -> Unit = {},
@@ -160,11 +197,12 @@ internal object PaperSample {
         id: String,
         name: String,
         relief: PaperRelief? = null,
+        layers: PaperLayers? = null,
     ): Papers.Sheet {
         val file = AssetId(id)
         val details = FileDetails("Desk", name, StoryDate(2024, 3, 4))
         val source = made(FileDef(file, details, FileContent.Image(file), FileVisibility.Always), emptyList())
-        return Papers.Sheet(file, source, PaperSize(120, 150), relief = relief)
+        return Papers.Sheet(file, source, PaperSize(120, 150), relief = relief, layers = layers)
     }
 
     /** The engine alone may say what a player has. A sample may not, so it goes round. */

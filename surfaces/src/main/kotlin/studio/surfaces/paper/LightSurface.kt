@@ -11,14 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import studio.kernel.Lexicon
+import androidx.compose.ui.geometry.Offset
 import studio.render.fx.relief.Lamp
 import studio.render.fx.relief.lampLight
 import studio.render.fx.reliefRuns
-import studio.script.model.story.LampSpot
-import studio.script.model.story.PaperDent
-import studio.script.model.story.PaperLight
-import studio.script.model.story.PaperRelief
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.phone.paper.LampSheet
@@ -26,6 +22,7 @@ import studio.ui.phone.paper.LampState
 import studio.ui.phone.paper.LampView
 import studio.ui.phone.paper.LitSheet
 import studio.ui.phone.paper.TouchPlace
+import studio.ui.phone.paper.says
 
 /** A page and a lamp. Nothing here says that there is something to find: only the light can. */
 @Composable
@@ -36,7 +33,8 @@ internal fun PaperDesk.lightSurface(
     val relief = question.held.relief ?: return
     var chosen by rememberSaveable(key) { mutableStateOf(first) }
     val shown by remember(relief, lamp) { derivedStateOf { relief.shown(lamp.spot) } }
-    val light = lampLight(remember(lamp) { Lamp { lamp.at } }) { image(relief.map.value) }
+    val overhead by remember(lamp) { derivedStateOf { lamp.at == Offset.Zero } }
+    val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
     val held = drawn(question.held)
     val lex = Studio.lexicon
     val sheet = remember(held, relief, lex) { LampSheet(held.title, question.held.size) { relief.says(it, lex) } }
@@ -48,19 +46,8 @@ internal fun PaperDesk.lightSurface(
             }
         }
         val dent = shown.firstOrNull { it.id == chosen }
-        answerWith(dent?.id, dent?.text)
+        answerWith(dent?.id, dent?.text, P59Words.START_LIGHT.takeIf { overhead })
     }
-}
-
-private fun PaperDent.says(lex: Lexicon) = lex.text(P59Words.PRESSED, "text" to text)
-
-/** Overhead there is nothing to say about any page. */
-private fun PaperRelief.says(
-    light: PaperLight?,
-    lex: Lexicon,
-): String {
-    val dents = shown(LampSpot.of(light ?: return ""))
-    return if (dents.isEmpty()) lex.text(P59Words.SMOOTH) else dents.joinToString(". ") { it.says(lex) }
 }
 
 private const val FILL = 1f
