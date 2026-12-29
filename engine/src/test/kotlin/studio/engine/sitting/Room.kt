@@ -27,6 +27,7 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
+import studio.script.model.story.Sitting
 import kotlin.test.assertNotNull
 
 internal val ash = ContactId("ash")
@@ -58,6 +59,26 @@ internal fun says(
 ): Op.Say = Op.Say(who, Body.Text(words), time?.let(::at))
 
 internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thread))
+
+/** The bench, the witness of the other side, and the player. */
+internal fun sitting(
+    from: Int,
+    until: Int,
+): Sitting =
+    Sitting(
+        name = "First sitting",
+        kind = Sitting.Kind.HEARING,
+        from = from,
+        until = until,
+        seats =
+            listOf(
+                Sitting.Seat(chair, "Chair", Sitting.Side.BENCH, names = listOf("Chair")),
+                Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-", names = listOf("Nell")),
+                Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-", names = listOf("Ash", "ME")),
+            ),
+        moves = emptyList(),
+        degrees = emptyList(),
+    )
 
 /** A small episode in dull names. The machine writes every row, so no test invents an order of its own. */
 internal class Room(
