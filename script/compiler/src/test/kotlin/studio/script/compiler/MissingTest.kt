@@ -8,12 +8,15 @@ import studio.script.compiler.emit.AssetFacts
 import studio.script.compiler.emit.AssetFile
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.AssetRecord
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Lack
 import studio.script.compiler.emit.Missing
 import studio.script.compiler.emit.Need
 import studio.script.compiler.emit.Placeholders
 import studio.script.compiler.emit.stops
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.PictureMetadata
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -88,6 +91,56 @@ internal class MissingTest {
     }
 
     @Test
+    fun aReleaseNamesEverythingAtOnceAndEachThingOnce() {
+        val slot = source.titleDir.resolve("assets/img/e1/return-gate.webp")
+        Files.createDirectories(slot.parent)
+        Files.copy(Fixtures.repoRoot().resolve(PICTURE), slot)
+        val done = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
+        val missing = done.problemsOrEmpty().filter { it.code == ProblemCode.ASSET_MISSING }
+        val photo = "image image-e1-l18-1"
+        val first =
+            listOf(
+                "has no file: image return-slip",
+                "has no file: $photo",
+                "has no words for somebody who cannot see or hear it: $photo",
+            )
+        assertEquals(first, missing.map { it.message }.take(first.size))
+        assertEquals(1, missing.count { "return-slip" in it.message })
+        assertEquals(missing, missing.distinct())
+        val open = missing.single { "return-gate" in it.message }
+        assertEquals("has no record of where it comes from: image return-gate", open.message)
+        val place = assertNotNull(open.ref)
+        assertTrue("P02" in Files.readAllLines(source.titleDir.resolve(place.file))[place.line - 1], "$place")
+    }
+
+    @Test
+    fun whatIsShownTwiceIsDescribedTwice() {
+        val told = AssetRef("gate", "image", false, op = 3, picture = PictureMetadata("A gate.", emptyList()))
+        val untold = told.copy(picture = null, op = 5)
+        val shelf = AssetManifest(listOf(file("assets/img/e1/gate.webp", "image")), emptySet(), emptyList())
+
+        fun lacks(vararg refs: AssetRef) =
+            packs(shelf).map { it.withAssets(false, refs.toList()) }.let { packs ->
+                Missing(shelf) { good }.needs(seasons, packs).filter { it.id == "gate" }.map { it.lacks }
+            }
+        assertEquals(listOf(emptySet()), lacks(told, told.copy(op = 5)))
+        assertEquals(listOf(setOf(Lack.WORDS)), lacks(told, untold))
+        assertEquals(listOf(setOf(Lack.WORDS)), lacks(untold, told))
+    }
+
+    @Test
+    fun aFileOfTheTitleItselfIsPlacedWhereItIsAskedFor() {
+        val cast = source.titleDir.resolve("cast.toml")
+        val lines = Files.readAllLines(cast) + "# avatar = \"night-porter\""
+        Files.write(cast, lines)
+        val asked = Missing.lines(source)
+        assertEquals(SourceRef("cast.toml", lines.size), asked("night-porter"))
+        assertEquals(SourceRef("title.toml", 1), asked("nobody asks for this"))
+        val need = Need(0, "file", "ring", setOf(Lack.FILE), SourceRef("cast.toml", 7))
+        assertEquals("cast.toml:7 · file ring has no file", "$need")
+    }
+
+    @Test
     fun filesOfOneThingShareOneRecord() {
         val dir = createTempDirectory()
         val folder = Files.createDirectories(dir.resolve("assets/clip/e1"))
@@ -136,7 +189,7 @@ internal class MissingTest {
     private fun needs(
         assets: AssetManifest,
         record: (AssetFile) -> AssetRecord?,
-    ): List<Need> = Missing(assets, record).needs(seasons, packs(assets))
+    ): List<Need> = Missing(assets, record = record).needs(seasons, packs(assets))
 
     private fun packs(assets: AssetManifest) =
         seasons.flatMap { assertNotNull(Placeholders.resolve(source, it, assets).getOrNull()) }
@@ -156,5 +209,6 @@ internal class MissingTest {
 
     private companion object {
         const val KINDS = 3
+        const val PICTURE = "script/compiler/src/test/resources/media/square.webp"
     }
 }
