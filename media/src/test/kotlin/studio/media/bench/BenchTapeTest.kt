@@ -237,7 +237,7 @@ class BenchTapeTest {
             }
             piece++
         }
-        assertEquals(30_000 + 1 + 5, piece, "Every piece once, one to fade and some silence to push it out")
+        assertEquals(30_000 + 1 + TAIL, piece, "Every piece once, one to fade and some silence to push it out")
         assertEquals(600_000, tape.placeMs(Long.MAX_VALUE))
     }
 }

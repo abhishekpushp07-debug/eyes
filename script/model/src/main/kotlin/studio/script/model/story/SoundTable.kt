@@ -24,7 +24,8 @@ public data class SoundTable private constructor(
         this(benches.frozenList(), hours.frozenList())
 
     public companion object {
-        public val TABLE: StoryTable<SoundTable> = StoryTable("sound", serializer())
+        /** What a bench shows. The answers stand in the questions, so a better word for a sound restarts no saved game. */
+        public val TABLE: StoryTable<SoundTable> = StoryTable("sound", serializer(), picture = true)
         private val none = SoundTable()
 
         public fun of(pack: EpisodePack): SoundTable = TABLE.of(pack) ?: none

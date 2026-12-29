@@ -17,6 +17,7 @@ import java.nio.file.Path
 import kotlin.io.path.readBytes
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -68,12 +69,7 @@ internal class BenchTitleTest {
         }
         val (title, findings) = compile(bare)
         assertEquals(emptyList(), findings)
-        assertTrue(
-            title.episodes
-                .single()
-                .tables
-                .isEmpty(),
-        )
+        assertFalse("sound" in title.episodes.single().direction)
         plays(title)
     }
 

@@ -9,7 +9,7 @@ import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.words.P62Words
-import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,7 +32,8 @@ internal class RoomsPageTest {
     ) = fingerScreen({ roomsPage(desk, others.toPersistentList(), phone, ::sentBy) { said += it } }, play)
 
     /** The key that answers lies at the bottom, in the middle. */
-    private fun FingerScreen.answer() {
+    private fun FingerScreen.answer(waits: Long = 450) {
+        pause(waits)
         down(180f, 604f)
         up(180f, 604f)
         pause(100)
@@ -45,6 +46,8 @@ internal class RoomsPageTest {
             assertEquals(emptyList(), said, "before a choice there is no key")
             desk.choose(desks[2])
             pause(100)
+            answer(waits = 0)
+            assertEquals(emptyList(), said, "a finger that was on its way when the key came")
             answer()
             desk.choose(desks[1])
             pause(100)
@@ -98,7 +101,7 @@ internal class RoomsPageTest {
         desk.choose(desks[2])
         page {
             answer()
-            desk.missed(said.single())
+            desks.first().missed(said.single())
             assertEquals(listOf(false, true), desks.drop(1).map(desk::wrong))
             pause(100)
             answer()
@@ -109,6 +112,7 @@ internal class RoomsPageTest {
     /** No key stands there that does nothing, and the words come by themselves. */
     @Test
     fun aPhoneThatCannotPlayThemGivesTheWordsAndTakesTheKeyAway() {
+        loudPhone()
         desk.choose(desks[2])
         val quiet = BenchPhone(phone.sounds, phone.rooms, phone.pictures, { false }) { BenchWords(false, false) {} }
         spokenScreen({
@@ -116,11 +120,11 @@ internal class RoomsPageTest {
         }) {
             val hum =
                 garage.bench.marks
-                    .first()
+                    .last()
                     .text
             val key = Words.of("en").text(P62Words.IN_TURN)
 
-            fun said(words: String) = nodes().count { words in it.description }
+            fun said(words: String) = nodes().count { words in it.label }
             assertEquals(0 to 1, said(hum) to said(key))
             opened
                 .last()

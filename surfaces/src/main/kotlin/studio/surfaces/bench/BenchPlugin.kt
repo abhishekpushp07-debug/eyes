@@ -61,7 +61,6 @@ public class BenchPlugin(
         val answer: (Target) -> Unit = { target ->
             val miss = { missed: SessionState ->
                 desk.missed(target)
-                memory.rooms(desk).missed(target)
                 said(missed)
             }
             session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }

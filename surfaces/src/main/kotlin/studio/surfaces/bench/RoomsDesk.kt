@@ -43,14 +43,13 @@ public fun interface RoomSounds {
 
 /**
  * A recording that is laid against others. The places are those of the benches themselves, so whoever has found a quiet second
- * in a recording before has it here again. The choice and what was wrong stay as long as they do.
+ * in a recording before has it here again. The choice stays as long as they do.
  */
 @Stable
 internal class RoomsDesk(
     val here: BenchDesk,
 ) {
     private var chosen: AssetId? by mutableStateOf(null)
-    private var wrong: Set<AssetId> by mutableStateOf(emptySet())
     var heard: Heard? by mutableStateOf(null)
         private set
     var broken: Boolean by mutableStateOf(false)
@@ -100,10 +99,6 @@ internal class RoomsDesk(
         }
     }
 
-    fun missed(answer: Target) {
-        if (answer is Target.File) wrong = wrong + answer.id
-    }
-
     /** It was an answer once and was wrong. It may still be heard, and nothing forbids to say it again. */
-    fun wrong(other: BenchDesk): Boolean = other.bench.note in wrong
+    fun wrong(other: BenchDesk): Boolean = here.wrong(Target.File(other.bench.note))
 }
