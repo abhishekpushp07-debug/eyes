@@ -1,0 +1,25 @@
+package studio.app.book3
+
+import studio.app.PlaybackTools
+import studio.app.ProofLinks
+import studio.engine.session.TitleSession
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+import studio.surfaces.sessionCard
+import studio.ui.phone.plugin.SurfacePlugin
+
+/** What the phone has at hand when it installs one episode. A new playback gets a new one. */
+internal class PlayingTitle(
+    val title: TitlePack,
+    val pack: EpisodePack,
+    val owner: TitleSession,
+    val tools: PlaybackTools,
+    val details: ProofLinks,
+) {
+    init {
+        require(pack.header.title == title.manifest.id)
+    }
+
+    /** The registered card. A tool that cannot be drawn hands its question to it. */
+    val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
+}

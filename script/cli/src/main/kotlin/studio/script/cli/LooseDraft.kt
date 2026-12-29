@@ -11,11 +11,13 @@ import studio.script.compiler.parse.OptionParser
 import studio.script.compiler.parse.RawMessage
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaTags
+import studio.script.compiler.sem.NoteReader
+import studio.script.compiler.sem.NoteWord
+import studio.script.compiler.sem.StoryNote
+import studio.script.compiler.sem.Way
 import studio.script.model.Vocab
 
 private val film = Regex("""\[video, [0-9]+\.[0-5][0-9]]""")
-private val annotations = listOf("MEDIA:", "HINT 1:", "HINT 2:", "REAL TIME:", "TICKS:", "SEEN:", "DRAFT:", "THEN:")
-private val search = Regex("""HOW:\s+search\s+"([^"]*)"""")
 
 internal class LooseDraft(
     val number: Int,
@@ -34,7 +36,7 @@ internal class LooseDraft(
     private var needsThread = false
     private var lockNext = false
     private var lockedEnding = false
-    private var same: RawLine.Note? = null
+    private var same: Pair<Int, String>? = null
     private var lines = ZERO
     private var messages = ZERO
     private var questions = ZERO
@@ -180,77 +182,69 @@ internal class LooseDraft(
     }
 
     private fun annotation(line: RawLine.Note): Boolean {
-        val text = line.text.trim()
-        when {
-            text.startsWith("PHONE:") -> {
-                nextPhone(text.substringAfter(':').substringBefore(',').trim())
-                return true
-            }
-
-            text.startsWith("AWAY:") -> {
+        val reading = NoteReader.read(line.text, SourceRef("chapter.txt", line.line))
+        val word = reading.word ?: return false
+        if (word == NoteWord.PHONE) {
+            nextPhone(reading.words.substringBefore(',').trim())
+            return true
+        }
+        notes++
+        when (word) {
+            NoteWord.AWAY -> {
                 away?.let { issue("LOOSE_AWAY_UNCLOSED", it) }
                 away = line.line
             }
 
-            text == "AWAY END" -> {
+            NoteWord.AWAY_END -> {
                 if (away == null) issue("LOOSE_AWAY_UNEXPECTED", line.line)
                 away = null
             }
 
-            text.startsWith("SAME:") -> {
-                same?.let { issue("LOOSE_SAME_MISSING", it.line) }
-                same = line
-            }
-
-            !draftNote(text, line.line) -> {
-                return false
-            }
-        }
-        notes++
-        return true
-    }
-
-    private fun draftNote(
-        text: String,
-        line: Int,
-    ): Boolean {
-        when {
-            text.startsWith("HOW:") -> {
-                search.matchEntire(text)?.let {
-                    val key = Fold.normalize(it.groupValues[FIRST])
-                    val found = history[phone].orEmpty().count { body -> key.isNotEmpty() && key in body }
-                    if (found != FIRST) searches.add(LooseProblem(SEARCH_COUNT, line, found))
-                }
-            }
-
-            text.startsWith("FUSE:") -> {
-                finishFuse()
-                fuse = line
-            }
-
-            text.startsWith("IF NO ANSWER:") -> {
-                fuse = null
-            }
-
-            text.startsWith("LOCKED:") -> {
-                lockNext = true
+            NoteWord.SAME -> {
+                same?.let { issue("LOOSE_SAME_MISSING", it.first) }
+                same = line.line to reading.words
             }
 
             else -> {
-                return annotations.any(text::startsWith)
+                beforeQuestion(word, reading.note, line.line)
             }
         }
         return true
     }
 
+    private fun beforeQuestion(
+        word: NoteWord,
+        note: StoryNote?,
+        line: Int,
+    ) {
+        when (word) {
+            NoteWord.HOW -> countSearch(note as? StoryNote.How, line)
+            NoteWord.FUSE -> finishFuse(next = line)
+            NoteWord.NO_ANSWER -> fuse = null
+            NoteWord.LOCKED -> lockNext = true
+            else -> Unit
+        }
+    }
+
+    /** A search through the whole phone has to find its one message. One inside a paper is not counted here. */
+    private fun countSearch(
+        how: StoryNote.How?,
+        line: Int,
+    ) {
+        val search = (how?.way as? Way.Search)?.takeIf { it.within == null && it.finds == null } ?: return
+        val key = Fold.normalize(search.query)
+        val found = history[phone].orEmpty().count { body -> key.isNotEmpty() && key in body }
+        if (found != FIRST) searches.add(LooseProblem(SEARCH_COUNT, line, found))
+    }
+
     private fun match(
-        marker: RawLine.Note,
+        marker: Pair<Int, String>,
         message: RawMessage?,
     ) {
         same = null
-        val id = marker.text.substringAfter(':').trim()
+        val (line, id) = marker
         if (id.isEmpty() || message == null) {
-            issue("LOOSE_SAME_MISSING", marker.line)
+            issue("LOOSE_SAME_MISSING", line)
             return
         }
         val content = message.time to message.text
@@ -270,9 +264,9 @@ internal class LooseDraft(
         phone = name
     }
 
-    private fun finishFuse() {
+    private fun finishFuse(next: Int? = null) {
         fuse?.let { issue("LOOSE_FUSE_UNPAIRED", it) }
-        fuse = null
+        fuse = next
     }
 
     private fun finishPiece() {
@@ -280,7 +274,7 @@ internal class LooseDraft(
         finishFuse()
         needsThread = false
         away?.let { issue("LOOSE_AWAY_UNCLOSED", it) }
-        same?.let { issue("LOOSE_SAME_MISSING", it.line) }
+        same?.let { issue("LOOSE_SAME_MISSING", it.first) }
         away = null
         same = null
     }

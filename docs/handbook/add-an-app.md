@@ -35,6 +35,12 @@ Add a notes screen in `apps/files`. Use its ID for routes and kind for registrat
    check both registries with the definition below. Test route ID, badge
    and Back beside `FilesPluginTest`. Verify duplicate kinds fail registration.
 
+**In Book 3** step 4 is different. Do not edit `PluginWiring`. Your phase owns
+one file in [book3](../../app/src/main/kotlin/studio/app/book3/PhaseWiring.kt),
+for example `P58Wiring.kt`. Return the app from `apps(at)` and the same kind
+from `catalog(title)`. `at` holds the title, the episode, the session, the
+playback tools and the verified media. Badge and routes come with the plugin.
+
 Run against the default debug catalog. Omit any solo or title selection.
 
 ```sh
