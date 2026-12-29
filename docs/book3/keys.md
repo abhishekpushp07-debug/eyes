@@ -91,7 +91,7 @@ it and looks at it by the same rules. Without `-Pstudio.sealedTitles` a sealed t
 public one by accident.
 
 One thing it cannot see, because the seal hides it: whether the title was compiled with `--release`. `studioc seal` says
-`Please look: this folder was not compiled with --release` when it was not. Then stop and compile it again. An app for players refuses
+`This folder was not compiled with --release` and stops when it was not. Then compile it again. An app for players refuses
 such a title, and nobody could begin.
 
 ## 4. How is the next one made before it is needed?

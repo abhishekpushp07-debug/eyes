@@ -1,6 +1,7 @@
 package studio.script.cli
 
 import org.junit.Test
+import studio.kernel.Hash
 import studio.testkit.Fixtures
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
@@ -82,6 +83,24 @@ internal class ClearTextTest {
         )
         assertNotEquals(SUCCESS, check(archive, title).first)
     }
+
+    /** With a digest somebody without an invitation could try out what a short paper says, or prove which picture is in. */
+    @Test
+    fun noDigestOfAPlainFileStandsInASealedBuild() {
+        val plain = PracticeTitle.folder.run { files + (INDEX to index()) }
+        val digests = plain.mapValues { (_, bytes) -> Hash.sha256(bytes).hex.encodeToByteArray() }
+        val open = plain.getValue(INDEX)
+        assertTrue((digests - INDEX).values.all { it in open }, "the open title has them all")
+        for ((path, bytes) in SealedPractice().build) {
+            val seen = path.encodeToByteArray() + bytes
+            for ((secret, digest) in digests) {
+                assertFalse(digest in seen || digest.decodeToString().hexToByteArray() in seen, "$secret in $path")
+            }
+        }
+    }
+
+    private operator fun ByteArray.contains(part: ByteArray) =
+        toString(Charsets.ISO_8859_1).contains(part.toString(Charsets.ISO_8859_1))
 
     private fun check(
         target: Path,

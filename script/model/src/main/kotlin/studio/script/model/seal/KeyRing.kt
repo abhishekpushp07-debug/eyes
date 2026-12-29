@@ -5,6 +5,8 @@ import studio.kernel.Hash
 import studio.kernel.TitleId
 import studio.script.model.CanonicalJson
 import java.util.Base64
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 /** Where a door stands: in which title, which number, and for whom. A ring cannot be carried to another place. */
 public data class DoorPlace(
@@ -40,6 +42,17 @@ public class KeyRing(
 
     public operator fun get(slot: String): ByteArray? = keys[slot]
 
+    /**
+     * Where a file of the title lies in this build. The compiler names a picture by the digest of its bytes, and by that
+     * name whoever owns the same picture could prove that it is in here.
+     */
+    public fun place(path: String): String {
+        if (!path.startsWith(ASSETS)) return path
+        val key = SecretKeySpec(keys.getValue(SealedPack.TITLE_SLOT), HMAC)
+        val name = Mac.getInstance(HMAC).apply { init(key) }.doFinal(path.encodeToByteArray())
+        return ASSETS + name.toHexString()
+    }
+
     /** [nonce] is random and used once. The [key] of the door comes from [Invitation.keyFor]. */
     public fun wrap(
         place: DoorPlace,
@@ -56,6 +69,8 @@ public class KeyRing(
 
     public companion object {
         private const val DOOR_SLOT = "door"
+        private const val ASSETS = "assets/"
+        private const val HMAC = "HmacSHA256"
         private val rows = kotlinx.serialization.serializer<Map<String, String>>()
 
         /** Nothing for the key of another door, another build or another title. */

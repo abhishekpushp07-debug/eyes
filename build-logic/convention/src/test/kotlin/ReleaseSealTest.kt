@@ -25,6 +25,7 @@ private const val ID = "harbour"
 private const val PANEL = "panel.json"
 private const val STATEMENT = "seal.json"
 private const val SIGNATURE = "seal.sig"
+private const val FILES = "seal.files"
 private const val INDEX = "index.json"
 private const val KEYS = "assets/seal/keys.txt"
 
@@ -32,8 +33,7 @@ private const val KEYS = "assets/seal/keys.txt"
 private const val NONCE = 12
 private const val TAG = 16
 private const val VERSION: Byte = 2
-private const val PIECE = 65_536
-private const val EMPTY = 0
+private const val FIRST = 1
 private const val KEY_NAME = 16
 
 class ReleaseSealTest {
@@ -58,9 +58,7 @@ class ReleaseSealTest {
         inspect(folder)
         inspect(folder.toList().asReversed().toMap())
         inspect(folder, "# the next one waits\n${line(keys())}\n$trusted")
-        for (size in listOf(EMPTY, EMPTY.inc(), PIECE.dec(), PIECE, PIECE.inc(), PIECE + PIECE)) {
-            inspect(sealed(plain + (PANEL to ByteArray(size))))
-        }
+        inspect(sealed(plain - PANEL))
         val shared = plain.keys.single { it.startsWith("assets/") }
         inspect(sealed(slots = mapOf(shared to "title")))
     }
@@ -69,6 +67,7 @@ class ReleaseSealTest {
     fun aMissingPartOfTheSealIsRefused() {
         assertEquals("a sealed title without keys.txt", refusal(folder, null))
         assertEquals("a sealed title without seal.sig", refusal(folder - SIGNATURE))
+        assertEquals("a sealed title without seal.files", refusal(folder - FILES))
         // Without the statement it is an ordinary title, and its packs are no packs.
         assertEquals("invalid pack envelope", refusal(folder - STATEMENT))
         assertEquals("missing title metadata", refusal(folder - INDEX))
@@ -86,41 +85,37 @@ class ReleaseSealTest {
         val name = folder.getValue(SIGNATURE).decodeToString().substringBefore(' ')
         assertEquals(unsigned, refusal(folder + (SIGNATURE to "$name $strange".encodeToByteArray())))
         val other = line(keys("secp384r1"))
-        for (list in listOf("no key", "$trusted\nno key", trusted.drop(EMPTY.inc()), trusted + other)) {
+        for (list in listOf("no key", "$trusted\nno key", trusted.drop(FIRST), trusted + other)) {
             assertEquals("a list of keys the app cannot read", refusal(folder, list))
         }
         assertEquals("an empty list of keys", refusal(folder, "# later\n"))
     }
 
     @Test
-    fun theStatementIsAboutThisIndexAndTheseEpisodes() {
+    fun theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes() {
         val other = sealed(plain + (DAYS to ReleaseArchiveFixture.days(ReleaseArchiveFixture.EPOCH_DAY.inc())))
-        assertEquals("a seal for another index", refusal(folder + (INDEX to other.getValue(INDEX))))
-        assertEquals("a seal for another index", refusal(sealed(title = "island")))
+        assertEquals("a seal for another list of files", refusal(folder + (FILES to other.getValue(FILES))))
+        assertEquals("a seal for another index", refusal(sealed(index = sha256(plain.getValue(DAYS)))))
+        assertEquals("a seal for another title", refusal(sealed(title = "island")))
         assertEquals("a seal for other episodes", refusal(sealed(episodes = listOf("s1/e01", "s1/e02"))))
         assertEquals("a signed title that is not sealed", refusal(sealed(doors = "")))
     }
 
     @Test
-    fun everyFileOfTheIndexIsThereSealedAndNoOther() {
+    fun everySignedFileIsThereSealedAndNoOther() {
+        val others = "other sealed files than were signed"
         val asset = plain.keys.single { it.startsWith("assets/") }
-        for (path in plain.keys) {
-            val missing =
-                if (path in
-                    setOf(ROOT_PACK, DAYS)
-                ) {
-                    "missing title metadata"
-                } else {
-                    "sealed files inconsistent with the index"
-                }
+        for (path in plain.keys + INDEX) {
+            val missing = if (path in setOf(ROOT_PACK, DAYS, INDEX)) "missing title metadata" else others
             assertEquals(path, missing, refusal(folder - path))
-            val bytes = plain.getValue(path)
+            val bytes = plain[path] ?: ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(plain))
             assertEquals(path, "a file of a sealed title that is not sealed", refusal(folder + (path to bytes)))
-            val longer = seal(bytes + VERSION, slot(path))
-            assertEquals(path, "a sealed file of another length", refusal(folder + (path to longer)))
+            val changed = folder.getValue(path).let { it.dropLast(FIRST).toByteArray() + it.last().inc() }
+            assertEquals(path, others, refusal(folder + (path to changed)))
         }
-        val stray = folder + ("assets/stray" to folder.getValue(asset))
-        assertEquals("sealed files inconsistent with the index", refusal(stray))
+        assertEquals(others, refusal(folder + ("assets/stray" to folder.getValue(asset))))
+        val signed = sealed(plain + ("notes.txt" to plain.getValue(PANEL)))
+        assertEquals("an unexpected file in a sealed title", refusal(signed))
     }
 
     @Test
@@ -130,6 +125,7 @@ class ReleaseSealTest {
             ROOT_PACK,
             DAYS,
             PANEL,
+            INDEX,
         )) {
             assertEquals(wrong, refusal(sealed(slots = mapOf(path to "s1/e01"))))
         }
@@ -231,13 +227,16 @@ class ReleaseSealTest {
         episodes: List<String> = listOf("s1/e01"),
         doors: String = """{"mark":"A","number":1}""",
         slots: Map<String, String> = emptyMap(),
+        index: String? = null,
     ): Map<String, ByteArray> {
-        val index = ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(files))
-        val list = episodes.joinToString(",") { "\"$it\"" }
-        val said = """{"doors":[$doors],"episodes":[$list],"index":"${sha256(index)}","title":"$title","version":1}"""
-        val statement = said.encodeToByteArray()
-        return files.mapValues { (path, bytes) -> seal(bytes, slots[path] ?: slot(path)) } +
-            mapOf(INDEX to index, STATEMENT to statement, SIGNATURE to sign(statement, signer))
+        val inside = files + (INDEX to ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(files)))
+        val sealed = inside.mapValues { (path, bytes) -> seal(bytes, slots[path] ?: slot(path)) }
+        val list = sealed.toSortedMap().entries.joinToString("") { (path, bytes) -> "${sha256(bytes)} $path\n" }
+        val digests = """"files":"${sha256(list.encodeToByteArray())}","index":"${index ?: sha256(sealed.getValue(INDEX))}""""
+        val days = episodes.joinToString(",") { "\"$it\"" }
+        val statement = """{"doors":[$doors],"episodes":[$days],$digests,"title":"$title","version":1}""".encodeToByteArray()
+        return sealed + (FILES to list.encodeToByteArray()) +
+            mapOf(STATEMENT to statement, SIGNATURE to sign(statement, signer))
     }
 
     private fun seal(
@@ -245,14 +244,7 @@ class ReleaseSealTest {
         slot: String,
     ): ByteArray =
         "STSL".encodeToByteArray() + VERSION + slot.length.toByte() + slot.encodeToByteArray() +
-            ByteArray(
-                NONCE + bytes.size + TAG *
-                    bytes
-                        .toList()
-                        .chunked(PIECE)
-                        .size
-                        .coerceAtLeast(EMPTY.inc()),
-            ) { it.toByte() }
+            ByteArray(NONCE + bytes.size + TAG) { it.toByte() }
 
     private fun sign(
         statement: ByteArray,

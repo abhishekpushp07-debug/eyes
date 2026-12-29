@@ -105,7 +105,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     ) {
         archive.entries().asSequence().forEach { refuseFixture(it.name) }
         val seals = ReleaseSeals.of(archive, prefix, requestedTitles.get(), sealedBuild.getOrElse(false))
-        val inventory = ReleaseTitleInventory(requestedTitles.get(), seals)
+        val inventory = ReleaseTitleInventory(requestedTitles.get())
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
@@ -129,6 +129,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
         inventory.verify()
+        seals.verify()
     }
 
     // Whole folder names only. A short ID such as p52 is an honest part of a digest, a class or a file name,

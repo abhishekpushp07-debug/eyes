@@ -8,7 +8,6 @@ import java.util.HexFormat
 /** One inventory per ZIP. Compare the bytes observed in the same pass, in either entry order. */
 internal class ReleaseTitleInventory(
     private val requested: Set<String>,
-    private val seals: ReleaseSeals = ReleaseSeals(emptySet()),
 ) {
     private data class Payload(
         val size: Int,
@@ -82,15 +81,13 @@ internal class ReleaseTitleInventory(
             fields.collectFields(file, fileKeys, "path")
             val size = file["size"] as? Int ?: reject("invalid file size")
             val sha = file["sha256"] as? String ?: reject("missing file digest")
-            if (!seals.allows(id, path)) checkIndexedPath(path, sha)
+            checkIndexedPath(path, sha)
             if (listed.put("$TITLES$id/$path", Payload(size, sha)) != null) reject("duplicate indexed path")
         }
     }
 
     fun verify() {
-        val (sealed, open) = listed.toList().partition { (name, _) -> seals.covers(name) }
-        seals.verify(sealed.associate { (name, payload) -> name to payload.size })
-        if (open.toMap() != observed) reject("title payloads inconsistent with the index")
+        if (listed != observed) reject("title payloads inconsistent with the index")
     }
 }
 
@@ -139,8 +136,8 @@ internal const val CATALOG = "${TITLES}catalog"
 
 // Structural paths may contain an ordinary word that is also an ID. The forbidden vocabulary scan
 // still receives these paths unmodified.
-private val episodePath = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")
-private val assetPath = Regex("""assets/[a-f0-9]{64}""")
+internal val episodePath = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")
+internal val assetPath = Regex("""assets/[a-f0-9]{64}""")
 private const val EPISODE_DIGITS = 2
 private const val FIRST_EPISODE = 1
 private const val MAX_SEASON_LENGTH = 48

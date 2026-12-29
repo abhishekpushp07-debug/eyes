@@ -3,6 +3,8 @@ package studio.script.cli
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.DoorPlace
 import studio.script.model.seal.Invitation
+import studio.script.model.seal.KeyRing
+import studio.script.model.seal.SealStatement
 import studio.script.model.seal.SealVerdict
 import studio.script.model.seal.SealedFolder
 import studio.script.model.seal.TrustedKeys
@@ -19,9 +21,16 @@ internal class SealedPractice(
     val released = PracticeTitle.folder.releasedThrough(through)
     val build: Map<String, ByteArray> = released.seal(listOf(guest), signer)
 
+    private val title get() = released.folder.pack.manifest.id
+
+    /** Where a file of the title lies in this build. Only a guest can work it out. */
+    fun place(path: String): String {
+        val door = checkNotNull(SealStatement.read(build.getValue(SealStatement.FILE))).doors.single()
+        return checkNotNull(KeyRing.open(door, doorKey, title)).place(path)
+    }
+
     /** What a phone that trusts [signer] makes of these files: the fault, or the first file that does not open, or nothing. */
     fun refusal(files: Map<String, ByteArray>): String? {
-        val title = released.folder.pack.manifest.id
         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
         val folder = SealedFolder(title, trusted) { files[it] ?: throw FileNotFoundException(it) }
         val verdict = folder.open { door -> doorKey.takeIf { door.number == guest.invitation.door } }

@@ -60,7 +60,7 @@ internal fun SealVerdict.Open.files(open: (String) -> InputStream): (String) -> 
         if (statement != null && path == SealedFolder.INDEX) {
             (read(path) ?: throw PackIntegrityFailure()).inputStream()
         } else {
-            val file = open(path)
+            val file = open(place(path))
             stream(path, file, file.available().toLong()) ?: file.use { throw PackIntegrityFailure() }
         }
     }

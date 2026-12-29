@@ -111,7 +111,7 @@ internal class SealedRepliesTest {
         through: String = "s1/e01",
     ): Pair<Int?, String> {
         val sink = ByteArrayOutputStream()
-        val all = arrayOf("seal", "$compiled", "--through", through, "--out", "$out", *words)
+        val all = arrayOf("seal", "$compiled", "--through", through, "--out", "$out", "--draft", "a test", *words)
         val code = panelCommand(all, Fixtures.repoRoot(), PrintStream(sink), store::environment)
         return code to sink.toString().trim()
     }

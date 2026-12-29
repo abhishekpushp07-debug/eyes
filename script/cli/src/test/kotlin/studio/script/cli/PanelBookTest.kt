@@ -231,7 +231,8 @@ class PanelBookTest {
         val store = ThrowawayStore()
         val out = temporary.newFolder().toPath()
         val words =
-            arrayOf("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$file", "--out", "$out")
+            arrayOf("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$file") +
+                arrayOf("--out", "$out", "--draft", "a test")
         val printed = ByteArrayOutputStream()
         val code = panelCommand(words, folder, PrintStream(printed, true), store::environment)
         assertEquals(SUCCESS, code, "$printed")
