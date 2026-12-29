@@ -40,7 +40,8 @@ internal data class PadFace(
 
 /**
  * Nothing here sends itself. The player reads the glass, enters a code, sees the price and decides.
- * [change] applies its step to the newest state at once: a verdict may arrive while a finger is still drawing.
+ * [change] applies its step to the newest state at once: a verdict may arrive while a finger is still drawing, and a
+ * second tap on Try must find the hand empty, or one mistake would be paid twice.
  */
 @Composable
 internal fun unlockPad(
@@ -69,9 +70,9 @@ internal fun unlockPad(
             digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
         }
         padActions(state, edit) {
-            var code: String? = null
-            change { old -> old.decided().also { next -> code = next.sent.takeIf { old.sent == null } } }
-            code?.let(send)
+            var attempt: PadTry? = null
+            change { newest -> newest.decided().also { attempt = newest.attempt() } }
+            (attempt as? PadTry.Send)?.let { send(it.code) }
         }
     }
 }
