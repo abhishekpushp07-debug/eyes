@@ -39,7 +39,7 @@ public class BranchMap private constructor(
         /** [episodes] are the whole season in order: what an early one sets, a later one may ask for. */
         public fun of(episodes: List<LoweredEpisode>): BranchMap {
             val questions = episodes.flatMap { it.conditions() }.map { it.expr }.distinct()
-            val groups = questions.groupBy { related(it.flags, episodes) }
+            val groups = questions.groupBy { related(it, episodes) }
             val reach = mutableMapOf<Pair<LoweredEpisode, Int>, Reach>()
             for ((flags, asked) in groups) {
                 val states = RoadStates(flags)
@@ -57,17 +57,20 @@ public class BranchMap private constructor(
             return BranchMap(roads.flatten(), uses(episodes), episodes.flatMap { it.ends() })
         }
 
-        /** The flags of a condition, then those of every condition that stands before a line which sets one of them. */
+        /**
+         * The flags of a condition, then those of every other one that decides whether it is reached with them: the passages
+         * it stands in, those that set one of the flags, and those that end the episode before it.
+         */
         private fun related(
-            asked: Set<FlagId>,
+            asked: FlagExpr,
             episodes: List<LoweredEpisode>,
         ): List<FlagId> {
-            var found = asked
+            var found = asked.flags
             do {
                 val before = found
-                found = found + episodes.flatMap { it.guards(found) }
+                found = found + episodes.flatMap { it.guards(asked, found) }
             } while (found.size > before.size && found.size < TOGETHER)
-            return found.take(maxOf(TOGETHER, asked.size))
+            return found.take(maxOf(TOGETHER, asked.flags.size))
         }
 
         private fun uses(episodes: List<LoweredEpisode>): Map<FlagId, FlagUse> {
@@ -95,21 +98,27 @@ private fun LoweredEpisode.setters(flag: FlagId): List<Int> =
         ask != null && pack.interactions[ask.interaction].options.any { flag in it.flags }
     }
 
-/** The flags of every condition around a line that sets one of [flags]. */
-private fun LoweredEpisode.guards(flags: Set<FlagId>): List<FlagId> {
-    val setters = flags.flatMap(::setters)
+/** The flags of every condition around a place where it matters to [asked] whether it is played. */
+private fun LoweredEpisode.guards(
+    asked: FlagExpr,
+    flags: Set<FlagId>,
+): List<FlagId> {
+    val matters = flags.flatMap(::setters) + endings() + jumps().filter { it.value.expr == asked }.map { it.index }
     return jumps()
-        .filter { (pc, jump) -> setters.any { it in pc..<jump.to } }
+        .filter { (pc, jump) -> matters.any { it > pc && it < jump.to } }
         .flatMap { it.value.expr.flags }
 }
+
+private fun LoweredEpisode.endings(): List<Int> =
+    pack.ops.indices.filter {
+        (pack.ops[it] as? Op.Lock)?.endsEpisode ==
+            true
+    }
 
 private fun LoweredEpisode.flags(): List<FlagId> =
     pack.interactions.flatMap { it.options }.flatMap { it.flags } + conditions().flatMap { it.expr.flags }
 
-private fun LoweredEpisode.ends(): List<SourceRef> =
-    pack.ops.indices
-        .filter { (pack.ops[it] as? Op.Lock)?.endsEpisode == true }
-        .map(sources.refs::get)
+private fun LoweredEpisode.ends(): List<SourceRef> = endings().map(sources.refs::get)
 
 private fun LoweredEpisode.roads(
     pc: Int,
