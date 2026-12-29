@@ -715,4 +715,47 @@ class ClipFaultsTest {
         assertEquals(listOf(ClipFault.MODEL_DISABLED), f.diagnostics)
         p.close()
     }
+
+    @Test fun deniedFocusAndFailedRefusalKeepTheReplayOnStills() {
+        for (failAt in 1..2) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            f.now = 5000
+            assertEquals(119, p.frame())
+            f.focusAvailable = false
+            var reads = 0
+            images.unreadable = { f.attempts.size == 2 && ++reads == 3 }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            val denied = p.captureFaults()
+            denied(ClipFault.DECODER_ERROR)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            assertEquals(PlaybackState.Ended, p.state.value)
+            f.focusAvailable = true
+            f.free = false
+            reads = 0
+            images.unreadable = { f.attempts.size == 3 && ++reads == failAt }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(0, f.releasedAt)
+            assertEquals(119, f.replayPicture)
+            assertEquals(ClipSize.STILLS, p.size)
+            assertEquals(ClipPicture(119, 96, "key.119"), p.picture())
+            assertEquals(512L, f.lease.bytes())
+            assertTrue(!f.voice && !f.screen)
+            images.unreadable = { false }
+            f.free = true
+            p.play()
+            denied(ClipFault.NO_DECODER)
+            denied(ClipFault.DECODER_ERROR)
+            f.now += 1125
+            assertEquals(ClipPicture(27, 24, "key.27"), p.picture())
+            assertTrue(f.screen && !f.voice)
+            assertEquals(3, f.attempts.size)
+            assertEquals(listOf(ClipFault.NO_DECODER), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
 }

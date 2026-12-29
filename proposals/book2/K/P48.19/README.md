@@ -45,6 +45,12 @@ The replacement test starts a replay at zero with picture 119 pinned, interrupts
 accounting, then reopens on the same Surface. The original faults have no effect
 on the new frame 27 or its words. Use the matching P48.04 lease and override
 `releaseReplay` for both frame numbers. The default retains the visible picture.
+If focus denial delays a replay refund, decoder reports from that attempt
+remain retired. A later host refusal selects the strip once, even if either
+post-acquisition read fails. Use the matching P48.04 refusal callback. After
+repair, replay starts silently from zero without another decoder request.
+The test preserves picture 119 through the refund, shows still 96 for evidence
+119 and later shows still 24 with the words for frame 27.
 Focus loss alone during playback keeps the decoder. A surface loss still applies across reacquisition.
 Damage and model disable still apply to the whole active visit. Reopening the same clip
 retires all old sources. Separate routine detach from actual
