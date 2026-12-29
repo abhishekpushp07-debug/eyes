@@ -11,8 +11,10 @@ internal class SettingsDocument private constructor(val text: String, private va
     }
 
     companion object {
-        private val settings = listOf(Captions, ReduceMotion, BoldText, HighContrast, TwoPress, TextScale)
-            .associateBy { it.key }
+        private val settings = listOf(
+            Captions, ReduceMotion, BoldText, HighContrast, TwoPress, TextScale,
+            LineSpacing, PlainBubbles, AlwaysShowTime, ReadingPace
+        ).associateBy { it.key }
 
         fun open(text: String): SettingsDocument {
             val rows = linkedMapOf<String, IntRange>()

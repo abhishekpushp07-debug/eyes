@@ -20,3 +20,9 @@ The temporary settings file stays separate from session data.
 
 Unsupported schemas reject the file intact. The real P10.12 format, committed Book 1
 fixture, platform TitleId, device storage, directory sync and process or power loss remain unverified.
+
+Four app-wide choices back P41.19. lineSpacing defaults to Standard and
+readingPace to Normal. plainBubbles and alwaysShowTime default to false.
+They do not override system bold or contrast. Existing files need no rewrite
+to supply defaults. Unknown scoped rows remain opaque. The JVM test also
+checks a failed pace edit, retained title captions and exact opaque bytes.

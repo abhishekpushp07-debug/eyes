@@ -69,7 +69,9 @@ private fun invalidInput(file: Path): Int {
     val cases = listOf(
         "", "schema=3", "schema=2\nschema=1", "schema=1\ncaptions=maybe", "schema=2\ntextScale=NaN",
         "schema=2\ntextScale=0", "schema=2\ntextScale=Infinity", "schema=2\ncaptions=On\ncaptions=Off",
-        "schema=2\nsample.1/captions=Off\nsample.1/captions=On", "schema=1\nsample.1/captions=0"
+        "schema=2\nsample.1/captions=Off\nsample.1/captions=On", "schema=1\nsample.1/captions=0",
+        "schema=2\nlineSpacing=4", "schema=2\nreadingPace=slow", "schema=2\nalwaysShowTime=1",
+        "schema=2\nplainBubbles=On", "schema=2\nreadingPace=Fast\nreadingPace=Normal"
     )
     for (case in cases) {
         Files.write(file, case.toByteArray())
@@ -112,6 +114,31 @@ private fun staleEdit(file: Path) {
     check(SettingsV2(file).get(TextScale) == 2f)
 }
 
+private fun reading(file: Path) {
+    val future = "sample.1/lineSpacing=custom\r\nother/alwaysShowTime=unknown\n".toByteArray()
+    Files.write(file, future + old)
+    val store = SettingsV2(file)
+    check(store.get(LineSpacing) == SpacingChoice.Standard && store.get(ReadingPace) == PaceChoice.Normal)
+    check(!store.get(PlainBubbles) && !store.get(AlwaysShowTime))
+    rejects<IllegalArgumentException> { store.set(PlainBubbles, true, first) }
+    store.set(LineSpacing, SpacingChoice.Wide)
+    store.set(PlainBubbles, true)
+    store.set(AlwaysShowTime, true)
+    store.set(ReadingPace, PaceChoice.Slow)
+    store.set(ReadingPace, PaceChoice.Slow)
+    check(store.changes.value == 4L)
+    val reopened = SettingsV2(file)
+    check(reopened.get(ReadingPace, first) == PaceChoice.Slow && reopened.get(LineSpacing) == SpacingChoice.Wide)
+    check(reopened.get(PlainBubbles) && reopened.get(AlwaysShowTime, other))
+    check(reopened.get(Captions, first) == Follow.Off && reopened.get(Captions, other) == Follow.On)
+    val expected = "readingPace=Slow\nalwaysShowTime=true\nplainBubbles=true\nlineSpacing=Wide\n".toByteArray()
+    check(Files.readAllBytes(file).contentEquals(expected + future + migrated))
+    val interrupted = SettingsV2(file) { if (it == 8) throw IOException("Interrupted") }
+    rejects<IOException> { interrupted.set(ReadingPace, PaceChoice.Fast) }
+    check(interrupted.changes.value == 0L && interrupted.get(ReadingPace) == PaceChoice.Slow)
+    check(Files.readAllBytes(file).contentEquals(expected + future + migrated))
+}
+
 fun main() {
     val dir = Files.createTempDirectory("synthetic-settings-")
     try {
@@ -122,7 +149,8 @@ fun main() {
         val rejected = invalidInput(file)
         revisions(file)
         staleEdit(file)
-        println("P41.02 synthetic only | 6 scenarios passed | migration cuts=$migrationCuts | edit cuts=$editCuts")
+        reading(file)
+        println("P41.02 synthetic only | 7 scenarios passed, 4 reading keys | migration cuts=$migrationCuts | edit cuts=$editCuts")
         println("Malformed files rejected=$rejected | observed revisions=0,1,2 | stale edits rejected=2")
     } finally {
         dir.toFile().deleteRecursively()

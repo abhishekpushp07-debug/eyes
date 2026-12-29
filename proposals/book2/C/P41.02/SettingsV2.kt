@@ -41,6 +41,22 @@ object BoldText : Preference("boldText")
 object HighContrast : Preference("highContrast")
 object TwoPress : Preference("twoPress")
 
+enum class SpacingChoice { Standard, Roomy, Wide, Widest }
+enum class PaceChoice { Slow, Normal, Fast }
+
+sealed class ReadingSetting<T>(
+    override val key: String, override val default: T, private val values: List<T>
+) : Setting<T> {
+    override val scope = Scope.App
+    override fun parse(raw: String) = values.firstOrNull { encode(it) == raw }
+    override fun encode(value: T) = value.toString()
+}
+
+object LineSpacing : ReadingSetting<SpacingChoice>("lineSpacing", SpacingChoice.Standard, SpacingChoice.entries)
+object PlainBubbles : ReadingSetting<Boolean>("plainBubbles", false, listOf(false, true))
+object AlwaysShowTime : ReadingSetting<Boolean>("alwaysShowTime", false, listOf(false, true))
+object ReadingPace : ReadingSetting<PaceChoice>("readingPace", PaceChoice.Normal, PaceChoice.entries)
+
 object TextScale : Setting<Float> {
     override val key = "textScale"
     override val default = 1f
