@@ -3,6 +3,8 @@ package studio.surfaces
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.effects
 import androidx.compose.runtime.release
+import androidx.compose.runtime.wheelKeys
+import androidx.compose.ui.viewinterop.wheels
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.session.SessionState
@@ -263,5 +265,126 @@ internal class NotebookSearchTest {
         column.render(0)
         assertEquals(listOf("heading 2020"), column.labels)
         assertEquals(3, reads.size)
+    }
+
+    private fun native(monthLabel: String = "Month", dayLabel: String = "Day") {
+        wheels.clear()
+        wheelKeys.clear()
+        controls.clear()
+        val labels = NotebookDateLabels(
+            "Any year", "Window", { "$monthLabel ${it ?: "?"}" }, { "$dayLabel ${it ?: "?"}" },
+        )
+        NotebookSearch(page, SearchScope(), ::SearchActions, input, days, ::read, labels) { 100L }
+        if (effects.isNotEmpty()) effects.removeAt(0)()
+    }
+
+    private fun mount() {
+        native()
+        assertEquals("Any year", page.chip!!.label)
+        page.chip!!.open()
+        native()
+        assertTrue(wheels.isEmpty())
+        native()
+        assertEquals(listOf("Minimize", "Window"), controls.map { it.first })
+    }
+
+    @Test fun nativeWheelsOfferSparseRevealedPairsAndOnlyTheSelectedDateGetsHeadings() {
+        revealed = { hits + DaySearch.Hit(23, 4, 2024, hits.first().row) + DaySearch.Hit(6, 11, 2025, hits.last().row) }
+        mount()
+        assertEquals(listOf("Month ?", "Month 4", "Month 11"), wheels.first().displayedValues.toList())
+        assertFalse(wheels.last().isEnabled)
+        wheels.first().change(1)
+        native()
+        assertTrue(column.types.isEmpty())
+        assertEquals(listOf("Day ?", "Day 9", "Day 23"), wheels.last().displayedValues.toList())
+        wheels.last().change(2)
+        native()
+        assertEquals(listOf(1, 2), wheels.map { it.value })
+        column.types.indices.forEach(column.render)
+        assertEquals(listOf("heading 2024"), column.labels.filter { it.startsWith("heading") })
+        val oldDay = wheels.last()
+        wheels.first().change(2)
+        native()
+        oldDay.change(1)
+        assertTrue(column.types.isEmpty())
+        assertEquals(listOf(2, 0), wheels.map { it.value })
+        assertEquals(listOf("Day ?", "Day 6"), wheels.last().displayedValues.toList())
+        wheels.last().change(1)
+        native()
+        column.render(0)
+        assertEquals(listOf("heading 2025"), column.labels)
+        controls.last().second()
+        native()
+        assertTrue(wheels.isEmpty())
+        assertEquals(TimeSearch(1), state.takeDue(180)!!.filters)
+    }
+
+    @Test fun nativeMonthKeepsOnlyAStillAvailableDayAndPromptClearsResults() {
+        revealed = { hits + DaySearch.Hit(9, 11, 2025, hits.first().row) }
+        mount()
+        wheels.first().change(1)
+        native()
+        wheels.last().change(1)
+        native()
+        wheels.first().change(2)
+        native()
+        assertEquals(listOf(2, 1), wheels.map { it.value })
+        column.render(0)
+        assertEquals(listOf("heading 2025"), column.labels)
+        wheels.last().change(0)
+        native()
+        assertTrue(column.types.isEmpty())
+        wheels.first().change(0)
+        native()
+        assertEquals(listOf(0, 0), wheels.map { it.value })
+        assertFalse(wheels.last().isEnabled)
+    }
+
+    @Test fun nativeWheelIdentityChangesForANewMonthWithTheSameDaysAndForTranslatedLabels() {
+        revealed = { hits + DaySearch.Hit(9, 11, 2025, hits.first().row) }
+        mount()
+        wheels.first().change(1)
+        native()
+        val april = wheelKeys.toList()
+        val oldDay = wheels.last()
+        wheels.first().change(2)
+        native()
+        val november = wheelKeys.toList()
+        assertEquals(april.first(), november.first())
+        assertNotEquals(april.last(), november.last())
+        oldDay.change(1)
+        native("M", "D")
+        assertNotEquals(november.first(), wheelKeys.first())
+        assertNotEquals(november.last(), wheelKeys.last())
+        assertEquals(listOf("D ?", "D 9"), wheels.last().displayedValues.toList())
+        assertTrue(column.types.isEmpty())
+    }
+
+    @Test fun nativeWheelCallbacksCannotSurviveRollbackOrRestore() {
+        mount()
+        wheels.first().change(1)
+        native()
+        wheels.last().change(1)
+        native()
+        val old = wheels.first()
+        controls.first().second()
+        native()
+        assertTrue(wheels.isEmpty())
+        controls.single().second()
+        native()
+        old.change(0)
+        native()
+        assertEquals(listOf(1, 1), wheels.map { it.value })
+        val restored = wheels.last()
+        page.frames.value = SessionState()
+        revealed = { emptyList() }
+        restored.change(0)
+        native()
+        assertTrue(wheels.isEmpty())
+        native()
+        assertTrue(wheels.none { it.isEnabled })
+        assertEquals(listOf("Month ?", "Day ?"), wheels.map { it.displayedValues.single() })
+        assertTrue(column.types.isEmpty())
+        assertTrue(pins.isEmpty() && opened.isEmpty())
     }
 }

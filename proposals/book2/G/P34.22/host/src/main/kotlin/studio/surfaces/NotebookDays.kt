@@ -45,6 +45,7 @@ internal class NotebookDays<T : Any>(
     val panel get() = visible.value
     val anyYear get() = filter.window == null
     val minimized get() = surface.minimized || visit?.minimized == true
+    val selection get() = wheels.takeIf { anyYear && !minimized && !stale() }
     val months get() = if (stale()) emptyList() else search.months
     fun days(month: Int) = if (stale()) emptyList() else search.days(month)
 

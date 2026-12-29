@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import studio.engine.session.SessionState
 
-internal class SearchActions
+internal class SearchActions(val chip: FilterChip? = null)
 internal class SearchScope
 internal class FilterChip(val label: String, val selected: Boolean, val open: () -> Unit)
 
@@ -17,6 +17,7 @@ internal class SearchResults {
     var minimized = false
     var closed = false
     var ordinary = 0
+    var chip: FilterChip? = null
     fun visible(frame: SessionState) = !closed && frame.playing
     fun change(text: String, scope: SearchScope, nowMs: Long) = queries.change(text, scope, nowMs)
     fun minimize() { minimized = true }
@@ -26,4 +27,5 @@ internal class SearchResults {
 @Composable
 internal fun ConversationSearch(page: SearchResults, scope: SearchScope, actions: SearchActions, input: TextFieldState) {
     page.ordinary++
+    page.chip = actions.chip
 }

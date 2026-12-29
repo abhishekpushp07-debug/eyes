@@ -5,13 +5,14 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For all twenty-one host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For the host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. The fixture directory is JVM-only. Exclude it
 entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
-layout, modifiers, Studio kit, session frames, FilterChip, SearchResults and the ordinary four-argument
-ConversationSearch. Tests execute the seven-argument overload, NotebookDayResults,
+layout, modifiers, AndroidView, NumberPicker, Studio kit, session frames, FilterChip, SearchResults
+and the ordinary four-argument ConversationSearch. Tests execute NotebookSearch, its wheels,
+the seven-argument overload, NotebookDayResults,
 SearchTimeFilter, both SearchState instances and SearchSurface. They manually run frame effects,
 wheel, lazy item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
 recomposition or visual measurements run in this check.
@@ -42,13 +43,18 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   the mounted board's Finder and refresh after a result, refusal or visibility change.
 - Create one NotebookDays per visit with the same SearchSurface as SearchResults, the live
   SearchTimeFilter and its DaySearch. Supply only the current frame's revealed hits, localized
-  headings and ordinary eligible DayAction handlers. Include page.anyYearChip(localizedLabel, days)
-  in SearchActions.chips. Rebuild it for each ordinary frame and on return from the wheels.
+  headings and ordinary eligible DayAction handlers. Call NotebookSearch with a function creating
+  SearchActions whose chips include the supplied current any-year chip, the ordinary text input,
+  the visit, a revealed reader, NotebookDateLabels and the host's millisecond clock.
   A fresh press retires both the conversation query and the one-day query before the first wheel
-  press. Use ConversationSearch(page, scope, actions, input, days, readRevealed) with the trailing
-  controls slot. The controls
-  receive revealed months, days for a month, a day/month selection callback and a return-to-window
-  callback taking the current time in milliseconds. Call select even for invalid pairs.
+  press. The caller fills ConversationSearch's controls slot with the window button and two
+  native NumberPickers. Localize the month and day prompts for null and each complete spoken
+  value otherwise. Zero on each picker clears that choice. Other positions map only to
+  revealed months or the chosen month's revealed days. Changing month keeps a valid day,
+  otherwise clears it and the results. No date is selected on entry. A changed range or label
+  creates a new wheel. A month change always replaces the day wheel, even for identical days.
+  Restore uses the visit's pair and current choices. Disable platform view state
+  saving so previous picker indices cannot select values in a new range.
   Supply a synchronous reader of the given SessionState's revealed hits in append order.
   The post-composition effect reads on entry and frame changes, including while minimized.
   A hidden frame or history clears the projection without reading it. On return even the same
@@ -75,7 +81,9 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM calls only. The Android caller still needs to adopt the overload, install the chip
-and supply real wheels and the revealed field producer. The actual mini, Android compilation, TalkBack, both themes,
+Synthetic JVM calls only. The application still needs to adopt NotebookSearch and supply
+localized labels, ordinary actions and the live revealed field producer. The JVM recorders
+exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
+actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.

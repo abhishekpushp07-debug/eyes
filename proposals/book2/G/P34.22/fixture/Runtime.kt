@@ -26,3 +26,9 @@ fun key(value: Any, block: () -> Unit) {
     check(value === owner)
     block()
 }
+
+val wheelKeys = mutableListOf<List<Any?>>()
+fun key(vararg values: Any?, block: () -> Unit) {
+    wheelKeys.add(values.toList())
+    block()
+}
