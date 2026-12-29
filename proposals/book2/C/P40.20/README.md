@@ -10,6 +10,17 @@ kotlin -classpath "$out/test.jar" studio.ui.phone.ReturningPlayerTestKt
 ```
 
 Keep one ReturningPlayer per profile across title handles and story resets.
+Use `ReturningPlayer.afterInstall` only on the serialized writer after it
+has verified and committed a local installation. Bind `current` to this
+exact active slot, profile, title, edition and revision. Retire permanently
+on replacement. A false result before or during skill lookup aborts the
+whole operation. Use a pure lookup over this edition's finished episodes.
+An absent book adds only learnt bits to P40.04. Reopen with a present book
+after success, without retaining episode metadata. A full forget must retire
+the install record too. No J42 P44.06 inspection, P44.09 review or P44.11
+action supplies installation authority. The caller owns this evidence.
+
+For the older in-memory constructor, use only committed local input.
 Retain the original bookPresentAtImport status and the finished-episode
 snapshot with the restore record through host recreation. Opening a prompt
 creates a local sidecar, so file existence cannot supply this flag. Clear
@@ -59,6 +70,6 @@ covered the prompt. Keep any positive writer receipt even when a callback
 opened settings before returning.
 
 The P40.12 hub owns the install receipt independently of both reset paths.
-Persisting inferred knowledge across process death, restoring the actual
-P44 book, P10.14 host wiring, tips integration, install storage, Android
+Atomic installation across save and book, restoring the actual P44 book,
+P10.14 host wiring, tips integration, install storage, Android process death
 and formal gates remain open.

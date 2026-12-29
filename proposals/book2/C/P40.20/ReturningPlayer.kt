@@ -17,6 +17,28 @@ class ReturningPlayer(
         if (!bookPresentAtImport) finishedEpisodes.flatMapTo(inferred, skillsUsed)
     }
 
+    companion object {
+        /** Called on the serialized writer only after the verified local slot has been installed. */
+        fun afterInstall(
+            book: SkillBook,
+            bookPresentAtImport: Boolean,
+            finishedEpisodes: Set<Int>,
+            current: () -> Boolean,
+            skillsUsed: (Int) -> Set<Skill>
+        ): ReturningPlayer? {
+            if (!current()) return null
+            if (!bookPresentAtImport) {
+                val skills = linkedSetOf<Skill>()
+                for (episode in finishedEpisodes.toList()) {
+                    skills.addAll(skillsUsed(episode))
+                    if (!current()) return null
+                }
+                book.rememberFinished(skills)
+            }
+            return ReturningPlayer(true, emptySet(), skillsUsed)
+        }
+    }
+
     fun known(book: SkillBook): Set<Skill> = book.known() + inferred
 
     /** Retire delayed callbacks across title handles, keeping both the book and imported knowledge. */

@@ -8,6 +8,37 @@ import studio.script.model.guidance.Interaction.Kind
 import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.SkillBook
 import studio.ui.phone.guide.SkillEvent
+import studio.ui.phone.guide.SkillProgress
+
+private fun installedBook(first: SkillBook, second: SkillBook) {
+    val episodes = setOf(1, 2)
+    fun present() = checkNotNull(ReturningPlayer.afterInstall(first, true, episodes, { true }) {
+        error("Present book")
+    })
+    check(present().known(first).isEmpty())
+    check(ReturningPlayer.afterInstall(first, false, episodes, { false }) { error("Uncommitted") } == null)
+    var active = true
+    check(ReturningPlayer.afterInstall(first, false, episodes, { active }) {
+        check(it == 1)
+        active = false
+        setOf(Skill.Proof)
+    } == null)
+    check(second.known().isEmpty())
+
+    val imported = checkNotNull(ReturningPlayer.afterInstall(first, false, episodes, { true }) {
+        if (it == 1) setOf(Skill.Compare) else setOf(Skill.Compare, Skill.Search)
+    })
+    imported.storyReset()
+    val reopened = present()
+    check(reopened.known(second) == setOf(Skill.Compare, Skill.Search))
+    check(first.progress(Skill.Compare) == SkillProgress(false, false, 0))
+    val prompt = reopened.open(second, Interaction(Kind.Proof, setOf(Form.Pin, Form.Pair)))
+    check(prompt.primary == Skill.Compare && !prompt.firstUse && !prompt.claim(1))
+    check(prompt.claim(2) && !present().open(first, Skill.Compare).claim(3))
+    check(Skill.Proof !in first.known())
+    reopened.forget(second)
+    check(present().known(first).isEmpty())
+}
 
 private fun settingsReturn(first: SkillBook, second: SkillBook) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
@@ -45,6 +76,7 @@ fun main() {
         val existing = ReturningPlayer(true, setOf(1, 2)) { error("present even when empty") }
         val a = book("A")
         val b = book("B")
+        installedBook(a, b)
         settingsReturn(a, b)
         check(existing.known(a).isEmpty())
         a.record(Skill.Compare, SkillEvent.DoneUnaided)
@@ -118,5 +150,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.20 two titles, five settings visits, mixed primary, replay, three inferred skills, reset and forget")
+    println("P40.20 two titles, five settings visits, mixed primary, two installed skills, retired install, reset/forget")
 }
