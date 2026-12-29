@@ -3,6 +3,7 @@ package studio.ui.settings.panel
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.Away
+import studio.panel.BrokenHow
 import studio.panel.LostWhy
 import studio.script.model.words.P57AfterWords
 import studio.script.model.words.P57PageWords
@@ -55,4 +56,11 @@ internal object PanelKeys {
         }
 
     fun of(away: Away): String = if (away == Away.DAY) P57PageWords.ROW_STOP_DAY else P57PageWords.ROW_STOP_LONGER
+
+    fun of(how: BrokenHow): String =
+        when (how) {
+            BrokenHow.FELL -> P57PageWords.ROW_BROKEN_FELL
+            BrokenHow.RESTARTED -> P57PageWords.ROW_BROKEN_RESTARTED
+            BrokenHow.BACKUP -> P57PageWords.ROW_BROKEN_BACKUP
+        }
 }

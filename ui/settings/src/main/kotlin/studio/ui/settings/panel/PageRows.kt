@@ -34,15 +34,7 @@ private fun PanelRecord.sentences(): List<Said> =
         }
 
         is PanelRecord.Miss -> {
-            listOfNotNull(
-                miss(),
-                option?.let {
-                    Said(
-                        P57PageWords.ROW_MISS_WHICH,
-                        places("option" to it.inc()),
-                    )
-                },
-            )
+            misses()
         }
 
         is PanelRecord.Solved -> {
@@ -50,11 +42,15 @@ private fun PanelRecord.sentences(): List<Said> =
         }
 
         is PanelRecord.Lost -> {
-            listOfNotNull(Said(P57PageWords.ROW_LOST), why?.let { Said(PanelKeys.of(it)) })
+            listOfNotNull(P57PageWords.ROW_LOST, why?.let(PanelKeys::of)).map { Said(it) }
         }
 
         is PanelRecord.Answer -> {
             asked()
+        }
+
+        is PanelRecord.Broken -> {
+            listOf(Said(PanelKeys.of(how)))
         }
 
         is PanelRecord.Finished -> {
@@ -67,6 +63,9 @@ private fun PanelRecord.Answer.asked(): List<Said> =
 
 private fun PanelRecord.Solved.solved(): Said =
     if (hint == NO_HINT) Said(P57PageWords.ROW_SOLVED) else Said(P57PageWords.ROW_SOLVED_HINT, places("hint" to hint))
+
+private fun PanelRecord.Miss.misses(): List<Said> =
+    listOfNotNull(miss(), option?.let { Said(P57PageWords.ROW_MISS_WHICH, places("option" to it.inc())) })
 
 private fun PanelRecord.Miss.miss(): Said {
     val key =

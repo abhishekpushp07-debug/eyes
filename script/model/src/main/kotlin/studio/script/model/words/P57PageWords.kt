@@ -37,6 +37,9 @@ public object P57PageWords {
     public const val ROW_PASSED: String = "panel.row.passed"
     public const val ROW_FINISHED: String = "panel.row.finished"
     public const val ROW_LOST: String = "panel.row.lost"
+    public const val ROW_BROKEN_FELL: String = "panel.row.broken.fell"
+    public const val ROW_BROKEN_RESTARTED: String = "panel.row.broken.restarted"
+    public const val ROW_BROKEN_BACKUP: String = "panel.row.broken.backup"
 
     internal val lines =
         arrayOf(
@@ -185,5 +188,23 @@ public object P57PageWords {
             ROW_PASSED to Line("Jawab nahi diya gaya.", "जवाब नहीं दिया गया।", "Passed by."),
             ROW_FINISHED to Line("Din poora hua.", "दिन पूरा हुआ।", "The day was finished."),
             ROW_LOST to Line("Yahan baat samajh nahi aayi.", "यहाँ बात समझ नहीं आई।", "This lost you."),
+            ROW_BROKEN_FELL to
+                Line(
+                    "App beech mein band ho gaya. Galti hamari thi.",
+                    "ऐप बीच में बंद हो गया। ग़लती हमारी थी।",
+                    "The app fell over here. That was our fault.",
+                ),
+            ROW_BROKEN_RESTARTED to
+                Line(
+                    "Naye build ne yeh din shuru se chalaya.",
+                    "नए बिल्ड ने यह दिन शुरू से चलाया।",
+                    "A new build made this day begin again.",
+                ),
+            ROW_BROKEN_BACKUP to
+                Line(
+                    "Save padha nahi gaya. Uski purani copy se kahani aage badhi.",
+                    "सेव पढ़ा नहीं गया। उसकी पुरानी कॉपी से कहानी आगे बढ़ी।",
+                    "The save could not be read. The story went on from an older copy.",
+                ),
         )
 }

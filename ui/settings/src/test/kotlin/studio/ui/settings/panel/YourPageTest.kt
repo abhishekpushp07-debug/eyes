@@ -8,6 +8,7 @@ import org.junit.rules.TemporaryFolder
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.Away
+import studio.panel.BrokenHow
 import studio.panel.LostWhy
 import studio.panel.MissKind
 import studio.panel.PanelDay
@@ -65,6 +66,7 @@ internal class YourPageTest {
             for (option in 0..2) add(PanelRecord.Miss(at, today, MissKind.OPTION, 1, option))
             for (hint in 0..2) add(PanelRecord.Solved(at, today, hint))
             for (why in listOf(null) + LostWhy.entries) add(PanelRecord.Lost(at, today, why))
+            for (how in BrokenHow.entries) add(PanelRecord.Broken(at, today, how))
             for (question in AfterQuestion.entries) add(PanelRecord.Answer(at, today, question))
             for (answer in AfterAnswer.entries) add(PanelRecord.Answer(at, today, answer.to, answer))
             add(PanelRecord.Finished(at, today))
