@@ -36,6 +36,13 @@ internal class CreditRollTest {
     }
 
     @Test
+    fun `a sharper screen has more pixels and takes as long`() {
+        val sharp = CreditRoll(season * SHARP, WINDOW * SHARP, SHARP)
+        assertTrue(abs(roll().placeAt(20_000L) * SHARP - sharp.placeAt(20_000L)) < 1f)
+        assertTrue(abs(sharp.end() - roll().end()) < 20L)
+    }
+
+    @Test
     fun `it starts and ends softly and never jumps, whatever frames are dropped`() {
         val roll = roll()
         val end = roll().end()
@@ -123,6 +130,11 @@ internal class CreditRollTest {
         skipped.skip(0L)
         assertEquals(listOf(true, false), List(2) { skipped.ends(0L) })
 
+        val stopped = roll()
+        stopped.tap(10L)
+        stopped.skip(20L)
+        assertTrue(stopped.ends(20L), "whoever has stopped it may still leave")
+
         val held = roll()
         held.take(10L)
         held.drag(LONG.toFloat())
@@ -136,6 +148,7 @@ internal class CreditRollTest {
     private companion object {
         const val LINE = 44f
         const val WINDOW = 640f
+        const val SHARP = 2.75f
         const val LONG = 200_000L
         const val NEAR = 0.01f
         const val FASTEST = 0.036f
