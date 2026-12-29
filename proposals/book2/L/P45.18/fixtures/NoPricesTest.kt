@@ -12,10 +12,14 @@ object NoPricesTest {
         CheckNoPricesTask.checkNoPrices(path, clean)
         CheckNoPricesTask.checkNoPrices(path, "status = \"PAUSED 3\"")
         val digit = '0'
+        val arabicDigit = '\u0660'
         val space = '\u00a0'
+        fun escaped(vararg codes: String) = codes.joinToString("") { "\\$it" }
         val literals = listOf(
             "₹$digit", "$digit€", "USD$space$digit", "${digit}inr",
-            "£\u200e\u202f$digit", "\u0660\tAED", "￥．$digit", "USD\u200f−$digit",
+            "£\u200e\u202f$digit", "$arabicDigit\tAED", "￥．$digit", "USD\u200f−$digit",
+            escaped("u20AC", "u0031"), escaped("U0001D7CE", "u00A0") + "EUR",
+            "U" + escaped("u0053D", "t") + digit, escaped("U0000FF04") + digit,
         )
         for (literal in literals) {
             val failure = runCatching {
@@ -23,6 +27,10 @@ object NoPricesTest {
             }.exceptionOrNull()
             check(failure is IllegalStateException && failure.message == "$path:3 contains a currency amount")
         }
+        val cleanEscapes = listOf(
+            "\\" + escaped("u20AC") + digit, escaped("UFFFFFFFF") + digit, "PAU" + escaped("u0053") + "ED $digit",
+        )
+        for (literal in cleanEscapes) CheckNoPricesTask.checkNoPrices(path, "line = \"$literal\"")
         val type = "CRC" + "32"
         val header = "import java.util.zip.$type\n"
         val call = "val bytes = $type().value"
@@ -33,12 +41,15 @@ object NoPricesTest {
             "Fixture.kt" to header + "val label = \"$call\"",
             "Fixture.kt" to header + "val label = \"\"\"\n$call\n\"\"\"",
             "Fixture.kt" to header + "$call // $type",
+            "Fixture.kt" to "val label = \"" + escaped("u20B9", "uD835", "uDFCE") + "\"",
+            "Fixture.kt" to header + "val label = \"$digit" + escaped("u20AC") + "\"",
         )
         for ((file, text) in invalid) {
             val failure = runCatching { CheckNoPricesTask.checkNoPrices(file, text) }.exceptionOrNull()
             check(failure is IllegalStateException)
         }
         val rejected = literals.size + invalid.size
-        println("NoPricesTest passed: ${sources.size} source files, 3 clean inputs, $rejected rejected inputs")
+        val accepted = 3 + cleanEscapes.size
+        println("NoPricesTest passed: ${sources.size} source files, $accepted clean inputs, $rejected rejected inputs")
     }
 }
