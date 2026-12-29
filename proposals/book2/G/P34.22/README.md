@@ -5,10 +5,14 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For all nine host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For all thirteen host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
-5318a2bce38e7d2a08aaed51390d89613e977155. Only the Compose Immutable marker is stubbed for the JVM.
+5318a2bce38e7d2a08aaed51390d89613e977155. The fixture directory is JVM-only. Exclude it
+entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
+layout, heading modifier and Studio kit calls. The tests invoke the real NotebookDayResults
+function and manually run item, click and disposal callbacks. No Compose compiler, accessibility
+service, automatic recomposition or visual measurements run in this check.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
@@ -44,11 +48,13 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   On return give the reader a fresh preview identity and call NotebookDays.restore. This restores
   SearchSurface and reselects the last displayed date against the current fields. Discard the
   binding on a slot, branch, mode or locale change. Never replay a previous activation.
-  Store the latest NotebookPanel supplied to publish in the UI state. Use its size for
-  StudioLazyColumn and capture that exact panel in the item lambda. Read panel[index] there.
-  Skip a null item, even if an earlier layout requested it. Render Heading.text with heading
-  semantics. If the host supplies speech on focus, call Heading.speak once. Render Result.row
-  with its source label, value and existing controls. Keep each row separate even for identical text.
+  Use NotebookDayResults(days) as the only result list in this mode. Mount it once per visit,
+  outside the ordinary ConversationSearch query effect, recent list and count announcement.
+  NotebookDays.panel is now observable state. The column scopes position keys to one panel,
+  reads each item lazily and uses native heading semantics for the year or day-only text.
+  Do not also call Heading.speak there. Distinct fields with identical labels and text keep
+  independent buttons. Disposal and stale refusals withdraw only the captured panel.
+  Rebuild with fresh eligibility on return. Never keep a raw group as a UI callback.
   Use the shared row actions for open, answer and pin. DaySection.action checks the preview and
   routes the original group and row. Keep eligibility and confirmation with the ordinary host.
   Replacing the preview retires the old actions
@@ -56,6 +62,7 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM semantics only. Production P34.08 UI and notebook wiring, actual mini, Android, TalkBack, both themes,
+Synthetic JVM calls only. Mounting the slot in the live P34.08 filter, real wheels and revealed
+field callbacks, actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.

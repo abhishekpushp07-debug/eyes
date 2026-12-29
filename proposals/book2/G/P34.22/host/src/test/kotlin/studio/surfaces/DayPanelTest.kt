@@ -42,14 +42,13 @@ internal class DayPanelTest {
         host.dayPanel(sections, 7, 2, ::actions)
 
     @Test fun lazyListPutsEachHeadingBeforeItsRowsAndSharesTheActualButtons() {
-        lateinit var panel: NotebookPanel
-        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
         filter.useAnyYear()
         page.select(7, 2)
         assertTrue(page.replace {
             hits + DaySearch.Hit(7, 2, null, first) + DaySearch.Hit(7, 2, 2019, second)
         })
-        val shown = panel
+        val shown = page.panel
         assertEquals(7, shown.size)
         val headings = listOf(0, 2, 5).map { shown[it] as NotebookPanel.Heading }
         assertEquals(listOf("Year 2019", "Year 2021", "Day only"), headings.map { it.text })
@@ -59,8 +58,8 @@ internal class DayPanelTest {
         page.groups.flatMap { it.rows }.forEachIndexed { i, row -> assertSame(row, rows[i]) }
         assertTrue(rows[2].actions[1].perform())
         assertEquals(listOf(first.target), answers)
-        assertEquals(0, panel.size)
-        assertNotSame(shown, panel)
+        assertEquals(0, page.panel.size)
+        assertNotSame(shown, page.panel)
         assertNull(shown[4])
         assertFalse(headings.first().speak())
         assertFalse(rows.first().actions.first().perform())
@@ -68,12 +67,11 @@ internal class DayPanelTest {
     }
 
     @Test fun externalMinimizeSilencesACapturedHeadingEvenBeforePreviewReplacement() {
-        lateinit var panel: NotebookPanel
         val reader = CaseA11y(ForensicsA11y(words, false, speech::add) { preview })
-        val page = NotebookDays(reader, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        val page = NotebookDays(reader, surface, filter, search, "Day only", { "Year $it" }, ::actions)
         filter.useAnyYear()
         page.select(7, 2)
-        val old = panel
+        val old = page.panel
         val heading = old[0] as NotebookPanel.Heading
         surface.open("B", 3)
         assertNull(old[0])
@@ -82,38 +80,36 @@ internal class DayPanelTest {
         preview = Any()
         page.restore()
         assertFalse(heading.speak())
-        assertTrue((panel[0] as NotebookPanel.Heading).speak())
+        assertTrue((page.panel[0] as NotebookPanel.Heading).speak())
         assertEquals(listOf("Year 2021"), speech)
         assertEquals(listOf("B" to 3L), jumps)
     }
 
     @Test fun liveRollbackPublishesEmptyBeforeReadingAndRetiresDeferredPaints() {
-        lateinit var panel: NotebookPanel
-        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
         filter.useAnyYear()
         page.select(7, 2)
-        val old = panel
+        val old = page.panel
         val heading = old[0] as NotebookPanel.Heading
         val pin = (old[1] as NotebookPanel.Result).row.actions.last()
         assertTrue(page.replace {
-            assertNotSame(old, panel)
-            assertEquals(0, panel.size)
+            assertNotSame(old, page.panel)
+            assertEquals(0, page.panel.size)
             assertNull(old[1])
             assertFalse(heading.speak())
             assertFalse(pin.perform())
             emptyList()
         })
-        assertNull(panel[0])
+        assertNull(page.panel[0])
         assertTrue(page.groups.isEmpty())
         assertTrue(page.replace { hits })
-        assertEquals(3, panel.size)
+        assertEquals(3, page.panel.size)
         assertNull(old[1])
         assertFalse(pin.perform())
         assertTrue(speech.isEmpty() && pins.isEmpty())
     }
 
     @Test fun nestedRefreshSurvivesARefusalAndAnOlderRevealRead() {
-        lateinit var panel: NotebookPanel
         lateinit var page: NotebookDays<Pair<String, Long>>
         page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, {
             listOf(DayAction("Pin") {
@@ -123,17 +119,17 @@ internal class DayPanelTest {
                 })
                 false
             })
-        }) { panel = it }
+        })
         filter.useAnyYear()
         page.select(7, 2)
-        val old = panel
+        val old = page.panel
         val pin = (old[1] as NotebookPanel.Result).row.actions.single()
         assertFalse(pin.perform())
         assertFalse(pin.perform())
         assertNull(old[0])
-        assertEquals("Year 2024", (panel[0] as NotebookPanel.Heading).text)
+        assertEquals("Year 2024", (page.panel[0] as NotebookPanel.Heading).text)
         filter.useWindow(0)
-        assertNull(panel[0])
+        assertNull(page.panel[0])
         assertFalse(page.replace { error("window has no notebook refresh") })
     }
 

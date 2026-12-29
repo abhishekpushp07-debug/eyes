@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import androidx.compose.runtime.mutableStateOf
 import studio.surfaces.search.DaySearch
 import studio.surfaces.search.SearchSurface
 import studio.surfaces.search.SearchTimeFilter
@@ -33,10 +34,11 @@ internal class NotebookDays<T : Any>(
     private val dayOnly: String,
     private val year: (Int) -> String,
     private val eligible: (DaySearch.Row<T>) -> List<CaseA11y.DayAction<T>>,
-    private val publish: (NotebookPanel) -> Unit = {},
 ) {
     private var wheels: Pair<Int, Int>? = null
     private var committed = emptyList<CaseA11y.DayGroup<T>>()
+    private val visible = mutableStateOf(NotebookPanel(emptyList()) { false })
+    val panel get() = visible.value
 
     val groups: List<CaseA11y.DayGroup<T>>
         get() = if (surface.minimized || filter.window != null || committed.firstOrNull()?.section?.current() != true) {
@@ -45,7 +47,12 @@ internal class NotebookDays<T : Any>(
 
     private fun show(rows: List<CaseA11y.DayGroup<T>>) {
         committed = rows
-        publish(NotebookPanel(rows) { rows.isNotEmpty() && groups === rows })
+        visible.value = NotebookPanel(rows) { rows.isNotEmpty() && groups === rows }
+    }
+
+    /** A delayed disposal belongs to the captured panel alone. Preserve wheels for restore. */
+    fun withdraw(shown: NotebookPanel) {
+        if (shown === panel) show(emptyList())
     }
 
     fun select(day: Int, month: Int) {
@@ -60,7 +67,9 @@ internal class NotebookDays<T : Any>(
         val rows = host.dayPanel(sections, day, month) { row ->
             eligible(row).map { action ->
                 CaseA11y.DayAction(action.label) { target ->
-                    if (wheels !== selection || surface.minimized || filter.window != null) return@DayAction false
+                    if (committed.isEmpty() || wheels !== selection || surface.minimized || filter.window != null) {
+                        return@DayAction false
+                    }
                     try {
                         action.perform(target)
                     } finally {
