@@ -33,16 +33,26 @@ Shown means a definite rejection, Played a drained natural finish, and Cut a dra
 
 On a connected call, retain the listener returned by `CallAudio.listen`. A delayed pause may cut
 the line only if `pause(call, listener)` succeeds. `holdsVoice(call, grant)` stays true while paused.
-Wait for the original line's drain before changing directors or listeners. The two D44 tests
+Wait for the original line's drain before changing directors or listeners. Two tests
 replay a lost stop reply, then deliver late events to a new call and to a new listener on the
 same grant. Only the current listener can interrupt the repeated line.
 
+To reproduce delayed ring focus loss on D45, select one incoming occurrence, keep the listener
+from `listenRing`, pause it and ring again on that same occurrence. Replay the old listener's
+pause. The replacement keeps ringing and vibrating. Pause the replacement before answering,
+then replay both ring losses during a 275 ms read of line 3. The caption reaches 75% with no
+cut and the line drains naturally. A listenerless `pause(call)` is for the supervisor only.
+The outgoing case puts a recording on the path between ring loss and answer. The answer
+fails immediately, the recording plays to completion and only a fresh connected focus can
+start the line. Ringing cannot resume, even if the connected stop reply is lost.
+
 Run from a checkout with P38.06 present. Set CALL_AUDIO to P28.12 CallAudio.kt from
-D44 (`fb906a85dbe14a4288865db5ea1a6ae05da0a4f0`),
+D45 (`766e2c9bedf6c57bf5ee8ac4550e62d7c97c8bed`),
 LIB to the existing Kotlin 2.5.0 compiler and runtime jars with JUnit and Hamcrest, and use JDK 21.
 
 ```bash
 set -eu
+echo "4947373524e8c0364d2a0b3a1295251050871ee27afc03534689f089195d273e  $CALL_AUDIO" | sha256sum -c
 p=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
