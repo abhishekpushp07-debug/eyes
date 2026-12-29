@@ -144,6 +144,16 @@ internal class RealInterruptions(
             return opened?.option
         }
 
+        /** Call only for the director's current performed end. True permits one submission. */
+        fun finishConnected(host: RealInterruptions, key: Key): Boolean {
+            if (record.frame.state !is Connected || !matches(host, key)) return false
+            focus.advance(delta() ?: return false)
+            if (!focus.playing) return false
+            focus.loss()
+            val finalFrame = save ?: return false
+            return !uncertain && write(Status.Spent, finalFrame)
+        }
+
         fun cancel() {
             val pending = sheet ?: return
             sample() // A timeout on the dismissal tick still wins.
@@ -207,6 +217,8 @@ internal class RealInterruptions(
     }
 
     // Equal restored openings cannot establish who owns an action or its time budget.
+    fun owns(selector: CallSelector): Boolean = selected === selector
+
     fun owns(focus: Focus): Boolean = owner === focus
 
     fun owns(grant: Grant, focus: Focus): Boolean = current === grant && owns(focus)

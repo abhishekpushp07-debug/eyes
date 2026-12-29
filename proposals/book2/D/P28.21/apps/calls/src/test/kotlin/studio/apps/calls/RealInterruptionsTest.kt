@@ -496,4 +496,53 @@ internal class RealInterruptionsTest {
             assertNull(fresh.recover(key, savedRing.copy(), journal) { now })
         }
     }
+
+    @Test fun connectedEndRequiresTheSelectedOwnerAndCommitsFinalTimeAfterSilence() {
+        director.accept(Answer(open.id))
+        director.accept(Position(open.id, 850, "s"))
+        val frame = RealInterruptions.Save(open, director.call, "L2", 350)
+        val segment = RealInterruptions.Key(6, open, null)
+        stored = RealInterruptions.Receipt(segment, frame)
+        val other = RealInterruptions(director, { fail() }) { _, _ -> fail() }
+        var samples = 0
+        val visit = assertNotNull(host.recover(segment, frame, journal) {
+            samples++
+            now
+        })
+        assertTrue(host.owns(director))
+        assertFalse(host.owns(CallSelector()))
+        assertTrue(visit.gain())
+        now += 150
+        assertFalse(visit.finishConnected(other, segment))
+        assertFalse(visit.finishConnected(host, segment.copy(occurrence = 5)))
+        assertTrue(visit.finishConnected(host, segment))
+        assertFalse(visit.finishConnected(host, segment))
+        assertEquals(2, samples)
+        assertEquals(listOf(frame, null), audio)
+        assertEquals(RealInterruptions.Status.Spent, stored.status)
+        assertEquals(2L, stored.revision)
+        assertEquals(frame.copy(state = Connected("a", 1000, "s"), activeMs = 500), stored.frame)
+        for (copy in listOf(frame, stored.frame)) assertNull(other.recover(segment, copy, journal) { now })
+    }
+
+    @Test fun silenceFailureOrLostTerminalReceiptCannotPermitEnd() {
+        director.accept(Answer(open.id))
+        val frame = RealInterruptions.Save(open, director.call, null, 0)
+        val segment = RealInterruptions.Key(6, open, null)
+        for (silent in listOf(false, true)) {
+            available = true
+            stored = RealInterruptions.Receipt(segment, frame)
+            val writer = RealInterruptions(director, {
+                if (it == null && silent) available = false
+                it != null || silent
+            }) { _, _ -> fail() }
+            val visit = assertNotNull(writer.recover(segment, frame, journal) { now })
+            assertTrue(visit.gain())
+            assertFalse(visit.finishConnected(writer, segment))
+            available = true
+            assertFalse(visit.finishConnected(writer, segment))
+            assertTrue(writer.paused)
+            assertEquals(RealInterruptions.Status.Active, stored.status)
+        }
+    }
 }

@@ -25,3 +25,9 @@ key before presenting or dispatching actions. Retain the non-null `visit.reply` 
 each open sheet. Before confirming or cancelling, require the very same identity. Never persist
 it. Cancellation commits elapsed active time and timeout wins a tie. A missing or changed
 receipt disables actions. Keep the host tick and focus-loss handling running independently.
+
+For an independently authorized performed end, check the live prompt and the exact writer
+selector with `host.owns(selector)`. Call `visit.finishConnected(host, key)` before submission.
+It samples the final interval once, stops audio and compares the full active receipt when
+writing Spent. Only true permits dispatch. On an uncertain result reconcile externally.
+Neither a restored line nor an active visit supplies a performed-end prompt.
