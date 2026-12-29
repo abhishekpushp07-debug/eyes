@@ -107,6 +107,11 @@ internal class SocialRulesTest {
             listOf("e1.bind.toml:6 No post, story or reel is called 'lite'. Did you mean 'late'?"),
             faults(late, comment("Look who", "lite")),
         )
+        val named = post("page, \"Last train\"") + comment("Nice coat", "a") + "id = \"coat\"\n"
+        assertEquals(
+            listOf("e1.bind.toml:10 No post, story or reel is called 'coat'"),
+            faults(named, comment("Look who", "coat")).map { it.substringBefore(". Did") },
+        )
     }
 
     @Test
