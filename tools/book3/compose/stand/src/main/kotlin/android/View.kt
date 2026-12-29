@@ -9,3 +9,5 @@ open class View(val context: Context) {
 
     fun removeCallbacks(action: Runnable): Boolean = false
 }
+
+class Surface
