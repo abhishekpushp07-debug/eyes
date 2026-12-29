@@ -20,6 +20,7 @@ public object P58Words {
     public const val CUSTODY: String = "photos.custody"
     public const val CUSTODY_NONE: String = "photos.custody.none"
     public const val CUSTODY_TRY: String = "photos.custody.try"
+    public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
     public const val MADE: String = "photos.made"
     public const val SENT: String = "photos.sent"
@@ -70,6 +71,7 @@ public object P58Words {
             CUSTODY to Line("Is phone pe kya khola", "इस फ़ोन पर क्या खोला", "Opened on this phone"),
             CUSTODY_NONE to Line("Abhi kuch nahi khola", "अभी कुछ नहीं खोला", "Nothing yet"),
             CUSTODY_TRY to Line("Galat code", "गलत कोड", "Wrong code"),
+            LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),
             MADE to Line("Kab bani", "कब बनी", "Made"),
             SENT to Line("Kab bheji", "कब भेजी", "Sent"),

@@ -3,3 +3,7 @@
 :surfaces studio/surfaces/ArgumentSample.kt
 :surfaces studio/surfaces/unlock/PadShotsTest.kt
 :ui:phone studio/ui/phone/PictureSheetShotsTest.kt
+:ui:phone studio/ui/phone/examine/StrangerSample.kt
+:ui:phone studio/ui/phone/examine/StrangerLockTest.kt
+:ui:phone studio/ui/phone/examine/StrangerLockShotsTest.kt
+:ui:phone studio/ui/phone/examine/TimeOverTest.kt
