@@ -73,7 +73,7 @@ private fun Playback.alreadyPlayed(
 ): Boolean {
     if (event !is Emit.ItemAdded) return complete
     if (!complete && event.item.seq > current.revealed) return false
-    event.pc?.let { holds.before(pack, it) }
+    event.pc?.takeUnless { event.item.silent }?.let { holds.before(pack, it) }
     return true
 }
 

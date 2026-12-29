@@ -5,6 +5,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.firstMessageSequence
+import studio.engine.vm.messageSequences
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -13,6 +14,7 @@ import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -118,8 +120,19 @@ internal object VmMoves {
         when (target) {
             is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
             is Target.Pin -> target.takeIf { it.id in inventory.pins }
+            is SetOf -> heldSet(target)
             else -> target.withParts { sequenceItem(it) }
         }
+
+    private fun World.heldSet(target: SetOf): Target? {
+        val rows = messageSequences(target.items.filterIsInstance<Target.Message>())
+        val held =
+            target.items
+                .mapNotNull {
+                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(it)
+                }.toSet()
+        return held.takeIf { it.size >= target.enough }?.let { SetOf(it) }
+    }
 
     private fun Moves<Input>.fallback(
         index: Int,
@@ -135,5 +148,5 @@ internal object VmMoves {
 
     /** An argument on one thing still goes by its place in the table, as in the first campaigns. */
     private fun Target.holdsOthers(): Boolean =
-        if (this is Target.Against) target is Target.Sequence else parts().isNotEmpty()
+        if (this is Target.Against) target.parts().isNotEmpty() else parts().isNotEmpty()
 }
