@@ -60,6 +60,14 @@ internal class NextSoundTest {
         }
     }
 
+    /** From nine seconds to twenty there are many sounds. Whoever asks for the twentieth second wants to be there. */
+    @Test
+    fun whoeverAsksForAFarPlaceByItsNumberGetsThere() {
+        for ((here, there) in listOf(9_000L to 20_000L, 20_000L to 9_000L, 0L to bench.lengthMs)) {
+            assertEquals(there, bench.stop(here, there, Mix(voice = 0)))
+        }
+    }
+
     /** Second by second to the end: every sound that can be heard is said, however short, and no other. */
     @Test
     fun whoeverSwipesThroughTheRecordingMissesNoSound() {

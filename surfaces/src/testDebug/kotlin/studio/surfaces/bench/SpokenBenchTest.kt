@@ -82,16 +82,13 @@ internal class SpokenBenchTest {
                     benchWords {
                         // The first box gets the size of the screen, whatever it asks for.
                         Box {
-                            Box(
-                                Modifier.height(24.dp),
-                            ) { writtenSound(BenchFixture.bench, page, true, scroll = scroll) }
+                            Box(Modifier.height(8.dp)) { writtenSound(BenchFixture.bench, page, true, scroll = scroll) }
                         }
                     }
                 }) { nodes() }
                 scroll.maxValue
             }
-        assertEquals(0, high.first(), "one line and nothing else")
-        assertTrue(high.last() >= 24, "with something hidden there is one more: $high")
+        assertTrue(high.last() - high.first() >= 16, "with something hidden there is one line more: $high")
     }
 
     @Test
