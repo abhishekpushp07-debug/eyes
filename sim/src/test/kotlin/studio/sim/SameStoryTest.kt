@@ -23,7 +23,7 @@ internal class SameStoryTest {
     private val room = old.with(tool = "place", fields = mapOf("missLimit" to JsonPrimitive(3))) { it.inTheRoom() }
 
     private fun OptionDef.inTheRoom() =
-        with(targets = targets.map { Target.Hotspot(AssetId("room"), (it as Target.Hotspot).region) })
+        with(targets = targets.map { Target.Hotspot(AssetId("room"), (it as Target.Hotspot).region) } + targets)
 
     private fun OptionDef.with(
         targets: List<Target> = this.targets,
@@ -59,6 +59,7 @@ internal class SameStoryTest {
     fun anotherPictureTellsTheSameStoryAndEveryWalkEndsInTheSameWorld() {
         assertEquals(emptyList(), sameStory(old, room))
         assertEquals(0, walksApart(inputs.title, old, room, walks = 200))
+        assertEquals(0, savesApart(inputs.title, old, room, walks = 200))
     }
 
     @Test
@@ -91,9 +92,14 @@ internal class SameStoryTest {
     @Test
     fun anAnswerMayMoveToTheRoomButNotToAnotherOption() {
         val (first, second) = old.interactions[at].options
-        val swapped = old.with { if (it == first) it.with(second.targets) else it.with(first.targets) }
-        assertEquals(List(2) { "it took the answer of another option" }, sameStory(old, swapped).map(Difference::what))
-        assertEquals("it gained or lost its answer", only(old.with { if (it == first) it.with(emptyList()) else it }))
+        val both = old.with { if (it == first) it.with(first.targets + second.targets) else it }
+        assertEquals("it took the answer of another option", only(both))
+        val moved = old.with { option -> option.with(option.inTheRoom().targets.filterNot { it in option.targets }) }
+        assertEquals(
+            List(2) { "it lost the answer that older saves hold" },
+            sameStory(old, moved).map(Difference::what),
+        )
+        assertTrue(savesApart(inputs.title, old, moved, walks = 50) > 0)
     }
 
     @Test

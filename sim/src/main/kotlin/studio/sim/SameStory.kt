@@ -2,6 +2,7 @@ package studio.sim
 
 import kotlinx.serialization.json.JsonElement
 import studio.engine.vm.Input
+import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -9,6 +10,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** What moved, by its place in the pack. Never a line of the story: these reports travel. */
@@ -19,7 +21,7 @@ internal data class Difference(
 
 /**
  * A second look may change what is seen, never what happened. Empty when [new] tells the story of [old] with other pictures.
- * A target may move to a new picture; it may not move to another option.
+ * An option may gain an answer in the new picture. It keeps the earlier one, because a save remembers what was touched.
  */
 internal fun sameStory(
     old: EpisodePack,
@@ -124,7 +126,8 @@ private fun option(
     when {
         old.effects() != new.effects() -> "another consequence"
         old.label != new.label || old.say != new.say -> "other words"
-        old.targets.isEmpty() != new.targets.isEmpty() -> "it gained or lost its answer"
+        old.targets.isEmpty() && new.targets.isNotEmpty() -> "it gained an answer"
+        !new.targets.containsAll(old.targets) -> "it lost the answer that older saves hold"
         else -> null
     }
 
@@ -154,6 +157,43 @@ internal fun walksApart(
             before.stop != after.stop || WorldHash.of(before.world) != WorldHash.of(after.world)
         }
     return apart.count { it }
+}
+
+/**
+ * Plays the saves of the old episode in the new one, as the phone does after an update, and counts those in which any
+ * single step leaves another world. A save holds the touched thing itself, never its number.
+ */
+internal fun savesApart(
+    title: TitlePack,
+    old: EpisodePack,
+    new: EpisodePack,
+    walks: Int,
+): Int {
+    val vocab = title.manifest.vocab
+    val apart =
+        List(walks) { walk ->
+            val run = VmRun(old, vocab).play(World.start(title, old), Random(), Rng(walk.toLong()))
+            val save = run.journal.map { it.touched(old) }
+            save.worlds(title, old) != save.worlds(title, new)
+        }
+    return apart.count { it }
+}
+
+private fun List<Input>.worlds(
+    title: TitlePack,
+    pack: EpisodePack,
+): List<String> =
+    buildList {
+        var world = Vm.run(pack, World.start(title, pack)).world
+        for (input in this@worlds) {
+            world = Vm.apply(pack, world, input).getOrNull()?.world ?: return@buildList
+            add(WorldHash.of(world))
+        }
+    }
+
+private fun Input.touched(pack: EpisodePack): Input {
+    val index = ((this as? Input.Submit)?.target as? Target.Pick)?.index ?: return this
+    return Input.Submit(interaction, pack.interactions[interaction].options.flatMap { it.targets }[index])
 }
 
 private class Followed(

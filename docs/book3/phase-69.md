@@ -25,7 +25,8 @@ the weakest phone shows instead, and a yes or no to give. He says yes, runs one 
 - **The weakest phone is the measure.** A beat with a clip or a place is finished only when its plainest form alone can answer it. The gate asks that first and the
   megabytes second.
 - **A second look may change what is seen, never what happened.** Questions, their number and order, options, prices, flags, grants and times stay.
-  Targets may move to the new picture, one for one. `sameStory` decides, not a reader.
+  An option gains an answer in the new picture and keeps the earlier one, because a save in the middle of an episode holds the touched thing
+  itself: without the earlier answer a right touch would replay as a miss, silently. `sameStory` and `savesApart` decide, not a reader.
 - **Nothing is bound again without the writer's yes**, one line for each beat, kept with date in the title's folder. A tool may only propose.
 - **Proposals are counts and places in the text, never quotes** outside the title's own private folder.
 
@@ -85,7 +86,8 @@ reason, the likely form, and what it would weigh. Ordered by how many questions 
 
 Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SecondYes.kt`, its test
 
-`book/second-look.toml`: item, answer (yes, no, later), date, one line why. A beat that is bound a second time without a yes is refused. A no is never proposed again.
+`book/second-look.toml`: item, answer (yes, no, later), date, one line why, and the earlier answers of the beat, written by the tool from the sealed
+pack so that nobody types them. A beat that is bound a second time without a yes is refused. A no is never proposed again.
 - [JVM] yes binds, no answer refuses, no is silent
 
 ## P69.08 [U] :sim: The same story, seen better
@@ -97,7 +99,7 @@ Contract:
 internal data class Difference(val item: String, val what: String)
 internal fun sameStory(old: EpisodePack, new: EpisodePack): List<Difference>
 ```
-Compares items, questions, options, prices, flags, grants and times; ignores direction and pictures; checks that targets map one to one and that no option gained or lost its answer. Then plays both with the same 1,000 seeds and compares every ending.
+Compares items, questions, options, prices, flags, grants and times; ignores direction and pictures; checks that every option keeps its earlier answer and takes nobody else's. Then plays both hand in hand and compares the worlds, and replays old saves in the new episode step by step.
 - [SIM] a new picture gives no difference; a moved minute, a lost option, a swapped answer, a dearer miss each give exactly one
 
 ## P69.09 [U] :engine: Old saves after a second look
