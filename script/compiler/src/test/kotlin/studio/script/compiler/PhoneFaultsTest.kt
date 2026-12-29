@@ -3,6 +3,7 @@ package studio.script.compiler
 import org.junit.Rule
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.script.compiler.emit.Emitter
 import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -122,6 +123,28 @@ internal class PhoneFaultsTest {
         }
     }
 
+    /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */
+    @Test
+    fun theColoursOfEveryPhoneMustBeReadable() {
+        fun told(look: String): List<Pair<Int?, String>> {
+            val first = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
+            val phones = "$first[[phone]]\nid = \"kit\"\nowner = \"kit\"\n[phone.profile]\n$look\n"
+            return Emitter
+                .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
+                .compilation.problems
+                .filter { it.ref?.file == "book/phones.toml" }
+                .map { it.ref?.line to it.message }
+        }
+        assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
+        val (line, dim) = told("dark = true\ntokens = { accent = \"#23302F\" }").single()
+        assertEquals(9, line)
+        assertContains(dim, "less than 4.5:1")
+        val (row, blue) = told("carrier = \"Hill\"\ncase = \"blue\"").single()
+        assertEquals(9, row)
+        assertContains(blue, "is no colour")
+        assertContains(told("case = \"#101010\"").single().second, "hardly seen")
+    }
+
     /** What title.toml may not say of its phone, phones.toml may not say of one. */
     @Test
     fun theLookOfAPhoneIsCheckedLikeThatOfTheTitle() {
@@ -133,7 +156,7 @@ internal class PhoneFaultsTest {
         }
         // The colours of a phone lie over those of the title, so whether they can be read is measured there.
         val pale = "tokens = { surface0 = \"#FFFFFF\", onSurfaceHigh = \"#FFFFFF\" }\n"
-        assertEquals(emptyList(), faults("$ash$pale$kit"))
+        assertEquals(listOf(ProblemCode.PARSE_VALUE_INVALID to 6), faults("$ash$pale$kit"))
         assertEquals(
             listOf(ProblemCode.BIND_PHONE_INVALID to 6),
             faults("${ash}tokens = { surfaec = \"#FFFFFF\" }\n$kit"),

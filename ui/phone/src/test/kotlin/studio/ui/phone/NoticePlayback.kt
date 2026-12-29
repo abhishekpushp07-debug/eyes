@@ -157,7 +157,10 @@ internal class NoticeProgram(
         EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
             .withFirstAuthoredTime(opening?.clock)
 
-    fun session(episode: EpisodePack = this.episode): VirtualDirector<TitleSession, SessionState> =
+    fun session(
+        episode: EpisodePack = this.episode,
+        title: TitlePack = this.title,
+    ): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

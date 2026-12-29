@@ -28,6 +28,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.StoryEvents
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
@@ -159,7 +160,9 @@ private class SampleScreen(
             time.advanceUntilIdle()
             val state = session.state.value
             check(state.status == SessionStatus.PLAYING && state.director.ready != null) { "Cannot reveal $kind" }
-            check(state.view.items(context).size > ANCHOR_COUNT)
+            // The control is an event without words, and such a one is a fact of the story: it has no row.
+            val silent = (example.op as? Op.Sys)?.let { StoryEvents.isSilent(it.event) } == true
+            check((state.view.items(context).size == ANCHOR_COUNT) == silent) { "Wrong rows for $kind" }
             render(session, pack) { time.advance(FIRST) }
         }
     }

@@ -2,6 +2,7 @@ package studio.script.compiler.check
 
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.model.phoneColorRoles
 import studio.script.model.story.PhonesTable
 
@@ -18,9 +19,9 @@ internal object PhoneFile {
         }
     }
 
-    /** The colours of a phone lie over those of the title, so only the mixture can be measured. */
-    private fun isContrast(problem: Problem): Boolean =
-        problem.code == ProblemCode.PARSE_VALUE_INVALID && problem.field.startsWith("$TITLE.tokens.")
+    /** The colours of a phone lie over those of the title, so only the mixture can be measured: [PhoneLooks]. */
+    fun isContrast(problem: Problem): Boolean =
+        problem.code == ProblemCode.PARSE_VALUE_INVALID && problem.severity == Severity.WARNING
 
     private val Problem.field get() = ref?.file.orEmpty()
 

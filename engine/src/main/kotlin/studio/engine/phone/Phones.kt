@@ -7,6 +7,7 @@ import studio.engine.session.SessionState
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
+import studio.script.model.PhoneProfile
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.script.model.story.PhoneTurns
@@ -32,6 +33,18 @@ public object Phones {
             ?.devices
             .orEmpty()
             .toPersistentList()
+
+    /** How the phone in hand looks. The title's own look for a phone that has none, and for a title that is one phone. */
+    internal fun profile(
+        title: TitlePack,
+        frame: SessionState,
+    ): PhoneProfile {
+        val hand = inHand(frame) ?: return title.manifest.phone
+        return PhonesTable.TABLE
+            .of(title)
+            ?.device(hand.phone)
+            ?.profile ?: title.manifest.phone
+    }
 
     /** Null for a title that is one phone. */
     public fun inHand(frame: SessionState): Hand? = handAt(frame, frame.view.revealed)

@@ -3,6 +3,7 @@ package studio.script.compiler.resolve
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.script.compiler.ast.EpisodeAst
@@ -20,7 +21,10 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Whose phone is whose, before any script is resolved. The whole file and its faults are read with the rest of the book. */
+/**
+ * Whose phone is whose and which keys of its look are written, before any script is resolved. The whole file and its
+ * faults are read with the rest of the book.
+ */
 internal object PhoneDevices {
     private val loose = Json { ignoreUnknownKeys = true }
 
@@ -34,23 +38,26 @@ internal object PhoneDevices {
         val id: String,
         val owner: String,
         val guests: List<String> = emptyList(),
+        val profile: JsonObject = JsonObject(emptyMap()),
     )
 
     /** Empty for a title on one phone, which is every title without PHONE notes and without the file. */
     fun of(
         source: TitleSource,
         scripts: () -> List<EpisodeAst>,
-    ): List<Device> {
+    ): Map<Device, Set<String>> {
         val file = source.book[PhonesTable.TABLE.name]
-        if (file == null && source.scripts.none { it.changesPhones() }) return emptyList()
-        return file?.let(::read) ?: plain(source.written, scripts())
+        if (file == null && source.scripts.none { it.changesPhones() }) return emptyMap()
+        return file?.let(::read) ?: plain(source.written, scripts()).associateWith { emptySet() }
     }
 
-    private fun read(file: Path): List<Device>? =
+    private fun read(file: Path): Map<Device, Set<String>>? =
         TomlSource.read(file).getOrNull()?.let { source ->
             try {
                 val rows = loose.decodeFromJsonElement(Owners.serializer(), source.data).phone
-                rows.map { Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) }
+                rows.associate {
+                    Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) to it.profile.keys
+                }
             } catch (_: SerializationException) {
                 null
             } catch (_: IllegalArgumentException) {

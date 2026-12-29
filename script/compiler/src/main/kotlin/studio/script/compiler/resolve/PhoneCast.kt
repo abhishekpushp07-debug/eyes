@@ -31,10 +31,12 @@ internal data class Turn(
  */
 internal class PhoneCast private constructor(
     private val source: TitleSource,
-    val devices: List<Device>,
+    phones: Map<Device, Set<String>>,
     episodes: List<EpisodeAst>,
 ) {
+    val devices: List<Device> = phones.keys.toList()
     val names: List<String> = devices.map { it.id.value }
+    private val looks = phones.entries.associate { (device, keys) -> device.id to keys }
     private val written = source.written
     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
     private val script by lazy { PhoneScript(source, this) }
@@ -54,9 +56,22 @@ internal class PhoneCast private constructor(
 
     val cast: Cast = Cast(written.contacts, threads.values.flatten())
 
-    /** For the pack: the phones as [written] in their file, with the conversations that follow from the script. */
+    /** For the pack: the phones as [written] in their file, with their whole look and the conversations of the script. */
     fun table(written: PhonesTable?): PhonesTable =
-        PhonesTable((written?.devices ?: devices).map { it.copy(threads = conversations(it.id).toList()) })
+        PhonesTable(
+            (written?.devices ?: devices).map {
+                val owner =
+                    this.written.contacts
+                        .find { who -> who.id == it.owner }
+                        ?.name
+                        .orEmpty()
+                val look = it.lookOn(source.manifest.phone, owner, looks[it.id].orEmpty())
+                it.copy(threads = conversations(it.id).toList(), profile = look)
+            },
+        )
+
+    /** Whether the writer gave this phone a look of its own. */
+    fun looksItsOwn(phone: PhoneId): Boolean = !looks[phone].isNullOrEmpty()
 
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
 
@@ -187,8 +202,8 @@ internal class PhoneCast private constructor(
         /** Null for a title on one phone. */
         fun of(source: TitleSource): PhoneCast? {
             val episodes by lazy { source.manifest.seasons.flatMap { SeasonAssembler.scripts(source, it) } }
-            val devices = PhoneDevices.of(source) { episodes }
-            return if (devices.isEmpty()) null else PhoneCast(source, devices, episodes)
+            val phones = PhoneDevices.of(source) { episodes }
+            return if (phones.isEmpty()) null else PhoneCast(source, phones, episodes)
         }
     }
 }

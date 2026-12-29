@@ -1,6 +1,5 @@
 package studio.ui.phone.phone
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -15,12 +14,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 
 private const val WHOLE = 1f
-
-/** What tells one phone from another before a word is read. */
-@Immutable
-internal data class PhoneLook(
-    val case: Color,
-)
 
 internal fun GraphicsLayerScope.hold(away: Float) {
     scaleX = WHOLE - (WHOLE - HandOverTokens.AWAY_SCALE) * away
@@ -62,6 +55,16 @@ internal fun DrawScope.body(
     val sheen = listOf(Color.White.copy(alpha = HandOverTokens.SHEEN), Color.Transparent)
     val end = Offset(size.width * HandOverTokens.SHEEN_END, size.height * HandOverTokens.SHEEN_END)
     slab(Brush.linearGradient(sheen, Offset.Zero, end), HandOverTokens.bezel, corner)
+}
+
+/** As much of the case as is seen of a phone held close. It says at every moment which phone this is. */
+internal fun DrawScope.edge(
+    case: Color,
+    near: Float,
+) {
+    val lit = lerp(case, Color.White, HandOverTokens.LIGHT)
+    val light = Brush.verticalGradient(listOf(lit, case))
+    drawRect(light, size = Size(HandOverTokens.edge.toPx() * near, size.height))
 }
 
 private fun DrawScope.slab(
