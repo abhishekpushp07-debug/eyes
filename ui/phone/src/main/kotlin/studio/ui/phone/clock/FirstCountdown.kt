@@ -10,7 +10,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.kernel.Lexicon
 import studio.script.model.words.P64Words
@@ -33,11 +32,11 @@ private const val THREE_TIMES = 3
 @Composable
 public fun FirstCountdown(
     time: PlayerTime,
-    state: DirectorState,
+    writtenMs: Long?,
     choose: (TimePolicy) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val written = state.countdownMs?.takeIf { !time.met }
+    val written = writtenMs?.takeIf { !time.met }
     val take by rememberUpdatedState(choose)
     val lex = Studio.lexicon
     val sheet =

@@ -83,6 +83,7 @@ internal class RootHost(
             loaded.value = data
         }
         scope.launch { preferences.collect(::applySettings) }
+        scope.launch { settingsVisible.collect(holder::cover) }
     }
 
     fun open(id: TitleId) = open(id, solo != null)

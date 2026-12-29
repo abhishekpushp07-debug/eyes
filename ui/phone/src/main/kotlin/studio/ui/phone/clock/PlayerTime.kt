@@ -23,7 +23,7 @@ public data class PlayerTime(
 }
 
 /** The written length of what begins to run now: the open question, or the stretch around it. */
-internal val DirectorState.countdownMs: Long?
+public val DirectorState.countdownMs: Long?
     get() = deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME }
 
 private const val NO_TIME = 0L
