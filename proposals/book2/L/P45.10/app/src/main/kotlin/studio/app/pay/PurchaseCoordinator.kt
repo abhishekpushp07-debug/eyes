@@ -27,7 +27,9 @@ class PurchaseCoordinator(
 
     private val writer = Mutex()
     class Attempt internal constructor(internal val product: ProductId)
-    private class Press(val handle: Attempt?, val marked: Boolean)
+    private class Press(val handle: Attempt?, val marked: Boolean) {
+        var cancelling = false
+    }
     private val attempts = mutableMapOf<ProductId, Press>()
 
     private suspend fun isCurrent(): Boolean {
@@ -59,6 +61,9 @@ class PurchaseCoordinator(
             if (id != null) {
                 val press = attempts[id]
                 if (press?.handle !== attempt) return Failure(StoreFailure.Rejected)
+                if (press?.cancelling == true && state != BuyState.Cancelled &&
+                    !(attempt == null && state == BuyState.Launching)
+                ) return Failure(StoreFailure.Rejected)
                 when (state) {
                     BuyState.Pending -> {
                         pending(id, true)
@@ -66,7 +71,11 @@ class PurchaseCoordinator(
                     }
                     BuyState.Cancelled -> {
                         // A new sheet does not own a pending payment restored from another press.
-                        if (press?.marked == true) pending(id, false)
+                        if (press?.marked == true) {
+                            // A failed delete may already have taken effect. Only retry the terminal event.
+                            press.cancelling = true
+                            pending(id, false)
+                        }
                         attempts.remove(id)
                     }
                     is BuyState.Failed -> attempts.remove(id)
@@ -118,8 +127,8 @@ class PurchaseCoordinator(
                     is Value -> Unit
                 }
             }
-            pending(row.product, false)
             attempts.remove(row.product)
+            pending(row.product, false)
         }
         if (!isCurrent()) return Failure(StoreFailure.Rejected)
         publish(saved)

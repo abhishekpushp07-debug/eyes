@@ -39,6 +39,7 @@ class PurchaseCoordinatorTest {
         var active = true
         var calls = 0
         var queries = 0
+        var beforeMarker = {}
         var afterMarker = {}
         var published: Entitlements? = null
 
@@ -78,6 +79,7 @@ class PurchaseCoordinatorTest {
             current = current,
             pending = { product, pending ->
                 check(product == id)
+                beforeMarker()
                 if (pending) Files.writeString(waiting, product.value) else Files.deleteIfExists(waiting)
                 afterMarker()
             },
@@ -280,6 +282,77 @@ class PurchaseCoordinatorTest {
             store.failure = null
             check(coordinator.update(retry, BuyState.Cancelled) is Value)
             check(queries == 3 && !Files.exists(waiting) && !Files.exists(held) && calls == 0)
+        }
+    }
+
+    @Test fun failedPendingCanRetryWithoutClaimingAnOlderMarker() = runBlocking {
+        for (retry in listOf(false, true)) with(Fixture()) {
+            val coordinator = host()
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            if (!retry) check(coordinator.update(id, BuyState.Pending) is Value)
+            val press = checkNotNull(coordinator.begin(id))
+            val before = queries
+            published = null
+            beforeMarker = { throw IOException() }
+            check(coordinator.update(press, BuyState.Pending) == Failure(StoreFailure.Error))
+            check(queries == before && published == null && Files.exists(waiting) == !retry)
+            beforeMarker = {}
+            val event = if (retry) BuyState.Pending else BuyState.Cancelled
+            check(coordinator.update(press, event) is Value && coordinator.refresh() is Value)
+            check(Files.readString(waiting) == id.value && published?.purchased()?.isEmpty() == true)
+            check(!Files.exists(held) && calls == 0 && store.settle(payment, paid))
+            repeat(2) { check(coordinator.refresh() is Value) }
+            check(!Files.exists(waiting) && published?.purchased() == setOf(id))
+            check(disk().read().purchased() == setOf(id) && calls == 1)
+        }
+    }
+
+    @Test fun failedCancellationOnlyAcceptsTheClearRetryForThatPress() = runBlocking {
+        for (afterDelete in listOf(false, true)) with(Fixture()) {
+            val coordinator = host()
+            val press = checkNotNull(coordinator.begin(id))
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            check(coordinator.update(press, BuyState.Pending) is Value)
+            published = null
+            if (afterDelete) afterMarker = { throw IOException() } else beforeMarker = { throw IOException() }
+            check(coordinator.update(press, BuyState.Cancelled) == Failure(StoreFailure.Error))
+            check(queries == 1 && published == null && Files.exists(waiting) == !afterDelete)
+            beforeMarker = {}
+            afterMarker = {}
+            val rejected = Failure(StoreFailure.Rejected)
+            for (late in listOf(BuyState.Pending, BuyState.Failed(StoreFailure.Error), BuyState.Launching, paid)) {
+                check(coordinator.update(press, late) == rejected) { "Accepted late $late after failed clear" }
+            }
+            check(queries == 1 && Files.exists(waiting) == !afterDelete)
+            check(coordinator.update(press, BuyState.Cancelled) is Value)
+            check(coordinator.update(press, BuyState.Cancelled) == rejected)
+            check(!Files.exists(waiting) && !Files.exists(held) && calls == 0 && queries == 2)
+            check(store.settle(payment, paid))
+            repeat(2) { check(coordinator.refresh() is Value) }
+            check(disk().read().purchased() == setOf(id) && published?.purchased() == setOf(id) && calls == 1)
+        }
+    }
+
+    @Test fun failedMarkerClearAfterAcknowledgementCannotReviveThePress() = runBlocking {
+        with(Fixture()) {
+            val coordinator = host()
+            val press = checkNotNull(coordinator.begin(id))
+            buy(BuyState.Pending)
+            check(coordinator.update(press, BuyState.Pending) is Value)
+            store.settle(paid)
+            published = null
+            beforeMarker = { throw IOException() }
+            check(coordinator.refresh() == Failure(StoreFailure.Error))
+            check(disk().read().purchased() == setOf(id) && store.acknowledgements == setOf(paid.token))
+            check(published == null && Files.readString(waiting) == id.value)
+            beforeMarker = {}
+            check(coordinator.update(press, BuyState.Pending) == Failure(StoreFailure.Rejected))
+            check(queries == 2 && published == null && calls == 1)
+            val next = host()
+            repeat(2) { check(next.refresh() is Value) }
+            check(!Files.exists(waiting) && published?.purchased() == setOf(id) && calls == 1)
         }
     }
 

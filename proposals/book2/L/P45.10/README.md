@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Fourteen tests use synthetic data, isolated fake accounts and five injected stops. An already
+Seventeen tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -63,6 +63,15 @@ even while the store was unavailable. A cancellation now retires its own press
 and clears only a marker that press set. The same rule holds on the original
 host. A later verified purchase clears the marker after acknowledgement.
 Closing a sheet does not cancel a pending payment.
+
+A failed Pending write does not claim an older marker. Replay Pending on the
+same live handle to retry. If a Cancelled clear throws before or after deletion,
+only Cancelled may retry on that handle. A new press supersedes the retry.
+The host must make both marker writes idempotent. Verified acknowledgement
+retires the handle even if marker cleanup then fails. Refresh retries cleanup
+before publication without repeating a confirmed acknowledgement.
+A thrown write may already be on disk. A product flag cannot prove which
+payment it represents across restart. Leave ambiguous markers to reconciliation.
 
 Use `update(id, state)` only for an inline collector tied to one coordinator.
 Forward Launching when starting another inline flow. It resets the collector's
