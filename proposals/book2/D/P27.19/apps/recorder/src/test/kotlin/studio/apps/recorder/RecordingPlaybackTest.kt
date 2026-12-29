@@ -608,4 +608,47 @@ class RecordingPlaybackTest {
         RecordingPlayback(track, audio.select(track, next)).close()
         assertEquals(listOf("confirm", "release", "old release", "release"), events)
     }
+
+    @Test fun seekDuringFrameCannotBeUndoneByTheOlderVoicePosition() {
+        lateinit var player: RecordingPlayback
+        val voice = object : RecordingPlayback.VoiceClip by clip {
+            override val positionMs: Long
+                get() {
+                    player.seekLine(1)
+                    return 8000L
+                }
+        }
+        player = RecordingPlayback(track, audio.select(track, voice))
+        player.play()
+        player.frame()
+        assertEquals(5000L, player.positionMs)
+        assertEquals(lines[1], player.highlighted)
+        assertEquals(true, player.playing)
+        player.close()
+    }
+
+    @Test fun completingDuringFrameCannotRewindTheNextSpokenLine() {
+        lateinit var player: RecordingPlayback
+        var nested = false
+        val voice = object : RecordingPlayback.VoiceClip by clip {
+            override val positionMs: Long
+                get() {
+                    if (nested) return clip.positionMs
+                    nested = true
+                    player.finishLine(0)
+                    return 5000L
+                }
+        }
+        player = RecordingPlayback(track, audio.select(track, voice)) {
+            events += it.text
+            player.beginLine(1)
+            clip.positionMs = 5200
+            player.frame()
+        }
+        player.beginLine(0)
+        player.frame()
+        assertEquals(5200L, player.positionMs)
+        assertEquals(listOf("play 200..<5000", "pause", "A", "play 5000..<7000"), events)
+        player.close()
+    }
 }

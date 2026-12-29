@@ -73,6 +73,7 @@ internal class RecordingPlayback private constructor(
     private var focused = !soundOn || clip == null
     private var next = 0
     private var active: Int? = null
+    private var sampleRevision = 0L
     private var start = 0L
     private var end = durationMs
 
@@ -182,8 +183,10 @@ internal class RecordingPlayback private constructor(
         check(clockMs == null)
         if (!playing) return
         if (voice != null) {
+            // Reading the transport can synchronously seek, finish a line or sample a newer frame.
+            val revision = ++sampleRevision
             val sample = voice.positionMs
-            if (!playing) return
+            if (!playing || revision != sampleRevision) return
             cursor.seek(sample.coerceIn(start, end))
         } else cursor.advanceBy(minOf(elapsedMs, end - positionMs))
         if (positionMs == end) cursor.pause()
@@ -231,6 +234,7 @@ internal class RecordingPlayback private constructor(
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
         if (isClosed) return
+        sampleRevision++
         cursor.seek(target)
         voice?.seek(target)
     }

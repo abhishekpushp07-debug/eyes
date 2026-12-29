@@ -10,7 +10,9 @@ Return false for unknown or pending silence. A failed pause, confirmation or rel
 retirement propagates and blocks further selection. Never retry an ambiguous operation.
 A distinct unused replacement is retired separately. On mute, withdraw before switching to the silent clock. Constructing a muted player alone ignores the grant and leaves it with the host. Dispose silent players separately.
 
-For live playback supply a director reveal callback and queue hurryAction() for the current line. Call frame() on display frames for clip or clock playback. The clip stops at the exclusive end. The 40 ms fade is provisional. Synthetic checks assume trusted synchronous controls. Deliver visibility changes from the screen owner outside clip callbacks. Never recursively hide the screen or pause from a position getter. Repeated loss of the same focus state is safe. Real output, bus arbitration, recovery, rendering and performed stops remain open.
+For live playback supply a director reveal callback and queue hurryAction() for the current line. Call frame() on display frames for clip or clock playback. The clip stops at the exclusive end. The 40 ms fade is provisional. Synthetic checks assume trusted synchronous controls. Deliver visibility changes from the screen owner outside clip callbacks. Never recursively hide the screen or pause from a position getter. Repeated loss of the same focus state is safe. A position read that triggers a newer
+sample or a seek discards the old return value. The regression cases seek to 5000 ms
+during an end sample and hand off to a new live line at 5200 ms during a frame. Real output, bus arbitration, recovery, rendering and performed stops remain open.
 
 For timed muted playback use `RecordingPlayback(track, clockMs = clock)` with an optional trailing
 live reveal callback. Supply a synchronous non-reentrant monotonic millisecond clock on the same
