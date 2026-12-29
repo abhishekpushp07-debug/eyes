@@ -147,7 +147,7 @@ Depends on: P52.05
 
 Files:
 - `engine/src/main/kotlin/studio/engine/session/ViewState.kt`
-- `engine/src/main/kotlin/studio/engine/save/SaveSlot.kt`
+- `engine/src/main/kotlin/studio/engine/save/AtomicStore.kt`
 - `engine/src/test/kotlin/studio/engine/SavedPlayerTest.kt`
 - `engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt`
 
@@ -156,7 +156,7 @@ slot holds a replay beside the real game, and the two never write into each othe
 
 Contract:
 ```kotlin
-public sealed interface SaveSlot { data object Main; data class Replay(from: EpisodeKey) }
+public enum class SaveSlot { Main, Replay }   // each slot has a folder and a lease of its own; where a replay begins stands in its own save
 ```
 Done when:
 - [JVM] v1 and v2 fixtures load, nothing lost, and are never rewritten by loading
