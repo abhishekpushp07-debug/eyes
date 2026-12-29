@@ -37,21 +37,42 @@ internal object CrossHand : Hand {
                 answer
             }
         val row = (things as? Target.Sequence)?.items ?: listOf(things)
-        for (thing in row) glass.put(asked, view.evidence.firstOrNull { it.first == thing }?.second)
+        row.forEachIndexed {
+            place,
+            thing,
+            ->
+            glass.put(asked, place, view.evidence.firstOrNull { it.first == thing }?.second)
+        }
+        glass.clear(asked, row.size)
         glass.confirm(asked)
     }
 
+    /** The board still holds what was wrong the last time. Whoever touches a full place puts another thing there. */
     private fun Glass.put(
         asked: Asked,
+        place: Int,
         name: String?,
     ) {
         name ?: throw Lost("The road takes something that the player has not found")
-        val empty = asked.words.text(LexKeys.EVIDENCE_ATTACH)
-        press(await("an empty place") { shown.firstOrNull { it.numbered(empty) } })
+        press(await("place ${place.inc()} of the board") { places().getOrNull(place) })
         openList(asked)
         press(find("\"$name\" among the things he holds") { it.says(name) && Can.PRESS in it.can })
-        await("the board again") { shown.firstOrNull { it.numbered(name) } }
+        await("the board again") { places().firstOrNull { it.numbered(name) } }
     }
+
+    /** Takes away what is too much, from the end. */
+    private fun Glass.clear(
+        asked: Asked,
+        wanted: Int,
+    ) {
+        val empty = asked.words.text(LexKeys.EVIDENCE_ATTACH)
+        val remove = asked.words.text(LexKeys.EVIDENCE_REMOVE)
+        while (true) act(places().drop(wanted).lastOrNull { !it.numbered(empty) } ?: return, remove)
+    }
+
+    /** Places are buttons with a number, claims are numbered too and one of them is chosen. */
+    private fun Glass.places(): List<Seen> =
+        shown.filter { it.role == BUTTON && Can.PRESS in it.can && it.words.any(NUMBERED::matches) }
 
     private fun Seen.numbered(text: String) = Can.PRESS in can && words.any { it.endsWith(". $text") }
 
@@ -62,4 +83,7 @@ internal object CrossHand : Hand {
         val from = own?.get("from")?.jsonPrimitive?.content ?: throw Lost("The board has no claim ${claim.value}")
         return from.substringAfter('"').substringBeforeLast('"')
     }
+
+    private const val BUTTON = "Button"
+    private val NUMBERED = Regex("""\d+\. .+""")
 }

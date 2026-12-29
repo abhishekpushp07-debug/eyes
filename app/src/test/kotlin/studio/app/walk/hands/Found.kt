@@ -32,6 +32,7 @@ internal fun Glass.showWhereItStands(
 
 /** The introduction of the tool is in the way of the phone. Its bar stays. */
 private fun Glass.aside(asked: Asked) {
+    pause(OPENING)
     if (button(asked.toolName) != null) back()
     pause(OPENING)
 }

@@ -23,6 +23,8 @@ internal object PageHand : Hand {
         val input = asked.input as Input.Fill
         val page =
             asked.pack.pages.getOrNull(input.page) ?: throw Lost("No page is open")
+        // Whoever is somewhere else sees the number on the notebook.
+        if (glass.shown.none { it.selectable }) asked.open(NOTEBOOK)
         input.values.forEachIndexed { blank, word ->
             val gaps = glass.blanks(input.values.size)
             glass.press(gaps[blank])
@@ -41,6 +43,8 @@ internal object PageHand : Hand {
             }
         }
     }
+
+    private const val NOTEBOOK = "ledger"
 
     private val Seen.selectable get() = selected != null && Can.PRESS in can
 }
