@@ -17,7 +17,10 @@ client. A raw client deletion could delete a later replacement.
 Two taps on Delete share one pending confirmation. Cancelling preserves the view.
 An edit, a sign-in press or a confirmed deletion consumes the view before invoking
 its callback. False from the confirmation indicates cancellation, a retired
-action or failed deletion. Refresh the active visit after a completed action.
+action, a failed deletion or a reply that arrived after leaving the visit.
+The same visit check applies to a sign-in reply. A retired reply can no
+longer request a refresh, even if the operation succeeded. This cannot undo
+a completed deletion. Refresh only on a current result or a fresh visit.
 Ignore older asynchronous results if another visit now owns the screen. Never
 retry a confirmation on a new offer. The app still owns cancellation of pending
 operations on departure. Turning uploads off does not itself delete anything.
@@ -31,13 +34,16 @@ kernel sources at 5318a2bce38e7d2a08aaed51390d89613e977155.
 JARS=/absolute/path/to/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh
 ```
 
-Eight methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
+Eleven methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
 during confirmation, cold replacement, a suspended upload and sign-in retirement.
 The pending upload and confirmed deletion compete for the same revision.
 Whichever commits first retires the other. Switching off then on also retires
 the old upload and confirmation, even during deletion preparation. These
 checks use a trivial admission callback to isolate the guarded operation.
-P44.09 tests the durable floor and later sync separately.
+A second visit during a successful deletion and departure during sign-in
+both retire the earlier reply. After a quota refusal, require a new press.
+A competing deletion and replacement still invalidate that offer, even
+with uploads off. P44.09 tests the durable floor and later sync separately.
 The local slot is represented by an untouched byte array. The hub main source
 has no service dependency. Keep cross-module scenarios in an app harness before
 integration. Actual settings, local writes, P44.10 and P44.12 integration,

@@ -161,4 +161,47 @@ class AccountSectionTest {
         check(phone.identity.requests == 0 && live.press() && !live.press())
         check(phone.identity.requests == 1 && cloud.uploadAttempts == 0)
     }
+
+    @Test fun aLateDeletionReplyCannotRefreshTheNextVisit() = runBlocking {
+        put()
+        put(target = other)
+        lateinit var replacement: AccountSection.SignedIn
+        val offer = (cloud.offer(title) as Success).value
+        val view = owner.signedIn(player.displayName, true, checkNotNull(cloud.editConsent(title))) {
+            check(offer.delete { true } == Success(Unit))
+            replacement = show(target = other)
+            true
+        }
+        val confirm = checkNotNull(view.requestDelete())
+        check(!confirm.answer(true) && !confirm.answer(true))
+        check(replacement.canDelete && cloud.peek(other) == Success(meta))
+        check(cloud.peek(title) == Success(null) && local.contentEquals(byteArrayOf(3)))
+    }
+
+    @Test fun leavingDuringSignInRetiresEvenAnOtherwiseSuccessfulReply() = runBlocking {
+        val view = owner.signedOut {
+            owner.leave()
+            true
+        }
+        check(!view.press() && !view.press())
+    }
+
+    @Test fun quotaRequiresANewPressAndConsentStillAppliesToTheFreshOffer() = runBlocking {
+        put()
+        val first = checkNotNull(show().requestDelete())
+        cloud.enqueue { Failure.Quota }
+        check(!first.answer(true) && !first.answer(true))
+        check(show().setEnabled(false))
+        val next = checkNotNull(show().requestDelete())
+        cloud.enqueue {
+            check(second.delete(title) == Success(Unit))
+            put(second, bytes = byteArrayOf(9))
+            null
+        }
+        check(!next.answer(true) && !next.answer(true))
+        check((cloud.download(title) as Success).value.contentEquals(byteArrayOf(9)))
+        check(checkNotNull(show().requestDelete()).answer(true))
+        check(cloud.consent(title) == false && cloud.peek(title) == Success(null))
+        check(cloud.upload(title, local, meta) == Failure.ConsentRequired)
+    }
 }

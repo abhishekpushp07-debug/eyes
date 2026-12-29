@@ -8,9 +8,18 @@ public class AccountSection {
     private var current: View? = null
     private var pending: Confirmation? = null
 
+    private var visit = Any()
+
     public fun leave() {
+        visit = Any()
         current = null
         pending = null
+    }
+
+    private suspend fun perform(action: suspend () -> Boolean): Boolean {
+        leave()
+        val waiting = visit
+        return action() && visit === waiting
     }
 
     public fun unavailable(): Unavailable {
@@ -36,8 +45,7 @@ public class AccountSection {
     public inner class SignedOut internal constructor(private val signIn: suspend () -> Boolean) : View {
         public suspend fun press(): Boolean {
             if (current !== this) return false
-            leave()
-            return signIn()
+            return perform(signIn)
         }
     }
 
@@ -66,8 +74,7 @@ public class AccountSection {
             if (pending !== this) return false
             pending = null
             if (!confirmed) return false
-            leave()
-            return delete()
+            return perform(delete)
         }
     }
 }
