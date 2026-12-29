@@ -1,0 +1,32 @@
+# P49.07 · Packs down a cable
+
+Run `bash K/P49.07/run.sh build-k3` from the checkpoint root or use
+`bash proposals/book2/K/P49.07/run.sh build-k3` from the checkout root. Requires Bash 5,
+GNU coreutils, cmp, JDK 17+ and existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in
+`lib/`. The runner checks Bash syntax and uses ShellCheck if installed. Eight platform cases
+exercise a temporary fake phone. One additional reproduction in `verification/` compiles
+P49.03 and P49.07 together to check selection across an edit. No CLI dependency in platform.
+
+`bash tools/dev/push.sh --dry-run demo 1 title.pack s1/e01.pack` prints the full plan.
+For a local simulation, run the same script by absolute path with `--fake` in a private
+disposable folder with `phone/` and `incoming/`. Supply a complete frozen synthetic set
+in incoming, listing title.pack first, all episode pack paths and no index argument.
+The script includes index.json automatically, skips byte-identical files and publishes the
+decimal generation last under `phone/files/titles/demo/`. Use a single writer with increasing
+positive generations. A failed rename can leave mixed files under an old marker. Retry from
+a complete snapshot. Only the guarded observer result may be consumed.
+
+Use one serialized debug observer per title. Pin a complete immutable snapshot for the
+same live occurrence before folder reads. Return that same object only while current.
+The IO adapter reads bounded regular files relative to the pinned directory. The reader
+callback must validate the index and each pack against the snapshot, returning false on a
+bad result. Deliver the returned snapshot once, retaining the last good one on null.
+Do not reopen mutable paths. Watch capture still requires enrollment before producer reads,
+independent retirement on disappearance and return, and exact recovery of pending work.
+
+This simulation uses synthetic bytes and reader callbacks. No bridge, Android file events,
+real PackIndex, PackReader, bundled-version selection, durable recovery or dispatch.
+Only debug source placement was checked. Restrict DevPacksTest to the debug test variant
+when wiring Gradle. Actual variant wiring, release exclusion, full
+lint and device proof remain open. Keep P49.03, P10.21, P25.25, owner GO, approved immutable
+P26.01 and P42.25 GO, CAST-01 and 2D fallback. No formal acceptance.
