@@ -10,6 +10,7 @@ import studio.script.compiler.assets.FilmFault.BIND_FILM_CODEC
 import studio.script.compiler.assets.FilmFault.BIND_FILM_CUT
 import studio.script.compiler.assets.FilmFault.BIND_FILM_KEYS
 import studio.script.compiler.assets.FilmFault.BIND_FILM_LENGTH
+import studio.script.compiler.assets.FilmFault.BIND_FILM_NOTES
 import studio.script.compiler.assets.FilmFault.BIND_FILM_ORDER
 import studio.script.compiler.assets.FilmFault.BIND_FILM_PAIR
 import studio.script.compiler.assets.FilmFault.BIND_FILM_RATE
@@ -123,6 +124,24 @@ internal class FilmHeaderTest {
         assertEquals("the first frame hidden", false, whole(offset = 16, value = 1_000))
         assertEquals("a wait before the first", false, whole(offset = 16, value = -1))
         assertEquals("two pieces", false, whole(offset = 8, value = 2))
+    }
+
+    /** A phone writes where it stood into the film. Each box around the note grows by its length. */
+    @Test
+    fun aNoteOfWhoeverMadeTheFilmIsRefusedWhereverItStands() {
+        val plain = resource("plain.small.mp4")
+        val place = "+28.6139+077.2090/"
+        for (around in listOf(listOf("moov", "udta"), listOf("moov", "udta", "meta", "ilst"), listOf("moov", "trak"))) {
+            val note = ByteBuffer.allocate(8 + place.length).putInt(8 + place.length)
+            note.put("\u00a9xyz".toByteArray(Charsets.ISO_8859_1)).put(place.toByteArray())
+            val sizes = ByteBuffer.wrap(plain.copyOf())
+            for (box in around) (plain.indexOf(box) - 4).let { sizes.putInt(it, sizes.getInt(it) + note.capacity()) }
+            val end = (plain.indexOf(around.last()) - 4).let { it + ByteBuffer.wrap(plain).getInt(it) }
+            val told = sizes.array().run { copyOf(end) + note.array() + drop(end) }
+            assertEquals("$around", listOf(BIND_FILM_NOTES), readFilm(told).faults(FilmSize.SMALL))
+        }
+        plain.indexOf("free").let { "uuid".toByteArray().copyInto(plain, it) }
+        assertEquals(listOf(BIND_FILM_NOTES), readFilm(plain).faults(FilmSize.SMALL))
     }
 
     @Test

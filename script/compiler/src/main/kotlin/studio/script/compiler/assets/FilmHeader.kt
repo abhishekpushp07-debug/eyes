@@ -34,6 +34,7 @@ internal enum class FilmFault(
     BIND_FILM_ORDER("The pictures stand before the head of the file, so it cannot start at once"),
     BIND_FILM_SIDE("The short side is not the one of this size"),
     BIND_FILM_LENGTH("The film runs too long"),
+    BIND_FILM_NOTES("The file carries notes, which can name a place, a person or a device. Send it through intake.py"),
     BIND_FILM_PAIR("The small and the large file do not have the same frames"),
 }
 
@@ -67,15 +68,17 @@ internal sealed interface FilmReading {
         val reason: String,
     ) : FilmReading
 
+    /** [notes]: whoever made the file left words in it. */
     data class Film(
         val header: FilmHeader,
+        val notes: Boolean = false,
     ) : FilmReading
 }
 
 /** What a film file says of itself, read without decoding a picture. Any bytes give an answer, none an exception. */
 internal fun readFilm(bytes: ByteArray): FilmReading =
     try {
-        FilmReading.Film(ByteBuffer.wrap(bytes).header())
+        ByteBuffer.wrap(bytes).run { FilmReading.Film(header(), hasNotes()) }
     } catch (broken: IllegalArgumentException) {
         FilmReading.Broken(broken.message ?: SHORT)
     } catch (_: BufferUnderflowException) {
@@ -89,7 +92,7 @@ internal fun FilmReading.faults(
     size: FilmSize,
     kind: FilmKind = FilmKind.CLIP,
 ): List<FilmFault> {
-    val header = (this as? FilmReading.Film)?.header ?: return listOf(FilmFault.BIND_FILM_BROKEN)
+    val (header, notes) = this as? FilmReading.Film ?: return listOf(FilmFault.BIND_FILM_BROKEN)
     val (picture, time) = header
     val slowEnough = time.fps == null || time.keyDistance * KEYS_PER_SECOND <= time.fps
     return listOfNotNull(
@@ -100,6 +103,7 @@ internal fun FilmReading.faults(
         FilmFault.BIND_FILM_ORDER.takeUnless { header.headFirst },
         FilmFault.BIND_FILM_SIDE.takeUnless { minOf(picture.width, picture.height) == size.shortSide },
         FilmFault.BIND_FILM_LENGTH.takeIf { time.seconds > kind.seconds },
+        FilmFault.BIND_FILM_NOTES.takeIf { notes },
     )
 }
 
@@ -125,6 +129,9 @@ private const val NO_TICKS = 0L
 private const val VIDEO = "vide"
 private const val SOUND = "soun"
 private val H264 = setOf("avc1", "avc3")
+
+/** The boxes a film needs around its tracks, and nothing a person could be found by. */
+private val STRUCTURE = "ftyp free mdat moov mvhd udta trak tkhd tref edts mdia".split(" ").toSet()
 
 // Where the numbers stand in a box, counted from the end of its name.
 private const val VERSION_BYTES = 4
@@ -155,6 +162,21 @@ private fun ByteBuffer.header(): FilmHeader {
         whole = tables.shows(track.find("edts")?.find("elst"), time, movie.only("mvhd").scale()),
         headFirst = names.indexOf("moov") < names.indexOf("mdat"),
     )
+}
+
+/** Cameras and programs write where, when and with what. What intake.py makes has the box for it, with nothing inside. */
+private fun ByteBuffer.hasNotes(): Boolean {
+    val movie = only("moov")
+    val holders = listOf(this, movie) + movie.boxes().filter { it.name == "trak" }.map { it.body }
+    val inside = holders.flatMap { it.boxes() } + holders.mapNotNull { it.find("udta") }.flatMap { it.boxes() }
+    return inside.any { box ->
+        val empty =
+            box.name == "meta" && box.body
+                .from(VERSION_BYTES)
+                .find("ilst")
+                ?.hasRemaining() != true
+        box.name !in STRUCTURE && !empty
+    }
 }
 
 private fun ByteBuffer.from(offset: Int): ByteBuffer {
