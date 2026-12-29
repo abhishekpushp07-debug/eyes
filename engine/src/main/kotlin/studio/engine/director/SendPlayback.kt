@@ -16,6 +16,7 @@ internal class ComposerTrack {
 }
 
 internal fun Playback.enqueueInput(step: Step) {
+    enqueueTurn(step)
     when (val block = step.block) {
         Block.NeedsSend -> {
             enqueueComposer(step)
@@ -24,7 +25,7 @@ internal fun Playback.enqueueInput(step: Step) {
         is Block.NeedsChoice -> {
             enqueueDeadline(block.interaction)
             val question = step.world.pending.attempt(block.interaction)
-            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL)
+            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL, block.interaction)
         }
 
         is Block.NeedsPage -> {
@@ -40,9 +41,10 @@ internal fun Playback.enqueueInput(step: Step) {
 private fun Playback.enqueueDecision(
     ctx: OpContext,
     onPhone: Boolean,
+    interaction: Int? = null,
 ) {
     if (ctx != OpContext.InScene) {
-        queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+        queue.add { if (!asksAboutTheRing(interaction, ctx)) requireFocus(ctx, title.inputNotice(ctx)) }
         return
     }
     queue.add { readScene() }
@@ -55,7 +57,8 @@ private fun Playback.enqueueComposer(step: Step) {
     val line = title.composer(step.world.context, op)
     queue.add {
         composer.active = line
-        composer.typed = NONE
+        // On the phone nothing is typed. His line stands there, ready to be said.
+        composer.typed = if (calls.book.onTheLine(line.context) == null) NONE else line.count
         advanceComposer(line)
     }
 }

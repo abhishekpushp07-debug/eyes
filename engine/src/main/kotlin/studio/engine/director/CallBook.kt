@@ -1,11 +1,14 @@
 package studio.engine.director
 
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.SpeechProfile
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -21,34 +24,43 @@ internal const val CALL_DIALING = "call.dialing"
 internal const val CALL_MISSED = "call.missed"
 internal val CALL_EVENTS = setOf(CALL_INCOMING, CALL_DIALING, CALL_MISSED, CallScript.ENDED)
 
+/** Where a call with this person is. Who was never spoken to on the phone has a line as well, so that it can ring. */
+internal fun Cast.lineTo(contact: ContactId): Ctx {
+    val line = threads.firstOrNull { it.kind == ThreadKind.CALL && it.members.singleOrNull() == contact }
+    return OpContext.InThread(line?.id ?: ThreadId("call-${contact.value}"))
+}
+
+/** The length of a call that has nothing else. A note instead says why there were no words. */
+internal fun SysEvent.lengthAlone(): Int? =
+    takeIf { kind == CallScript.ENDED && "note" !in fields }?.let(CallScript::seconds)
+
 /** What the pack knows about its calls before anybody rings. Read once, asked at every item. */
 internal class CallBook(
-    cast: Cast,
+    private val cast: Cast,
     private val pack: EpisodePack,
-    private val speech: SpeechProfile,
+    val speech: SpeechProfile,
 ) {
     private class Road(
         val speechMs: Long,
         val seconds: Int,
     )
 
+    val me: ContactId = cast.contacts.first { it.kind == ContactKind.ME }.id
     private val ops = pack.ops
     private val scripts = CallScript.of(cast, pack)
-    private val lines: Map<Ctx, ContactId> =
+    private val lines: Map<Ctx, ContactId> = cast.contacts.associate { cast.lineTo(it.id) to it.id }
+    private val hands: Map<Int, ContactId> =
         buildMap {
-            for (thread in cast.threads) {
-                if (thread.kind != ThreadKind.CALL) continue
-                thread.members.singleOrNull()?.let { put(OpContext.InThread(thread.id), it) }
+            for ((pc, op) in ops.withIndex()) {
+                val event = (op as? Op.Sys)?.event?.takeIf { it.kind == CALL_DIALING } ?: continue
+                val hand = pack.direction["stage.$pc"]?.get("hand") as? JsonPrimitive
+                if (hand?.content == "call") cast.eventContact(event)?.let { put(pc, it) }
             }
         }
     private val oldChats =
         cast.threads
             .filter { it.kind == ThreadKind.ARCHIVE }
-            .map {
-                OpContext.InThread(
-                    it.id,
-                )
-            }.toSet()
+            .mapTo(mutableSetOf<Ctx>()) { OpContext.InThread(it.id) }
     private val history =
         buildSet {
             var inOldChat = false
@@ -63,16 +75,23 @@ internal class CallBook(
     private val ahead = arrayOfNulls<Road>(ops.size)
 
     /** Whether this episode writes calls at all. The compiler asks the same before it speaks of a lost end. */
-    val speaks: Boolean = scripts.isNotEmpty() || ops.any { (it as? Op.Sys)?.event?.kind == CALL_INCOMING }
+    val speaks: Boolean =
+        scripts.isNotEmpty() || hands.isNotEmpty() ||
+            ops.withIndex().any { (pc, op) -> pc !in history && (op as? Op.Sys)?.event?.kind == CALL_INCOMING }
 
     init {
         if (scripts.isNotEmpty()) for (pc in ops.indices.reversed()) ahead[pc] = road(pc)
     }
 
     /** A call in an old chat is over. Nothing rings because somebody reads about it. */
-    fun isOld(context: Ctx): Boolean = context in oldChats
+    fun isOld(context: Ctx?): Boolean = context in oldChats
 
-    fun onTheLine(context: Ctx): ContactId? = lines[context]
+    fun onTheLine(context: Ctx?): ContactId? = lines[context]
+
+    /** The line that this instruction dials only when he presses the button himself. */
+    fun byHand(pc: Int?): Ctx? = hands[pc]?.let(cast::lineTo)
+
+    fun speechMs(pc: Int): Long = (ops[pc] as? Op.Say)?.let { speechMs(it.body) } ?: ZERO_MS
 
     fun speechMs(body: Body): Long = (body as? Body.Text)?.let { speech.durationMs(it.text) } ?: ZERO_MS
 
@@ -80,14 +99,29 @@ internal class CallBook(
     fun after(
         ring: Int,
         with: ContactId?,
-    ): CallScript? {
+    ): CallScript? = first(ring) { pc -> scripts.firstOrNull { it.opensAt == pc && it.call.with == with } }
+
+    /** Whether this ring is a call of which only the length is told. */
+    fun lasts(
+        ring: Int,
+        with: ContactId,
+    ): Boolean {
+        val next = first(ring) { pc -> (ops[pc] as? Op.Sys)?.event?.takeIf { it.kind in CALL_EVENTS } }
+        return next?.lengthAlone() != null && cast.eventContact(next) == with
+    }
+
+    /** The first find on any road behind [pc]. The next event of a call is the end of the search. */
+    private fun <T : Any> first(
+        pc: Int,
+        find: (Int) -> T?,
+    ): T? {
         val seen = mutableSetOf<Int>()
-        val open = ArrayDeque(roads(ring))
+        val open = ArrayDeque(roads(pc))
         while (open.isNotEmpty()) {
-            val pc = open.removeFirst()
-            if (pc !in ops.indices || !seen.add(pc)) continue
-            scripts.firstOrNull { it.opensAt == pc && it.call.with == with }?.let { return it }
-            if ((ops[pc] as? Op.Sys)?.event?.kind !in CALL_EVENTS) open += roads(pc)
+            val next = open.removeFirst()
+            if (next !in ops.indices || !seen.add(next)) continue
+            find(next)?.let { return it }
+            if ((ops[next] as? Op.Sys)?.event?.kind !in CALL_EVENTS) open += roads(next)
         }
         return null
     }

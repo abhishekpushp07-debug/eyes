@@ -46,11 +46,21 @@ internal fun Playback.enqueueLock(
     }
 }
 
-internal fun Playback.fixedWait(durationMs: Long) {
-    progress.hold = pacing.scale(durationMs, rhythm)
+internal fun Playback.fixedWait(
+    durationMs: Long,
+    pace: Pace = rhythm,
+) {
+    progress.hold = pacing.scale(durationMs, pace)
     waitMs = (progress.hold - progress.offset).coerceAtLeast(ZERO_MS)
     progress.offset = ZERO_MS
     fixed = waitMs > ZERO_MS
+}
+
+/** [paidMs] of it are over. A restore does not wait for them again. */
+internal fun Playback.endFixed(paidMs: Long) {
+    fixed = false
+    progress.hold = ZERO_MS
+    paidHoldMs = paidMs
 }
 
 private fun Playback.showLock(lock: Emit.Locked) {

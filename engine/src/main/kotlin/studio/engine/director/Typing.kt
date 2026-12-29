@@ -21,6 +21,7 @@ internal class TypingTrack(
         private set
 
     private var automatic: Ctx? = null
+    private val lines = cast.threads.filter { it.kind == ThreadKind.CALL }.map { OpContext.InThread(it.id) }
 
     /** A NORMAL duration, known before the dots begin. Only the reveal loop converts delays to the current pace. */
     fun duration(
@@ -29,7 +30,7 @@ internal class TypingTrack(
     ): Long =
         when {
             item is Item.Pill && item.event.kind == STOP && context in active -> pacing.profile.minTypingMs
-            item !is Item.Bubble || context in active -> NONE
+            item !is Item.Bubble || context in active || context in lines -> NONE
             else -> pacing.typingFor(item)
         }
 
