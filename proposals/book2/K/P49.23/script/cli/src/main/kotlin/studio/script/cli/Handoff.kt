@@ -110,10 +110,15 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             fun live() = revision.active && tag?.revision?.active != false
             if (!live()) return null
             val directories = destination?.inspect(audience)
-            val input = enroll(audience) ?: return null
+            val input = try {
+                enroll(audience) ?: return null
+            } finally {
+                // A failed enrollment may have retired the builder's baseline.
+                if (!live()) revision.retire()
+            }
 
             fun verify() {
-                fun matches() = input.revision === revision && live()
+                fun matches() = live() && input.revision === revision && live()
                 var valid = false
                 try {
                     valid = matches() && input.current() && matches()
@@ -123,16 +128,34 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 check(valid)
             }
 
+            fun <T> observed(read: () -> T): T {
+                val result = try {
+                    read()
+                } catch (failure: Throwable) {
+                    // An aborted source read cannot establish continuity. Preserve the original failure.
+                    revision.retire()
+                    throw failure
+                }
+                verify()
+                return result
+            }
+
+            // Even a probe on a lazy list may change the occurrence before the next callback.
+            fun <T> collect(rows: List<T>, accept: (T) -> Unit) {
+                val cursor = observed(rows::iterator)
+                while (observed(cursor::hasNext)) accept(observed(cursor::next))
+            }
+
             fun idsFor(kind: Kind, batch: Ids?): CheckedIds {
                 require(batch != null && batch.revision === revision && batch.kind == kind)
                 if (kind == Kind.CHANGED_SCRIPTS) require(batch.since == tag)
                 val ids = mutableSetOf<String>()
                 val pattern = if (kind == Kind.ART) artToken else token
-                for (id in batch.values) require(pattern.matches(id) && ids.add(id))
+                collect(batch.values) { id -> require(pattern.matches(id) && ids.add(id)) }
                 val removed = batch.removedScripts?.let { rows ->
                     require(kind == Kind.CHANGED_SCRIPTS)
                     val deleted = mutableSetOf<String>()
-                    for (id in rows) require(id in ids && deleted.add(id))
+                    collect(rows) { id -> require(id in ids && deleted.add(id)) }
                     deleted
                 }
                 return CheckedIds(ids, removed)
@@ -140,12 +163,12 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
 
             fun checked(kind: Kind, read: () -> Ids?): CheckedIds {
                 verify()
-                return idsFor(kind, read())
+                return idsFor(kind, observed(read))
             }
 
             fun <T> inventory(read: () -> Inventory<T>?): List<T> {
                 verify()
-                val batch = requireNotNull(read())
+                val batch = requireNotNull(observed(read))
                 require(batch.revision === revision)
                 return batch.rows
             }
@@ -172,20 +195,21 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                     val images = mutableSetOf<String>()
                     val missing = mutableSetOf<String>()
                     val missingScans = mutableSetOf<String>()
-                    for (image in inventory(input::artLedger)) {
+                    collect(inventory(input::artLedger)) { image ->
                         val id = key(image.episode, image.id)
                         require(images.add(id))
                         // Release exceptions do not remove placeholders from the writer's list.
-                        if (image.supply == Supply.PRESENT) continue
-                        missing.add(id)
-                        if (image.scan) missingScans.add(id)
+                        if (image.supply != Supply.PRESENT) {
+                            missing.add(id)
+                            if (image.scan) missingScans.add(id)
+                        }
                     }
                     require(lists.getValue(Kind.ART) == missing.sorted())
 
                     val papers = mutableSetOf<String>()
                     val scans = mutableSetOf<String>()
                     val writing = mutableSetOf<String>()
-                    for (paper in inventory(input::owedPapers)) {
+                    collect(inventory(input::owedPapers)) { paper ->
                         require(papers.add(key(paper.episode, paper.id)))
                         require(paper.scan != null || paper.writing != null)
                         // Different papers can reference the same missing scan.
@@ -200,7 +224,7 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 Audience.BUILDER -> {
                     require(tag != null && lists.getValue(Kind.DIFF) == listOf(tag.id))
                     verify()
-                    val diff = input.diff() ?: return null
+                    val diff = observed(input::diff) ?: return null
                     require(diff.revision === revision && diff.baseline === tag.revision && diff.tag == tag.id)
                     require(changes == idsFor(Kind.CHANGED_SCRIPTS, diff.changedScripts))
                     diff.seasonBreak

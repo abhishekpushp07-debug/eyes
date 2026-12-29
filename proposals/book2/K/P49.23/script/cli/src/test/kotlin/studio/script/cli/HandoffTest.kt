@@ -244,6 +244,114 @@ class HandoffTest {
         }
     }
 
+    private fun Fixture.lazyBatch(source: Int, rows: List<String>, deletions: Boolean = true) {
+        val changed = listOf("a", "b", "keep")
+        val removed = listOf("a", "b")
+        scripts(changed, removed)
+        val batch = if (deletions) changes(changed, removed = rows) else changes(rows, removed = removed)
+        when (source) {
+            0 -> expected[Kind.CHANGED_SCRIPTS] = batch
+            1 -> listed[Kind.CHANGED_SCRIPTS] = batch
+            2 -> diff = Diff(revision, tag.id, true, tag.revision, batch)
+        }
+    }
+
+    @Test fun replacingTheSourceBetweenIdsCannotBeHiddenByTheNextId() {
+        for (source in 0..2) for (deletions in listOf(false, true)) {
+            val f = Fixture()
+            val pin = f.revision
+            var reads = 0
+            f.lazyBatch(source, object : AbstractList<String>() {
+                override val size = if (deletions) 2 else 3
+                override fun get(index: Int): String {
+                    reads++
+                    f.revision = if (index == 0) Revision(f.tag) else pin
+                    return listOf("a", "b", "keep")[index]
+                }
+            }, deletions)
+            assertNull(f.handoff.index(builder))
+            assertEquals(1, reads)
+            f.revision = pin
+            assertNull(f.handoff.index(writer))
+        }
+    }
+
+    @Test fun lossDuringDeletionProbeStopsBeforeConsumingAnotherId() {
+        for (source in 0..2) {
+            val f = Fixture()
+            var readable = true
+            f.current = { readable }
+            f.lazyBatch(source, object : List<String> by listOf("a", "b") {
+                override fun iterator() = object : Iterator<String> {
+                    private val ids = listOf("a", "b").iterator()
+                    override fun hasNext() = ids.hasNext().also { if (it) readable = false }
+                    override fun next() = ids.next().also { readable = true }
+                }
+            })
+            assertNull(f.handoff.index(builder))
+            assertEquals(false, readable)
+            readable = true
+            assertNull(f.handoff.index(writer))
+        }
+    }
+
+    @Test fun malformedOrInterruptedDeletionCannotMaskALostBaseline() {
+        val failures = listOf(null, IllegalStateException(), CancellationException(), InterruptedException())
+        for (source in 0..2) for (failure in failures) {
+            val f = Fixture()
+            f.lazyBatch(source, object : AbstractList<String>() {
+                override val size = 1
+                override fun get(index: Int): String {
+                    f.tag.revision.retire()
+                    if (failure != null) throw failure
+                    return "unknown"
+                }
+            })
+            when (failure) {
+                is CancellationException -> assertFailsWith<CancellationException> { f.handoff.index(builder) }
+                is InterruptedException -> {
+                    try {
+                        assertFailsWith<InterruptedException> { f.handoff.index(builder) }
+                        assertTrue(Thread.currentThread().isInterrupted)
+                    } finally {
+                        Thread.interrupted()
+                    }
+                }
+                else -> assertNull(f.handoff.index(builder))
+            }
+            assertNull(f.handoff.index(writer))
+        }
+    }
+
+    @Test fun writerCannotCombineLedgerRowsFromDifferentOccurrences() {
+        val f = Fixture()
+        val pin = f.revision
+        val images = assertNotNull(f.ledger).rows
+        f.ledger = Inventory(pin, object : AbstractList<Image>() {
+            override val size = images.size
+            override fun get(index: Int): Image {
+                f.revision = if (index == 0) Revision() else pin
+                return images[index]
+            }
+        })
+        assertNull(f.handoff.index(writer))
+        assertEquals(false, pin.active)
+    }
+
+    @Test fun losingTheBaselineDuringFailedEnrollmentAlsoRetiresTheCurrentPin() {
+        for (throws in listOf(false, true)) {
+            val f = Fixture()
+            val handoff = Handoff(f.revision) {
+                f.tag.revision.retire()
+                if (throws) error("interrupted enrollment")
+                null
+            }
+            assertNull(handoff.index(builder))
+            assertNull(f.handoff.index(writer))
+            assertTrue(f.reads.isEmpty())
+        }
+    }
+
     @Test fun losingTheBaselineSuppressesBuilderAtEachReadAndAtReturn() {
         for (at in 0..7) {
             val f = Fixture()

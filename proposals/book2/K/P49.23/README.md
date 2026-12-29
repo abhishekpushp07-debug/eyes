@@ -5,7 +5,7 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Twenty-six local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Thirty-one local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for a read-only check before enrollment and after collection.
@@ -21,8 +21,12 @@ directories on a filesystem with symbolic links and stable file keys. No archive
 
 - Before enrollment, pin one authorized immutable revision independently of the input provider.
   Use one serialized owner and a fresh identity per occurrence. Call retire on loss or change,
-  including edits later undone. The draft verifies the live pin before each producer and after
-  collection. A mismatch, false or throwing current check retires it. Drop stale results.
+  including edits later undone. The draft checks the pin before and after each producer,
+  after each list iterator, hasNext and next call, and before returning the index. Make
+  current() a cheap, repeatable observation. A mismatch, failed current check or exception
+  from an enrolled read retires the pin. Cancellation and thread interruption propagate.
+  A change undone inside one callback is invisible unless the owner calls retire.
+  Drop results on later loss. The checks cannot guarantee continuity through later use.
 - Supply independent complete expected inventories and collected lists for that occurrence.
   A missing batch fails even for an empty category. Keep duplicates until validation. Namespace
   IDs by kind. Use one combined voice and sound list. Include every outstanding item, even if
@@ -46,7 +50,8 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   Use that exact tag and pair of revision identities for the expected and collected changed
   script lists and the independent synthetic P49.14 diff. The answer IDs belong to the current
   revision. Writers need no baseline. Loss during a builder check retires the whole current
-  occurrence. Loss before enrollment blocks only the builder.
+  occurrence, including loss during failed enrollment. Loss before enrollment blocks only
+  the builder.
 - Supply an explicit changedScripts batch from the same comparison, even if empty. Check its
   IDs against both lists. The tests exercise all 64 pairs of three-script subsets and loss of
   the baseline at all eight checks. A missing binding fails. Preserve the explicit season-break
@@ -59,6 +64,9 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   payloadScripts names current scripts to collect. Neither list authorizes a read.
   If all three sources omit deletion evidence, the legacy index is inventory only and
   both lists are null. Block collection in this case. Partial evidence fails the index.
+- Three-source tests switch the current revision between IDs, withdraw it during a deletion
+  probe and invalidate the baseline during a malformed or aborted deletion read. Collection
+  stops at the first observed loss. Writer ledger rows use the same checks.
 - The host must establish the actual last tag and map source changes to opaque script IDs.
   P49.14 text reports alone cannot establish that mapping or prove the input revisions.
 
