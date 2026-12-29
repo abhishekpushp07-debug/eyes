@@ -46,10 +46,7 @@ internal class RobolectricGlass(
         settle()
     }
 
-    /**
-     * Nobody touches a thing that still slides or whose list still grows. A list that rolls out moves by less than a
-     * pixel at its end, and there a touch only stops it, on every phone. So the thing must lie still for a while.
-     */
+    /** Nobody touches a thing that still slides or whose list still grows. He waits until it lies still. */
     private fun resting(thing: Seen): Seen {
         var last = thing
         var still = NOT_YET
@@ -105,7 +102,7 @@ internal class RobolectricGlass(
                 .getOrNull(SemanticsActions.ScrollBy)
                 ?.action
         val moved = list?.invoke(NONE, by) == true
-        settle()
+        pause(ROLL)
         return moved && (before == null || before != range.value())
     }
 
@@ -193,8 +190,11 @@ internal class RobolectricGlass(
         const val LONG_PRESS = 640L
         const val LEAP = 352L
         const val SETTLE = 6
+
+        /** So long a list rolls after a named scroll, also when it is at its end already. A touch before that only stops it. */
+        const val ROLL = 480L
         const val REST = 90
-        const val STILL = 12
+        const val STILL = 4
         const val NOT_YET = 0
         const val FIRST = 1
         const val STEPS = 8
