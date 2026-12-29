@@ -8,9 +8,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.AssetId
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.surfaces.coach.coached
+import studio.surfaces.compare.asked
 
 /** Every paper tool to its right answer without a drag and without eyes. */
 @RunWith(RobolectricTestRunner::class)
@@ -91,6 +95,14 @@ internal class PaperReaderTest {
             pick("Use this place")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
         }
+
+    /** The finger that pulls a divider belongs to two pictures. Over a sheet it would show a hand that does nothing. */
+    @Test
+    fun noPaperIsOpenedWithTheGestureOfADivider() {
+        val divider = Lexicons.defaults.text(LexKeys.GUIDE_DIVIDER)
+        val shown = (paperForms + "overlay").filter { form -> divider in asked(form) { it, card -> card.coached(it) } }
+        assertEquals(listOf("overlay"), shown)
+    }
 
     private companion object {
         const val BRIGHT = 100f
