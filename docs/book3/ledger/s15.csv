@@ -17,6 +17,7 @@ P72.15,built,0f68e739b,2026-12-29,OpenThingsTest; 4 of 4 faults caught,the query
 P72.16,built,d2a0c37b4,2026-12-29,see commit,the page of tonight; pictures to be looked at by the lead
 P72.17,built,3eb919a27,2026-12-29,CasePagesTest and pictures,the missing test for two facts is there; run the fault again
 P72.18,built,608941160,2026-12-29,PreviouslyTest 9/9,the count over 2000 seasons comes with CaseFileCampaignTest (A)
+P72.19,built,4f61c927c,2026-12-29,PreviouslyTest and 14 pictures; 0 failed,pictures seen by the lead; a test for the swipe to the side is missing
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
 P72.22,built,29c284edf,2026-12-29,SeasonFactsShapeTest 2/2 and HistoricalSaveTest and SaveCodecTest,only the shape for the save (decision 72); filling it and SeasonFactsTest and SeasonWeightTest come with B
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
@@ -26,4 +27,5 @@ P73.03,built,eeb73ef69,2026-12-29,EndingProofTest 7 and EndingsCommandTest 1 and
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
 P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
+P73.07,built,1244d811d,2026-12-29,LastScenesTest 3 and FourEndsTest 3 and EndingProofTest 7 and EndingsCommandTest 1; 0 failed,built by the lead; A checks
 P73.19,done,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,confirmed by a second agent; its foundation P72.01 is done
