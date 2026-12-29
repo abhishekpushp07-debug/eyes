@@ -50,8 +50,8 @@ internal object SpoilerScan {
                 for (episode in season.tree.episodes) {
                     collect(episode.ast?.items.orEmpty(), release, branches, prompts, ::remember)
                 }
-                LedgerSecrets.of(season).forEach(::remember)
             }
+            LedgerSecrets.of(seasons).forEach(::remember)
             builderLines(source.titleDir, source.titleDir.resolve("builders"), ::remember)
             val inputs = listOfNotNull(source.titleDir, source.titleDir.resolve("builders"), authorRules)
             inputs.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }.forEach { ruleLines(it, ::remember) }

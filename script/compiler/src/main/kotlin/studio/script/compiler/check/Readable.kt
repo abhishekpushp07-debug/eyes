@@ -23,7 +23,7 @@ internal sealed interface Reach {
 
 /** One way on which the words of a line come to somebody. */
 @Suppress("LongParameterList") // One flat row for the tables that are made of it.
-internal data class Road(
+internal data class ReadRoad(
     val person: ContactId,
     val episode: Int,
     /** The op that brings them. `BEFORE_EPISODE` for an old conversation. */
@@ -47,12 +47,12 @@ internal class Readable(
         watch: Map<Int, WatchTable> = emptyMap(),
     ) : this(TalkReader(cast, season, watch).read(episodes))
 
-    private val roads = Roads(talk)
+    private val roads = ReadRoads(talk)
 
     /** Everybody who can come to know [line], in the order in which it reaches them. */
-    fun roads(line: SourceRef): List<Road> = talk.said(line).flatMap(roads::of).distinct()
+    fun roads(line: SourceRef): List<ReadRoad> = talk.said(line).flatMap(roads::of).distinct()
 
-    fun roads(speech: Speech): List<Road> = roads.of(speech)
+    fun roads(speech: Speech): List<ReadRoad> = roads.of(speech)
 
     /** The same for words that stand at several places, such as everything that tells one fact. */
     fun reaches(

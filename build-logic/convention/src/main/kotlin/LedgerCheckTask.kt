@@ -70,6 +70,7 @@ abstract class LedgerCheckTask : DefaultTask() {
         val problems = sortedSetOf<String>()
         val definitions = indexes.files.map(::pockets).fold(emptyMap<String, Pocket>()) { all, book -> all + book }
         val rows = joinedRows(ledgers.files, problems)
+        unconfirmed(rows).forEach { logger.warn(it) }
         val results = if (evidence.get()) testEvidence(reports.files, root.get().asFile) else null
         for ((id, status) in rows) {
             val pocket = definitions[id]
@@ -95,10 +96,11 @@ abstract class LedgerCheckTask : DefaultTask() {
 
 private const val LAST_OF_BOOK_1 = "25"
 private val firstMarks = setOf("done", "pending-device", "blocked", "waiting")
-private val laterMarks = firstMarks + setOf("pending-live", "pending-story", "pending-build")
+private val laterMarks = firstMarks + setOf("built", "pending-live", "pending-story", "pending-build")
 private val openKinds = mapOf("pending-device" to "DEV", "pending-live" to "LIVE", "pending-story" to "STORY")
 
-// What a done pocket may stand on: code that is written, whose open check lies outside this computer.
+// What a done pocket may stand on: code that is written, with something open that does not stop the next pocket.
+// built            its tests ran green, a second agent has to confirm them
 // pending-device   its tests ran, a phone has to confirm them
 // pending-live     its tests ran against the fake, an account or a server is missing
 // pending-story    the machine ran on a practice title, only the content is missing
@@ -112,6 +114,14 @@ private val crews =
         "51 s01, 52 s02, 53 s03, 54 s04, 55 s01, 56 s04, 57 s05, 58 s06, 59 s07, 60 s05, 61 s03, 62 s08, 63 s09, " +
             "64 s10, 65 s11, 66 s06, 67 s12, 68 s13, 69 s13, 70 s14, 71 s14, 72 s15, 73 s15, 74 s12, 75 s11"
     ).split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
+
+/** With more `built` pockets than this a crew stops building and checks: decision 16 of docs/book3/DECISIONS.md. */
+internal const val MOST_BUILT = 5
+
+internal fun unconfirmed(rows: Map<String, String>): List<String> =
+    rows.filterValues { it == "built" }.keys.mapNotNull { crews[it.phase()] }.groupingBy { it }.eachCount()
+        .filterValues { it > MOST_BUILT }
+        .map { (crew, built) -> "$crew.csv holds $built built, more than $MOST_BUILT: stop building and check" }
 
 private fun String.phase(): String = removePrefix("P").substringBefore('.')
 
@@ -166,6 +176,7 @@ private fun ledgerRows(file: File): Map<String, String> {
         require(fields.size == columns.size) { "$id: expected six ledger fields" }
         val status = fields[1]
         val marks = if (id.phase() > LAST_OF_BOOK_1) laterMarks else firstMarks
+        require(status != "pending-check" || "built" !in marks) { "$id: pending-check is no mark, write built" }
         require(status in marks) { "$id: invalid ledger status" }
         require(fields[4].isNotBlank()) { "$id: checks may not be empty" }
         require(rows.put(id, status) == null) { "$id: duplicate ledger entry" }

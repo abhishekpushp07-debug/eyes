@@ -1,6 +1,7 @@
 package studio.script.model.story
 
 import studio.kernel.Fold
+import java.text.Normalizer
 
 /** The same words stand at [here] in one sentence and at [there] in the other, cut at whole words. */
 public data class SharedWords(
@@ -25,15 +26,22 @@ public fun sharedWords(
     }
 }
 
+/** The words of a sentence as [sharedWords] compares them: without capitals and commas, but with every vowel sign. */
+public fun wordsOf(text: String): List<String> = words(text).map { it.key }
+
 private const val TELLING_LETTERS = 4
 private const val ALONE = 1
 private val spaces = Regex("""\S+""")
 
+/** What a search may pass over and a comparison may not: पिता is not पति, and ₹500 is not $500. */
+private val signs = Regex("""[\p{M}\p{Sc}]""")
+
 private class Word(
     val key: String,
+    private val letters: Int,
     val at: IntRange,
 ) {
-    val telling get() = key.length >= TELLING_LETTERS || key.any(Char::isDigit)
+    val telling get() = letters >= TELLING_LETTERS || key.any(Char::isDigit)
 }
 
 private class Run(
@@ -45,7 +53,10 @@ private class Run(
 
 /** Everything that hangs together between two spaces is lit as one, with its comma. */
 private fun words(text: String): List<Word> =
-    spaces.findAll(text).toList().flatMap { part -> Fold.tokens(part.value).map { Word(it, part.range) } }
+    spaces.findAll(text).toList().flatMap { part ->
+        val marks = signs.findAll(Normalizer.normalize(part.value, Normalizer.Form.NFKD)).joinToString("") { it.value }
+        Fold.tokens(part.value).map { Word(it + marks, it.length, part.range) }
+    }
 
 /** Equal runs are told apart by their place and then by their words, so that both directions choose the same one. */
 private val better = compareByDescending<Run> { it.size }.thenBy { it.left + it.right }.thenBy { it.words }

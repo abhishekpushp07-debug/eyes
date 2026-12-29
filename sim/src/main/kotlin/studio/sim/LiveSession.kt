@@ -9,6 +9,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
+import studio.engine.world.Carry
 import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -18,14 +19,16 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** A robot drives visible actions only. Its independent replay model supplies answer keys to the policy. */
+@Suppress("LongParameterList") // The last two have a default.
 internal class LiveSession(
     private val session: TitleSession,
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val advance: (Long) -> Unit,
+    carry: Carry = Carry(),
     private val observe: (Input) -> Unit = {},
 ) {
-    private var current = Vm.run(pack, World.start(title, pack))
+    private var current = Vm.run(pack, World.start(title, pack, carry))
 
     fun run(
         policy: Policy<Input>,

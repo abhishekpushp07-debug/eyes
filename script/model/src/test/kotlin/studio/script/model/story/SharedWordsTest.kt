@@ -34,6 +34,13 @@ internal class SharedWordsTest {
     }
 
     @Test
+    fun aVowelSignOrACoinMakesAnotherWord() {
+        assertEquals(emptyList(), shared("पिताजी आएंगे", "पतिजी"))
+        assertEquals(emptyList(), shared("₹5000", "$5000"))
+        assertEquals(listOf("मेरे पिताजी" to "मेरे पिताजी!"), shared("कल मेरे पिताजी आएंगे", "मेरे पिताजी!"))
+    }
+
+    @Test
     fun aSingleShortWordIsNoTraceAndALongOneIs() {
         assertEquals(emptyList(), shared("fine ok", "ok bye"))
         assertEquals(emptyList(), shared("", "anything at all"))
