@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import studio.kernel.AssetId
@@ -53,7 +55,7 @@ internal fun FilmStage(
     val pictures = LocalFilmPictures.current
     val empty = Studio.colors.surface2
     Box(modifier, Alignment.Center) {
-        Box(Modifier.aspectRatio(film.size.width.toFloat() / film.size.height)) {
+        Box(Modifier.aspectRatio(film.size.shape)) {
             ClipSurface(playback, Modifier.matchParentSize()) {}
             Spacer(Modifier.matchParentSize().drawBehind { front.still?.let { still(film, it, pictures, empty) } })
         }
@@ -80,18 +82,19 @@ private fun rememberFront(
 
 private fun ClipPlayback.pictured() = if (this is WindowPicture) pictured else frame().takeIf { live.value }
 
-private fun DrawScope.still(
+/** Fills [at], or the whole. */
+internal fun DrawScope.still(
     film: FilmDef,
     still: StageStill,
     pictures: FilmPictures,
     empty: Color,
+    at: IntRect = IntRect(IntOffset.Zero, IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())),
 ) {
     val sharp = still.sharp?.let(pictures::of)
     val strip = film.stills.strip
-    val sheet = sharp ?: pictures.of(strip.sheet) ?: return drawRect(empty)
+    val sheet = sharp ?: pictures.of(strip.sheet) ?: return drawRect(empty, at.topLeft.toOffset(), at.size.toSize())
     val part = if (sharp == null) strip.part(still.cell, sheet) else IntRect(IntOffset.Zero, sheet.size())
-    val whole = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())
-    drawImage(sheet, part.topLeft, part.size, dstSize = whole)
+    drawImage(sheet, part.topLeft, part.size, at.topLeft, at.size)
 }
 
 /** Where a still lies on its sheet. */

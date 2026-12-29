@@ -19,15 +19,12 @@ private const val LOOSE = 4
 /** A picture that was handed over is on the screen after so many turns of it. */
 private const val HAND_OVER = 2
 
-/** A still of the strip, or a [sharp] picture that is kept for the same place. */
+/** A still of the strip and the frames it shows, or a [sharp] picture that is kept for them. */
 internal data class StageStill(
     val cell: Int,
     val sharp: AssetId?,
     private val shows: IntRange,
-    private val stays: IntRange = shows.first - SHAKE..shows.last + SHAKE,
 ) {
-    fun holds(frame: Int): Boolean = frame in stays
-
     fun distance(frame: Int): Int = maxOf(shows.first - frame, frame - shows.last, NONE)
 }
 
@@ -67,16 +64,20 @@ internal class StageFront(
     }
 }
 
-private fun FilmDef.still(
+/** What stands for this frame while no decoder shows it. What is [standing] there already is not changed for a shake. */
+internal fun FilmDef.still(
     frame: Int,
-    standing: StageStill?,
+    standing: StageStill? = null,
 ): StageStill {
     val strip = stills.strip
-    val cell = strip.stillAt(frame, size.frames)
-    val mark = words.seen.firstOrNull { it.still != null && frame in it.from..it.to }
+    val begins = { cell: Int -> strip.frameOf(cell, size.frames) }
+    val stays = standing?.cell?.takeIf { frame in begins(it) - SHAKE until begins(it.inc()) }
+    val cell = stays ?: strip.stillAt(frame, size.frames)
+    val mark =
+        words.seen.firstOrNull {
+            val shake = if (it.still == standing?.sharp) SHAKE else NONE
+            it.still != null && frame in it.from - shake..it.to + shake
+        }
     if (mark != null) return StageStill(cell, mark.still, mark.from..mark.to)
-    if (standing?.holds(frame) == true) return standing
-    val from = strip.frameOf(cell, size.frames)
-    val end = strip.frameOf(cell.inc(), size.frames)
-    return StageStill(cell, stills.poster.takeIf { cell == NONE }, from..from, from - SHAKE until end)
+    return StageStill(cell, stills.poster.takeIf { cell == NONE }, begins(cell)..begins(cell))
 }
