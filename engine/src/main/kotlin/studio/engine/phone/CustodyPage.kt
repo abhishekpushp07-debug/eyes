@@ -90,7 +90,7 @@ private class CustodyNames(
             .associateBy { it.id }
     private val sent by lazy { episode.chatPictures(episode.raw.threads.keys).groupBy { it.asset } }
 
-    fun line(look: LookEntry): CustodyLine {
+    fun line(look: Examination.Seen): CustodyLine {
         val thing = look.target
         val file = (thing as? Target.File)?.id
         val kind =

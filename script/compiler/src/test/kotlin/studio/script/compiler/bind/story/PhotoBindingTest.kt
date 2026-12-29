@@ -45,7 +45,8 @@ class PhotoBindingTest {
         rows: String,
         phones: String? = PHONES,
     ): Pair<Int?, String> {
-        val problem: Problem = compile(rows, phones).errors.single()
+        val found = compile(rows, phones).errors
+        val problem: Problem = assertNotNull(found.singleOrNull(), found.joinToString())
         assertEquals(ProblemCode.BIND_ALBUM_INVALID, problem.code)
         return problem.ref?.line?.minus(ART.lines().size - 1) to problem.message
     }
