@@ -1,0 +1,65 @@
+// The light of one lamp on a sheet of paper. It is multiplied over the page, so white here leaves the page as it is.
+uniform shader heights; // lighter stands higher; red, green and blue are what a lamp on the left, above, on the right shows
+uniform float2 size;
+uniform float2 mapSize;
+uniform float2 lamp;    // a point in the unit circle, y down; the middle is overhead, the rim lies flat
+
+// Value noise and its slope from one cell: x is the height, yz the slope.
+float3 noise(float2 at) {
+    float2 cell = floor(at);
+    float2 f = at - cell;
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float4 x = fract(float4(cell.x, cell.x + 1.0, cell.x, cell.x + 1.0) * 0.1031);
+    float4 y = fract(float4(cell.y, cell.y, cell.y + 1.0, cell.y + 1.0) * 0.1030);
+    float4 mixed = x * (y + 33.33) + y * (x + 33.33) + x * (x + 33.33);
+    x += mixed;
+    y += mixed;
+    float4 h = fract((x + y) * (x + mixed));
+    float twist = h.x - h.y - h.z + h.w;
+    float2 side = float2(h.y, h.z) - h.x;
+    return float3(h.x + dot(side, u) + twist * u.x * u.y, 6.0 * f * (1.0 - f) * (side + twist * u.yx));
+}
+
+half4 main(float2 p) {
+    float low = min(length(lamp), 1.0);
+    float2 middle = 0.5 * size;
+    float2 at = (p - middle) / middle.x;
+    float2 toLamp = lamp * (2.0 - low) * (float2(1.0, size.y / size.x) + 0.9) - at; // beside the sheet long before it lies flat
+    float away = length(toLamp);
+    float2 way = toLamp / max(away, 0.001);
+    float flatness = 1.5 * smoothstep(0.45, 0.80, low) * away; // how much a slope counts
+
+    // The side the lamp stands on, as PaperLight decides it, with a narrow seam.
+    float top = smoothstep(-0.05, 0.05, -lamp.y - abs(lamp.x));
+    float left = smoothstep(-0.05, 0.05, -lamp.x);
+    float3 shown = float3(left * (1.0 - top), top, (1.0 - left) * (1.0 - top));
+
+    // Four samples in a row towards the lamp: the slope where we stand, then what may stand in the light.
+    float2 texel = p / size * mapSize;
+    float back = dot(float3(heights.eval(texel - 0.8 * way).rgb), shown);
+    float ahead = dot(float3(heights.eval(texel + 0.8 * way).rgb), shown);
+    float near = dot(float3(heights.eval(texel + 2.4 * way).rgb), shown);
+    float far = dot(float3(heights.eval(texel + 5.0 * way).rgb), shown);
+    float here = 0.5 * (back + ahead);
+    float slope = (ahead - back) * 1.7 / 1.6;
+    float horizon = max((near - here) / 2.4, (far - here) / 5.0) * 1.7;
+
+    // The tooth of the sheet: a fine grain, and a coarser one that runs the way the paper was made.
+    float2 sheet = p / size.x;
+    float2 run = float2(0.8 * sheet.x + 0.6 * sheet.y, 0.8 * sheet.y - 0.6 * sheet.x);
+    float2 runWay = float2(0.8 * way.x + 0.6 * way.y, 0.8 * way.y - 0.6 * way.x);
+    float tooth = 0.045 * dot(way, noise(430.0 * sheet).yz)
+        + 0.030 * dot(runWay, noise(float2(150.0, 190.0) * run).yz);
+
+    float shade = 1.0 - flatness * (slope + tooth);
+    float hidden = smoothstep(0.0, 1.0, (horizon * flatness - 0.35) * 1.6);
+    float fall = 1.0 / (1.0 + 0.42 * away * away);
+    float lit = 1.25 * fall * max(shade, 0.0) * (1.0 - 0.55 * hidden);
+    // A soft shoulder keeps the bright lips below white.
+    float squared = lit * lit;
+    lit *= inversesqrt(sqrt(1.0 + squared * squared));
+
+    // Lamp light gets redder as it gets weaker; a little cold light from the room fills the shadows.
+    float3 colour = lit * (float3(1.0, 0.80, 0.55) + lit * float3(0.0, 0.14, 0.27)) + float3(0.035, 0.045, 0.065);
+    return half4(half3(mix(float3(1.0), min(colour, 1.0), smoothstep(0.0, 0.75, low))), 1.0);
+}

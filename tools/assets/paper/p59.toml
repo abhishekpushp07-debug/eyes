@@ -1,0 +1,129 @@
+# The numbers behind the written pages of this fixture. tools/assets/paper reads them; the game never does.
+
+[hand.first]
+letters = "joined"
+size = 37
+slant = 17
+tail = { deep = 1.25, wide = 0.62, loop = true }
+cross = { at = 0.92, long = 1.0, rise = 0.24, shift = 0.34 }
+dot = { right = 0.2, up = -0.1, long = 0.32 }
+weight = 3.9
+press = 0.5
+ink = [24, 34, 82]
+tall = 1.12
+wobble = 0.028
+
+[hand.second]
+letters = "apart"
+size = 35
+slant = 1
+tail = { deep = 0.85, wide = 0.42, loop = false }
+cross = { at = 0.6, long = 0.66, rise = 0.0, shift = 0.02 }
+dot = { right = 0.0, up = -0.06, long = 0.05 }
+weight = 4.8
+press = 0.16
+point = 0.88
+ink = [34, 34, 38]
+gap = 0.72
+tight = 1.04
+tall = 0.86
+wobble = 0.036
+drift = 0.03
+
+# The first person, writing as somebody else would. The lean is easy to change. The small habits are not.
+[hand.disguised]
+like = "first"
+size = 40
+slant = -13
+joins = false
+tight = 1.1
+gap = 0.8
+weight = 4.2
+press = 0.24
+point = 0.8
+ink = [40, 40, 46]
+tall = 0.9
+
+[[note]]
+file = "img/e1/note-a.webp"
+hand = "first"
+seed = 11
+height = 900
+left = 96
+top = 176
+pitch = 124
+lines = [
+  "The grey parcel came at eight",
+  "but nobody had signed for this.",
+  "I kept the list by the counter",
+  "and told the day shift to get",
+  "a signature by noon today.",
+  "The last page was left empty.",
+]
+
+[[note]]
+file = "img/e1/note-b.webp"
+hand = "second"
+seed = 23
+height = 900
+left = 92
+top = 172
+pitch = 124
+ruled = 124
+lines = [
+  "Got your line about the parcel.",
+  "It is not on my shelf today.",
+  "The book says it left at night",
+  "but the signature is missing.",
+  "Try the big tray by the gate.",
+  "I will tell the depot myself.",
+]
+
+[[note]]
+file = "img/e1/note-c.webp"
+hand = "disguised"
+seed = 37
+height = 900
+left = 120
+top = 176
+pitch = 124
+lines = [
+  "Do not ring the depot again.",
+  "The grey parcel left today,",
+  "signed and stamped. Nothing",
+  "is missing. Stop asking about",
+  "the signature. It is all in",
+  "the day book, as always.",
+]
+
+# A sheet from under the pad. What stood on the page above it is pressed into this one.
+[[pressed]]
+file = "img/e1/pad.webp"
+hand = "second"
+seed = 47
+height = 1500
+left = 110
+top = 250
+pitch = 124
+ruled = 124
+lines = ["Please ask at the counter."]
+
+[[pressed.dent]]
+id = "number"
+text = "No 3864"
+hand = "first"
+change = { size = 84, weight = 5.6, tight = 1.16 }
+seed = 5
+left = 190
+top = 650
+sides = ["left", "top", "right"]
+
+[[pressed.dent]]
+id = "time"
+text = "at 18:30"
+hand = "first"
+change = { size = 76, weight = 5.6, tight = 1.16 }
+seed = 6
+left = 420
+top = 930
+sides = ["left", "right"]

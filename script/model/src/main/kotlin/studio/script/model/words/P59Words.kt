@@ -16,6 +16,12 @@ public object P59Words {
     public const val TAKE_OFF: String = "paper.strip.takeOff"
     public const val LAY_OVER: String = "paper.strip.layOver"
     public const val KEEP_ROW: String = "paper.habit.keep"
+    public const val MARGIN: String = "paper.trait.margin"
+    public const val LEADING: String = "paper.trait.leading"
+    public const val AFTER_STOP: String = "paper.trait.stop"
+    public const val SINKS: String = "paper.trait.sinks"
+    public const val WORN: String = "paper.trait.worn"
+    public const val NUMBERS: String = "paper.trait.numbers"
     public const val HABIT_MARGIN: String = "paper.habit.margin"
     public const val HABIT_LEADING: String = "paper.habit.leading"
     public const val HABIT_STOP: String = "paper.habit.stop"
@@ -85,6 +91,12 @@ public object P59Words {
             TAKE_OFF to Line("{name} hatao", "{name} हटाओ", "Take off {name}"),
             LAY_OVER to Line("Ek ko doosre par rakho", "एक को दूसरे पर रखो", "Lay one over the other"),
             KEEP_ROW to Line("Rakho", "रखो", "Keep"),
+            MARGIN to Line("Haashiya", "हाशिया", "Left margin"),
+            LEADING to Line("Laainon ki doori", "लाइनों की दूरी", "Line gap"),
+            AFTER_STOP to Line("Full stop ke baad", "फ़ुल स्टॉप के बाद", "After a full stop"),
+            SINKS to Line("Neeche baitha akshar", "नीचे बैठा अक्षर", "A low letter"),
+            WORN to Line("Halka chhapa akshar", "हल्का छपा अक्षर", "A pale letter"),
+            NUMBERS to Line("Para ki ginti", "पैरा की गिनती", "Counting paragraphs"),
             HABIT_MARGIN to
                 Line(
                     "Baayan haashiya, chaudai ka {value}%",

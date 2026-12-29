@@ -1,0 +1,79 @@
+package studio.surfaces.paper
+
+import org.junit.Test
+import studio.script.model.story.PaperFolds
+import studio.script.model.story.PaperPoint
+import studio.script.model.story.PaperSize
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@Suppress("MagicNumber") // Real paper sizes in millimetres.
+internal class FoldPoseTest {
+    private val long = PaperSize(220, 110)
+    private val small = PaperSize(162, 114)
+    private val thirds = FoldedSheet(PaperSize(), PaperFolds(listOf(1.0 / 3, 2.0 / 3)))
+    private val crossed = FoldedSheet(PaperSize(), PaperFolds(listOf(0.5), listOf(0.5)))
+
+    @Test
+    fun anyOrderEndsInTheSamePacket() {
+        for (sheet in listOf(thirds, crossed)) {
+            val packets =
+                listOf(sheet.creases, sheet.creases.reversed()).map { order ->
+                    order.fold(FoldPose()) { pose, crease -> pose.tap(crease) }
+                }
+            assertEquals(packets.first(), packets.last())
+            assertEquals(FoldPose(), sheet.creases.fold(packets.first()) { pose, crease -> pose.tap(crease) })
+        }
+        assertEquals(PaperSize(210, 99), thirds.packet(FoldPose(thirds.creases.toSet())))
+        assertEquals(PaperSize(105, 149), crossed.packet(FoldPose(crossed.creases.toSet())))
+    }
+
+    @Test
+    fun whatGoesInIsWhatTheEnvelopeHolds() {
+        val poses = listOf(FoldPose()) + thirds.creases.map { FoldPose().tap(it) } + FoldPose(thirds.creases.toSet())
+        for (pose in poses) {
+            for (envelope in listOf(long, small, PaperSize(229, 162))) {
+                assertEquals(envelope.holds(thirds.packet(pose)), thirds.slot(pose, envelope).goesIn)
+            }
+        }
+        assertEquals(PacketSlot(false, 0, 0), thirds.slot(poses.last(), long))
+        assertEquals(PacketSlot(false, 50, 0), thirds.slot(poses.last(), PaperSize(162, 114)))
+        assertEquals(PacketSlot(true, 0, 0), crossed.slot(FoldPose(crossed.creases.toSet()), small))
+        assertEquals(PacketSlot(false, 2, 1), thirds.slot(poses.last(), PaperSize(210, 100)))
+    }
+
+    @Test
+    fun theMiddleStaysOnTheTableAndTheRestTurnsOverIt() {
+        val uneven = FoldedSheet(PaperSize(), PaperFolds(listOf(0.4, 0.55)))
+        for (sheet in listOf(thirds, crossed, uneven)) {
+            for (some in listOf(sheet.creases.take(1), sheet.creases.drop(1), sheet.creases)) {
+                val pose = FoldPose(some.toSet())
+                val place = sheet.place(pose)
+                val packet = sheet.packet(pose)
+                assertEquals(packet.width.toDouble(), place.width * sheet.size.width, 1.0)
+                assertEquals(packet.height.toDouble(), place.height * sheet.size.height, 1.0)
+                assertTrue(place.y <= 0.5 && place.y + place.height >= 0.5)
+            }
+        }
+        assertEquals(0.1, uneven.place(FoldPose(uneven.creases.toSet())).y, 1e-9)
+    }
+
+    @Test
+    fun aFingerMeansTheNearestCreaseAndTheOuterOneOfTwo() {
+        val quarters = FoldedSheet(PaperSize(), PaperFolds(listOf(0.25, 0.5, 0.75)))
+        val (first, second, third) = quarters.creases
+        val open = FoldPose()
+        assertEquals(
+            listOf(first, second, third),
+            listOf(0.1, 0.55, 0.9).map { quarters.nearest(open, PaperPoint(0.5, it)) },
+        )
+        // Folded once in the middle, the first crease lies on the third. The first hangs further out.
+        val half = open.tap(second)
+        assertEquals(first, quarters.nearest(half, PaperPoint(0.5, 0.75)))
+        val (across, down) = crossed.creases
+        assertEquals(
+            listOf(across, down),
+            listOf(PaperPoint(0.1, 0.5), PaperPoint(0.5, 0.1)).map { crossed.nearest(open, it) },
+        )
+    }
+}
