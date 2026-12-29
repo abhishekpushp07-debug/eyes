@@ -9,12 +9,20 @@ import studio.render.fx.Effects
 import studio.render.fx.fx
 import studio.render.fx.reliefRuns
 
-/** The light of [lamp] on a sheet. Null where no shader draws it: the stills are due there, and [heights] is not even asked for. */
+/**
+ * The light of [lamp] on a sheet. [heights] names its height picture. A sheet with nothing pressed into it has none, and gets dark
+ * and shows its grain like any other. Null where the stills are due: no shader runs, or the picture is missing.
+ */
 @Composable
 public fun lampLight(
     lamp: Lamp,
-    heights: @Composable () -> ImageBitmap?,
+    heights: String?,
+    image: @Composable (String) -> ImageBitmap?,
 ): Modifier? {
-    val map = (if (reliefRuns()) heights() else null) ?: return null
+    if (!reliefRuns()) return null
+    val map = (if (heights == null) remember { ImageBitmap(FLAT, FLAT) } else image(heights)) ?: return null
     return remember(map, lamp) { Modifier.fx(Effects.RELIEF, ReliefParams(map.asAndroidBitmap(), lamp)) }
 }
+
+/** One point has no slope. */
+private const val FLAT = 1

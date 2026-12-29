@@ -47,10 +47,21 @@ internal class PaperPlay(
         check(box.click()?.invoke() == true)
     }
 
+    /** What a reader does with a slider. */
+    fun slide(
+        name: String,
+        to: Float,
+    ) {
+        val rail = screen.nodes().single { name in it.description && it.set() != null }
+        check(rail.set()?.invoke(to) == true)
+    }
+
     fun actions(): List<CustomAccessibilityAction> =
         screen.nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
 
     private fun SemanticsNode.click() = config.getOrNull(SemanticsActions.OnClick)?.action
+
+    private fun SemanticsNode.set() = config.getOrNull(SemanticsActions.SetProgress)?.action
 
     private fun SemanticsNode.state() = config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
 
