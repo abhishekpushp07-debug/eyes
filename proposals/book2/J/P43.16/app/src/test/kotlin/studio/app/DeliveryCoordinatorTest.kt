@@ -25,9 +25,9 @@ class DeliveryCoordinatorTest {
     private val completed = mutableSetOf<Pair<String, Int>>()
     private val files = mutableListOf<File>()
     private val cells = mutableMapOf<UnitId, MutableStateFlow<DeliveryState>>()
-    private class Arrival(val generation: Long, var dispatch: ForegroundAttempts.Dispatch?)
-    private val arrivals = mutableMapOf<UnitId, Arrival>()
-    private val terminals = mutableMapOf<UnitId, Discard>()
+    private val generations = mutableMapOf<UnitId, Long>()
+    private var installations = InstallationReceipts<ForegroundAttempts.Dispatch>()
+    private var interruptScan = false
     private val starts = mutableListOf<UnitId>()
     private var free = 51_000_000L
     private var checked = 0
@@ -65,35 +65,31 @@ class DeliveryCoordinatorTest {
             return issued.transfer === attempt && transport.settle(issued, failure, now)
         }
         override lateinit var receipts: DispatchReceipts
-        override fun generation(id: UnitId) = arrivals[id]?.generation
+        override fun generation(id: UnitId) = installations.generation(id, generations[id])
         override fun state(unit: UnitId) = cells.getValue(unit)
-        override val discards get() = terminals.values.toList()
+        override val discards get() = installations.discards
         override fun recordDiscard(event: Discard): Boolean {
             val id = event.attempt.id
-            val arrival = arrivals[id] ?: return false
-            val issued = arrival.dispatch ?: return false
-            if (terminals[id] !== event || issued.transfer !== event.attempt || issued.id != id ||
-                issued.client !== event.attempt.client || arrival.generation != event.generation || event.at > now
-            ) return false
-            val settled = transport.discard(issued, event.generation, event.at) { original, generation ->
-                original === issued && Files.notExists(temp.root.toPath().resolve(generation.toString()),
-                    java.nio.file.LinkOption.NOFOLLOW_LINKS)
+            val settled = installations.discard(event, generations[id], now) { issued ->
+                transport.discard(issued, event.generation, event.at) { original, generation ->
+                    if (interruptScan) throw java.io.IOException("interrupted scan")
+                    original === issued && Files.notExists(temp.root.toPath().resolve(generation.toString()),
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                }
             }
             if (!settled) return false
-            terminals.remove(id)
-            arrivals.remove(id)
+            generations.remove(id)
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             return true
         }
         override fun recordVerification(id: UnitId, generation: Long, valid: Boolean): Boolean {
-            val arrival = arrivals[id] ?: return false
-            if (id in terminals || arrival.generation != generation || state(id).value != DeliveryState.Installed)
-                return false
-            val issued = arrival.dispatch
-            if (issued != null && (issued.id != id || !transport.verify(issued, generation, valid, now))) return false
-            arrival.dispatch = null
+            if (state(id).value != DeliveryState.Installed) return false
+            val settled = installations.verify(id, generation, generations[id]) { issued ->
+                transport.verify(issued, generation, valid, now)
+            }
+            if (!settled) return false
             if (!valid) {
-                arrivals.remove(id)
+                generations.remove(id)
                 state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             }
             return true
@@ -139,7 +135,24 @@ class DeliveryCoordinatorTest {
         DispatchReceipts(temp.root.toPath()).provision()
     }
 
+    private fun restore() {
+        val fresh = InstallationReceipts<ForegroundAttempts.Dispatch>()
+        for (snapshot in port.transport.pending()) {
+            val issued = snapshot.attempt
+            check(fresh.bind(issued.id, issued.client, issued.transfer, issued, snapshot.generation, snapshot.discardedAt))
+        }
+        installations = fresh
+    }
+
+    private fun terminal(attempt: Attempt, generation: Long): Discard {
+        val issued = port.transport.pending().single { it.attempt.transfer === attempt }.attempt
+        check(port.transport.pinDiscard(issued, generation, now))
+        restore()
+        return port.discards.single { it.attempt === attempt }
+    }
+
     private fun open(): DeliveryCoordinator {
+        restore()
         port.receipts = DispatchReceipts(temp.root.toPath())
         port.client = Any()
         port.request = null
@@ -149,8 +162,8 @@ class DeliveryCoordinatorTest {
         }
     }
     private fun hash(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).toHexString()
-    private fun file(n: Int, v: Int = 1): UnitId {
-        val id = UnitId("demo", "u$n", v.toString(), n)
+    private fun file(n: Int, v: Int = 1, name: String = "u$n"): UnitId {
+        val id = UnitId("demo", name, v.toString(), n)
         val stamp = FileStamp(2, hash(byteArrayOf(1, n.toByte())))
         val edition = Edition(id.title, v, Origin.Delivered)
         val root = temp.root.toPath()
@@ -170,10 +183,11 @@ class DeliveryCoordinatorTest {
         if (bad) bytes[0] = 0
         Files.write(root.resolve("packs/e$n.pack"), bytes)
         val issued = port.transport.active
-        check(issued?.transfer === port.active && arrivals[id]?.dispatch == null)
+        check(issued?.transfer === port.active && port.transport.pending().none { it.attempt.id == id })
         port.active = null
         if (issued != null) check(port.transport.settle(issued, null, now, generation))
-        arrivals[id] = Arrival(generation, issued)
+        generations[id] = generation
+        restore()
         port.state(id).value = DeliveryState.Installed
     }
     private fun select(
@@ -572,7 +586,7 @@ class DeliveryCoordinatorTest {
         check(!port.recordVerification(id, generation + 1, false))
         val fresh = open()
         check(fresh.reconcile(select(id, Trigger.CurrentRequested, tooOld = true)) == NeedsAppUpdate)
-        check(!port.beginForeground(1) && arrivals.getValue(id).dispatch === original)
+        check(!port.beginForeground(1) && port.transport.pending().single().attempt === original)
         check(port.state(id).value == DeliveryState.Installed && port.generation(id) == generation)
         check(fresh.reconcile(select(id, Trigger.CurrentRequested)) is NeedsDownload)
         check(port.state(id).value == DeliveryState.Failed(DeliveryFailure.Integrity))
@@ -631,15 +645,12 @@ class DeliveryCoordinatorTest {
             check(!port.beginForeground(1) && checked == v - 1)
             val copy = Attempt(original.client, id, true, false, false)
             for (wrong in listOf(Discard(copy, generation, now), Discard(original, generation + 1, now))) {
-                terminals[id] = wrong
                 check(!port.recordDiscard(wrong))
             }
-            terminals.remove(id)
             check(root.toFile().deleteRecursively())
             fresh.reconcile(select(id, Trigger.CurrentRequested))
             check(!port.beginForeground(1) && port.generation(id) == generation)
-            val event = Discard(original, generation, now)
-            terminals[id] = event
+            val event = terminal(original, generation)
             check(!port.recordDiscard(Discard(original, generation, now)))
             link.set(Link.Metered)
             now += 1_000
@@ -667,11 +678,11 @@ class DeliveryCoordinatorTest {
         val root = temp.root.toPath().resolve(generation.toString())
         Files.writeString(root.resolve("manifest.tsv"), "incomplete")
         check(owner.reconcile(select(old, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
-        terminals[old] = Discard(original, generation, now)
+        terminal(original, generation)
         val fresh = open()
         fresh.reconcile(select(next, Trigger.CurrentRequested))
         val newer = checkNotNull(port.transport.active)
-        check(newer.id == next && arrivals.getValue(old).dispatch?.transfer === original)
+        check(newer.id == next && port.transport.pending().single().attempt.transfer === original)
         check(!port.recordVerification(old, generation, true) && !port.beginForeground(1))
         check(root.toFile().deleteRecursively())
         fresh.reconcile(select(next, Trigger.CurrentRequested))
@@ -707,7 +718,7 @@ class DeliveryCoordinatorTest {
         arrive(id)
         val generation = checkNotNull(port.generation(id))
         check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
-        terminals[id] = Discard(original, generation, now)
+        terminal(original, generation)
         now = 1_000
         val stale = select(other, Trigger.Retry)
         repeat(2) { app.reconcile(stale) }
@@ -716,5 +727,97 @@ class DeliveryCoordinatorTest {
         check(port.active == null && starts == listOf(id))
         app.reconcile(select(id, Trigger.Retry))
         check(port.active?.id == id && starts == listOf(id, id))
+    }
+
+    @Test fun interruptedCleanupRestoresFirstPartAndRequiresFreshConsentForEachFile() = runBlocking {
+        val first = file(1)
+        val second = file(1, name = "part2")
+        val original = open()
+        original.reconcile(select(first, Trigger.CurrentRequested))
+        val transfer = checkNotNull(port.active)
+        arrive(first)
+        val generation = checkNotNull(port.generation(first))
+        now = 50
+        val retired = terminal(transfer, generation)
+        interruptScan = true
+        link.set(Link.Metered)
+        val stale = select(second, Trigger.Retry, mobile = true)
+        check(original.reconcile(stale) != EpisodeAccess.Ready)
+        check(checked == 0 && !port.beginForeground(1))
+        interruptScan = false
+        val app = open()
+        val restored = port.discards.single()
+        check(restored !== retired && restored.attempt === transfer && restored.at == 50L)
+        check(restored.attempt.client !== port.client && !port.recordDiscard(retired))
+        check(!port.recordVerification(first, generation, true))
+        check(app.reconcile(stale) == null)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        now = 1049
+        val early = select(first, Trigger.Retry, mobile = true)
+        app.reconcile(early)
+        check(port.discards.isEmpty() && port.generation(first) == null)
+        app.reconcile(select(first, Trigger.Retry, mobile = true))
+        now = 1050
+        app.reconcile(select(second, Trigger.Retry, mobile = true))
+        app.reconcile(select(first, Trigger.Retry))
+        free = 0
+        app.reconcile(select(first, Trigger.Retry, mobile = true))
+        free = 51_000_000
+        check(starts == listOf(first))
+        val retry = select(first, Trigger.Retry, mobile = true)
+        app.reconcile(retry)
+        check(port.transport.active?.number == 2 && port.active?.id == first)
+        arrive(first)
+        check(app.reconcile(retry) != EpisodeAccess.Ready)
+        app.reconcile(select(second, Trigger.CurrentRequested))
+        check(port.active == null && starts == listOf(first, first))
+        app.reconcile(select(second, Trigger.CurrentRequested, mobile = true))
+        check(port.transport.active?.number == 1 && starts == listOf(first, first, second))
+        arrive(second)
+        check(open().reconcile(select(second, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 2 && port.beginForeground(1))
+    }
+
+    @Test fun coldRestoreRefusesGenerationDriftBeforeVerificationAndBeforeDiscard() = runBlocking {
+        val id = file(1)
+        open().reconcile(select(id, Trigger.CurrentRequested))
+        val original = checkNotNull(port.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        generations[id] = generation + 1
+        val app = open()
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
+        check(port.generation(id) == null && checked == 0 && !port.beginForeground(1))
+        terminal(original, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        val next = open()
+        val retry = select(id, Trigger.Retry)
+        next.reconcile(retry)
+        check(port.discards.size == 1 && !port.beginForeground(1))
+        generations[id] = generation
+        now = 1_000
+        next.reconcile(retry)
+        check(port.discards.isEmpty() && starts == listOf(id))
+        next.reconcile(select(id, Trigger.Retry))
+        check(port.transport.active?.number == 2)
+    }
+
+    @Test fun installationBindingRejectsWrongClientEditionDuplicateOrUnattestedGeneration() {
+        val id = file(1)
+        val client = Any()
+        val transfer = Attempt(client, id, true, false, false)
+        val book = InstallationReceipts<Any>()
+        val dispatch = Any()
+        check(!book.bind(id, Any(), transfer, dispatch, 2, 3))
+        check(!book.bind(id.copy(version = "2"), client, transfer, dispatch, 2, 3))
+        check(!book.bind(id, client, transfer, dispatch, 0, 3))
+        check(book.bind(id, client, transfer, dispatch, 2, 3))
+        check(!book.bind(id, client, transfer, Any(), 2, 3))
+        val event = book.discards.single()
+        check(!book.discard(event, 2, 1) { error("future") })
+        check(!book.discard(event, 3, 3) { error("wrong generation") })
+        check(!book.discard(Discard(transfer, 2, 3), 2, 3) { error("copy") })
+        check(book.discard(event, 2, 3) { it === dispatch })
+        check(!book.discard(event, 2, 3) { error("duplicate") })
     }
 }

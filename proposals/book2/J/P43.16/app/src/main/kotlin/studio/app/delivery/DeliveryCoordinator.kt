@@ -49,6 +49,46 @@ internal class Attempt(val client: Any, val id: UnitId, current: Boolean, val re
     fun promote() { current = true }
 }
 
+/** Bind the complete transport snapshot on the serialized writer. D stays opaque to the shell. */
+internal class InstallationReceipts<D : Any> {
+    private class Bound<D>(val dispatch: D, val generation: Long, val discard: Discard?)
+    private val pending = mutableMapOf<UnitId, Bound<D>>()
+
+    fun bind(id: UnitId, client: Any, transfer: Any, dispatch: D, generation: Long, discardedAt: Long?): Boolean {
+        if (transfer !is Attempt || transfer.id != id || transfer.client !== client || id in pending ||
+            generation <= 0 || discardedAt != null && discardedAt < 0) return false
+        pending[id] = Bound(dispatch, generation, discardedAt?.let { Discard(transfer, generation, it) })
+        return true
+    }
+
+    val discards get() = pending.values.mapNotNull { it.discard }
+    fun generation(id: UnitId, current: Long?): Long? =
+        current?.takeIf { it > 0 && (pending[id]?.generation ?: it) == it }
+
+    fun discard(event: Discard, current: Long?, now: Long, confirm: (D) -> Boolean): Boolean {
+        val id = event.attempt.id
+        val prior = pending[id] ?: return false
+        if (prior.discard !== event || current != prior.generation || now < event.at) return false
+        try {
+            if (!confirm(prior.dispatch)) return false
+        } catch (_: IOException) {
+            return false
+        } catch (_: SecurityException) {
+            return false
+        }
+        pending.remove(id)
+        return true
+    }
+
+    fun verify(id: UnitId, generation: Long, current: Long?, confirm: (D) -> Boolean): Boolean {
+        if (generation <= 0 || generation != current) return false
+        val prior = pending[id] ?: return true // Uncharged base or previously verified installation.
+        if (prior.discard != null || generation != prior.generation || !confirm(prior.dispatch)) return false
+        pending.remove(id)
+        return true
+    }
+}
+
 /** One trusted private directory per global writer. Provision the initial receipt only on a new install. */
 internal class DispatchReceipts(private val directory: Path) {
     private val path = directory.resolve("consumed")
@@ -134,7 +174,7 @@ internal class DeliveryCoordinator(
 
     private fun checked(file: File): Boolean {
         val id = file.id
-        if (port.state(id).value != DeliveryState.Installed) return false
+        if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return false
         val generation = port.generation(id) ?: return false
         var failure: DeliveryFailure? = null
         val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
@@ -150,11 +190,10 @@ internal class DeliveryCoordinator(
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
         for (event in port.discards) {
             val id = event.attempt.id
-            if (event.generation <= 0 || port.generation(id) != event.generation) continue
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
             if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
-            port.recordDiscard(event)
+            if (event.generation > 0 && port.generation(id) == event.generation) port.recordDiscard(event)
         }
         val active = port.active
         val receipt = port.reserved
