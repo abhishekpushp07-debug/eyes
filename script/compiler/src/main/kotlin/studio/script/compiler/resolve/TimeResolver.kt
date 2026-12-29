@@ -55,7 +55,7 @@ internal fun Item.authoredClock(classify: (String) -> EventDef?): String? =
 
 private val timestamp = Regex("""^(\d{1,2}:\d{2}) · """)
 
-internal fun Item.Notif.withoutClockPrefix(): String = text.replaceFirst(timestamp, "")
+internal fun String.withoutClock(): String = replaceFirst(timestamp, "")
 
 private fun clockPrefix(text: String): String? = timestamp.find(text)?.groupValues?.last()
 

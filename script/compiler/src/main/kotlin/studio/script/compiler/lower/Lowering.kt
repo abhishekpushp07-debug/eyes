@@ -17,7 +17,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
-import studio.script.compiler.resolve.withoutClockPrefix
+import studio.script.compiler.resolve.withoutClock
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.EventGrammar
@@ -176,7 +176,7 @@ private class LoweringRun(
             }
 
             is Item.Notif -> {
-                listOf(Op.Lock(item.withoutClockPrefix(), item == ast.items.lastOrNull(), at))
+                listOf(Op.Lock(item.text.withoutClock(), item == ast.items.lastOrNull(), at))
             }
 
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose, is Item.LedgerLine -> {
