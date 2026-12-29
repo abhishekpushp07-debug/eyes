@@ -1,0 +1,639 @@
+base: s03-page-step1.patch on 77807f60. P53.24 points 9, 8, 11 and 3 of the walk: written, NEVER compiled. Tests: only point 9 has one. Apply step1 first, then: tail -n +2 FILE | git apply --3way
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+index 467dc54df..6f2ac026a 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+@@ -31,18 +31,21 @@ public object ChatPlugins {
+     public fun recorder(title: TitlePack?): AppPlugin = Messenger(ChatKind.CHAT, title, RECORDER_KIND)
+ }
+ 
++/** What one of these apps looks like wherever it is meant: on Home, and where a message says which way it goes. */
++internal fun chatGlyph(kind: String): ImageVector =
++    when (kind) {
++        RECORDER_KIND -> Icons.Mic
++        ChatKind.CHAT.name.lowercase() -> Icons.ChatBubble
++        else -> Icons.Send
++    }
++
+ private class Messenger(
+     private val skin: ChatKind,
+     title: TitlePack?,
+     override val kind: String = skin.name.lowercase(),
+ ) : AppPlugin {
+     override val defaultIcon: ImageVector
+-        get() =
+-            when {
+-                kind == RECORDER_KIND -> Icons.Mic
+-                skin == ChatKind.CHAT -> Icons.ChatBubble
+-                else -> Icons.Send
+-            }
++        get() = chatGlyph(kind)
+     override val labelKey: String =
+         when {
+             kind == RECORDER_KIND -> "app.$kind"
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatServices.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatServices.kt
+index f170f80b1..6e5d86024 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatServices.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatServices.kt
+@@ -19,11 +19,14 @@ import studio.apps.chat.proof.ProofPresentation
+ import studio.engine.director.DirectorMode
+ import studio.engine.query.selectors
+ import studio.engine.session.TitleSession
++import studio.engine.world.Item
+ import studio.kernel.ThreadId
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
+ import studio.script.model.story.DeviceNames
++import studio.script.model.story.WatchTable
++import studio.script.model.story.WatchWay
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.AudioServices
+ import studio.ui.phone.plugin.PhotoServices
+@@ -70,6 +73,15 @@ public class ChatServices(
+             .of(pack)
+             ?.device
+             .isNullOrEmpty()
++
++    /** By which road somebody reads along whom the row [pill] gives away. */
++    internal fun wayOf(pill: Item.Pill): WatchWay? =
++        WatchTable.TABLE
++            .of(pack)
++            ?.rules
++            ?.firstOrNull { it.id == pill.event.fields["rule"] }
++            ?.way
++
+     internal val groupFilter = tools.background?.let(::GroupFilter)
+     public var transcripts: Boolean by mutableStateOf(false)
+     public var nudgesEnabled: Boolean by mutableStateOf(true)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/MessengerScreen.kt b/apps/chat/src/main/kotlin/studio/apps/chat/MessengerScreen.kt
+index 9ebf12f46..39b3eb372 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/MessengerScreen.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/MessengerScreen.kt
+@@ -28,6 +28,7 @@ import studio.apps.chat.info.LocalInfoSave
+ import studio.apps.chat.info.devicesEntry
+ import studio.apps.chat.info.groupSaves
+ import studio.apps.chat.info.messengerInfo
++import studio.apps.chat.list.linesAboveTheChats
+ import studio.apps.chat.list.AVATAR_DP
+ import studio.apps.chat.list.RowMenu
+ import studio.apps.chat.list.RowStyle
+@@ -102,7 +103,9 @@ internal fun ChatPlugin.messengerScreen(
+             } else {
+                 devicesEntry(host) {
+                     searchablePage(host, local, null) { entry, _ ->
+-                        chatControls(host, route, null) { messengerList(local, scroll, style, entry) }
++                        chatControls(host, route, null) {
++                            messengerList(local, scroll, style, entry) { linesAboveTheChats(host) }
++                        }
+                     }
+                 }
+             }
+@@ -236,6 +239,7 @@ private fun ChatPlugin.messengerList(
+     scroll: LazyListState,
+     style: SessionListStyle,
+     search: SearchEntry,
++    above: @Composable () -> Unit,
+ ) {
+     val strings = remember(host) { ChatStrings(host.lex) }
+     val haptic = LocalHapticPlayer.current
+@@ -255,6 +259,7 @@ private fun ChatPlugin.messengerList(
+     Column(Modifier.fillMaxSize().pullToSearch(search)) {
+         val title = remember(host, appId) { listTitle(host) }
+         messengerListHeader(title, host.lex.text(LexKeys.CHAT_SEARCH), search)
++        above()
+         sessionThreadList(host, scroll, style, hold) { id ->
+             val active = menu
+             if (active?.thread == id) {
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
+index 24c841d52..980b924ec 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
+@@ -1,7 +1,10 @@
+ package studio.apps.chat.composer
+ 
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.runtime.Composable
+@@ -11,7 +14,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.draw.rotate
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+@@ -20,6 +23,7 @@ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.repeatOnLifecycle
+ import studio.apps.chat.anonymousContacts
++import studio.apps.chat.chatGlyph
+ import studio.engine.query.Watch
+ import studio.engine.session.SessionState
+ import studio.kernel.ThreadId
+@@ -32,8 +36,12 @@ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.plugin.isAnonymousNumber
+ import studio.ui.phone.plugin.maskedNumber
++import studio.ui.phone.shell.AppTile
+ 
+-private const val ICON = 22
++private const val TILE = 26
++private const val ARROW = 12
++private const val GAP = 4
++private const val DOWN = 90f
+ private const val ALL_LINES = 8
+ 
+ /** The question "which way" looks like any message that waits to be sent. [strip] is for words that cannot go out here. */
+@@ -54,7 +62,7 @@ internal fun channelComposer(
+         }
+     val another = remember(channel, lexicon) { channel.another(lexicon) }
+     val actions =
+-        TwoButtons({ sender.sendHere(state, channel) }, Studio.reduceMotion, another) {
++        TwoButtons({ sender.sendHere(state, channel) }, Studio.reduceMotion, another, { host.carrier(sender.thread) }) {
+             if (sender.canOpen(state)) host.openWays(state)
+         }
+     composer(remember(channel) { mutableStateOf(ComposerState.Ready(channel.words)) }, words, style, actions)
+@@ -64,12 +72,13 @@ internal class TwoButtons(
+     send: () -> Unit,
+     reduceMotion: Boolean,
+     another: String?,
++    carrier: @Composable () -> Unit,
+     openWays: () -> Unit,
+ ) : ComposerActions(send, reduceMotion) {
+     /** He decides about these words, so he reads all of them, and beside two buttons they need more lines. */
+     override val lines: Int = ALL_LINES
+     override val beside: @Composable () -> Unit = {
+-        if (another != null) waysButton(another, studioComposerStyle().accent, openWays)
++        if (another != null) waysButton(another, carrier, openWays)
+     }
+ }
+ 
+@@ -93,20 +102,34 @@ internal fun Cast.nameOf(thread: ThreadId): String {
+     return if (known.isAnonymousNumber(anonymousContacts())) maskedNumber(known.title) else known.title
+ }
+ 
++/** The app these words go out with. */
++@Composable
++internal fun AppPluginHost.carrier(thread: ThreadId) {
++    val carries = title.cast.threads.firstOrNull { it.id == thread }?.host
++    val app = title.manifest.apps.firstOrNull { it.id == carries } ?: return
++    AppTile(this, app, chatGlyph(app.kind), TILE.dp)
++}
++
++/** It shows which way the words go now. The arrow says that there are more. */
+ @Composable
+ private fun waysButton(
+     label: String,
+-    tint: Color,
++    carrier: @Composable () -> Unit,
+     open: () -> Unit,
+ ) {
+-    Box(
++    Row(
+         Modifier
+-            .size(CHAT_TARGET_DP.dp)
++            .padding(start = GAP.dp)
++            .defaultMinSize(CHAT_TARGET_DP.dp, CHAT_TARGET_DP.dp)
+             .clip(CircleShape)
+             .clickable(role = Role.Button, onClick = open)
+             .semantics { contentDescription = label },
+-        contentAlignment = Alignment.Center,
+-    ) { Icon(Icons.Swap, null, Modifier.size(ICON.dp), tint) }
++        Arrangement.spacedBy(GAP.dp, Alignment.CenterHorizontally),
++        Alignment.CenterVertically,
++    ) {
++        carrier()
++        Icon(Icons.Chevron, null, Modifier.size(ARROW.dp).rotate(DOWN), Studio.colors.onSurfaceMedium)
++    }
+ }
+ 
+ /** Send was pressed once, here or on the sheet. The message leaves as soon as the page is there and the story has reached it. */
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/list/AppLines.kt b/apps/chat/src/main/kotlin/studio/apps/chat/list/AppLines.kt
+new file mode 100644
+index 000000000..5d49f9717
+--- /dev/null
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/list/AppLines.kt
+@@ -0,0 +1,74 @@
++package studio.apps.chat.list
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalWindowInfo
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.filter
++import kotlinx.coroutines.flow.map
++import studio.apps.chat.ChatPlugin
++import studio.apps.chat.chatPlayback
++import studio.engine.session.SessionState
++import studio.engine.world.Item
++import studio.kernel.AppId
++import studio.script.model.ir.OpContext
++import studio.ui.kit.Studio
++import studio.ui.phone.outside.AppLine
++import studio.ui.phone.outside.appLine
++import studio.ui.phone.plugin.AppPluginHost
++
++private const val NONE = 0
++private const val ONE = 1
++private const val SHARE = 0.4f
++
++/** What was told in the app itself and in none of its chats, until he has read something newer in one of them. */
++internal fun SessionState.linesAbove(app: AppId): PersistentList<AppLine> {
++    val read = readThrough.values.maxOrNull() ?: NONE
++    return view
++        .items(OpContext.InApp(app))
++        .filter { it.seq > read }
++        .mapNotNull { (it as? Item.Narration)?.line() }
++        .toPersistentList()
++}
++
++/** In several parts the app says it, and the first one is the heading. A single sentence is the narrator's. */
++private fun Item.Narration.line(): AppLine? {
++    val parts = beats.filter(String::isNotBlank)
++    val first = parts.firstOrNull() ?: return null
++    if (parts.size == ONE) return AppLine(seq, first, narrated = true)
++    return AppLine(seq, parts.drop(ONE).joinToString(AppLine.BETWEEN), first)
++}
++
++/** They stand between the heading and the chats, and never take more than a part of the screen from them. */
++@Composable
++internal fun ChatPlugin.linesAboveTheChats(host: AppPluginHost) {
++    val playback = host.chatPlayback() ?: return
++    val owner = playback.session
++    val changes =
++        remember(playback, appId) {
++            owner.state.filter(playback::owns).map { it.linesAbove(appId) }.distinctUntilChanged()
++        }
++    val first = remember(playback, appId) { owner.state.value.linesAbove(appId) }
++    val lines by changes.collectAsStateWithLifecycle(initialValue = first)
++    if (lines.isEmpty()) return
++    val size = Studio.dimens
++    val height = LocalWindowInfo.current.containerDpSize.height * SHARE
++    val old = remember { lines.last().seq }
++    val block = Modifier.fillMaxWidth().heightIn(max = height).verticalScroll(rememberScrollState(Int.MAX_VALUE))
++    Column(block.padding(vertical = size.space8), Arrangement.spacedBy(size.space8)) {
++        for (line in lines) key(line.seq) { appLine(line, arrived = line.seq > old && line == lines.last()) }
++    }
++}
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherEntry.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherEntry.kt
+index d521f879e..2fa684056 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherEntry.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherEntry.kt
+@@ -1,9 +1,13 @@
+ package studio.apps.chat.watch
+ 
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.Stable
+@@ -14,8 +18,11 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.unit.dp
++import studio.apps.chat.ChatServices
+ import studio.apps.chat.chatPlayback
+ import studio.apps.chat.composer.CHAT_TARGET_DP
+ import studio.apps.chat.live.ChatPlayback
+@@ -24,16 +31,24 @@ import studio.apps.chat.rememberControlAction
+ import studio.apps.chat.timeline.PillContent
+ import studio.apps.chat.timeline.systemPill
+ import studio.engine.world.Item
+-import studio.ui.kit.components.Pill
++import studio.script.model.story.WatchWay
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Icon
++import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import studio.ui.phone.plugin.AppPluginHost
+ 
++private const val REST = 1f
++private const val ARROW_DP = 16
++
+ private val LocalWatcherEntry = staticCompositionLocalOf<WatcherEntry?> { null }
+ 
+ /** One visit to a conversation. A row that gives one away can open it here, over the chat it stands in. */
+ @Stable
+ private class WatcherEntry(
+     private val playback: ChatPlayback,
++    /** By which road he reads along whom a row gives away. */
++    val wayOf: (Item.Pill) -> WatchWay?,
+ ) {
+     var page by mutableStateOf<WatchedPage?>(null)
+ 
+@@ -61,7 +76,7 @@ internal fun watcherPages(
+     chat: @Composable (Boolean) -> Unit,
+ ) {
+     val playback = host.chatPlayback() ?: return chat(false)
+-    val entry = remember(host, playback) { WatcherEntry(playback) }
++    val entry = remember(host, playback) { WatcherEntry(playback) { (host.services as? ChatServices)?.wayOf(it) } }
+     val page = entry.page
+     val close = { entry.page = null }
+     pageOver(close, page?.let { { watcherScreen(host, it, close) } }) {
+@@ -69,7 +84,10 @@ internal fun watcherPages(
+     }
+ }
+ 
+-/** Any other event row is drawn as ever. On the watcher's own page there is no entry, so nothing opens twice. */
++/**
++ * A row that gives somebody away is a card that can be opened, with what he reads on in front. Any other event row is
++ * drawn as ever. On the watcher's own page there is no entry, so nothing opens twice.
++ */
+ @Composable
+ internal fun watcherPill(
+     row: Item.Pill,
+@@ -78,11 +96,29 @@ internal fun watcherPill(
+     val entry = LocalWatcherEntry.current
+     if (entry == null || !remember(entry, row) { entry.gives(row) }) return systemPill(line)
+     val open = rememberControlAction(remember(entry, row, line) { { entry.open(row, line.text) } })
+-    Box(
++    val glyph = remember(entry, row) { entry.wayOf(row).glyph() }
++    val size = Studio.dimens
++    Row(
+         Modifier
++            .padding(horizontal = size.space16)
+             .fillMaxWidth()
++            .clip(Studio.shapes.card)
++            .background(Studio.colors.surface2)
++            .clickable(role = Role.Button) { if (!open()) return@clickable }
+             .heightIn(min = CHAT_TARGET_DP.dp)
+-            .clickable(role = Role.Button) { if (!open()) return@clickable },
+-        contentAlignment = Alignment.Center,
+-    ) { Pill(line.text, Icons.ChatBubble) }
++            .padding(size.space12),
++        Arrangement.spacedBy(size.space12),
++        Alignment.CenterVertically,
++    ) {
++        Icon(glyph, null, tint = Studio.colors.accent)
++        Text(line.text, Modifier.weight(REST), Studio.type.body)
++        Icon(Icons.Chevron, null, Modifier.size(ARROW_DP.dp), Studio.colors.onSurfaceMedium)
++    }
+ }
++
++private fun WatchWay?.glyph(): ImageVector =
++    when (this) {
++        WatchWay.GRANTED -> Icons.Grid
++        WatchWay.IN_HAND -> Icons.Phone
++        else -> Icons.Laptop
++    }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
+index 07dd07793..76d8c1454 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
+@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.text
++import androidx.compose.ui.text.AnnotatedString
+ import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.dp
+ import studio.apps.chat.ChatStrings
+@@ -125,14 +127,16 @@ private class WatcherRows(
+             }
+             Box(Modifier.dimmed(sight == Sight.DIMMED).semantics(mergeDescendants = true) {}) {
+                 draw(row)
+-                // It lies in the last corner of the row, so it is spoken after the words and the time.
++                // It lies in the last corner of the row, so it is spoken after the words and the time. Any other row
++                // than a message is known by its letters alone, and a description would take their place.
+                 if (sight != Sight.READ) {
++                    val message = row.item is Item.Bubble
+                     Spacer(
+                         Modifier
+                             .align(
+                                 Alignment.BottomEnd,
+                             ).size(VOICE_DP.dp)
+-                            .semantics { contentDescription = notRead },
++                            .semantics { if (message) contentDescription = notRead else text = AnnotatedString(notRead) },
+                     )
+                 }
+             }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ChannelComposerShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ChannelComposerShotsTest.kt
+index d21bf6988..25fce4b83 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ChannelComposerShotsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ChannelComposerShotsTest.kt
+@@ -32,7 +32,12 @@ internal class ChannelComposerShotsTest {
+ 
+     /** The first row of each pair is an ordinary message that waits to be sent, the second can go more than one way. */
+     @Test
+-    fun wordsWithMoreThanOneWay() {
++    fun wordsWithMoreThanOneWay() =
++        ChannelFixture().run {
++            asked(Pace.INSTANT).use { time -> pictures(InstalledChat(time.director, title, pack).host) }
++        }
++
++    private fun pictures(host: AppPluginHost) {
+         for (dark in listOf(false, true)) {
+             for (scale in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
+                 Shot.capture("channel-composer", ShotConfig(WIDTH, HEIGHT, dark = dark, fontScale = scale)) {
+@@ -41,11 +46,11 @@ internal class ChannelComposerShotsTest {
+                             Modifier.fillMaxSize().background(Studio.colors.surface0),
+                             Arrangement.spacedBy(Studio.dimens.space16),
+                         ) {
+-                            for (words in listOf(ChannelFixture.WORDS, long)) {
++                            for ((thread, words) in listOf(TOVE_CHAT to ChannelFixture.WORDS, ONA_TEXTS to long)) {
+                                 val ready = mutableStateOf(ComposerState.Ready(words))
+                                 val style = studioComposerStyle()
+                                 composer(ready, sampleWords, style, ComposerActions({}, true))
+-                                val two = TwoButtons({}, true, "Send another way, 2 more") {}
++                                val two = TwoButtons({}, true, "Send another way, 2 more", { host.carrier(thread) }) {}
+                                 composer(ready, sampleWords, style, two)
+                             }
+                         }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt b/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
+index c6d6fde26..97d8400cc 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
+@@ -26,6 +26,8 @@ internal class WatchedConversation(
+     line: String = LINE,
+     rule: String = "desk",
+     third: Body = Body.Text("My left shoe drinks the whole street."),
++    /** A row that he never read, for which no message is needed. */
++    aside: Op? = null,
+ ) {
+     private val me = ContactId("player")
+     private val tove = ChannelFixture.TOVE
+@@ -33,13 +35,14 @@ internal class WatchedConversation(
+     val title: TitlePack = ChannelFixture().title
+     private val fields = mapOf("text" to line, "rule" to rule, "thread" to chat.value)
+     private val ops =
+-        listOf(
++        listOfNotNull(
+             Op.Enter(OpContext.InThread(chat)),
+             Op.Say(tove, Body.Text("Is the boat empty?")),
+             Op.Say(me, Body.Text("There is a spare key.")),
+             Op.Say(tove, third),
+             Op.Say(me, Body.Text("Where are your boots?")),
+             Op.Say(tove, Body.Text("At his. With the lamp and the laptop.")),
++            aside,
+             Op.Sys(SysEvent("watch.seen", fields)),
+             Op.Say(me, Body.Text("Shut it.")),
+             Op.Say(tove, Body.Text("He was there the whole time.")),
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
+index 3266c46e2..313cc7055 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
+@@ -13,7 +13,10 @@ import studio.apps.chat.WatchedConversation.Companion.LINE
+ import studio.apps.chat.watch.Sight
+ import studio.apps.chat.watch.sight
+ import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.SysEvent
+ import studio.ui.kit.StudioTheme
++import studio.ui.testkit.audit.readAloud
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -89,6 +92,24 @@ internal class WatcherScreenTest {
+         }
+     }
+ 
++    /** The narrator, a call, a message that is gone: they have letters and no name of their own for the reader. */
++    @Test
++    fun everyDimmedRowKeepsItsWords() {
++        for ((row, words) in listOf(
++            Op.Narrate(listOf("A long nothing.")) to "A long nothing.",
++            Op.Sys(SysEvent("call.missed", mapOf("n" to "3"))) to "3 missed calls",
++            Op.Sys(SysEvent("msg.deleted")) to "This message was deleted",
++            Op.Sys(SysEvent("note", mapOf("text" to "The key turns twice."))) to "The key turns twice.",
++        )) {
++            WatchedConversation(aside = row).play(ChatViewport(height = 1200)) {
++                val chat = readAloud().single { words in it }
++                press(LINE)
++                assertEquals("$chat, $NOT_READ", readAloud().single { words in it })
++                assertFalse(NOT_READ in readAloud(), "no row says it alone")
++            }
++        }
++    }
++
+     @Test
+     fun hisWindowDecidesHowManyRowsAreNotRead() {
+         for ((conversation, unread) in listOf(
+diff --git a/ui/kit/src/main/kotlin/studio/ui/kit/icons/Icons.kt b/ui/kit/src/main/kotlin/studio/ui/kit/icons/Icons.kt
+index 34a7854bf..8d71f02df 100644
+--- a/ui/kit/src/main/kotlin/studio/ui/kit/icons/Icons.kt
++++ b/ui/kit/src/main/kotlin/studio/ui/kit/icons/Icons.kt
+@@ -38,6 +38,7 @@ public object Icons {
+                 "C10 19 5 14 3 6Q2 3 4 3Z",
+         )
+     }
++    public val Laptop: ImageVector by lazy { line("Laptop", "M6 4H18Q20 4 20 6V16H4V6Q4 4 6 4ZM1 20H23") }
+     public val ChatBubble: ImageVector by lazy {
+         line("ChatBubble", "M4 4H20Q22 4 22 6V15Q22 17 20 17H11L5 21V17H4Q2 17 2 15V6Q2 4 4 4Z")
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AppIcon.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AppIcon.kt
+index 46f0f9511..8a5d5d59c 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AppIcon.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AppIcon.kt
+@@ -62,7 +62,7 @@ internal class IconContent(
+ private const val ICON_DP = 56
+ private const val ROUNDING_PERCENT = 25
+ private val iconSize = ICON_DP.dp
+-private val iconShape = RoundedCornerShape(ROUNDING_PERCENT)
++internal val iconShape = RoundedCornerShape(ROUNDING_PERCENT)
+ private const val LABEL_LINES = 2
+ private const val LABEL_GAP = 4
+ private const val EMPTY_BADGE = 0
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+index 40c9b24b7..f93cd5772 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+@@ -19,6 +19,7 @@ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Rect
+@@ -28,6 +29,7 @@ import androidx.compose.ui.layout.onPlaced
+ import androidx.compose.ui.layout.positionInRoot
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.flow.distinctUntilChanged
+@@ -70,7 +72,8 @@ internal class InstalledDesktop(
+ }
+ 
+ private const val SYMBOL_DP = 32
+-private const val LETTER_DP = 22
++private const val LETTER_SHARE = 0.7f
++private const val GLYPH_SHARE = 0.6f
+ private val symbol = SYMBOL_DP.dp
+ 
+ @Composable
+@@ -121,20 +124,36 @@ internal fun installedAppIcon(
+     app: AppDef?,
+     fallback: ImageVector,
+     tint: Color,
++    side: Dp = symbol,
+ ) {
+     val asset = app?.icon
+     val letter = app?.letter
+     val hash = asset?.let { host.title.assets[it.value] }
+     val slot = (host.services as? ImageServices)?.images
+     if (asset != null && hash != null && slot != null) {
+-        val px = with(LocalDensity.current) { symbol.roundToPx() }
++        val px = with(LocalDensity.current) { side.roundToPx() }
+         val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
+-        slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
++        slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(side), null)
+     } else if (letter != null) {
+-        val size = with(LocalDensity.current) { LETTER_DP.dp.toSp() }
++        val size = with(LocalDensity.current) { (side * LETTER_SHARE).toSp() }
+         BasicText(letter, Modifier.clearAndSetSemantics {}, Studio.type.title.copy(color = tint, fontSize = size))
+     } else {
+-        Icon(fallback, null, Modifier.size(symbol), tint)
++        Icon(fallback, null, Modifier.size(side), tint)
++    }
++}
++
++/** The tile of an app as he knows it from Home, small enough to stand in a button. The button says what it means. */
++@Composable
++public fun AppTile(
++    host: AppPluginHost,
++    app: AppDef,
++    glyph: ImageVector,
++    side: Dp,
++) {
++    val colors = Studio.colors
++    val tint = remember(colors, host.title, app) { host.title.iconTints(colors).getValue(app.id) }
++    Box(Modifier.size(side).background(tint, iconShape), contentAlignment = Alignment.Center) {
++        installedAppIcon(host, app, glyph, colors.onAccent, side * GLYPH_SHARE)
+     }
+ }
+ 
