@@ -96,6 +96,7 @@ internal class SeasonRules(
             listOf<SeasonCheck>(
                 // 51
                 FairPlay,
+                Continuity,
                 // 52
                 // 53
                 // 54

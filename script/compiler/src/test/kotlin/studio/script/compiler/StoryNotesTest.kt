@@ -51,6 +51,7 @@ internal class StoryNotesTest {
                 "HINT 2: Look again." to StoryNote.Hint(TWO, AT),
                 "TICKS: one, then two" to StoryNote.Ticks(AT),
                 "THEN: the door closes" to StoryNote.Then(AT),
+                "MEANT: he is lying" to StoryNote.Meant(AT),
             )
         for ((text, note) in forms) assertEquals(note, assertNotNull(NoteReader.read(" $text ", AT).note, text))
         assertEquals("the door closes", NoteReader.read("THEN: the door closes", AT).words)
@@ -259,6 +260,7 @@ internal class StoryNotesTest {
             HINT: Look.
             TICKS:
             THEN:
+            MEANT:
             """.trimIndent()
         val AT = SourceRef("e1.story", EIGHT)
         const val ZERO = 0

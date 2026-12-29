@@ -6,6 +6,8 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 
+private const val ONE = 1
+private const val PAIR = 2
 private const val FIRST_HINT = 1
 private const val SECOND_HINT = 2
 
@@ -31,6 +33,7 @@ public enum class NoteWord(
     HINT_2("HINT 2", "a sentence", { words, ref -> StoryNote.Hint(SECOND_HINT, ref).takeIf { words.isNotEmpty() } }),
     TICKS("TICKS", "what they show", { words, ref -> StoryNote.Ticks(ref).takeIf { words.isNotEmpty() } }),
     THEN("THEN", "what happens", { words, ref -> StoryNote.Then(ref).takeIf { words.isNotEmpty() } }),
+    MEANT("MEANT", "why", { words, ref -> StoryNote.Meant(ref).takeIf { words.isNotEmpty() } }),
     ;
 
     internal fun opens(line: String): Boolean = if (this == AWAY_END) line == text else line.startsWith("$text:")
@@ -47,8 +50,6 @@ public data class NoteReading(
 /** The one parser of the writer's notes. The compiler and the loose draft check both read with it. */
 public object NoteReader {
     private const val SHORT = 4
-    private const val ONE = 1
-    private const val PAIR = 2
     private val hint = Regex("""^HINT\b""")
 
     public fun read(
@@ -85,21 +86,29 @@ public object NoteReader {
         } ?: NoteWord.entries.firstOrNull { ':' in line && slipped(head, it.letters) }
     }
 
-    /** One letter missing, extra or wrong, or two swapped, in a word written with capitals as the notes are. */
+    /** One slip in a word written with capitals as the notes are. */
     private fun slipped(
         typed: String,
         word: String,
     ): Boolean {
         // A short word is one letter away from many ordinary ones, so its first letter has to be right.
-        if (typed != typed.uppercase() || (word.length <= SHORT && typed.firstOrNull() != word.first())) return false
-        val same = typed.commonPrefixWith(word).length
-        val left = typed.drop(same)
-        val right = word.drop(same)
-        return left.drop(ONE) == right || left == right.drop(ONE) || left.drop(ONE) == right.drop(ONE) ||
-            (left.take(PAIR).reversed() == right.take(PAIR) && left.drop(PAIR) == right.drop(PAIR))
+        return typed == typed.uppercase() && (word.length > SHORT || typed.firstOrNull() == word.first()) &&
+            oneSlip(typed, word)
     }
 
     private val NoteWord.letters get() = text.filterNot { it == ' ' }
+}
+
+/** One letter missing, extra or wrong, or two swapped. A mark of the script counts as a letter. */
+internal fun oneSlip(
+    typed: String,
+    word: String,
+): Boolean {
+    val same = typed.commonPrefixWith(word).length
+    val left = typed.drop(same)
+    val right = word.drop(same)
+    return left.drop(ONE) == right || left == right.drop(ONE) || left.drop(ONE) == right.drop(ONE) ||
+        (left.take(PAIR).reversed() == right.take(PAIR) && left.drop(PAIR) == right.drop(PAIR))
 }
 
 internal fun noteProblem(

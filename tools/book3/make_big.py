@@ -272,6 +272,7 @@ def episode():
             "# TICKS: one, then two")
     for turn in range(TURNS):
         big.turn(turn)
+    big.add("# MEANT: the label is from another year", "* The label on the drawer says Friday, 3 March 2031.")
     big.add("# LOCKED: G0101, opens in chapter 2", "* The last drawer is locked.",
             f"! {at(big.clock + 5)} · Stock Floor · The shelves are counted.")
     for name, alt, early in (("shelf-early", "A shelf with a lamp and a crate.", True), ("shelf-late", "The same shelf later.", False)):
