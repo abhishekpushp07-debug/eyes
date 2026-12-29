@@ -28,6 +28,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.questionFrame
 
 /**
  * A question about a recording, asked on the bench. A question that the bench cannot carry goes to [fallback], as in a title
@@ -64,10 +65,16 @@ public class BenchPlugin(
             }
             session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
         }
-        if (form != Bench.Form.ROOMS) return askedBench(desk, phone, form, table, answer)
         val others = remember(table, desk) { memory.beside(desk).toPersistentList() }
-        if (others.isEmpty()) return fallback.Surface(request, host)
-        roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
+        if (form == Bench.Form.ROOMS && others.isEmpty()) return fallback.Surface(request, host)
+        // The bar of the phone goes when a page lies over it, and the question has to stay in sight.
+        questionFrame(question.prompt, kind) {
+            if (form == Bench.Form.ROOMS) {
+                roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
+            } else {
+                askedBench(desk, phone, form, table, answer)
+            }
+        }
     }
 }
 

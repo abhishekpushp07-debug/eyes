@@ -9,6 +9,7 @@ import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals

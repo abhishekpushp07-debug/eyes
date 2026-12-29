@@ -140,8 +140,10 @@ internal class BenchScreenTest {
             desk.set(Hands(voice = 0f))
             screen(Bench.Form.MOMENT, silent, asked = true) {
                 press("Play")
-                audio.placeMs = 12_400L
+                audio.placeMs = 11_800L
                 assertEquals(1, count(passed))
+                audio.placeMs = 12_400L
+                assertEquals(1, count(passed), "it is over and can still be read")
                 assertEquals(aloud, nodes().single { passed in it.description }.config.getOrNull(LiveRegion))
                 press("Pause")
                 assertEquals(0, count(passed))
@@ -152,11 +154,11 @@ internal class BenchScreenTest {
     }
 
     @Test
-    fun largeWordsLeaveTheStripAFingersHeight() {
+    fun largeWordsLeaveTheStripTheTimeAndTheHeightOfASlip() {
         desk.set(Hands(voice = 0f))
         screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
             val strip = nodes().single { it.description == "Place in the recording" }
-            assertEquals(64, strip.size.height)
+            assertEquals(88, strip.size.height)
         }
     }
 
