@@ -49,6 +49,6 @@ public interface WrittenPapers {
     /** This episode's papers at this frame, the newest first. */
     public fun now(frame: SessionState): PersistentList<WrittenPaper>
 
-    /** Signed papers of finished episodes, the newest first. */
+    /** What he signed in finished episodes and the records of them, the newest first. */
     public suspend fun earlier(frame: SessionState): PersistentList<WrittenPaper>
 }

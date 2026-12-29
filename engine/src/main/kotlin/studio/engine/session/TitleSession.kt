@@ -16,6 +16,8 @@ import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.files.filesAt
+import studio.engine.paper.WrittenPaper
 import studio.engine.query.NotebookPage
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
@@ -97,6 +99,10 @@ public class TitleSession(
 
     /** A directory belongs to one current reveal boundary and expires with that frame. */
     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+
+    /** The same files for a reader of papers, who may ask when the phone is locked or the episode is over. */
+    @JvmSynthetic
+    internal fun filesAt(view: RevealedWorld): FileDirectory? = title.filesAt(view)
 
     public class SavedLine internal constructor(
         public val line: Target.Line,
@@ -231,6 +237,11 @@ public class TitleSession(
         } else {
             past(frame) { archive.pages(frame.episode, it) }
         }
+
+    /** The papers of every finished episode, rebuilt once from the save. */
+    @JvmSynthetic
+    internal suspend fun pastPapers(frame: SessionState): PersistentList<WrittenPaper> =
+        past(frame) { archive.papers(frame.episode, it) }
 
     /**
      * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the

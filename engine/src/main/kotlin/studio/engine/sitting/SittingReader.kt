@@ -26,8 +26,8 @@ public class SittingReader(
     private fun shown(frame: SessionState): Shown? {
         val pack = frame.view.pack ?: return null
         val before = last?.takeIf { it.book.pack === pack }
-        // A paused or locked screen has no directory. The names on the papers stay what they were.
-        val files = session.revealedFiles(frame) ?: before?.files
+        // A paused or locked screen has no directory, and he still knows what his papers are called.
+        val files = session.revealedFiles(frame) ?: session.filesAt(frame.view)
         val beats = frame.freshBeats()
         val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files
         return if (same) before else Shown(before?.book ?: SittingBook(pack), frame, beats, files).also { last = it }
