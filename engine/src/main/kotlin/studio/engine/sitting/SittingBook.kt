@@ -12,6 +12,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.places
 
 /** The sittings of one pack, and what never changes about them. */
 internal class SittingBook(
