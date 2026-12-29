@@ -36,13 +36,13 @@ dark = [{ from = "17.08", to = "17.12" }]
 | `wall` | `starts` | Day and time of the first minute. |
 | `wall` | `minutes` | How long the wall is. It can cross midnight. |
 | `wall` | `cameras` | Two to six, from top to bottom. |
-| `wall` | `plan` | The plan of the place, by its name, when the title has one. |
+| `wall` | `plan` | The plan of the place, by the `id` of its `[[plan]]` in this file, see [places](places.md). |
 | `wall.cameras` | `id` | The name an answer uses. |
 | `wall.cameras` | `label` | What stands beside its lane. |
 | `wall.cameras` | `quiet` | The picture of the place with nobody in it. |
 | `wall.cameras` | `fast` | How many seconds its clock is ahead, below zero behind. |
 | `wall.cameras` | `known` | The line that says so, written as in `at`, in this episode or an earlier one. Once he has read it the wall opens with this clock set right. |
-| `wall.cameras` | `mark` | Where on that plan the camera hangs. |
+| `wall.cameras` | `mark` | Where the camera hangs: the `id` of a mark on that plan. |
 | `wall.cameras` | `films` | What it recorded. |
 | `wall.cameras` | `dark` | When it recorded nothing. |
 | `wall.cameras` | `exits` | Where somebody can leave its picture. |

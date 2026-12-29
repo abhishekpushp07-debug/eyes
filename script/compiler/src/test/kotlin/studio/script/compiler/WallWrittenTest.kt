@@ -27,7 +27,8 @@ internal class WallWrittenTest {
             title(
                 "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n",
                 "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\n${KNOWN}mark = \"corner\"\n",
-            ).wall("depot-wall")
+                more = PLAN,
+            ).put(DRAWING, DRAWN).wall("depot-wall")
         assertEquals("depot-plan", wall.plan)
         val yard =
             WallFeed(
@@ -41,6 +42,23 @@ internal class WallWrittenTest {
                 listOf(FeedExit("door", "Door", listOf(0.0, 0.3, 0.1, 0.5), listOf("hall", "store"))),
             )
         assertEquals(yard, wall["yard"])
+    }
+
+    @Test
+    fun aMarkStandsOnThePlanOfItsWall() {
+        val plan = "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n"
+        val mark = "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nmark = \"corne\"\n"
+        val strange = "The plan 'depot-plan' has no mark 'corne'. The nearest is 'corner'"
+        assertEquals(listOf("mark = \"corne\"" to strange), title(plan, mark, more = PLAN).put(DRAWING, DRAWN).told())
+        val nowhere = "The mark 'corne' stands on no plan. Name the wall's plan too, or leave the mark out"
+        assertEquals(listOf("mark = \"corne\"" to nowhere), title(mark, more = PLAN).put(DRAWING, DRAWN).told())
+        val lost = "There is no [[plan]] 'depot-plan' in this file"
+        assertEquals(
+            listOf("plan = \"depot-plan\"" to lost),
+            title(plan, mark).told(),
+            "a lost plan has no marks to miss",
+        )
+        assertEquals("[[plan]]", title(plan, mark, more = PLAN).told().single().first, "a plan without its drawing")
     }
 
     /** Its clock is ahead, so by the true time its record began before the wall does. */
@@ -132,6 +150,20 @@ internal class WallWrittenTest {
         const val SECOND = 1_000L
         const val MINUTE = 60 * SECOND
         const val KNOWN = "known = 'message(brae, \"Everything that was filmed\")'\n"
+
+        const val DRAWING = "assets/place/depot-plan.json"
+        const val PLAN = "[[plan]]\nid = \"depot-plan\"\nnames = [{ id = \"corner\", label = \"The corner\" }]\n"
+
+        /** One room, and the camera in its corner. */
+        val DRAWN =
+            """
+            {"id":"depot-plan","frame":{"width":400,"depth":300},"walls":[
+            {"id":"south","from":{"x":0,"y":0},"to":{"x":400,"y":0},"openings":[]},
+            {"id":"east","from":{"x":400,"y":0},"to":{"x":400,"y":300},"openings":[]},
+            {"id":"north","from":{"x":400,"y":300},"to":{"x":0,"y":300},"openings":[]},
+            {"id":"west","from":{"x":0,"y":300},"to":{"x":0,"y":0},"openings":[]}],
+            "areas":[],"marks":[{"id":"corner","kind":"camera","outline":[{"x":20,"y":20}],"look":{"facing":45}}]}
+            """.trimIndent().encodeToByteArray()
 
         /** A second wall of the same evening, dark for the same two minutes. The story has told whose clock is wrong. */
         val NORTH =

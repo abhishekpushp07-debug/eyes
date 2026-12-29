@@ -57,8 +57,16 @@ private class MovingPictures(
             ?.takeIf { it.value.wall.isNotEmpty() }
             ?.let { rows -> WallBinding(rows, shown) { words, at, wall -> clocks.find(words, at, episode, wall) } }
 
+    /** The packs hold the plans when the season is checked, and not yet while its tables are made. */
+    private fun plans(): List<Problem> =
+        episode.tables
+            .of(WallRows.TABLE)
+            ?.let(WallPlans(episode)::problems)
+            .orEmpty()
+
     /** A table that does not hold would accuse answers that are right, so the questions wait for it. */
-    fun problems(): List<Problem> = (films?.problems().orEmpty() + walls?.problems().orEmpty()).ifEmpty { questions() }
+    fun problems(): List<Problem> =
+        (films?.problems().orEmpty() + walls?.problems().orEmpty() + plans()).ifEmpty { questions() }
 
     private fun questions(): List<Problem> {
         val fair = FairAnswer(shown, walls?.table ?: WallTable())
