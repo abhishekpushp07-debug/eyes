@@ -17,7 +17,9 @@ private const val WHOLE = 1.0
 private const val TWICE = 2.0
 private const val SMALLEST = 0.5
 private const val MODEL_ANGLE = 40.0
-private const val PLAN_ANGLE = 10.0
+
+/** So narrow that a thing on the floor stands where the drawing has it, and not only the cut edge of the walls. */
+private const val PLAN_ANGLE = 1.0
 private const val PLAN_SHARE = 0.88
 private const val WIDEST = 90.0
 

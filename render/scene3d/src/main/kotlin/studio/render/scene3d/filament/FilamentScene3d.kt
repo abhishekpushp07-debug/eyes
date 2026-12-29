@@ -18,8 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import studio.kernel.AssetId
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.PlaceScene
+import studio.render.scene3d.api.PlaceViewer
 import studio.render.scene3d.api.Scene3d
 import studio.render.scene3d.api.Viewer3d
+import studio.render.scene3d.fake.FakePlace
+import studio.render.scene3d.fake.FakeStage
 import studio.render.scene3d.fake.FakeViewer3d
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -42,7 +46,7 @@ public class FilamentScene3d(
     private val app = context.applicationContext
     private var registered = false
     private var closed = false
-    private var viewer: NativeViewer? = null
+    private var viewer: NativeStage<*>? = null
     private val status = MutableStateFlow<Availability>(Availability.NotProbed)
     override val availability: StateFlow<Availability> = status.asStateFlow()
     internal val io: Executor get() = policy.io ?: ProcessEngine.io
@@ -60,8 +64,15 @@ public class FilamentScene3d(
 
     internal fun allowance(): Int = policy.allowance()
 
-    override fun open(model: ModelRef): Viewer3d {
-        if (closed || Looper.myLooper() != Looper.getMainLooper()) return status.refused(model, Refusal.ENGINE)
+    override fun open(model: ModelRef): Viewer3d =
+        live { NativeViewer(this, model, it) } ?: FakeViewer3d(model).refused(status.value)
+
+    override fun openPlace(place: PlaceScene): PlaceViewer =
+        live { NativePlace(this, place, it) } ?: FakePlace(place).refused(status.value)
+
+    /** One live viewer in a process, whatever it shows: the one before it is closed first. Null when there can be none. */
+    private fun <N : NativeStage<*>> live(make: (EngineHolder<NativeEngine>.Lease) -> N): N? {
+        if (closed || Looper.myLooper() != Looper.getMainLooper()) return refuse(Refusal.ENGINE)
         return try {
             val manager = app.getSystemService(ActivityManager::class.java)
             val version = manager?.deviceConfigurationInfo?.reqGlEsVersion ?: DISABLED
@@ -69,22 +80,30 @@ public class FilamentScene3d(
             val holder = ProcessEngine.holder
             val lease =
                 holder.open(probe) { ProcessEngine.viewer?.replace() }
-                    ?: return status.refused(model, holder.refusal ?: Refusal.ENGINE)
+                    ?: return refuse(holder.refusal ?: Refusal.ENGINE)
             if (!registered) {
                 app.registerComponentCallbacks(callbacks)
                 registered = true
             }
-            val next = NativeViewer(this, model, lease)
+            val next = make(lease)
             viewer = next
             ProcessEngine.viewer = next
             status.value = Availability.Ready
             next.start()
             next
         } catch (_: LinkageError) {
-            status.refused(model, Refusal.ENGINE, ::disable)
+            refuse(Refusal.ENGINE, ::disable)
         } catch (_: Exception) {
-            status.refused(model, Refusal.ENGINE, ::disable)
+            refuse(Refusal.ENGINE, ::disable)
         }
+    }
+
+    private fun refuse(
+        reason: Refusal,
+        retire: (() -> Unit)? = null,
+    ): Nothing? {
+        status.refuse(reason, retire)
+        return null
     }
 
     internal fun disable() {
@@ -92,7 +111,7 @@ public class FilamentScene3d(
         status.value = Availability.Unavailable(Refusal.ENGINE.name)
     }
 
-    internal fun released(session: NativeViewer) {
+    internal fun released(session: NativeStage<*>) {
         if (viewer === session) viewer = null
         if (ProcessEngine.viewer === session) ProcessEngine.viewer = null
     }
@@ -124,18 +143,19 @@ public class FilamentScene3d(
         }
 }
 
-internal fun MutableStateFlow<Availability>.refused(
-    model: ModelRef,
+/** What stands in for a viewer that could not be opened says why. */
+internal fun <F : FakeStage> F.refused(by: Availability): F = apply { fail((by as Availability.Unavailable).reason) }
+
+internal fun MutableStateFlow<Availability>.refuse(
     reason: Refusal,
     retire: (() -> Unit)? = null,
     log: (String) -> Unit = { Log.w(LOG_TAG, it) },
-): Viewer3d {
+) {
     val next = Availability.Unavailable(reason.name)
     // Retirement also sets availability, so compare with the status before retiring.
     if (value != next) log(reason.name)
     retire?.invoke()
     value = next
-    return FakeViewer3d(model).also { it.fail(reason.name) }
 }
 
 public data class ScenePolicy(
@@ -160,7 +180,7 @@ internal object ProcessEngine : EngineDriver<NativeEngine> {
     val io: Executor by lazy { Executors.newSingleThreadExecutor() }
     val holder = EngineHolder(Looper.getMainLooper().thread, this, ::later)
     val accounting = Accounting()
-    var viewer: NativeViewer? = null
+    var viewer: NativeStage<*>? = null
 
     private fun later(
         delay: Long,

@@ -16,12 +16,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import studio.render.scene3d.api.Viewer3d
+import studio.render.scene3d.api.SceneViewer
 
 /** Keep the texture inside Compose clipping and alpha transitions. The host reports sheet occlusion. */
 @Composable
 public fun SceneSurface(
-    viewer: () -> Viewer3d,
+    viewer: () -> SceneViewer,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
 ) {
