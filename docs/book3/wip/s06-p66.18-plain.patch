@@ -1,0 +1,444 @@
+# Base: s06-b18 = 144369a05b4f6c8e4ed9df0fcc110acb336b4809 (book3/s06 plus 144369a05, which only borrows S01's needs table unchanged). Apply with git am after book3/s01 is joined.
+From eebf0abde9150ae9fdc8ff0c07872c76598a60e0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 11:10:53 +0000
+Subject: [PATCH] P66.18: Every beat has a home, or a reason with a name under
+ it
+
+Settled.of(source, season, assets): a beat that nothing on the phone plays stops, at its line and with the line to
+sign for, unless a [[plain]] says why and by whom. A reason that nothing needs any more is a warning. Placeholders are
+counted and named by row. Stands on S01's NeedsTable, so it can be taken when book3/s01 has joined.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRniWxRhFNGHdr2pitr
+---
+ docs/bindings/plain.md                        |  21 ++
+ .../script/compiler/bind/StoryTables.kt       |   3 +
+ .../studio/script/compiler/report/Settled.kt  | 131 ++++++++++++
+ .../script/compiler/report/SettledTest.kt     | 191 ++++++++++++++++++
+ .../studio/script/model/story/PlainRows.kt    |  26 +++
+ 5 files changed, 372 insertions(+)
+ create mode 100644 docs/bindings/plain.md
+ create mode 100644 script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt
+ create mode 100644 script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt
+ create mode 100644 script/model/src/main/kotlin/studio/script/model/story/PlainRows.kt
+
+diff --git a/docs/bindings/plain.md b/docs/bindings/plain.md
+new file mode 100644
+index 000000000..486e688c1
+--- /dev/null
++++ b/docs/bindings/plain.md
+@@ -0,0 +1,21 @@
++# A line that stays plain text on purpose: `[[plain]]`
++
++In `eNN.bind.toml`. The script asks for something that the phone cannot do yet, or never will. Its words are played as plain text. Until somebody
++answers for that, the episode is not finished.
++
++```toml
++[[plain]]
++at = 'event("The lamp dims")'
++why = "The next message says the same."
++by = "editor"
++```
++
++| Block | Key | What it means |
++| --- | --- | --- |
++| `plain` | `at` | The line. For a note or a change of place it is the first line under it. |
++| `plain` | `why` | Why the player misses nothing. |
++| `plain` | `by` | Who decided it: a name, initials or a role. A reason without it does not count. |
++
++- One reason holds for everything that its line asks for.
++- When the thing is built, the report says that the reason can go. Bind the line and delete the block.
++- A picture, a voice note or a film without its file needs no reason. The report counts it and names its line.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
+index 97045f255..0272f64ea 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
+@@ -19,6 +19,7 @@ import studio.script.model.story.Excerpts
+ import studio.script.model.story.LedgerBook
+ import studio.script.model.story.PhonesTable
+ import studio.script.model.story.PlaceRows
++import studio.script.model.story.PlainRows
+ import studio.script.model.story.SealBook
+ import studio.script.model.story.Sittings
+ import studio.script.model.story.SocialTable
+@@ -102,6 +103,8 @@ internal class StoryTables(
+                 // 64
+                 // 65
+                 WriterTable(FieldSpecs.TABLE, packed = false),
++                // 66
++                WriterTable(PlainRows.TABLE, packed = false),
+                 // 67
+                 // 68
+                 WriterTable(PlaceRows.TABLE, packed = false),
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt
+new file mode 100644
+index 000000000..80dc7d3f3
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt
+@@ -0,0 +1,131 @@
++package studio.script.compiler.report
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.ast.Item
++import studio.script.compiler.emit.Lack
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.resolve.SeasonEpisode
++import studio.script.model.story.PlainRow
++import studio.script.model.story.PlainRows
++import studio.script.compiler.emit.Need as Asset
++
++/**
++ * Whether every beat of a season has a home: it plays, or somebody signed in `[[plain]]` that it stays plain text. An error
++ * among the [problems] is a beat without one and stops the gate; a warning is a reason that nothing needs any more.
++ * [placeholders] have a home and wait for their file, so they stop nothing here.
++ */
++public data class Settled(
++    val problems: List<Problem>,
++    val plain: List<Pair<SourceRef, PlainRow>>,
++    val placeholders: List<Asset>,
++) {
++    public val stops: Boolean get() = problems.any { it.severity == Severity.ERROR }
++
++    /** For a page or a terminal: first the numbers, then every one of them at its line. */
++    public fun lines(): List<String> {
++        val kinds = placeholders.groupingBy { it.kind }.eachCount().toSortedMap()
++        return buildList {
++            add("${problems.count { it.severity == Severity.ERROR }} beats without a home")
++            problems.mapTo(this) { "${it.ref?.words()} · ${it.message}" }
++            add("${plain.size} stay plain text")
++            plain.mapTo(this) { (at, row) -> "${at.words()} · ${row.why} (${row.by})" }
++            add((listOf("${placeholders.size} placeholders") + kinds.map { "${it.key} ${it.value}" }).joinToString())
++            placeholders.mapTo(this) { row ->
++                "${row.place.words()} · ${row.kind} ${row.id} " + row.lacks.intersect(absent).joinToString { it.says }
++            }
++        }
++    }
++
++    public companion object {
++        private val absent = setOf(Lack.FILE, Lack.STAND_IN)
++
++        /** [assets] is what `Missing` found in the same title. */
++        public fun of(
++            source: TitleSource,
++            season: CheckedSeason,
++            assets: List<Asset>,
++        ): Settled {
++            val needs = NeedsTable.of(source, season.tree).groupBy { it.episode }
++            val played = season.episodes.associateBy { it.pack.header.episode }
++            val beats =
++                season.tree.episodes.map { episode ->
++                    EpisodeBeats(episode, played[episode.number], needs[episode.number].orEmpty())
++                }
++            return Settled(
++                beats.flatMap { it.problems() },
++                beats.flatMap { it.reasons },
++                assets.filter { asset -> asset.lacks.any(absent::contains) },
++            )
++        }
++    }
++}
++
++private fun SourceRef.words() = "$file:$line"
++
++private class EpisodeBeats(
++    private val episode: SeasonEpisode,
++    played: LoweredEpisode?,
++    needs: List<Need>,
++) {
++    /** What an `at` can name. */
++    private val lines =
++        episode.ast?.items.orEmpty().filter {
++            it is Item.Message || it is Item.Event || it is Item.Pin || it is Item.Choice
++        }
++    private val waiting = needs.filter { it.state != NeedState.Ready }.map { it to home(it) }
++
++    val reasons: List<Pair<SourceRef, PlainRow>> =
++        played
++            ?.run {
++                tables
++                    .of(PlainRows.TABLE)
++                    ?.value
++                    ?.plain
++                    ?.map { sources.refs[it.at.pc] to it }
++            }.orEmpty()
++
++    fun problems(): List<Problem> {
++        val signed = reasons.map { it.first }.toSet()
++        val open = waiting.filter { (_, line) -> line !in signed }.map { (need, line) -> homeless(need, line) }
++        val spent = (signed - waiting.map { it.second }.toSet()).map(::spent)
++        return (open + spent).sortedBy { it.ref?.line }
++    }
++
++    /** A reason stands at a line of the story. A note and a change of place have none, so theirs is the first one under them. */
++    private fun home(need: Need): SourceRef {
++        val place =
++            episode.story.placed
++                .find { it.note.ref == need.ref }
++                ?.item ?: need.ref
++        return (lines.firstOrNull { it.ref.line >= place.line } ?: lines.lastOrNull())?.ref ?: place
++    }
++
++    private fun homeless(
++        need: Need,
++        line: SourceRef,
++    ): Problem {
++        val what = need.words ?: "${need.kind.name.lowercase()} `${need.name}`"
++        val phase = (need.state as? NeedState.Planned)?.phase
++        val (code, wrong) =
++            if (phase == null) {
++                ProblemCode.STORY_NEED_OPEN to "Nothing on the phone can play $what"
++            } else {
++                ProblemCode.STORY_NEED_PLANNED to "It plays as plain text until phase $phase is built: $what"
++            }
++        val advice = "Change it, or say for line ${line.line} in [[plain]] why it may stay plain text, and who says so"
++        return Problem(code, Severity.ERROR, "$wrong. $advice", need.ref)
++    }
++
++    private fun spent(line: SourceRef) =
++        Problem(
++            ProblemCode.STORY_NEED_OPEN,
++            Severity.WARNING,
++            "Everything on this line plays, so its [[plain]] can go",
++            line,
++        )
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt
+new file mode 100644
+index 000000000..73eccb39c
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt
+@@ -0,0 +1,191 @@
++package studio.script.compiler.report
++
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.checkSeason
++import studio.script.compiler.emit.Lack
++import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.read.TitleSource
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.io.path.ExperimentalPathApi
++import kotlin.io.path.copyToRecursively
++import kotlin.io.path.deleteRecursively
++import kotlin.io.path.readLines
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++import studio.script.compiler.emit.Need as Asset
++
++/** The small title with a question that wants a tool nobody has, a note of a later phase and three things without a file. */
++@Suppress("MagicNumber")
++internal class SettledTest {
++    @Test
++    fun aBeatWithoutAHomeStopsTheGateAtItsLine() =
++        title { title ->
++            val settled = title.settled()
++            assertTrue(settled.stops)
++            val (fuse, silence, new) = settled.problems
++            val asked = title.line("? RADAR")
++            assertEquals(ProblemCode.STORY_NEED_PLANNED to title.line("# FUSE"), fuse.code to fuse.ref?.line)
++            assertEquals(ProblemCode.STORY_NEED_PLANNED to title.line("# IF NO"), silence.code to silence.ref?.line)
++            assertEquals(ProblemCode.STORY_NEED_OPEN to asked, new.code to new.ref?.line)
++            val advice = "Change it, or say for line $asked in [[plain]] why it may stay plain text, and who says so"
++            assertEquals("Nothing on the phone can play prompt `RADAR`. $advice", new.message)
++            assertEquals(
++                "It plays as plain text until phase 64 is built: a question that runs out. $advice",
++                fuse.message,
++            )
++            assertContains(settled.lines(), "3 beats without a home")
++            assertContains(settled.lines(), "${title.place("? RADAR")} · ${new.message}")
++        }
++
++    @Test
++    fun aSignedReasonIsAHomeForEverythingOnItsLine() =
++        title(plain("RADAR", "why = \"They talk about it at once.\"", "by = \"editor\"")) { title ->
++            val settled = title.settled()
++            assertEquals(emptyList(), settled.problems)
++            assertFalse(settled.stops)
++            assertContains(settled.lines(), "${title.place("? RADAR")} · They talk about it at once. (editor)")
++            val packs = title.checked.episodes.map { it.pack.tables.keys }
++            assertTrue(packs.none { "plain" in it }, "A reason is for the writer, not for the phone")
++        }
++
++    @Test
++    fun aNoteAboveAChangeOfPlaceIsSignedForAtTheFirstLineUnderIt() {
++        val scene = listOf("# DRAFT: D01", "@ Nell", "00:07 Nell: Come in by the hatch.")
++        title(asked = scene) { title ->
++            val draft = title.settled().problems.single()
++            assertEquals(title.line("# DRAFT"), draft.ref?.line)
++            assertContains(draft.message, "say for line ${title.line("00:07 Nell: Come in")} in [[plain]]")
++        }
++        val line = "message(nell, 00:07, \\\"Come in\\\")"
++        title(plain(line, "why = \"She says it herself.\"", "by = \"editor\""), scene) { title ->
++            assertEquals(emptyList(), title.checked.problems.filter { it.severity == Severity.ERROR })
++            assertEquals(emptyList(), title.settled().problems)
++        }
++    }
++
++    @Test
++    fun aReasonNobodySignedIsNotAReason() {
++        val why = "why = \"They talk about it at once.\""
++        val unsigned =
++            mapOf(
++                plain("RADAR", why) to "Missing 'by'",
++                plain("RADAR", why, "by = \" \"") to "Say in 'by' who decided it: a name, initials or a role",
++                plain("RADAR", "why = \"\"", "by = \"editor\"") to "Say in 'why' why this line may stay plain text",
++            )
++        for ((row, message) in unsigned) {
++            title(row) { title ->
++                assertEquals(
++                    listOf(message),
++                    title.checked.problems
++                        .filter { it.severity == Severity.ERROR }
++                        .map { it.message },
++                )
++                assertTrue(title.settled().stops, message)
++            }
++        }
++    }
++
++    @Test
++    fun aReasonThatNothingNeedsCanGoAndStopsNothing() {
++        val signed = plain("RADAR", "why = \"Said at once.\"", "by = \"editor\"")
++        title(signed + plain("Ask", "why = \"Old.\"", "by = \"editor\"")) { title ->
++            val settled = title.settled()
++            val spent = settled.problems.single()
++            assertEquals(Severity.WARNING to title.line("? Ask"), spent.severity to spent.ref?.line)
++            assertFalse(settled.stops)
++        }
++    }
++
++    @Test
++    fun everyPlaceholderIsCountedAndNamedByItsRow() =
++        title { title ->
++            fun asset(
++                kind: String,
++                vararg lacks: Lack,
++            ) = Asset(
++                1,
++                kind,
++                "$kind-one",
++                lacks.toSet(),
++                title.checked.episodes
++                    .first()
++                    .sources.refs
++                    .first(),
++            )
++            val assets =
++                listOf(
++                    asset("image", Lack.FILE, Lack.WORDS),
++                    asset("voice", Lack.STAND_IN),
++                    asset("image", Lack.LICENCE),
++                    asset("video"),
++                )
++            val settled = Settled.of(title.source, title.checked, assets)
++            assertEquals(assets.take(2), settled.placeholders)
++            val lines = settled.lines()
++            val at = assets.first().place
++            assertContains(lines, "2 placeholders, image 1, voice 1")
++            assertContains(lines, "${at.file}:${at.line} · image image-one has no file")
++            assertContains(lines, "${at.file}:${at.line} · voice voice-one is a stand-in")
++        }
++
++    private class Read(
++        val source: TitleSource,
++        val checked: CheckedSeason,
++        val script: List<String>,
++    ) {
++        fun settled() = Settled.of(source, checked, emptyList())
++
++        fun line(start: String) = script.indexOfFirst { it.startsWith(start) }.inc()
++
++        fun place(start: String) = "$SCRIPT:${line(start)}"
++    }
++
++    private fun plain(
++        at: String,
++        vararg rows: String,
++    ) = "\n[[plain]]\nat = \"$at\"\n" + rows.joinToString("\n")
++
++    @OptIn(ExperimentalPathApi::class)
++    private fun title(
++        bindings: String = "",
++        asked: List<String> = questions,
++        use: (Read) -> Unit,
++    ) {
++        val folder = Files.createTempDirectory("settled")
++        try {
++            val mini: Path = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
++            mini.copyToRecursively(folder, followLinks = false, overwrite = true)
++            val script = folder.resolve(SCRIPT)
++            val lines = script.readLines()
++            val end = lines.indexOfLast { it.startsWith("00:08 ME") }
++            Files.write(script, lines.take(end) + asked + lines.drop(end))
++            val file = folder.resolve("seasons/s1/e2.bind.toml")
++            Files.writeString(file, Files.readString(file) + bindings + "\n")
++            val source = assertNotNull(ManifestReader.read(folder).getOrNull())
++            use(Read(source, checkSeason(source, source.manifest.seasons.first()), script.readLines()))
++        } finally {
++            folder.deleteRecursively()
++        }
++    }
++
++    private companion object {
++        const val SCRIPT = "seasons/s1/e2.story"
++        val questions =
++            listOf(
++                "? Ask Nell again?",
++                "- [ok] Yes => She nods.",
++                "# FUSE: 8",
++                "# IF NO ANSWER: 1",
++                "? RADAR · Where is the van?",
++                "- [ok] North => It turns.",
++            )
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/PlainRows.kt b/script/model/src/main/kotlin/studio/script/model/story/PlainRows.kt
+new file mode 100644
+index 000000000..15d50c8e6
+--- /dev/null
++++ b/script/model/src/main/kotlin/studio/script/model/story/PlainRows.kt
+@@ -0,0 +1,26 @@
++package studio.script.model.story
++
++import kotlinx.serialization.Serializable
++
++/** Lines that stay plain text on purpose, `[[plain]]`. Only the report for the writer reads them, so no pack holds one. */
++@Serializable
++public data class PlainRows(
++    val plain: List<PlainRow> = emptyList(),
++) {
++    public companion object {
++        public val TABLE: StoryTable<PlainRows> = StoryTable("plain", serializer())
++    }
++}
++
++/** A reason that nobody put his name under is not a reason, so there is no row without [by]. */
++@Serializable
++public data class PlainRow(
++    val at: StoryLine,
++    @Words(false) val why: String,
++    @Words(false) val by: String,
++) {
++    init {
++        require(why.isNotBlank()) { "Say in 'why' why this line may stay plain text" }
++        require(by.isNotBlank()) { "Say in 'by' who decided it: a name, initials or a role" }
++    }
++}
+-- 
+2.43.0
+
