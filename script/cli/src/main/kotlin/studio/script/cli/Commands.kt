@@ -74,7 +74,7 @@ internal class Commands(
         source: TitleSource,
         args: Args,
     ): List<Problem> {
-        val options = CompileOptions(strict = args.strict, release = args.release)
+        val options = CompileOptions(strict = "--strict" in args.flags, release = "--release" in args.flags)
         return when (args.command) {
             "check" -> {
                 Compiler.compile(source, options).problems
@@ -88,6 +88,10 @@ internal class Commands(
 
             "stats" -> {
                 stats(source)
+            }
+
+            "branches" -> {
+                writeBranches(source, reports(source), "--words" in args.flags, output)
             }
 
             else -> {

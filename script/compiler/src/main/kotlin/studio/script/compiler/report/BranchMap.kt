@@ -19,12 +19,6 @@ public data class Road(
     val open: Boolean,
 )
 
-/** Every line that can set a flag and every condition that asks for it. */
-public data class FlagUse(
-    val set: List<SourceRef>,
-    val read: List<SourceRef>,
-)
-
 /** Every road of one season, with what opens it. */
 public class BranchMap private constructor(
     public val roads: List<Road>,
@@ -36,16 +30,22 @@ public class BranchMap private constructor(
         // Beyond this many flags in one question the map stops telling them apart and calls the road open.
         private const val TOGETHER = 10
 
-        /** [episodes] are the whole season in order: what an early one sets, a later one may ask for. */
-        public fun of(episodes: List<LoweredEpisode>): BranchMap {
+        /**
+         * [episodes] are the whole season in order: what an early one sets, a later one may ask for. [asked] are the flags
+         * that something beside the script reads, see [flagsAsked].
+         */
+        public fun of(
+            episodes: List<LoweredEpisode>,
+            asked: Map<FlagId, List<SourceRef>> = emptyMap(),
+        ): BranchMap {
             val questions = episodes.flatMap { it.conditions() }.map { it.expr }.distinct()
             val groups = questions.groupBy { related(it, episodes) }
             val reach = mutableMapOf<Pair<LoweredEpisode, Int>, Reach>()
-            for ((flags, asked) in groups) {
+            for ((flags, together) in groups) {
                 val states = RoadStates(flags)
                 for (episode in episodes) {
                     states.play(episode.pack.ops, episode.pack.interactions) { pc, found ->
-                        if ((episode.pack.ops[pc] as Op.JumpUnless).expr in asked) reach[episode to pc] = found
+                        if ((episode.pack.ops[pc] as Op.JumpUnless).expr in together) reach[episode to pc] = found
                     }
                 }
             }
@@ -54,7 +54,7 @@ public class BranchMap private constructor(
                     episode.pack.ops.indices
                         .mapNotNull { pc -> reach[episode to pc]?.let { episode.roads(pc, it) } }
                 }
-            return BranchMap(roads.flatten(), uses(episodes), episodes.flatMap { it.ends() })
+            return BranchMap(roads.flatten(), uses(episodes, asked), episodes.flatMap { it.ends() })
         }
 
         /**
@@ -73,14 +73,17 @@ public class BranchMap private constructor(
             return found.take(maxOf(TOGETHER, asked.flags.size))
         }
 
-        private fun uses(episodes: List<LoweredEpisode>): Map<FlagId, FlagUse> {
-            val flags = episodes.flatMap { it.flags() }.distinct()
+        private fun uses(
+            episodes: List<LoweredEpisode>,
+            asked: Map<FlagId, List<SourceRef>>,
+        ): Map<FlagId, FlagUse> {
+            val flags = (episodes.flatMap { it.flags() } + asked.keys).distinct()
             return flags.associateWith { flag ->
                 FlagUse(
                     episodes.flatMap { episode -> episode.setters(flag).map { episode.sources.refs[it] } },
                     episodes.flatMap { episode ->
                         episode.jumps().filter { flag in it.value.expr.flags }.map { episode.sources.refs[it.index] }
-                    },
+                    } + asked[flag].orEmpty(),
                 )
             }
         }

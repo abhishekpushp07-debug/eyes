@@ -2,19 +2,23 @@ package studio.script.compiler
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.AssetId
 import studio.kernel.FlagId
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.BranchMap
-import studio.script.compiler.report.BranchPage
-import studio.script.model.ir.Body
-import studio.script.model.ir.Op
+import studio.script.compiler.report.flagsAsked
+import studio.script.model.PhoneProfile
+import studio.script.model.StatusIndicator
+import studio.script.model.story.EndingTable
+import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
-import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 import kotlin.io.path.writeLines
 import kotlin.io.path.writeText
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -63,26 +67,46 @@ internal class BranchMapTest {
     }
 
     @Test
-    fun thePageHoldsEveryRoadOnceAndNoSentenceUnlessAsked() {
-        val source =
-            assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/mini")).getOrNull())
-        val episodes = checkSeason(source, source.manifest.seasons.single()).episodes
-        val plain = BranchPage(episodes).html("Mini <one>")
-        System
-            .getProperty(
-                "studio.pages",
-            )?.let { Path.of(it, "mini.html").writeText(BranchPage(episodes, true).html("Mini")) }
+    fun aFlagThatOnlyAnEndingOrThePhoneAsksForIsNotCalledUnread() {
+        val root = temporary.newFolder().toPath()
+        check(
+            Fixtures
+                .repoRoot()
+                .resolve("titles/_fixtures/mini")
+                .toFile()
+                .copyRecursively(root.toFile(), true),
+        )
+        val endings = StoryTable(EndingTable.TABLE, EndingTable.serializer())
+        root.resolve("book").createDirectories().resolve("endings.toml").writeText(
+            """
+            after = 2
+            [[endings]]
+            id = "gone"
+            name = "Gone"
+            whenAny = ["LEFT", "KEPT-OPEN"]
+            [[endings]]
+            id = "stayed"
+            name = "Stayed"
+            whenAny = ["-LEFT"]
+            """.trimIndent(),
+        )
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val season =
+            finishSeasons(
+                source,
+                listOf(checkSeason(source, source.manifest.seasons.single())),
+                listOf(WriterTable(endings)),
+            ).single()
+        assertNotNull(season.books.of(endings), "${season.problems}")
+        val asked = season.flagsAsked(source.manifest.phone)
+        assertEquals(setOf(FlagId("LEFT"), FlagId("KEPT"), FlagId("OPEN")), asked.keys)
 
-        for (road in BranchMap.of(episodes).roads.filterNot { it.taken }) {
-            assertEquals(1, Regex("id=\"e${road.at.episode}-${road.at.pc}\"").findAll(plain).count())
-        }
-        assertEquals(Regex("<details").findAll(plain).count(), Regex("</details>").findAll(plain).count())
-        assertContains(plain, "Mini &lt;one&gt;")
-        assertFalse(Regex("https?://|<link|src=").containsMatchIn(plain), "it opens without a network")
+        fun unread(map: BranchMap) = map.flags.filterValues { it.read.isEmpty() }.keys
+        assertEquals(setOf(FlagId("LEFT")), unread(BranchMap.of(season.episodes)))
+        assertEquals(emptySet(), unread(BranchMap.of(season.episodes, asked)))
 
-        val said = episodes.flatMap { it.pack.ops }.mapNotNull { ((it as? Op.Say)?.body as? Body.Text)?.text }
-        val asked = episodes.flatMap { it.pack.interactions }.map { it.prompt }
-        assertEquals(emptyList(), (said + asked).filter { it.length > 12 && it in plain })
-        assertContains(BranchPage(episodes, words = true).html("Mini"), asked.first())
+        val lamp = StatusIndicator(AssetId("icons/lamp"), "Lamp", "LEFT")
+        val phone = PhoneProfile(indicators = listOf(lamp))
+        assertEquals(setOf(FlagId("LEFT")), season.copy(books = StoryData()).flagsAsked(phone).keys)
     }
 }
