@@ -63,7 +63,7 @@ internal class SignSessionTest {
                 Op.Lock("Done", true),
             )
         val tables = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(listOf(rule)))) }
-        return EpisodePack(ArtworkEpisode().pack.header, ops, tables = tables).withHashes()
+        return EpisodePack(ArtworkEpisode().pack.header, ops, direction = tables).withHashes()
     }
 
     /** What was seen and heard in each frame after the player's message left, and how many messages stood in the chat. */

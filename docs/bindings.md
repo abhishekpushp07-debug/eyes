@@ -336,6 +336,95 @@ kind = "msg.edited"
 pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
 ```
 
+## Who reads along
+
+One file for the title, `book/watch.toml`. It says who reads which conversations without being in them. Everything the
+player can notice follows from it: a second *online*, a tick that turns too early, a badge that somebody has opened, a
+row on the page of devices. Nothing else has to be written, and no sign can be put in for effect.
+
+```toml
+[[watch]]
+id = "laptop"
+reader = "rask"                 # who reads
+through = "tove"                # whose account or phone stands open
+way = "linked"                  # linked: a second device · granted: an app that was allowed to · in-hand: the phone itself
+over = ["chat"]                 # conversations by ID, "app:sms" for all of an app, "all" for everything
+from = "e1 Halt asks for your texts"
+until = 'e2 message(tove, "I have shut it")'
+given = "-CUT"
+past = true
+```
+
+- `from` is the first line he reads, `until` the first he no longer reads. Without `from` he read along before the story
+  began, and without `until` he goes on. Lines are written as anchors with the episode in front.
+- `given` holds the flags that keep the window open, so one answer of the player can shut it.
+- `past = true` lets him scroll up to what was written before.
+- `told` names the line by which the player can find out, for a way that shows nothing by itself.
+- A window on the player's own account needs a `name`, and may have a `place`. Both stand on the page of devices.
+- `[[device]]` with `id`, `name` and `place` is a harmless device of the player's own, so that a row there is no verdict.
+- `[[quote]]` with `at` and `of` marks a line that repeats another one without quotation marks. Without `of` it says that
+  the words in quotation marks are nobody's.
+
+The compiler stops a line in which somebody repeats what he could not have read. It warns when the player had no way to
+know that he is read before he has to choose.
+
+A question that asks where to say something has `tool = "channel"`. Each option names one way, `thread(tove)` or
+`contact(tove)` for saying it in person. The words are the message that the script writes after the option, and they are
+the same on every way.
+
+## Who knows, who had it, who looked
+
+One file for the title, `book/ledger.toml`. It is for the compiler. What a fact is, that it is a lie, and in which hour
+nobody was there never reach a pack.
+
+```toml
+[[fact]]
+id = "meeting"
+is = "When Joss comes to the weighbridge"
+told = ['e1 message(bea, 18:20, "Half past six")', 'e1 message(ivo, 18:24, "Tomorrow at the weighbridge")']
+acts = ['e1 message(odell, "I shall let you both")']
+
+[[told]]                         # said at a door: who was there stands on no phone
+fact = "window"
+at = 'e1 event("She wants to throw him out")'
+who = ["bea"]
+```
+
+- `told` are the lines that say it. Who learns it follows from who can read the line, watchers included.
+- `acts` are the lines in which somebody uses it. The compiler stops one who has not learned it by then in some world.
+- `false = true` marks a lie of the player. It is held against the script like any other fact.
+- `[[told]]` and `[[acts]]` write one line by itself, with `who`, or with `option` for one answer of a question.
+
+A sentence that comes back:
+
+```toml
+[[leak]]
+at = "e1 Those are your words"
+fact = "meeting"
+came = ['e1 message(odell, "I shall let you both")']
+```
+
+The question has `tool = "leak"`. Its options name people, `contact(bea)`, or messages of the player, never both. The
+words that come back must have gone to one person only, and the player must have written it in at least two ways.
+
+A register whose lines are hands on a thing or eyes on a place:
+
+```toml
+[[paper]]
+file = "gate-book"               # a [[log]] in files.toml
+place = "the harbour gate"       # or thing = "bag 31"
+by = "pell"                      # one person signs the page, or who = 1 is the column with the names
+covers = 60                      # a line counts for an hour, or until = 2 is the column with its end
+forged = [4]
+against = ['e3 message(odell, "There is nobody in this kiln")']
+pin = "P01"                      # the paper hangs on this kept thing
+```
+
+- `[[held]]` with `thing` or `place`, `by`, `from` and `until` says what no paper shows.
+- A line in `forged` says what did not happen. `against` names the lines by which the player can tell.
+- A question about a stretch of time, `artifact = "log(gate-book)"` with `time(01:00,02:00)`, must have the one gap of the ledger as its
+  right answer, in every world in which it is asked.
+
 ## Broadcast
 
 A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
@@ -387,13 +476,13 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
 - `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
 - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
-- `BIND_WATCH_INVALID` — give the watch a channel, a reader and a beginning.
+- `BIND_WATCH_INVALID` — check who reads through whom, over which conversations, and that the window opens before it shuts.
 - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
 - `BIND_WALL_INVALID` — give the wall two to six clips with a common clock.
 - `BIND_ALBUM_INVALID` — check the album, its pictures and what the picture facts claim.
 - `BIND_PAPER_INVALID` — check the marked features, layers or torn edges of the paper.
 - `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
-- `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
+- `BIND_FACT_INVALID` — check the row of the ledger that is named: its fact, its line and its people.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
 - `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.

@@ -219,7 +219,7 @@ internal class LeakAnswerTest {
             fixture.second.header,
             ops,
             listOf(question),
-            tables = mapOf(LedgerTable.TABLE.name to LedgerTable.TABLE.encode(table)),
+            direction = mapOf(LedgerTable.TABLE.name to LedgerTable.TABLE.encode(table)),
         )
     }
 
