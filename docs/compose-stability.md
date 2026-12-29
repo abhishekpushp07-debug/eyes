@@ -6,7 +6,9 @@ equal. Changing an object in place can therefore leave the screen showing stale 
 
 Classes in `studio.kernel`, `studio.script.model`, `studio.engine.world` and
 `studio.engine.query` must be deeply immutable. These are exact package names.
-Review a new subpackage separately before opting it in.
+Review a new subpackage separately before opting it in. Of `studio.script.model.story` only the classes named in the file
+are in, one by one, because many crews put their tables there. `ClipPlayback` is a service with flows inside: it is in
+because the same film is always the same object, and nothing on a page reads its frame while composing.
 
 - Use `val` only. Every value reachable from a snapshot must also be immutable.
 - Use immutable collections, including those in `kotlinx.collections.immutable`.
