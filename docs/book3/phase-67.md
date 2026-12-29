@@ -25,7 +25,7 @@ thing that vouches for her and the next one. Only then a number appears: 19 minu
 **Reads.** `docs/book3/survey/apps-surfaces.md` (67, clock, log), `docs/bindings.md`, Book 2 `phase-32.md` P32.01 to P32.05, `phase-34.md` P34.01.
 
 **Stands on.** `Target`, `LogRowTarget`, `FileContent.Log.Table`, `PlayerPin`, `RevealedWorld`, `Selectors.pins`, `ArgumentFiles`, `routeAnswer`, `SurfacePlugin`,
-`AnswerMiss`, `LogScreen` of Book 1. From S02: `EpisodePack.tables`, `Span`, `SetOf`, `ToolKinds`, `rowPins`, `SessionStoryIndex`. From S01: `TableSpec`,
+`AnswerMiss`, `LogScreen` of Book 1. From S02: `EpisodePack.tables`, `StoryTable`, `SpanTarget`, `SetOf`, `ToolKinds`, `rowPins`, `SessionStoryIndex`. From S01: `TableSpec`,
 `book/*.toml`. From S14: `WrittenPaper`. The old `clock` tool stays as it is: it answers with a time on one paper. This one answers with a stretch of a life.
 
 **Gives**, frozen: `LaneId`, `LaneFact`, `Gap`, `Clash`, `Way`, `gaps`, `clashes`, `lanes`, `Chronology` (P67.01), `TimelineTable` (P67.02), `Timelines` (P67.03).
@@ -381,15 +381,17 @@ Done when:
 Depends on: P67.13
 
 Files:
-- one lexicon file of this phase (S11's form)
+- `script/model/src/main/kotlin/studio/script/model/words/P67Words.kt`
+- `script/model/src/test/kotlin/studio/script/model/words/P67WordsTest.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt`
-- its test
+- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt`
 
 Every word in Hinglish, Hindi and English; numbers with their unit in the right form. A sign for the question bar: a thread with a bare stretch. The first use is shown once by a finger that touches the
 bare stretch, and never again.
 
 Done when:
-- [JVM] every key in three languages; no key unused; the coach is shown once
+- [JVM] P67WordsTest: every key in three languages, no key unused
+- [JVM] NightCoachTest: the coach is shown once and never again
 
 ## P67.22 [U] titles/_fixtures/p67: The practice night
 
@@ -436,5 +438,5 @@ Files:
 - `docs/decisions/ADR-3067-timeline.md`
 
 Done when:
-- [JVM] every test of the phase, and those of the modules it touched, before and after
+- [DOC] the report names every test of the phase and of the modules it touched, with the numbers before and after
 - [DOC] one page: what is there, measured numbers, what is open; ADR-3067: the rule in the model, time falls, the table in the episode
