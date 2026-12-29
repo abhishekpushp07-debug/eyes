@@ -127,3 +127,12 @@ say so. The rule for "can be answered there" is `Watch.answeredByDevices` in the
 
 ## Worker A, `WatchCodes.kt` · a `watch.seen` row without words (found in the whole phone, P53.23)
 When the pattern has no group `text`, the row in the chat is an empty button. A warning at the `[[eventPatterns]]` entry would have found it before the phone did.
+
+## S01 · `Emitter.prepare`: a warning that is an error in a release (P53.08)
+`STORY_WATCH_UNFAIR` is a warning while the season is written and an error in a release. `SeasonInput` does not know the mode, so the place is where the emitter collects, before `problems.none { it.severity == ERROR }`:
+
+```kotlin
+if (options.release) problems.replaceAll { if (it.code in shipped) it.copy(severity = Severity.ERROR) else it }
+
+private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
+```
