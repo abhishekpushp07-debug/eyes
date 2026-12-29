@@ -64,6 +64,16 @@ internal class FieldPluginTest {
         }
 
     @Test
+    fun theWatchRunsByItself() =
+        watch.play { phone ->
+            advance(LATER)
+            nodes().single { it.description == words.text(P65Words.KEEP) }.activate()
+            layDown()
+            val second = Order(listOf(Order.Move(gate, sights[1].frame.toString())))
+            assertEquals(listOf<Target>(second.target()), phone.sent)
+        }
+
+    @Test
     fun aBusyPhoneGetsTheAnswerAgain() =
         watch.play { phone ->
             phone.busy = true
@@ -156,6 +166,7 @@ internal class FieldPluginTest {
 
     private companion object {
         const val CARD = "The card"
+        const val LATER = 21_000L
     }
 
     /** Shows the question while it is open, and passes an answer on unless it is busy. */

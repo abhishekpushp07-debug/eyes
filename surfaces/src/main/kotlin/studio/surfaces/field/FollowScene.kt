@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
@@ -49,7 +50,9 @@ internal fun followScene(
 ) {
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Text(prompt, Modifier.padding(Studio.dimens.space16), Studio.type.body)
-        if (plan != null) streets(walk, plan, Modifier.weight(PLAN).fillMaxWidth())
+        // Large letters need the room more than the drawing does.
+        val large = LocalDensity.current.fontScale
+        if (plan != null) streets(walk, plan, Modifier.weight(PLAN / large).fillMaxWidth())
         Column(
             Modifier
                 .weight(STEP)
@@ -59,22 +62,34 @@ internal fun followScene(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             seen(walk)
-            walk.corner?.let { step(walk, it) }
+            walk.corner?.let { ways(walk, it) }
         }
         onward(walk)
     }
 }
 
-/** Always in sight, also where large letters fill the page above it. */
+/** How close, and the step itself: always in sight, also where large letters fill the page above them. */
 @Composable
 private fun onward(walk: Walk) {
     val over = walk.corner == null
-    PrimaryButton(
-        Studio.lexicon.text(if (over) P65Words.ON else P65Words.GO),
-        if (over) walk::give else walk::go,
+    val words = Studio.lexicon
+    Column(
         Modifier.fillMaxWidth().padding(Studio.dimens.space12),
-        enabled = over || (walk.way != null && walk.near != null),
-    )
+        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
+    ) {
+        if (!over) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
+                pickRow(words.text(P65Words.NEAR), walk.near == true, Modifier.weight(HALF)) { walk.keep(near = true) }
+                pickRow(words.text(P65Words.FAR), walk.near == false, Modifier.weight(HALF)) { walk.keep(near = false) }
+            }
+        }
+        PrimaryButton(
+            words.text(if (over) P65Words.ON else P65Words.GO),
+            if (over) walk::give else walk::go,
+            Modifier.fillMaxWidth(),
+            enabled = over || (walk.way != null && walk.near != null),
+        )
+    }
 }
 
 /** Far, the whole quarter is in the picture and he is small. Near, the picture is narrow and he is large. */
@@ -173,17 +188,12 @@ private fun seen(walk: Walk) {
 }
 
 @Composable
-private fun step(
+private fun ways(
     walk: Walk,
     corner: FieldBrief.Corner,
 ) {
-    val words = Studio.lexicon
     corner.ways.entries.forEachIndexed { index, (way, name) ->
         pickRow(name, walk.way == way, Modifier.fillMaxWidth(), index.inc()) { walk.take(way) }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
-        pickRow(words.text(P65Words.NEAR), walk.near == true, Modifier.weight(HALF)) { walk.keep(near = true) }
-        pickRow(words.text(P65Words.FAR), walk.near == false, Modifier.weight(HALF)) { walk.keep(near = false) }
     }
 }
 

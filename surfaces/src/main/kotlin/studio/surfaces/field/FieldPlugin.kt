@@ -88,9 +88,18 @@ private class FieldPlugin(
         prompt: String,
     ) {
         when (play) {
-            is Watch -> watchScene(play, prompt, stills, feel())
-            is Walk -> followScene(play, remember(play) { plans(play.plan) }, prompt)
-            is RaidDraft -> raidScene(play, remember(play) { plans(play.brief.plan) }, prompt)
+            is Watch -> {
+                LaunchedEffect(play) { play.run() }
+                watchScene(play, prompt, stills, feel())
+            }
+
+            is Walk -> {
+                followScene(play, remember(play) { plans(play.plan) }, prompt)
+            }
+
+            is RaidDraft -> {
+                raidScene(play, remember(play) { plans(play.brief.plan) }, prompt)
+            }
         }
     }
 
