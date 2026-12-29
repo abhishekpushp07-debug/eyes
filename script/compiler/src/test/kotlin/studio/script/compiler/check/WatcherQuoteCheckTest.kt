@@ -1,13 +1,17 @@
 package studio.script.compiler.check
 
+import studio.kernel.ContactId
 import studio.kernel.Problem
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.SmallTitle
 import studio.script.compiler.checkSeason
 import studio.script.compiler.storySource
+import studio.script.model.ir.ContactTarget
+import studio.script.model.ir.OptionDef
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -114,5 +118,59 @@ internal class WatcherQuoteCheckTest {
                 small("@ Tove\n09:00 Tove: $line\n@ Rask\n10:00 Rask: $quote".replace(quote, line)),
             )
         }
+    }
+
+    @Test
+    fun twoLinesThatNeverStandInOneWorldAccuseNobody() {
+        val script =
+            "@ Tove\n? Lend it?\n- [ok] Yes => Good. {LENT}\n- [ok] No => Fine.\n" +
+                "% IF LENT | One\n09:01 Tove: Purple snow falls on the harbour.\n% END\n" +
+                "% IF -LENT | Two\n@ Rask\n10:00 Rask: \"purple snow falls on the harbour\", they say.\n% END"
+        assertEquals(emptyList(), small(script))
+    }
+
+    @Test
+    fun namesAloneAreNoQuotation() {
+        assertEquals(
+            emptyList(),
+            small("@ Tove\n09:00 Tove: Tove and Runa at the Yard.\n@ Rask\n10:00 Rask: \"Tove and Runa at the Yard\"?"),
+        )
+    }
+
+    @Test
+    fun whoeverHadNearlyAllOfItCanSayTheRest() {
+        assertEquals(
+            emptyList(),
+            small(
+                "@ Tove\n09:00 Tove: Purple snow falls on the harbour again.\n" +
+                    "@ GROUP · Yard\n09:30 Ona: Purple snow falls on the harbour.\n" +
+                    "@ Rask\n10:00 Rask: \"purple snow falls on the harbour again\"",
+            ),
+        )
+    }
+
+    @Test
+    fun anOldConversationCanBeQuotedOnlyByThoseWhoSatInIt() {
+        val old = "@ ARCHIVE · Old\n28 Feb 2030 Tove: Purple snow falls on the harbour.\n"
+        assertEquals(listOf<Int?>(5), small("$old@ Rask\n10:00 Rask: \"purple snow falls on the harbour\""))
+        assertEquals(emptyList(), small("$old@ Tove\n10:00 Tove: \"purple snow falls on the harbour\""))
+    }
+
+    /** The scene names nobody, but the answer says whose face it is. */
+    @Test
+    fun whatIsSaidToAFaceStaysThere() {
+        val script =
+            "@ Tove\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] At the door => Twelve minutes there. {FACE}\n" +
+                "% IF FACE | Off the phone\n* You say it into her ear. \"Purple snow falls on the harbour.\"\n% END\n" +
+                "@ Rask\n10:00 Rask: \"purple snow falls on the harbour\""
+        val title = SmallTitle(script)
+        val nobody = title.with().quotes().single()
+        assertContains(nobody.message, "not if -FACE", message = "a scene that names nobody is heard by anybody")
+        val told =
+            title.channel { (here, door) ->
+                val face = listOf(ContactTarget(ContactId("tove")))
+                listOf(here, OptionDef(door.label, outcome = door.outcome, flags = door.flags, targets = face))
+            }
+        assertContains(WatcherQuoteCheck.check(told).single().message, "'rask' not by then")
     }
 }

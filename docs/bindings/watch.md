@@ -52,3 +52,11 @@ and no names. The words must have come to whoever says them: he wrote them, he w
 said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
 cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
 show, or are a saying, write `[[quote]]` with `at` alone.
+
+## One message, two ways
+
+A question with `tool = "channel"` asks only how the player says it. Each option names its way in `targets`: `thread(<id>)`, or
+`contact(<id>)` for telling it to a face. The words are not written here. They are the first line the player writes in that thread because he
+took this option, in the answer itself or in its branch, and they must be the same for every written way. Different words, no line, a single
+way, an option without a way, a thread nobody can write in and a group the player has never seen are named. Whoever is told to the face counts as
+standing in the first scene of that branch, even when it names nobody. Without `targets` the question stays a list of answers.
