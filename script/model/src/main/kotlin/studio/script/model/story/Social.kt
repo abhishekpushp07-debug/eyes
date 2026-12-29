@@ -99,6 +99,7 @@ public data class Comment(
 public data class Account(
     val who: ContactId,
     val about: String = "",
+    @Shows("image")
     val picture: AssetId? = null,
     @Serializable(with = FrozenListSerializer::class)
     val followers: List<Tally> = emptyList(),
