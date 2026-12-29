@@ -2,6 +2,8 @@ package studio.engine.sitting
 
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
+import studio.engine.sitting.SittingReader.ChainVerdict
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
 import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
@@ -10,25 +12,6 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
-
-/** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
-public sealed interface Tender {
-    public data object Sent : Tender
-
-    public data class Refused(
-        val verdict: ChainVerdict,
-    ) : Tender
-
-    public data class OutOfTurn(
-        val floor: ContactId,
-    ) : Tender
-
-    /** It answers nothing, and the bench says "Go on". The screen counts these as on the cross board. */
-    public data object Unmoved : Tender
-
-    /** The room had moved on, or he does not hold the thing. Nothing happened, nothing counts, he may press again. */
-    public data object Late : Tender
-}
 
 /**
  * Lays [items] down against one [line] of the record, or against the last thing the other side said: laying a paper down

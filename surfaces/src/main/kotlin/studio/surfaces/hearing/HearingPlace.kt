@@ -8,9 +8,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.engine.session.SessionState
-import studio.engine.sitting.ChainVerdict
+import studio.engine.sitting.SittingReader.ChainVerdict
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.sitting.SittingView
-import studio.engine.sitting.Tender
 import studio.engine.sitting.tender
 import studio.kernel.ContactId
 import studio.kernel.Lexicon

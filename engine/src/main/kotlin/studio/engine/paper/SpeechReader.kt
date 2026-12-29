@@ -1,5 +1,6 @@
 package studio.engine.paper
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.sitting.Proceedings
@@ -23,13 +24,34 @@ import studio.script.model.story.question
 /** The speech he is making, breath by breath. A frame that shows nothing new gives the very same card again. */
 public class SpeechReader {
     @Volatile
-    private var last: Pair<SessionState, SpeechView?>? = null
+    private var last: Pair<SessionState, Card?>? = null
 
-    public fun view(frame: SessionState): SpeechView? {
+    public fun view(frame: SessionState): Card? {
         last?.takeIf { (before) -> before.view === frame.view }?.let { (_, card) -> return card }
         val card = frame.deliveries().firstNotNullOfOrNull { it.card() }
         last = frame to card
         return card
+    }
+
+    /**
+     * The card in his hand. [ask] is the breath that is his now, and null while the room has the floor. A silence stands among
+     * the [said] as null. [breaths] is how often he can speak, so he knows that something will stay unsaid.
+     */
+    @Suppress("LongParameterList")
+    public class Card internal constructor(
+        public val name: String,
+        public val ask: Int?,
+        public val said: PersistentList<String?>,
+        public val points: PersistentList<Point>,
+        /** The option that says nothing in this breath. */
+        public val silence: Int?,
+        public val breaths: Int,
+    ) {
+        /** What he has not said yet. Without an [option] he cannot say it in this breath. */
+        public class Point internal constructor(
+            public val words: String,
+            public val option: Int?,
+        )
     }
 }
 
@@ -66,19 +88,19 @@ private class Delivery(
         frame.proceedings(first..speech.breaths.last().pc, pack.asks())
     }
 
-    fun card(): SpeechView? {
+    fun card(): SpeechReader.Card? {
         if (now == null && said.isEmpty()) return null
         if (said.lastOrNull()?.first == asks.last() || room?.left == true) return null
         val words = said.map { (ask, answer) -> label(ask, answer) }
         val offered = (said.map { it.first } + listOfNotNull(now)).flatMap(::points)
-        return SpeechView(
+        return SpeechReader.Card(
             speech.name,
             now,
             words.toPersistentList(),
             offered
                 .distinct()
                 .filter { it !in words }
-                .map { SpeechView.Point(it, option(it)) }
+                .map { SpeechReader.Card.Point(it, option(it)) }
                 .toPersistentList(),
             now?.let(pack::silence),
             asks.size,

@@ -33,7 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The files app may ask at any time: while the sitting runs, behind a locked screen, and evenings later. */
-internal class SessionPapersTest {
+internal class WrittenPapersTest {
     private val put = "Register, “Closed at eight” · put to “I closed at six.”"
     private val proof = Target.Against(closed, Target.Line(register, SECOND_LINE))
     private val ops =
@@ -98,7 +98,7 @@ internal class SessionPapersTest {
 
     private fun SaveRig.earlier(session: TitleSession): List<WrittenPaper> {
         var papers = emptyList<WrittenPaper>()
-        time.scope.launch { papers = SessionPapers(session).earlier(session.state.value) }
+        time.scope.launch { papers = WrittenPapers(session).earlier(session.state.value) }
         time.advance(NOW)
         return papers
     }
@@ -107,7 +107,7 @@ internal class SessionPapersTest {
     fun theRecordLiesInTheFilesFromItsFirstLineAndBehindALockedScreen() =
         SaveRig(AtomicStore(MemoryFileSpace()), source = packs).use { rig ->
             val session = rig.open()
-            val papers = SessionPapers(session)
+            val papers = WrittenPapers(session)
             assertEquals(emptyList(), papers.now(session.state.value))
             rig.sitDown(session)
             assertEquals(
@@ -130,7 +130,7 @@ internal class SessionPapersTest {
             )
             rig.close(session)
             val again = rig.open()
-            assertEquals(seen, SessionPapers(again).now(again.state.value).words())
+            assertEquals(seen, WrittenPapers(again).now(again.state.value).words())
             assertEquals(emptyList(), rig.earlier(again))
             rig.close(again)
         }
@@ -144,12 +144,12 @@ internal class SessionPapersTest {
                     if (episode > FIRST) session.intent(Intent.StartEpisode(episode))
                     rig.sitDown(session)
                     rig.lay(session)
-                    SessionPapers(session).now(session.state.value).also { rig.close(session) }
+                    WrittenPapers(session).now(session.state.value).also { rig.close(session) }
                 }
             val third = rig.open()
             third.intent(Intent.StartEpisode(THIRD))
             rig.sitDown(third)
-            assertEquals(listOf(THIRD), SessionPapers(third).now(third.state.value).map { it.episode.episode })
+            assertEquals(listOf(THIRD), WrittenPapers(third).now(third.state.value).map { it.episode.episode })
             assertEquals(seen.reversed().flatten().words(), rig.earlier(third).words())
             rig.close(third)
         }

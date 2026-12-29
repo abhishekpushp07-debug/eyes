@@ -1,6 +1,5 @@
 package studio.engine.paper
 
-import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import studio.engine.EngineFixture
@@ -8,7 +7,6 @@ import studio.engine.director.RevealedWorld
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
-import studio.engine.session.SessionState
 import studio.engine.sitting.Room
 import studio.engine.sitting.desk
 import studio.engine.sitting.enter
@@ -32,7 +30,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** Somebody reads his own sentence out to him, episodes later. */
-internal class QuotesTest {
+internal class QuotedTest {
     private val form =
         Desk.form.copy(clauses = Desk.form.clauses.map { if (it.id == "knew") it.copy(says = listOf("knew")) else it })
     private val first = Desk.episode(form)
@@ -43,18 +41,17 @@ internal class QuotesTest {
         return RevealedWorld(again, again.seq, second).signedStatements()
     }
 
+    /** The papers of a session. Each time the save is asked for them, one of [old] comes back, and the last one again and again. */
     private class Shelf(
-        private val old: List<WrittenPaper>,
-    ) : WrittenPapers {
+        private vararg val old: List<WrittenPaper>?,
+    ) {
         var asked = NONE
-
-        override fun now(frame: SessionState): PersistentList<WrittenPaper> =
-            error("The row knows better what came before it")
-
-        override suspend fun earlier(frame: SessionState): PersistentList<WrittenPaper> {
-            asked++
-            return old.toPersistentList()
-        }
+            private set
+        val papers =
+            WrittenPapers(
+                tonight = { error("The row knows better what came before it") },
+                past = { old[minOf(asked++, old.lastIndex)]?.toPersistentList() },
+            )
     }
 
     /** Tonight he signs the same form once more, between two lines that quote it. */
@@ -80,7 +77,7 @@ internal class QuotesTest {
 
     private fun Room.row(pc: Int) = assertNotNull((NONE..world.seq).firstOrNull { frame().view.pcOf(it) == pc })
 
-    private fun Quotes.Quoted?.read() = this?.run { words to struck }
+    private fun WrittenPapers.Quoted?.read() = this?.run { words to struck }
 
     /** Every page of the form that is taken: each sentence missing, standing or struck out. */
     @Test
@@ -96,13 +93,13 @@ internal class QuotesTest {
             for (says in listOf("knew", "day")) {
                 val room = evening(says)
                 for (page in taken) {
-                    val quotes = Quotes(Shelf(first.signed(*page.toTypedArray()))).apply { prepare(room.frame()) }
+                    val quotes = Shelf(first.signed(*page.toTypedArray())).papers.apply { earlier(room.frame()) }
                     val his = form.clauses.filter { says in it.says }
                     val standing = his.firstOrNull { it.id in page }?.let { it.text to false }
                     val struck = his.firstOrNull { "~${it.id}" in page }?.let { it.text to true }
                     assertEquals(
                         standing ?: struck,
-                        quotes.at(room.frame(), room.row(PAGE_ONE)).read(),
+                        quotes.quoted(room.frame(), room.row(PAGE_ONE)).read(),
                         "$says of $page",
                     )
                 }
@@ -113,15 +110,15 @@ internal class QuotesTest {
     fun onlyTheLineThatQuotesHimCarriesItAndOnlyOnceItIsSeen() =
         runTest {
             val room = evening()
-            val quotes = Quotes(Shelf(first.signed("opened", "knew"))).apply { prepare(room.frame()) }
+            val quotes = Shelf(first.signed("opened", "knew")).papers.apply { earlier(room.frame()) }
             val row = room.row(PAGE_ONE)
-            assertNull(quotes.at(room.frame(row.dec()), row))
-            val quoted = assertNotNull(quotes.at(room.frame(row), row))
+            assertNull(quotes.quoted(room.frame(row.dec()), row))
+            val quoted = assertNotNull(quotes.quoted(room.frame(row), row))
             assertEquals(
                 "Statement" to "I knew it was empty.",
                 quoted.paper.title to quoted.paper.lines[quoted.line].text,
             )
-            assertNull(quotes.at(room.frame(), row.dec()))
+            assertNull(quotes.quoted(room.frame(), row.dec()))
         }
 
     /** The line in the evening stays what it was when he heard it, whatever he signs afterwards. */
@@ -129,50 +126,63 @@ internal class QuotesTest {
     fun aPaperIsQuotedFromTheMinuteItWasSigned() =
         runTest {
             val room = evening()
-            val quotes = Quotes(Shelf(first.signed("opened", "knew"))).apply { prepare(room.frame()) }
-            val before = quotes.at(room.frame(), room.row(PAGE_ONE)).read()
+            val quotes = Shelf(first.signed("opened", "knew")).papers.apply { earlier(room.frame()) }
+            val before = quotes.quoted(room.frame(), room.row(PAGE_ONE)).read()
             room.play(Input.Submit(NONE, ClauseTarget(listOf("~knew", "monday"))))
             assertEquals(
                 "I knew it was empty." to true,
-                quotes.at(room.frame(), room.row(PAGE_TWO)).read(),
+                quotes.quoted(room.frame(), room.row(PAGE_TWO)).read(),
                 "tonight's page",
             )
             assertEquals("I knew it was empty." to false, before)
-            assertEquals(before, quotes.at(room.frame(), room.row(PAGE_ONE)).read())
+            assertEquals(before, quotes.quoted(room.frame(), room.row(PAGE_ONE)).read())
         }
 
     @Test
-    fun theOldPapersAreAskedForOnceAnEvening() =
+    fun theSaveIsReadOnceAnEvening() =
         runTest {
             val room = evening()
             val shelf = Shelf(first.signed("opened", "knew"))
-            val quotes = Quotes(shelf)
-            assertNull(
-                quotes.at(room.frame(), room.row(PAGE_ONE)),
-                "not on the table yet, and the line stands without it",
-            )
-            repeat(TWICE) { quotes.prepare(room.frame()) }
-            repeat(TWICE) { assertNotNull(quotes.at(room.frame(), room.row(PAGE_ONE))) }
+            val row = room.row(PAGE_ONE)
+            assertNull(shelf.papers.quoted(room.frame(), row), "not on the table yet, and the line stands without it")
+            repeat(TWICE) { assertEquals(TWICE.dec(), shelf.papers.earlier(room.frame()).size) }
+            repeat(TWICE) { assertNotNull(shelf.papers.quoted(room.frame(), row)) }
             assertEquals(TWICE.dec(), shelf.asked)
+            val again = room.frame().copy(playback = LATER)
+            assertNull(shelf.papers.quoted(again, row), "the same evening played again comes after other papers")
+            shelf.papers.earlier(again)
+            assertEquals(TWICE, shelf.asked)
             val other =
                 room.frame().run {
                     copy(
                         view =
                             RevealedWorld(
-                                view.raw.copy(episode = episode.copy(episode = LATER)),
+                                view.raw.copy(episode = episode.copy(episode = TWICE)),
                                 view.revealed,
                                 view.pack,
                             ),
                     )
                 }
-            quotes.prepare(other)
-            assertEquals(TWICE, shelf.asked, "another evening")
+            shelf.papers.earlier(other)
+            assertEquals(TWICE.inc(), shelf.asked)
+        }
+
+    /** In the first seconds of an evening the story moves on while the save is read. That is not the same as having signed nothing. */
+    @Test
+    fun whatCouldNotBeReadIsAskedForAgain() =
+        runTest {
+            val room = evening()
+            val shelf = Shelf(null, first.signed("opened", "knew"))
+            assertEquals(emptyList(), shelf.papers.earlier(room.frame()))
+            assertNull(shelf.papers.quoted(room.frame(), room.row(PAGE_ONE)))
+            shelf.papers.earlier(room.frame())
+            assertNotNull(shelf.papers.quoted(room.frame(), room.row(PAGE_ONE)))
         }
 
     private companion object {
         const val NONE = 0
         const val TWICE = 2
-        const val LATER = 9
+        const val LATER = 9L
         const val PAGE_ONE = 2
         const val PAGE_TWO = 4
         const val TAKEN = 24

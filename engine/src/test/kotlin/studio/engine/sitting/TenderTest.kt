@@ -5,6 +5,8 @@ import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.sessionClock
+import studio.engine.sitting.SittingReader.ChainVerdict
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.PinId

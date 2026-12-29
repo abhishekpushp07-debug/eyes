@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.sitting.Tender
+import studio.engine.sitting.SittingReader.Tender
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import studio.surfaces.hearing.HearingActs

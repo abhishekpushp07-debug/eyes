@@ -6,6 +6,7 @@ import studio.engine.paper.WrittenPaper
 import studio.engine.paper.papers
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.ContactId
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
 
@@ -42,6 +43,56 @@ public class SittingReader(
     ) {
         val sitting by lazy { book.open(frame, files) }
         val papers by lazy { frame.papers(book, files) }
+    }
+
+    /** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
+    public sealed interface Tender {
+        public data object Sent : Tender
+
+        public data class Refused(
+            val verdict: ChainVerdict,
+        ) : Tender
+
+        public data class OutOfTurn(
+            val floor: ContactId,
+        ) : Tender
+
+        /** It answers nothing, and the bench says "Go on". The screen counts these as on the cross board. */
+        public data object Unmoved : Tender
+
+        /** The room had moved on, or he does not hold the thing. Nothing happened, nothing counts, he may press again. */
+        public data object Late : Tender
+    }
+
+    /** Whether proofs can carry a claim, and if not, the reason the bench gives. */
+    public sealed interface ChainVerdict {
+        public data object Stands : ChainVerdict
+
+        /** Two proofs, by their places in the row, that are one [voice] speaking twice. Without a name it is only one hand. */
+        public data class SameVoice(
+            val first: Int,
+            val second: Int,
+            val voice: String? = null,
+        ) : ChainVerdict
+
+        /** Every proof has its own voice, but [missing] more are needed. */
+        public data class TooFew(
+            val missing: Int,
+        ) : ChainVerdict
+
+        public companion object {
+            /** A repeated voice is named before a missing proof: that is the mistake the player can see on his own table. */
+            public fun of(
+                voices: List<String>,
+                needed: Int,
+            ): ChainVerdict {
+                val first = mutableMapOf<String, Int>()
+                for ((place, voice) in voices.withIndex()) {
+                    first.put(voice, place)?.let { return SameVoice(it, place) }
+                }
+                return if (voices.size < needed) TooFew(needed - voices.size) else Stands
+            }
+        }
     }
 }
 

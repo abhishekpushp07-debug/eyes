@@ -78,9 +78,9 @@ internal class SpeechReaderTest {
         label: String,
     ) = play(Input.Choose(ask, pack.interactions[ask].options.indexOfFirst { it.label == label }))
 
-    private fun Room.card(revealed: Int = world.seq): SpeechView? = SpeechReader().view(frame(revealed))
+    private fun Room.card(revealed: Int = world.seq): SpeechReader.Card? = SpeechReader().view(frame(revealed))
 
-    private fun SpeechView.offered() = points.filter { it.option != null }.map { it.words }
+    private fun SpeechReader.Card.offered() = points.filter { it.option != null }.map { it.words }
 
     private fun Room.paper(revealed: Int = world.seq): WrittenPaper? = frame(revealed).speeches().singleOrNull()?.second
 

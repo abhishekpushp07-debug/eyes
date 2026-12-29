@@ -15,8 +15,8 @@ import studio.engine.director.TimePolicy
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.sitting.SittingReader
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.sitting.SittingView
-import studio.engine.sitting.Tender
 import studio.engine.sitting.tender
 import studio.script.model.Cast
 import studio.script.model.ir.PinDef
