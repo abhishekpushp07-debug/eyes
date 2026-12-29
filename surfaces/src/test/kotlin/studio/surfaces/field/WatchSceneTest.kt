@@ -1,5 +1,6 @@
 package studio.surfaces.field
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.SemanticsNode
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,6 +129,7 @@ internal class WatchSceneTest {
         watch: Watch,
         play: SpokenScreen.(Watch) -> Unit,
     ) = spokenScreen({
+        LaunchedEffect(watch) { watch.run() }
         fieldDesk { watchScene(watch, "Who comes?", GateSample.stills, felt::add) }
     }) { play(watch) }
 

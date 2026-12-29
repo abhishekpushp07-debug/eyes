@@ -60,7 +60,6 @@ internal fun watchScene(
     stills: Stills,
     feel: (Roll.Reply) -> Unit,
 ) {
-    LaunchedEffect(watch) { watch.run() }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Text(prompt, Modifier.padding(Studio.dimens.space16), Studio.type.body)
         Box(Modifier.weight(FULL).fillMaxWidth().background(ColorTokens.Dark.surface0)) {
