@@ -1,0 +1,29 @@
+# P48.15 · Answering inside a clip
+
+Run with JDK 17+, existing Kotlin 2.5.0, coroutines 1.11.0 and JUnit 4.13.2 jars,
+fresh directories and the P48.13 reference. In a checkout use proposals/book2/K.
+
+```sh
+bash K/P48.13/run.sh lib build-targets /path/to/reference
+bash K/P48.15/run.sh lib build-answer build-targets/model
+```
+
+The runner uses the projected model, P48.03 API and fake with a scratch Surface, and
+P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces imports.
+
+- Retain one ClipAnswer for the displayed form of the current question, clip and revision.
+  Keep the P21.07 prompt and options with the host. Call leave on departure, cover or
+  seek start. Disconnect old events before returning. Keep the saved handles on return.
+- Supply present with the displayed timeline frame and playback state before gestures.
+  In 2D use that same timeline even when the still is nearby. Hit test visible regions
+  in normalized picture coordinates independent of options. Send the last drag before
+  lift. Use cancel on interruption. The host plays the inclusive range on request.
+- Pass the shared P32.11 bar's cancel callback. Supply the current preview identity to
+  that bar and call confirmed only from its send callback after a live question check.
+  The bar owns retry tap, 400 ms hold, two presses, haptics and one-shot dispatch.
+
+Isolated JVM cases exercise selection, cancellation and a synthetic sender. P48.12/.14,
+P21.07, P32.11, real routing, geometry, interval playback and three SHOT states remain
+open. No JVM or SHOT acceptance. Retain level 0, 2D stills, CAST-01, LOG_ROW, P25.25,
+Book 1 owner GO, approved immutable P26.01, P26.25, independent P35 and P42 reviews,
+P42.25 GO and P50 owner GO.

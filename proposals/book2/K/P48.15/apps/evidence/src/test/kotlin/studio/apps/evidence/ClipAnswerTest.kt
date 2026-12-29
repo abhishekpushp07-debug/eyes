@@ -1,0 +1,186 @@
+package studio.apps.evidence
+
+import studio.apps.evidence.clip.ClipAnswer
+import studio.apps.evidence.clip.ClipForm
+import studio.apps.evidence.clip.ClipViewer
+import studio.apps.evidence.clip.Handle
+import studio.apps.evidence.clip.Ring
+import studio.apps.evidence.clip.StepControls
+import studio.apps.evidence.clip.StretchHandles
+import studio.kernel.AssetId
+import studio.media.video.api.ClipPlayback
+import studio.media.video.api.ClipRef
+import studio.media.video.api.PlaybackState
+import studio.media.video.api.VideoEngine
+import studio.media.video.fake.FakeVideoEngine
+import studio.script.model.ir.Moment
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.RegionId
+import studio.script.model.ir.Stretch
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class ClipAnswerTest {
+    private val id = AssetId("sample")
+    private val clip = ClipRef(id, true, false, 100, 25)
+    private val fake = FakeVideoEngine { 0L }
+    private lateinit var steps: StepControls
+    private val viewer = ClipViewer(object : VideoEngine {
+        override fun open(clip: ClipRef): ClipPlayback = fake.open(clip).also { steps = StepControls(it) }
+    }, clip)
+    private var cancels = 0
+    private val sent = mutableListOf<Target>()
+
+    private fun answer(form: ClipForm) = ClipAnswer(clip, form) { cancels++ }
+
+    private fun ClipAnswer.at(frame: Int) {
+        viewer.drawFrame(0)
+        steps.seek(frame)
+        present(viewer.drawFrame(), viewer.playbackState.value)
+    }
+
+    @Test fun momentTracksPresentedStepsEvenAfterDecoderLoss() {
+        val a = answer(ClipForm.MOMENT)
+        a.at(12)
+        fake.loseDecoder()
+        steps.hold(true)
+        steps.tick()
+        steps.release()
+        a.present(viewer.drawFrame(), viewer.playbackState.value)
+        assertEquals(25, fake.stillFrame())
+        val shown = assertNotNull(a.preview)
+        assertTrue(a.confirmed(shown, sent::add))
+        assertEquals(Moment(id, 13), sent.single())
+    }
+
+    @Test fun postersPlayAndUnpresentedSeeksOfferNothing() {
+        val a = answer(ClipForm.MOMENT)
+        a.present(viewer.drawFrame(), PlaybackState.Ready)
+        assertNull(a.preview)
+        a.present(viewer.drawFrame(0), PlaybackState.Ready)
+        assertEquals(Moment(id, 0), a.preview?.target)
+        viewer.togglePlay()
+        a.present(viewer.drawFrame(), viewer.playbackState.value)
+        assertNull(a.preview)
+        steps.seek(10)
+        a.present(9, viewer.playbackState.value)
+        assertNull(a.preview)
+        a.present(100, PlaybackState.Paused(100))
+        assertNull(a.preview)
+        a.present(99, PlaybackState.Ended)
+        assertEquals(Moment(id, 99), a.preview?.target)
+        a.present(99, PlaybackState.Failed("test"))
+        assertNull(a.preview)
+    }
+
+    @Test fun halfSetStretchSurvivesDepartureButUnfinishedDragDoesNot() {
+        val a = answer(ClipForm.STRETCH)
+        a.at(14)
+        a.mark(Handle.FROM)
+        a.drag(Handle.TO, 71f, 100f)
+        assertEquals(71, a.handles.to)
+        a.leave()
+        a.lift()
+        a.at(84)
+        assertEquals(StretchHandles(14, null), a.handles)
+        assertNull(a.preview)
+        a.mark(Handle.TO)
+        assertTrue(a.confirmed(assertNotNull(a.preview), sent::add))
+        assertEquals(Stretch(id, 14, 84), sent.single())
+    }
+
+    @Test fun handleDragUsesStripCellsAndPreviewsOnlyOrderedSelections() {
+        val a = answer(ClipForm.STRETCH)
+        a.at(50)
+        a.mark(Handle.TO)
+        a.drag(Handle.FROM, 170f, 200f)
+        a.lift()
+        assertNull(a.preview)
+        a.playSelection { error("crossed") }
+        a.drag(Handle.FROM, 59f, 200f)
+        a.lift()
+        a.drag(Handle.TO, 200f, 200f)
+        assertNull(a.preview)
+        a.lift()
+        assertEquals(Stretch(id, 29, 99), a.preview?.target)
+        var played: IntRange? = null
+        a.playSelection { played = it }
+        assertEquals(29..99, played)
+        assertNull(a.preview)
+        a.at(99)
+        assertEquals(Stretch(id, 29, 99), a.preview?.target)
+    }
+
+    @Test fun cancellationOrInvalidPointerDropsTheUncommittedDrag() {
+        val a = answer(ClipForm.STRETCH)
+        a.at(0)
+        a.mark(Handle.FROM)
+        a.mark(Handle.TO)
+        val before = assertNotNull(a.preview)
+        assertEquals(Stretch(id, 0, 0), before.target)
+        a.drag(Handle.TO, 7f, 10f)
+        a.cancel()
+        a.lift()
+        a.drag(Handle.TO, 6f, 10f)
+        a.drag(Handle.TO, Float.NaN, 10f)
+        a.lift()
+        assertEquals(before.target, a.preview?.target)
+        assertFalse(a.confirmed(before, sent::add))
+    }
+
+    @Test fun secondTouchMovesRingAndAMissClearsItWithoutSending() {
+        val a = answer(ClipForm.REGION)
+        a.at(35)
+        a.touch(.1f, .4f) { _, _, _ -> RegionId("a") }
+        val first = assertNotNull(a.preview)
+        a.touch(.8f, .6f) { frame, x, y ->
+            assertEquals(35, frame)
+            assertEquals(.8f, x)
+            assertEquals(.6f, y)
+            RegionId("b")
+        }
+        assertEquals(Ring(.8f, .6f, RegionId("b")), a.ring)
+        assertFalse(a.confirmed(first, sent::add))
+        a.touch(.9f, .1f) { _, _, _ -> null }
+        assertNull(a.ring)
+        assertNull(a.preview)
+        a.touch(Float.NaN, .1f) { _, _, _ -> error("outside") }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun allFormsWaitForTheBarAndRejectAnOldConfirmationAfterReturn() {
+        for (form in ClipForm.entries) {
+            val a = answer(form)
+            a.at(20)
+            a.mark(Handle.FROM)
+            a.at(60)
+            a.mark(Handle.TO)
+            a.touch(.5f, .5f) { _, _, _ -> RegionId("x") }
+            val shown = assertNotNull(a.preview)
+            val count = cancels
+            a.present(60, PlaybackState.Paused(60))
+            assertSame(shown, a.preview)
+            assertEquals(count, cancels)
+            assertTrue(sent.isEmpty())
+            a.leave()
+            assertTrue(cancels > count)
+            a.at(60)
+            a.touch(.5f, .5f) { _, _, _ -> RegionId("x") }
+            assertFalse(a.confirmed(shown, sent::add))
+            assertTrue(a.confirmed(assertNotNull(a.preview), sent::add))
+            val expected = when (form) {
+                ClipForm.MOMENT -> Moment(id, 60)
+                ClipForm.STRETCH -> Stretch(id, 20, 60)
+                ClipForm.REGION -> RegionAt(id, 60, RegionId("x"))
+            }
+            assertEquals(expected, sent.single())
+            sent.clear()
+        }
+    }
+}
