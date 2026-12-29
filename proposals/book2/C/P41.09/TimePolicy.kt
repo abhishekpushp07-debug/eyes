@@ -1,10 +1,12 @@
 package studio.engine.director
 
 /** Durations always enter the director in original script milliseconds. */
-enum class TimePolicy(val allowance: Int, val noClocks: Boolean) {
-    Standard(1, false),
-    Extended(3, false),
-    Untimed(1, true)
+enum class TimePolicy(val allowance: Int, val rate: RealtimeRun.Rate) {
+    Standard(1, RealtimeRun.Rate.Standard),
+    Extended(3, RealtimeRun.Rate.Extended),
+    Untimed(1, RealtimeRun.Rate.Untimed);
+
+    val noClocks get() = this == Untimed
 }
 
 // Stand-in for the host session. Apply both settings on one foreground sample.
@@ -12,14 +14,11 @@ fun interface TitleSession {
     fun applyTiming(policy: TimePolicy, eveningRate: RealtimeRun.Rate)
 }
 
-fun TitleSession.setTimePolicy(policy: TimePolicy) {
-    val rate = when (policy) {
-        TimePolicy.Standard -> RealtimeRun.Rate.Standard
-        TimePolicy.Extended -> RealtimeRun.Rate.Extended
-        TimePolicy.Untimed -> RealtimeRun.Rate.Untimed
-    }
-    applyTiming(policy, rate)
-}
+fun TitleSession.setTimePolicy(policy: TimePolicy) = applyTiming(policy, policy.rate)
+
+/** An embedded question and the evening's next group are two different actions. */
+fun RealtimeRun.Host.passQuestion(nowMs: Long, item: Int): Boolean =
+    prompt(nowMs, item)?.untimed == true && choose(nowMs, item, null)
 
 /**
  * Standalone question, incoming call or dialog. Feed foreground time since opening.
@@ -31,23 +30,47 @@ fun TitleSession.setTimePolicy(policy: TimePolicy) {
  * after switching back from Untimed. No clock state enters a world.
  */
 class PlayerCountdown<I : Any>(
-    originalMs: Long,
+    private val originalMs: Long,
     initialPolicy: TimePolicy,
     private val expiry: I,
     private val offersSilence: Boolean = true
 ) {
-    // Track thirds of a script millisecond to preserve progress on live changes.
-    private val thirds = 3L
+    /** The slot owner binds one visit, revision and expiry intent. Preferences stay outside the save. */
+    data class Snapshot(val originalMs: Long, val remainingThirds: Long, val offersSilence: Boolean) {
+        init {
+            require(originalMs in 1..Long.MAX_VALUE / thirds)
+            require(remainingThirds in 1..originalMs * thirds)
+        }
+    }
+
+    interface Handoff {
+        fun publish(snapshot: Snapshot): Boolean
+        fun claim(): Snapshot?
+    }
+
+    companion object {
+        private const val thirds = 3L
+
+        /** A new host starts its foreground time at zero and reads today's policy from settings. */
+        fun <I : Any> resume(slot: Handoff, initialPolicy: TimePolicy, expiry: I): PlayerCountdown<I>? {
+            val saved = slot.claim() ?: return null
+            return PlayerCountdown(saved.originalMs, initialPolicy, expiry, saved.offersSilence).apply {
+                remaining = saved.remainingThirds
+            }
+        }
+    }
+
     init { require(originalMs in 1..Long.MAX_VALUE / thirds) }
 
     private var remaining = originalMs * thirds
     private var policy = initialPolicy
     private var previousMs = 0L
-    var finished = false
-        private set
+    private var retired = false
+    val finished get() = retired || remaining == 0L
 
     private val spentPerMs get() = thirds / policy.allowance
     val canLetPass get() = !finished && policy.noClocks && offersSilence
+    val nominalMs get() = if (finished) 0L else 1L + (remaining - 1) / thirds
     val remainingMs: Long?
         get() = when {
             finished -> 0L
@@ -55,13 +78,23 @@ class PlayerCountdown<I : Any>(
             else -> 1L + (remaining - 1L) / spentPerMs
         }
 
+    /** Transfer the last foreground sample. An indeterminate publish stays retired until reconciled. */
+    fun handoff(slot: Handoff): Boolean {
+        if (finished) return false
+        retired = true
+        if (slot.publish(Snapshot(originalMs, remaining, offersSilence))) return true
+        retired = false
+        return false
+    }
+
     fun advanceTo(foregroundMs: Long): I? {
+        if (retired) return null
         require(foregroundMs >= previousMs)
         val elapsed = foregroundMs - previousMs
         previousMs = foregroundMs
         if (finished || policy.noClocks) return null
         if (elapsed >= checkNotNull(remainingMs)) {
-            finished = true
+            remaining = 0L
             return expiry
         }
         remaining -= elapsed * spentPerMs
@@ -71,21 +104,21 @@ class PlayerCountdown<I : Any>(
     /** Account for the previous rate before applying the new one. */
     fun setTimePolicy(foregroundMs: Long, next: TimePolicy): I? {
         val due = advanceTo(foregroundMs)
-        policy = next
+        if (!finished) policy = next
         return due
     }
 
     fun choose(foregroundMs: Long, input: I): I? {
         val due = advanceTo(foregroundMs)
         if (finished) return due
-        finished = true
+        remaining = 0L
         return input
     }
 
     fun letPass(foregroundMs: Long): I? {
         val due = advanceTo(foregroundMs)
         if (!canLetPass) return due
-        finished = true
+        remaining = 0L
         return expiry
     }
 }

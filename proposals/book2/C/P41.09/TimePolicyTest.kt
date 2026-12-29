@@ -90,9 +90,83 @@ private fun worlds(policy: TimePolicy): Set<Int> {
     }
 }
 
+private fun replacement() {
+    for (initial in TimePolicy.entries) for (next in TimePolicy.entries) {
+        val first = PlayerCountdown(2, initial, Intent.Deadline)
+        check(first.advanceTo(1) == null)
+        val thirds = 6L - initial.rate.units / 2
+        var accept = false
+        val slot = object : PlayerCountdown.Handoff {
+            var saved: PlayerCountdown.Snapshot? = null
+            override fun publish(snapshot: PlayerCountdown.Snapshot): Boolean {
+                check(first.choose(99, Intent.AnswerA) == null && !first.handoff(this))
+                check(snapshot.remainingThirds == thirds)
+                if (accept) saved = snapshot.copy()
+                return accept
+            }
+            override fun claim() = saved.also { saved = null }
+        }
+        check(!first.handoff(slot) && !first.finished)
+        check(first.setTimePolicy(1, Standard) == null && first.remainingMs == (thirds + 2) / 3)
+        accept = true
+        check(first.handoff(slot) && first.finished && first.advanceTo(99) == null)
+        check(first.letPass(0) == null && !first.handoff(slot))
+        val clock = checkNotNull(PlayerCountdown.resume(slot, next, Intent.Deadline))
+        check(PlayerCountdown.resume(slot, next, Intent.Deadline) == null)
+        check(clock.nominalMs == (thirds + 2) / 3)
+        if (next == Untimed) {
+            check(clock.advanceTo(Long.MAX_VALUE) == null && clock.letPass(Long.MAX_VALUE) === Intent.Deadline)
+        } else {
+            val due = if (next == Extended) thirds else clock.nominalMs
+            check(clock.remainingMs == due && clock.advanceTo(due - 1) == null)
+            check(clock.setTimePolicy(due, Untimed) === Intent.Deadline)
+        }
+        check(clock.nominalMs == 0L && !clock.handoff(slot))
+    }
+    check(runCatching { PlayerCountdown.Snapshot(1, 4, true) }.isFailure)
+    check(runCatching { PlayerCountdown.Snapshot(1, 0, true) }.isFailure)
+}
+
+private fun embedded() {
+    for (initial in Rate.entries) for (next in TimePolicy.entries) {
+        val source = RealtimeRun(60_000, StoryInstant(3_000_000_000), listOf(Cue(5, 2)), initial)
+        val first = source.restore(source.checkpoint(), 0)!!
+        check(first.open(0, 0, 3, 2))
+        val slot = object : Handoff {
+            var saved: Snapshot? = null
+            override fun publish(snapshot: Snapshot): Boolean {
+                saved = snapshot.copy(history = snapshot.history.map { it.copy() })
+                return true
+            }
+            override fun claim() = saved.also { saved = null }
+        }
+        check(source.handoff(first.pause(1)!!, slot))
+        val visit = RealtimeRun.resume(slot)!!
+        val host = visit.restore(visit.checkpoint(), 100)!!
+        check(host.change(100, next.rate) && !first.passQuestion(100, 0))
+        val units = 18L - initial.units
+        check(host.fuse(100, 0)!!.remainingUnits == units)
+        if (next == Untimed) {
+            check(!host.passQuestion(100, 1) && host.passQuestion(600_100, 0))
+            check(visit.journal().single() == Decision(0, 600_001, null))
+            check(host.letPass(600_100) && visit.journal().last() is Reveal)
+        } else {
+            val due = 100 + (units + next.rate.units - 1) / next.rate.units
+            check(!host.passQuestion(due - 1, 0) && !host.choose(due, 0, 0))
+            check(visit.journal().first() is Reveal)
+        }
+        val receipt = visit.journal().filterIsInstance<Decision>().single()
+        check(receipt.timeout && !first.consume(receipt) && host.consume(receipt))
+        check(!host.consume(receipt) && !host.passQuestion(600_100, 0))
+    }
+}
+
 fun main() {
+    replacement()
+    embedded()
     standalone()
     evening()
     for (policy in TimePolicy.entries) check(worlds(policy) == setOf(14, 20, 31))
+    println("9 standalone and 12 director replacements, exact residue, refusal, replay and pass boundaries")
     println("P41.09 synthetic | 4 clocks, 3 policies, 45/135 s, same 3 outcomes, retained evening and receipt passed")
 }
