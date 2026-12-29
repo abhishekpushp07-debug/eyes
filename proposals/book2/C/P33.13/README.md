@@ -15,15 +15,26 @@ including any span cap and allowance exactly once. Age is foreground millisecond
 since presentation, independent of that allowance. Under Untimed keep a positive
 remaining budget until deliberate expiry. Skip presentation if already expired.
 
-Call advance on each selected sample. Capture a row and its age at pointer down.
-On a completed tap, submit that row, the down age and a fresh sample. Rebind on
-host replacement and discard outstanding gestures. Use only the current host.
-The first 600 ms block touch-down even if release comes later. Expiry wins a tie.
+Call bind(reader) on presentation, return, replacement or screen reader change.
+Capture its Host in the callbacks. Call Host.pause on departure. For every
+selected director sample call Host.update, including when there is no touch or
+the gesture was rejected. Re-read rows on a change to or from Untimed.
+Send down(id, row, sample) and up(id, row, sample) with the actual contact id,
+hit row and fresh foreground sample at each event. Call cancel(id) on a drag,
+interruption or release outside the rows. Only the first accepted contact
+counts. An early down stays blocked even on a late release. The gate opens at
+600 ms, or 1,200 ms with a screen reader. The release must match the same
+contact, row and host. Expiry wins a tie.
+
+Reserve tap for an explicit completed semantics or confirmation action on the
+selected owner. A down at 700 ms followed by replacement at 900 ms and release
+at 1,000 ms cannot choose even if the caller supplies the new row by mistake.
 A non-null exit closes the rows once. Route it through the standard sheet exit
-and the director's original decision, without issuing a second timeout.
+and the director's original decision. If the director already expired the
+prompt, retire the host and handle that receipt once.
 
 Draw the returned fraction across the top of the sheet or scene options in the
 line callback. The model emits no numeric text. The pass row replaces the line
 in Untimed. Synthetic frame commands cover both positions. Actual decision sheet
-wiring, pause and restore ownership, accessibility confirmation, Android SHOT
+wiring, durable restoration, accessibility confirmation, Android SHOT
 and the host's time-policy and decision processing remain open.

@@ -46,5 +46,47 @@ fun main() {
     check(restored.rows.size == 3)
     check(restored.tap(restored.rows.first(), 600, manual(600)) == null)
     check(restored.tap(restored.rows.first(), 701, manual(701)) == Choose(0))
-    println("P33.13 tap guard, held finger, tie, single exit, extended deadline, manual pass and stale rows")
+
+    for (reader in listOf(false, true)) {
+        val gate = if (reader) 1_200L else 600L
+        val active = sheet()
+        val host = active.bind(reader)
+        val (a, b) = active.rows
+        check(host.down(1, a, timed(gate - 1)) == null)
+        check(host.up(1, a, timed(gate)) == null)
+        check(host.down(2, a, timed(gate)) == null)
+        check(host.up(3, a, timed(gate)) == null)
+        check(host.up(2, b, timed(gate)) == null && host.up(2, a, timed(gate)) == null)
+        check(host.down(4, b, timed(gate)) == null)
+        host.cancel(4)
+        check(host.up(4, b, timed(gate)) == null)
+        check(host.down(5, b, timed(gate)) == null)
+        check(host.up(5, b, timed(gate)) == Choose(1) && host.up(5, b, timed(gate)) == null)
+    }
+
+    val retained = sheet()
+    val prior = retained.bind()
+    val before = retained.rows.first()
+    check(prior.down(1, before, timed(700)) == null)
+    check(prior.update(timed(900)) == null)
+    val current = retained.bind()
+    val after = retained.rows.first()
+    check(retained.tap(after, 700, timed(1_000)) == null)
+    check(prior.up(1, before, timed(8_000)) == null && prior.update(timed(8_000)) == null)
+    prior.pause()
+    check(current.up(1, after, timed(1_000)) == null)
+    check(current.down(2, after, timed(1_000)) == null)
+    check(current.update(manual(1_001)) == null)
+    check(current.up(2, retained.rows.first(), manual(1_002)) == null)
+    val deliberate = retained.rows.last()
+    check(current.down(3, deliberate, manual(1_003)) == null)
+    check(current.up(3, deliberate, manual(1_004)) == Timeout)
+
+    val last = sheet()
+    val finalHost = last.bind()
+    val finalRow = last.rows.first()
+    check(finalHost.down(1, finalRow, timed(7_999)) == null)
+    check(finalHost.up(1, finalRow, timed(8_000)) == Timeout)
+    check(finalHost.update(timed(8_000)) == null && last.rows.isEmpty())
+    println("P33.13 single exit, deadline tie, pass, replacement, cancel, pointer and 600/1200 ms touch-down")
 }

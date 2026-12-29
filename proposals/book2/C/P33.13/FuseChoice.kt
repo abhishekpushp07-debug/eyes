@@ -23,6 +23,8 @@ class FuseChoice(
     private val options = labels.toList()
     private var current = initial
     private var closed = false
+    private var selected: Host? = null
+    private var boundAt = initial.ageMs
     var rows: List<Row> = emptyList()
         private set
 
@@ -32,39 +34,91 @@ class FuseChoice(
         bind()
     }
 
-    /** Rebind after a host change. Previously captured rows cannot activate the new sheet. */
-    fun bind() {
-        if (closed) return
+    /** Replace on return, owner change or a change of screen reader. */
+    fun bind(reader: Boolean = false) = Host(if (reader) 1_200L else 600L).also {
+        if (!closed) {
+            selected = it
+            refresh()
+        }
+    }
+
+    private fun refresh() {
+        boundAt = current.ageMs
         rows = buildList {
             for (label in options) add(Row(label))
             if (current.untimed) add(Row(passLabel))
         }
     }
 
-    fun draw(line: (Position, Float) -> Unit) {
-        if (!closed && !current.untimed) line(position, (current.remaining.toDouble() / current.duration).toFloat())
+    inner class Host internal constructor(internal val delayMs: Long) {
+        private var pressed: Row? = null
+        private var pointer = 0L
+        private var downAge = 0L
+
+        fun update(sample: Sample): Exit? = if (selected === this) advance(sample) else null
+
+        fun down(id: Long, row: Row, sample: Sample): Exit? {
+            if (selected !== this || row !in rows || sample.ageMs < current.ageMs) return null
+            advance(sample)?.let { return it }
+            if (row in rows && pressed == null && sample.ageMs >= delayMs) {
+                pointer = id
+                pressed = row
+                downAge = sample.ageMs
+            }
+            return null
+        }
+
+        fun up(id: Long, row: Row, sample: Sample): Exit? {
+            if (selected !== this || id != pointer || pressed == null) return null
+            val target = pressed
+            pressed = null
+            return if (target === row) tap(row, downAge, sample) else update(sample)
+        }
+
+        fun cancel(id: Long) {
+            if (pointer == id) pressed = null
+        }
+
+        fun pause() {
+            if (selected === this) {
+                selected = null
+                rows = emptyList()
+            }
+        }
+
+        internal fun clear() { pressed = null }
     }
 
-    /** Call on every selected sample and before dispatching a completed tap. Expiry wins a tie. */
+    fun draw(line: (Position, Float) -> Unit) {
+        if (selected != null && !current.untimed) line(position, (current.remaining.toDouble() / current.duration).toFloat())
+    }
+
+    /** Selected synchronous callers only. Use Host.update for scheduled frames. Expiry wins a tie. */
     fun advance(sample: Sample): Exit? {
-        if (closed || sample.ageMs < current.ageMs) return null
+        if (selected == null || sample.ageMs < current.ageMs) return null
         val changed = sample.untimed != current.untimed
         current = sample
         if (sample.remaining == 0L) return finish(Exit.Timeout)
-        if (changed) bind()
+        if (changed) {
+            selected?.clear()
+            refresh()
+        }
         return null
     }
 
+    /** Completed semantics or confirmation action. Physical events go through Host.down and Host.up. */
     fun tap(row: Row, downAgeMs: Long, sample: Sample): Exit? {
+        val host = selected ?: return null
         if (row !in rows || sample.ageMs < current.ageMs) return null
         advance(sample)?.let { return it }
         val index = rows.indexOf(row)
-        if (index < 0 || downAgeMs !in 600L..sample.ageMs) return null
+        if (index < 0 || downAgeMs !in maxOf(boundAt, host.delayMs)..sample.ageMs) return null
         return finish(if (index == options.size) Exit.Timeout else Exit.Choose(index))
     }
 
     private fun finish(exit: Exit): Exit {
         closed = true
+        selected = null
         rows = emptyList()
         return exit
     }
