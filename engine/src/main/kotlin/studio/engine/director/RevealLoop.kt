@@ -67,10 +67,11 @@ public class RevealLoop(
             }
         }
 
-    /** Whoever goes on playing has left the recap, also where no page of it was shown. */
+    /** Whoever goes on playing has left the recap, also where no page of it was shown. A line that sends itself plays nothing. */
     override fun onStep(step: Step) {
         mailbox.trySend {
-            clocks.covered = false
+            if (!composer.alone) clocks.covered = false
+            composer.alone = false
             enqueue(step)
         }
     }
@@ -174,7 +175,10 @@ public class RevealLoop(
     }
 
     override fun hurry() {
-        mailbox.trySend { skipOne() }
+        mailbox.trySend {
+            clocks.covered = false
+            skipOne()
+        }
     }
 
     override fun pause() {
