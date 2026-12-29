@@ -122,6 +122,35 @@ class DescribedClipTest {
         assertEquals(1, player.frame())
     }
 
+    @Test fun withdrawalDuringLabelLookupPublishesNoControls() = with(ClipRoute(ClipForm.MOMENT, small = false)) {
+        tap("DESCRIPTION", "First change", "ARM")
+        val old = findButton(buttons(), "CONFIRM")
+        beforeLabel = {
+            beforeLabel = {}
+            answer.leave()
+        }
+        val withdrawn = buttons()
+        old.activate()
+        assertTrue(withdrawn.isEmpty())
+        assertTrue(sent.isEmpty())
+        assertEquals(25, engine.stillFrame())
+        tap("ARM", "CONFIRM")
+        assertEquals(Moment(clip.assetId, 13), sent.single())
+    }
+
+    @Test fun aRetainedPointCannotSelectAfterReturnToTheSameFrameBeforeRebinding() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.REGION, small)) {
+            tap("DESCRIPTION", "First change")
+            val old = findButton(buttons(), "Circle")
+            answer.leave()
+            answer.present(player.frame(), player.state.value)
+            old.activate()
+            assertEquals(null, answer.preview)
+            tap("Square", "ARM", "CONFIRM")
+            assertEquals(RegionAt(clip.assetId, 13, RegionId("q")), sent.single())
+        }
+    }
+
     @Test fun mismatchedPresentationAndRetiredControlsCannotSelectOrSeek() = with(ClipRoute(ClipForm.REGION)) {
         tap("DESCRIPTION", "First change")
         val stale = findButton(buttons(), "Circle")

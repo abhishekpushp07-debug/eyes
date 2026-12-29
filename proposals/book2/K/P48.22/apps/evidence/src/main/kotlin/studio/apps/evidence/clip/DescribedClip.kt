@@ -50,14 +50,13 @@ internal class DescribedClip(
 ) : AutoCloseable {
     private var expanded = false
     private var closed = false
-    private val actions = ClipActions()
 
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
         if (closed) return emptyList()
         twins.rebind()
-        return actions.bind { add ->
-            answer.present(displayed, state)
+        answer.present(displayed, state)
+        return twins.actions.bind { add ->
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {
                 add(name) {
                     if (!bar) twins.cancel()
@@ -107,7 +106,6 @@ internal class DescribedClip(
     }
 
     override fun close() {
-        actions.invalidate()
         closed = true
         twins.cancel()
         answer.retire()

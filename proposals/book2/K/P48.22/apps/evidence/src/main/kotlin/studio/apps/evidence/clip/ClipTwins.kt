@@ -14,9 +14,11 @@ internal class ClipTwins(
     private class Arm(val preview: ClipPreview, val start: Long)
     private var armed: Arm? = null
     private var revision = 0L
+    val actions = ClipActions()
 
     // Retire in-flight presses, preserving a completed first press across ordinary redraws.
     fun rebind() {
+        actions.invalidate()
         revision++
     }
 
@@ -31,7 +33,8 @@ internal class ClipTwins(
         val now = nowMs()
         // A replacement can retain both the preview and the arm during the clock read.
         if (revision != request) return false
-        if (shown !== pending.preview || now < pending.start || now - pending.start >= timeoutMs) cancel()
+        // A timeout changes Confirm back to Arm without withdrawing the menu being built.
+        if (shown !== pending.preview || now < pending.start || now - pending.start >= timeoutMs) armed = null
         return armed != null
     }
 
