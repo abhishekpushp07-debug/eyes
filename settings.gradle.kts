@@ -28,6 +28,8 @@ include(
     ":engine",
     ":sim",
     ":testkit",
+    ":desk",
+    ":panel",
 )
 
 // STUDIO_PURE builds only the modules without Android, for a computer that cannot reach Google's repository.
@@ -35,6 +37,7 @@ if (!providers.environmentVariable("STUDIO_PURE").isPresent) {
     include(
         ":platform",
         ":media",
+        ":media:video",
         ":render:fx",
         ":render:scene3d",
         ":ui:kit",
@@ -46,6 +49,10 @@ if (!providers.environmentVariable("STUDIO_PURE").isPresent) {
         ":apps:evidence",
         ":apps:files",
         ":apps:ledger",
+        ":apps:calls",
+        ":apps:photos",
+        ":apps:social",
+        ":apps:casefile",
         ":surfaces",
         ":app",
         ":benchmark",

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""python3 tools/book3/test_pockets.py"""
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import pockets  # noqa: E402
+
+
+def order(key, deps="nothing", files=1, checks="- [JVM] AbcTest: seven answers\n", name=None):
+    paths = "".join(f"- `engine/src/test/kotlin/{name or key + '-' + str(n)}Test.kt`\n" for n in range(files))
+    return (f"## {key} [U] :script:model: Title of {key}: whole\n\nDepends on: {deps}\n\nFiles:\n{paths}\n"
+            f"What it does.\n\nContract:\n```kotlin\n## not a pocket\n```\n\nDone when:\n{checks}\n")
+
+
+def phase(number, **changed):
+    """25 good pockets; `changed` replaces some: p07=order(...)."""
+    keys = [f"P{number}.{n:02d}" for n in range(1, 26)]
+    return "# Phase\n\n**Goal.** x\n\n" + "".join(changed.get("p" + k[-2:], order(k)) for k in keys)
+
+
+class PocketsTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.book = self.root / "docs/book3"
+        self.book.mkdir(parents=True)
+
+    def write(self, number, text):
+        (self.book / f"phase-{number}.md").write_text(text, encoding="utf-8")
+
+    def run_it(self, check=False):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = pockets.run(self.root, check)
+        return code, out.getvalue()
+
+    def found(self, *phases, base=frozenset(), older=("P14.02",)):
+        every = []
+        for number, text in phases:
+            self.write(number, text)
+            got, wrong = pockets.parse(self.book / f"phase-{number}.md", "f")
+            self.assertEqual([], wrong)
+            every += got
+        return pockets.review(every, older, base)
+
+    def test_index_has_the_shape_of_book_1_and_is_the_same_twice(self):
+        self.write(53, phase(53))
+        self.write(52, phase(52, p07=order("P52.07", "P52.03, P52.05", 2, "- [DEV] one\n  and more\n- [JVM] two\n")))
+        self.assertEqual(1, self.run_it(check=True)[0])
+        self.assertFalse((self.book / "pockets.json").exists())
+        self.assertEqual(0, self.run_it()[0])
+        text = (self.book / "pockets.json").read_bytes()
+        self.assertEqual((0, 0), (self.run_it()[0], self.run_it(check=True)[0]))
+        self.assertEqual(text, (self.book / "pockets.json").read_bytes())
+        index = json.loads(text)
+        self.assertEqual(sorted(p["id"] for p in index), [p["id"] for p in index])
+        self.assertEqual({
+            "id": "P52.07", "phase": 52, "title": "Title of P52.07: whole", "tier": "U", "module": ":script:model",
+            "deps": ["P52.03", "P52.05"],
+            "files": ["engine/src/test/kotlin/P52.07-0Test.kt", "engine/src/test/kotlin/P52.07-1Test.kt"],
+            "tests": ["0Test", "1Test"],
+            "checks": [{"kind": "DEV", "text": "one and more"}, {"kind": "JVM", "text": "two"}],
+        }, index[6])
+        self.write(52, phase(52))
+        code, out = self.run_it(check=True)
+        self.assertEqual(1, code)
+        self.assertIn("stale", out)
+
+    def test_a_malformed_pocket_is_named_with_its_line_and_nothing_is_written(self):
+        good = order("P52.01")
+        for old, new in {"[U]": "[X]", "P52.01": "P53.01", "Depends on: nothing": "Depends on: P52.3",
+                         "- `engine": "- engine", "- [JVM]": "- [TEST]"}.items():
+            text = good.replace(old, new, 1)
+            self.write(52, text)
+            line = next(n for n, (a, b) in enumerate(zip(good.splitlines(), text.splitlines()), 1) if a != b)
+            code, out = self.run_it()
+            self.assertEqual(1, code, new)
+            self.assertIn(f"ERROR: docs/book3/phase-52.md:{line}: ", out)
+            self.assertFalse((self.book / "pockets.json").exists())
+        self.write(52, good + good)
+        self.assertIn("here twice", self.run_it()[1])
+
+    def test_each_rule_is_an_error_in_a_whole_phase_and_a_warning_before(self):
+        rules = {
+            "P52.02 needs P52.30, which does not exist": order("P52.02", "P52.30"),
+            "P52.02 needs P14.99, which does not exist": order("P52.02", "P14.99"),
+            "P52.02 has 5 files, at most 4": order("P52.02", files=5),
+            "P52.02 has no check": order("P52.02", checks=""),
+            "P52.01 and P52.02 both make engine/src/test/kotlin/P52.01-0Test.kt: let one depend on the other, or cut "
+            "the file": order("P52.02", name="P52.01-0"),
+        }
+        for text, broken in rules.items():
+            self.assertEqual(([text], []), self.found((52, phase(52, p02=broken))))
+            errors, warnings = self.found((52, order("P52.01") + broken))
+            self.assertEqual(([], ["phase 52 has 2 of 25 pockets", text]), (errors, warnings))
+
+    def test_a_file_is_shared_by_order_or_because_it_was_there(self):
+        shared = order("P52.02", "P52.01", name="P52.01-0"), order("P52.03", "P52.02", name="P52.01-0")
+        self.assertEqual(([], []), self.found((52, phase(52, p02=shared[0], p03=shared[1]))))
+        loose = phase(52, p02=order("P52.02", name="P52.01-0"))
+        self.assertEqual(([], []), self.found((52, loose), base={"engine/src/test/kotlin/P52.01-0Test.kt"}))
+
+    def test_other_books_and_phases_not_written_yet(self):
+        text = phase(52, p02=order("P52.02", "P14.02, P33.04, P54.03"))
+        errors, warnings = self.found((52, text))
+        self.assertEqual([], errors)
+        self.assertEqual(["P52.02 needs P33.04 of Book 2", "P52.02 needs P54.03"], [w.split(",")[0] for w in warnings])
+        # Phase 53 stands in for a phase that is whole and still has no such pocket.
+        errors, _ = self.found((52, phase(52, p02=order("P52.02", "P53.26"))), (53, phase(53)))
+        self.assertEqual(["P52.02 needs P53.26, which does not exist"], errors)
+
+    def test_a_circle_is_always_an_error(self):
+        errors, _ = self.found((52, order("P52.01", "P52.02") + order("P52.02", "P52.01")))
+        self.assertEqual(1, len(errors))
+        self.assertIn("a circle of pockets: P52.0", errors[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
