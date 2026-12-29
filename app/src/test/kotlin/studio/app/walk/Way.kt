@@ -17,13 +17,13 @@ internal class Way(
 ) {
     /** Until the story asks for something or has ended. */
     fun toQuestion() {
-        var waited = 0L
+        var waited = NONE
         while (waited < LONGEST) {
             val now = state()
             now.lastRejection?.let { throw Lost("Refused: ${it.message}") }
             if (now.status == SessionStatus.FAULTED) throw Lost("The story has stopped with a fault")
             if (now.waits()) return
-            if (now.isElsewhere()) follow(now) else glass.wait(STEP)
+            if (now.isElsewhere()) follow(now) else glass.pause(STEP)
             waited += STEP
         }
         throw Lost("The story has not gone on for ${LONGEST / MINUTE} minutes")
@@ -46,7 +46,7 @@ internal class Way(
             notice is OpContext.InThread -> toThread(notice.id)
             else -> throw Lost("The story waits in a place that nothing leads to")
         }
-        glass.wait(STEP)
+        glass.pause(STEP)
     }
 
     /** The newest card, or the door itself when nobody has written. */
@@ -59,21 +59,21 @@ internal class Way(
         val thread = title.cast.threads.single { it.id == id }
         val app = title.manifest.apps.single { it.id == thread.host }
         glass.press(glass.await("the home button") { button(word("phone.home", "Home")) })
-        glass.wait(STEP)
+        glass.pause(STEP)
         glass.press(
             glass.await("the app of the conversation") {
                 button(app.label)
                     ?: shown.firstOrNull { Can.PRESS in it.can && it.words.any { w -> w.startsWith(app.label) } }
             },
         )
-        glass.wait(STEP)
+        glass.pause(STEP)
         glass.press(
             glass.find("the row of the conversation") { row ->
                 Can.PRESS in row.can &&
                     row.words.any { it.startsWith(thread.title) }
             },
         )
-        glass.wait(STEP)
+        glass.pause(STEP)
     }
 
     private fun word(
@@ -82,6 +82,7 @@ internal class Way(
     ): String = words.snapshot()[key]?.takeIf { it.isNotBlank() } ?: usual
 
     private companion object {
+        const val NONE = 0L
         const val STEP = 352L
         const val MINUTE = 60_000L
         const val LONGEST = 6 * MINUTE

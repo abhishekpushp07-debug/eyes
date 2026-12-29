@@ -3,7 +3,6 @@ package studio.app.walk
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
-import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.sim.walk.Beat
 import studio.sim.walk.Stand
@@ -19,8 +18,6 @@ internal class Walk(
     private val hands: Hands = Hands.standard,
     private val session: () -> TitleSession,
 ) {
-    /** Tools of this walk that have no hand of their own yet, and were answered from the list of options. */
-    val withoutHand = sortedSetOf<String>()
     private val state: SessionState get() = session().state.value
 
     /** From the first frame of the episode to its end. */
@@ -29,7 +26,7 @@ internal class Walk(
         step(plan, null) { way.toQuestion() }
         compare(plan, null, plan.opening)
         plan.beats.forEachIndexed { index, beat ->
-            step(plan, index) { answer(plan, beat, index) }
+            step(plan, index) { answer(plan, beat, index, way) }
             compare(plan, index, beat.after)
             step(plan, index) { way.toQuestion() }
         }
@@ -42,17 +39,17 @@ internal class Walk(
         plan: WalkPlan,
         beat: Beat,
         index: Int,
+        way: Way,
     ) {
-        val asked = Asked(beat.input, state, plan.title, words)
-        if (beat.input != Input.Send && asked.way !in hands.known) withoutHand += asked.way
+        val asked = Asked(beat.input, state, plan.title, plan.pack, words, way::toThread)
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
         hands.of(asked.way).play(glass, asked)
-        var waited = 0L
+        var left = PATIENCE
         while (state.committedInputs <= index) {
             state.lastRejection?.let { throw Lost("Refused: ${it.message}") }
-            if (waited >= PATIENCE) throw Lost("The glass was touched, and the story has heard nothing")
-            glass.wait(FRAME)
-            waited += FRAME
+            if (left <= NONE) throw Lost("The glass was touched, and the story has heard nothing")
+            glass.pause(FRAME)
+            left -= FRAME
         }
     }
 
@@ -78,9 +75,15 @@ internal class Walk(
         val hash = session().debugHash() ?: return
         if (hash == engine.hash) return
         glass.picture("parting")
-        throw Parting(plan, beat, "the screen's world is not the engine's. ${plan.difference(state, beat)}")
+        throw Parting(
+            plan,
+            beat,
+            "the screen is at row ${state.view.revealed}, the engine at row ${engine.told}, and they do not tell the same",
+        )
     }
 }
+
+private const val NONE = 0L
 
 /** The first beat at which the walk could not go on or was no longer where the engine is. */
 internal class Parting(
@@ -94,24 +97,3 @@ internal class Parting(
             ": $what",
         cause,
     )
-
-/** What a person needs to begin looking: the answer that arrived, or the row at which the two stories part. */
-private fun WalkPlan.difference(
-    screen: SessionState,
-    beat: Int?,
-): String {
-    val told = (beat?.let { beats[it].after } ?: opening).told
-    val row = screen.view.raw.seq
-    val question = beat?.let { beats[it].input as? Input.Choose } ?: return "Row $row there, row $told here"
-    val given =
-        screen.view.raw.pending
-            .attempt(question.interaction)
-            .tried
-    return if (question.option in
-        given
-    ) {
-        "Row $row there, row $told here"
-    } else {
-        "Option ${given.lastOrNull()} arrived instead of ${question.option}"
-    }
-}

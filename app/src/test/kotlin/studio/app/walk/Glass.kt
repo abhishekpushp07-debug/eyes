@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 internal enum class Can { PRESS, HOLD, TYPE, SCROLL, DISMISS }
 
 /** One thing on the glass, as an eye or a screen reader finds it. [can] is empty when it is disabled or lies under another thing. */
+@Suppress("LongParameterList") // What an eye and a screen reader take in at once.
 internal data class Seen(
     val id: Int,
     val words: List<String>,
@@ -58,7 +59,7 @@ internal interface Glass {
 
     fun back()
 
-    fun wait(ms: Long)
+    fun pause(ms: Long)
 
     fun picture(name: String)
 }
@@ -68,21 +69,24 @@ internal class Lost(
     message: String,
 ) : AssertionError(message)
 
-/** Waits up to [ms] for a thing. Looking again is free, as it is for a player. */
+/** Waits up to [ms] for a thing that stands still: nobody presses what is still sliding in. */
 internal fun Glass.await(
     what: String,
     ms: Long = PATIENCE,
     find: Glass.() -> Seen?,
 ): Seen {
     var left = ms
+    var last: Seen? = null
     while (true) {
-        find()?.let { return it }
+        val now = find()
+        if (now != null && now.bounds == last?.bounds) return now
+        last = now
         if (left <=
             NONE
         ) {
-            throw Lost("Not found: $what. On the glass: ${shown.flatMap { it.words }.distinct().size} other words")
+            throw Lost("Not found: $what. The glass shows ${shown.count { it.words.isNotEmpty() }} other things")
         }
-        wait(FRAME)
+        pause(FRAME)
         left -= FRAME
     }
 }

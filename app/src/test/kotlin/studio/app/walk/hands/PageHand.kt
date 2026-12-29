@@ -22,9 +22,7 @@ internal object PageHand : Hand {
     ) {
         val input = asked.input as Input.Fill
         val page =
-            asked.frame.view.pack
-                ?.pages
-                ?.getOrNull(input.page) ?: throw Lost("No page is open")
+            asked.pack.pages.getOrNull(input.page) ?: throw Lost("No page is open")
         input.values.forEachIndexed { blank, word ->
             val gaps = glass.blanks(input.values.size)
             glass.press(gaps[blank])

@@ -4,15 +4,21 @@ import studio.engine.query.InteractionView
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 import studio.script.model.pack.TitlePack
 
 /** What the story waits for, and the answer of the road. A hand reads names here, and gives the answer on the glass alone. */
+@Suppress("LongParameterList") // All that a hand may know.
 internal class Asked(
     val input: Input,
     val frame: SessionState,
     val title: TitlePack,
+    val pack: EpisodePack,
     val words: Lexicon,
+    /** Opens a conversation from wherever the player is. */
+    val goTo: (ThreadId) -> Unit,
 ) {
     val question: InteractionView get() = frame.interaction ?: throw Lost("Nothing is asked")
 

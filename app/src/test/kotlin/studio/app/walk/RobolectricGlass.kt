@@ -69,14 +69,15 @@ internal class RobolectricGlass(
     ): Boolean {
         val range = it.node().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         val before = range?.value?.invoke()
-        it
-            .node()
-            .config
-            .getOrNull(SemanticsActions.ScrollBy)
-            ?.action
-            ?.invoke(NONE, by)
+        val list =
+            it
+                .node()
+                .config
+                .getOrNull(SemanticsActions.ScrollBy)
+                ?.action
+        val moved = list?.invoke(NONE, by) == true
         settle()
-        return before == null || before != range.value()
+        return moved && (before == null || before != range.value())
     }
 
     override fun type(
@@ -84,11 +85,8 @@ internal class RobolectricGlass(
         text: String,
     ) {
         into.needs(Can.TYPE)
-        into
-            .node()
-            .config[SemanticsActions.SetText]
-            .action
-            ?.invoke(AnnotatedString(text))
+        val field = into.node().config[SemanticsActions.SetText].action
+        if (field?.invoke(AnnotatedString(text)) != true) throw Lost("The field takes no words")
         settle()
     }
 
@@ -107,7 +105,7 @@ internal class RobolectricGlass(
         settle()
     }
 
-    override fun wait(ms: Long) {
+    override fun pause(ms: Long) {
         var left = ms
         while (left > FRAME) {
             val step = minOf(left, LEAP) - FRAME
@@ -149,7 +147,7 @@ internal class RobolectricGlass(
             frames.step()
         }
         touch(MotionEvent.ACTION_DOWN, at)
-        wait(hold)
+        pause(hold)
         path.forEach { touch(MotionEvent.ACTION_MOVE, it) }
         touch(MotionEvent.ACTION_UP, path.lastOrNull() ?: at)
     }

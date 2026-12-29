@@ -6,7 +6,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.SliceAudio
+import studio.app.walk.hands.OptionHand
+import studio.engine.vm.Input
 import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertFailsWith
 
 /** The practice title on the real screens, as the machine for every other title. */
 @RunWith(RobolectricTestRunner::class)
@@ -20,13 +24,33 @@ internal class WalkTest {
     @get:Rule val frames = ActivityFrames()
 
     @Test fun `the best road of the practice title is the engine's road`() =
+        WalkStage(frames).use { stage -> stage.walk().play(stage.season().first()) }
+
+    @Test fun `a button that sends the other option is named at its answer`() =
         WalkStage(frames).use { stage ->
-            val walk = stage.walk()
-            stage.season().take(FIRST).forEach { walk.play(it) }
-            println("without a hand of their own: ${walk.withoutHand}")
+            val parting =
+                assertFailsWith<Parting> { stage.walk(Hands.standard.with(CrossedWire)).play(stage.season().first()) }
+            assertContains(parting.message.orEmpty(), "answer 1 of ")
         }
 
-    private companion object {
-        const val FIRST = 1
+    @Test fun `a tool without a hand is named, and two hands for one tool are one too many`() {
+        assertContains(assertFailsWith<Lost> { Hands.standard.of("sextant") }.message.orEmpty(), "sextant")
+        assertFailsWith<IllegalArgumentException> { Hands(listOf(OptionHand, CrossedWire)) }
+    }
+
+    /** What a wrong wire in the app would do: the finger presses one option, and another one arrives. */
+    private object CrossedWire : Hand {
+        override val answers = OptionHand.answers
+
+        override fun play(
+            glass: Glass,
+            asked: Asked,
+        ) {
+            val input = asked.input as Input.Choose
+            val other = asked.question.options.first { it.index != input.option }
+            val crossed =
+                Asked(input.copy(option = other.index), asked.frame, asked.title, asked.pack, asked.words, asked.goTo)
+            OptionHand.play(glass, crossed)
+        }
     }
 }

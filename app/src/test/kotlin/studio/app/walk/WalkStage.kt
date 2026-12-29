@@ -30,7 +30,7 @@ internal class WalkStage(
     private val frames: ActivityFrames,
 ) : AutoCloseable {
     private val player = SlicePlayer(frames)
-    private val glass = RobolectricGlass(frames, player, ::leap)
+    private val glass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
 
     /** The whole season on [road], each episode from what the one before has left. */
     fun season(road: Road = Road.Best): List<WalkPlan> {
@@ -47,7 +47,7 @@ internal class WalkStage(
             ).runningFold(WalkPlan.of(title, episodes.first(), road)) { plan, next -> plan.next(next) }
     }
 
-    fun walk(): Walk {
+    fun walk(hands: Hands = Hands.standard): Walk {
         val name = TestPacks(listOf(WalkApp.title)).installed(WalkApp.title).manifest.name
         player.advanceUntil("catalog") { player.host.startup.value != null }
         if (player.host.state.value !is RootState.InTitle) {
@@ -58,7 +58,7 @@ internal class WalkStage(
             player.host.state.value is RootState.InTitle &&
                 player.host.title.value != null
         }
-        return Walk(glass, titleLexicon(player.title.lexicon)) { player.session }
+        return Walk(glass, titleLexicon(player.title.lexicon), hands) { player.session }
     }
 
     private fun episode(number: Int): EpisodePack {
