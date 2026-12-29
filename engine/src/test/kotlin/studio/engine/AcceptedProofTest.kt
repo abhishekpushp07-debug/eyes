@@ -2,10 +2,15 @@ package studio.engine
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.save.CurrentEpisode
+import studio.engine.session.ReplayCodes
 import studio.engine.vm.Input
+import studio.engine.vm.Replayer
 import studio.engine.vm.evidenceId
+import studio.engine.vm.history
 import studio.engine.world.AttemptState
 import studio.engine.world.PlayerPin
+import studio.engine.world.World
 import studio.kernel.PinId
 import studio.script.model.ProofRules
 import studio.script.model.TitleManifest
@@ -21,6 +26,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /** What proved something once still proves it, and whoever lost patience once has lost it, whatever the script says since. */
 @Suppress("MagicNumber")
@@ -30,20 +36,28 @@ internal class AcceptedProofTest : UpdateRig() {
 
     private fun pin(name: String) = PinDef(PinId(name), "It", "")
 
-    /** The ticket is right. The two others are wrong, or not even [listed]. The grant of the ticket names a line. */
+    /** One is [right]. The two others are wrong, or not even [listed]. The grant of the ticket names a [line]. */
     private fun proof(
         line: String = "alpha",
         listed: Boolean = true,
+        aside: Boolean = false,
+        how: GrantMode = GrantMode.AUTO,
+        right: PinDef = ticket,
     ): EpisodePack {
-        val right = OptionDef("That", result = ChoiceResult.RIGHT, pins = listOf(ticket.id))
-        val wrong =
-            OptionDef("This", result = ChoiceResult.WRONG, pins = others.takeIf { listed }.orEmpty().map { it.id })
-        val question =
-            InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Which?", null, listOf(right, wrong))
+        val that = OptionDef("That", result = ChoiceResult.RIGHT, pins = listOf(right.id))
+        val rest = (others + ticket - right).takeIf { listed }.orEmpty()
+        val wrong = OptionDef("This", result = ChoiceResult.WRONG, pins = rest.map { it.id })
+        val question = { resolve: Resolution ->
+            InteractionDef(Presentation.PROOF, null, resolve, "Which?", null, listOf(that, wrong))
+        }
+        val questions = listOf(question(Resolution.PATIENCE), question(Resolution.OPTIONAL))
         val pins = others + ticket
         val source = JsonPrimitive("message(${thread.id.value}, 10:00, \"$line\")")
-        val ops = pins.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Ask(0)
-        val plain = pack(listOf("alpha one", "beta two"), ops, listOf(question))
+        val ops =
+            others.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Grant(ticket.id, how) +
+                listOf(Op.Ask(1)).filter { aside } +
+                Op.Ask(0)
+        val plain = pack(listOf("alpha one", "beta two"), ops, questions)
         return EpisodePack(
             plain.header,
             plain.ops,
@@ -63,14 +77,17 @@ internal class AcceptedProofTest : UpdateRig() {
 
     private fun saved(row: Int) = PlayerPin(thread.id, row, EPISODE)
 
-    /** The ticket comes from another line since. His row stood for it when he showed it. */
+    /** The ticket comes from another line since. His row stood for it when he showed it, held or only on offer. */
     @Test
     fun aRowThatStoodForAPinStillDoes() {
         val inputs = arrayOf(Input.SavePin(thread.id, 1), Input.Present(0, saved(1)))
-        readBack(proof("alpha"), proof("beta"), *inputs) { world, name ->
-            val attempt = world.pending.attempt(0)
-            assertEquals(listOf(ticket.id), attempt.pins.toList(), name)
-            assertEquals(0, attempt.settled, name)
+        for (how in GrantMode.entries) {
+            readBack(proof("alpha", how = how), proof("beta", how = how), *inputs) { world, name ->
+                val attempt = world.pending.attempt(0)
+                assertEquals(listOf(ticket.id), attempt.pins.toList(), "$name $how")
+                assertEquals(0, attempt.settled, "$name $how")
+                assertEquals(how == GrantMode.AUTO, ticket.id in world.inventory, "$name $how")
+            }
         }
     }
 
@@ -84,13 +101,28 @@ internal class AcceptedProofTest : UpdateRig() {
         }
     }
 
+    /** A finished evening is read whatever its structure is by now. The thing that was wrong then is the right one today. */
+    @Test
+    fun whatFellToAnOptionStaysThere() {
+        val now = proof(right = others[0])
+        val (world, journal) = play(proof(), Input.Present(0, others[0].id), Input.Present(0, ticket.id))
+        val result = assertNotNull(world.result)
+        val codes = ReplayCodes(title, proof(), result).record(CurrentEpisode(world.episode, "", "", journal = journal))
+        val read = assertNotNull(ReplayCodes(title, now, result.copy(replay = codes)).journalOrNull())
+        val again = assertNotNull(Replayer.history(now, World.start(title, now), read)).pending.attempt(0)
+        assertEquals(listOf(others[0].id, ticket.id), again.pins.toList())
+        assertEquals(0, again.settled)
+    }
+
     /** Two of three are spent. By a count of two the question would have been closed before the right thing came. */
     @Test
     fun anotherCountMovesNoAnswer() {
-        for (pack in listOf(proof(), proof(listed = false))) {
+        val byHand = shown(others[0], others[1], ticket)
+        val fromTheList = arrayOf<Input>(Input.Choose(0, 1), Input.Choose(0, 1), Input.Choose(0, 0))
+        for ((pack, inputs) in listOf(proof() to byHand, proof(listed = false) to byHand, proof() to fromTheList)) {
             for (patience in listOf(2, 9)) {
                 val now = counting(ProofRules(patience = patience))
-                readBack(pack, pack, *shown(others[0], others[1], ticket), titles = title to now) { world, name ->
+                readBack(pack, pack, *inputs, titles = title to now) { world, name ->
                     assertEquals(0, world.pending.attempt(0).settled, "$name $patience")
                     assertEquals(1, world.patience.values.min(), "$name $patience")
                 }
@@ -101,9 +133,25 @@ internal class AcceptedProofTest : UpdateRig() {
     @Test
     fun whoeverWasOutOfPatienceStays() {
         val then = counting(ProofRules(patience = 1))
-        for (pack in listOf(proof(), proof(listed = false))) {
-            readBack(pack, pack, *shown(others[0]), titles = then to title) { world, name ->
-                assertEquals(AttemptState.EXHAUSTED, world.pending.attempt(0).state, name)
+        for (now in listOf(title, counting(ProofRules(unlistedCostsPatience = false)))) {
+            for (pack in listOf(proof(), proof(listed = false))) {
+                readBack(pack, pack, *shown(others[0]), titles = then to now) { world, name ->
+                    assertEquals(AttemptState.EXHAUSTED, world.pending.attempt(0).state, name)
+                }
+            }
+        }
+    }
+
+    /** Two questions to one person are open. The first wrong thing takes the patience, the second finds none left. */
+    @Test
+    fun whoeverHasNoPatienceLeftEndsTheNextQuestionToo() {
+        val then = counting(ProofRules(patience = 1))
+        for (listed in listOf(true, false)) {
+            val pack = proof(listed = listed, aside = true)
+            val inputs = arrayOf(Input.Present(1, others[0].id), Input.Present(0, others[1].id))
+            readBack(pack, pack, *inputs, titles = then to title) { world, name ->
+                val states = listOf(1, 0).map { world.pending.attempt(it).state }
+                assertEquals(listOf(AttemptState.EXHAUSTED, AttemptState.EXHAUSTED), states, "$name $listed")
             }
         }
     }
