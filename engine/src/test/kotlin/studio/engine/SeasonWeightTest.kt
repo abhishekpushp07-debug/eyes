@@ -45,7 +45,7 @@ internal class SeasonWeightTest {
             Part("pins", MOST_PINS) { it.copy(carry = it.carry.copy(inventory = nothing.inventory)) },
             Part("answers", MOST_ANSWERS) { it.copy(attempts = persistentListOf()) },
             Part("journal", MOST_JOURNAL) { it.copy(replay = Replay()) },
-            Part("facts", MOST_FACTS) { it.copy(facts = null) },
+            Part("facts", MOST_FACTS) { it.copy(carry = it.carry.copy(facts = null)) },
         )
 
     private class Part(
@@ -82,13 +82,12 @@ internal class SeasonWeightTest {
             }
         val codes = List(ANSWERED * CODES) { random.next() % CHATS }
         return EpisodeResult(
-            Carry(flags.toPersistentSet(), held(pins)),
+            Carry(flags.toPersistentSet(), held(pins), facts = facts(number)),
             Stats(ANSWERED, pinsHeld = pins.size),
             answers.toPersistentList(),
             playSeconds = SECONDS,
             journalHash = Hash.fnv1a64(codes.toString()),
             replay = Replay(number.toLong(), codes.toPersistentList()),
-            facts = facts(number),
         )
     }
 
