@@ -74,6 +74,49 @@ class PriceTest(unittest.TestCase):
         self.assertIn("more than 110 to 140 INR", text)
         self.assertIn("<td>unknown</td><td>film</td>", text)
 
+    def test_one_thing_is_paid_once_whatever_the_currency(self):
+        for i in range(4):
+            self.put(f"r{i}", 'money = "100.00"\ncurrency = "INR"')
+            self.put(f"u{i}", 'money = "2.00"\ncurrency = "USD"')
+        spans, _ = price.season(price.read(self.folder), {"two": {"picture": 10}})["two"]
+        self.assertEqual({"INR": (Decimal(0), Decimal(1000)), "USD": (Decimal(0), Decimal(20))}, spans)
+
+    def test_what_was_free_is_part_of_the_span(self):
+        for i in range(3):
+            self.put(f"f{i}", 'money = "0"')
+        self.put("paid", 'money = "800.00"\ncurrency = "INR"')
+        self.put("song", 'money = "0"', "ogg")
+        self.put("tune", 'money = "0"', "ogg")
+        needs = {"two": {"picture": 10}, "three": {"sound": 4}}
+        rows = [r for r in price.read(self.folder) if r["name"] != "f0"]
+        self.assertEqual({"INR": (Decimal(0), Decimal(8000))}, price.season(rows, needs)["two"][0])
+        self.assertIn("<td>three</td><td>0</td><td></td>", price.page(price.read(self.folder), needs))
+
+    def test_one_thing_alone_is_no_span_and_a_span_is_never_rounded_shut(self):
+        self.put("p", 'money = "10.40"\ncurrency = "INR"')
+        needs = {"two": {"picture": 1}}
+        self.assertEqual({"two": ({}, ["picture"])}, price.season(price.read(self.folder), needs))
+        self.put("q", 'money = "10.20"\ncurrency = "INR"')
+        self.assertIn("10 to 11 INR", price.page(price.read(self.folder), needs))
+
+    def test_a_kind_says_at_least_when_something_in_it_is_unknown(self):
+        self.put("one", 'hours = 1\nmoney = "10.00"\ncurrency = "INR"', "mp4")
+        self.put("two", "", "mp4")
+        self.put("song", "", "ogg")
+        self.put("door", 'hours = 2\nmoney = "5.00"\ncurrency = "INR"')
+        text = price.page(price.read(self.folder), {})
+        self.assertIn("<td>film</td><td>2</td><td>0.0</td><td>at least 1</td><td>at least 10.00 INR</td>", text)
+        self.assertIn("<td>sound</td><td>1</td><td>0.0</td><td>unknown</td><td>unknown</td>", text)
+        self.assertIn("<td>picture</td><td>1</td><td>0.0</td><td>2</td><td>5.00 INR</td>", text)
+
+    def test_the_dearest_are_ten_in_each_currency(self):
+        for i in range(12):
+            self.put(f"r{i}", f'money = "{i + 1}.00"\ncurrency = "INR"')
+        self.put("song", 'money = "500.00"\ncurrency = "USD"', "ogg")
+        dearest = price.page(price.read(self.folder), {}).split("The dearest")[1]
+        self.assertIn("500.00 USD", dearest)
+        self.assertEqual(10, dearest.count(" INR"))
+
     def test_a_record_that_cannot_be_right_is_refused_by_name(self):
         for cost, word in (('money = 12.5', "as a text"), ('money = "12.505"\ncurrency = "INR"', "cannot be"),
                            ('money = "-3"\ncurrency = "INR"', "cannot be"), ('money = "ten"', "not a number"),
