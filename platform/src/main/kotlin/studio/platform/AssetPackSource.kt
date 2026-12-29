@@ -19,6 +19,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.Door
 import studio.script.model.seal.Invitation
 import studio.script.model.seal.SealStatement
 import java.io.File
@@ -102,6 +103,19 @@ public class AssetPackSource(
             val door = statement.door(invitation.door) ?: return@withContext false
             seal.doors.keep(id, door, key)
             true
+        }
+
+    /** The door through which a player came in here. Nothing in a build that has no doors, as every public one. */
+    public suspend fun door(id: TitleId): Door? = withContext(dispatchers.io) { folders.door(id) }
+
+    /** A small file that a build carries beside its title, such as the writer's replies. Mostly there is none. */
+    public suspend fun beside(
+        id: TitleId,
+        name: String,
+    ): ByteArray? =
+        withContext(dispatchers.io) {
+            val source = folders.select(id).getOrNull()?.takeIf { it.index.holds(name) }
+            source?.let { checked { Outcome.Ok(it.index.pack(name, it.open)) } }?.getOrNull()
         }
 
     /** Only expose reached dates from the exact catalog selected on the IO dispatcher. */
