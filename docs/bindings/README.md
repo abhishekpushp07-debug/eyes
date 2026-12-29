@@ -18,7 +18,7 @@ row as `table.key`. A test fails when a key has no row.
        val id: String,                              // two rows with one id are a fault
        val at: StoryLine,                           // typed as words of the script, arrives as (season, episode, op)
        val proof: Target,                           // typed as in a question's options: 'hotspot(yard, gate)'
-       val feeds: List<AssetId>,
+       @property:Shows("image") val feeds: List<AssetId>,   // missing: a placeholder in debug, no release
        val seconds: Int = 150,
        @property:WriterOnly val why: String = "",   // read by the checks, never packed
    ) {
@@ -34,6 +34,9 @@ row as `table.key`. A test fails when a key has no row.
    line to blame. It runs only when every episode and file could be read, so it never sees half a season.
 5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: it gets the `SeasonInput` and writes
    `into.put(episode, Table, value)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
+
+An `AssetId` says what it names with `@property:Shows("clip")` (or `image`, `place`, `bench`, `voice`, `model`; `Shows.PAPER` for an entry of
+`files.toml`). The file then counts as used, gets its placeholder while it is missing, and stops a release.
 
 A table is part of the hash that protects saved games. One that changes nothing but the picture is a `StoryTable(name, type, picture = true)`.
 

@@ -68,22 +68,9 @@ internal class StoryDataReader(
 
     /** The blocks of a binding file. Older blocks in it are not for us. */
     fun episode(toml: StoryToml) {
-        val data = toml.source.data
         for (table in toml.tables.episode) {
-            val own = JsonObject(data.filterKeys(table.keys::contains))
-            if (own.isEmpty()) continue
-            val name = table.table.name
-            if (table.map) {
-                read(
-                    table,
-                    toml.file,
-                    toml.source,
-                    own.getValue(name),
-                    name,
-                )
-            } else {
-                read(table, toml.file, toml.source, own)
-            }
+            val (data, path) = table.written(toml.source.data) ?: continue
+            read(table, toml.file, toml.source, data, path)
         }
     }
 

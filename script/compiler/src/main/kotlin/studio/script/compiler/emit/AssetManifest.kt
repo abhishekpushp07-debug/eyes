@@ -7,9 +7,12 @@ import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.SoundsBinding
+import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.assets
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
+import studio.script.compiler.read.TomlSource
 import studio.script.model.StatusIndicator
 import java.io.IOException
 import java.nio.file.Files
@@ -18,6 +21,7 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 
 public data class AssetFile(
@@ -30,6 +34,10 @@ public data class AssetFile(
     public val id: String get() = path.substringAfterLast('/').substringBeforeLast('.')
 
     public fun matches(name: String): Boolean = name == id || name == path || name == path.substringAfterLast('/')
+
+    /** Whoever names a clip or a place also uses the file for large screens and the views from it. */
+    internal fun serves(name: String): Boolean =
+        matches(name) || (kind == "clip" && id == "$name.large") || (kind == "view" && id.startsWith("$name-"))
 }
 
 public data class AssetManifest(
@@ -44,9 +52,14 @@ public data class AssetManifest(
             .size
 
     public companion object {
-        public fun collect(source: TitleSource): AssetManifest {
+        public fun collect(source: TitleSource): AssetManifest = collect(source, StoryTables.all)
+
+        internal fun collect(
+            source: TitleSource,
+            tables: StoryTables,
+        ): AssetManifest {
             val problems = mutableListOf<Problem>()
-            val refs = references(source, problems)
+            val refs = references(source, problems) + named(source, tables)
             val dir = source.titleDir
             val files = collectFiles(dir, problems)
             val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
@@ -54,7 +67,7 @@ public data class AssetManifest(
             val hashes = mutableSetOf<String>()
             for (file in files) {
                 val ref = SourceRef(file.path, FIRST)
-                if (refs.none(file::matches)) {
+                if (refs.none(file::serves)) {
                     problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "Unused asset", ref))
                 }
                 if (!hashes.add(file.sha256)) {
@@ -139,6 +152,30 @@ private fun references(
         }
         addAll(SoundsBinding.titleFiles(source.titleDir, stages, problems))
     }
+
+/** What the story tables name, in the episodes and in the files of the whole title. Their faults are reported where they are read. */
+private fun named(
+    source: TitleSource,
+    tables: StoryTables,
+): Set<String> {
+    val episodes =
+        source.bindings
+            .mapNotNull {
+                BindingFile
+                    .read(
+                        it,
+                        tables,
+                    ).getOrNull()
+                    ?.story
+            }.flatMap { it.assets() }
+    val books =
+        tables.title.flatMap { table ->
+            val path = source.book[table.table.name]
+            val toml = path?.let { TomlSource.read(it).getOrNull() }
+            toml?.let { table.assets(path.name, it) }.orEmpty()
+        }
+    return (episodes + books).mapTo(mutableSetOf()) { it.id }
+}
 
 /** Folder, ending and kind. The first line that fits wins. Each road of TitleWalker below assets/ has its line. */
 private val kinds =
