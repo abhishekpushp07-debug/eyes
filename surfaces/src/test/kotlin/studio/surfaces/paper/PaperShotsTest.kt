@@ -57,6 +57,9 @@ internal class PaperShotsTest {
         shots("paper-fold-open") { desk.foldSurface(folds) }
         shots("paper-fold-one") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.last())))) }
         shots("paper-fold-packet") { desk.foldSurface(folds, FoldOpening("long", packet)) }
+        shot("paper-fold-half") {
+            desk.foldSurface(folds, FoldOpening("long", FoldPose(setOf(creases.last())), pushed = true))
+        }
         shots("paper-fold-in") { desk.foldSurface(folds, FoldOpening("long", packet, pushed = true)) }
         shots("paper-fold-out", large = true) { desk.foldSurface(folds, FoldOpening("small", packet, pushed = true)) }
     }
