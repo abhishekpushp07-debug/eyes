@@ -7,6 +7,6 @@ P73.04,built,f6f021030,2026-12-29,EndingsTest 3/3 on 24 roads of p72 against a s
 P73.05,built,462f8a9c2,2026-12-29,AfterwardsTest 3/3,needs creditsSeen in save 3 (asked S02)
 P73.06,built,075ad8fa1,2026-12-29,400 robot seasons 0 faults 0 stuck,the clip and the credit places come with S04 and S13; one ending on every road is proven when the table has a reader
 P73.19,built,bbee5ebd8,2026-12-29,CutTest 6/6: 39 seasons of mini p72 and the reference title cut at every settled question; a seeded later page pin is caught,the folder of the second save is P73.20
-P72.03,built,7ac01a33c,2026-12-29,RoadsTest 3/3 (600 random seasons against a plain recursion) and GroundsBindingTest 7/7 with 15 bad cases,the lead seeded four faults and none was noticed; follow-up with A
-P72.04,built,22a080a66,2026-12-29,CaseBoardTest 6/6,the lead's faults (an unseen exhibit; a stale frame) were caught
-P72.05,built,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,the lead's fault (stranger before missing) was caught; one line of LaidPapers without a test is with B
+P72.03,built,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B: done against the order; nine test holes that B and the lead found are closed in the follow-up; waits for P72.02
+P72.04,built,22a080a66,2026-12-29,CaseBoardTest 6/6,checked by the lead with two seeded faults (an unseen exhibit; a stale frame): caught; waits for P72.02
+P72.05,built,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead: a stranger before what is missing is caught; the untested line of LaidPapers has its test now; waits for P72.02

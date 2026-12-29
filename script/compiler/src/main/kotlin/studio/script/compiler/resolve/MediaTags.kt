@@ -25,6 +25,11 @@ public sealed interface Media {
         val description: String,
     ) : Media
 
+    /** A film with its length, where a loop is a picture that moves. */
+    public data class Video(
+        val seconds: Int,
+    ) : Media
+
     public data object LocationPin : Media
 
     public data class Voice(
@@ -47,10 +52,10 @@ public data class MediaMessage(
 public object MediaTags {
     private const val SECONDS_PER_MINUTE = 60
     private const val MIN_COUNT = 1
-    private const val SUPPORTED = "photo, screenshot, scan, video loop, location pin, voice note and forwarded"
+    private const val SUPPORTED = "photo, screenshot, scan, video, video loop, location pin, voice note and forwarded"
     private val bracketed = Regex("""\[([^\[\]]+)]""")
     private val counted = Regex("""(?:([0-9]+) )?(photos?|screenshots?|scans?)""")
-    private val duration = Regex("""voice note, ([0-9]+)\.([0-5][0-9])""")
+    private val duration = Regex("""(voice note|video), ([0-9]+)\.([0-5][0-9])""")
     private val mediaWords =
         setOf(
             "photo",
@@ -123,21 +128,17 @@ public object MediaTags {
                 Media.VideoLoop(tag.removePrefix("video loop").trim())
             }
 
-            tag.startsWith("voice note, ") -> {
-                voice(tag)
-            }
-
             else -> {
-                countedPicture(tag)
+                timed(tag) ?: countedPicture(tag)
             }
         }
 
-    private fun voice(tag: String): Media.Voice? {
-        val match = duration.matchEntire(tag) ?: return null
-        val (minutesText, secondsText) = match.destructured
+    private fun timed(tag: String): Media? {
+        val (kind, minutesText, secondsText) = duration.matchEntire(tag)?.destructured ?: return null
         val minutes = minutesText.toIntOrNull() ?: return null
         val seconds = minutes.toLong() * SECONDS_PER_MINUTE + secondsText.toInt()
-        return if (seconds <= Int.MAX_VALUE) Media.Voice(seconds.toInt()) else null
+        if (seconds > Int.MAX_VALUE) return null
+        return if (kind == "video") Media.Video(seconds.toInt()) else Media.Voice(seconds.toInt())
     }
 
     private fun countedPicture(tag: String): Media? {

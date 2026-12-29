@@ -13,7 +13,9 @@ public sealed interface FeedPicture {
         val frame: Int,
     ) : FeedPicture
 
-    public data object Dark : FeedPicture
+    public data class Dark(
+        val text: String? = null,
+    ) : FeedPicture
 
     public data object Outside : FeedPicture
 }
@@ -25,10 +27,18 @@ public sealed interface FeedPicture {
  */
 public class WallClock private constructor(
     public val wall: WallSpec,
-    internal val films: FilmTable,
+    public val films: Map<AssetId, FilmDef>,
     private val shifts: Map<String, Long>,
 ) {
-    public constructor(wall: WallSpec, films: FilmTable) : this(wall, films, emptyMap())
+    /** Takes the films of this wall and no other, so that whoever has the clock knows nothing of the rest. */
+    public constructor(wall: WallSpec, films: FilmTable) : this(
+        wall,
+        wall.feeds
+            .flatMap { it.record.films }
+            .mapNotNull { films[it.film] }
+            .associateBy { it.id },
+        emptyMap(),
+    )
 
     public val places: LongRange = START until wall.span.lengthMs
 
@@ -59,7 +69,9 @@ public class WallClock private constructor(
     ): FeedPicture {
         val time = printed(feed, place) - feed.camera.fastMs
         if (place !in places || time !in wall.recorded(feed)) return FeedPicture.Outside
-        if (feed.record.dark.any { time >= it.fromMs && time < it.untilMs }) return FeedPicture.Dark
+        feed.record.dark
+            .firstOrNull { time >= it.fromMs && time < it.untilMs }
+            ?.let { return FeedPicture.Dark(it.text) }
         for (piece in feed.record.films) {
             val clock = films[piece.film]?.size?.clock ?: continue
             val into = time - piece.atMs

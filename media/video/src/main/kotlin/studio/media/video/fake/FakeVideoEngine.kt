@@ -5,6 +5,7 @@ import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.ClipSequence
 import studio.media.video.api.VideoEngine
+import studio.media.video.host.WindowPicture
 import studio.media.video.host.rules.Deck
 import studio.media.video.host.rules.DeckEvents
 import studio.media.video.host.rules.Decks
@@ -90,6 +91,7 @@ public class FakePlayback internal constructor(
     internal val film: FilmPlayback,
     private val engine: FakeVideoEngine,
 ) : ClipSequence by film,
+    WindowPicture by film,
     Follower by film {
     /** The first picture has come. */
     public fun ready(): Unit = engine.ready(film)

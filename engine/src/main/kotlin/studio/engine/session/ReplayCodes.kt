@@ -73,12 +73,12 @@ internal class ReplayCodes(
         }
         for ((index, attempt) in after.world.pending.attempts) {
             val prior = before.pending.attempt(index)
-            val selected = attempt.tried.firstOrNull { it !in prior.tried } ?: continue
+            if (attempt.answers.size == prior.answers.size) continue
             when (val answer = attempt.answer) {
                 is ClauseTarget -> composed(index, answer)
                 is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
                 is SetOf -> laid(index, answer)
-                else -> write(Input.Choose(index, selected))
+                else -> write(Input.Choose(index, attempt.answers.last().option))
             }
             return
         }

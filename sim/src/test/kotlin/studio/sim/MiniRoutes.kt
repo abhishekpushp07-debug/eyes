@@ -21,6 +21,7 @@ import java.util.BitSet
 internal class MiniRoutes(
     private val title: TitlePack,
     private val pack: EpisodePack,
+    private val identity: (World) -> Any = WorldHash::of,
 ) {
     private val options =
         buildSet {
@@ -41,8 +42,8 @@ internal class MiniRoutes(
 
     fun explore(carry: Carry): Exploration<Stop> {
         val search =
-            Exhaustive<Step, Move<Input>, String, Stop>(
-                { step -> WorldHash.of(step.world) },
+            Exhaustive<Step, Move<Input>, Any, Stop>(
+                { step -> identity(step.world) },
                 ::terminal,
                 ::remaining,
                 ::advance,

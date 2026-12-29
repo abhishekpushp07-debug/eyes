@@ -1,0 +1,99 @@
+# What each new screen of Book 3 may take on a phone with 4 GB (decision 35). Checked by tools/book3/screens.py, measured by tools/device/screen_health.py.
+# memory_mb: PSS of the whole app while the screen stands · decoders: video decoders open at the same time · battery: percent of a full battery in ten minutes,
+# without the cable, at half brightness · frame_ms: 95 of 100 frames at most. `measured` holds the day of the first real number. Until then a line is our estimate.
+# Your screen takes more than its line? Say so on your hand page with the number you saw. The line changes there, not in the code.
+
+# Text, lists and drawn lines only. They fall under these rows of docs/budgets.md and get no line of their own.
+plain = ["case", "chain", "channel", "clock", "compare", "cross", "exhibit", "field", "leak", "search", "timeline"]
+plain_memory = "Memory (PSS) in a chat"
+ceiling = "Memory (PSS) with 3D viewer open"
+
+[[screen]]
+id = "film"
+phase = 54
+crew = "S04"
+memory_mb = 220
+decoders = 1
+frame_ms = 16.6
+battery = 2.5
+why = "A chat plus one decoder's frames at 540 lines. A second take shows its stills, because such a phone lends one decoder for certain."
+
+[[screen]]
+id = "opening"
+phase = 56
+crew = "S04"
+memory_mb = 220
+decoders = 1
+frame_ms = 16.6
+battery = 2.5
+why = "As the film. The poster stands first, so the decoder is asked for only when the film really begins."
+
+[[screen]]
+id = "picture"
+phase = 58
+crew = "S06"
+memory_mb = 210
+decoders = 0
+frame_ms = 16.6
+battery = 1.5
+why = "One photograph at its largest is 16 MB decoded, and the one beside it may be ready."
+
+[[screen]]
+id = "paper"
+phase = 59
+crew = "S07"
+memory_mb = 210
+decoders = 0
+frame_ms = 16.6
+battery = 1.5
+why = "Two sides of a sheet, each as large as a photograph. It moves only under the finger."
+
+[[screen]]
+id = "bench"
+phase = 62
+crew = "S08"
+memory_mb = 200
+decoders = 0
+frame_ms = 16.6
+battery = 1.5
+why = "At most 6 MB of pictures, and sound that is decoded in pieces. The sound decoder does not count as a video decoder."
+
+[[screen]]
+id = "reels"
+phase = 63
+crew = "S09"
+memory_mb = 220
+decoders = 1
+frame_ms = 16.6
+battery = 2.5
+why = "One clip plays. The next is opened early only on a phone that lends two decoders, and this one does not."
+
+[[screen]]
+id = "call"
+phase = 64
+crew = "S10"
+memory_mb = 220
+decoders = 1
+frame_ms = 16.6
+battery = 2.5
+why = "One moving face. The player's own picture is drawn and never comes from a camera."
+
+[[screen]]
+id = "live"
+phase = 64
+crew = "S10"
+memory_mb = 220
+decoders = 1
+frame_ms = 16.6
+battery = 2.5
+why = "One clip under a stream of comments, of which only those on the screen are kept."
+
+[[screen]]
+id = "place"
+phase = 68
+crew = "S13"
+memory_mb = 260
+decoders = 0
+frame_ms = 33.3
+battery = 4.0
+why = "The room may take what the 3D viewer of Book 1 takes. A room is looked at slowly, so 30 frames a second are enough and save the battery."

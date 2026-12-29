@@ -98,3 +98,21 @@ Sixth round, 29 December, 07:00 UTC.
     crew that compares story words tests one pair in Devanagari.
 43. **A right answer is stored by its option and its place in it**, never by a number that counts across options, so that an ordinary text update cannot change an old answer.
     P52.06 stays out of the join until this is in, because save format 3 would freeze it. A finished save may carry the new form; an old one must open.
+
+Seventh round, 29 December, 07:05 UTC.
+
+44. **Save format 3 may join as a draft** (changes the third sentence of 43): S01, S03 and others already stand on it, and holding it back would hold them back. It is a draft
+    until S02 has put the answer in its new form and says so on its page; until then no build with it goes to a tester, and it may still change without a step for older
+    saves. Saves of format 1 and 2 must open the whole time.
+45. **The time limits of `PackBudgetTest` and `SearchBudgetTest` count the time of their own thread**, as S02 proposes. The limits stay where they are. Once at every gate the
+    old wall clock is measured too, alone, with `quiet.sh`. S11 makes the change.
+
+Eighth round, 29 December, 07:20 UTC.
+
+46. **P67.14, option A**: a silence is named by both its ends, and a declared lane of null means any lane. The bracket of P67.10 comes to rest on the ends by itself, so nobody
+    needs a steady hand for it. The list of last resort finds the messages of a timeline question too.
+47. **P74.01, option A**: when the story hands over a clue that still lies there to be picked up, it closes the offer and gives it. A player who overlooked it is not left with a
+    proof that stays shut. No title of today does this, so no pack, hash or save may change: prove that with the four titles.
+48. **S12 makes both changes itself** in S02's files, as two commits of its own on top of S02's next hash; S02 reads them. S02 has enough to carry.
+49. **The CTO lends readers.** Independent readers check, from 07:20 on, the `built` pockets of S07 (Phase 59), S09, S10, S11 and S01. These crews go on building and send no
+    second agent to the same pockets. The result stands in `AUDIT-2.md`: a pocket it confirms may be marked `done` with "confirmed by AUDIT-2", if what it stands on is `done`.

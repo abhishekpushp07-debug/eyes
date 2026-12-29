@@ -9,6 +9,7 @@ import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.ClipSequence
 import studio.media.video.api.PlaybackState
+import studio.media.video.host.WindowPicture
 import studio.media.video.time.FilmPiece
 import studio.media.video.time.NO_FILE
 import studio.media.video.time.Timeline
@@ -27,6 +28,7 @@ internal class FilmPlayback(
     loop: Boolean,
     private val engine: StudioVideo,
 ) : ClipSequence,
+    WindowPicture,
     Follower,
     DeckEvents {
     private val first = FilmPiece(clip, loop)
@@ -54,6 +56,7 @@ internal class FilmPlayback(
     private val usable get() = !closed && status.value !is PlaybackState.Failed
     override val state: StateFlow<PlaybackState> = status.asStateFlow()
     override val live: StateFlow<Boolean> = moving.asStateFlow()
+    override val pictured: Int? get() = reel?.takeIf { windowed && it.picture }?.deck?.shown
     private val on = piece.asStateFlow()
 
     /** Whoever asks for the piece before the frame hears the same. */
