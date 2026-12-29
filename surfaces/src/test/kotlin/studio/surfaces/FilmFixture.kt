@@ -47,9 +47,9 @@ import java.time.Duration
 /** Ten seconds of a yard: twenty stills of twelve frames, two moments the story knows and four lines that are heard. */
 @Suppress("MagicNumber") // A made-up film.
 internal object Yard {
-    val poster = AssetId("yard.poster")
-    val sheet = AssetId("yard.strip")
-    val close = AssetId("yard.close")
+    val poster = AssetId("yard-poster")
+    val sheet = AssetId("yard-strip")
+    val close = AssetId("yard-close")
     val film =
         FilmDef(
             AssetId("yard"),

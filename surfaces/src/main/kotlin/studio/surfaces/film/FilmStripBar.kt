@@ -73,13 +73,8 @@ internal fun FilmStripBar(
             .semantics {
                 setProgress { onFrame(it.roundToInt().coerceIn(START, film.size.frames.dec())).let { true } }
                 if (runs()) return@semantics
-                progressBarRangeInfo =
-                    ProgressBarRangeInfo(
-                        frame().toFloat(),
-                        ORIGIN..film.size.frames
-                            .dec()
-                            .toFloat(),
-                    )
+                val last = film.size.frames.dec()
+                progressBarRangeInfo = ProgressBarRangeInfo(frame().toFloat(), ORIGIN..last.toFloat())
                 stateDescription = film.size.time(frame())
             }.pointerInput(hand) { hands(hand, perFrame(film)) }
             .clipToBounds()
@@ -141,11 +136,9 @@ private fun DrawScope.stills(
     val wide = film.cellWide(high)
     val top = size.height - high - EDGE.dp.toPx()
     val start = center.x - place * perFrame(film)
-    val seen =
-        (-start / wide).toInt().coerceAtLeast(
-            START,
-        )..((size.width - start) / wide).toInt().coerceAtMost(strip.count.dec())
-    for (cell in seen) {
+    val first = (-start / wide).toInt().coerceAtLeast(START)
+    val last = ((size.width - start) / wide).toInt().coerceAtMost(strip.count.dec())
+    for (cell in first..last) {
         val left = start + cell * wide
         val part = sheet?.let { strip.part(cell, it) }
         if (part == null) {
@@ -174,10 +167,7 @@ private class CounterFace(
 
     fun DrawScope.print(time: String) {
         val left = center.x - time.length * wide / HALF
-        time.forEachIndexed {
-            at,
-            sign,
-            ->
+        time.forEachIndexed { at, sign ->
             signs[sign]?.let { drawText(it, topLeft = Offset(left + at * wide, ORIGIN)) }
         }
     }

@@ -41,37 +41,7 @@ import studio.ui.kit.tokens.ColorTokens
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
-internal class FilmPageTest {
-    private fun open(decoders: Int = 1): FakePlayback {
-        val engine = FakeVideoEngine(SystemClock::uptimeMillis, decoders)
-        engine.open(Yard.clip, ClipRole.MAIN)
-        return checkNotNull(engine.at(ClipRole.MAIN))
-    }
-
-    /** A decoder whose pictures come when the test says so. */
-    private class Late(
-        film: FakePlayback,
-    ) : ClipPlayback by film,
-        WindowPicture {
-        override var pictured: Int? = 0
-
-        override fun detach(surface: Surface) = Unit
-    }
-
-    private lateinit var state: FilmPageState
-
-    private fun page(
-        playback: ClipPlayback = open(),
-        font: Float = 1f,
-        film: FilmDef = Yard.film,
-        play: FilmPhone.() -> Unit,
-    ) = filmPhone(font, content = {
-        FilmPage(rememberFilmPage(playback, film, FilmPlaces()).also { state = it })
-    }, play = play)
-
-    /** The middle of the picture, away from its number. */
-    private fun Bitmap.stage() = getPixel(FilmPhone.WIDE / 2, 90)
-
+internal class FilmPageTest : FilmHands() {
     @Test
     fun aTapStopsTheFilmAndLetsItGoOn() =
         page {
@@ -87,118 +57,6 @@ internal class FilmPageTest {
             assertEquals(stands, state.frame)
             assertEquals(PlaybackState.Paused(stands), state.playback.state.value)
         }
-
-    @Test
-    fun theFirstMoveAnywhereOnTheStripIsSeenInTheSameTurnOfTheScreen() {
-        for (x in listOf(100f, 180f, 356f)) {
-            val film = Late(open().apply { attach() })
-            page(film) {
-                turn(5)
-                touch(MotionEvent.ACTION_DOWN, x, STRIP)
-                touch(MotionEvent.ACTION_MOVE, x - 90f, STRIP)
-                turn()
-                assertEquals(13, film.frame())
-                assertEquals(Yard.color(1), draw().stage())
-            }
-        }
-    }
-
-    @Test
-    fun betweenTwoPicturesThereIsNeverABlackOrAnOldOne() {
-        val film = Late(open().apply { attach() })
-        page(film) {
-            turn(5)
-            val window = draw().stage()
-            touch(MotionEvent.ACTION_DOWN, 350f, STRIP)
-            var x = 350f
-            while (x > 10f) {
-                x -= 40f
-                touch(MotionEvent.ACTION_MOVE, x, STRIP)
-                turn()
-                if (state.frame < 12) continue
-                assertEquals(Yard.color(state.frame / 12), draw().stage())
-            }
-            turn(100)
-            assertEquals(Yard.color(state.frame / 12), draw().stage())
-            film.pictured = state.frame
-            turn(2)
-            assertEquals(Yard.color(state.frame / 12), draw().stage())
-            turn(2)
-            assertEquals(window, draw().stage())
-            assertNotEquals(window, Yard.color(state.frame / 12))
-        }
-    }
-
-    /** Between two lines that are heard, because words are composed when others come. */
-    @Test
-    fun aStripThatIsDraggedOverTenThousandPlacesComposesThePageOnce() =
-        page {
-            touch(MotionEvent.ACTION_DOWN, 350f, STRIP)
-            touch(MotionEvent.ACTION_MOVE, 250f, STRIP)
-            turn(120)
-            val before = composed
-            val seen = mutableSetOf<Int>()
-            repeat(10_000) { at ->
-                val swing = (at % 340).let { if (it < 170) it else 340 - it }
-                touch(MotionEvent.ACTION_MOVE, 250f - swing, STRIP)
-                turn()
-                seen += state.frame
-            }
-            assertEquals((15..41).toSet(), seen)
-            assertEquals(before, composed)
-        }
-
-    /** The first [visit] is over when the second begins, as when he looks something up in the conversation. */
-    private fun comesBack(
-        again: () -> SaveableStateRegistry,
-        places: () -> FilmPlaces,
-    ) {
-        val zoom = FilmZoom(1.5f, Offset(0.4f, 0.6f))
-        var left = 0
-
-        fun visit(play: FilmPhone.() -> Unit) {
-            val playback = open()
-            val (registry, kept) = again() to places()
-            filmPhone(content = {
-                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-                    FilmPage(rememberFilmPage(playback, Yard.film, kept).also { state = it })
-                }
-            }) {
-                play()
-                saved = registry.performSave()
-            }
-            assertEquals(PlaybackState.Paused(state.frame), playback.state.value)
-        }
-        visit {
-            state.go(100)
-            state.zoom = zoom
-            tap(PICTURE)
-            turn(40)
-            assertTrue(state.playing)
-            left = state.frame
-            assertTrue(left in 112..118)
-        }
-        visit {
-            assertEquals(Yard.color(left / 12), draw().stage())
-            assertEquals(left, state.frame)
-            assertEquals(left, state.playback.frame())
-            assertEquals(zoom, state.zoom)
-            assertFalse(state.playing)
-            turn(20)
-            assertEquals(left, state.frame)
-        }
-    }
-
-    private var saved: Map<String, List<Any?>>? = null
-
-    @Test
-    fun aVisitToTheConversationLeavesThePlaceTheZoomAndAFilmThatStands() {
-        val places = FilmPlaces()
-        comesBack({ SaveableStateRegistry(null) { true } }) { places }
-    }
-
-    @Test
-    fun soDoesAWindowThatAndroidTookAway() = comesBack({ SaveableStateRegistry(saved) { true } }) { FilmPlaces() }
 
     @Test
     fun theNewestLineIsThereInLargeLettersAndTheStripStaysOnTheScreen() =
@@ -280,55 +138,6 @@ internal class FilmPageTest {
         }
 
     @Test
-    fun aTapOnTheStripBringsWhatWasTouchedUnderTheLine() =
-        page {
-            tap(Offset(180f + 78 * 2, STRIP))
-            turn(20)
-            assertEquals(23, state.frame)
-            tap(Offset(180f - 78, STRIP))
-            turn(20)
-            assertEquals(11, state.frame)
-        }
-
-    @Test
-    fun aHandOnTheStripStopsTheFilmWhereItIs() =
-        page {
-            tap(PICTURE)
-            turn(60)
-            assertTrue(state.playing)
-            val seen = state.frame
-            touch(MotionEvent.ACTION_DOWN, 90f, STRIP)
-            turn(60)
-            assertFalse(state.playing)
-            assertTrue("$seen, then ${state.frame}", state.frame - seen <= 1)
-            touch(MotionEvent.ACTION_CANCEL, 90f, STRIP)
-        }
-
-    @Test
-    fun aStripThatRollsGivesWayToTheFilm() =
-        page {
-            fun swing() {
-                touch(MotionEvent.ACTION_DOWN, 300f, STRIP)
-                for (x in listOf(260f, 200f, 140f)) {
-                    turn()
-                    touch(MotionEvent.ACTION_MOVE, x, STRIP)
-                }
-                touch(MotionEvent.ACTION_UP, 140f, STRIP)
-            }
-            swing()
-            val let = state.frame
-            turn(200)
-            assertTrue("$let to ${state.frame}", state.frame > let + 20)
-            state.go(0)
-            swing()
-            turn(3)
-            tap(PICTURE)
-            assertTrue(state.playing)
-            turn(60)
-            assertTrue(state.playing)
-        }
-
-    @Test
     fun whatIsUnderTwoFingersStaysThereUntilThePixelsEnd() {
         val most = Yard.film.mostZoom(1_080f)
         assertEquals(1_920f / 1_080, most)
@@ -344,10 +153,5 @@ internal class FilmPageTest {
         val pushed = near.by(1f, finger, Offset(9f, 9f), most)
         assertEquals(0.5f / 1.4f, pushed.middle.x)
         assertEquals(FilmZoom(), pushed.by(0.1f, finger, Offset.Zero, most))
-    }
-
-    private companion object {
-        val PICTURE = Offset(250f, 150f)
-        const val STRIP = 540f
     }
 }
