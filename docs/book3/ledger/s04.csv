@@ -6,3 +6,6 @@ P54.04,built,this,2026-12-29,"JVM WallClockTest: 200 random walls against a slow
 P54.05,built,this,2026-12-29,"JVM WallClockTest: trail, back, start anew","answer is a Sequence of Hotspot(wall, camera)"
 P56.06,built,this,2026-12-29,"SIM FirstChoiceTest 3/3 with Gradle","the small fixture asks after 11.5 s"
 P54.22,pending-build,this,2026-12-29,"JVM SpokenFilmTest 3/3: the list says what the picture shows at 85,000 places","the pure half only; the screen half waits for the pages"
+P54.07,built,1c2c00371,2026-12-29,"unittest 16/16 in 64 s","every drawn film carries its frame number in the picture; the breaking run is under way"
+P56.01,built,this,2026-12-29,"JVM WallTableTest 6/6","`opening` is a field of the table films, no table of its own; the bands of the standard come with P56.17"
+P56.02,built,this,2026-12-29,"JVM OpeningPlayTest 5/5: 20,000 random orders end in the phone","fade 300 ms, ten minutes of patience"
