@@ -40,6 +40,60 @@ internal class ThermalGuardTest {
         if (scale == 1.0) 12L else 8L
     }
 
+    @Test fun laterGrowthAtTheLimitStaysLiveButOneMoreByteRetiresWithoutHeat() {
+        var extra = 0L
+        host.budget = Budget(20, { extra + (host.pixels?.size ?: 0) }) { 12 }
+        guard.open(host, true, 0, 0)
+        extra = 8
+        guard.update(1, 0, false)
+        assertEquals(12, host.pixels?.size)
+        extra++
+        guard.update(2, 0, false)
+        assertNull(host.pixels)
+        extra = 0
+        guard.update(3, 0, false)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.open(host, true, 4, 0)
+        guard.close()
+        assertEquals(listOf(full, "release"), events.takeLast(2))
+    }
+
+    @Test fun transientOverrunDuringGestureTakesPriorityOverPendingResize() {
+        var used = 0L
+        host.budget = Budget(20, { used }) { 12 }
+        guard.open(host, true, 0, 0)
+        level = Level.LIGHT
+        used = 21
+        guard.update(1, 0, true)
+        assertEquals(listOf(full), events)
+        used = 8
+        guard.update(2, 0, false)
+        assertNull(host.pixels)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.open(host, true, 3, 0)
+        guard.close()
+        assertEquals(listOf(reduced, "release"), events.takeLast(2))
+    }
+
+    @Test fun invalidLiveCounterFallsBackOnceAndStopsPollingAfterRelease() {
+        val failures = listOf<() -> Long?>({ null }, { -1 }, { error("lost") }, { throw OutOfMemoryError() })
+        for (failure in failures) {
+            var read: () -> Long? = { 0 }
+            host.budget = Budget(20, { read() }) { 12 }
+            guard.open(host, true, 0, 0)
+            read = failure
+            guard.update(1, 0, false)
+            assertNull(host.pixels)
+            read = { throw AssertionError("read after release") }
+            guard.update(2, 0, false)
+            guard.close()
+            assertEquals(listOf(full, "still", "release"), events)
+            events.clear()
+        }
+    }
+
     @Test fun replacementFitsExactlyWithOldPixelsStillCharged() {
         host.budget = measured(20)
         guard.open(host, true, 0, 0)

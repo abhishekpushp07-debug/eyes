@@ -12,11 +12,15 @@ Set `Host.budget` to the host's inclusive byte limit, a current usage counter an
 
 The guard samples before opening or resizing. A missing, invalid or excessive reading skips the live call. A successful call must also leave usage within the quoted peak. A failed check selects the still and releases any attempted or existing renderer once. The host must still enforce the quote at allocation time. A later measurement cannot prevent a transient overrun.
 
+Keep the same budget throughout an open viewer. Call `update` after memory changes as well as on thermal and gesture events. While live, the guard checks current usage against the inclusive limit. A resize already performs that check during admission. A later overrun or unreadable counter selects the still even if heat is unchanged. During a gesture this decision waits for lift and takes priority over a pending resize, even if usage recovers first. Only a fresh viewer retries, subject to its own budget and the existing thermal cooldown.
+
 The JVM fixture holds 12 pixel bytes while allocating 8 replacement bytes. A 20-byte limit permits the resize. At 19 bytes, the guard waits for gesture end and switches directly to the still. This measures array payloads only. The platform must account for overhead and native memory.
 
 If opening or resizing the renderer runs out of memory, the guard switches to the ready still and releases the renderer once. Both callbacks must complete without throwing or allocating new buffers. The viewer stays on stills until closed. A fresh viewer must still meet the current heat and memory limits.
 
 Two JVM tests inject `OutOfMemoryError` from `Host.live` during initial acquisition and during a deferred resize at gesture end. They exercise fallback order and lifetime without exhausting the heap.
+
+Three further tests cover growth to 20 then 21 bytes after opening, a transient overrun during a gesture, and missing, negative or throwing live counters. All three reproduced the missing fallback before the fix. The class now has 19 JVM tests.
 
 Android signal and lifecycle wiring, real governor and renderer integration, device heat and frame measurements remain open.
 

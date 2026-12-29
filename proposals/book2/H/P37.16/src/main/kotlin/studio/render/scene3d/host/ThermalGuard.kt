@@ -11,11 +11,13 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
         val usedBytes: () -> Long?,
         val peakGrowthBytes: (scaleCeiling: Double) -> Long?,
     ) {
+        fun withinLimit(ceiling: Long = limitBytes): Boolean = (usedBytes() ?: -1L) in 0L..ceiling
+
         fun admit(scaleCeiling: Double, acquire: () -> Boolean): Boolean {
             val growth = peakGrowthBytes(scaleCeiling) ?: return false
             val used = usedBytes() ?: return false
             if (used !in 0L..limitBytes || growth !in 0L..(limitBytes - used)) return false
-            return acquire() && (usedBytes() ?: -1L) in 0L..(used + growth)
+            return acquire() && withinLimit(used + growth)
         }
     }
 
@@ -33,6 +35,7 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
 
     private var viewer: Host? = null
     private var applied: Level? = null
+    private var budgetFailed = false
     private var peak = Level.NORMAL
     private var coolSince: Long? = null
     private var lastTime = 0L
@@ -50,12 +53,19 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
     fun update(nowMs: Long, governorStepsLost: Int, gestureActive: Boolean) {
         sample(nowMs, governorStepsLost)
         val host = viewer ?: return
-        if (!gestureActive && peak > (applied ?: Level.NORMAL)) apply(host, peak)
+        val current = applied ?: return
+        if (current == Level.THROTTLED) return
+        if (!budgetFailed && peak != Level.THROTTLED && (gestureActive || peak == current)) {
+            budgetFailed = !tryLive { host.budget?.withinLimit() ?: true }
+        }
+        val target = if (budgetFailed) Level.THROTTLED else peak
+        if (!gestureActive && target > current) apply(host, target)
     }
 
     fun close() {
         val host = viewer ?: return
         viewer = null
+        budgetFailed = false
         if (applied != Level.THROTTLED) host.releaseRenderer()
         applied = null
     }
@@ -77,6 +87,14 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
         lastTime = maxOf(lastTime, nowMs)
     }
 
+    private inline fun tryLive(action: () -> Boolean): Boolean = try {
+        action()
+    } catch (_: OutOfMemoryError) {
+        false
+    } catch (_: Exception) {
+        false
+    }
+
     private fun apply(host: Host, level: Level) {
         var release = applied != null
         if (level != Level.THROTTLED) {
@@ -86,12 +104,8 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
                 release = true
                 return host.live(full, scale, full)
             }
-            val live = try {
+            val live = tryLive {
                 host.budget?.admit(scale, ::acquire) ?: acquire()
-            } catch (_: OutOfMemoryError) {
-                false
-            } catch (_: Exception) {
-                false
             }
             if (live) {
                 applied = level
