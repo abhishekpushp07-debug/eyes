@@ -9,6 +9,10 @@ Immediately before returning either charge, sample the registered total through
 P47.05 sampleBeforeRefund(). During a budget-driven trim the pre-trim sample covers
 both. A failed read leaves that charge and host resource intact for a cleanup retry
 after the owner has corrected the pool. No sampling call consumes the pending action.
+If background, pressure or detach interrupts a live clip, a failed refund leaves
+the old decoder due for release. A poll, step, seek or eligible play retries it
+before the frame can move or the decoder can be reused. After recovery the host
+receives the original paused frame. Resuming needs fresh admission and focus.
 At natural completion, silence the clip once, even if accounting fails. The active
 viewer retries the outstanding release on the next poll, move or replay. Only after
 the final frame is returned may replay request a new decoder and voice focus.

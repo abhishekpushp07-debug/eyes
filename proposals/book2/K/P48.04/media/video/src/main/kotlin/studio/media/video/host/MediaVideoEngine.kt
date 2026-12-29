@@ -61,20 +61,19 @@ internal class MediaVideoEngine(
             if (!stills) lease.host.dropVoice()
         }
 
-        override fun frame(): Int {
-            val at = player.frame()
-            // A failed accounting read leaves the decoder held after silence has already run.
-            if (lease.active === this && (!attached || state.value == PlaybackState.Ended)) {
+        private fun retireIfNeeded() {
+            if (lease.active === this && (!attached || lease.releasePending || state.value == PlaybackState.Ended)) {
                 silence()
                 lease.release()
             }
-            return at
         }
+
+        override fun frame(): Int = player.frame().also { retireIfNeeded() }
 
         override fun pause() {
             player.pause()
             silence()
-            if (lease.active === this && state.value == PlaybackState.Ended) lease.release()
+            retireIfNeeded()
         }
 
         override fun step(frames: Int) {
@@ -85,14 +84,14 @@ internal class MediaVideoEngine(
         override fun seekTo(frame: Int) {
             // Freeze the old clock once. A live seek keeps the decoder, focus and screen.
             player.pause()
-            if (state.value == PlaybackState.Ended) frame()
+            retireIfNeeded()
             player.seekTo(frame)
             if (watching) player.play()
         }
 
         override fun speed(times: Float) {
             player.speed(times)
-            if (state.value == PlaybackState.Ended) frame()
+            retireIfNeeded()
         }
 
         override fun close() {

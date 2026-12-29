@@ -394,6 +394,41 @@ class DecoderLeaseTest {
     }
 
     @Test
+    fun failedMidClipRefundKeepsTheOldFrameUntilRelease() {
+        val images = Pictures()
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        val viewer = MediaVideoEngine(owner, clock)
+        val interruptions = listOf<(ClipPlayback) -> Unit>({ it.detach() }, { owner.background() }, { owner.pressure() })
+        for (interrupt in interruptions) {
+            val p = viewer.open(clip)
+            p.attach(Surface())
+            p.play()
+            val attempts = host.attempts
+            now += 1125
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> { interrupt(p) }
+            owner.foreground()
+            assertFailsWith<IllegalArgumentException> { p.seekTo(17) }
+            assertFailsWith<IllegalArgumentException> { p.step(1) }
+            assertFailsWith<IllegalArgumentException> { p.frame() }
+            if (clock.attached) assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(PlaybackState.Paused(27), p.state.value)
+            assertEquals(1, host.held)
+            assertFalse(host.voice || host.screen)
+            images.resident = 0
+            p.seekTo(17)
+            assertEquals(27, host.picture)
+            assertEquals(512L, owner.bytes())
+            if (!clock.attached) p.attach(Surface())
+            p.play()
+            assertEquals(attempts + 1, host.attempts)
+            assertEquals(17, host.acquiredAt)
+            p.close()
+            assertEquals(0L, owner.bytes())
+        }
+    }
+
+    @Test
     fun seekAndStepBeforeEndPollReturnTheDecoderAtTheLastFrame() {
         for (step in listOf(false, true)) {
             val p = engine.open(clip)

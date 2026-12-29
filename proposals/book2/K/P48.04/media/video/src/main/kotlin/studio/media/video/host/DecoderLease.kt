@@ -27,6 +27,8 @@ internal class DecoderLease(
     override val name = PoolKind.DECODED_PICTURES.id
     private var held = false
     private var pinned = false
+    var releasePending = false
+        private set
     var visible = true
         private set
     var active: ClipPlayback? = null
@@ -55,7 +57,10 @@ internal class DecoderLease(
 
     fun release() {
         if (!held) return
+        // The old decoder must stay silent and charged until this read succeeds.
+        releasePending = true
         budget.sampleBeforeRefund()
+        releasePending = false
         held = false
         host.release(checkNotNull(active).frame())
     }
