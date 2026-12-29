@@ -2,6 +2,8 @@ package studio.surfaces.paper
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,12 +114,27 @@ internal class PaperReaderTest {
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
         }
 
-    /** The finger that pulls a divider belongs to two pictures. Over a sheet it would show a hand that does nothing. */
+    /**
+     * The tool as the app installs it, with its coach, and the engine that weighs what it is told. The finger that pulls a divider
+     * belongs to two pictures. Over a sheet it would show a hand that does nothing.
+     */
     @Test
-    fun noPaperIsOpenedWithTheGestureOfADivider() {
+    fun allSixFormsAreAnsweredInARowAndTheCoachStaysSilent() {
         val divider = Lexicons.defaults.text(LexKeys.GUIDE_DIVIDER)
-        val shown = (paperForms + "overlay").filter { form -> divider in asked(form) { it, card -> card.coached(it) } }
-        assertEquals(listOf("overlay"), shown)
+        assertTrue("Two pictures", divider in asked("overlay") { owner, card -> card.coached(owner) })
+        assertEquals(paperForms, PaperRound.roads.map { it.first }.toSet())
+        PaperRound().use { round ->
+            for ((form, road) in PaperRound.roads) {
+                val question = round.prompt?.index
+                round.read {
+                    assertFalse(form, says(divider))
+                    road()
+                }
+                assertNotEquals("$form is answered", question, round.prompt?.index)
+            }
+            assertNull(round.prompt)
+            assertEquals(emptyList<String>(), round.coached)
+        }
     }
 
     private companion object {
