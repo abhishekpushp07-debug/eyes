@@ -3,6 +3,7 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
+import studio.engine.paper.withWriting
 import studio.engine.phone.Phones
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
@@ -29,7 +30,7 @@ internal fun SessionState.viewAfter(
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
-        else -> null
+        else -> withWriting(intent)
     }
 
 private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): ViewState {
