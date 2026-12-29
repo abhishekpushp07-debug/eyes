@@ -14,7 +14,8 @@ sys.path.insert(0, str(HERE))
 import intake  # noqa: E402
 import make_film  # noqa: E402
 
-TOLD = ["--source", "composed", "--by", "tests", "--licence", "own work", "--date", "2026-01-01"]
+TOLD = ["--episode", "2", "--source", "composed", "--by", "tests", "--licence", "own work", "--date", "2026-01-01"]
+CLIP, IMG = "assets/clip/e2", "assets/img/e2"
 FILMS = tomllib.loads((HERE / "films.toml").read_text("utf-8"))
 
 
@@ -48,8 +49,8 @@ class IntakeTest(unittest.TestCase):
 
     def test_what_comes_out_is_what_every_phone_can_play(self):
         self.assertEqual("", self.loud.stderr)
-        for size, wide, high in (("small", 640, 360), ("large", 960, 540)):
-            film = self.dir / f"out/loud.{size}.mp4"
+        for size, wide, high in (("", 640, 360), (".large", 960, 540)):
+            film = self.dir / f"out/{CLIP}/loud{size}.mp4"
             told = json.loads(intake.run("ffprobe", "-v", "error", "-show_streams", "-show_packets", "-of", "json", film))
             picture, sound = told["streams"]
             self.assertEqual(("h264", "Main", wide, high, 0, "15/1", "150", "bt709", "tv"), tuple(picture[key] for key in (
@@ -67,39 +68,43 @@ class IntakeTest(unittest.TestCase):
                 self.assertNotIn(word, data)
 
     def test_the_record_says_where_it_came_from_and_what_it_is(self):
-        told = tomllib.loads((self.dir / "out/loud.asset.toml").read_text("utf-8"))
-        sums = told.pop("sha256")
+        whence = {"source": "composed", "maker": "tests", "licence": "own work", "date": "2026-01-01"}
         numbers = {"frames": 150, "fps": 15, "columns": 4, "rows": 6, "count": 24}
-        self.assertEqual({"source": "composed", "maker": "tests", "licence": "own work", "date": "2026-01-01", **numbers}, told)
         self.assertEqual(numbers, tomllib.loads(self.loud.stdout))
-        self.assertEqual({"input", "loud.small.mp4", "loud.large.mp4", "loud.poster.webp", "loud.strip.webp"}, set(sums))
-        for name, value in sums.items():
-            path = self.dir / "loud.mov" if name == "input" else self.dir / "out" / name
-            self.assertEqual(value, hashlib.sha256(path.read_bytes()).hexdigest())
+        for place, more, names in ((CLIP, numbers, {"loud.mp4", "loud.large.mp4"}),
+                                   (IMG, {"part_of": f"{CLIP}/loud.mp4"}, {"loud.poster.webp", "loud.strip.webp"})):
+            folder = self.dir / "out" / place
+            told = tomllib.loads((folder / "loud.asset.toml").read_text("utf-8"))
+            sums = told.pop("sha256")
+            self.assertEqual({**whence, **more}, told)
+            self.assertEqual({"input", *names}, set(sums))
+            for name, value in sums.items():
+                path = self.dir / "loud.mov" if name == "input" else folder / name
+                self.assertEqual(value, hashlib.sha256(path.read_bytes()).hexdigest())
 
     def test_each_still_of_the_strip_is_its_frame(self):
-        with Image.open(self.dir / "out/loud.strip.webp") as sheet:
+        with Image.open(self.dir / "out" / IMG / "loud.strip.webp") as sheet:
             self.assertEqual((640, 540), sheet.size)
             read = [make_film.read_number(sheet.crop((i % 4 * 160, i // 4 * 90, i % 4 * 160 + 160, i // 4 * 90 + 90)))
                     for i in range(24)]
         self.assertEqual([i * 150 // 24 for i in range(24)], read)
-        with Image.open(self.dir / "out/loud.poster.webp") as poster:
+        with Image.open(self.dir / "out" / IMG / "loud.poster.webp") as poster:
             self.assertEqual(((960, 540), 0), (poster.size, make_film.read_number(poster)))
 
     def test_a_second_run_gives_the_same_bytes_and_mute_takes_the_sound_away(self):
         self.take("loud.mov", "loud", folder="again")
-        again = sorted((self.dir / "again").iterdir())
-        self.assertEqual(5, len(again))
+        again = [path for path in (self.dir / "again").rglob("*") if path.is_file()]
+        self.assertEqual(6, len(again))
         for path in again:
-            self.assertEqual(path.read_bytes(), (self.dir / "out" / path.name).read_bytes(), path.name)
+            self.assertEqual(path.read_bytes(), (self.dir / "out" / path.relative_to(self.dir / "again")).read_bytes(), path.name)
         self.take("loud.mov", "loud", *TOLD, "--mute", folder="mute")
-        self.assertFalse(intake.probe(self.dir / "mute/loud.small.mp4")[3])
+        self.assertFalse(intake.probe(self.dir / "mute" / CLIP / "loud.mp4")[3])
 
     def test_a_quick_film_is_thinned_and_a_standing_one_stays_upright(self):
         self.ffmpeg("-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=60:d=1", "-preset", "ultrafast", self.dir / "tall.mp4")
         done = self.take("tall.mp4", "tall")
         self.assertEqual({"frames": 30, "fps": 30, "columns": 6, "rows": 4, "count": 24}, tomllib.loads(done.stdout))
-        track, _, keys, _ = intake.probe(self.dir / "out/tall.small.mp4")
+        track, _, keys, _ = intake.probe(self.dir / "out" / CLIP / "tall.mp4")
         self.assertEqual((360, 640, [0, 15]), (track["width"], track["height"], keys))
 
     def test_bad_films_are_refused_in_one_sentence(self):
@@ -120,10 +125,11 @@ class IntakeTest(unittest.TestCase):
         self.assertEqual(5, intake.check(*intake.probe(self.dir / "long.mp4")[:2], "opening"))
 
     def test_nothing_comes_in_without_its_maker_and_licence(self):
-        for gone in ("--by", "--licence", "--source"):
+        for gone in ("--by", "--licence", "--source", "--episode"):
             at = TOLD.index(gone)
             self.assertEqual(2, self.take("loud.mov", "loud", *TOLD[:at], *TOLD[at + 2:]).returncode)
-        for name, words in (("Loud", TOLD), ("loud", [*TOLD, "--by", " "]), ("loud", ["--source", "generated", *TOLD[2:]])):
+        for name, words in (("Loud", TOLD), ("loud", [*TOLD, "--by", " "]), ("loud", [*TOLD, "--episode", "0"]),
+                            ("loud", [*TOLD, "--source", "generated"])):
             self.assertEqual(1, self.take("loud.mov", name, *words).returncode)
 
     def test_a_strip_wastes_no_place_and_stays_small_enough(self):

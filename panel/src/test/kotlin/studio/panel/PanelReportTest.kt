@@ -149,6 +149,14 @@ class PanelReportTest {
         assertNull(report(before + after).lines.getValue(changed))
     }
 
+    /** An ending may stand in the middle of a script. Whoever got there is through, the lines behind it as well. */
+    @Test
+    fun whoeverFinishedHasPassedEveryLine() {
+        val stopped = List(GroupCounts.SMALLEST) { player("1 stop 40 day, 2 finished 56") }
+        val report = report(stopped + player("2 finished 30"))
+        assertEquals(listOf("6: {ANY=5, DAY=5}"), report.byLine().values.toList())
+    }
+
     @Test
     fun wordsComeWithoutAMarkAndOnlyWhenTicked() {
         val at = record("1 left 18").at

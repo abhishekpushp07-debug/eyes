@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.runTest
 import studio.engine.director.DirectorSnapshot
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
+import studio.engine.session.CachedPacks
+import studio.engine.session.History
 import studio.engine.session.PackSource
 import studio.engine.session.Restored
 import studio.engine.session.SessionNotice
@@ -18,8 +20,11 @@ import studio.engine.world.EpisodeKey
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
+import studio.script.model.Cast
+import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.testkit.TestDispatchers
 import kotlin.test.Test
@@ -39,6 +44,7 @@ internal class EarlierEditionTest {
     private val more = said.copy(body = Body.Text("One line more"))
     private val corrected = edition(old.ops + more)
     private val reworded = edition(old.ops.map { if (it == said) more else it })
+    private val turned = turned()
     private val start = World.start(title, old)
     private val evening = evening()
 
@@ -50,6 +56,16 @@ internal class EarlierEditionTest {
 
     private fun edition(ops: List<Op>): EpisodePack =
         with(old) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction).withHashes() }
+
+    /** The answers stand in another order, so what he chose no longer plays in it. */
+    private fun turned(): EpisodePack {
+        val swapped =
+            old.interactions.map {
+                val options = it.options.reversed()
+                InteractionDef(it.present, it.tool, it.resolve, it.prompt, it.anchor, options, it.closesAt)
+            }
+        return with(old) { EpisodePack(header, ops, swapped, pages, pins, places, assets, direction).withHashes() }
+    }
 
     /** Every place at which he can put the phone down, with what he does next. */
     private fun evening(): List<Place> =
@@ -159,6 +175,62 @@ internal class EarlierEditionTest {
             val unknown = Build()
             assertSame(corrected, unknown.open(place.copy(contentHash = "", structureHash = "")).pack)
             assertEquals(NONE, unknown.asked)
+        }
+
+    /** The check of a build keeps such a title from being made. If one is made after all, he begins again and is let in. */
+    @Test
+    fun aTitleThatForgotWhatHisEditionNamesStillLetsHimIn() =
+        runTest {
+            val bare = with(title.manifest) { TitleManifest(id, name, version, engineApi, seasons = seasons) }
+            val others = title.cast.contacts.filter { it.id != start.player }
+            val poorer =
+                others.map { title.copy(cast = Cast(title.cast.contacts - it, title.cast.threads)) } +
+                    title.copy(places = emptyMap(), assets = emptyMap(), files = null) +
+                    title.copy(lexicon = emptyMap(), manifest = bare)
+            for (known in poorer) {
+                for (place in evening) {
+                    val file = SaveFile(title.manifest.id, title.manifest.version, current = place.current)
+                    val restored = assertNotNull(Build().restore(known, file, SEED).getOrNull())
+                    val notice = SessionNotice.EPISODE_RESTARTED_BY_UPDATE.takeIf { restored.pack !== old }
+                    assertEquals(notice, restored.notice)
+                }
+            }
+        }
+
+    @Test
+    fun whatHeHasJustFinishedInHisEditionCanBeLookedAt() =
+        runTest {
+            val tasks = TestDispatchers(testScheduler)
+            val source =
+                Build(installed = turned).cached(backgroundScope, tasks.dispatchers, emptyMap(), {}) { _, _ ->
+                    error("No index")
+                }
+            source.open(evening.last().current)
+            val season = finishedEpisode(title.manifest.id.value, SEED).after.season
+            val tomorrow = start.episode.copy(episode = start.episode.episode.inc())
+            val history = History(title) { (source as CachedPacks).history(it).getOrNull() }
+            assertEquals(season.results.size, history.episodes(tomorrow, season).size)
+        }
+
+    @Test
+    fun theNextEveningHeSeesTheDayAsHePlayedIt() =
+        runTest {
+            val season = finishedEpisode(title.manifest.id.value, SEED).after.season
+            assertEquals(old.header.structureHash, season.results.single().edition)
+            val tomorrow = start.episode.copy(episode = start.episode.episode.inc())
+
+            suspend fun days(build: Build) =
+                History(title, build::earlier) { build.episode(it).getOrNull() }
+                    .episodes(tomorrow, season)
+                    .map { it.revealed }
+
+            val asPlayed = days(Build(installed = old))
+            assertEquals(asPlayed, days(Build(installed = turned)))
+            assertEquals(asPlayed, days(Build(installed = corrected)), "without the line that came later")
+            assertEquals(emptyList(), days(Build(installed = turned, kept = null)))
+            val fits = Build(installed = reworded)
+            days(fits)
+            assertEquals(NONE, fits.asked)
         }
 
     private companion object {

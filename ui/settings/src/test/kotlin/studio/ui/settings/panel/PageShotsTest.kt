@@ -93,7 +93,7 @@ internal class PageShotsTest {
             Row {
                 for ((tag, page, state) in screens) {
                     CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
-                        Box(Modifier.width(360.dp).fillMaxHeight()) { YourPage(page, state) }
+                        Box(Modifier.width(360.dp).fillMaxHeight()) { YourPage(page, state) {} }
                     }
                 }
             }
@@ -115,7 +115,7 @@ internal class PageShotsTest {
         val frames = ViewFrames()
         frames.mount { view ->
             view.setContent {
-                StudioTheme { CompositionLocalProvider(LocalStudioLexicon provides words) { YourPage(page, state) } }
+                StudioTheme { CompositionLocalProvider(LocalStudioLexicon provides words) { YourPage(page, state) {} } }
             }
 
             fun stops() = view.nodes(height = 2400) { frames.advance(32) }

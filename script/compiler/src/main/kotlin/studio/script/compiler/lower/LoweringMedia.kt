@@ -51,6 +51,7 @@ private fun body(
         is Media.Screenshot -> Body.Media("screenshot", count = media.count, caption = caption)
         is Media.Scan -> Body.Media("scan", count = media.count, caption = caption)
         is Media.VideoLoop -> Body.Media("video.loop", caption = caption.ifEmpty { media.description })
+        is Media.Video -> Body.Media("video", seconds = media.seconds, caption = caption)
         Media.LocationPin -> Body.Media("location.pin", caption = caption)
         is Media.Voice -> Body.Media("voice", seconds = media.seconds, caption = caption, transcript = media.transcript)
         is Media.ForwardBundle -> Body.Forward(media.what)

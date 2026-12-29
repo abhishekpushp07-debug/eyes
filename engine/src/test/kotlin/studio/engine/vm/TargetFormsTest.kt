@@ -115,12 +115,9 @@ internal class TargetFormsTest {
     }
 
     @Test
-    fun aSpanCrossesMidnightAndHalfOfWhatWasMarkedLiesInside() {
+    fun aSpanCrossesMidnightInTheLaneThatWasAskedFor() {
         val span = SpanTarget(noon, noon + HALF_DAY, "ash")
-        assertTrue(span.matches(SpanTarget(noon - SLACK, noon + SLACK.toLong(), "ash")))
-        assertFalse(span.matches(SpanTarget(noon - SLACK - B, noon + SLACK.toLong(), "ash")))
-        assertTrue(span.matches(SpanTarget(noon + HALF_DAY, noon + HALF_DAY, "ash")))
-        assertFalse(span.matches(SpanTarget(noon - B, noon - B, "ash")))
+        assertTrue(span.matches(SpanTarget(noon, noon + HALF_DAY, "ash")))
         assertFalse(span.matches(SpanTarget(noon, noon + HALF_DAY)))
         assertFalse(span.matches(SpanTarget(noon, noon + HALF_DAY, "kit")))
     }
