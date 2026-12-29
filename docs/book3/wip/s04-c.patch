@@ -1,0 +1,1398 @@
+base d4bfd688774621b83e91a7308188d36787eb87b7   apply with: tail -n +2 <this file> | git am -3
+From 7a91d00ee1234014314ed9e8dbf05d594a8a8ca9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:48:36 +0000
+Subject: [PATCH 1/4] P54.09: The large size of a film stays in the workshop
+
+Decision 91 and 30. index.json, title.pack and assets/ hold the small size only, and `studioc missing` counts the same files as
+installed. A film with nothing but its large size is named at that file; in a release it is an error.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ .../script/compiler/emit/AssetManifest.kt     | 22 ++++++++++--
+ .../studio/script/compiler/emit/Emitter.kt    |  4 +--
+ .../script/compiler/emit/TitleDirectory.kt    |  2 +-
+ .../studio/script/compiler/BookRoadsTest.kt   | 35 +++++++++++++++++--
+ 4 files changed, 56 insertions(+), 7 deletions(-)
+
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+index 1d4ee5de7..c36186487 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+@@ -38,7 +38,7 @@ public data class AssetFile(
+ 
+     /** Whoever names a clip or a place also uses the file for large screens and the views from it. */
+     internal fun serves(name: String): Boolean =
+-        matches(name) || (kind == "clip" && id == "$name.large") || (kind == "view" && id.startsWith("$name-"))
++        matches(name) || (kind == "clip" && id == name + LARGE) || (kind == "view" && id.startsWith("$name-"))
+ }
+ 
+ public data class AssetManifest(
+@@ -46,6 +46,9 @@ public data class AssetManifest(
+     val missing: Set<String>,
+     val problems: List<Problem>,
+ ) {
++    /** What goes into the title. The large size of a film does not: no road brings it to a phone. */
++    internal val installed: List<AssetFile> get() = files.filterNot { it.isLarge() }
++
+     public val overLimit: Int get() =
+         problems
+             .filter { it.code == ProblemCode.ASSET_TOO_LARGE }
+@@ -64,7 +67,8 @@ public data class AssetManifest(
+             val dir = source.titleDir
+             val files = collectFiles(dir, problems)
+             val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
+-            missing.forEach { problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "Missing asset: $it")) }
++            val alone = files.filter(AssetFile::isLarge).associateBy { it.id.removeSuffix(LARGE) } - files.map { it.id }
++            for (name in missing + alone.keys) problems.add(absent(name, alone[name]))
+             val hashes = mutableSetOf<String>()
+             for (file in files) {
+                 val ref = SourceRef(file.path, FIRST)
+@@ -82,6 +86,20 @@ public data class AssetManifest(
+     }
+ }
+ 
++private const val LARGE = ".large"
++
++private fun AssetFile.isLarge() = kind == "clip" && id.endsWith(LARGE)
++
++/** A film with nothing but its [large] size is missing on every phone. The name of what is missing comes last. */
++private fun absent(
++    name: String,
++    large: AssetFile?,
++): Problem {
++    val only = if (large == null) "" else "Only the large film is here, and that one is never installed. "
++    val ref = large?.let { SourceRef(it.path, FIRST) }
++    return Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "${only}Missing asset: $name", ref)
++}
++
+ private fun collectFiles(
+     dir: Path,
+     problems: MutableList<Problem>,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index bea3a1b57..c2431bb8b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -48,7 +48,7 @@ public class Look internal constructor(
+ 
+     /** Of every file that `index.json` names when these sources are compiled. */
+     public val digests: Set<String> by lazy {
+-        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.files.map { it.sha256 }
++        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.installed.map { it.sha256 }
+     }
+ }
+ 
+@@ -171,7 +171,7 @@ public object Emitter {
+         problems: MutableList<Problem>,
+     ): Map<String, String> =
+         buildMap {
+-            for (file in assets.files) {
++            for (file in assets.installed) {
+                 val previous = putIfAbsent(file.id, file.sha256)
+                 if (previous != null && previous != file.sha256) {
+                     val message = "Asset ID resolves to different files: ${file.id}"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/TitleDirectory.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/TitleDirectory.kt
+index 77a287cdf..815f27c73 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/TitleDirectory.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/TitleDirectory.kt
+@@ -26,7 +26,7 @@ internal fun writeTitle(
+     try {
+         val files = writePacks(stage, source, prepared)
+         Files.createDirectories(stage.resolve("assets"))
+-        for (asset in prepared.assets.files.distinctBy { it.sha256 }) {
++        for (asset in prepared.assets.installed.distinctBy { it.sha256 }) {
+             val bytes = Files.readAllBytes(source.titleDir.resolve(asset.path))
+             val name = "assets/${asset.sha256}"
+             if (digest(bytes) != asset.sha256) throw IOException("Asset changed during compilation")
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+index 935f138bd..9355df7cf 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+@@ -49,6 +49,36 @@ internal class BookRoadsTest {
+         }
+     }
+ 
++    @Test fun theLargeFilmStaysInTheWorkshop() {
++        val root = title()
++        for (same in listOf(false, true)) {
++            if (same) Files.write(root.resolve(LARGE), Files.readAllBytes(root.resolve(CLIP)))
++            val out = assertNotNull(Emitter.emit(read(root), temporary.newFolder().toPath()).getOrNull())
++            val pack = assertNotNull(TitlePack.decode(Files.readAllBytes(out.resolve("title.pack"))).getOrNull())
++            assertEquals(setOf("gate"), pack.assets.keys.filterTo(mutableSetOf()) { it.startsWith("gate") })
++            val (small, large) = listOf(CLIP, LARGE).map { digest(Files.readAllBytes(root.resolve(it))) }
++            val index = Files.readString(out.resolve("index.json"))
++            for (hash in setOf(small, large)) {
++                assertEquals(hash == small, hash in index)
++                assertEquals(hash == small, Files.exists(out.resolve("assets/$hash")))
++            }
++            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues[1] }
++            assertEquals(named, assertNotNull(Emitter.look(read(root)).getOrNull()).digests)
++        }
++    }
++
++    @Test fun aFilmWithOnlyALargeSizeIsNamed() {
++        val root = title()
++        Files.delete(root.resolve(CLIP))
++        val told = AssetManifest.collect(read(root)).problems.single { it.ref?.file == LARGE && it.code == ProblemCode.ASSET_MISSING }
++        assertEquals(Severity.WARNING, told.severity)
++        assertEquals("Only the large film is here, and that one is never installed. Missing asset: gate", told.message)
++        val released = Emitter.prepare(read(root), CompileOptions(release = true)).compilation.problems
++        assertTrue(told.copy(severity = Severity.ERROR) in released)
++        put(root, CLIP, movie())
++        assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
++    }
++
+     @Test fun aBookFileIsFoundByItsName() {
+         val root = title()
+         put(root, "book/desk.toml", "[[row]]\nid = \"one\"\n".encodeToByteArray())
+@@ -80,7 +110,7 @@ internal class BookRoadsTest {
+         assertRefused(ProblemCode.ASSET_TOO_LARGE, CLIP, movie(CLIP_LIMIT))
+         assertRefused(ProblemCode.ASSET_TOO_LARGE, BENCH, media("tone.ogg") + page(BENCH_EXTRA))
+         val large = title()
+-        Files.write(large.resolve("assets/clip/e1/gate.large.mp4"), movie(CLIP_LIMIT))
++        Files.write(large.resolve(LARGE), movie(CLIP_LIMIT))
+         assertEquals(emptyList(), oversized(large))
+     }
+ 
+@@ -142,7 +172,7 @@ internal class BookRoadsTest {
+         val root = temporary.newFolder().toPath()
+         for (file in TitleWalker.files(base)) put(root, base.relativize(file).toString(), Files.readAllBytes(file))
+         put(root, CLIP, movie())
+-        put(root, "assets/clip/e1/gate.large.mp4", movie(HEAD))
++        put(root, LARGE, movie(HEAD))
+         put(root, PLACE, media("triangle.glb"))
+         put(root, VIEW, media("square.webp"))
+         put(root, "assets/place/room.json", "{}\n".encodeToByteArray())
+@@ -185,6 +215,7 @@ internal class BookRoadsTest {
+ 
+     private companion object {
+         const val CLIP = "assets/clip/e1/gate.mp4"
++        const val LARGE = "assets/clip/e1/gate.large.mp4"
+         const val PLACE = "assets/place/room.glb"
+         const val VIEW = "assets/place/room-door.webp"
+         const val BENCH = "assets/audio/bench/e1/street.ogg"
+-- 
+2.43.0
+
+
+From d705de11c03910469d1bba77ae3c3085ee877ad5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:48:36 +0000
+Subject: [PATCH 2/4] P56.08: A voice says whose it is, and a foreign one
+ cannot ship
+
+G19. `speaker` in <name>.asset.toml is the id in the cast. A note that somebody else sends has one finding with its line,
+a record without a name has one too. A draft is built all the same, a release stops at both. A forwarded note is not compared.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ docs/assets.md                                | 14 +++++
+ .../studio/script/compiler/emit/Missing.kt    | 23 ++++++-
+ .../script/compiler/report/MissingPage.kt     |  2 +
+ .../studio/script/compiler/BookRoadsTest.kt   |  3 +-
+ .../studio/script/compiler/MissingTest.kt     | 62 ++++++++++++++-----
+ 5 files changed, 85 insertions(+), 19 deletions(-)
+
+diff --git a/docs/assets.md b/docs/assets.md
+index 9dcd093d3..6cb543f08 100644
+--- a/docs/assets.md
++++ b/docs/assets.md
+@@ -42,6 +42,20 @@ For a season with six episodes, the average allows 48 MB of media in total.
+ Every asset must be original or licensed. Record its path, author, source,
+ licence and any required attribution in `assets/LICENSES.md` before shipping.
+ 
++## The record beside a file
++
++Beside each file lies `<name>.asset.toml`, one for all sizes of a thing. It never enters the title.
++
++```toml
++licence = "own work"
++stand_in = false
++speaker = "nell"
++```
++
++`speaker` belongs to a voice note: the id in `cast.toml` of whoever is heard. `studioc missing` names a note whose record
++gives nobody, and one that somebody else sends in the script. A release stops at both. Whose voice a forwarded note
++holds the script does not say, so there only a missing name is told.
++
+ ## Voice waveforms
+ 
+ With Python 3 and ffmpeg installed, run the following from the repository root.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
+index 1dae1fad9..1a0a367eb 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
+@@ -20,10 +20,11 @@ import java.nio.file.Files
+ import java.nio.file.Path
+ import kotlin.io.path.invariantSeparatorsPathString
+ 
+-/** What the record beside a file, `<name>.asset.toml`, says of it. */
++/** What the record beside a file, `<name>.asset.toml`, says of it. [speaker] is the id in the cast of who is heard. */
+ public data class AssetRecord(
+     val licence: String?,
+     val standIn: Boolean,
++    val speaker: String? = null,
+ )
+ 
+ public enum class Lack(
+@@ -34,6 +35,8 @@ public enum class Lack(
+     LIMIT("is over its limit"),
+     RECORD("has no record of where it comes from"),
+     LICENCE("has no licence"),
++    SPEAKER("does not say who speaks"),
++    VOICE("is spoken by somebody else"),
+     WORDS("has no words for somebody who cannot see or hear it"),
+ }
+ 
+@@ -139,7 +142,7 @@ public class Missing(
+         bound: Overrides,
+     ): Need {
+         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
+-        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file)
++        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file) + setOfNotNull(voice(asset, file))
+         val still =
+             bound.models[place]
+                 ?.block
+@@ -149,6 +152,21 @@ public class Missing(
+         return Need(header.episode, asset.kind, asset.id, lacks + silent, place)
+     }
+ 
++    /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
++    private fun EpisodePack.voice(
++        asset: AssetRef,
++        file: AssetFile,
++    ): Lack? {
++        val line = asset.op?.let(ops::getOrNull) as? Op.Say
++        val told = record(file)
++        return when {
++            asset.kind != "voice" || line == null || told == null -> null
++            told.speaker.isNullOrBlank() -> Lack.SPEAKER
++            told.speaker != line.from.value && !line.meta.forwarded -> Lack.VOICE
++            else -> null
++        }
++    }
++
+     private fun EpisodePack.tells(asset: AssetRef): Boolean =
+         when (asset.kind) {
+             "image" -> !asset.picture?.alt.isNullOrBlank()
+@@ -201,6 +219,7 @@ public class Missing(
+                 AssetRecord(
+                     it.string("licence"),
+                     it.data["stand_in"].toString() == "true",
++                    it.string("speaker"),
+                 )
+             }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/MissingPage.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/MissingPage.kt
+index c15ed745e..1ea4148b7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/MissingPage.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/MissingPage.kt
+@@ -69,6 +69,8 @@ public object MissingPage {
+             Lack.LIMIT to "too big",
+             Lack.RECORD to "no record",
+             Lack.LICENCE to "no licence",
++            Lack.SPEAKER to "no speaker",
++            Lack.VOICE to "wrong voice",
+             Lack.WORDS to "no words",
+         )
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+index 9355df7cf..e304ff62a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+@@ -70,7 +70,8 @@ internal class BookRoadsTest {
+     @Test fun aFilmWithOnlyALargeSizeIsNamed() {
+         val root = title()
+         Files.delete(root.resolve(CLIP))
+-        val told = AssetManifest.collect(read(root)).problems.single { it.ref?.file == LARGE && it.code == ProblemCode.ASSET_MISSING }
++        val here = AssetManifest.collect(read(root)).problems.filter { it.ref?.file == LARGE }
++        val told = here.single { it.code == ProblemCode.ASSET_MISSING }
+         assertEquals(Severity.WARNING, told.severity)
+         assertEquals("Only the large film is here, and that one is never installed. Missing asset: gate", told.message)
+         val released = Emitter.prepare(read(root), CompileOptions(release = true)).compilation.problems
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+index 8d842f802..600f198f5 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler
+ 
++import studio.kernel.ContactId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+@@ -18,7 +19,11 @@ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.TitleWalker
+ import studio.script.compiler.report.MissingPage
+ import studio.script.model.ir.AssetRef
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
+ import studio.script.model.ir.PictureMetadata
++import studio.script.model.ir.SayMeta
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -26,6 +31,7 @@ import kotlin.io.path.createTempDirectory
+ import kotlin.io.path.readText
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+@@ -36,7 +42,7 @@ internal class MissingTest {
+     private val source =
+         assertNotNull(ManifestReader.read(withMedia()).getOrNull())
+     private val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+-    private val good = AssetRecord("CC0", standIn = false)
++    private val good = AssetRecord("CC0", standIn = false, speaker = "nell")
+ 
+     @Test
+     fun oneOfEachIsFoundInTheOrderThePlayerMeetsThem() {
+@@ -54,21 +60,10 @@ internal class MissingTest {
+             "the photo without alt and the note without transcript",
+         )
+ 
+-        assertEquals(setOf(Lack.STAND_IN), full.lacksOf(bad) { AssetRecord("CC0", standIn = it == bad) })
++        assertEquals(setOf(Lack.STAND_IN), full.lacksOf(bad) { good.copy(standIn = it == bad) })
+         assertEquals(
+             setOf(Lack.LICENCE),
+-            full.lacksOf(bad) {
+-                AssetRecord(
+-                    if (it ==
+-                        bad
+-                    ) {
+-                        " "
+-                    } else {
+-                        "CC0"
+-                    },
+-                    standIn = false,
+-                )
+-            },
++            full.lacksOf(bad) { good.copy(licence = if (it == bad) " " else "CC0") },
+         )
+         assertEquals(setOf(Lack.RECORD), full.lacksOf(bad) { record -> good.takeUnless { record == bad } })
+         assertEquals(setOf(Lack.FILE), full.copy(files = files - bad).lacksOf(bad) { good })
+@@ -82,6 +77,41 @@ internal class MissingTest {
+         assertEquals(first.sorted(), first)
+     }
+ 
++    /** Both notes are Nell's, and one of the files is not. */
++    @Test
++    fun aForeignVoiceIsOneFindingWithItsLine() {
++        val notes = needs(AssetManifest(emptyList(), emptySet(), emptyList())) { good }.filter { it.kind == "voice" }
++        val files = notes.map { file("assets/audio/voice/e1/${it.id}.ogg", "voice") }
++        val shelf = AssetManifest(files, emptySet(), emptyList())
++
++        fun told(speaker: String?) =
++            needs(shelf) { if (it.id == notes[1].id) good.copy(speaker = speaker) else good }
++                .filter { it.lacks.any { lack -> lack == Lack.VOICE || lack == Lack.SPEAKER } }
++        assertEquals(2 to emptyList(), notes.size to told("nell"))
++        val foreign = told("ivo").single()
++        assertEquals(notes[1].id to notes[1].place, foreign.id to foreign.place)
++        val script = Files.readAllLines(source.titleDir.resolve(foreign.place.file))
++        assertContains(script[foreign.place.line - 1], "[voice note, 0.04]")
++        assertContains(listOf(foreign).stops().map { it.message }, "is spoken by somebody else: voice ${foreign.id}")
++        for (nobody in listOf(null, " ")) assertContains(told(nobody).single().lacks, Lack.SPEAKER)
++        assertTrue(needs(shelf) { null }.none { Lack.SPEAKER in it.lacks }, "no record at all is one lack")
++    }
++
++    @Test
++    fun whoeverSpeaksInAForwardedNoteDoesNotSendIt() {
++        val note = AssetRef("note", "voice", false, op = 0)
++        val shelf = AssetManifest(listOf(file("assets/audio/voice/e1/note.ogg", "voice")), emptySet(), emptyList())
++
++        fun lacks(forwarded: Boolean) =
++            packs(shelf).first().let { pack ->
++                val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
++                val one = EpisodePack(pack.header, listOf(say)).withAssets(false, listOf(note))
++                val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
++                needs.single { it.id == "note" }.lacks
++            }
++        assertTrue(Lack.VOICE in lacks(forwarded = false) && Lack.VOICE !in lacks(forwarded = true))
++    }
++
+     @Test
+     fun aReleaseStopsAtTheFirstWithItsPlaceInTheScript() {
+         val assets = AssetManifest(emptyList(), emptySet(), emptyList())
+@@ -181,10 +211,10 @@ internal class MissingTest {
+     fun filesOfOneThingShareOneRecord() {
+         val dir = createTempDirectory()
+         val folder = Files.createDirectories(dir.resolve("assets/clip/e1"))
+-        folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
++        folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\nspeaker = \"nell\"\n")
+         folder.resolve("gate.asset.toml").writeText("licence = \n")
+         val records = Missing.records(dir)
+-        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
++        assertEquals(good.copy(standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
+         assertNull(records(file("assets/clip/e1/gate.large.mp4", "clip")), "a broken record is no record")
+         assertNull(records(file("assets/img/e1/roof.strip.webp", "image")))
+     }
+-- 
+2.43.0
+
+
+From 8ea48ce41cce7cc8c8fdb4111d9da71c19ca4bfb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:48:36 +0000
+Subject: [PATCH 3/4] P54.10: A wall opens set right once the story has told of
+ its clock
+
+G14. `known` of a camera names the line, in this episode or an earlier one, and an unknown line is refused at its place. Read by
+everybody before the wall comes it gives the same pack as `known = true` did, so old packs and saves read as before.
+Otherwise the pack holds the operation in FeedCamera.told, and the engine sets the clock right once that was shown.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ docs/bindings/walls.md                        |   4 +-
+ .../kotlin/studio/engine/query/FilmQuery.kt   |   8 +-
+ .../test/kotlin/studio/engine/WallToldTest.kt | 108 +++++++++++++++++
+ .../studio/script/compiler/film/FairAnswer.kt |   3 +-
+ .../script/compiler/film/FilmArrival.kt       |  39 ++++--
+ .../studio/script/compiler/film/Films.kt      |   6 +-
+ .../studio/script/compiler/film/ToldClocks.kt |  72 +++++++++++
+ .../script/compiler/film/WallBinding.kt       |  31 ++++-
+ .../studio/script/compiler/film/WallRows.kt   |   4 +-
+ .../studio/script/compiler/ToldClocksTest.kt  | 114 ++++++++++++++++++
+ .../studio/script/compiler/WallFairTest.kt    |   3 +-
+ .../studio/script/compiler/WallWrittenTest.kt |  10 +-
+ .../studio/script/model/story/WallClock.kt    |   3 +
+ .../kotlin/studio/script/model/story/Walls.kt |   6 +-
+ .../script/model/story/WallClockTest.kt       |  11 ++
+ .../kotlin/studio/surfaces/wall/WallState.kt  |   2 +-
+ .../kotlin/studio/surfaces/LaneClockTest.kt   |  10 ++
+ 17 files changed, 406 insertions(+), 28 deletions(-)
+ create mode 100644 engine/src/test/kotlin/studio/engine/WallToldTest.kt
+ create mode 100644 script/compiler/src/main/kotlin/studio/script/compiler/film/ToldClocks.kt
+ create mode 100644 script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
+
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 359b5dfa7..10815a423 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -41,7 +41,7 @@ dark = [{ from = "17.08", to = "17.12" }]
+ | `wall.cameras` | `label` | What stands beside its lane. |
+ | `wall.cameras` | `quiet` | The picture of the place with nobody in it. |
+ | `wall.cameras` | `fast` | How many seconds its clock is ahead, below zero behind. |
+-| `wall.cameras` | `known` | `true` when the story has already said so. The wall then opens with this clock set right. |
++| `wall.cameras` | `known` | The line that says so, written as in `at`, in this episode or an earlier one. Once he has read it the wall opens with this clock set right. |
+ | `wall.cameras` | `mark` | Where on that plan the camera hangs. |
+ | `wall.cameras` | `films` | What it recorded. |
+ | `wall.cameras` | `dark` | When it recorded nothing. |
+@@ -92,5 +92,5 @@ wrong, and refused with one of these names:
+ | `BIND_TRAIL_BROKEN` | A step leads to a camera behind no way out. | Add that camera to the exit, or leave the step out. |
+ | `BIND_HOLE_NONE` | A right option names minutes in which some camera saw something. | Take the minutes of the hole, rounded outwards. |
+ | `BIND_HOLE_SHORT` | A hole is shorter than two minutes. | Let every camera be dark for longer, or one of them not at all. |
+-| `BIND_HOLE_EARLY` | A hole is there while a clock is still wrong, and gives the true one away. | Let the clock be wrong by more than the hole is long, let one camera see something then, or make the clock `known`. |
++| `BIND_HOLE_EARLY` | A hole is there while a clock is still wrong, and gives the true one away. | Let the clock be wrong by more than the hole is long, let one camera see something then, or let the story tell of the clock (`known`) before the wall comes. |
+ | `BIND_ASKED_TOO_SOON` | A film or a wall the question opens has not come when it is asked, or it has not come on one of the ways through the episode. The sentence names the way by its flags. | Send the message with the film, or put the wall's `at`, further up, above the branch. Or move the question. What an earlier season sent is not seen. |
+diff --git a/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt b/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
+index 1506de737..da4606c58 100644
+--- a/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
++++ b/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
+@@ -128,9 +128,15 @@ private fun RevealedWorld.shownWalls(pack: EpisodePack): List<WallClock> {
+             .of(pack)
+             ?.walls
+             .orEmpty()
+-    return walls.filter { came(it.item) }.map { WallClock(it, films) }
++    return walls.filter { came(it.item) }.map { told(WallClock(it, films)) }
+ }
+ 
++/** A clock that the story has told of by now is set right, as if the player had done it. */
++private fun RevealedWorld.told(clock: WallClock): WallClock =
++    clock.wall.feeds
++        .filter { it.camera.told?.let(::came) == true }
++        .fold(clock) { set, feed -> set.shifted(feed, feed.camera.fastMs) }
++
+ /** A wall from an earlier episode has no operation here. */
+ private fun RevealedWorld.came(item: Int): Boolean = item < FIRST || playedAt(item) != null
+ 
+diff --git a/engine/src/test/kotlin/studio/engine/WallToldTest.kt b/engine/src/test/kotlin/studio/engine/WallToldTest.kt
+new file mode 100644
+index 000000000..cb8e923c7
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/WallToldTest.kt
+@@ -0,0 +1,108 @@
++package studio.engine
++
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import studio.engine.director.Pace
++import studio.engine.query.filmQuestion
++import studio.engine.query.wall
++import studio.engine.session.Intent
++import studio.kernel.AssetId
++import studio.kernel.StoryInstant
++import studio.script.model.ContactKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.story.FeedCamera
++import studio.script.model.story.WallClock
++import studio.script.model.story.WallFeed
++import studio.script.model.story.WallSpan
++import studio.script.model.story.WallSpec
++import studio.script.model.story.WallTable
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** The wall opens with a wrong clock until the message that tells of it was shown, and not one message sooner. */
++internal class WallToldTest {
++    private val sample = sample()
++    private val thread =
++        sample.first.cast.threads
++            .first()
++    private val chat = OpContext.InThread(thread.id)
++    private val sender =
++        thread.members.first { id ->
++            sample.first.cast.contacts
++                .first { it.id == id }
++                .kind != ContactKind.ME
++        }
++
++    @Test
++    fun theClockIsSetRightOnceItsMessageWasShown() {
++        val cameras =
++            mapOf(
++                "gate" to FeedCamera(QUIET, FAST),
++                "store" to FeedCamera(QUIET, FAST, told = SAID),
++                "ramp" to FeedCamera(QUIET, FAST, told = AFTER),
++                "hall" to FeedCamera(QUIET, FAST, told = LOST),
++                "yard" to FeedCamera(QUIET, FAST, known = true),
++            )
++        val feeds = cameras.map { (id, camera) -> WallFeed(id, id, camera) }
++        val spec = WallSpec("north", WALL, WallSpan(StoryInstant(0), LENGTH), feeds)
++        open(spec).use { time ->
++            val frame = time.director.state.value
++            val shifts = listOf(0, FAST, 0, 0, FAST)
++            assertEquals(shifts, assertNotNull(frame.wall("north")).shifts())
++            assertEquals(
++                shifts,
++                time.director
++                    .filmQuestion(frame)
++                    ?.wall
++                    ?.shifts(),
++            )
++        }
++    }
++
++    private fun WallClock.shifts(): List<Long> = wall.feeds.map(::shift)
++
++    private fun say(words: String): Op = Op.Say(sender, Body.Text(words))
++
++    private fun open(wall: WallSpec): SessionClock {
++        val camera = Target.Hotspot(AssetId("north"), "gate")
++        val option = OptionDef("The gate", result = ChoiceResult.RIGHT, targets = listOf(camera))
++        val ask = InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "Where?", null, listOf(option))
++        val (filmed, store, ramp) = listOf("All that was filmed", "The store is fast", "So is the ramp").map(::say)
++        val ops = listOf(Op.Enter(chat), filmed, store, Op.Ask(0), ramp, Op.Lock("End", true))
++        val direction =
++            mapOf(
++                "choice.${ops.indexOf(Op.Ask(0))}" to buildJsonObject { put("artifact", "wall(north)") },
++                "walls" to WallTable.TABLE.encode(WallTable(listOf(wall))),
++            )
++        return (sample.first to EpisodePack(sample.second.header, ops, listOf(ask), direction = direction))
++            .sessionClock()
++            .also { time ->
++                time.perform(Intent.SetPace(Pace.INSTANT))
++                time.perform(Intent.Unlock())
++                time.perform(Intent.Focus(chat))
++                assertNotNull(time.director.state.value.interaction)
++            }
++    }
++
++    private companion object {
++        val QUIET = AssetId("quiet")
++        const val WALL = 1
++        const val SAID = 2
++        const val AFTER = 4
++
++        /** No operation of this pack. */
++        const val LOST = 99
++        const val FAST = 240_000L
++        const val LENGTH = 600_000L
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+index 118e94471..0209c7296 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+@@ -48,7 +48,8 @@ internal enum class Unfair(
+     ),
+     BIND_HOLE_EARLY(
+         "a hole is there while a clock is still wrong",
+-        "Let the clock be wrong by more than the hole is long, let one camera see something then, or make the clock known",
++        "Let the clock be wrong by more than the hole is long, let one camera see something then, " +
++            "or let the story tell of the clock before the wall comes",
+     ),
+     ;
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmArrival.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmArrival.kt
+index 57822aa74..ef479f11b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmArrival.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmArrival.kt
+@@ -1,6 +1,7 @@
+ package studio.script.compiler.film
+ 
+ import studio.kernel.AssetId
++import studio.kernel.SourceRef
+ import studio.script.compiler.check.Moment
+ import studio.script.compiler.check.Reach
+ import studio.script.compiler.check.SeasonInput
+@@ -10,6 +11,7 @@ import studio.script.compiler.check.lack
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.story.StoryLine
+ 
+ /**
+  * Whether the player has what a question opens, whichever road he took. A film comes with a message, of an earlier
+@@ -52,22 +54,45 @@ internal class FilmArrival(
+         episode: LoweredEpisode,
+         pc: Int,
+     ): Reach {
+-        val player = readable.talk.player
+         val (walls, messages) =
+             if (kind == WALL) {
+                 episode.walls().filter { it.id == id } to emptyList()
+             } else {
+                 episode.walls().filter { wall -> wall.files().any { it.value == id } } to sent[AssetId(id)].orEmpty()
+             }
+-        if (player == null || walls.any { it.at == null }) return Reach.Yes
++        if (walls.any { it.at == null }) return Reach.Yes
+         val ops = messages + walls.mapNotNull { it.at?.pc }.map { episode.at(it) }
+-        // The player has whatever was played, so each operation stands for words he hears himself.
+-        val lines = ops.map { Speech(episode.sources.refs[pc], Moment(it), null, null, setOf(player), emptyList()) }
+-        return readable.reaches(lines, player, Moment(episode.at(pc)))
++        return played(ops, episode.sources.refs[pc], episode.at(pc))
+     }
+ 
+-    private fun LoweredEpisode.at(pc: Int): Int =
++    /** Whether [line] was played on every road that leads to [pc] of [episode]. Below zero is before the episode. */
++    fun surely(
++        line: StoryLine,
++        episode: LoweredEpisode,
++        pc: Int,
++    ): Boolean {
++        val by = maxOf(pc, 0)
++        return played(listOf(at(line.episode, line.pc)), episode.sources.refs[by], episode.at(by)) == Reach.Yes
++    }
++
++    /** The player has whatever was played, so each operation stands for words he hears himself. */
++    private fun played(
++        ops: List<Int>,
++        ref: SourceRef,
++        by: Int,
++    ): Reach {
++        val player = readable.talk.player ?: return Reach.Yes
++        val lines = ops.map { Speech(ref, Moment(it), null, null, setOf(player), emptyList()) }
++        return readable.reaches(lines, player, Moment(by))
++    }
++
++    private fun LoweredEpisode.at(pc: Int): Int = at(pack.header.episode, pc)
++
++    private fun at(
++        episode: Int,
++        pc: Int,
++    ): Int =
+         readable.talk.chapters
+-            .first { it.number == pack.header.episode }
++            .first { it.number == episode }
+             .ops.first + pc
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
+index 8f365a821..8eeeaaf7d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
+@@ -29,8 +29,9 @@ internal object Films {
+     private fun SeasonInput.moving(): List<MovingPictures> {
+         val shelf = FilmShelf(source.titleDir)
+         val arrival = FilmArrival(this)
++        val clocks = ToldClocks(this, arrival)
+         val choices = tree.episodes.associate { it.number to it.bindings.overrides.choices }
+-        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival) }
++        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival, clocks) }
+     }
+ }
+ 
+@@ -40,6 +41,7 @@ private class MovingPictures(
+     shelf: FilmShelf,
+     private val choices: Map<SourceRef, InteractionBinding>,
+     private val arrival: FilmArrival,
++    clocks: ToldClocks,
+ ) {
+     val number = episode.pack.header.episode
+     val films =
+@@ -53,7 +55,7 @@ private class MovingPictures(
+         episode.tables
+             .of(WallRows.TABLE)
+             ?.takeIf { it.value.wall.isNotEmpty() }
+-            ?.let { WallBinding(it, shown) }
++            ?.let { rows -> WallBinding(rows, shown) { words, at, wall -> clocks.find(words, at, episode, wall) } }
+ 
+     /** A table that does not hold would accuse answers that are right, so the questions wait for it. */
+     fun problems(): List<Problem> = (films?.problems().orEmpty() + walls?.problems().orEmpty()).ifEmpty { questions() }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/ToldClocks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/ToldClocks.kt
+new file mode 100644
+index 000000000..4d77f863e
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/ToldClocks.kt
+@@ -0,0 +1,72 @@
++package studio.script.compiler.film
++
++import studio.kernel.Outcome
++import studio.kernel.ProblemCode.BIND_ANCHOR_AMBIGUOUS
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.Anchors
++import studio.script.compiler.bind.BindingFile
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.ScriptLines
++import studio.script.model.story.StoryLine
++
++/** When the story says that the clock of a camera is wrong. */
++internal sealed interface ToldClock {
++    /** On every road before the wall comes, or in the words that bring it. */
++    data object Before : ToldClock
++
++    /** At this operation, after the wall or on some roads only. */
++    data class At(
++        val pc: Int,
++    ) : ToldClock
++}
++
++/** Finds the line that tells of a wrong clock in the episode of the wall and in every one before it. */
++internal class ToldClocks(
++    private val input: SeasonInput,
++    private val arrival: FilmArrival,
++) {
++    /** [wall] is the operation that brings the wall, below zero for one that he has from before. */
++    fun find(
++        words: String,
++        ref: SourceRef,
++        episode: LoweredEpisode,
++        wall: Int,
++    ): Outcome<ToldClock> {
++        val own = episode.pack.header.episode
++        val tries = input.episodes.filter { it.pack.header.episode <= own }.associateWith { line(it, words, ref) }
++        val twice = tries.values.firstOrNull { all -> all.problemsOrEmpty().any { it.code == BIND_ANCHOR_AMBIGUOUS } }
++        val hits = tries.values.mapNotNull { it.getOrNull() }
++        val hit = hits.firstOrNull()
++        if (twice != null || hit == null) return Outcome.Err((twice ?: tries.getValue(episode)).problemsOrEmpty())
++        if (hits.size > 1) {
++            return no(ref, "${hits.joinToString(" and ") { "Episode ${it.episode}" }} have this line. Copy more of it")
++        }
++        val here = hit.episode == own
++        return when {
++            (here && hit.pc == wall) || arrival.surely(hit, episode, wall) -> Outcome.Ok(ToldClock.Before)
++            here -> Outcome.Ok(ToldClock.At(hit.pc))
++            else -> no(ref, "Not everybody has read this line of episode ${hit.episode}. $AGAIN")
++        }
++    }
++
++    private fun line(
++        episode: LoweredEpisode,
++        words: String,
++        ref: SourceRef,
++    ): Outcome<StoryLine> {
++        val written = input.tree.episodes.first { it.number == episode.pack.header.episode }
++        val anchors = Anchors(input.tree, written)
++        return ScriptLines(anchors, BindingFile.none, episode.pack.ops, episode.sources.refs).line(words, ref)
++    }
++
++    private fun no(
++        ref: SourceRef,
++        message: String,
++    ) = Outcome.Err(listOf(invalid(ref, message)))
++
++    private companion object {
++        const val AGAIN = "Tell of the clock on every way, or again here"
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/WallBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallBinding.kt
+index 7e8cd83d4..e27f747a7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/WallBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallBinding.kt
+@@ -1,8 +1,10 @@
+ package studio.script.compiler.film
+ 
+ import studio.kernel.AssetId
++import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.SourceRef
+ import studio.script.compiler.bind.invalid
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.Written
+@@ -24,16 +26,31 @@ private const val MINUTE_S = 60
+ private const val DAY_S = 86_400
+ private const val HALF_DAY_S = DAY_S / 2
+ 
+-/** The camera walls of one episode, their times counted in milliseconds from the start of each. */
++/**
++ * The camera walls of one episode, their times counted in milliseconds from the start of each. [tells] finds the
++ * operation whose words say that a clock is wrong, for a wall that comes with another.
++ */
+ internal class WallBinding(
+     private val written: Written<WallRows>,
+     private val films: FilmTable,
++    private val tells: (words: String, at: SourceRef, wall: Int) -> Outcome<ToldClock>,
+ ) {
+     private val rows = written.value.wall
++    private val told =
++        rows
++            .flatMapIndexed { index, wall ->
++                wall.cameras.mapIndexedNotNull { place, camera ->
++                    val at = written.at("wall[$index].cameras[$place].known")
++                    camera.known?.let { (wall.id to camera.id) to tells(it, at, wall.item()) }
++                }
++            }.toMap()
+ 
+     val table = WallTable(rows.map(::wall))
+ 
+-    fun problems(): List<Problem> =
++    /** Without the line that tells of a clock nobody knows how the wall opens. */
++    fun problems(): List<Problem> = told.values.flatMap { it.problemsOrEmpty() }.ifEmpty { faults() }
++
++    private fun faults(): List<Problem> =
+         table.walls.flatMapIndexed { index, wall ->
+             val broken = wall.faults(films).map { fault -> place(index, fault) to fault }
+             val unfair = if (broken.isEmpty()) wall.unfair(films).map { "wall[$index].id" to "$it" } else emptyList()
+@@ -57,21 +74,23 @@ internal class WallBinding(
+     private fun wall(row: WallRow): WallSpec =
+         WallSpec(
+             row.id,
+-            row.at?.pc ?: EARLIER,
++            row.item(),
+             WallSpan(row.starts, row.minutes * MINUTE_MS),
+-            row.cameras.map { feed(it, row.starts.clock.minuteOfDay * MINUTE_S) },
++            row.cameras.map { feed(it, row.starts.clock.minuteOfDay * MINUTE_S, told[row.id to it.id]?.getOrNull()) },
+             row.plan,
+         )
+ 
+     private fun feed(
+         row: CameraRow,
+         start: Int,
++        told: ToldClock?,
+     ): WallFeed {
+         fun ms(second: Int): Long = since(start, second) * SECOND_MS
++        val later = (told as? ToldClock.At)?.pc
+         return WallFeed(
+             row.id,
+             row.label,
+-            FeedCamera(row.quiet, row.fast * SECOND_MS, row.known, row.mark),
++            FeedCamera(row.quiet, row.fast * SECOND_MS, told == ToldClock.Before, row.mark, later),
+             FeedRecord(
+                 row.films.map { FeedFilm(it.film, ms(it.at)) },
+                 row.dark.map { DarkSpan(ms(it.from), ms(it.to), it.text) },
+@@ -80,6 +99,8 @@ internal class WallBinding(
+         )
+     }
+ 
++    private fun WallRow.item(): Int = at?.pc ?: EARLIER
++
+     /** The nearer of the two ways round the clock, so that a wall can cross midnight and a film can lie before its start. */
+     private fun since(
+         start: Int,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/WallRows.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallRows.kt
+index 829db7960..d37339e57 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/WallRows.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallRows.kt
+@@ -37,7 +37,7 @@ internal data class WallRow(
+     val plan: String? = null,
+ )
+ 
+-/** [fast] seconds its clock runs ahead, below zero behind. [known]: the story has said so. */
++/** [fast] seconds its clock runs ahead, below zero behind. [known] is the line of the story that says so. */
+ @Serializable
+ @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
+ internal data class CameraRow(
+@@ -45,7 +45,7 @@ internal data class CameraRow(
+     val label: String,
+     @property:Shows("image") val quiet: AssetId,
+     val fast: Int = 0,
+-    val known: Boolean = false,
++    val known: String? = null,
+     val mark: String? = null,
+     val films: List<PieceRow> = emptyList(),
+     val dark: List<DarkRow> = emptyList(),
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
+new file mode 100644
+index 000000000..9edbbd897
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
+@@ -0,0 +1,114 @@
++package studio.script.compiler
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode.BIND_ANCHOR_AMBIGUOUS
++import studio.kernel.ProblemCode.BIND_ANCHOR_NOT_FOUND
++import studio.kernel.ProblemCode.BIND_INVALID
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.story.WallTable
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** A wall opens set right for whoever has read whose clock is wrong, and the writer names the line that says so. */
++internal class ToldClocksTest {
++    @Test
++    fun whoeverHasTheWallHasReadTheLine() {
++        assertEquals(BEFORE, told(SAID + WALL))
++        assertEquals(BEFORE, told(SAID + ASKED + WALL))
++        assertEquals(BEFORE, told(WALL, "message(brae, \"Everything that was filmed\")"), "one message says both")
++    }
++
++    @Test
++    fun aLineThatNotEverybodyHasReadWaitsForItsMoment() {
++        assertEquals(false to TEXT, told(WALL + LATER))
++        assertEquals(false to TEXT, told(ASKED + branch(SAID) + WALL))
++        assertEquals(false to TEXT, told(SAID + WALL, bind = known().replace(AT, "")), "a wall from an earlier evening")
++    }
++
++    @Test
++    fun anUnknownLineIsRefusedAtItsPlace() {
++        assertFault("known = 'message(brae, \"The store bell\")'", BIND_ANCHOR_NOT_FOUND to "Anchor not found")
++        assertFault("known = true", BIND_INVALID to "Expected text in quotes")
++        val both = SAID + WALL + LATER
++        assertFault(KNOWN, BIND_ANCHOR_AMBIGUOUS to "Lengthen the anchor", both)
++    }
++
++    @Test
++    fun theLineMayStandInAnEarlierEpisode() {
++        assertEquals(emptyList(), season(SAID, WALL))
++        val some = season(ASKED + branch(SAID), WALL).single()
++        assertContains(some, "Not everybody has read this line of episode 1.")
++        assertEquals("Episode 1 and Episode 2 have this line. Copy more of it", season(SAID, SAID + WALL).single())
++        assertContains(season("", WALL, later = SAID).single(), "Anchor not found")
++    }
++
++    /** What the pack says of the camera of the store: known before, and the words that tell later. */
++    private fun told(
++        story: String,
++        line: String = "message(brae, \"The store clock\")",
++        bind: String = known(line),
++    ): Pair<Boolean, String?> {
++        val pack = FilmTitle(story(story), bind).pack()
++        val wall = assertNotNull(WallTable.TABLE.of(pack)?.get("depot-wall"))
++        assertEquals(1, wall.feeds.count { it.camera.known || it.camera.told != null })
++        val store = assertNotNull(wall["store"]).camera
++        return store.known to store.told?.let { ((pack.ops[it] as Op.Say).body as Body.Text).text }
++    }
++
++    private fun assertFault(
++        key: String,
++        told: Pair<Any, String>,
++        story: String = SAID + WALL,
++    ) {
++        val bind = known().replace(KNOWN, key)
++        val fault: Problem = FilmTitle(story(story), bind).faults().single()
++        assertEquals(key, bind.lines()[assertNotNull(fault.ref).line - 1])
++        assertEquals(told.first, fault.code)
++        assertContains(fault.message, told.second)
++    }
++
++    /** The wall and its questions stand in the second evening. */
++    private fun season(
++        first: String,
++        second: String,
++        later: String = "",
++    ): List<String> {
++        val evenings = mapOf(2 to story(second), 3 to QUIET + later)
++        val rows =
++            evenings.keys.joinToString(
++                "",
++            ) { "}, {id=\"e$it\", number=$it, file=\"e$it.story\", name=\"Day $it\"" }
++        val names = FilmTitle.TITLE.replace("}]", "$rows}]")
++        val title = FilmTitle(QUIET + first, "").put("title.toml", names.encodeToByteArray())
++        for ((number, text) in evenings) {
++            val head = "= EP $number | Day $number | 0${number + 6} Oct 2031 | Somebody was here.\n"
++            val whole = "$head$text! 17:30 · Radio · The depot is closed.\n"
++            title.put("seasons/s1/e$number.story", whole.encodeToByteArray())
++        }
++        return title.put("seasons/s1/e2.bind.toml", known().encodeToByteArray()).faults().map { it.message }
++    }
++
++    private fun known(line: String = "message(brae, \"The store clock\")") =
++        WallText.bind().replace("fast = 240\n", "fast = 240\nknown = '$line'\n")
++
++    private fun story(lines: String) = WallText.STORY.replace(WALL, lines).also { check(lines in it) }
++
++    private fun branch(lines: String) = "% IF WANTED | He wants to see it\n$lines% END\n"
++
++    private companion object {
++        const val WALL = "17:20 Brae: Everything that was filmed.\n"
++        const val TEXT = "The store clock runs four minutes fast."
++        const val SAID = "17:15 Brae: $TEXT\n"
++        const val LATER = "17:25 Brae: $TEXT\n"
++        const val AT = "at = 'message(brae, \"Everything that was filmed\")'\n"
++        const val KNOWN = "known = 'message(brae, \"The store clock\")'"
++        const val QUIET = "* 17:10 · You are at the depot · alone\n@ Brae\n17:12 Brae: Good evening.\n"
++        const val ASKED =
++            "? Do you want to see it?\n- [ok] Show me => Brae: \"Good.\" {WANTED}\n" +
++                "- [ok] Leave it => Brae: \"As you like.\"\n"
++        val BEFORE = true to null
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WallFairTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WallFairTest.kt
+index e7f4298a0..be3104645 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WallFairTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WallFairTest.kt
+@@ -27,7 +27,8 @@ import kotlin.test.assertEquals
+ internal class WallFairTest {
+     @Test
+     fun aHoleThatNobodyHasToLookForIsNotEarly() {
+-        assertEquals(emptyList(), told("fast = 240" to "fast = 240\nknown = true"), "the story has said it")
++        val known = "known = 'message(brae, \"Everything that was filmed\")'"
++        assertEquals(emptyList(), told("fast = 240" to "fast = 240\n$known"), "the story has said it")
+         assertEquals(emptyList(), told("fast = 240\n" to ""), "every clock is right")
+     }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
+index 994c337cd..d4a9e13ba 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
+@@ -26,7 +26,7 @@ internal class WallWrittenTest {
+         val wall =
+             title(
+                 "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n",
+-                "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\nknown = true\nmark = \"corner\"\n",
++                "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\n${KNOWN}mark = \"corner\"\n",
+             ).wall("depot-wall")
+         assertEquals("depot-plan", wall.plan)
+         val yard =
+@@ -71,13 +71,13 @@ internal class WallWrittenTest {
+         val both = title(more = NORTH.replace("20.30", "21.30").replace("fast = 30", "fast = 9000")).told()
+         assertEquals(listOf("id = \"north-one\"", "id = \"north-two\""), both.map { it.first })
+         assertEquals("id = \"north-wall\"" to "BIND_HOLE_SHORT", unfair(NORTH.replace("20.12", "20.11.30")))
+-        assertEquals("id = \"north-wall\"" to "BIND_HOLE_EARLY", unfair(NORTH.replace("known = true\n", "")))
++        assertEquals("id = \"north-wall\"" to "BIND_HOLE_EARLY", unfair(NORTH.replace(KNOWN, "")))
+     }
+ 
+     /** What is unfair about a wall that does not hold together only confuses. */
+     @Test
+     fun aBrokenWallIsOnlyBroken() {
+-        val broken = NORTH.replace("known = true\n", "").replace("20.30", "21.30")
++        val broken = NORTH.replace(KNOWN, "").replace("20.30", "21.30")
+         assertEquals(listOf("id = \"north-two\""), title(more = broken).told().map { it.first })
+     }
+ 
+@@ -131,12 +131,14 @@ internal class WallWrittenTest {
+     private companion object {
+         const val SECOND = 1_000L
+         const val MINUTE = 60 * SECOND
++        const val KNOWN = "known = 'message(brae, \"Everything that was filmed\")'\n"
+ 
+         /** A second wall of the same evening, dark for the same two minutes. The story has told whose clock is wrong. */
+         val NORTH =
+             """
+             |[[wall]]
+             |id = "north-wall"
++            |at = 'message(brae, "Everything that was filmed")'
+             |starts = "07 Oct 2031, 20.00"
+             |minutes = 40
+             |[[wall.cameras]]
+@@ -144,7 +146,7 @@ internal class WallWrittenTest {
+             |label = "One"
+             |quiet = "north-one-quiet"
+             |fast = 30
+-            |known = true
++            |known = 'message(brae, "Everything that was filmed")'
+             |dark = [{ from = "20.10", to = "20.12" }]
+             |[[wall.cameras]]
+             |id = "north-two"
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/WallClock.kt b/script/model/src/main/kotlin/studio/script/model/story/WallClock.kt
+index 53af65be1..c9d6305d1 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/WallClock.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/WallClock.kt
+@@ -60,6 +60,9 @@ public class WallClock private constructor(
+         return WallClock(wall, films, shifts + (feed.id to ms.coerceIn(-most, most)))
+     }
+ 
++    /** The same wall at a later question: whatever was set at the [earlier] one stays set. */
++    public fun after(earlier: WallClock): WallClock = WallClock(wall, films, shifts + earlier.shifts)
++
+     /** The wall as it is once the player has found every error. */
+     public fun right(): WallClock = WallClock(wall, films, wall.feeds.associate { it.id to it.camera.fastMs })
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Walls.kt b/script/model/src/main/kotlin/studio/script/model/story/Walls.kt
+index 27f2ab829..d4dc48292 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Walls.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Walls.kt
+@@ -51,8 +51,9 @@ public data class FeedExit(
+ 
+ /**
+  * What the camera is. [quiet] is its empty view, which stands while nothing moves. The clock it prints is true time
+- * plus [fastMs]: above zero it runs ahead, below zero behind. With [known] the story has said so and the wall opens
+- * set right; otherwise the player has to find it. [mark] is the camera's place on the plan of the wall.
++ * plus [fastMs]: above zero it runs ahead, below zero behind. With [known] the story has said so to everybody before
++ * the wall came, and it opens set right. [told] is the operation that says so later, or not to everybody: once that was
++ * shown the wall opens set right too. Otherwise the player has to find it. [mark] is a mark on the plan of the wall.
+  */
+ @Serializable
+ public data class FeedCamera(
+@@ -60,6 +61,7 @@ public data class FeedCamera(
+     val fastMs: Long = 0,
+     val known: Boolean = false,
+     val mark: String? = null,
++    val told: Int? = null,
+ )
+ 
+ @Serializable
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt b/script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt
+index 0e64aee1f..1d3c09f1b 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt
+@@ -75,6 +75,17 @@ internal class WallClockTest {
+         assertIs<FeedPicture.Film>(WallClock(wall(listOf(told, feed("other"))), films).picture(told, 6 * MINUTE))
+     }
+ 
++    /** The story may have told of a clock in between. What he has set himself is his. */
++    @Test
++    fun atTheNextQuestionHisClocksStandAsHeLeftThem() {
++        val (one, two, three) = listOf("one", "two", "three").map { feed(it, fast = 4 * MINUTE) }
++        val opened = WallClock(wall(listOf(one, two, three)), films)
++        val left = opened.shifted(one, MINUTE)
++        val next = listOf(one, two).fold(opened) { clock, feed -> clock.shifted(feed, 4 * MINUTE) }.after(left)
++        assertEquals(listOf(MINUTE, 4 * MINUTE, 0), listOf(one, two, three).map(next::shift))
++        assertEquals(0, next.after(left.shifted(one, 0)).shift(one), "set back by hand")
++    }
++
+     @Test
+     fun aHoleOpensOnlyWhenTheClockIsRight() {
+         val a = feed("a", dark = listOf(DarkSpan(8 * MINUTE, 13 * MINUTE)))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
+index 2590dfaa9..bca9f3109 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
+@@ -29,7 +29,7 @@ internal class WallState(
+     /** As the wall opened. The wall itself never changes: compose from it, and from [clock] only while drawing. */
+     val opened: WallClock = clock
+     val wall: WallSpec = clock.wall
+-    var clock: WallClock by mutableStateOf(earlier?.clock ?: clock)
++    var clock: WallClock by mutableStateOf(if (earlier == null) clock else clock.after(earlier.clock))
+         private set
+     val lanes: WallLanes by derivedStateOf { WallLanes(this.clock) }
+     var front by mutableStateOf(clock.wall.feeds.first())
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/LaneClockTest.kt b/surfaces/src/test/kotlin/studio/surfaces/LaneClockTest.kt
+index d46d871e5..369e39f3c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/LaneClockTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/LaneClockTest.kt
+@@ -96,6 +96,16 @@ internal class LaneClockTest {
+         assertEquals(4 * MINUTE, known.clock.shift(lane))
+     }
+ 
++    /** Between two questions about one wall the story tells whose clock is wrong. */
++    @Test
++    fun aClockToldOfSinceIsRightAndHisOwnStayAsHeLeftThem() {
++        val told = state.wall.feeds.fold(state.clock) { clock, feed -> clock.shifted(feed, 4 * MINUTE) }
++        val (first, second) = state.wall.feeds
++        state.slide.step(first, 30 * SECOND)
++        val next = WallState(told, state)
++        assertEquals(listOf(30 * SECOND, 4 * MINUTE), listOf(first, second).map(next.clock::shift))
++    }
++
+     /** Ten hours on a small phone: a finger is wider than half a minute there, and seconds still have room. */
+     @Test
+     fun onALongWallThereIsRoomBetweenTwoMinutes() {
+-- 
+2.43.0
+
+
+From 4cf5dc9be9448642e4ed037a7d992ab110e469cf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:48:36 +0000
+Subject: [PATCH 4/4] P54.10: A mark of a camera stands on the plan of its wall
+
+G12. `plan` names a [[plan]] of the file and `mark` a mark on it, or both are refused at their own line.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ docs/bindings/walls.md                        |  4 +-
+ .../studio/script/compiler/film/Films.kt      | 10 +++-
+ .../studio/script/compiler/film/WallPlans.kt  | 47 +++++++++++++++++++
+ .../studio/script/compiler/WallWrittenTest.kt | 34 +++++++++++++-
+ 4 files changed, 91 insertions(+), 4 deletions(-)
+ create mode 100644 script/compiler/src/main/kotlin/studio/script/compiler/film/WallPlans.kt
+
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 10815a423..4ad42c788 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -36,13 +36,13 @@ dark = [{ from = "17.08", to = "17.12" }]
+ | `wall` | `starts` | Day and time of the first minute. |
+ | `wall` | `minutes` | How long the wall is. It can cross midnight. |
+ | `wall` | `cameras` | Two to six, from top to bottom. |
+-| `wall` | `plan` | The plan of the place, by its name, when the title has one. |
++| `wall` | `plan` | The plan of the place, by the `id` of its `[[plan]]` in this file, see [places](places.md). |
+ | `wall.cameras` | `id` | The name an answer uses. |
+ | `wall.cameras` | `label` | What stands beside its lane. |
+ | `wall.cameras` | `quiet` | The picture of the place with nobody in it. |
+ | `wall.cameras` | `fast` | How many seconds its clock is ahead, below zero behind. |
+ | `wall.cameras` | `known` | The line that says so, written as in `at`, in this episode or an earlier one. Once he has read it the wall opens with this clock set right. |
+-| `wall.cameras` | `mark` | Where on that plan the camera hangs. |
++| `wall.cameras` | `mark` | Where the camera hangs: the `id` of a mark on that plan. |
+ | `wall.cameras` | `films` | What it recorded. |
+ | `wall.cameras` | `dark` | When it recorded nothing. |
+ | `wall.cameras` | `exits` | Where somebody can leave its picture. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
+index 8eeeaaf7d..d15a95ac2 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/Films.kt
+@@ -57,8 +57,16 @@ private class MovingPictures(
+             ?.takeIf { it.value.wall.isNotEmpty() }
+             ?.let { rows -> WallBinding(rows, shown) { words, at, wall -> clocks.find(words, at, episode, wall) } }
+ 
++    /** The packs hold the plans when the season is checked, and not yet while its tables are made. */
++    private fun plans(): List<Problem> =
++        episode.tables
++            .of(WallRows.TABLE)
++            ?.let(WallPlans(episode)::problems)
++            .orEmpty()
++
+     /** A table that does not hold would accuse answers that are right, so the questions wait for it. */
+-    fun problems(): List<Problem> = (films?.problems().orEmpty() + walls?.problems().orEmpty()).ifEmpty { questions() }
++    fun problems(): List<Problem> =
++        (films?.problems().orEmpty() + walls?.problems().orEmpty() + plans()).ifEmpty { questions() }
+ 
+     private fun questions(): List<Problem> {
+         val fair = FairAnswer(shown, walls?.table ?: WallTable())
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/WallPlans.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallPlans.kt
+new file mode 100644
+index 000000000..cddc5532f
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/WallPlans.kt
+@@ -0,0 +1,47 @@
++package studio.script.compiler.film
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.Written
++import studio.script.model.nearestKey
++import studio.script.model.scene.FloorPlan
++import studio.script.model.story.PlaceRows
++import studio.script.model.story.plans
++
++/** The plan that a wall names, and the place of each of its cameras on it. */
++internal class WallPlans(
++    private val episode: LoweredEpisode,
++) {
++    fun problems(walls: Written<WallRows>): List<Problem> {
++        val drawn = episode.pack.plans()
++        val rows =
++            episode.tables
++                .of(PlaceRows.TABLE)
++                ?.value
++                ?.plan
++                .orEmpty()
++                .map { it.id }
++        return walls.value.wall.flatMapIndexed { index, wall ->
++            // A [[plan]] that cannot be drawn is told of at its own line.
++            if (wall.plan in rows && wall.plan !in drawn) return@flatMapIndexed emptyList()
++            val plan = drawn[wall.plan]
++            val lost = "There is no [[plan]] '${wall.plan}' in this file".takeIf { wall.plan != null && plan == null }
++            val marks = wall.cameras.map { camera -> camera.mark?.takeIf { lost == null }?.let { plan.lacks(it) } }
++            val told = listOf("plan" to lost) + marks.mapIndexed { place, fault -> "cameras[$place].mark" to fault }
++            told.mapNotNull { (key, fault) ->
++                val at = walls.at("wall[$index].$key")
++                fault?.let { invalid(at, "wall '${wall.id}': $it", ProblemCode.BIND_WALL_INVALID) }
++            }
++        }
++    }
++
++    private fun FloorPlan?.lacks(mark: String): String? {
++        if (this == null) return "The mark '$mark' stands on no plan. Name the wall's plan too, or leave the mark out"
++        val names = marks.map { it.id }
++        if (mark in names) return null
++        val near = nearestKey(mark, names)?.let { ". The nearest is '$it'" }.orEmpty()
++        return "The plan '$id' has no mark '$mark'$near"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
+index d4a9e13ba..1168f4786 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WallWrittenTest.kt
+@@ -27,7 +27,8 @@ internal class WallWrittenTest {
+             title(
+                 "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n",
+                 "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\n${KNOWN}mark = \"corner\"\n",
+-            ).wall("depot-wall")
++                more = PLAN,
++            ).put(DRAWING, DRAWN).wall("depot-wall")
+         assertEquals("depot-plan", wall.plan)
+         val yard =
+             WallFeed(
+@@ -43,6 +44,23 @@ internal class WallWrittenTest {
+         assertEquals(yard, wall["yard"])
+     }
+ 
++    @Test
++    fun aMarkStandsOnThePlanOfItsWall() {
++        val plan = "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n"
++        val mark = "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nmark = \"corne\"\n"
++        val strange = "The plan 'depot-plan' has no mark 'corne'. The nearest is 'corner'"
++        assertEquals(listOf("mark = \"corne\"" to strange), title(plan, mark, more = PLAN).put(DRAWING, DRAWN).told())
++        val nowhere = "The mark 'corne' stands on no plan. Name the wall's plan too, or leave the mark out"
++        assertEquals(listOf("mark = \"corne\"" to nowhere), title(mark, more = PLAN).put(DRAWING, DRAWN).told())
++        val lost = "There is no [[plan]] 'depot-plan' in this file"
++        assertEquals(
++            listOf("plan = \"depot-plan\"" to lost),
++            title(plan, mark).told(),
++            "a lost plan has no marks to miss",
++        )
++        assertEquals("[[plan]]", title(plan, mark, more = PLAN).told().single().first, "a plan without its drawing")
++    }
++
+     /** Its clock is ahead, so by the true time its record began before the wall does. */
+     @Test
+     fun aFilmCanLieBeforeTheFirstMinute() {
+@@ -133,6 +151,20 @@ internal class WallWrittenTest {
+         const val MINUTE = 60 * SECOND
+         const val KNOWN = "known = 'message(brae, \"Everything that was filmed\")'\n"
+ 
++        const val DRAWING = "assets/place/depot-plan.json"
++        const val PLAN = "[[plan]]\nid = \"depot-plan\"\nnames = [{ id = \"corner\", label = \"The corner\" }]\n"
++
++        /** One room, and the camera in its corner. */
++        val DRAWN =
++            """
++            {"id":"depot-plan","frame":{"width":400,"depth":300},"walls":[
++            {"id":"south","from":{"x":0,"y":0},"to":{"x":400,"y":0},"openings":[]},
++            {"id":"east","from":{"x":400,"y":0},"to":{"x":400,"y":300},"openings":[]},
++            {"id":"north","from":{"x":400,"y":300},"to":{"x":0,"y":300},"openings":[]},
++            {"id":"west","from":{"x":0,"y":300},"to":{"x":0,"y":0},"openings":[]}],
++            "areas":[],"marks":[{"id":"corner","kind":"camera","outline":[{"x":20,"y":20}],"look":{"facing":45}}]}
++            """.trimIndent().encodeToByteArray()
++
+         /** A second wall of the same evening, dark for the same two minutes. The story has told whose clock is wrong. */
+         val NORTH =
+             """
+-- 
+2.43.0
+
