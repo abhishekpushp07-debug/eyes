@@ -174,7 +174,11 @@ internal class BenchPluginTest {
             }
         }) {
             val question = request.interaction.prompt
-            assertEquals(1, nodes().count { question in it.label || question in it.description }, "asked in plain sight")
+            assertEquals(
+                1,
+                nodes().count { question in it.label || question in it.description },
+                "asked in plain sight",
+            )
             press()
             assertEquals(listOf(answer), host.sent)
             play(Input.Submit(request.interaction.index, answer))

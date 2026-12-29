@@ -151,6 +151,12 @@ class BenchPlayerTest {
         assertTrue(sounds())
         tape.fail()
         assertEquals(ClipPhase.ERROR to 120L, phase to player.positionMs, "A file that breaks off keeps its place")
+        player.open(sound)
+        slot.allowed = false
+        player.play()
+        assertTrue(player.state.value.mute)
+        tape.fail()
+        assertFalse(player.state.value.mute, "no plug brings back a file that is broken")
     }
 
     @Test

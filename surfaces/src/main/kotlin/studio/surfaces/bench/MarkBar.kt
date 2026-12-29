@@ -100,7 +100,7 @@ internal fun markBar(
                 val label = words.text(P62Words.ANSWER, "place" to written(pin))
                 val spoken = words.text(P62Words.ANSWER, "place" to words.spokenPlace(pin))
                 val face = Modifier.weight(WHOLE).semantics { contentDescription = spoken }
-                answerKey(label, pin in desk.mark.tried, answers, face) { answer(pin) }
+                answerKey(label, desk.mark.hollow, answers, face) { answer(pin) }
                 smallKey(P62Words.LATER, { desk.nudge(NEXT) }) { step("+0.1") }
             }
             if (pin != null && desk.run != BenchRun.BROKEN) roundKey(desk)

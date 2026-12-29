@@ -120,7 +120,6 @@ public class BenchPlayer internal constructor(
     override fun close() {
         release()
         sound = null
-        mute = false
         order(BenchOrder(), ClipPhase.IDLE)
     }
 
@@ -135,6 +134,7 @@ public class BenchPlayer internal constructor(
         transport = null
         speech?.close()
         speech = null
+        mute = false
     }
 
     /** Asked again whenever a sound begins without the slot: after a call, or when the voices are turned on. */
