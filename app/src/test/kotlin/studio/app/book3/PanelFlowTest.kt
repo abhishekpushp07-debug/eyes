@@ -1,0 +1,167 @@
+package studio.app.book3
+
+import android.content.Context
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import studio.app.MINI_ID
+import studio.app.StudioApp
+import studio.app.TestGraph
+import studio.app.TestPacks
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.engine.world.EpisodeKey
+import studio.kernel.SeasonId
+import studio.panel.AfterAnswer
+import studio.panel.AfterQuestion
+import studio.panel.LostWhy
+import studio.panel.PanelDay
+import studio.panel.PanelLine
+import studio.panel.PanelNow
+import studio.panel.PanelRecord
+import studio.panel.PanelReply
+import studio.panel.PanelYes
+import studio.panel.lineAt
+import studio.platform.AssetPackSource
+import studio.script.model.seal.Invitation
+import studio.testkit.TestDispatchers
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
+internal class PanelFlowTest {
+    private val app: Context = RuntimeEnvironment.getApplication()
+    private val folder = File(app.noBackupFilesDir, "panel")
+    private var today = PanelNow(PanelDay(FIRST_DAY), FIRST_DAY * DAY_MS)
+
+    private val pages get() = folder.walk().filter { it.name == "page.jsonl" }.joinToString("") { it.readText() }
+
+    private class Evening(
+        val host: PanelHost,
+        val session: TitleSession,
+        val playing: Job,
+    )
+
+    private fun TestScope.host(packs: AssetPackSource) =
+        PanelHost(packs, TestDispatchers(testScheduler).dispatchers, folder) { today }
+
+    private suspend fun TestScope.evening(packs: AssetPackSource): Evening {
+        val tasks = TestDispatchers(testScheduler)
+        val graph = TestGraph(tasks, packs).graph
+        val title = assertNotNull(packs.title(MINI_ID).getOrNull())
+        val session = assertNotNull(graph.session(MINI_ID).open(backgroundScope, title).getOrNull())
+        val host = host(packs)
+        val playing = backgroundScope.launch { host.play(MINI_ID, session) { packs.episode(it).getOrNull() } }
+        session.intent(Intent.Unlock())
+        testScheduler.advanceTimeBy(A_WHILE_MS)
+        return Evening(host, session, playing)
+    }
+
+    private suspend fun Evening.end() {
+        playing.cancelAndJoin()
+        session.intent(Intent.Close)
+    }
+
+    @Test
+    fun oneInvitationOpensTheStoryAndEveryStepOfItIsOnThePageUntilHeLeaves() =
+        runTest {
+            val key = EpisodeKey(MINI_ID, SeasonId("s1"), ONE)
+            val start = assertNotNull(TestPacks().episode(key).getOrNull()).lineAt(ONE)
+            val reply = PanelReply(start, until = LAST_LINE, clock = "21:14", text = "We changed this.")
+            val mini = SealedMini(app, PanelReply.write(listOf(reply)))
+            val packs = mini.install(TestDispatchers(testScheduler).dispatchers)
+            comesIn(host(packs), packs, mini.invitation)
+            val line = getsLost(evening(packs))
+            today = PanelNow(PanelDay(FIRST_DAY + ONE), (FIRST_DAY + ONE) * DAY_MS)
+            val next = evening(packs)
+            comesBack(next.host, reply, line)
+            next.end()
+
+            assertTrue(next.host.leave(MINI_ID))
+            assertFalse(File(folder, MINI_ID.value).exists())
+            assertNotNull(packs.lock(MINI_ID), "the door is closed again")
+        }
+
+    private suspend fun TestScope.comesIn(
+        host: PanelHost,
+        packs: AssetPackSource,
+        invitation: Invitation,
+    ) {
+        val passed = backgroundScope.launch { host.pass() }
+        testScheduler.runCurrent()
+        assertEquals(MINI_ID, host.door.value)
+        assertFalse(passed.isCompleted)
+        assertNull(packs.title(MINI_ID).getOrNull())
+        val yes = PanelYes(promise = ONE, counts = ONE)
+        assertFalse(host.knock(Invitation.create(ONE, ByteArray(Invitation.RANDOM_BYTES)), yes))
+        assertFalse(folder.exists())
+        assertTrue(host.knock(invitation, yes))
+        testScheduler.runCurrent()
+        assertNull(host.door.value)
+        assertTrue(passed.isCompleted)
+        assertTrue("\"counts\":1" in pages)
+    }
+
+    private suspend fun getsLost(evening: Evening): PanelLine {
+        val desk = assertNotNull(evening.host.desk.value)
+        val line = assertNotNull(desk.line.value)
+        evening.host.atDesk { it.lost(line, LostWhy.WHO) }
+        assertTrue("\"lost\"" in pages, pages)
+        evening.end()
+        assertNull(evening.host.desk.value)
+        return line
+    }
+
+    private suspend fun comesBack(
+        host: PanelHost,
+        reply: PanelReply,
+        line: PanelLine,
+    ) {
+        val desk = assertNotNull(host.desk.value)
+        assertEquals(ONE, desk.page.value.records.count { it is PanelRecord.Stop })
+        assertEquals(listOf("We changed this."), host.replies(MINI_ID).map { it.text })
+        host.atDesk { it.read(reply) }
+        assertTrue(host.replies(MINI_ID).isEmpty(), "nobody is told a thing twice")
+        host.atDesk { it.answered(line, AfterQuestion.NEXT_TONIGHT, AfterAnswer.YES) }
+        assertFalse(AfterQuestion.NEXT_TONIGHT in desk.open(line))
+        assertTrue(AfterQuestion.HARDEST in desk.open(line))
+    }
+
+    @Test
+    fun aBuildWithoutDoorsHasNoDeskAndNoFile() =
+        runTest {
+            val packs = AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false)
+            val host = host(packs)
+            host.pass()
+            assertNull(host.door.value)
+            val evening = evening(packs)
+            assertTrue(evening.playing.isCompleted)
+            assertNull(evening.host.desk.value)
+            assertNull(evening.host.atDesk { it.page.value })
+            assertTrue(evening.host.replies(MINI_ID).isEmpty())
+            evening.end()
+            assertFalse(folder.exists())
+        }
+
+    private companion object {
+        const val ONE = 1
+        const val FIRST_DAY = 20_000
+        const val LAST_LINE = 999
+        const val DAY_MS = 86_400_000L
+        const val A_WHILE_MS = 60_000L
+    }
+}

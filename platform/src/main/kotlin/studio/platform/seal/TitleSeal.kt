@@ -22,6 +22,9 @@ public class TitleSeal(
 ) {
     private val trusted by lazy(trusted)
 
+    /** False in every public build. Then nobody has to look whether a title waits for somebody. */
+    internal val stands: Boolean get() = trusted != null
+
     /** @param open a file of the folder as it lies there; throws [IOException] when there is none. */
     internal fun verdict(
         id: TitleId,

@@ -105,6 +105,12 @@ public class AssetPackSource(
             true
         }
 
+    /** True when he was in before and this phone can no longer read the key of his door. */
+    public fun lost(id: TitleId): Boolean = seal.doors.lost(id)
+
+    /** Takes the key of his door away: the title waits for an invitation again. True when nothing of it is left. */
+    public suspend fun dismiss(id: TitleId): Boolean = withContext(dispatchers.io) { seal.doors.forget(id) }
+
     /** The door through which a player came in here. Nothing in a build that has no doors, as every public one. */
     public suspend fun door(id: TitleId): Door? = withContext(dispatchers.io) { folders.door(id) }
 

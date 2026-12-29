@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The keys of the doors through which a player came in on this phone. They lie in the folder that is never backed up,
- * closed by a key that never leaves the phone. What cannot be kept or read is asked for again: a phone that forgets costs the player
+ * closed by a key that never leaves the phone. What cannot be kept or read is asked for again: a phone that forgets costs the
  * his invitation a second time, never the evening.
  */
 public class DoorKeys internal constructor(
@@ -70,10 +70,11 @@ public class DoorKeys internal constructor(
         }
     }
 
-    public fun forget(title: TitleId) {
+    /** True when no key of this title is left on this phone. */
+    public fun forget(title: TitleId): Boolean {
         open.keys.removeAll { it.startsWith("$title/") }
         lost.remove(title)
-        File(folder, title.value).deleteRecursively()
+        return File(folder, title.value).deleteRecursively()
     }
 
     private fun name(
