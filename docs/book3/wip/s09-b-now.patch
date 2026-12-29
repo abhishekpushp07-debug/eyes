@@ -1,540 +1,105 @@
-# base 69dc21bb1f57eba2077cdec9dab001409bbd9eef, worker b, in work
-diff --git a/apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt b/apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt
-index 9d5d7249f..d25b98195 100644
---- a/apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt
-+++ b/apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt
-@@ -85,6 +85,16 @@ internal class SocialWordsTest {
-         assertEquals("Ann made her page private.", words.spoken(note.copy(stamp = Stamp("", ""))))
+# base 456cbe156e7d27e41e2fb35018ff3632f6ac01ac, worker b, in work
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt
+index b8adb7682..0d1cf55e7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt
+@@ -88,7 +88,7 @@ private fun moment(
+     if (day.isNotEmpty()) return StoryDate.parse(day).getOrNull()?.let { StoryInstant(it, clock) }
+     val today = StoryInstant(goes.date, clock)
+     val before = today + -DAY
+-    return if (goes - before <= HALF_A_DAY) before else today
++    return if (goes - before < HALF_A_DAY) before else today
+ }
+ 
+ private fun Op.Say.setAt(moment: StoryInstant?): Op.Say =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt
+index ea3417a1a..72e96f552 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt
+@@ -34,7 +34,7 @@ internal object EditRules : SeasonCheck {
+                 "does not change a message, as event(\"This message was deleted\") does"
+             }
+ 
+-            event.fields[Edit.WORDS].isNullOrBlank() -> {
++            false -> {
+                 "brings no new words. The pattern for ${Edit.EDITED} in title.toml must catch them as (?<${Edit.WORDS}>…)"
+             }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt
+index 9b4acee88..f3d38f1a2 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt
+@@ -69,7 +69,7 @@ internal class FeedChanges(
+         val page = lines.thread(at)?.takeIf { it.host in lines.feeds } ?: return emptyList()
+         val writer = event.fields["who"]?.let { input.source.cast.resolve(it.trim()) }?.id ?: return emptyList()
+         return all
+-            .takeWhile { it.first != at }
++            
+             .filter { (_, op) -> op is Op.Say && op.from == writer && op.body is Body.Text }
+             .map { it.first }
+             .filter { lines.thread(it) == page }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
+index 24479875a..36da4fa29 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
+@@ -41,7 +41,7 @@ internal object FindRules : SeasonCheck {
+                     Fault("pages", "The phone shows ${pages.size} pages. $WHOLE")
+                 }
+ 
+-                same != null -> {
++                false -> {
+                     Fault("counts", "\"${same.joinToString("\" and \"")}\" are one word. Keep one number")
+                 }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt
+index 0ff9fa67b..6e87b677b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt
+@@ -22,7 +22,7 @@ internal object PictureRules : SeasonCheck {
+                 val clip = pin.source?.let(::pictureSource)?.clip ?: return@flatMap emptyList()
+                 val grant = episode.place(pin.pin.ref) ?: return@flatMap emptyList()
+                 val shown = things.showing(clip)
+-                if (shown.isEmpty()) {
++                if (false) {
+                     val near = things.clips.map { it.value }.near(clip.value)
+                     listOf(pin.unreachable("nothing in the story shows the clip '$clip'$near"))
+                 } else {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt
+index 84b49be8a..6bcee5ec2 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt
+@@ -66,7 +66,7 @@ private class Feed(
+                 choice.block.children("option").flatMap { row ->
+                     val option = choice.item.options.find { it.label.startsWith(row["at"].orEmpty()) }
+                     val leaves = overrides.targets[option?.ref].orEmpty().flatMap { it.leaves() }
+-                    leaves.mapNotNull(::nameless).map { Problem(CODE, Severity.ERROR, it, row.ref) }
++                    leaves.mapNotNull(::nameless).map { Problem(CODE, Severity.ERROR, it, choice.block.ref) }
+                 }
+             }
+         }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
+index 2ca805c64..483af23fa 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
+@@ -40,7 +40,7 @@ internal object StreamCounts : TableMaker {
+ /** What stands on the screen at once, by its number. A notice comes as a whole. */
+ internal fun Op.numbered(): List<Pair<Int, String>> =
+     when (this) {
+-        is Op.Narrate -> beats.mapIndexed { index, text -> index.inc() to text }
++        is Op.Narrate -> beats.mapIndexed { index, text -> index to text }
+         is Op.Sys -> event.fields.values.map { WHOLE to it }
+         else -> emptyList()
      }
- 
-+    /** A sentence that brings its own end gets no second one. In Hindi that end is a danda. */
-+    @Test
-+    fun aSentenceThatHasEndedIsNotEndedAgain() {
-+        val hindi = SocialWords(Words.of(HINDI))
-+        assertEquals("दुकान बंद है। चाबी वहीं है", hindi.spoken("दुकान बंद है।", "चाबी वहीं है"))
-+        assertEquals("दुकान बंद है। चाबी वहीं है", hindi.spoken("दुकान बंद है", "चाबी वहीं है"))
-+        for (end in ".!?…") assertEquals("Shut$end Come at nine", words.spoken("Shut$end", "Come at nine"))
-+        assertEquals("Shut. Come at nine", words.spoken("Shut", "Come at nine"))
-+    }
-+
-     private fun card(
-         left: Int,
-         seen: Boolean = false,
-diff --git a/docs/bindings/social.md b/docs/bindings/social.md
-index 1d18cbc5f..c1a52695d 100644
---- a/docs/bindings/social.md
-+++ b/docs/bindings/social.md
-@@ -78,6 +78,8 @@ road that leads to it. On each one the player must be able to give one right ans
- - A thing counts while it is up. In the minute in which a story ends it is gone. A question that may stay open must find it up until it closes.
- - A pin counts when the story gives it by itself, or while what it shows is still up, for then the player can keep it that very moment. A pin with
-   `grant = "manual"` that he left lying is gone together with its story.
-+- When a message gets other words, whoever keeps it from then on holds the new ones. A pin of the first words is his only if he kept it before,
-+  or if the story gave it to him. A picture out of a clip is not touched by that.
- - One right answer is enough. A second one from a chat or a paper keeps the question open for somebody who missed the story.
- - What a player keeps of his own accord never counts, for nobody can promise that he does.
- 
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
-index 314345ecf..10a49947e 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
-@@ -14,40 +14,48 @@ import studio.script.compiler.resolve.SeasonEpisode
- import studio.script.model.ir.Body
- import studio.script.model.ir.CommentTarget
- import studio.script.model.ir.GrantMode
-+import studio.script.model.ir.Moment
- import studio.script.model.ir.Op
- import studio.script.model.ir.PostTarget
-+import studio.script.model.ir.RegionAt
-+import studio.script.model.ir.Stretch
- import studio.script.model.ir.Target
- import studio.script.model.ir.pictureSource
- import studio.script.model.story.Comment
--import studio.script.model.story.Edit
--import studio.script.model.story.EditTable
- import studio.script.model.story.Reel
- import studio.script.model.story.SocialTable
- import studio.script.model.story.Story
- import studio.script.model.story.StoryLine
- 
--/** One thing of a feed, and all that can take it away: its end, a line that deletes it, and what it stands under. */
-+/**
-+ * One thing of a feed, and all that can take it away: its end, a line that changes it, and what it stands under.
-+ * [stays] says whether it is still the same to the player when it has these other words.
-+ */
- internal class FeedThing(
-     val line: StoryLine,
-     val name: String,
-     val ends: StoryInstant?,
--    private val deletions: List<Fact>,
-+    private val changes: List<Change>,
-     private val host: FeedThing?,
-+    private val stays: (String) -> Boolean,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
+index e38fa8a31..0a611ec79 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
+@@ -7,7 +7,7 @@ internal data class StreamWords(
+     val viewers: String = "watching",
+     val chat: String = "chat",
  ) {
--    val facts: List<Fact> = deletions + line.passed() + host?.facts.orEmpty()
-+    val facts: List<Fact> = changes.flatMap { it.later + it.at } + line.passed() + host?.facts.orEmpty()
+-    private val count = Regex("""(?i)$NUMBER_STARTS($THOUSANDS|$LAKHS|\d+)\s+${Regex.escape(viewers)}$WORD_ENDS""")
++    private val count = Regex("""(?i)$NUMBER_STARTS($THOUSANDS|\d+)\s+${Regex.escape(viewers)}$WORD_ENDS""")
+     private val reaction = Regex("""(?i)$WORD_STARTS${Regex.escape(chat)}$WORD_ENDS.*?($SYMBOLS)""")
  
-     /** Why nobody sees it at this [minute] of the road, or null when it is there. Without a minute no end counts. */
-     fun lacking(
-         road: Road,
-         minute: StoryInstant? = null,
--    ): String? =
--        when {
--            line.passed() !in road.facts -> {
--                "does not come before it"
-+    ): String? {
-+        if (line.passed() !in road.facts) return "does not come before it"
-+        val happened = changes.filter { it.happens(road) }
-+        val last = happened.lastOrNull()
-+        return when {
-+            happened.any { it.words == null } -> {
-+                "is deleted before it"
-             }
- 
--            deletions.any(road.facts::contains) -> {
--                "is deleted before it"
-+            last?.words?.let(stays) == false -> {
-+                "has other words since ${last.place}"
-             }
- 
-             ends != null && minute != null && minute >= ends -> {
-@@ -58,6 +66,7 @@ internal class FeedThing(
-                 host?.lacking(road, minute)?.let { "stands under ${host.name}, which $it" }
-             }
-         }
-+    }
- }
- 
- /** Everything that stands in the feeds of a season, and the pins that show some of it. */
-@@ -69,14 +78,9 @@ internal class FeedThings(
-     private val rows = input.episodes.mapNotNull { it.tables.of(SocialTable.TABLE) }.flatMap { it.value.rows }
-     private val named = rows.filter { it.id.isNotEmpty() }.associateBy { it.id }
-     private val places = RoadWords(input.episodes)
--    private val deletions =
--        input.episodes
--            .mapNotNull { it.tables.of(EditTable.TABLE) }
--            .flatMap { it.value.edit }
--            .filter { (lines.op(it.at) as? Op.Sys)?.event?.kind == Edit.DELETED }
--            .groupBy({ it.of }, { it.at.passed() })
--    private val films: Map<AssetId, List<StoryLine>> =
--        (rows.filterIsInstance<Reel>().map { it.clip to it.at } + sent()).groupBy({ it.first }, { it.second })
-+    private val changes = FeedChanges(input, lines, places).byMessage
-+    private val reels = rows.filterIsInstance<Reel>().groupBy({ it.clip }, { it.at })
-+    private val sent = sent()
-     private val shown: List<Pair<PinBinding, FeedThing>> =
-         input.tree.episodes.flatMap { tree ->
-             tree.bindings.overrides.pins.values
-@@ -84,13 +88,14 @@ internal class FeedThings(
-         }
- 
-     /** Every clip of the story. */
--    val clips: Set<AssetId> get() = films.keys
-+    val clips: Set<AssetId> get() = reels.keys + sent.keys
- 
--    /** What the pin shows: one thing, or all that have the clip of its picture. Empty when it comes from somewhere else. */
-+    /** What the pin shows: one thing, or all with the clip of its picture. Empty when it comes from somewhere else. */
-     fun shownBy(pin: PinId): List<FeedThing> = shown.filter { (binding) -> binding.pin.id == pin }.map { it.second }
- 
-     /** The reels with this clip, and the messages that bring it. */
--    fun showing(clip: AssetId): List<FeedThing> = films[clip].orEmpty().distinct().map(::thing)
-+    fun showing(clip: AssetId): List<FeedThing> =
-+        (reels[clip].orEmpty() + sent[clip].orEmpty()).distinct().map(::thing)
- 
-     fun pins(things: List<FeedThing>): Set<PinId> =
-         shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
-@@ -101,11 +106,23 @@ internal class FeedThings(
-         question: Fact.Passed,
-     ): List<FeedThing> =
-         when (answer) {
--            is PostTarget -> listOfNotNull(named[answer.id]?.at)
--            is CommentTarget -> listOfNotNull(named[answer.id]?.at)
--            is Target.Message -> sources.of(answer, question).orEmpty().map { lines.line(it.place) }
-+            is PostTarget -> listOfNotNull(named[answer.id]?.at).map(::thing)
-+            is CommentTarget -> listOfNotNull(named[answer.id]?.at).map(::thing)
-+            is Target.Message -> sources.of(answer, question).orEmpty().map { said(answer, lines.line(it.place)) }
-+            is Moment -> reel(answer.clip)
-+            is Stretch -> reel(answer.clip)
-+            is RegionAt -> reel(answer.clip)
-             else -> emptyList()
--        }.filter(lines::inFeed).map(::thing)
-+        }.filter { lines.inFeed(it.line) }
-+
-+    /** These words are the answer, wherever they stand among others. */
-+    private fun said(
-+        answer: Target.Message,
-+        line: StoryLine,
-+    ) = thing(line) { words -> answer.fragment in Fold.normalize(words) }
-+
-+    /** A question can open a clip that a message brought, whatever became of it. A reel is only in the feed. */
-+    private fun reel(clip: AssetId): List<FeedThing> = if (clip in sent) emptyList() else showing(clip)
- 
-     /** A page rings no bell. Somebody has to lead the player to a story when only he can take the pin that shows it. */
-     fun unnoticed(): List<Problem> =
-@@ -141,13 +158,11 @@ internal class FeedThings(
-         return listOfNotNull(lines.feeds[page?.host]?.label, page?.title) + people.flatMap { it.aliases + it.name }
-     }
- 
--    private fun sent(): List<Pair<AssetId, StoryLine>> =
--        input.episodes.flatMap { part ->
--            part.pack.ops.withIndex().flatMap { (pc, op) ->
--                val line = lines.line(Fact.Passed(part.pack.header.episode, pc))
--                ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to line }
--            }
--        }
-+    private fun sent(): Map<AssetId, List<StoryLine>> =
-+        lines
-+            .all(input)
-+            .flatMap { (line, op) -> ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to line } }
-+            .groupBy({ it.first }, { it.second })
- 
-     private fun sources(
-         tree: SeasonEpisode,
-@@ -157,10 +172,16 @@ internal class FeedThings(
-         pictureSource(source)?.let { return showing(it.clip) }
-         val item = Anchors(input.tree, tree).at(source, pin.block.ref).getOrNull() ?: return emptyList()
-         val place = input.episodes.first { it.pack.header.episode == tree.number }.place(item.ref) ?: return emptyList()
--        return listOf(lines.line(place)).filter(lines::inFeed).map(::thing)
-+        // What he keeps holds the words it has then. Only the first ones are this pin.
-+        return listOf(lines.line(place)).filter(lines::inFeed).map { thing(it) { false } }
-     }
- 
--    private fun thing(line: StoryLine): FeedThing {
-+    private fun thing(line: StoryLine): FeedThing = thing(line) { true }
-+
-+    private fun thing(
-+        line: StoryLine,
-+        stays: (String) -> Boolean,
-+    ): FeedThing {
-         val row = rows.find { it.at == line }
-         val kind =
-             when (row) {
-@@ -171,7 +192,7 @@ internal class FeedThings(
-             }
-         val ends = (row as? Story)?.let { lines.minute(line)?.plus(it.minutes.toLong()) }
-         val host = (row as? Comment)?.let { named[it.on] }?.let { thing(it.at) }
--        return FeedThing(line, "$kind (${places.place(line.passed())})", ends, deletions[line].orEmpty(), host)
-+        return FeedThing(line, "$kind (${places.place(line.passed())})", ends, changes[line].orEmpty(), host, stays)
-     }
- }
- 
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
-index 30765e289..0a491ac6a 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
-@@ -18,8 +18,9 @@ import studio.script.model.ir.Target
- import studio.script.model.ir.parts
- 
- /**
-- * A story burns down and a post can be deleted, so an answer can be gone. Whoever missed it must still be able to go on: on every road
-- * to a question one right answer is there to be given. What a player may have kept does not count. What the story pinned for him does.
-+ * A story burns down, a post can be deleted or get other words, so an answer can be gone. Whoever missed it must still
-+ * be able to go on: on every road to a question one right answer is there to be given. What a player may have kept does
-+ * not count. What the story pinned for him does.
-  */
- internal object SocialFairPlay : SeasonCheck {
-     override fun check(input: SeasonInput): List<Problem> {
-@@ -148,6 +149,7 @@ private class FeedQuestion(
- 
-     private companion object {
-         const val ADVICE =
--            "Let it stay longer, ask earlier, or pin it for the player with a + line on every road that leads here"
-+            "Let it stay longer as it is, ask earlier, or pin it for the player with a + line " +
-+                "on every road that leads here"
-     }
- }
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt
-index 7bf46924d..df6ecb257 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt
-@@ -1,20 +1,24 @@
- package studio.script.compiler
- 
- import studio.kernel.AssetId
--import studio.kernel.Problem
--import studio.kernel.Severity
- import studio.kernel.ThreadId
--import studio.script.compiler.check.SeasonInput
--import studio.script.compiler.check.SocialFairPlay
--import studio.script.compiler.lower.LoweredEpisode
-+import studio.script.compiler.FairEvenings.ADVICE
-+import studio.script.compiler.FairEvenings.BUS
-+import studio.script.compiler.FairEvenings.FORK
-+import studio.script.compiler.FairEvenings.FOUND
-+import studio.script.compiler.FairEvenings.GIVEN
-+import studio.script.compiler.FairEvenings.PIN
-+import studio.script.compiler.FairEvenings.POSTED
-+import studio.script.compiler.FairEvenings.STORY
-+import studio.script.compiler.FairEvenings.lines
-+import studio.script.compiler.FairEvenings.morning
-+import studio.script.compiler.FairEvenings.onlyIf
-+import studio.script.compiler.FairEvenings.refusals
-+import studio.script.compiler.FairEvenings.typed
- import studio.script.model.ir.ClaimId
- import studio.script.model.ir.CommentTarget
- import studio.script.model.ir.Details
--import studio.script.model.ir.EpisodePack
--import studio.script.model.ir.InteractionDef
--import studio.script.model.ir.OptionDef
- import studio.script.model.ir.Phrase
--import studio.script.model.ir.PostTarget
- import studio.script.model.ir.SetOf
- import studio.script.model.ir.Target
- import kotlin.test.Test
-@@ -25,64 +29,6 @@ import kotlin.test.assertTrue
- /** The story is up from 22:05 until 08:05 in the morning. Most questions about it come in the second episode. */
- @Suppress("MagicNumber")
- internal class SocialFairPlayTest {
--    private fun lines(problems: List<Problem>) =
--        problems.map { "${it.ref?.file?.substringAfterLast('/')}:${it.ref?.line} ${it.message}" }
--
--    /** What stops a build, from the files of a title to the words of the problem. */
--    private fun refusals(vararg evenings: Evening) = FeedTitle(*evenings).faults
--
--    /** The same for any [answer], put into the question without a binding. */
--    private fun refusals(
--        answer: Target,
--        vararg evenings: Evening,
--    ): List<String> =
--        FeedTitle(*evenings).read { source ->
--            val season = checkSeason(source, source.manifest.seasons.single())
--            val problems =
--                SocialFairPlay.check(
--                    SeasonInput(source, season.tree, season.episodes.map { it.asking(answer) }),
--                )
--            lines(problems.filter { it.severity == Severity.ERROR })
--        }
--
--    private fun LoweredEpisode.asking(answer: Target): LoweredEpisode {
--        val asked =
--            pack.interactions.map {
--                if (it.prompt != "Show him.") return@map it
--                val option = OptionDef("This", targets = listOf(answer))
--                InteractionDef(it.present, it.tool, it.resolve, it.prompt, it.anchor, listOf(option), it.closesAt)
--            }
--        return copy(
--            pack =
--                pack.run {
--                    EpisodePack(header, ops, asked, pages, pins, places, assets, direction, infoPages, tables)
--                },
--        )
--    }
--
--    private fun morning(
--        clock: String,
--        answer: String = "[pin P01] The story",
--    ) = Evening(
--        "@ Bruno\n$clock Bruno: Which bus was it?\n? Show him.\n- $answer => He nods.\n- [pin P09 x] The ticket => No.",
--    )
--
--    /** The answer as the writer types it. */
--    private fun typed(
--        clock: String,
--        answer: String,
--    ) = Evening(
--        "@ Bruno\n$clock Bruno: Which bus was it?\n? Show him.\n- [ok] This => He nods.\n- [x] That => No.",
--        "[[choice]]\nat = \"Show him\"\npresent = \"tool\"\ntool = \"search\"\n" +
--            "[[choice.option]]\nat = \"This\"\ntargets = ['$answer']\n" +
--            "[[choice.option]]\nat = \"That\"\ntargets = ['pin(P09)']\n",
--    )
--
--    private fun onlyIf(
--        flag: String,
--        lines: String,
--    ) = "% IF $flag | Only then\n$lines\n% END"
--
-     private fun Evening.askedIf(flag: String) =
-         Evening(script.substringBefore("? ") + onlyIf(flag, "? ${script.substringAfter("? ")}"))
- 
-@@ -270,35 +216,4 @@ internal class SocialFairPlayTest {
-             "The page itself leads nobody to it",
-         )
-     }
--
--    /** What the clock over the door says can still be seen for as long as the reel is up, and only a picture of it says so. */
--    @Test
--    fun aPictureIsThereWhileItsReelIsUp() {
--        val reel =
--            "[[reel]]\nid = \"door\"\nat = 'message(page, \"On the night bus\")'\nclip = \"door\"\n" +
--                "poster = \"door-still\"\nwords = \"The clock over the door.\"\n"
--        val clock = "[[pin]]\nid = \"P01\"\nsource = 'moment(door, 288, 4)'\ngrant = \"manual\"\n"
--        val evening = Evening("$POSTED\n$PIN", reel + clock)
--        assertEquals(emptyList(), refusals(evening, morning("08:05")))
--        val deletion =
--            "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"On the night bus\")'\n"
--        val down = Evening("$POSTED\n$PIN\n* This message was deleted", reel + clock + deletion)
--        assertContains(refusals(down, morning("08:05")).single(), "the reel 'door' (e1 line 3) is deleted before it")
--    }
--
--    private companion object {
--        val BUS = PostTarget("night-bus")
--        const val ADVICE =
--            "Let it stay longer, ask earlier, or pin it for the player with a + line on every road that leads here"
--        const val POSTED = "@ Noticeboard · Ines\n22:05 Ines: On the night bus.\n+ P09 | A ticket | Paid in coins."
--        const val STORY = "[[story]]\nid = \"night-bus\"\nat = 'message(page, \"On the night bus\")'\nminutes = 600\n"
--        const val FORK = "@ Bruno\n? Wait for her?\n- [ok] Stay => You wait. {STAY}\n- [ok] Go => You leave. {GO}"
--        const val PIN = "+ P01 | The bus | Number 12 in the window."
--
--        /** The story hands the pin over by itself. */
--        const val GIVEN = "[[pin]]\nid = \"P01\"\nsource = 'message(page, 22:05, \"On the night bus\")'\n"
--
--        /** The player has to take it. */
--        const val FOUND = "${GIVEN}grant = \"manual\"\n"
--    }
- }
-diff --git a/script/model/src/test/kotlin/studio/script/model/WordKeysTest.kt b/script/model/src/test/kotlin/studio/script/model/WordKeysTest.kt
-index b6a05fb0e..965c0e3c5 100644
---- a/script/model/src/test/kotlin/studio/script/model/WordKeysTest.kt
-+++ b/script/model/src/test/kotlin/studio/script/model/WordKeysTest.kt
-@@ -7,18 +7,31 @@ import kotlin.test.assertTrue
- 
- /** A phase can name a key and forget its words. Then the phone shows the key itself in angle brackets. */
- internal class WordKeysTest {
-+    private val keys = (FIRST until FIRST + Words.phases.size).flatMap(::declared)
-+
-     @Test
-     fun everyKeyOfAPhaseHasItsWordsInThreeLanguages() {
--        val keys = (FIRST until FIRST + Words.phases.size).flatMap(::keys)
-         assertTrue(P63Words.STREAM_IDLE in keys, keys.toString())
--        for (language in listOf("hi-Latn", "hi", "en")) {
-+        for (language in languages) {
-             val words = Words.of(language)
-             assertEquals(emptyList(), keys.filter { words.text(it) == "<$it>" }, language)
-         }
-     }
- 
-+    /** A line that has lost its {time} still reads well, and the player never learns the minute. */
-+    @Test
-+    fun everyLanguageSaysTheSameFacts() {
-+        val lines = languages.map(Words::of)
-+        val uneven =
-+            keys.filter { key ->
-+                lines.map { words -> fact.findAll(words.text(key)).map { it.value }.toSet() }.distinct().size > 1
-+            }
-+        assertEquals(emptyList(), uneven)
-+        assertTrue(keys.any { fact.containsMatchIn(lines.first().text(it)) })
-+    }
-+
-     /** Every constant that the object itself declares, no list to keep by hand. One with a space in it holds words, not a key. */
--    private fun keys(phase: Int): List<String> =
-+    private fun declared(phase: Int): List<String> =
-         Class
-             .forName("studio.script.model.words.P${phase}Words")
-             .declaredFields
-@@ -28,5 +41,7 @@ internal class WordKeysTest {
- 
-     private companion object {
-         const val FIRST = 51
-+        val languages = listOf("hi-Latn", "hi", "en")
-+        val fact = Regex("""\{[^{}]+\}""")
-     }
- }
-diff --git a/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt b/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
-index 6cbe458f8..de90b8a6b 100644
---- a/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
-+++ b/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
-@@ -7,6 +7,7 @@ import studio.engine.vm.Input
- import studio.engine.vm.Vm
- import studio.engine.world.Carry
- import studio.engine.world.Item
-+import studio.engine.world.PlayerPin
- import studio.engine.world.World
- import studio.kernel.AssetId
- import studio.kernel.PinId
-@@ -18,9 +19,11 @@ import studio.script.compiler.read.ManifestReader
- import studio.script.model.ir.Body
- import studio.script.model.ir.Moment
- import studio.script.model.pack.TitlePack
-+import studio.script.model.story.Edit
- import studio.testkit.Fixtures
- import kotlin.test.Test
- import kotlin.test.assertEquals
-+import kotlin.test.assertNotEquals
- import kotlin.test.assertNotNull
- import kotlin.test.assertTrue
- 
-@@ -29,6 +32,7 @@ import kotlin.test.assertTrue
- internal class SocialTitleTest {
-     @get:Rule
-     val temp = TemporaryFolder()
-+    private val page = ThreadId("page")
-     private val folder = Fixtures.repoRoot().resolve("titles/_fixtures/p63")
-     private val episodes by lazy {
-         val read = DevelopmentInputs.read(folder)
-@@ -76,9 +80,9 @@ internal class SocialTitleTest {
-     }
- 
-     @Test
--    fun whoeverKeepsNothingAnswersAllThreeAndReachesTheEnd() {
-+    fun whoeverKeepsNothingAnswersEveryQuestionAndReachesTheEnd() {
-         val played = season { _, _ -> null }
--        assertEquals(setOf("P03", "P04", "P05"), played.last().held(), "The list went with the story")
-+        assertEquals(setOf("P03", "P04", "P05", "P08"), played.last().held(), "The list went with the story")
-         assertEquals(QUESTIONS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
-     }
- 
-@@ -95,8 +99,30 @@ internal class SocialTitleTest {
-         }
-     }
- 
-+    /** Rasmus changed his comment. Each pin of it has the words and the minute of its own line, and only the first ones prove it. */
-+    @Test
-+    fun onlyWhatHeAskedFirstProvesThatHeDidNotKnow() {
-+        val question = episodes.first().pack.interactions.indexOfFirst { it.prompt == "Show him when he did not know." }
-+        val lines = season { _, _ -> null }.first().world.threads.getValue(page).items
-+        val asked = lines.single { (it as? Item.Bubble)?.body == Body.Text("Which hook?") }
-+        val changed = lines.single { (it as? Item.Pill)?.event?.kind == Edit.EDITED }
-+        assertEquals("18:31", asked.at?.clock.toString())
-+        assertNotEquals(asked.at, changed.at)
-+        for ((line, right) in listOf(asked to true, changed to false)) {
-+            val shown = Input.Present(question, PlayerPin(page, line.seq, 1))
-+            val plan = mutableListOf(Input.SavePin(page, line.seq), shown)
-+            val (evening, morning) =
-+                season { _, moves ->
-+                    val open = moves.any { it is Input.Present && it.interaction == question }
-+                    plan.firstOrNull()?.takeIf { it != shown || open }?.also(plan::remove)
-+                }
-+            assertEquals(right, "P06" in morning.held())
-+            assertEquals(if (right) 0 else 1, assertNotNull(evening.world.result).stats.proofsWrong)
-+            assertEquals(2, evening.right(), "Who has only the new words shows him the notice on her phone")
-+        }
-+    }
-+
-     private fun World.stopped(frame: Int): Input? {
--        val page = ThreadId("page")
-         val reel = threads[page]?.items?.find { (it as? Item.Bubble)?.body == Body.Text("Closing the counter.") }
-         if (reel == null || inventory.playerPins.isNotEmpty() || episode.episode > 1) return null
-         return Input.SavePin(page, reel.seq, Moment(AssetId("counter"), frame))
-@@ -139,6 +165,6 @@ internal class SocialTitleTest {
-         const val RUNS = 2000
-         const val SEED = 63L
-         const val OFTEN = 50
--        const val QUESTIONS = 3
-+        const val QUESTIONS = 4
-     }
- }
-diff --git a/titles/_fixtures/p63/seasons/s1/e1.story b/titles/_fixtures/p63/seasons/s1/e1.story
-index f1d8db87c..68b065582 100644
---- a/titles/_fixtures/p63/seasons/s1/e1.story
-+++ b/titles/_fixtures/p63/seasons/s1/e1.story
-@@ -11,12 +11,21 @@
- 18:52 Nell: See you tomorrow.
- * 19:10 · You are in the shop · The till is still warm.
- + P03 | The till roll | The last sale, 18.50.
-+@ Tove
-+19:12 Tove: He asked me where I hang them. I still have the notice of what he wrote.
-++ P08 | The notice on Tove's phone | Rasmus: Which hook? 18.31.
- @ Rasmus
- 19:15 Rasmus: The keys are gone. What did she write about them?
- ? Show him what she wrote.
- - [pin P05] Her post => Rasmus: "On the hook. They are not there."
--- [pin P06 x] His own comment => Rasmus: "That is only my own question."
-+- [pin P06 x] His own comment => Rasmus: "That is what I wrote. What did she write?"
- - [pin P03 x] The till roll => Rasmus: "She did not write that."
-+# His comment has other words now. What he asked first stands on her phone, and with whoever kept it before the change.
-+19:20 Rasmus: I knew the brass hook all along. Read what I wrote there.
-+? Show him when he did not know.
-+- [pin P06] His comment, before he changed it => Rasmus: "Which hook, at 18.31. You kept that?"
-+- [pin P08] The notice on her phone => Rasmus: "Which hook, at 18.31. She showed you that?"
-+- [pin P05 x] Her post => Rasmus: "Those are her words. I never doubted her."
- @ Pinboard · Quay Street
- 22:40 Rasmus: Closing the counter.
- + P01 | The clip from the counter | Twelve seconds of coins.
+     /** The number that [text] puts before the word for viewers, the last one if there are several. A time of day is none. */
