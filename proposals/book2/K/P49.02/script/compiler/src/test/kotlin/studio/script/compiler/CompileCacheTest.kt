@@ -206,6 +206,57 @@ class CompileCacheTest {
         assertEquals(listOf("1", "2"), compiled)
     }
 
+    @Test fun sameSizeBindingEditRefreshesLocationsEvenWhenThePackIsUnchanged() {
+        val cache = CompileCache(File(temp.root, "packs"), "locations")
+        val bindings = episodes[1].bindings
+        val target = "\t 'details(file(f23))'"
+        val members = input("members", "peer")
+        val source = episodes[1].copy(sourceNames = SourceNames("moved/s", "moved/b"), inventory = members)
+        val sources = listOf(episodes[0], source)
+        fun lower(): OrderedWitness {
+            compiled.clear()
+            return cache.buildWithWitness(manifest, cast, sources, { row, key ->
+                compiled += row.id
+                val location = row.inventory?.let {
+                    val lines = row.bindings.bytes().decodeToString().lines()
+                    val index = lines.indexOf(target)
+                    check(index >= 0)
+                    val column = lines[index].indexOf('\'') + 1
+                    val ref = "${checkNotNull(row.sourceNames).bindings}:${index + 1}:$column"
+                    require(it.bytes().decodeToString() == "peer") { ref }
+                    ref
+                } ?: row.id
+                val pack = row.script.bytes()
+                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), location.encodeToByteArray())
+                CompiledEpisode(pack, EpisodeSummary(), witness)
+            }, { checks += it }).getValue(source.id).witness
+        }
+
+        bindings.writeText("targets = [\r\n$target\r\n# note\r\n]")
+        val size = bindings.length()
+        val stamp = bindings.lastModified()
+        val old = lower()
+        assertEquals("moved/b:2:3", old.bytes().decodeToString())
+        bindings.writeText("targets = [\r\n# note\r\n$target\r\n]")
+        assertEquals(size, bindings.length())
+        assertTrue(bindings.setLastModified(stamp))
+        val updated = lower()
+        assertEquals(listOf("2"), compiled)
+        assertEquals(old.packDigest, updated.packDigest)
+        assertTrue(old.generation != updated.generation)
+        assertEquals("moved/b:3:3", updated.bytes().decodeToString())
+        members.writeText("gone")
+        assertEquals("moved/b:3:3", assertThrows(IllegalArgumentException::class.java) { lower() }.message)
+        assertEquals(listOf("2"), compiled)
+        assertEquals(2, checks.size)
+        members.writeText("peer")
+        assertArrayEquals(updated.bytes(), lower().bytes())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertArrayEquals(updated.bytes(), lower().bytes())
+        assertEquals(listOf("1", "2"), compiled)
+    }
+
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
         val original = build()
         assertEquals(episodes.map { it.id }, compiled)
