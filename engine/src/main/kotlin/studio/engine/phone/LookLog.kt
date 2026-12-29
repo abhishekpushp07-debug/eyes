@@ -16,12 +16,22 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockTable
 import studio.script.model.story.LookCost
+import studio.script.model.story.PhotoTable
 import studio.script.model.story.thing
 
 internal typealias Look = ViewState.Look
 
 /** The whole log of the season. A look has no minute of its own: that follows from the order and the packs. */
 internal val SessionState.looks: PersistentList<Look> get() = viewState.player.looks
+
+/** The phone that the player looks at. A title without a table of phones is one phone. */
+internal val SessionState.phone: PhoneId get() = Phones.inHand(this)?.phone ?: PhotoTable.ONLY_PHONE
+
+/** What the save writes down when he looks at [target] here and now. The only phone of a title never changes hands. */
+internal fun SessionState.lookAt(target: Target): Look {
+    val look = Look(episode.season.value, episode.episode, phone, target)
+    return Phones.inHand(this)?.let { look.copy(since = it.since) } ?: look
+}
 
 internal fun Look.belongsTo(key: EpisodeKey): Boolean = season == key.season.value && episode == key.episode
 
