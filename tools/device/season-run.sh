@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# A whole season on one phone, played by a robot. ANDROID_SERIAL names the test phone. What it writes and how it goes on: season_run.py
+# A whole season on one phone, played by a robot. ANDROID_SERIAL names the test phone. What it writes and how it goes on: season_run.py.
+# What the season takes from the phone: season_health.py. The battery needs adb over Wi-Fi.
 #   tools/device/season-run.sh floor|middle|reference <title> [--live] [--new]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[[ $# -ge 2 && $1 =~ ^(floor|middle|reference)$ && $2 =~ ^[a-z0-9-]+$ ]] || { sed -n '3s/^#  *//p' "$0" >&2; exit 2; }
+[[ $# -ge 2 && $1 =~ ^(floor|middle|reference)$ && $2 =~ ^[a-z0-9-]+$ ]] || { sed -n '4s/^#  *//p' "$0" >&2; exit 2; }
 tier=$1 title=$2; shift 2
 # Only an app that holds this title alone goes on to the next episode when it is started again. Its robot is in the debug build.
 ./gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun "-Pstudio.solo=$title"
-exec python3 tools/device/season_run.py "$tier" app/build/outputs/apk/debug "$@"
+exec python3 tools/device/season_health.py "$tier" app/build/outputs/apk/debug "$@"
