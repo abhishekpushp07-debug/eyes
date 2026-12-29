@@ -21,8 +21,8 @@ import studio.testkit.Fixtures
 import java.nio.file.Files
 
 /**
- * The fixture title with its place. The compiler does not know `[[place]]` yet, so the bind file waits in `stand-in` and
- * is read here. Once `Binder` calls `bindPlaces`, it moves to `seasons/s1`, and [bound] is what the compiler gives.
+ * The fixture title with its place. `hotspot(storeroom, ..)` and `set(..)` are no words of a binding file yet, so ours
+ * waits in `stand-in` and is read here. With them it moves to `seasons/s1`, and [bound] is what the compiler gives.
  */
 internal object PlaceTitle {
     private val folder = Fixtures.repoRoot().resolve("titles/_fixtures/p68")
@@ -40,8 +40,7 @@ internal object PlaceTitle {
     val plain: EpisodePack = inputs.episodes.single()
 
     val place: PlaceRef by lazy {
-        val made = folder.resolve("assets/place/storeroom.json")
-        val drawn = Files.readString(if (Files.exists(made)) made else folder.resolve("stand-in/storeroom.json"))
+        val drawn = Files.readString(folder.resolve("assets/place/storeroom.json"))
         val labels =
             Regex("""\{ id = "([^"]+)", label = "([^"]+)"""").findAll(written).associate { found ->
                 found.groupValues.let { (_, id, label) -> id to label }

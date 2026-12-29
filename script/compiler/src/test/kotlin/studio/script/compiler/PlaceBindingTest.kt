@@ -201,19 +201,9 @@ private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.
 internal fun bindStoreRoom(title: Path): Outcome<PlaceTable> =
     bindRows(title.resolve("stand-in/e1.bind.toml"), PlaceScope(pins, placeFiles(title)))
 
-/** What `tools/place` made, when it is there. Until then the drawing written by hand and an empty picture for each name. */
-internal fun placeFiles(title: Path): (String) -> ByteArray? {
-    val made = title.resolve("assets/place")
-    if (Files.isDirectory(made)) return { name -> made.resolve(name).takeIf(Files::exists)?.let(Files::readAllBytes) }
-    val drawn = title.resolve("stand-in")
-    return { name ->
-        if (name.endsWith(".webp")) {
-            byteArrayOf()
-        } else {
-            drawn.resolve(name).takeIf(Files::exists)?.let(Files::readAllBytes)
-        }
-    }
-}
+/** What `tools/place` made. */
+internal fun placeFiles(title: Path): (String) -> ByteArray? =
+    { name -> title.resolve("assets/place/$name").takeIf(Files::exists)?.let(Files::readAllBytes) }
 
 private const val SPOTS = 6
 private const val TAPE = 8

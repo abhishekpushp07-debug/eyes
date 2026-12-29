@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -130,7 +129,6 @@ internal class PlaceBudgetTest {
     @Test
     fun theArtistsCheckerReadsTheSameNumbers() {
         val file = Fixtures.repoRoot().resolve("tools/place/budget.json")
-        assumeTrue("tools/place/budget.json comes with P68.07", Files.exists(file))
         val numbers =
             mapOf(
                 "bytes" to PlaceBudget.BYTES,
@@ -153,7 +151,6 @@ internal class PlaceBudgetTest {
     @Test
     fun theStoreRoomPasses() {
         val title = Fixtures.repoRoot().resolve("titles/_fixtures/p68")
-        assumeTrue("The model comes with P68.07", placeFiles(title)("storeroom.glb") != null)
         assertEquals(emptyList<Problem>(), bindStoreRoom(title).problemsOrEmpty())
     }
 

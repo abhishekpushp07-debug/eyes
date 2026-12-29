@@ -1,6 +1,9 @@
-package studio.script.model.scene
+package studio.sim
 
 import kotlinx.serialization.json.Json
+import studio.script.model.scene.PlaceRef
+import studio.script.model.scene.PlaceSpot
+import studio.script.model.scene.StandingPoint
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,10 +25,10 @@ internal class StoreroomTest {
         )
 
     @Test
-    fun theRoomFromTheModelHasNoFaults() {
-        assertEquals(emptyList(), room.faults())
+    fun theRoomFromTheModelLacksNothingButItsWords() {
+        assertEquals(emptyList(), room.faults().filterNot { it.endsWith(": it needs a label") })
         val labels = room.stands.map(StandingPoint::label) + room.things.spots.map(PlaceSpot::label)
-        assertTrue(labels.all(String::isEmpty), "Words belong to the bind file")
+        assertTrue(labels.all(String::isEmpty), "Words belong to the binding file")
     }
 
     @Test
