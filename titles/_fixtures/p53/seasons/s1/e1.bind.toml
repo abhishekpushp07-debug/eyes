@@ -1,0 +1,7 @@
+# Each pause is as long as a look at the top of the screen. Nothing else marks these places.
+[[stage]]
+at = 'message(rask, 18:58, "Hello Ona")'
+pause = 5.0
+[[stage]]
+at = 'message(chat, 21:05, "Third pot")'
+pause = 4.0
