@@ -60,11 +60,18 @@ Files:
 - `app/src/main/kotlin/studio/app/book3/PlayingTitle.kt`
 - `app/src/main/kotlin/studio/app/PluginWiring.kt`
 - `app/src/test/kotlin/studio/app/PluginWiringTest.kt`
+- `ui/settings/src/main/kotlin/studio/ui/settings/SettingsRow.kt`
+- `ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt`
 
-Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order.
+Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order. A phase can
+also stand around the playing phone (`Around`) and around the library and the settings (`Outside`), add a line to the settings
+(`LocalSettingsRows`), and name the first movement of its tool for the coach (`gestures`). There is one player for the whole phone
+(`P54Wiring.rememberVideo`), null until Phase 54 has one.
 
 Done when:
 - [JVM] PluginWiringTest: a phase that adds an app is in the phone and in the catalog; a kind that is registered twice stops the start and is named
+- [JVM] PluginWiringTest: the coach stands in a tool whose movement a phase names, and in no other
+- [JVM] SettingsRowTest: a line that a phase brings stands in the settings
 
 ## P65.03 [U] :script:model: Words of Book 3, one file per phase
 
@@ -107,9 +114,13 @@ Files:
 - `build-logic/convention/src/test/kotlin/CheckReleaseContentsTaskTest.kt`
 
 A new folder under `titles/_fixtures` is forbidden in a release from the moment it exists. A hash or a class that contains its name is not a leak.
+Every asset of a title lies uncompressed in the APK (decision 31), so that a film or a recording plays from its place. It is named by its digest and
+has no ending: the build's rule goes by the last digit, and the release check reads each entry.
 
 Done when:
 - [JVM] CheckReleaseContentsTaskTest: the leak of a new fixture folder is refused by name; an innocent `p52` is not
+- [JVM] CheckReleaseContentsTaskTest: an APK with a compressed asset of a title is refused by the name of the asset
+- [BUILD] a release APK of a title with one film and one recording passes checkReleaseContents
 
 ## P65.06 [U] :build-logic: A gate for what a merge changed
 
