@@ -20,7 +20,21 @@ alarm and notification. A start still requires a fresh eligible handover and ind
 one-use grant. Reconcile ambiguous schedule, dispatch and clear results before proceeding.
 A spent dispatch proves an attempt only. Never replay it after a lost reply.
 
-The fake callbacks exercise six synthetic methods. The app has no direct services dependency.
+For restart, the independent writer seeds Receipt(key) once at a trusted finish, never on
+a missing read. The immutable key includes a never-reused occurrence ID. Obtain authorized
+from fresh pack, handover, checkpoint and policy selection. Obtain Journal.selected separately
+from the protected writer. Neither input may come from either save. A missing or mismatched
+input holds. The four-argument Occurrence constructor is only for in-memory fresh finishes.
+
+Journal.replace must compare the entire prior receipt and selection, commit atomically outside
+both saves and acknowledge only after persistence. A failed or ambiguous write retires the
+handle. Recover from the writer before acting again. Treat a lost reply after a committed
+spend as spent, even if dispatch never ran. A restored Wake has fresh identity. Reconcile
+the retained platform alarm ID, gate, notice and budget independently before linking that wake.
+Reconcile cleanup against actual state. Neither recovery nor a receipt grants launch or re-post.
+
+The five recovery tests use a synthetic compare-and-replace journal and fresh handles.
+The six existing tests use a retained owner. The app has no direct services dependency.
 Real compiler-bound lines, durable storage, writer recovery, app wiring and Android remain open.
 Keep P39.05, P39.07, P39.08, P39.11 and P39.13 dependencies, P25.25, Book 1 owner GO,
 approved immutable P26.01 and P35.25 GO. No ledger or acceptance evidence.

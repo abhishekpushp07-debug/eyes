@@ -9,10 +9,74 @@ internal class ArrivalCoordinator(
     private val dispatch: (Visit, Wake, Lines) -> Unit,
     private val clear: (Visit) -> Unit,
 ) {
+    data class Key(val occurrence: Long, val title: String, val episode: Int, val setAt: Long, val initialEnd: Long)
+    data class Pending(val due: Long, val lines: Lines, val nominalEnd: Long, val earliest: Long)
+    data class Receipt(
+        val key: Key,
+        val revision: Long = 0,
+        val pending: Pending? = null,
+        val spent: Boolean = false,
+        val closed: Boolean = false,
+    )
+
+    /** Independent of both saves. Only the current authorized occurrence may atomically advance. */
+    interface Journal {
+        fun selected(): Receipt?
+        fun replace(previous: Receipt, next: Receipt): Boolean
+    }
+
     class Occurrence(val title: String, val episode: Int, val setAt: Long, val initialEnd: Long) {
+        private var journal: Journal? = null
+        private var receipt: Receipt? = null
         var record: Record? = null
+            private set
         var spent = false
+            private set
         var closed = false
+            private set
+
+        companion object {
+            fun recover(authorized: Key?, journal: Journal, effectiveEnd: (Long, Long, Long) -> Long): Occurrence? {
+                val key = authorized ?: return null
+                val saved = journal.selected() ?: return null
+                if (saved.key != key || key.occurrence <= 0 || key.title.isBlank() || key.episode < 2 ||
+                    key.initialEnd <= key.setAt || saved.revision !in 0 until Long.MAX_VALUE) return null
+                val wait = saved.pending
+                if (saved.revision == 0L && saved != Receipt(key)) return null
+                if (saved.revision > 0 && (saved.closed != (wait == null))) return null
+                if ((saved.closed || saved.spent) && saved.revision < 2) return null
+                if (wait != null && (wait.earliest > key.setAt || wait.nominalEnd <= key.setAt ||
+                    wait.due != effectiveEnd(key.setAt, wait.nominalEnd, wait.earliest))) return null
+                return Occurrence(key.title, key.episode, key.setAt, key.initialEnd).also {
+                    it.journal = journal
+                    it.receipt = saved
+                    it.spent = saved.spent
+                    it.closed = saved.closed
+                    if (wait != null) it.record = Record(
+                        key.episode, Wake(key.title, wait.due), wait.lines, wait.nominalEnd, wait.earliest,
+                    )
+                }
+            }
+        }
+
+        /** Freeze this handle on an uncertain write. Recover only through the independent writer. */
+        fun advance(next: Record?, dispatch: Boolean = false): Boolean {
+            if (closed || (spent && next != null) || (dispatch && (next == null || next !== record))) return false
+            val store = journal
+            if (store != null) {
+                val previous = receipt ?: return false
+                if (previous.revision >= Long.MAX_VALUE - 1) return false
+                val pending = next?.let { Pending(it.wake.due, it.lines, it.nominalEnd, it.earliest) }
+                val updated = Receipt(previous.key, previous.revision + 1, pending, spent || dispatch, next == null)
+                receipt = null
+                if (!store.replace(previous, updated)) return false
+                receipt = updated
+            }
+            record = next
+            spent = spent || dispatch
+            closed = next == null
+            return true
+        }
     }
 
     class Visit(val owner: Occurrence)
@@ -25,7 +89,8 @@ internal class ArrivalCoordinator(
         if (current() !== visit || owner.closed || owner.record != null) return false
         if (owner.title.isBlank() || owner.episode < 2 || owner.initialEnd <= owner.setAt) return false
         val wake = Wake(owner.title, owner.initialEnd)
-        owner.record = Record(owner.episode, wake, lines, owner.initialEnd, owner.setAt)
+        val first = Record(owner.episode, wake, lines, owner.initialEnd, owner.setAt)
+        if (!owner.advance(first) || current() !== visit) return false
         schedule(visit, wake, lines)
         return true
     }
@@ -37,7 +102,7 @@ internal class ArrivalCoordinator(
         val now = clock()
         val record = owner.record ?: return false
         if (now < wake.due || current() !== visit || owner.spent || record.wake !== wake) return false
-        owner.spent = true
+        if (!owner.advance(record, dispatch = true) || current() !== visit) return false
         dispatch(visit, wake, record.lines)
         return true
     }
@@ -57,18 +122,17 @@ internal class ArrivalCoordinator(
                 if (current() !== visit || owner.record !== old || owner.spent) return false
                 if (due == old.wake.due) {
                     if (nominal == old.nominalEnd && earliest == old.earliest) return false
-                    owner.record = old.copy(nominalEnd = nominal, earliest = earliest)
-                    return true
+                    return owner.advance(old.copy(nominalEnd = nominal, earliest = earliest))
                 }
                 val wake = Wake(owner.title, due)
-                owner.record = old.copy(wake = wake, nominalEnd = nominal, earliest = earliest)
+                val replacement = old.copy(wake = wake, nominalEnd = nominal, earliest = earliest)
+                if (!owner.advance(replacement) || current() !== visit) return false
                 schedule(visit, wake, old.lines)
                 return true
             }
         }
         if (current() !== visit || owner.record !== old) return false
-        owner.closed = true
-        owner.record = null
+        if (!owner.advance(null) || current() !== visit) return false
         clear(visit)
         return true
     }
