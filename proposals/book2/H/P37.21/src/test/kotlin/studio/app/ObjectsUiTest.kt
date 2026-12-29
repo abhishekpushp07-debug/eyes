@@ -92,7 +92,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         }
         return true
     }
-    private val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::load)
+    internal val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::load)
     private var level = Level.NORMAL
     private val guard = ThermalGuard { level }
     private data class Tap(val side: Side, val x: Int)

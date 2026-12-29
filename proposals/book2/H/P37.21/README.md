@@ -79,8 +79,32 @@ their declared payloads. No device peak or scheduling latency is measured.
 
 For a negative control, compile a temporary copy of P37.14 with the
 `- reserved` term removed from `Usage.free` in place of its main source.
-The one-byte request then enters its forbidden block at the exact peak,
-and a load can start despite the four-byte reservation.
+The extra one-byte request reaches its forbidden block in MID_BUSY_EXACT
+and MID_BUSY_FAILED, giving six failures across the three questions.
+MID_BUSY_DENIED still skips the loader because the viewer also checks
+the shared baseline against reservations before staging. The loader
+count alone cannot prove that no temporary allocation was attempted.
+
+## Allocation attempts before loading
+
+`SwapAllocationTest` replays the five Mid modes for each question. These
+15 checks observe the viewer immediately before each payload array request
+in a temporary copy of P37.14. Each recorded pair gives the requested size
+and total reserved bytes, including the worker. Neither slot may be visible
+at either request. The upper requests are always (32, 40) then (8, 40).
+
+| Mode | Lower requests in order |
+| --- | --- |
+| MID_EXACT | (32, 41), (9, 41) |
+| MID_DENIED | None |
+| MID_BUSY_EXACT and MID_BUSY_FAILED | (32, 44), (9, 44) |
+| MID_BUSY_DENIED | None |
+
+The failed loader still needs both arrays. A denied swap must reach neither
+request. Removing `- reserved` in the temporary source also exposes a
+(32, 45) attempt in MID_BUSY_DENIED before the second guard stops staging.
+This check observes requests at the payload allocation site. It does not
+measure physical memory or include the observer's own storage.
 
 Real controls, app input delivery and fault callbacks, frame timing, mini title,
 engine hashes and full accounting remain open. Preserve CAST-01, level zero,
@@ -100,4 +124,8 @@ java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$L
   org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
   -classpath "$cp" -d "$out" "$p"/P37.{05,06,13,14,16,18}/src/main "$p/P37.21/src/test"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.app.ObjectsUiTest
+LIB="$LIB" bash "$p/P37.21/checks/allocations.sh"
 ```
+
+For the separate allocation negative control, set `PAIR_SOURCE` to the path
+of the mutated P37.14 Kotlin copy when running `allocations.sh`.
