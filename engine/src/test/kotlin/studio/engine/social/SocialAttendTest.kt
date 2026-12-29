@@ -48,7 +48,7 @@ internal class SocialAttendTest {
         time.use { Evening(it).check() }
     }
 
-    /** Sends as the screen does: once for every new answer. */
+    /** Sends as the screen does, once for each new answer it gets. */
     private class Evening(
         val time: VirtualDirector<TitleSession, SessionState>,
     ) {
