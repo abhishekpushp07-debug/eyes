@@ -147,17 +147,22 @@ private fun TitleSession.visibleInput(
     when {
         prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
-        prompt.tool == "channel" -> input.target in frame.channel()?.ways.orEmpty()
-        prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" && visiblePaperTarget(frame, prompt, input.target) -> true
-        prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
-        prompt.tool == "leak" -> frame.leak()?.holds(input.target) == true
-        prompt.tool == TIMELINE -> standsOnLine(frame, input.target, listed = true)
-        prompt.tool == "compare" -> frame.pickerRow(this, input.target)
-        prompt.tool == BENCH -> visibleSound(frame, input.target)
-        prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
-        else -> false
+        else -> TAKES[prompt.tool]?.invoke(this, frame, input) == true
     }
+
+/** What a tool takes as its one answer: only what the player can see there now. A new tool adds its line. */
+private val TAKES =
+    mapOf<String?, TitleSession.(SessionState, Input.Submit) -> Boolean>(
+        "channel" to { frame, input -> input.target in frame.channel()?.ways.orEmpty() },
+        "clock" to { frame, input -> visibleClockTarget(frame, input) },
+        "compare" to { frame, input -> frame.pickerRow(this, input.target) },
+        "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
+        "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
+        BENCH to { frame, input -> visibleSound(frame, input.target) },
+        TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
+        UNLOCK to { frame, input -> frame.acceptsCode(input.target) },
+    )
 
 private fun SessionState.pickerRow(
     owner: TitleSession,
