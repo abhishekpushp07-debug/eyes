@@ -108,6 +108,7 @@ internal class P54FixtureTest {
     fun everyDeclaredAnswerIsItselfAndNoOther() {
         walk { step, question ->
             val options = pack.interactions[question].options
+            assertEquals(listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG), options.map { it.result }, asked(question))
             for ((index, option) in options.withIndex()) {
                 assertTrue(option.targets.isNotEmpty() && option.targets.none { it is Target.Pick }, option.label)
                 for (target in option.targets) {
