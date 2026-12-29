@@ -12,17 +12,22 @@ import studio.ui.phone.shell.FloatDock.IntSize
 import studio.ui.phone.shell.FloatingStream
 import studio.ui.phone.shell.SpanClock
 
-private fun visit(heard: MutableList<String>) = StreamA11y(
+private fun visit(heard: MutableList<String>, afterAnnouncement: () -> Unit = {}) = StreamA11y(
     "Live", "Let the moment pass",
     { when (it) {
         LightsDown -> "Dim"
         WhiteOut -> "Light"
         Cut -> "End"
     } },
-    { "Until $it" }, "Last minute", { "Length $it" }, heard::add,
+    { "Until $it" }, "Last minute", { "Length $it" }, {
+        heard.add(it)
+        afterAnnouncement()
+    },
 )
 
 private fun List<Button>.click(name: String) = single { it.name == name }.activate()
+
+private fun Fuse.sample() = Sample(prompt.ageMs, remainingUnits, durationUnits, prompt.untimed)
 
 private fun miniEvening() {
     val run = RealtimeRun(120_000, StoryInstant(62), listOf(
@@ -83,35 +88,81 @@ private fun miniEvening() {
     check(owner.change(725_000, Rate.Untimed))
     check(owner.open(725_000, 7, 8_000))
     val start = run.checkpoint().activeMs
-    fun age() = run.checkpoint().activeMs - start
-    fun current() = Sample(age(), 8_000, 8_000, untimed = true)
+    var now = 725_000L
+    fun current() = checkNotNull(owner.fuse(now, 7)).sample()
     val sheet = FuseChoice(listOf("Option"), "Let the moment pass", FuseChoice.Position.SheetTop, current())
     fun bind(): List<Button> {
         val rows = sheet.rows
-        return host.fuse(0, 8_000, rows.dropLast(1).map { it.label }, { Press(true, age()) }) { option ->
-            when (sheet.tap(rows[option ?: rows.lastIndex], age(), current())) {
-                FuseChoice.Exit.Timeout -> owner.letPass(726_200)
+        return host.fuse(0, 8_000, rows.dropLast(1).map { it.label }, { Press(true, current().ageMs) }) { option ->
+            val sample = current()
+            when (sheet.tap(rows[option ?: rows.lastIndex], sample.ageMs, sample)) {
+                FuseChoice.Exit.Timeout -> owner.choose(now, 7, null)
                 else -> error("Unexpected exit")
             }
         }
     }
     val stale = bind()
-    sample(726_199)
+    now = 726_199
+    sample(now)
     check(!stale.click("Option") && !stale.click("Let the moment pass"))
     host = visit.attach()
     sheet.bind()
     val actions = bind()
-    sample(726_200)
+    now++
+    sample(now)
     check(!stale.click("Option") && actions.click("Let the moment pass"))
     check(!actions.click("Let the moment pass") && bind().isEmpty())
     val result = run.journal().filterIsInstance<Decision>().single()
     check(result == Decision(7, start + 1_200, true) && owner.consume(result))
-    check(owner.change(726_200, Rate.Standard))
-    sample(773_200)
+    check(owner.change(now, Rate.Standard))
+    sample(781_199)
+    check(clock.label != null)
+    sample(781_200)
     check(clock.label == null)
     check(run.history() == listOf(Edit(0, Rate.Standard), Edit(30_000, Rate.DoubleTime),
         Edit(50_000, Rate.Extended), Edit(start, Rate.Untimed), Edit(start + 1_200, Rate.Standard)))
     check(heard == listOf("Until 01:02", "A", "B", "Last minute", "B", "Dim", "Light", "Length 8000", "End"))
+}
+
+private fun editedFuseOnReturn() {
+    val run = RealtimeRun(60_000, StoryInstant(1), emptyList())
+    var owner = checkNotNull(run.restore(run.checkpoint(), 0))
+    check(owner.open(0, 4, 1_000))
+    val sheet = FuseChoice(listOf("A"), "Pass", FuseChoice.Position.SheetTop, checkNotNull(owner.fuse(0, 4)).sample())
+    var now = 200L
+    fun fraction(): Float {
+        check(sheet.advance(checkNotNull(owner.fuse(now, 4)).sample()) == null)
+        var value = -1f
+        sheet.draw { _, line -> value = line }
+        return value
+    }
+    check(fraction() == 0.8f && owner.change(now, Rate.Extended))
+    check(owner.prompt(now, 4) == Prompt(200, 1_000, 2_400, false) && fraction() == 0.8f)
+
+    lateinit var host: StreamA11y.Host
+    lateinit var readerRows: List<Button>
+    fun bind(reader: Boolean): List<Button> {
+        val selected = owner
+        val initial = checkNotNull(selected.prompt(now, 4)).initialMs
+        return host.fuseAt(0, initial, listOf("A"), reader, { now },
+            { selected.prompt(it, 4)?.ageMs }) { at, option -> selected.choose(at, 4, option) }
+    }
+    val heard = mutableListOf<String>()
+    val access = visit(heard) { readerRows = bind(true) }
+    host = access.attach()
+    check(bind(false).isEmpty())
+    now = 1_199
+    check(!readerRows.click("A") && fraction() == 0.467f)
+    val paused = checkNotNull(owner.pause(now))
+    host.pause()
+    now += 600_000
+    owner = checkNotNull(run.restore(paused, now))
+    host = access.attach()
+    val fresh = bind(true)
+    check(fraction() == 0.467f && !fresh.click("A"))
+    now++
+    check(!readerRows.click("A") && fresh.click("A") && !fresh.click("A"))
+    check(run.journal() == listOf(Decision(4, 1_200, 0)) && heard == listOf("Length 1000"))
 }
 
 private fun oldInputsAndFreshOccurrences() {
@@ -195,8 +246,9 @@ private fun directorActionsOnReturn() {
 }
 
 fun main() {
+    editedFuseOnReturn()
     directorActionsOnReturn()
     miniEvening()
     oldInputsAndFreshOccurrences()
-    println("P33.23 JVM 3/3 synthetic scenarios, 3 caption occurrences, 3 effects, 5 rate entries, 600/1200 ms")
+    println("P33.23 JVM 4/4 synthetic scenarios, 3 caption occurrences, 3 effects, 600/1200 ms")
 }

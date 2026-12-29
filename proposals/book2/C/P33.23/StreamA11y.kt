@@ -105,14 +105,13 @@ internal class StreamA11y(
             submit: (Int?) -> Boolean,
         ): List<Button> {
             if (selected !== this || occurrence < prompt || occurrence < 0) return emptyList()
-            if (occurrence > prompt) {
-                dismiss()
+            val announce = occurrence > prompt
+            if (announce) {
                 prompt = occurrence
                 resolved = false
-                polite(fuseLength(durationMs))
             }
-            if (selected !== this || occurrence != prompt || resolved) return emptyList()
-            rows = (options + pass).mapIndexed { index, label ->
+            if (resolved) return emptyList()
+            val buttons = (options + pass).mapIndexed { index, label ->
                 val option = index.takeIf { it < options.size }
                 lateinit var button: Button
                 button = Button(label) {
@@ -133,7 +132,10 @@ internal class StreamA11y(
                 }
                 button
             }
-            return rows
+            // A polite callback can synchronously replace this binding or close the sheet.
+            rows = buttons
+            if (announce) polite(fuseLength(durationMs))
+            return if (selected === this && rows === buttons) buttons else emptyList()
         }
     }
 }

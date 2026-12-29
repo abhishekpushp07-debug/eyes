@@ -22,7 +22,16 @@ selected director host, item and reader setting. Pass prompt(now, item).initialM
 for the original announcement, resample prompt(at, item)?.ageMs on activation
 and call choose(at, item, option) at the same instant. Null requests the timeout
 branch even when cues remain. Keep letPass for advancing an untimed cue group.
-The synthetic return case checks both pass modes, option zero and an expiry tie.
+If announcing the length causes a synchronous rebind or dismissal, the outer
+bind returns empty. Keep the newest rows. The return tests check both pass modes,
+option zero, an expiry tie and a reader change during the announcement.
+
+For the line sample the selected director's fuse(at, item). Feed its prompt.ageMs,
+remainingUnits, durationUnits and prompt.untimed to FuseChoice.Sample. Change
+a 1,000 ms fuse to Extended at 200 ms. The line remains at 80 percent. Pause at
+1,199 ms and return ten minutes later. The line remains at 46.7 percent and
+the reader must wait one more foreground millisecond to select an option.
+
 Use fuse for a physical touch with its separate down age.
 Advance the selected deadline before each press. Return null on expiry or stale input.
 Use Press.allowed at touch-down too. Rebind on reader changes and discard old gestures.
