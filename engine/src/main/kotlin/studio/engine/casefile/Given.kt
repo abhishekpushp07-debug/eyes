@@ -131,7 +131,9 @@ internal class Answers(
         before: Int?,
     ): String {
         val def = pack.interactions[index]
-        if (def.present != Presentation.REPLY) return if (def.tool == null) def.prompt else def.prompt.withoutKeyword()
+        if (def.present != Presentation.REPLY) {
+            return if (def.tool == null) def.prompt else world.withoutKeyword(def.prompt)
+        }
         val last =
             view.items(world.pending.attempt(index).context).lastOrNull {
                 it is Item.Bubble && it.from != world.player && (before == null || it.seq < before)

@@ -10,8 +10,10 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.story.StoryEvents
 import kotlin.test.Test
@@ -61,6 +63,7 @@ internal class CaseFilesTest {
         val season = days.play()
         val file = season.book(season.evenings.last().frame(), days.history()).caseFile()
         assertEquals(listOf("Olm", "Tarn", "Wick", MASKED), file.people.map { it.name })
+        assertEquals("1 08:41, 1 08:42, 1 08:43, 2 08:50", file.people.joinToString { file.at(it.met) })
         val company = listOf("olm tarn wick", "tarn wick olm sedge", "tarn olm", "sedge olm")
         assertEquals(company, file.days.map { day -> day.people.joinToString(" ") { it.value } })
         assertEquals((FourDays.FIRST..FourDays.LAST).toList(), file.days.map { it.number })
@@ -79,6 +82,14 @@ internal class CaseFilesTest {
         val from = listOf(null, "Olm", "Tarn", "Tarn", "Tarn", MASKED, "Olm", null, "Tarn", "Tarn", MASKED)
         assertEquals(from, file.exhibits.map { it.from })
         assertEquals((FourDays.FIRST..from.size).toList(), file.exhibits.map { it.number })
+        val minutes =
+            listOf(
+                "1 08:40, 1 08:46, 1 08:50, 1 08:52",
+                "2 08:31, 2 08:50, 2 08:50",
+                "3 08:30, 3 08:36, 3 08:36",
+                "4 08:31",
+            )
+        assertEquals(minutes.joinToString(), file.exhibits.joinToString { file.at(it.at) })
         assertEquals(
             listOf("P01 P02", "P07 P08"),
             file.proved.map { fact ->
@@ -87,6 +98,10 @@ internal class CaseFilesTest {
         )
         assertEquals(listOf("Somebody else", FourDays.sentence("He took it for somebody")), file.sealed.map { it.said })
     }
+
+    /** The day in the story and the minute. */
+    private fun CaseFile.at(minute: StoryInstant?): String =
+        assertNotNull(minute).let { "${days.single { day -> day.date == it.date }.number} ${it.clock.format()}" }
 
     private fun CaseFile.pin(number: Int): String = exhibits.single { it.number == number }.pin.value
 
@@ -172,13 +187,8 @@ internal class CaseFilesTest {
         val season = days.play()
         val evening = season.evenings.single()
         val spoken = evening.frames().first { frame -> evening.read(frame.view.revealed).any { GONE in it } }
-        assertTrue(
-            season
-                .book(spoken, days.history(listOf(pack)))
-                .caseFile()
-                .people
-                .isEmpty(),
-        )
+        val then = season.book(spoken, days.history(listOf(pack))).caseFile()
+        assertTrue(then.people.isEmpty() && then.days.all { it.people.isEmpty() })
         val file = season.book(evening.frame(), days.history(listOf(pack))).caseFile()
         assertEquals(listOf("Tarn", "Wick", "Olm"), file.people.map { it.name })
     }
@@ -198,6 +208,38 @@ internal class CaseFilesTest {
                 .answer.asked,
         )
     }
+
+    /** Only a word of the title that opens a tool goes. A time, a name or a word without capital letters is the writer's. */
+    @Test
+    fun aQuestionKeepsEverythingButTheWordThatOpensItsTool() {
+        val monday = FourDays.packs.first()
+        for (asked in listOf("रात · किसने देखा?", "18.45 · Who was still here?", "KEY 3 · Who had it?")) {
+            for (written in listOf(asked, "CASE · $asked")) {
+                val pack =
+                    monday.with(
+                        monday.interactions.map {
+                            if (FourDays.CUPBOARD in
+                                it.prompt
+                            ) {
+                                it.saying(written)
+                            } else {
+                                it
+                            }
+                        },
+                    )
+                val days = FourDays(days = listOf(pack))
+                val season = days.play()
+                val evening = season.evenings.single()
+                val open = evening.journal.inputs.indexOfFirst { it is Input.Submit }
+                assertEquals(asked, Cases.board(evening.frame(open))?.asked)
+                val file = season.book(evening.frame(), days.history(listOf(pack))).caseFile()
+                assertEquals(listOf(asked), file.proved.map { it.answer.asked })
+            }
+        }
+    }
+
+    private fun InteractionDef.saying(words: String) =
+        InteractionDef(present, tool, resolve, words, anchor, options, closesAt)
 
     private companion object {
         const val SECOND_OPTION = 1
