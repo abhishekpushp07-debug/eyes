@@ -1,0 +1,40 @@
+# P39.11 · Waiting on the title page
+
+Isolated JVM proposal. The serial title writer supplies a current P39.10 Visit from a fresh
+P39.02 query, including on tap. Retain its identity only while the inputs stay unchanged.
+Replace it on navigation, selection, access, pack, format, zone or policy changes and on
+every restore. Retire identities permanently. Return null on uncertainty. Reading current
+must be synchronous and non-reentrant. Preserve the exact Unavailable object for J1.
+A missing pack, installation, notification or Ready display never starts an episode.
+
+Observe on entry, relevant changes and at the adjusted access deadline. Pass the device's
+day and time formatter. The waiting display carries the deadline and reason in access.
+Render the time once and keep the separate read-only phone action available. Notification
+status does not affect the row. No polling, permission prompt or automatic opening.
+A null display holds all row actions until the writer issues a fresh visit.
+
+Bind the free OpenNow action to the exact Display. The callback receives the matching Visit
+once, before any possible re-entry. Recheck the handover, target and independently authorized
+occurrence on the writer before applying P39.05. Only that owner may clear the gate and spend
+a release. Keep it beyond rollback of both copies. Never reconstruct it from the row or
+a save. Reconcile an uncertain dispatch before issuing another action.
+
+P39.02, P39.10 and P35.06 remain integration dependencies. The actual writer, durable authority,
+device formatting, clock scheduling, phone navigation, screen reader labels and waiting/ready
+SHOTs remain open. No Android, device, ledger, acceptance or release evidence. Keep CAST-01,
+LOG_ROW, 2D fallback, Book 1 GO, P25.25, immutable approved P26.01 book2-start and P35.25 GO.
+
+Run here with Bash, JDK 21 and LIB pointing to the existing Kotlin 2.5.0 and JUnit 4.13.2 jars.
+
+```bash
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cp=$(printf '%s:' "${LIB:?}"/*.jar)
+compiler=(java -XX:-UsePerfData -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx384m
+          -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror)
+"${compiler[@]}" -cp "${cp%:}" -d "$out/services" ../P39.02/services/core/src/main
+"${compiler[@]}" -cp "$out/services:${cp%:}" -d "$out/choice" ../P39.10/ui/hub/src/main
+"${compiler[@]}" -cp "$out/choice:$out/services:${cp%:}" -d "$out/row" ui/hub/src
+java -cp "$out/row:$out/choice:$out/services:$cp" org.junit.runner.JUnitCore studio.ui.hub.WaitingRowTest
+```
