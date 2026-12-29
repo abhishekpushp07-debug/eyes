@@ -14,6 +14,8 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Nothing as EmptyAnswer
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.ViewCue
+import studio.script.model.ir.ViewKey
 import studio.sim.Move
 import studio.sim.MoveKind
 import studio.sim.OptionKey
@@ -31,7 +33,9 @@ internal class ForensicMoves(
         val misses get() = moves.count { it.key == null }
     }
 
-    fun openWhileViewing(): Boolean = seed.fork("view").nextInt(2).first == 0
+    fun openWhileViewing(): Boolean = opens(seed)
+
+    data class Viewing(val show: ViewKey?, val expectedMs: Long)
 
     /** Time carries no date. Never collapse clock readings across days. */
     fun lanes(dots: Collection<StoryInstant>): Batch {
@@ -127,6 +131,15 @@ internal class ForensicMoves(
 
     companion object {
         private const val MAX_ATTEMPTS = 96
+
+        private fun opens(seed: Rng) = seed.fork("view").nextInt(2).first == 0
+
+        /** Supply one seed per arrival, even when no question is open. */
+        fun viewing(seed: Rng, cue: ViewCue, instant: Boolean): Viewing = when {
+            instant -> Viewing(null, 0L)
+            opens(seed) -> Viewing(cue.target, cue.settle * 1000L)
+            else -> Viewing(null, cue.fallback * 1000L)
+        }
 
         /** Probe commit outcomes on forks of the original view, without publishing any resulting world. */
         fun inspect(

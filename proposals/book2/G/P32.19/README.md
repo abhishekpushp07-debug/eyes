@@ -1,9 +1,12 @@
 # Clock and list moves
 
-Run `bash check.sh LIB BASE CORE` with adjacent P26.05 and P26.22 drafts. Use JDK 21, Kotlin
+Run `bash check.sh LIB BASE [CORE]` with adjacent P26.05, P26.22 and P32.09 drafts. Use JDK 21, Kotlin
 2.5.0 compiler jars including kotlin-test and kotlin-test-junit, JUnit 4.13.2 and Hamcrest 1.3
 in LIB. BASE is the technical checkout at 5318a2bce38e7d2a08aaed51390d89613e977155.
-CORE is kotlinx-serialization-core-jvm 1.10.0. The test compiles the pinned Choose and Submit
+The optional CORE is kotlinx-serialization-core-jvm 1.10.0. Without it the offline JVM
+check extracts model declarations and collection snapshot functions from the pinned
+inputs, omitting serialization annotations and codecs. Use GNU sed for this mode. Neither
+mode exercises persistence or the full engine. The test compiles the pinned Choose and Submit
 constructors without serializers, simulator types, reading models and the directional matcher.
 
 Build ForensicMoves for one open interaction with a per-occurrence seed. Resolve a proposed
@@ -31,3 +34,12 @@ overflow and unavailable options as incomplete coverage. This check uses the adj
 fixture pack and world, and a controlled reducer behind the pinned VM signature. Only the host
 tests access the internal matcher. Real VM execution, binding approval and campaign completion
 are separate requirements.
+
+For staged arrivals without a question call ForensicMoves.viewing with the occurrence seed,
+verified P32.09 cue and current pace before starting the wait. On a normal run show the exact
+requested key or use an unrelated screen when show is null. Record a refused navigation as
+missing coverage. At INSTANT leave the current screen alone. Compare expectedMs against the
+director in active virtual time with uninterrupted visibility. Never advance the story by
+the predicted delay alone. The offline fixture compiles the sibling P32.09 reducer in the
+test harness only. Supply the existing coroutines core JVM 1.11.0 jar in LIB. Real navigation,
+pause schedules and campaigns still need host evidence.
