@@ -68,6 +68,7 @@ class SoundscapeTest(unittest.TestCase):
                                   capture_output=True, text=True).stdout.splitlines()
             with wave.open(str(Path(folder, "two.behind.wav"))) as made:
                 sound = np.frombuffer(made.readframes(made.getnframes()), "<i2")
+        self.assertEqual(["room", "room", "0.000", "5.185"], told[0].split(), "what a cut runs through ends sooner")
         layer, kind, start, end = told[-1].split()
         self.assertEqual(("behind", "bell"), (layer, kind))
         heard = np.flatnonzero(sound)[[0, -1]] / soundscape.RATE  # the bell itself needs 20 ms to be struck
@@ -86,6 +87,36 @@ class SoundscapeTest(unittest.TestCase):
             sound = soundscape.render({"length": 3, "voice": [{"kind": "babble", "level": level}]})[0]["voice"]
             self.assertEqual(1, sound.shape[1], "one side: a single channel, as loud as both ears together")
             self.assertAlmostEqual(level, 10 * np.log10(np.mean((sound / 32768) ** 2)), delta=.3)
+
+    def test_a_room_hums_as_the_score_says(self):
+        room = {"kind": "room", "tones": [[50, -40], [120, -46]], "noise": -52}
+        sound = soundscape.render({"length": 6, "room": [room]})[0]["room"][:, 0] / 32768
+        sound, time = sound[soundscape.RATE:][:4 * soundscape.RATE], np.arange(4 * soundscape.RATE) / soundscape.RATE
+        for hz, level in room["tones"]:
+            turn = np.exp(2j * np.pi * hz * time)
+            tone = np.mean(sound * turn.conj()) * turn
+            self.assertAlmostEqual(level, 10 * np.log10(2 * np.mean(np.abs(tone) ** 2)), delta=.3)
+            sound = sound - 2 * tone.real
+        self.assertAlmostEqual(-52, 10 * np.log10(np.mean(sound ** 2)), delta=.5)
+
+    def test_a_sound_has_the_pitch_the_score_says(self):
+        def pitch(kind, hz, first, last, low, high):
+            """The strongest tone between two pitches, in a piece of a sound of three seconds."""
+            sound = soundscape.render({"length": 3, "behind": [{"kind": kind, "hz": hz}]})[0]["behind"][:, 0]
+            piece = sound[round(first * soundscape.RATE):round(last * soundscape.RATE)]
+            loud = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 8 * len(piece)))
+            tones = np.fft.rfftfreq(8 * len(piece), 1 / soundscape.RATE)
+            return tones[np.argmax(loud * ((tones >= low) & (tones <= high)))]
+        for hz in (330, 440):
+            self.assertAlmostEqual(1, pitch("horn", hz, .2, 1.1, 200, 700) / hz, delta=.02)
+            self.assertAlmostEqual(1.26, pitch("horn", hz, 1.5, 2.6, 200, 700) / hz, delta=.02, msg="a third higher")
+        for kind, hz in (("bell", 620), ("bell", 500), ("whistle", 2700), ("whistle", 2000)):
+            self.assertAlmostEqual(1, pitch(kind, hz, .5, 1.3, .8 * hz, 1.15 * hz) / hz, delta=.03, msg=kind)
+        for hz in (110, 200):  # a voice rises and falls around its pitch
+            voice = soundscape.render({"length": 6, "voice": [{"kind": "babble", "hz": hz}]})[0]["voice"][:, 0]
+            alike = np.fft.irfft(np.abs(np.fft.rfft(voice, 2 * len(voice))) ** 2)
+            turn = 200 + alike[200:800].argmax()
+            self.assertAlmostEqual(1, soundscape.RATE / turn / hz, delta=.3, msg="babble")
 
     def test_another_seed_is_another_recording(self):
         for kind in ("babble", "room", "wheels"):
