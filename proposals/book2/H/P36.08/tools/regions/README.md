@@ -46,9 +46,10 @@ words = "Upper"
 region = [0,0.1,1,0.1]
 ```
 
-Overlap warnings use half of the smaller area for art and one fifth for
-scans. Rectangle intersections use coordinates directly. Other intersections
-use a 512-square coverage estimate and can miss tiny or borderline cases.
-Compiler agreement and shared geometry vectors are pending.
 
 Run `python3 smoke.py` here with existing Playwright and Chromium.
+
+Overlap is measured in the compiler's normalized image plane by integrating
+nonzero-winding spans between edge crossings. A circle in a wide image looks
+wider on screen. Its radius is normalized on each axis. Art warns above half
+of the smaller area, allowing compiler rounding. Scan warnings retain 20%.

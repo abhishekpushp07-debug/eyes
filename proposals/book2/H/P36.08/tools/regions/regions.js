@@ -13,36 +13,11 @@ function validate(r,list){
   check(c.every(n=>Number.isFinite(n)&&n>=0&&n<=1),"Use numbers from 0 to 1.");
   const [x,y,w,h]=c;
   if(shape==="rect") check(c.length===4&&w>0&&h>0&&x+w<=1&&y+h<=1,"Check rectangle bounds.");
-  else if(shape==="circle") check(c.length===3&&w>0&&w<=Math.min(x,y,1-x,1-y)+1e-15,"Check circle bounds.");
+  else if(shape==="circle") check(c.length===3&&w>0&&w<=Math.min(x,y)&&Math.max(x,y)+w<=1,"Check circle bounds.");
   else {
     check(shape==="polygon"&&c.length>=6&&c.length%2===0,"Enter at least three vertices.");
-    let area=0;
-    for(let i=0;i<c.length;i+=2) area+=c[i]*c[(i+3)%c.length]-c[i+1]*c[(i+2)%c.length];
-    check(Math.abs(area)>0,"Polygon needs area.");
   }
-}
-function mask(r){
-  const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=512;
-  const ctx=canvas.getContext("2d"), c=r.coords;
-  ctx.scale(512,512);
-  if(r.shape==="rect") ctx.rect(...c);
-  else if(r.shape==="circle") ctx.arc(...c,0,2*Math.PI);
-  else for(let i=0;i<c.length;i+=2) ctx.lineTo(c[i],c[i+1]);
-  ctx.fill("evenodd");
-  return ctx.getImageData(0,0,512,512).data;
-}
-function overlap(a,b){
-  if(a.shape==="rect"&&b.shape==="rect"){
-    const [x,y,w,h]=a.coords,[u,v,s,t]=b.coords;
-    return Math.max(0,Math.min(x+w,u+s)-Math.max(x,u))*Math.max(0,Math.min(y+h,v+t)-Math.max(y,v))/Math.min(w*h,s*t);
-  }
-  const x=mask(a),y=mask(b);
-  let first=0,second=0,both=0;
-  for(let i=3;i<x.length;i+=4){
-    first+=x[i]; second+=y[i]; both+=Math.min(x[i],y[i]);
-  }
-  return both/Math.min(first,second);
+  check(geometry.area(r)>0,"Region needs area.");
 }
 function draw(extra=[]){
   for(const svg of layers){
@@ -62,7 +37,7 @@ function render(){
   const ordered=scan?[...rows].sort((a,b)=>a.coords[1]-b.coords[1]||a.coords[0]-b.coords[0]):rows;
   const warnings=[];
   const blocks=ordered.map((r,i)=>{
-    for(let j=0;j<i;j++) if(overlap(r,ordered[j])>(scan ? .2 : .5)+1e-12) warnings.push((j+1)+" and "+(i+1));
+    for(let j=0;j<i;j++) if(geometry.relation(r,ordered[j],scan).warn) warnings.push((j+1)+" and "+(i+1));
     const data=scan?{words:r.altLabel,region:r.coords}:r;
     return [scan?"[[doc.line]]":"[[art.regions]]",...Object.entries(data).map(([k,v])=>k+" = "+JSON.stringify(v))].join("\n");
   });
