@@ -1,0 +1,10 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -45,6 +45,7 @@
+                 "choice" to
+                     setOf(
+                         "at",
++                        "aim",
+                         "nth",
+                         "present",
+                         "resolve",

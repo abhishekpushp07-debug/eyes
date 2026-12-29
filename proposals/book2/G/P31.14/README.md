@@ -1,6 +1,6 @@
 # Aiming a proof
 
-Keep P26.11 alongside this folder. Run `bash check.sh LIB` with the Kotlin 2.5.0 compiler jars,
+Keep P26.11 and P31.03 alongside this folder. Run `bash check.sh LIB CORE BASE` with the Kotlin 2.5.0 compiler jars,
 JUnit 4.13.2 and Hamcrest 1.3 in LIB, JDK 21. Both binders use the same delivery graph.
 
 Supply the full control flow from lowering, the validated default message, and resolved cards with stable
@@ -8,5 +8,11 @@ instruction IDs. Distinguish message and event selectors. Resolve an anchor in t
 A skipped event must have a bypass edge. The host checks that the proof is still open and the swiped
 card is visible, then uses destination for acceptance and pin placement.
 
-Synthetic compiler checks only. Parser, real mail rendering, animation, chapter fixture and full proof
+Synthetic compiler checks only. Real Tomlj, real mail rendering, animation, chapter fixture and full proof
 dispatch remain open.
+
+CORE is serialization core 1.10.0 and BASE the pinned technical tree used by P31.03.
+Apply the choice key patch after AnsweredBy.patch. Example decoded value is `event("card")`.
+Pass the normal resolved choice lookup to proofAims, returning null for non-proofs.
+The test uses positioned synthetic values at the TOML boundary and the original BindingFile reader.
+Full lowering, swipe routing and default-anchor validation on a real episode remain open.
