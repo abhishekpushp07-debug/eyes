@@ -61,10 +61,10 @@ class SeasonHealthTest(unittest.TestCase):
     def run_season(self, phone, tier="floor", *flags):
         """(exit code, {number: (word, the rest of the line)}, the claim that the gate reads)"""
         with redirect_stdout(io.StringIO()) as out, patch.object(health.time, "sleep"):
-            code = health.main([tier, str(self.folder), "--new", *flags], adb=phone)
+            code = health.main([tier, str(self.folder), run_samples.ENGINE, "--new", *flags], adb=phone)
         said = {line[13:29].strip(): (line[:13].strip(), line[29:]) for line in out.getvalue().splitlines()[1:]}
         file = self.folder / f"FOLDER/phone-{tier}.json"
-        return code, said, judge(f"phone-{tier}", file.read_text() if file.is_file() else None, "p75", self.hash)
+        return code, said, judge(f"phone-{tier}", file.read_text() if file.is_file() else None, "p75", self.hash, run_samples.ENGINE)
 
     def test_the_reports_of_three_versions_are_read(self):
         for version, heat in {9: None, 10: 1, 13: 1}.items():
@@ -125,7 +125,7 @@ class SeasonHealthTest(unittest.TestCase):
     def test_the_gate_reads_what_a_whole_season_has_written(self):
         code, _, claim = self.run_season(Phone(*run_samples.WHOLE))
         most = {key: health.bounds("floor")[key] for key in gate.PHONE}
-        self.assertEqual((0, PASSED, PASSED), (code, claim.word, gate.hold(claim, "phone-floor", most=most).word))
+        self.assertEqual((0, PASSED, PASSED), (code, claim.word, gate.hold(claim, "phone-floor", most, gate.TAKEN).word))
         self.assertEqual((3, {"cold_start_ms": 610, "open_title_ms": 800, "memory_mb": 200, "thermal_status": 1, "battery": 0}),
                          (claim.report["seen"], claim.report["numbers"]))
 
@@ -135,7 +135,7 @@ class SeasonHealthTest(unittest.TestCase):
         code, said, claim = self.run_season(Phone(*run_samples.WHOLE), "middle", "--live")
         self.assertEqual((2, {health.UNKNOWN}, WAITING), (code, {word for word, _ in said.values()}, claim.word))
         lines = (self.folder / "REPORTS/season-middle-live-health.jsonl").read_text().splitlines()
-        self.assertEqual(["build", "tier", "episode", *health.bounds("middle")], list(json.loads(lines[0])))
+        self.assertEqual(["build", "engine", "tier", "episode", *health.bounds("middle")], list(json.loads(lines[0])))
         self.assertEqual(1, len(lines))
 
 

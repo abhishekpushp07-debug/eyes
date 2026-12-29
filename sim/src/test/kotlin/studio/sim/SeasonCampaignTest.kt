@@ -121,10 +121,12 @@ internal class EndedSeasons(
 internal fun EndedSeasons.Played.report(
     title: String,
     hash: String,
+    engine: String,
 ): String =
     buildJsonObject {
         put("title", title)
         put("hash", hash)
+        put("engine", engine)
         put("seen", seasons)
         putJsonArray("faults") {
             for (fault in faults) {
@@ -165,7 +167,8 @@ internal class SeasonCampaignRun {
         val seasons = System.getProperty("studio.seasons")
         val played =
             renew(report, { EndedSeasons(LocalSimulation.load(id)).play(seasons.toInt()) }) {
-                it.report(id, Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex)
+                val hash = Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex
+                it.report(id, hash, System.getProperty("studio.engine"))
             }
         val stuck = played.campaign.report.failures.size
         val time = played.campaign.elapsed
@@ -203,7 +206,7 @@ internal class SeasonCampaignTest {
     @Test
     fun aStuckSeasonIsWrittenDownWithASeedThatReplaysIt() {
         val played = spoiled.play(SEASONS)
-        val report = Json.parseToJsonElement(played.report(FIXTURE, HASH)).jsonObject
+        val report = Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)).jsonObject
         val written = report.getValue("faults").jsonArray.map { it.jsonObject }
         val failures = played.campaign.report.failures
         assertTrue(failures.size in FIRST until SEASONS, "one road is stuck and the others are not")
@@ -224,8 +227,8 @@ internal class SeasonCampaignTest {
     @Test
     fun theSameSeedsGiveTheSameReportWithOneThreadAndWithFour() {
         for (seasons in listOf(EndedSeasons(title), spoiled)) {
-            val one = seasons.play(SEASONS, threads = FIRST).report(FIXTURE, HASH)
-            assertEquals(one, seasons.play(SEASONS, threads = WORKERS).report(FIXTURE, HASH))
+            val one = seasons.play(SEASONS, threads = FIRST).report(FIXTURE, HASH, ENGINE)
+            assertEquals(one, seasons.play(SEASONS, threads = WORKERS).report(FIXTURE, HASH, ENGINE))
         }
     }
 
@@ -251,7 +254,7 @@ internal class SeasonCampaignTest {
         val faults = listOf(EndedSeasons.Fault(NONE.dec().toLong(), table.after, "no_ending"))
         val played = EndedSeasons.Played(SEASONS, CampaignResult(walked, Duration.ZERO), came, faults)
         val sample = checkNotNull(javaClass.getResource("/campaign-report.json")).readText()
-        assertEquals(Json.parseToJsonElement(sample), Json.parseToJsonElement(played.report(FIXTURE, HASH)))
+        assertEquals(Json.parseToJsonElement(sample), Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)))
     }
 
     @Test
@@ -268,6 +271,7 @@ internal class SeasonCampaignTest {
     private companion object {
         const val SEASONS = 200
         const val HASH = "abc"
+        const val ENGINE = "e1"
     }
 }
 

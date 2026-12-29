@@ -60,6 +60,9 @@ def build(folder, version=1, package=season.PACKAGE):
     return hashlib.sha256(index.encode()).hexdigest()
 
 
+ENGINE = "e" * 40
+
+
 class SeasonRunTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -70,9 +73,9 @@ class SeasonRunTest(unittest.TestCase):
         self.addCleanup(reports.stop)
         self.hash = build(self.folder)
 
-    def run_season(self, phone, *flags):
+    def run_season(self, phone, *flags, engine=ENGINE):
         with redirect_stdout(io.StringIO()) as out, patch.object(season.time, "sleep"):
-            code = season.main(["floor", str(self.folder), *flags], adb=phone)
+            code = season.main(["floor", str(self.folder), engine, *flags], adb=phone)
         return code, out.getvalue().strip()
 
     def lines(self, mode="sitting"):
@@ -92,7 +95,7 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual((0, "passed  p75 on floor: 3 episodes, home"), self.run_season(phone))
         self.assertEqual([(self.hash[:12], "floor", 1, None), (self.hash[:12], "floor", 2, "home"), (self.hash[:12], "floor", 3, "home")],
                          [(line["build"], line["tier"], line["episode"], line["ending"]) for line in self.lines()])
-        self.assertEqual({"build", "tier", "episode", "seconds", "ending"}, set().union(*self.lines()))
+        self.assertEqual({"build", "engine", "tier", "episode", "seconds", "ending"}, set().union(*self.lines()))
         self.assertEqual(["install"], phone.installed())
 
     def test_a_crash_in_the_middle_fails_and_closes_the_run(self):
@@ -107,17 +110,17 @@ class SeasonRunTest(unittest.TestCase):
 
     def test_an_app_that_is_gone_or_stands_still_has_failed_without_a_word(self):
         phone, times = Phone(READY, READY), iter(range(0, 10_000, 600))
-        run = season.Run(phone, "p75", "0" * 64, "floor", 1, None)
+        run = season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 1, None)
         self.assertEqual(("stopped", None), season.one(run, 1, lambda: next(times), lambda pause: None))
         pids = iter(["481", "481", "512"])
-        run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, "floor", 1, None)
+        run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, ENGINE, "floor", 1, None)
         self.assertEqual(("crash", None), season.one(run, 1, lambda: 0, lambda pause: None))
         phone.pid = ""
         self.assertEqual(("crash", None), season.one(run._replace(adb=phone), 1))
 
     def test_an_app_that_went_after_its_last_line_has_ended(self):
         pids = ["", "481"]
-        run = season.Run(lambda *args: pids.pop() if "pidof" in args[-1] else READY if pids else ended(1), "p75", "0" * 64, "floor", 1, None)
+        run = season.Run(lambda *args: pids.pop() if "pidof" in args[-1] else READY if pids else ended(1), "p75", "0" * 64, ENGINE, "floor", 1, None)
         self.assertEqual(("ended", None), season.one(run, 1, lambda: 0, lambda pause: None))
 
     def test_a_pulled_cable_waits_and_the_same_episode_comes_again(self):
@@ -145,6 +148,13 @@ class SeasonRunTest(unittest.TestCase):
         lines = [{"episode": number, "ending": ending} for number, ending in enumerate((None, "home", "adrift"), 1)]
         self.assertEqual(FAILED, season.judge(lines, 3)[0])
         self.assertEqual(PASSED, season.judge(lines[:2], 2)[0])
+
+    def test_a_season_played_with_an_older_engine_is_played_again(self):
+        self.assertEqual(0, self.run_season(Phone(*WHOLE))[0])
+        phone = Phone(*WHOLE)
+        self.assertEqual((0, []), (self.run_season(phone)[0], phone.calls), "nothing is open")
+        self.assertEqual(0, self.run_season(phone, engine="f" * 40)[0])
+        self.assertEqual((["f" * 12] * 3, ["install"]), ([line["engine"] for line in self.lines()], phone.installed()))
 
     def test_another_build_begins_anew_and_another_app_is_refused(self):
         phone = Phone(*WHOLE[:2], *WHOLE)

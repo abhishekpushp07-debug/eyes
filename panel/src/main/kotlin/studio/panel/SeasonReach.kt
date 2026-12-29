@@ -24,15 +24,20 @@ public class SeasonReach private constructor(
     public val playing: Int get() = reach.of(Reach.PLAYING)
     public val stopped: Int get() = reach.of(Reach.STOPPED)
 
-    /** `panel.json` for the gate. [hash] is the build they play: the SHA-256 of its `index.json`. */
+    /**
+     * `panel.json` for the gate. [hash] is the build they play, the SHA-256 of its `index.json`, and [engine] what
+     * `season_reports.py --engine` says of the app they play it with.
+     */
     public fun report(
         title: String,
         hash: String,
+        engine: String,
         said: SaidOfEnding? = null,
     ): String =
         buildJsonObject {
             put("title", title)
             put("hash", hash)
+            put("engine", engine)
             put("seen", players)
             putJsonArray("faults") {}
             putJsonObject("numbers") {

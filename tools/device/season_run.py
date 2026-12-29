@@ -5,8 +5,9 @@ tools/device/season-run.sh floor p75            in one sitting, or on from where
 tools/device/season-run.sh floor p75 --live     one episode, then call it again on another day
 tools/device/season-run.sh floor p75 --new      from a clean install once more, after a run that has failed
 
-The lines lie in build/reports/device/season-<tier>-<sitting|live>.jsonl: build, tier, episode, seconds, ending, and no word of the story. Exit code 0
-when every episode is played and one ending is named, 1 when the app has crashed or stood still, 2 when something is still to come, a pulled cable too.
+The lines lie in build/reports/device/season-<tier>-<sitting|live>.jsonl: build, engine, tier, episode, seconds, ending, and no word of the story. Those
+of another build or another engine do not count. season-run.sh asks season_reports.py for the engine and hands it in. Exit code 0 when every episode is
+played and one ending is named, 1 when the app has crashed or stood still, 2 when something is still to come, a pulled cable too.
 """
 import argparse
 import hashlib
@@ -27,7 +28,7 @@ REPORTS = Path(__file__).resolve().parents[2] / "build/reports/device"
 TIERS = ("floor", "middle", "reference")
 # An installation of its own, so that a clean start never takes a save from a player.
 PACKAGE = "studio.app.seasonrun"
-BUILD_SIGNS = 12
+SIGNS = 12
 # The robot answers at once and waits five seconds at most for the app. Half an hour without an end is no slow phone.
 LONGEST, PAUSE = 1800, 2
 # To install a whole season with its films takes a weak phone longer than any other command.
@@ -42,11 +43,17 @@ class Run(NamedTuple):
     adb: Callable
     title: str
     build: str
+    engine: str
     tier: str
     """How many episodes the title has."""
     count: int
     """Where its lines lie."""
     file: Path
+
+
+def made_of(run):
+    """What the app is made of. Every line says it, so that a season is never put together from two apps."""
+    return {"build": run.build[:SIGNS], "engine": run.engine[:SIGNS]}
 
 
 def read(log, episode):
@@ -113,7 +120,7 @@ def play(run, lines, write, live=False, around=lambda run, episode: nullcontext(
             word, ending = step(run, episode)
             seconds = round(time.monotonic() - start)
         told = {"seconds": seconds, "ending": ending} if word == "ended" else {"failed": word}
-        lines.append({"build": run.build[:BUILD_SIGNS], "tier": run.tier, "episode": episode, **told})
+        lines.append({**made_of(run), "tier": run.tier, "episode": episode, **told})
         write(lines[-1])
         if live:
             break
@@ -146,10 +153,10 @@ def install(adb, apk, fresh):
         raise RuntimeError("Another app is on the phone than the one of this run. Begin again with --new.")
 
 
-def load(file, build):
-    """The lines of this build. Those of an older one are of no use to anybody."""
+def load(file, run):
+    """The lines of this app. Those of an older one are of no use to anybody."""
     lines = [json.loads(line) for line in file.read_text().splitlines()] if file.is_file() else []
-    return lines if all(line["build"] == build[:BUILD_SIGNS] for line in lines) else []
+    return lines if all(made_of(run).items() <= line.items() for line in lines) else []
 
 
 def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
@@ -157,12 +164,14 @@ def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("tier", choices=TIERS)
     parser.add_argument("folder", type=Path, help="where the app was built")
+    parser.add_argument("engine", help="what season_reports.py --engine has said")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--new", action="store_true")
     args = parser.parse_args(argv)
     apk, title, build, count = packed(args.folder)
-    run = Run(adb, title, build, args.tier, count, REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}.jsonl")
-    lines = [] if args.new else load(run.file, build)
+    file = REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}.jsonl"
+    run = Run(adb, title, build, args.engine, args.tier, count, file)
+    lines = [] if args.new else load(file, run)
     if judge(lines, count)[0] != WAITING or len(lines) == count:
         return run, lines
     run = run._replace(adb=adb or adb_command(find_adb(), INSTALLING))

@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ $# -ge 2 && $1 =~ ^(floor|middle|reference)$ && $2 =~ ^[a-z0-9-]+$ ]] || { sed -n '4s/^#  *//p' "$0" >&2; exit 2; }
 tier=$1 title=$2; shift 2
+engine=$(python3 tools/book3/season_reports.py --engine)
 # Only an app that holds this title alone goes on to the next episode when it is started again. Its robot is in the debug build.
 ./gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun "-Pstudio.solo=$title"
-exec python3 tools/device/season_health.py "$tier" app/build/outputs/apk/debug "$@"
+exec python3 tools/device/season_health.py "$tier" app/build/outputs/apk/debug "$engine" "$@"

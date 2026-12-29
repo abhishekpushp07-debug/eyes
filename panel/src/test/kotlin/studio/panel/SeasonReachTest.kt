@@ -85,7 +85,7 @@ class SeasonReachTest {
             val reached = numbers.count("ended")
             val files = SeasonPeople.people(reached, ended) + people(numbers.count("players") - reached, "1 finished")
             val reach = assertNotNull(SeasonPeople.reach(files))
-            assertEquals(report, Json.parseToJsonElement(reach.report("p75", "abc")))
+            assertEquals(report, Json.parseToJsonElement(reach.report("p75", "abc", "e1")))
         }
     }
 

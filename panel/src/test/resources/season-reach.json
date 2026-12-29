@@ -1,14 +1,14 @@
 {
   "passed": {
-    "title": "p75", "hash": "abc", "seen": 30, "faults": [],
+    "title": "p75", "hash": "abc", "engine": "e1", "seen": 30, "faults": [],
     "numbers": {"players": 30, "ended": 20, "playing": 0}
   },
   "failed": {
-    "title": "p75", "hash": "abc", "seen": 30, "faults": [],
+    "title": "p75", "hash": "abc", "engine": "e1", "seen": 30, "faults": [],
     "numbers": {"players": 30, "ended": 19, "playing": 0}
   },
   "waiting": {
-    "title": "p75", "hash": "abc", "seen": 14, "faults": [],
+    "title": "p75", "hash": "abc", "engine": "e1", "seen": 14, "faults": [],
     "numbers": {"players": 14, "ended": 12, "playing": 0}
   }
 }

@@ -91,7 +91,7 @@ def around(run, episode):
         "thermal_status": highest(heat(before["heat"]), heat(after["heat"])),
         "battery": None if drawn is None else drawn * TEN_MINUTES / seconds,
     }
-    season_run.add(file, {"build": run.build[:season_run.BUILD_SIGNS], "tier": run.tier, "episode": episode, **numbers})
+    season_run.add(file, {**season_run.made_of(run), "tier": run.tier, "episode": episode, **numbers})
 
 
 def beside(run):
@@ -114,14 +114,14 @@ def report(run, lines, result):
     faults = [{"kind": "season", "id": run.tier, "episode": line["episode"], "what": line["failed"]} for line in lines if "failed" in line]
     faults += [{"kind": "phone", "id": name, "episode": episode, "what": "over_limit"} for name, _, episode, _, word in result if word == FAILED]
     numbers = {name: round(number, 1) for name, number, *_ in result if number is not None}
-    return {"title": run.title, "hash": run.build, "seen": len(lines), "faults": faults, "numbers": numbers}
+    return {"title": run.title, "hash": run.build, "engine": run.engine, "seen": len(lines), "faults": faults, "numbers": numbers}
 
 
 def main(argv, adb=None):
     run, lines = season_run.walk(argv, around, adb)
     word, reason = season_run.judge(lines, run.count)
     print(f"{word:8}{run.title} on {run.tier}: {reason}")
-    result = judge(season_run.load(beside(run), run.build), run.count, bounds(run.tier))
+    result = judge(season_run.load(beside(run), run), run.count, bounds(run.tier))
     for name, number, episode, limit, said in result:
         print(f"{said:13}{name:16}" + ("-" if number is None else f"{number:.1f} of at most {limit:g}, episode {episode}"))
     words = {word, *(said for *_, said in result)}

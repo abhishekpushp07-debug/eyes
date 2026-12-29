@@ -96,13 +96,13 @@ class SeasonGateTest(unittest.TestCase):
     def test_the_counts_of_the_panel_give_the_three_answers(self):
         """SeasonReachTest makes these very reports out of 30, 30 and 14 people."""
         samples = json.loads((gate.season_limits.ROOT / "panel/src/test/resources/season-reach.json").read_text())
-        found = {word: gate.reached(gate.reports.judge("panel", json.dumps(one), "p75", "abc"), FOUND).word for word, one in samples.items()}
+        found = {word: gate.reached(gate.reports.judge("panel", json.dumps(one), "p75", "abc", "e1"), FOUND).word for word, one in samples.items()}
         self.assertEqual({word: word for word in (PASSED, FAILED, WAITING)}, found)
 
     def test_the_report_of_the_robots_has_the_form_that_is_read(self):
         """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
         sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()
-        claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc"), {"seasons": 200, "stuck": 0})
+        claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc", "e1"), {"seasons": 200, "stuck": 0})
         self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no_ending", "campaign: no robot reached adrift")), claim[:2])
 
     def test_the_real_limits_have_every_number_the_gate_asks_for(self):

@@ -94,7 +94,7 @@ class SaidOfEndingTest {
         assertEquals(mapOf(home to FIVE, adrift to FIVE + FIVE), said.counts)
         val people = SeasonPeople.people(FIVE, SeasonPeople.road("3 finished"))
         val reach = assertNotNull(SeasonPeople.reach(people))
-        val report = Json.parseToJsonElement(reach.report("p75", "abc", said)).jsonObject
+        val report = Json.parseToJsonElement(reach.report("p75", "abc", "e1", said)).jsonObject
         val numbers = report.getValue("numbers").jsonObject.mapValues { it.value.jsonPrimitive.int }
         assertEquals("{players=5, ended=5, playing=0, said:home=5, said:adrift=10}", numbers.toString())
         assertFalse("miss" in report.toString())
