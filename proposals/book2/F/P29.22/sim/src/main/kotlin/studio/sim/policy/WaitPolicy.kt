@@ -4,6 +4,8 @@ import studio.kernel.Rng
 import studio.sim.CampaignReport
 import studio.sim.FirstRight
 import studio.sim.Move
+import studio.sim.MoveKind
+import studio.sim.OptionKey
 import studio.sim.Policy
 import studio.sim.RunTrace
 import studio.sim.Stop
@@ -23,7 +25,22 @@ internal sealed interface Expiry {
     }
 }
 
-/** Expose the next natural expiry as one legal simulation move, never a player gesture. */
+/** Add the host's earliest active expiry to the ordinary Moves.valid() result. Zero is already due. */
+internal fun <I : Any> List<Move<I>>.withExpiry(
+    input: I,
+    remainingMs: Long,
+    expiry: (I) -> Expiry?,
+): List<Move<I>> {
+    require(remainingMs >= 0)
+    require(none { expiry(it.input) != null }) { "Offer only the earliest active expiry" }
+    val due = when (val site = requireNotNull(expiry(input))) {
+        is Expiry.Deadline -> Move(input, MoveKind.CHOOSE, site.option?.let { OptionKey(site.interaction, it) })
+        is Expiry.Fallback -> Move(input, MoveKind.TARGET)
+    }
+    return if (remainingMs == 0L || isEmpty()) listOf(due) else listOf(due) + this
+}
+
+/** Choose whether to wait when a player gesture is still possible. */
 internal class WaitPolicy<I : Any>(
     private val percent: Int,
     private val ordinary: Policy<I> = FirstRight(),

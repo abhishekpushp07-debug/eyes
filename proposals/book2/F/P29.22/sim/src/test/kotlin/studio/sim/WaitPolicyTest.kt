@@ -9,6 +9,7 @@ import studio.sim.policy.Expiry
 import studio.sim.policy.WaitCampaign
 import studio.sim.policy.WaitCoverage
 import studio.sim.policy.WaitPolicy
+import studio.sim.policy.withExpiry
 
 internal class WaitPolicyTest {
     private data class Step(val site: Int, val expiry: Expiry? = null)
@@ -17,11 +18,14 @@ internal class WaitPolicyTest {
     private val skip = Expiry.Deadline(1, null)
     private val sites = listOf(zero, Expiry.Fallback(0), Expiry.Fallback(1), skip)
 
-    private fun choices(index: Int): List<Move<Step>> {
+    private fun choices(index: Int, rng: Rng = Rng(2)): List<Move<Step>> {
         val site = sites.getOrNull(index) ?: return emptyList()
-        val kind = if (site is Expiry.Deadline) MoveKind.CHOOSE else MoveKind.TARGET
-        val key = if (site is Expiry.Deadline && site.option != null) OptionKey(site.interaction, site.option) else null
-        return listOf(Move(Step(index, site), kind, key), Move(Step(index), kind))
+        val moves = Moves<Step>(rng)
+        when (site) {
+            is Expiry.Deadline -> moves.option(OptionKey(site.interaction, 1), false, true, Step(index))
+            is Expiry.Fallback -> moves.targets(listOf(Move(Step(index), MoveKind.TARGET, right = true)), Step(-1))
+        }
+        return moves.valid().withExpiry(Step(index, site), 25_000, Step::expiry)
     }
 
     @Test fun seededCampaignReachesBothFallbacksAndTheTimeoutInTwoHundredRuns() {
@@ -33,7 +37,7 @@ internal class WaitPolicyTest {
             val coverage = WaitCoverage(sites.toSet(), Step::expiry)
             val bot = Bot<Int, Step>(
                 terminal = { if (it == sites.size) Stop.ENDED else null },
-                valid = { index, _ -> choices(index) },
+                valid = ::choices,
                 apply = { index, step, _ ->
                     step.expiry?.let(elapse)
                     index + 1
@@ -49,13 +53,47 @@ internal class WaitPolicyTest {
             assertTrue(coverage.missedDeadlines().isEmpty())
             val counts = coverage.report()
             assertTrue(counts.values.all { it in 1..199 })
-            assertEquals(mapOf(OptionKey(0, 0) to counts.getValue(zero)), result.visits.single())
+            val picks = mapOf(
+                OptionKey(0, 0) to counts.getValue(zero),
+                OptionKey(0, 1) to 200 - counts.getValue(zero),
+                OptionKey(1, 1) to 200 - counts.getValue(skip),
+            )
+            assertEquals(picks, result.visits.single())
             return counts
         }
         val single = run(31, 1)
         println("seed=31, runs=200, hits=$single")
         assertEquals(single, run(31, 4))
         assertTrue(single != run(32, 1))
+    }
+
+    @Test fun restoredBudgetPreservesOrdinaryOrderUntilOnlyExpiryIsLegal() {
+        val actions = Moves<Step>(Rng(2))
+        actions.option(OptionKey(0, 0), true, true, Step(0))
+        repeat(2) { actions.option(OptionKey(0, 1), false, false, Step(1)) }
+        actions.offer(Step(2), Step(3))
+        val ordinary = actions.valid()
+        val active = ordinary.withExpiry(Step(0, zero), 1, Step::expiry)
+        assertEquals(listOf(Step(1), Step(2), Step(3)), ordinary.map { it.input })
+        assertEquals(ordinary, active.drop(1))
+        assertEquals(OptionKey(0, 0), active.first().key)
+        assertEquals(ordinary[1], WaitPolicy(0, expiry = Step::expiry).choose(active, emptyList(), Rng(2)))
+        for (site in sites) {
+            val due = ordinary.withExpiry(Step(0, site), 0, Step::expiry)
+            assertEquals(Step(0, site), due.single().input)
+            assertEquals(if (site == zero) OptionKey(0, 0) else null, due.single().key)
+            assertEquals(due, emptyList<Move<Step>>().withExpiry(Step(0, site), 1, Step::expiry))
+            assertEquals(due.single(), WaitPolicy(0, expiry = Step::expiry).choose(due, emptyList(), Rng(2)))
+        }
+        assertEquals(ordinary, actions.valid())
+    }
+
+    @Test fun rejectUnknownDuplicateOrNegativeExpiryBeforeOfferingAMove() {
+        val active = choices(0)
+        val ordinary = active.drop(1)
+        assertThrows(IllegalArgumentException::class.java) { ordinary.withExpiry(Step(3), 1, Step::expiry) }
+        assertThrows(IllegalArgumentException::class.java) { active.withExpiry(Step(3, skip), 0, Step::expiry) }
+        assertThrows(IllegalArgumentException::class.java) { ordinary.withExpiry(Step(3, skip), -1, Step::expiry) }
     }
 
     @Test fun ordinaryMovesNeverTakeWaitAndUnvisitedDeadlinesRemainListed() {
