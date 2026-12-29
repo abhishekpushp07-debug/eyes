@@ -37,7 +37,7 @@ public data class Credits private constructor(
     )
 
     public companion object {
-        /** The name of this table in a title pack. */
-        public const val TABLE: String = "credits"
+        /** This table in a title pack. */
+        public val TABLE: StoryTable<Credits> = StoryTable("credits", serializer())
     }
 }
