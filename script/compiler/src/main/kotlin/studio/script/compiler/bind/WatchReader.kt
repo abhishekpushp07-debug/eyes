@@ -1,7 +1,6 @@
 package studio.script.compiler.bind
 
 import studio.kernel.ContactId
-import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -33,10 +32,9 @@ internal data class WatchRow(
 /** Reads `book/watch.toml` in one pass. It knows people, conversations and lines, but no ops. */
 internal class WatchReader(
     source: TomlSource,
-    private val cast: Cast,
-    private val season: SeasonTree,
-) {
-    private val book = BookRows(source, FILE, setOf(WATCH, DEVICE))
+    cast: Cast,
+    season: SeasonTree,
+) : BookReader(BookRows(source, FILE, setOf(WATCH, DEVICE)), cast, season, WATCH_CODE) {
     private val player = cast.contacts.single { it.kind == ContactKind.ME }.id
     private val threads = (season.resolved.threads.threads.values + cast.threads).associateBy { it.id }
 
@@ -46,7 +44,7 @@ internal class WatchReader(
         for (row in rows.filterNot { ids.add(it.rule.id) }) {
             book.problems.add(invalid(row.ref, "Two rows are called '${row.rule.id}'", ProblemCode.BIND_DUPLICATE_KEY))
         }
-        return if (book.problems.isEmpty()) Outcome.Ok(rows) else Outcome.Err(book.problems.toList())
+        return finish(rows)
     }
 
     private fun BookRow.watch(): WatchRow {
@@ -82,24 +80,6 @@ internal class WatchReader(
         return WatchRow(rule, from, until, told, label, ref)
     }
 
-    private fun BookRow.name(): String =
-        need("id").also { if (!NAME.matches(it)) fault("id", "Use small letters, digits and hyphens") }
-
-    private fun BookRow.place(key: String): SeasonPoint = take(season.point(need(key), ref(key), WATCH_CODE))
-
-    private fun BookRow.person(key: String): ContactId {
-        val id = need(key)
-        return cast.contacts.find { it.id.value == id }?.id ?: fault(key, "Nobody in the cast is '$id'", WATCH_CODE)
-    }
-
-    private fun BookRow.condition(): FlagExpr? {
-        if ("given" !in this) return null
-        val expr = FlagExpr.parse(need("given")).getOrNull() ?: fault("given", "Write a condition like CUT or -CUT")
-        val strange = expr.flags - season.flags.flags.keys
-        if (strange.isNotEmpty()) fault("given", "No answer sets ${strange.first()}", WATCH_CODE)
-        return expr
-    }
-
     private fun BookRow.conversations(
         reader: ContactId,
         through: ContactId,
@@ -128,7 +108,6 @@ internal class WatchReader(
         private const val EVERY = "all"
         private val OWN_WORDS = setOf("id", "name", "place", "from", "until", "given")
         private val WORDS = OWN_WORDS + setOf("reader", "through", "way", "over", "past", "told")
-        private val NAME = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
         private val WATCH_CODE = WatchCodes.ROW
         private val WatchWay.spelling get() = name.lowercase().replace('_', '-')
     }

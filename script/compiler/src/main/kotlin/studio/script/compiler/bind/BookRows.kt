@@ -5,11 +5,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.read.TomlSource
+
+private const val FIRST = 1
 
 /** A row is left out after its first fault, and the rows after it are still read. */
 private class RowFault : RuntimeException(null, null, false, false)
@@ -105,6 +108,20 @@ internal class BookRow(
         return (raw as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
             ?: fault(key, "Write '$key' as true or false")
     }
+
+    /** Counts and lines of a paper begin at one. */
+    fun whole(key: String): Int {
+        val raw = data[key] ?: fault(key, "Missing '$key'", ProblemCode.PARSE_KEY_MISSING)
+        return raw.count() ?: fault(key, "Write '$key' as a whole number above zero")
+    }
+
+    fun wholes(key: String): Set<Int> {
+        val raw = data[key] as? JsonArray ?: return if (key in data) setOf(whole(key)) else emptySet()
+        return raw.mapTo(mutableSetOf()) { it.count() ?: fault(key, "Write '$key' as a list of whole numbers") }
+    }
+
+    private fun JsonElement.count(): Int? =
+        (this as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it >= FIRST }
 
     private fun JsonElement.words(): String? =
         (this as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotBlank() }?.content?.trim()
