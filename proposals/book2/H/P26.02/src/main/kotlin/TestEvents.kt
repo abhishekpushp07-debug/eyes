@@ -9,14 +9,28 @@ internal class TestEvents<T : Any, D : Any>(
     private val path: (T) -> String,
     private val suite: (D) -> String?,
     private val name: (D) -> String,
+    plan: Map<Requirement, List<T>> = emptyMap(),
 ) : AutoCloseable {
+    data class Requirement(val pocket: String, val module: String, val test: String)
+
     private val registered = inventory.map { (task, tests) ->
         val id = path(task)
         require(id.startsWith(':') && id.drop(1).split(':').all { it.isNotBlank() && it == it.trim() })
         task to ProducerSwitch.Producer(id, task, tests.map { (cls, leaf) -> reportId(cls, leaf) })
     }
-    private val paths = IdentityHashMap<T, String>().apply {
-        for ((task, producer) in registered) put(task, producer.path)
+    // Freeze the plan before opening the checkout. Never pick a variant from completed reports.
+    private val required = buildMap<Requirement, Set<String>> {
+        val paths = IdentityHashMap<T, String>()
+        for ((task, producer) in registered) paths[task] = producer.path
+        for ((key, tasks) in plan) {
+            val producers = mutableSetOf<String>()
+            for (task in tasks) {
+                val id = requireNotNull(paths[task]) { "$key: unregistered producer" }
+                require(producers.add(id)) { "$key: duplicate producer" }
+            }
+            require(producers.isNotEmpty()) { "$key: missing producer" }
+            put(key, producers)
+        }
     }
     private val reports = TaskReports(owner, registered.map { it.second }, scratch)
 
@@ -47,21 +61,14 @@ internal class TestEvents<T : Any, D : Any>(
         reports.finish(task, it, outcome)
     }
 
-    // Bind the planned task objects to this invocation before projecting them to paths.
     fun completeBooks(
         success: Boolean,
         docs: Path,
         parseIndex: (Path) -> Any?,
-        tasksFor: (id: String, module: String, test: String) -> List<T>,
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ) = complete(success, {
         bookInputs(docs, parseIndex) { id, module, test ->
-            val required = mutableSetOf<String>()
-            for (task in tasksFor(id, module, test)) {
-                val path = requireNotNull(paths[task]) { "$id: unregistered producer for $test" }
-                require(required.add(path)) { "$id: duplicate producer for $test" }
-            }
-            required
+            required[Requirement(id, module, test)].orEmpty()
         }
     }, effect)
 

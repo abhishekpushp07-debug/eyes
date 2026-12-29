@@ -99,9 +99,12 @@ The test uses a separate local JVM to check contention and abrupt process loss.
 This does not recover partial external writes or fence independent orphan writers.
 
 For a build use
-`events.completeBooks(success, docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::tasksFor, ::applyRows)`.
-Supply a list of planned task instances per credited pocket, module and test
-from the build plan, independently of XML. Keep duplicates visible. A new task
+`events.completeBooks(success, docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::applyRows)`.
+Before the first task starts, pass a plan to the TestEvents constructor.
+For example, use `mapOf(TestEvents.Requirement(id, module, test) to listOf(debugTask, releaseTask))`.
+Use the original task instances, independently of XML. The constructor snapshots
+each requirement before reserving the checkout. Later changes to caller-owned
+maps and lists cannot add or remove a producer. Keep duplicates visible. A new task
 with the same path cannot supply the original task's evidence. A repeated task
 in one requirement aborts consumption. Use the lower level complete method
 only for trusted inputs that already bind producer identity.

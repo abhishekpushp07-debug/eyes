@@ -10,9 +10,10 @@ class TestEventsTest {
     private val owner = ProducerSwitch()
     private val task = Task(":a:test")
     private val leaf = Leaf("sample.Check", "item[1]")
-    private fun listen() = TestEvents(
+    private val key = TestEvents.Requirement("second", ":a", "Check")
+    private fun listen(plan: Map<TestEvents.Requirement, List<Task>> = emptyMap()) = TestEvents(
         owner, temp.root.toPath(), listOf(task to listOf("sample.Check" to "item[1]")),
-        Task::path, Leaf::className, Leaf::name,
+        Task::path, Leaf::className, Leaf::name, plan,
     )
 
     private fun completeTask(events: TestEvents<Task, Leaf>) {
@@ -96,15 +97,27 @@ class TestEventsTest {
         }
     }
 
-    private fun bind(planned: List<Task>): Boolean {
+    private fun bind(planned: List<Task>, requirement: TestEvents.Requirement = key): Boolean {
         val docs = temp.newFolder().toPath()
         Files.writeString(docs.resolve("ledger.csv"),
             "id,status,commit,date,checks,notes\nfirst,done,,,ok,\nsecond,done,,,ok,")
         for (book in listOf("book1", "book2")) {
             Files.createFile(Files.createDirectory(docs.resolve(book)).resolve("pockets.json"))
         }
-        listen().use { events ->
+        val tasks = planned.toMutableList()
+        val plan = mutableMapOf(requirement to tasks)
+        val registration = runCatching { listen(plan) }
+        if (registration.isFailure) {
+            val failure = registration.exceptionOrNull()
+            check(failure is IllegalArgumentException && "second" in failure.message.orEmpty())
+            listen().use { checkNotNull(it.start(task)) }
+            return false
+        }
+        registration.getOrThrow().use { events ->
             completeTask(events)
+            tasks.clear()
+            plan.clear()
+            plan[key] = mutableListOf(task)
             var credited = false
             val outcome = runCatching {
                 events.completeBooks(true, docs, { file ->
@@ -115,9 +128,6 @@ class TestEventsTest {
                         "deps" to if (first) emptyList() else listOf("first"),
                         "tests" to if (first) emptyList() else listOf("Check"),
                     ))
-                }, { id, module, test ->
-                    check(id == "second" && module == ":a" && test == "Check")
-                    planned
                 }) { credited = it.map { row -> row.id } == listOf("first", "second") }
             }
             if (outcome.isFailure) {
@@ -132,6 +142,17 @@ class TestEventsTest {
     @Test fun plannedInstanceMustOwnTheDrainedEvents() {
         check(bind(listOf(task)))
         check(!bind(listOf(task.copy())))
+    }
+
+    @Test fun postRunPlanChangesCannotRedirectCredit() {
+        check(bind(listOf(task)))
+        check(!bind(listOf(task), key.copy(module = ":other")))
+        check(!bind(listOf(task), key.copy(pocket = "first")))
+        check(!bind(listOf(task), key.copy(test = "OtherCheck")))
+    }
+
+    @Test fun emptyRegistrationFailsBeforeReservingTheCheckout() {
+        check(!bind(emptyList()))
     }
 
     @Test fun cannotCollapseDuplicateOrForeignTasksIntoOnePath() {
