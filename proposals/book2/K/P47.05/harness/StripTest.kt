@@ -16,6 +16,35 @@ import studio.platform.memory.ThumbnailPool
 import studio.render.scene3d.api.ViewPose
 
 class StripTest {
+    @Test fun terminalDrawAndRefundCanReportTheSameCancellation() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val cancelled = CancellationException()
+        var failure: Throwable? = null
+        val pictures = object : Pool {
+            override val name = "decoded-pictures"
+            override fun bytes() = failure?.let { throw it } ?: (budget.hardBytes - 1L)
+            override fun trim(toBytes: Long) = Unit
+        }
+        val pool = ThumbnailPool(budget, pictures)
+        budget.register(pool)
+        val strip = requireNotNull(pool.reserve(1L))
+        lateinit var pending: Continuation<Boolean>
+        var result: Result<Boolean>? = null
+        val draw: suspend () -> Boolean = { strip.draw { suspendCoroutine { pending = it } } }
+        draw.startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
+        strip.retire {}
+        failure = cancelled
+        pending.resumeWithException(cancelled)
+        assertSame(cancelled, result?.exceptionOrNull())
+        assertTrue(cancelled.suppressed.isEmpty())
+        failure = null
+        assertNull(pool.reserve(1L))
+        repeat(2) { strip.retire { error("Already invalidated") } }
+        val next = requireNotNull(pool.reserve(1L))
+        assertEquals(budget.hardBytes, budget.check().remainingBytes)
+        next.retire {}
+    }
+
     @Test fun failedInvalidationRefusesNewDrawsAndWaitsForRetryAndTerminalReturn() {
         for (retryFirst in listOf(false, true)) {
             val budget = MemoryBudget(DeviceTier.Lite)

@@ -1,7 +1,7 @@
 # P47.05 · Memory with a ceiling
 
 Isolated Kotlin/JVM draft for `:platform`. The 36 memory tests cover pressure, asynchronous
-reservations and strip refunds. The strip harness adds two JVM tests and its optional shared run adds five more
+reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
 | Tier | Soft MiB | Hard MiB |
