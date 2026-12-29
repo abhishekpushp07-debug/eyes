@@ -1,14 +1,18 @@
 package studio.media.bench
 
 import studio.kernel.AssetId
-import studio.media.image.PackKey
 
-/** A recording in layers: [sides] names for each channel of [file] where it is heard. */
+/**
+ * A recording in layers: [sides] names for each of its five channels where it is heard, and null for one that no layer uses. It
+ * may still hold a copy of the channel beside it, so it is never heard.
+ */
 public data class BenchSound(
     val file: AssetId,
     val lengthMs: Long,
-    val sides: List<BenchSide>,
-)
+    val sides: List<BenchSide?>,
+) {
+    internal val used: List<Int> get() = sides.indices.filter { sides[it] != null }
+}
 
 /** A place to go to once. The [turn] tells two wishes for the same place apart. */
 internal data class BenchJump(
@@ -30,15 +34,13 @@ internal data class BenchOrder(
     val sounding: Boolean get() = run || under != null
 }
 
-/** Makes an order heard. Called on the thread of the player, and calls back on it. An order may come before the load. */
+/** Makes the orders for one recording heard. Called on the thread of the player, and calls back on it. */
 internal interface BenchTransport : AutoCloseable {
     /** The place that the ear is at, not the one that is being prepared. */
     val positionMs: Long
 
-    /** [onEnd] names the order that ran into the end of the recording: a newer one has not ended. */
-    fun load(
-        file: PackKey,
-        sound: BenchSound,
+    /** Orders may come before. [onEnd] names the one that ran into the end of the recording: a newer one has not ended. */
+    fun start(
         onEnd: (BenchOrder) -> Unit,
         onFail: () -> Unit,
     )

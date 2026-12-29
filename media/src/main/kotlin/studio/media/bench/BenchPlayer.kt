@@ -3,10 +3,8 @@ package studio.media.bench
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import studio.kernel.TitleId
 import studio.media.audio.ClipPhase
 import studio.media.audio.SILENT
-import studio.media.image.PackKey
 
 /** What the keys of the bench show. After [ClipPhase.ERROR] the place still follows the finger, for the pictures and the words. */
 public data class BenchState(
@@ -23,9 +21,8 @@ internal typealias SpeechLease = (silence: () -> Unit, volume: (Float) -> Unit) 
  * all the same: who hears nothing sees the same second under the line. Call it on one thread, the main one.
  */
 public class BenchPlayer internal constructor(
-    private val title: TitleId,
     private val lease: SpeechLease,
-    private val create: () -> BenchTransport,
+    private val create: (BenchSound) -> BenchTransport,
 ) : AutoCloseable {
     private val changes = MutableStateFlow(BenchState())
     public val state: StateFlow<BenchState> = changes.asStateFlow()
@@ -46,13 +43,11 @@ public class BenchPlayer internal constructor(
     ) {
         close()
         this.sound = sound
-        val mine = create()
+        val mine = create(sound)
         transport = mine
         mix(levels, turn)
         order(jumped(atMs), ClipPhase.PAUSED)
-        mine.load(
-            PackKey(title, sound.file),
-            sound,
+        mine.start(
             onEnd = { if (transport === mine && it === want) order(it.copy(run = false), ClipPhase.ENDED) },
             onFail = { if (transport === mine) fail() },
         )
@@ -133,10 +128,15 @@ public class BenchPlayer internal constructor(
         if (transport != null) speech = speech ?: lease(::silenced) { transport?.volume(it) }
     }
 
-    /** A call, a lock, a pulled plug, or another voice. The place stays, also under a finger. */
+    /** A call, a lock, a pulled plug, or another voice. */
     private fun silenced() {
         speech = null
         transport?.volume(SILENT)
+        rest()
+    }
+
+    /** Stops from outside, also under a finger. The place stays. */
+    internal fun rest() {
         drop()
         pause()
     }

@@ -1,6 +1,7 @@
 package studio.media.bench
 
 import studio.media.audio.SILENT
+import studio.media.bench.LayerPcm.Companion.HOP
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -9,25 +10,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-/** The recording, laid open: 16-bit frames of all channels, filled from the front while it is already being played. */
-internal class LayerPcm(
-    private val data: ByteBuffer,
-    val channels: Int,
-    val rate: Int,
-) {
-    val frames: Int = data.capacity() / (channels * Short.SIZE_BYTES)
-
-    /** So many frames are there. The decoder counts up after it has written. */
-    @Volatile
-    var ready: Int = NOTHING
-
-    /** Past the end there is silence, so that the last sound can fade. */
-    fun sample(
-        frame: Int,
-        channel: Int,
-    ): Int = if (frame < frames) data.getShort((frame * channels + channel) * Short.SIZE_BYTES).toInt() else NOTHING
-}
 
 internal enum class TapeStep { SOUND, REST, END }
 
@@ -45,16 +27,17 @@ internal class BenchTape(
     @Volatile
     var order: BenchOrder = BenchOrder()
 
-    /** Frames in one piece of 20 ms. */
-    val hop: Int = pcm.rate / PIECES_A_SECOND
-    private val piece = ByteBuffer.allocateDirect(hop * pcm.channels * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())
-    private val rise = FloatArray(hop) { sin((it + HALF) / hop * PI * HALF).let { edge -> edge * edge }.toFloat() }
-    private val fit = PieceFit(pcm, mix, hop)
+    private val old = ShortArray(HOP * pcm.channels)
+    private val new = ShortArray(HOP * pcm.channels)
+    private val piece = ByteBuffer.allocateDirect(HOP * pcm.channels * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())
+    private val rise = FloatArray(HOP) { sin((it + HALF) / HOP * PI * HALF).let { edge -> edge * edge }.toFloat() }
+    private val fit = PieceFit(pcm, mix)
     private var jumped = NOTHING
     private var place = NOTHING
     private var flow = NOWHERE
     private var still = NOTHING
     private var breath = NOTHING
+    private var tail = NOTHING
 
     private val starts = IntArray(KEPT)
     private val steps = IntArray(KEPT)
@@ -63,33 +46,31 @@ internal class BenchTape(
     @Volatile
     private var written = NOTHING
 
-    /** Puts the next 20 ms into [out], or nothing when the tape rests or has ended. */
+    /** Puts the next 20 ms into [out], or nothing when the tape rests or has ended and the ear has heard all of it. */
     fun fill(out: ByteBuffer): TapeStep {
         val want = order
         obey(want.jump)
-        if (flow == NOWHERE) {
-            if (!want.sounding) return TapeStep.REST
-            if (over(want)) return TapeStep.END
-            mix.settle()
-        }
+        val step = if (flow != NOWHERE || (want.sounding && !over(want))) TapeStep.SOUND else idle(want)
+        if (step != TapeStep.SOUND) return step
+        if (flow == NOWHERE) mix.settle()
         val next = if (over(want)) NOWHERE else next(want)
         blend(next)
         mix.mix(piece, out)
-        flow = if (next == NOWHERE) NOWHERE else next + hop
+        flow = if (next == NOWHERE) NOWHERE else next + HOP
         advance(if (next == NOWHERE) NOTHING else pace(want))
+        return step
+    }
+
+    /** Some silence follows every sound, to push it out of the phone. */
+    private fun idle(want: BenchOrder): TapeStep {
+        if (tail == NOTHING) return if (want.sounding) TapeStep.END else TapeStep.REST
+        tail--
         return TapeStep.SOUND
     }
 
     private fun over(want: BenchOrder) = want.under == null && want.round == null && place >= pcm.frames
 
-    private fun pace(want: BenchOrder) =
-        if (want.under != null) {
-            NOTHING
-        } else if (want.slow) {
-            hop / TWO
-        } else {
-            hop
-        }
+    private fun pace(want: BenchOrder) = if (want.under != null) NOTHING else HOP / (if (want.slow) TWO else ONE)
 
     private fun obey(jump: BenchJump) {
         if (jump.turn == jumped) return
@@ -102,11 +83,11 @@ internal class BenchTape(
     /** The place the ear is at after [played] frames have left the phone. A jump that is not heard yet is already shown. */
     fun placeMs(played: Long): Long {
         val jump = order.jump
-        val block = min(played / hop, written.dec().toLong()).toInt()
+        val block = min(played / HOP, written.dec().toLong()).toInt()
         val at = block % KEPT
         if (block < NOTHING || jumps[at] != jump.turn) return jump.toMs
-        val part = min(played - block.toLong() * hop, hop.toLong())
-        return (starts[at] + steps[at] * part / hop) * SECOND_MS / pcm.rate
+        val part = min(played - block.toLong() * HOP, HOP.toLong())
+        return (starts[at] + steps[at] * part / HOP) * SECOND_MS / LayerPcm.RATE
     }
 
     private fun advance(step: Int) {
@@ -116,6 +97,7 @@ internal class BenchTape(
         jumps[at] = jumped
         written++
         place += step
+        if (flow != NOWHERE) tail = TAIL
     }
 
     /** Where the next piece comes from. A finger may leave the round, the tape may not. */
@@ -124,13 +106,13 @@ internal class BenchTape(
         val round = if (under == null) want.round else null
         val first = if (round == null) NOTHING else frame(round.first)
         // The last piece of a round needs one more behind it to fade out.
-        val last = if (round == null) pcm.frames else frame(round.last.inc()) - TWO * hop
+        val last = if (round == null) pcm.frames else frame(round.last.inc()) - TWO * HOP
         val silent = if (under != null) rests(frame(under)) else !want.run || breathes(first, last)
         if (silent || !decoded()) return NOWHERE
-        return if (pace(want) == hop) place else fit.near(place, flow, first, last)
+        return if (pace(want) == HOP) place else fit.near(place, flow, first, last)
     }
 
-    private fun decoded() = pcm.ready >= min(pcm.frames, place + AHEAD * hop)
+    private fun decoded() = pcm.ready >= min(pcm.frames, place + AHEAD * HOP)
 
     /** A finger that rests lets the sound ring for a moment, so that a slow drag does not stutter. Then it is quiet. */
     private fun rests(under: Int): Boolean {
@@ -145,26 +127,32 @@ internal class BenchTape(
         last: Int,
     ): Boolean {
         if (place !in first..last) {
-            breath = if (place in last..last + TWO * hop) BREATH else NOTHING
+            breath = if (place in last..last + TWO * HOP) BREATH else NOTHING
             place = first
         }
         return breath > NOTHING && breath-- > NOTHING
     }
 
     private fun blend(next: Int) {
+        val on = next == flow
+        if (flow == NOWHERE) old.fill(NOTHING.toShort()) else pcm.read(flow, old)
+        if (next == NOWHERE) {
+            new.fill(NOTHING.toShort())
+        } else if (!on) {
+            pcm.read(next, new)
+        }
         piece.clear()
-        for (at in NOTHING until hop) {
-            for (channel in NOTHING until pcm.channels) {
-                val old = if (flow == NOWHERE) NOTHING else pcm.sample(flow + at, channel)
-                val new = if (next == NOWHERE) NOTHING else pcm.sample(next + at, channel)
-                piece.putShort((if (next == flow) new else old + ((new - old) * rise[at]).roundToInt()).toShort())
-            }
+        for (at in old.indices) {
+            val from = old[at].toInt()
+            piece.putShort(
+                if (on) old[at] else (from + ((new[at] - from) * rise[at / pcm.channels]).roundToInt()).toShort(),
+            )
         }
         piece.flip()
     }
 
     /** All places lie on the 20 ms of the picture. */
-    private fun frame(ms: Long): Int = (ms * PIECES_A_SECOND / SECOND_MS).toInt() * hop
+    private fun frame(ms: Long): Int = (ms * PIECES_A_SECOND / SECOND_MS).toInt() * HOP
 
     private companion object {
         const val HALF = 0.5
@@ -176,6 +164,9 @@ internal class BenchTape(
         const val AHEAD = 3
         const val HOLD = 6
         const val BREATH = 12
+
+        /** 100 ms, more than the phone keeps on its way to the ear. */
+        const val TAIL = 5
     }
 }
 
@@ -186,12 +177,11 @@ internal class BenchTape(
 private class PieceFit(
     private val pcm: LayerPcm,
     private val mix: LayerMix,
-    hop: Int,
 ) {
-    /** Half a piece each way: one whole swing of the lowest hum, 50 Hz. */
-    private val reach = hop / TWO
-    private val before = FloatArray(hop / STRIDE)
-    private val around = FloatArray((hop + TWO * reach) / STRIDE)
+    private val piece = ShortArray(HOP * pcm.channels)
+    private val pieces = ShortArray(TWO * HOP * pcm.channels)
+    private val before = FloatArray(HOP / STRIDE)
+    private val around = FloatArray(TWO * HOP / STRIDE)
 
     fun near(
         place: Int,
@@ -200,12 +190,12 @@ private class PieceFit(
         last: Int,
     ): Int {
         if (flow == NOWHERE) return place
-        val from = max(first, place - reach)
-        read(flow, before)
-        read(from, around)
+        val from = max(first, place - REACH)
+        read(flow, piece, before)
+        read(from, pieces, around)
         var best = (place - from) / STRIDE
         var least = apart(best)
-        for (shift in NOTHING..(min(last, place + reach) - from) / STRIDE) {
+        for (shift in NOTHING..(min(last, place + REACH) - from) / STRIDE) {
             val apart = apart(shift)
             if (apart < least) {
                 least = apart
@@ -223,24 +213,28 @@ private class PieceFit(
 
     private fun read(
         from: Int,
+        sound: ShortArray,
         into: FloatArray,
     ) {
+        pcm.read(from, sound)
         for (at in into.indices) {
             var sum = SILENT
             for (channel in NOTHING until pcm.channels) {
-                sum +=
-                    pcm.sample(from + at * STRIDE, channel) * mix.loud(channel)
+                sum += sound[at * STRIDE * pcm.channels + channel] * mix.loud(channel)
             }
             into[at] = sum
         }
     }
 
     private companion object {
-        const val STRIDE = 8
+        /** Half a piece each way: together one whole swing of the lowest hum, 50 Hz. */
+        const val REACH = HOP / TWO
+        const val STRIDE = 4
     }
 }
 
 /** No place in the recording: silence. */
 private const val NOWHERE = -1
 private const val NOTHING = 0
+private const val ONE = 1
 private const val TWO = 2
