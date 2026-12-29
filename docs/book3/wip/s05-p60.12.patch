@@ -1,0 +1,336 @@
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundBuild.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundBuild.kt
+new file mode 100644
+index 0000000..aec0362
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundBuild.kt
+@@ -0,0 +1,172 @@
++package studio.script.cli.round
++
++import studio.panel.PanelBook
++import studio.script.cli.ClearText
++import studio.script.cli.SealedReplies
++import studio.script.cli.SUCCESS
++import studio.script.cli.TitleFolder
++import studio.script.cli.guests
++import studio.script.cli.lines
++import studio.script.cli.opensAgain
++import studio.script.cli.refuse
++import studio.script.cli.seal
++import studio.script.cli.writeFiles
++import studio.script.model.seal.TrustedKeys
++import java.nio.file.Files
++import java.nio.file.Path
++import java.security.KeyPair
++import kotlin.io.path.copyTo
++import kotlin.io.path.extension
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.name
++import kotlin.io.path.readBytes
++import kotlin.io.path.writeText
++
++/** How the app of a round is called. A rehearsal must never be mistaken for a round, so it has a name of its own. */
++internal class RoundApp(
++    /** It stands in the names of the files and in the version of the app. */
++    val version: String,
++    val id: String,
++    /** Under the icon. Null leaves the name the studio's app has. */
++    val name: String? = null,
++    val link: String? = null,
++    /** For the program that builds the app, never on its command line. */
++    val variables: Map<String, String> = emptyMap(),
++)
++
++/** What a round is built from. [signer] is asked for the key only when everything before the seal went well. */
++internal class RoundPlan(
++    val folder: RoundFolder,
++    /** The title as it was written. */
++    val title: Path,
++    /** Private, and empty before. */
++    val out: Path,
++    val app: RoundApp,
++    val earlier: TitleFolder? = null,
++    /** A part of the check that nobody could run is told in a rehearsal and does not end it. */
++    val rehearsal: Boolean = false,
++    val signer: () -> KeyPair,
++)
++
++/**
++ * From the folder of a round to the files that a player installs. In [RoundPlan.out] lie at the end the app, the bundle for
++ * the store, and two folders: `sealed`, from which the app was made, and `plain`, which the next round is compared with.
++ */
++internal class RoundBuild(
++    private val plan: RoundPlan,
++    private val start: Start,
++    private val say: (String) -> Unit,
++) {
++    private val round = plan.folder.round
++    private val story = round.story
++    private val title by lazy { RoundTitle.release(plan.title, story) }
++    private val book: PanelBook by lazy { plan.folder.book ?: refuse("There is no panel book for this round") }
++    private val sealed = plan.out.resolve("sealed")
++    private var commit: String? = null
++
++    fun steps(): List<RoundStep> =
++        listOf(
++            RoundStep("is the checkout clean", ::clean),
++            RoundStep("what stands in the way of round ${round.round}", ::check),
++            RoundStep("${story.title} through episode ${story.through}, as a release") { null.also { title.released } },
++            RoundStep("the seal", ::seal),
++            RoundStep("the app with this one title, which takes a while", ::app),
++            RoundStep("is a line of the story left in clear in the finished files", ::search),
++            RoundStep("a letter for each door", ::letters),
++        )
++
++    private fun clean(): String? {
++        val changed = start(listOf("git", "status", "--porcelain"), emptyMap())
++        val head = start(listOf("git", "rev-parse", "HEAD"), emptyMap())
++        val same = commit == null || commit == head.said
++        commit = head.said
++        return when {
++            changed.code != SUCCESS || head.code != SUCCESS -> "this is no checkout of the studio"
++            changed.said.isNotBlank() -> "the checkout holds something that is in no commit"
++            !same -> "another commit was checked out while the app was built"
++            else -> null
++        }
++    }
++
++    private fun check(): String? {
++        val things = RoundThings(plan.folder.robots, plan.folder.book, earlier = plan.earlier)
++        val answers = RoundCheck(round, things, today()).answers { RoundTitle.of(plan.title, story) }
++        val (told, inTheWay) = answers.partition { plan.rehearsal && it is RoundAnswer.NotRun }
++        told.flatMap(RoundAnswer::lines).forEach { say("  only told, because this is a rehearsal: $it") }
++        val lines = inTheWay.flatMap(RoundAnswer::lines).onEach { say("  $it") }
++        return if (lines.isEmpty()) null else "in the way: ${lines.size}"
++    }
++
++    private fun seal(): String? {
++        val signer = plan.signer()
++        val line = TrustedKeys.line(signer.public).orEmpty()
++        val list = plan.folder.keys ?: "$line\n"
++        val trusted = TrustedKeys.read(list) ?: TrustedKeys.NOBODY
++        if (trusted.names.containsAll(TrustedKeys.read(line)?.names.orEmpty()).not()) {
++            return "${RoundFolder.KEYS} does not hold the line of the key that signs"
++        }
++        val replies = plan.folder.replies()
++        val released = if (replies.isEmpty()) title.released else SealedReplies(replies).into(title.released, title.whole)
++        val guests = book.guests()
++        val build = released.seal(guests, signer)
++        if (!released.opensAgain(build, guests.first(), trusted)) return "the sealed title does not open again"
++        writeFiles(sealed.resolve(story.title), build)
++        sealed.resolve(RoundFolder.KEYS).writeText(list)
++        writeFiles(plan.out.resolve("plain/${story.title}"), title.released.folder.run { files + (INDEX to index()) })
++        say("  ${guests.size} doors, ${replies.size} answers to players, signed by one of ${trusted.names.joinToString()}")
++        return null
++    }
++
++    private fun app(): String? {
++        val count = start(listOf("git", "rev-list", "--count", "HEAD"), emptyMap()).said.trim()
++        val properties =
++            mapOf(
++                "titles" to story.title,
++                "sealedTitles" to "$sealed",
++                "applicationId" to plan.app.id,
++                "versionName" to plan.app.version,
++                "versionCode" to count,
++                "appName" to plan.app.name,
++            ).filterValues { it != null }.map { (name, value) -> "-Pstudio.$name=$value" }
++        val built = start(GRADLE + properties, plan.app.variables)
++        if (built.code != SUCCESS) {
++            built.said.lines().dropWhile { !it.startsWith(WRONG) }.take(SOME).forEach { say("  $it") }
++            return "the app was not built"
++        }
++        for (folder in OUTPUTS) {
++            val file = plan.title.fileSystem.getPath("").let { checkoutFile(folder) } ?: return "there is not exactly one file in $folder"
++            file.copyTo(plan.out.resolve("${story.title}-${plan.app.version}.${file.extension}"))
++        }
++        return clean()
++    }
++
++    private fun checkoutFile(folder: String): Path? = null
++
++    private fun search(): String? {
++        val text = ClearText(title.whole.lines())
++        val files = plan.out.listDirectoryEntries().filter(Files::isRegularFile)
++        val hits = files.flatMap { text.search(it.name, it.readBytes()) }
++        hits.forEach { say("  in clear: ${it.file}, byte ${it.byteOffset}") }
++        return if (hits.isEmpty()) null else "places in clear: ${hits.size}. Give these files to nobody"
++    }
++
++    private fun letters(): String? {
++        val folder = plan.folder.path.resolve(RoundLetters.FOLDER)
++        RoundLetters(round, book, plan.folder.last(), plan.app.link).write(folder).forEach { say("  $it") }
++        return null
++    }
++
++    private companion object {
++        const val INDEX = "index.json"
++        const val WRONG = "* What went wrong"
++        const val SOME = 6
++        val GRADLE =
++            listOf(
++                "./gradlew",
++                "--console=plain",
++                ":app:checkReleaseContentsRelease",
++                ":app:checkBundleContentsRelease",
++            )
++        val OUTPUTS = listOf("app/build/outputs/apk/release", "app/build/outputs/bundle/release")
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundCommand.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCommand.kt
+new file mode 100644
+index 0000000..2c40dfd
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCommand.kt
+@@ -0,0 +1,152 @@
++package studio.script.cli.round
++
++import studio.panel.PanelDay
++import studio.script.cli.CONTENT_ERROR
++import studio.script.cli.PanelCall
++import studio.script.cli.Refusal
++import studio.script.cli.SUCCESS
++import studio.script.cli.SigningKeys
++import studio.script.cli.TitleFolder
++import studio.script.cli.USAGE
++import studio.script.cli.refuse
++import java.nio.file.Files
++import java.nio.file.Path
++import java.time.LocalDate
++import kotlin.io.path.fileSize
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.name
++import kotlin.time.TimeSource
++
++/** What a program left behind that was started. */
++internal data class Ran(
++    val code: Int,
++    val said: String,
++)
++
++/** Starts a program in the checkout and waits for it. It gets the owner's variables, these, and never the seal's own. */
++internal typealias Start = (words: List<String>, variables: Map<String, String>) -> Ran
++
++/** One step of a build. [run] gives what is wrong, in one sentence, or nothing. */
++internal class RoundStep(
++    val says: String,
++    val run: () -> String?,
++)
++
++/** Walks the steps in their order and says each in one line. After a red one none is started. */
++internal fun List<RoundStep>.walk(say: (String) -> Unit): Boolean {
++    forEachIndexed { index, step ->
++        say("${index.inc()} of $size · ${step.says}")
++        val wrong =
++            try {
++                step.run()
++            } catch (refusal: Refusal) {
++                refusal.message
++            }
++        if (wrong != null) {
++            say("Stopped: $wrong. Steps that were not started: ${size - index.inc()}")
++            return false
++        }
++    }
++    return true
++}
++
++/** `studioc round check|build|rehearse`. `tools/release/build-round.sh` calls the last two from a clean checkout. */
++internal fun roundCommand(
++    call: PanelCall,
++    start: Start = { words, variables -> started(call.root, words, variables) },
++): Int {
++    val words = call.operands
++    return when {
++        words.firstOrNull() == CHECK && words.size == BOTH -> {
++            checkCommand(call)
++        }
++
++        words.firstOrNull() == BUILD && words.size == BOTH -> {
++            build(call, start, empty(call, words.last())) { round(call, it) }
++        }
++
++        words.firstOrNull() == REHEARSE && words.size == ONE -> {
++            build(call, start, empty(call, words.last())) { rehearsal(call.root, it, start) }
++        }
++
++        else -> {
++            call.output.appendLine("Usage: studioc round $CHECK <round folder> <title folder> [$AFTER <earlier build>]")
++            call.output.appendLine("       studioc round $BUILD <round folder> <empty private folder> [$AFTER ...] [$LINK ...]")
++            call.output.appendLine("       studioc round $REHEARSE <empty private folder>")
++            USAGE
++        }
++    }
++}
++
++private fun build(
++    call: PanelCall,
++    start: Start,
++    out: Path,
++    plan: (Path) -> RoundPlan,
++): Int {
++    val begun = TimeSource.Monotonic.markNow()
++    val say: (String) -> Unit = call.output::appendLine
++    if (!RoundBuild(plan(out), start, say).steps().walk(say)) return CONTENT_ERROR
++    val files = out.listDirectoryEntries().filter(Files::isRegularFile).sorted()
++    val sizes = files.joinToString { "${it.name} (${it.fileSize()} bytes)" }
++    say("Done in ${begun.elapsedNow().inWholeSeconds} seconds: $sizes")
++    return SUCCESS
++}
++
++/** The files of an earlier build must never be taken for those of this one. */
++private fun empty(
++    call: PanelCall,
++    name: String,
++): Path {
++    val folder = call.privateFolder(name)
++    if (folder.listDirectoryEntries().isNotEmpty()) refuse("The private folder for the build is not empty")
++    return folder
++}
++
++private fun round(
++    call: PanelCall,
++    out: Path,
++): RoundPlan {
++    val options = call.options(AFTER, LINK)
++    val folder = RoundFolder(call.privateFolder(call.operands[FOLDER]))
++    val id = call.environment(APP_ID) ?: refuse("Set $APP_ID to the name the store knows the app by")
++    return RoundPlan(
++        folder,
++        call.root.resolve("titles/${folder.round.story.title}"),
++        out,
++        RoundApp("round-${folder.round.round}", id, link = options[LINK]),
++        options[AFTER]?.let { TitleFolder.read(call.file(it)) },
++    ) { SigningKeys.signer(call) }
++}
++
++internal fun today(): PanelDay = PanelDay(LocalDate.now().toEpochDay().toInt())
++
++private fun started(
++    checkout: Path,
++    words: List<String>,
++    variables: Map<String, String>,
++): Ran {
++    val said = Files.createTempFile("round-", ".log")
++    try {
++        val program =
++            ProcessBuilder(words)
++                .directory(checkout.toAbsolutePath().toFile())
++                .redirectErrorStream(true)
++                .redirectOutput(said.toFile())
++        program.environment().keys -= setOf(SigningKeys.STORE, SigningKeys.PASS)
++        program.environment() += variables
++        return Ran(program.start().waitFor(), Files.readAllBytes(said).decodeToString())
++    } finally {
++        Files.deleteIfExists(said)
++    }
++}
++
++internal const val AFTER = "--after"
++private const val LINK = "--link"
++private const val CHECK = "check"
++private const val BUILD = "build"
++private const val REHEARSE = "rehearse"
++private const val APP_ID = "STUDIO_APPLICATION_ID"
++private const val BOTH = 3
++private const val ONE = 2
++private const val FOLDER = 1
