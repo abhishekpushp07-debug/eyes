@@ -13,6 +13,18 @@ public object P58Words {
     public const val KEY_WORN: String = "photos.key.worn"
     public const val DOT: String = "photos.dot"
     public const val DOT_MARKED: String = "photos.dot.marked"
+    public const val DETAILS: String = "photos.details"
+    public const val MADE: String = "photos.made"
+    public const val SENT: String = "photos.sent"
+    public const val DEVICE: String = "photos.device"
+    public const val PLACE: String = "photos.place"
+    public const val EDITED: String = "photos.edited"
+    public const val YES: String = "photos.yes"
+    public const val NO: String = "photos.no"
+    public const val UNKNOWN: String = "photos.unknown"
+    public const val MOMENT: String = "photos.moment"
+    public const val LINE: String = "photos.line"
+    public const val MESSAGE: String = "photos.message"
 
     internal val words =
         PhaseWords(
@@ -43,5 +55,19 @@ public object P58Words {
             KEY_WORN to Line("{key}, gehra nishaan hai", "{key}, गहरा निशान है", "{key}, with a heavy mark"),
             DOT to Line("Dot {key}", "बिंदु {key}", "Dot {key}"),
             DOT_MARKED to Line("Dot {key}, nishaan hai", "बिंदु {key}, निशान है", "Dot {key}, with a mark"),
+            DETAILS to Line("Details", "जानकारी", "Details"),
+            MADE to Line("Kab bani", "कब बनी", "Made"),
+            SENT to Line("Kab bheji", "कब भेजी", "Sent"),
+            DEVICE to Line("Device", "डिवाइस", "Device"),
+            PLACE to Line("Jagah", "जगह", "Place"),
+            EDITED to Line("Edit hui", "एडिट हुई", "Edited"),
+            YES to Line("Haan", "हाँ", "Yes"),
+            NO to Line("Nahi", "नहीं", "No"),
+            UNKNOWN to Line("Record nahi hai", "दर्ज नहीं है", "Not recorded"),
+            MOMENT to same("{date}  {time}"),
+            LINE to same("{label}: {value}"),
+            MESSAGE to Line("{sender} ka message", "{sender} का मैसेज", "Message from {sender}"),
         )
+
+    private fun same(form: String) = Line(form, form, form)
 }
