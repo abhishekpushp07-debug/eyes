@@ -19,13 +19,17 @@ internal data class Args(
                 "voice-brief",
                 "writing-brief",
                 "needs",
+                "clues",
                 "branches",
                 "explain",
                 "doctor",
                 "diff",
                 "save",
             )
-        private val briefs = setOf("art-brief", "voice-brief", "writing-brief", "needs", "branches")
+        private val briefs = setOf("art-brief", "voice-brief", "writing-brief", "needs", "clues", "branches")
+
+        /** The pages that hold words of the story only when asked. */
+        private val worded = setOf("clues", "branches")
 
         fun parse(values: Array<String>): Args? {
             val command = values.firstOrNull() ?: return null
@@ -46,7 +50,7 @@ internal data class Args(
             if (command == "diff") return diff(rest)
             if (command != "compile") {
                 val (flags, plain) = rest.partition { it.startsWith("--") }
-                if (flags.any { command != "branches" || it != "--words" }) return null
+                if (flags.any { command !in worded || it != "--words" }) return null
                 val operands = if (command in briefs && plain.isEmpty()) listOf(".") else plain
                 return operands.singleOrNull()?.let { Args(command, operands, flags = flags.toSet()) }
             }

@@ -13,6 +13,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.Clues
 import studio.script.compiler.report.MissingPage
 import studio.script.compiler.report.NeedsTable
 import studio.script.compiler.report.ReviewSheet
@@ -100,7 +101,7 @@ internal class Commands(
             }
 
             else -> {
-                brief(source, args.command)
+                brief(source, args)
             }
         }
     }
@@ -187,12 +188,12 @@ internal class Commands(
 
     private fun brief(
         source: TitleSource,
-        command: String,
+        args: Args,
     ): List<Problem> {
         val seasons = source.manifest.seasons.map { Binder.bind(source, SeasonAssembler.assemble(source, it)) }
         val directory = reports(source)
         val count =
-            when (command) {
+            when (args.command) {
                 "art-brief" -> {
                     for (tree in seasons) {
                         val overrides = tree.episodes.flatMap { it.bindings.overrides.choices.keys }.toSet()
@@ -215,6 +216,10 @@ internal class Commands(
 
                 "needs" -> {
                     NeedsTable.write(source, seasons, directory).size
+                }
+
+                "clues" -> {
+                    Clues.write(source, seasons, directory, "--words" in args.flags).size
                 }
 
                 else -> {

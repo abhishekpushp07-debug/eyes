@@ -58,6 +58,7 @@ studioc sim mini --runs 8 --seed 1
 studioc writing-brief mini
 studioc needs mini
 studioc branches mini --words
+studioc clues mini --words
 studioc explain PARSE_LINE
 ```
 
@@ -112,3 +113,7 @@ never repeats a word of the story, so it can be sent to anybody. `intake.json` b
 `book/RULES.md` is optional. `Places: Office, Courtyard` names where people meet face to face, and
 `Tools: FIND search, CLOCK clock` names the words your questions use for the tools of the phone. `rules.toml`,
 `clues.toml` and `guards.toml` in the same folder are your own checks. A failed one is listed by its number.
+
+`studioc clues <title>` lists every pin: the line that gives it, the questions it answers and what is missing. With `--words` it
+also shows what the pin claims. A row of `clues.toml` may name a `pin` and its `truth`, what really happened. Only this page shows
+it, and a pack that holds it is refused.

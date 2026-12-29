@@ -167,6 +167,24 @@ class MoveInTest {
     }
 
     @Test
+    fun aPaperThatNoLineGivesIsAQuestionForTheWriter() {
+        chapter(
+            1,
+            "@ Rue\n\n10:00 Rue: Show me.\n+ P07 | A key | Brass.\n\n? Which one\n- [pin P07] It => Yes.\n- [pin P08 x] No => No.",
+        )
+        val moved = move()
+        assertEquals(listOf("SEMANTIC_PIN_UNDEFINED"), moved.questions.map { it.doubt.code })
+        assertEquals(
+            10,
+            moved.questions
+                .single()
+                .doubt.ref.line,
+        )
+        assertEquals(emptyList(), moved.faults)
+        assertEquals(emptyMap(), tree())
+    }
+
+    @Test
     fun wordsThatMakeNoSenseAreNoCommand() {
         chapter(1, "@ Rue\n\n10:00 Rue: Hello.")
         val wrong =
