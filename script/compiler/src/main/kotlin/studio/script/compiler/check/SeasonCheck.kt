@@ -1,6 +1,5 @@
 package studio.script.compiler.check
 
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -9,6 +8,7 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.story.StoryTable
 
 /**
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with
@@ -26,12 +26,31 @@ internal fun interface SeasonCheck {
     fun check(input: SeasonInput): List<Problem>
 }
 
-/**
- * Tables nobody writes by hand: what a phase works out from the script and its rows, by episode number and table name, in
- * the shape its reader expects. They go into the episode's pack beside the written ones.
- */
+/** Tables nobody writes by hand: what a phase works out from the script and its rows. They go into the packs beside the written ones. */
 internal fun interface TableMaker {
-    fun make(input: SeasonInput): Map<Int, Map<String, JsonObject>>
+    fun make(
+        input: SeasonInput,
+        into: MadeTables,
+    )
+}
+
+/** Takes what the makers work out, once for each table of an episode. */
+internal class MadeTables(
+    season: SeasonInput,
+) {
+    private val written = season.episodes.associate { it.pack.header.episode to it.tables }
+    private val made = mutableMapOf<Int, StoryData>()
+
+    fun <T : Any> put(
+        episode: Int,
+        table: StoryTable<T>,
+        value: T,
+    ) {
+        val before = made[episode] ?: checkNotNull(written[episode]) { "No episode $episode" }
+        made[episode] = before.with(table, value)
+    }
+
+    fun of(episode: Int): StoryData? = made[episode]
 }
 
 /** Everything the phases add to the compiler after an episode has its instructions. */
@@ -41,15 +60,10 @@ internal class SeasonRules(
 ) {
     fun check(input: SeasonInput): List<Problem> = checks.flatMap { rule -> guarded { rule.check(input) }.reported() }
 
-    fun make(input: SeasonInput): Outcome<Map<Int, Map<String, JsonObject>>> {
-        val made = makers.map { maker -> guarded { maker.make(input) } }
-        val problems = made.flatMap { it.problemsOrEmpty() }
-        if (problems.isNotEmpty()) return Outcome.Err(problems)
-        val tables = mutableMapOf<Int, Map<String, JsonObject>>()
-        made.mapNotNull { it.getOrNull() }.forEach { some ->
-            some.forEach { (episode, more) -> tables[episode] = tables[episode].orEmpty() + more }
-        }
-        return Outcome.Ok(tables)
+    fun make(input: SeasonInput): Outcome<MadeTables> {
+        val made = MadeTables(input)
+        val problems = makers.flatMap { maker -> guarded { maker.make(input, made) }.problemsOrEmpty() }
+        return if (problems.isEmpty()) Outcome.Ok(made) else Outcome.Err(problems)
     }
 
     private fun Outcome<List<Problem>>.reported() = getOrNull().orEmpty() + problemsOrEmpty()

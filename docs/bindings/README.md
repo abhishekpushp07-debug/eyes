@@ -32,8 +32,8 @@ row as `table.key`. A test fails when a key has no row.
 4. **Rules across rows and episodes** are a `SeasonCheck`, one line under your number in `check/SeasonCheck.kt`. It gets a `SeasonInput`: the
    script, every episode's instructions with their lines, `episode.tables.of(Walls)` and `books.of(Lanes)`; their `at("wall[2].id")` is the
    line to blame. It runs only when every episode and file could be read, so it never sees half a season.
-5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: `SeasonInput` in, tables by episode number
-   out, with `Table.encode(value)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
+5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: it gets the `SeasonInput` and writes
+   `into.put(episode, Table, value)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
 
 A table is part of the hash that protects saved games. One that changes nothing but the picture is a `StoryTable(name, type, picture = true)`.
 

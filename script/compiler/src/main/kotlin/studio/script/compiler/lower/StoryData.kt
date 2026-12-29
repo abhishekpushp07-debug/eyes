@@ -37,11 +37,22 @@ public class StoryData internal constructor(
     @Suppress("UNCHECKED_CAST") // StoryDataReader files each table under the one whose type decoded it.
     public fun <T : Any> of(table: StoryTable<T>): Written<T>? = tables[table] as Written<T>?
 
-    /** With tables that a phase worked out. They may not hide a written one of the same name. */
-    internal operator fun plus(made: Map<String, JsonObject>): StoryData {
-        val twice = made.keys intersect packed.keys
-        check(twice.isEmpty()) { "Written and worked out: $twice" }
-        return StoryData(tables, packed + made, pictures)
+    /** With one that a phase worked out. It may not hide another of the same name. */
+    internal fun <T : Any> with(
+        table: StoryTable<T>,
+        value: T,
+    ): StoryData {
+        check(table.name !in packed && table.name !in pictures) { "The table ${table.name} is there already" }
+        val row = table.name to table.encode(value)
+        return if (table.picture) {
+            StoryData(
+                tables,
+                packed,
+                pictures + row,
+            )
+        } else {
+            StoryData(tables, packed + row, pictures)
+        }
     }
 }
 
