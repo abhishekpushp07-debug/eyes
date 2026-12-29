@@ -28,7 +28,17 @@ import java.io.File
 
 internal val pureModules = setOf(
     ":kernel", ":script:model", ":script:compiler", ":script:cli", ":engine", ":sim", ":testkit",
+    ":desk", ":panel",
 )
+
+/** A module has a build file. It may also be the parent of another module, as :media is of :media:video. */
+internal fun Project.studioModules(): List<Project> = subprojects.filter { it.buildFile.exists() }
+
+/** The deepest module wins: media/video/src belongs to :media:video, not to :media. */
+internal fun owningModule(
+    file: String,
+    modules: List<String>,
+): String? = modules.filter { file.startsWith(it.drop(1).replace(':', '/') + "/") }.maxByOrNull { it.length }
 
 class StudioModuleGraphPlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -41,7 +51,7 @@ class StudioModuleGraphPlugin : Plugin<Project> {
 
         // api and implementation are declaration buckets. Resolve through their production
         // compile classpaths, including the variants created by the Android plugin.
-        project.subprojects.filter { it.childProjects.isEmpty() }.forEach { module ->
+        project.studioModules().forEach { module ->
             val path = module.path
             val inventory = module.tasks.register("studioModuleEdges", ModuleEdgesTask::class.java) {
                 output.set(module.layout.buildDirectory.file("reports/graph/dependencies.txt"))
