@@ -19,7 +19,7 @@ import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
 
 /** One episode with the way back from each operation to the writer's line. */
-internal class Chapter(
+internal class SceneScript(
     tree: SeasonTree,
     lowered: LoweredEpisode,
 ) {
@@ -74,7 +74,7 @@ private data class Stage(
 /** Reads one episode from top to bottom and notes who is where, and who writes when. */
 internal class SceneWalk(
     private val index: Int,
-    private val chapter: Chapter,
+    private val chapter: SceneScript,
     private val voices: Voices,
     private val player: ContactId,
 ) {
