@@ -34,7 +34,9 @@ internal class ThreadPainter(
             for (side in listOf(Side.FIRST, Side.SECOND)) strandOf(split, side, spot)
         }
         for (ghost in strand.ghosts) ghost(spot, ghost)
-        for (knot in strand.knots) knot(spot, knot)
+        // What hangs between the strands clears the thread around it, so it goes first and hides no other knot.
+        for (knot in strand.knots) if (knot.lean == MIDDLE) knot(spot, knot)
+        for (knot in strand.knots) if (knot.lean != MIDDLE) knot(spot, knot)
     }
 
     private fun DrawScope.y(

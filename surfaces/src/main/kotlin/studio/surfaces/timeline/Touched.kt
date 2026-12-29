@@ -31,7 +31,7 @@ internal fun Strands.touched(
     strand: Strand,
     y: Double,
 ): Touched {
-    val silence = strand.bares.firstOrNull { y > it.from + strand.leanAfter(it) && y < it.to - strand.leanBefore(it) }
+    val silence = strand.bares.firstOrNull { y > it.from && y < it.to && !strand.inked(y, it) }
     if (silence != null) return Touched.Silence(strand.lane.lane.id, silence.quiet, plan.origin + y / scale)
     val split = strand.splits.firstOrNull { y >= it.start && y <= it.end }
     if (split != null) {
@@ -67,11 +67,13 @@ internal fun Strands.spoken(
 
 private fun Knot.away(y: Double): Double = maxOf(from - y, y - to, ON_IT)
 
-private fun Strand.leanAfter(bare: Bare): Double =
-    splits.firstOrNull { it.to == bare.from }?.below ?: knots.firstOrNull { it.to == bare.from }?.below ?: ON_IT
-
-private fun Strand.leanBefore(bare: Bare): Double =
-    splits.firstOrNull { it.from == bare.to }?.above ?: knots.firstOrNull { it.from == bare.to }?.above ?: ON_IT
+/** What stands at the ends of a silence leans into it. The strands of a split that runs through it do not cover it. */
+private fun Strand.inked(
+    y: Double,
+    bare: Bare,
+): Boolean =
+    knots.any { y >= it.from - it.above && y <= it.to + it.below } ||
+        splits.any { bare !in it.silent && y >= it.start && y <= it.end }
 
 private const val HALF = 0.5
 private const val REACH = FINGER * HALF

@@ -61,6 +61,7 @@ internal class Split(
     val silent: List<Bare>,
     val open: Double = FULL,
 ) {
+    private val places = pairs.first().let { it.first.fact.place to it.second.fact.place }
     val bare: Boolean get() = silent.any { it.from <= from && it.to >= to }
     var above: Double = PARTING
         internal set
@@ -75,19 +76,19 @@ internal class Split(
         return this
     }
 
+    /** What belongs to neither of the two places hangs between the strands: another place, or none at all. */
     fun sideOf(thing: Thing): Side =
-        if (thing.fact.place == null || thing.fact.place ==
-            pairs
-                .first()
-                .first.fact.place
-        ) {
-            Side.FIRST
-        } else {
-            Side.SECOND
+        when (thing.fact.place) {
+            places.first -> Side.FIRST
+            places.second -> Side.SECOND
+            else -> Side.MIDDLE
         }
 }
 
-/** Words beside the thread, centred on [y]. With [other] there is room for two names only, one for each strand. */
+/**
+ * Words beside the thread, centred on [y]. With [other] there is room for two names only, one for each strand, and
+ * [side] is where the lower one hangs.
+ */
 internal class Caption(
     val y: Double,
     val thing: Thing,

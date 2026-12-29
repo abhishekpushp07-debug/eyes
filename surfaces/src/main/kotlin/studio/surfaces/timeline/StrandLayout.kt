@@ -74,7 +74,12 @@ internal class StrandLayout(
                 done.add(next)
             }
         }
-        return done.map { it.close(bares) }
+        return done.map {
+            Knot(it.from, it.to, it.side.lean, it.things).also { knot ->
+                knot.above = minOf(BEAD, above(knot.from))
+                knot.below = minOf(BEAD, below(knot.to))
+            }
+        }
     }
 
     private fun sideOf(
@@ -85,17 +90,35 @@ internal class StrandLayout(
         return splits.firstOrNull { y >= it.from && y <= it.to }?.sideOf(thing) ?: Side.MIDDLE
     }
 
-    /** The thread parts as wide as there is room, and a silence keeps most of its length. */
+    /** The thread parts as wide as there is room, and has closed again before it meets other ink. */
     private fun List<Split>.part(knots: List<Knot>) {
-        for (split in this) {
-            val over = knots.lastOrNull { it.lean == Side.MIDDLE.lean && it.to < split.from }
-            val under = knots.firstOrNull { it.lean == Side.MIDDLE.lean && it.from > split.to }
-            val silentOver = bares.firstOrNull { it.to == split.from }
-            val silentUnder = bares.firstOrNull { it.from == split.to }
-            split.above = roomFor(PARTING, silentOver, over?.let { split.from - it.to })
-            split.below = roomFor(PARTING, silentUnder, under?.let { it.from - split.to })
+        val thread = knots.filter { it.lean == Side.MIDDLE.lean }
+        for ((index, split) in withIndex()) {
+            val over = getOrNull(index.dec())?.let { split.from - it.to }
+            val under = getOrNull(index.inc())?.let { it.from - split.to }
+            val knotOver = thread.lastOrNull { it.to < split.from }?.let { split.from - it.to }
+            val knotUnder = thread.firstOrNull { it.from > split.to }?.let { it.from - split.to }
+            split.above = minOf(above(split.from), parting(over, knotOver))
+            split.below = minOf(below(split.to), parting(under, knotUnder))
         }
     }
+
+    /** Two splits share the way between them. A knot sits on the fork, which begins under it and never as a corner. */
+    private fun parting(
+        split: Double?,
+        knot: Double?,
+    ): Double {
+        val shared = split?.let { it / BOTH } ?: PARTING
+        val fork = knot?.let { maxOf(it / BOTH, minOf(it + BEAD, BEAD * BOTH)) } ?: PARTING
+        return minOf(PARTING, shared, fork)
+    }
+
+    /** Ink covers at most [LEAN] of a silence at each end, whatever it belongs to and however near to it that stands. */
+    private fun above(from: Double): Double =
+        bares.lastOrNull { it.to <= from }?.let { from - it.to + (it.to - it.from) * LEAN } ?: Double.MAX_VALUE
+
+    private fun below(to: Double): Double =
+        bares.firstOrNull { it.from >= to }?.let { it.from - to + (it.to - it.from) * LEAN } ?: Double.MAX_VALUE
 
     /** What a silence shorter than `shortest` leaves behind is a thin stroke; a stay lies over it, a split cuts it. */
     private fun strokes(splits: List<Split>): List<Stroke> {
@@ -115,7 +138,8 @@ internal class StrandLayout(
         val left = mutableListOf<Stroke>()
         var top = from
         for (split in splits) {
-            if (split.end <= top || split.start >= to) continue
+            val between = thing != null && split.sideOf(thing) == Side.MIDDLE
+            if (between || split.end <= top || split.start >= to) continue
             if (split.start > top) left.add(Stroke(top, split.start, thing))
             top = split.end
         }
@@ -132,7 +156,9 @@ internal class StrandLayout(
             val side = split?.sideOf(thing) ?: Side.MIDDLE
             val other = lane.against[thing]?.takeIf { abs(it.from - thing.from) * view.scale < high }
             val first = if (side == Side.SECOND && other != null) other else thing
-            Caption(height(thing.from), first, side, if (first === thing) other else thing).also {
+            val last = if (first === thing) other else thing
+            val hangs = last?.let { split?.sideOf(it) } ?: side
+            Caption(height(thing.from), first, hangs, last).also {
                 it.tall = lane.near[index] * view.scale >= high + view.words.line
             }
         }
@@ -152,7 +178,7 @@ private class OpenKnot(
     val side: Side,
     val passed: Int,
 ) {
-    private val things = mutableListOf<Thing>()
+    val things = mutableListOf<Thing>()
 
     fun add(
         thing: Thing,
@@ -161,25 +187,7 @@ private class OpenKnot(
         things.add(thing)
         to = maxOf(to, until)
     }
-
-    fun close(bares: List<Bare>): Knot =
-        Knot(from, to, side.lean, things).also { knot ->
-            knot.above = roomFor(BEAD, bares.getOrNull(passed.dec())?.takeIf { it.to == from }, null)
-            knot.below = roomFor(BEAD, bares.getOrNull(passed)?.takeIf { it.from == to }, null)
-        }
 }
-
-/** Ink may lean into a silence, but only so far that most of it stays bare. */
-private fun roomFor(
-    wish: Double,
-    silence: Bare?,
-    ink: Double?,
-): Double =
-    when {
-        silence != null -> minOf(wish, (silence.to - silence.from) * LEAN)
-        ink != null -> minOf(wish, ink / BOTH)
-        else -> wish
-    }
 
 /** Half the height of a knot, in dp. */
 internal const val BEAD = 4.5
