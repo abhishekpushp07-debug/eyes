@@ -2,10 +2,10 @@ package studio.surfaces.paper
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,16 +28,22 @@ import studio.ui.phone.paper.TypedSheet
 private fun Papers.Sheet.typed(): TypedPaper? =
     machine?.let { habits -> TypedPaper(source.passages.map { it.second }.toImmutableList(), size, habits) }
 
+/** Both pages, each knowing what is looked for on the other one. */
+internal fun Papers.Question.pages(): List<TypedPaper> {
+    val written = listOfNotNull(held.typed(), others.first().typed())
+    return written.zip(written.reversed()) { page, other -> page.beside(other) }
+}
+
 /** Two typed pages. The player keeps the habits that prove his point and says whether one machine wrote both. */
 @Composable
-internal fun PaperDesk.machineSurface() {
+internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
     val later = question.others.first()
-    val pages = remember(question) { listOfNotNull(question.held.typed(), later.typed()) }
+    val pages = remember(question) { question.pages() }
     val rows = remember(pages) { HabitRow.of(pages.first(), pages.last()) }
-    var shown by rememberSaveable(key) { mutableStateOf<String?>(null) }
-    var kept by rememberSaveable(key) { mutableStateOf(emptyList<String>()) }
+    var shown by rememberSaveable(key) { mutableStateOf(opened.lastOrNull()) }
+    var kept by rememberSaveable(key) { mutableStateOf(opened) }
     paperTable {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(GAP.dp)) {
+        Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
             for ((page, sheet) in pages.zip(listOf(question.held, later))) {
                 val name = sheet.source.file.details.name
                 TypedSheet(page, Modifier.weight(FILL).semantics { contentDescription = name }, shown)
@@ -57,4 +63,5 @@ internal fun PaperDesk.machineSurface() {
 }
 
 private const val FILL = 1f
+private const val PAGES = 0.75f
 private const val GAP = 8

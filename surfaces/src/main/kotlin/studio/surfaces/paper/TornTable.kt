@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -19,15 +20,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** The held piece never moves. The loose one is moved, turned and pushed up against it. */
 @Stable
 internal class TornTable(
     val held: TornPiece,
     val loose: TornPiece,
+    opened: TornPose = TornPose.DROPPED,
 ) {
     private val fit = TornFit(held.edge, loose.edge)
-    var pose by mutableStateOf(fit.moved(TornPose.DROPPED))
+    var pose by mutableStateOf(fit.moved(opened))
         private set
     val lies by derivedStateOf { fit.lies(pose) }
     val closed by derivedStateOf { fit.closed(pose) }
@@ -45,7 +50,9 @@ internal class TornTable(
         event: PointerEvent,
         length: Float,
     ) {
-        val pan = event.calculatePan() / length
+        // The piece feels the finger in its own frame, and that is turned with it.
+        val turned = pose.lean * turnSign() * RADIANS
+        val pan = event.calculatePan().turned(turned) / length
         val along = if (loose.level) pan.x else pan.y
         val across = if (loose.level) pan.y else pan.x
         val side = if (held.first) across else -across
@@ -112,5 +119,11 @@ internal fun Modifier.tornHands(
         }
     }
 
+private fun Offset.turned(angle: Float): Offset =
+    Offset(x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle))
+
 private const val HALF = 0.5f
-private const val REACH = 8
+private const val RADIANS = (PI / 180).toFloat()
+
+/** Half a fingertip. A wider reach would find the place for the player, and no reach makes a stranger fit. */
+private const val REACH = 14

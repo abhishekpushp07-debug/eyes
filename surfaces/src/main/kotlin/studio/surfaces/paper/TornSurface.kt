@@ -43,11 +43,20 @@ import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 
+/** The piece on the table and where it lies when the page opens. */
+internal class TornOpening(
+    val piece: String? = null,
+    val pose: TornPose = TornPose.DROPPED,
+)
+
 /** One piece is held, the others lie in the tray. No word says whether a piece is right: the light between the edges does. */
 @Composable
-internal fun PaperDesk.tornSurface(mine: TornEdge) {
+internal fun PaperDesk.tornSurface(
+    mine: TornEdge,
+    opened: TornOpening = TornOpening(),
+) {
     val held = question.held
-    var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable(key) { mutableStateOf(opened.piece) }
     val pieces = question.others.map { drawn(it) }
     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
     paperTable {
@@ -62,6 +71,7 @@ internal fun PaperDesk.tornSurface(mine: TornEdge) {
                         TornTable(
                             TornPiece(mine, held.size),
                             TornPiece(checkNotNull(loose.sheet.torn), loose.sheet.size),
+                            opened.pose,
                         )
                     }
                 pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }

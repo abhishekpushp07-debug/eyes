@@ -6,13 +6,12 @@ import studio.engine.paper.Papers
 import studio.surfaces.compare.CompareKit
 import studio.surfaces.compare.CompareScene
 
-/** The way from an open question to its paper. What cannot be laid on the table is answered on the card. */
+/** The way from an open question to its paper. The engine gives no question whose papers lack what their form shows. */
 @Composable
 internal fun CompareKit.paperForm(scene: CompareScene) {
     val question =
         remember(scene.state, scene.request) { Papers.question(session, scene.state, scene.request.interaction) }
-    val form = question?.let { forms[it.form]?.takeIf { form -> form.fits(it) } }
-    if (question == null || form == null) {
+    if (question == null) {
         fallback.Surface(scene.request, scene.host)
         return
     }
@@ -26,21 +25,20 @@ internal fun CompareKit.paperForm(scene: CompareScene) {
                 { sheet, words -> papers?.invoke(sheet.source, words) },
             ) { scene.submit(this, it) }
         }
-    form.draw(desk)
+    desk.paperTool()
 }
 
-/** One form of the question. It [fits] only papers that carry what it shows. */
-private class PaperForm(
-    val fits: Papers.Question.() -> Boolean,
-    val draw: @Composable PaperDesk.() -> Unit,
-)
-
-private val forms =
+private val forms: Map<String, @Composable PaperDesk.() -> Unit> =
     mapOf(
-        "bars" to PaperForm({ held.bars.isNotEmpty() }) { barSurface() },
-        "machine" to PaperForm({ listOf(held, others.firstOrNull()).all { it?.machine != null } }) { machineSurface() },
-        "fit" to PaperForm({ others.isNotEmpty() && (held.torn ?: held.folds) != null }) { fitSurface() },
+        "bars" to { barSurface() },
+        "machine" to { machineSurface() },
+        "fit" to { fitSurface() },
     )
+
+@Composable
+internal fun PaperDesk.paperTool() {
+    forms[question.form]?.invoke(this)
+}
 
 internal val paperForms: Set<String> = forms.keys
 

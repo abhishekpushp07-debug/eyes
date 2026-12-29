@@ -2,11 +2,13 @@ package studio.surfaces.paper
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -15,16 +17,15 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The page is drawn once and laid down panel by panel, so the writing turns with its paper. [turn] runs from 0 to 1. */
+/** The page is drawn once and laid down panel by panel, so the writing turns with its paper. */
 internal fun Modifier.foldedPaper(
-    sheet: FoldedSheet,
+    table: FoldTable,
     paper: Color,
     ink: Color,
-    turn: (Crease) -> Float,
 ): Modifier =
     drawWithCache {
         val page = obtainGraphicsLayer()
-        val painter = FoldPainter(sheet, page, paper, ink, turn)
+        val painter = FoldPainter(table, page, paper, ink)
         onDrawWithContent {
             page.record { this@onDrawWithContent.drawContent() }
             with(painter) { paint() }
@@ -32,23 +33,43 @@ internal fun Modifier.foldedPaper(
     }
 
 private class FoldPainter(
-    sheet: FoldedSheet,
+    private val table: FoldTable,
     private val page: GraphicsLayer,
     private val paper: Color,
     private val ink: Color,
-    private val turn: (Crease) -> Float,
 ) {
-    private val across = FoldAxis(sheet, across = true)
-    private val down = FoldAxis(sheet, across = false)
+    private val across = FoldAxis(table.sheet, across = true)
+    private val down = FoldAxis(table.sheet, across = false)
 
-    fun DrawScope.paint() =
+    fun DrawScope.paint() {
+        for (step in NEXT..SHADOW) shadow(step * density)
         nest(down, false) { turned ->
             nest(across, turned) { back ->
                 drawLayer(page)
                 // The writing of the other side shows through a little.
                 if (back) drawRect(paper, alpha = COVER)
+                drawRect(ink, style = Stroke(density), alpha = LINE)
             }
         }
+    }
+
+    /** Soft at its rim, because many of them lie on each other. */
+    private fun DrawScope.shadow(reach: Float) {
+        val covered = table.sheet.place(table.pose)
+        val from = Offset((covered.x * size.width).toFloat(), (covered.y * size.height).toFloat())
+        val area = Size((covered.width * size.width).toFloat(), (covered.height * size.height).toFloat())
+        val rim = CornerRadius(reach)
+        drawRoundRect(
+            ink,
+            Offset(from.x - reach, from.y - reach * HALF),
+            Size(
+                area.width + reach / HALF,
+                area.height + reach / HALF,
+            ),
+            rim,
+            alpha = SOFT,
+        )
+    }
 
     /** Seen from its back a packet shows the middle panel last, because the others lie behind it. */
     private fun DrawScope.nest(
@@ -72,7 +93,7 @@ private class FoldPainter(
     ) {
         val next = from + step
         val crease = axis.crease(from, next) ?: return
-        val part = turn(crease)
+        val part = table.turn(crease)
         val back = turned != (part > HALF)
         val angle = part * PI.toFloat()
         withTransform({ transform(turned(axis.across, axis.edge(maxOf(from, next)), step, angle, size)) }) {
@@ -160,5 +181,7 @@ private const val UNIT = 1f
 private const val DISTANCE = 2.5f
 private const val COVER = 0.92f
 private const val SHADE = 0.28f
-private const val LINE = 0.16f
+private const val LINE = 0.2f
+private const val SOFT = 0.014f
+private const val SHADOW = 8
 private const val CREASE = 1f
