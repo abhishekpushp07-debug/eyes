@@ -7,7 +7,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
-import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.StreamState
@@ -42,7 +41,7 @@ public object Social {
 
     public suspend fun past(session: TitleSession): Past = Past(session.pastEpisodes(session.state.value))
 
-    /** The feed of [app] in this [frame]. Without [past] it begins with this episode. */
+    /** The feed of [app] in this [frame], on the phone in hand. Without [past] it begins with this episode. */
     public fun feed(
         frame: SessionState,
         app: AppId,
@@ -121,14 +120,11 @@ public object Social {
         app: AppId,
     ): PersistentList<ThreadId> = cast.pages(app).map { it.id }.toPersistentList()
 
-    /** Lines of others on the pages of [app] that the player has not had before him. */
+    /** Lines of others on the pages of [app] that the player has not had before him, on the phone in his hand. */
     public fun unread(
         frame: SessionState,
         app: AppId,
-    ): Int =
-        frame.view.raw.cast
-            .pages(app)
-            .sumOf { frame.unreadCount(it.id) }
+    ): Int = frame.pages(app).sumOf { frame.fresh(it.id).size }
 
     /** The picture behind an id of a feed, also of an earlier episode. */
     public fun picture(
