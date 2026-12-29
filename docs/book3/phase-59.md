@@ -277,20 +277,21 @@ Done when:
 - [JVM] HandSurfaceTest: three agreeing pairs and "one hand" submit the declared target; two pairs submit nothing and count no miss; three pairs with the disguised letter among them are a miss
 - [SHOT] opening, two pairs, after a miss; 360 dp and tall; dark and light; font 1.5
 
-## P59.15 [U] :apps:files: A page typed by one certain machine
+## P59.15 [U] :ui:phone: A page typed by one certain machine
 
 Depends on: P59.01
 
 Files:
-- `apps/files/src/main/kotlin/studio/apps/files/paper/MachinePage.kt`, `MachineText.kt`
-- `apps/files/src/test/kotlin/studio/apps/files/paper/MachineTextTest.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt`, `TypedLine.kt`, `TypedSheet.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/paper/MachineTextTest.kt`
 
-The typed page draws its habits: margin, line gap, spaces after a full stop, the letter that sinks (a twelfth of its height), the letter that prints
-pale (55 per cent ink), the way paragraphs are counted. The words a player can select, search and answer with stay the script's words exactly.
-Black bars are drawn as ink, not as a character of the font, and are spoken as "covered, seven letters".
+One place draws a typed page, for the reader in Files and for the tools. It shows the habits: margin, line gap, spaces after a full stop, the letter that
+sinks (a twelfth of its height), the letter that prints pale (55 per cent ink), the way paragraphs are counted. The words a player can select, search and
+answer with stay the script's words exactly. Black bars are drawn as ink, not as a character of the font, and are spoken as "covered, seven letters".
+A letter that only one of two machines spoils is held up on the other page too, because "here it does not" is also a trace. S06 calls it in its reader.
 
 Done when:
-- [JVM] MachineTextTest: only the declared letter carries the shift; the selected text of a line equals the script's line; a page without habits is drawn as before
+- [JVM] MachineTextTest: only the declared letter carries the shift; the text of a printed line equals the script's line; a page without habits is drawn as before; no letter stands under a bar
 - [SHOT] four machines on one sheet: each can be told from the others at reading size
 
 ## P59.16 [U] :surfaces: One machine or two
@@ -299,10 +300,11 @@ Depends on: P59.14, P59.15
 
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt`, `HabitRows.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/paper/MachineSurfaceTest.kt`
 
-Two pages and a list of habits that both show. A touched habit is shown on both pages: a ruler at the margin, rings round every sunken letter. The list
-says what each page does in words and pictures and does not say whether they agree. The player keeps the rows that agree, or that differ, and says "One machine" or "Two machines".
+Two pages and a list of habits that can be compared. A touched habit is shown on both pages: a ruler at the margin, a marker behind every sunken letter. The
+list shows each habit cut out of both pages, says aloud what each page does, and does not say whether they agree. The player keeps the rows that agree, or that differ, and says "One machine" or "Two machines".
 
 Done when:
 - [JVM] MachineSurfaceTest: rows come from the drawn habits in a fixed order; the right rows submit the declared target; no row carries a verdict in text or semantics
@@ -379,10 +381,10 @@ Files:
 - `surfaces/src/test/kotlin/studio/surfaces/paper/BarSurfaceTest.kt`
 
 A touched bar shows its measure in letters of that page. A word from the question's list can be laid over it: letters stand out, or black remains. With two copies of
-one paper the player moves both together; a bar that one copy has and the other has not is simply there to be seen. The count of bars is written under each copy.
+one paper run in step, the same line of both under each other; a bar that one copy has and the other has not is simply there to be seen. The count of bars is written under each copy.
 
 Done when:
-- [JVM] BarSurfaceTest: words that are too long and too short show the difference; bar and word submit the declared target; a covered word is found nowhere in pack, search or semantics
+- [JVM] BarSurfaceTest: words that are too long and too short show the difference; bar and word submit the declared target; a covered word is found nowhere in what the screen says
 - [SHOT] one copy with a measured bar, a word too long, two copies; 360 dp; font 1.5
 
 ## P59.22 [U] :apps:files: Lifting a paper off the screen

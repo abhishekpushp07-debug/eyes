@@ -1,0 +1,591 @@
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+index bad3c1619..f5e30a0c9 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+@@ -17,6 +17,9 @@ import studio.engine.session.TitleSession
+ import studio.engine.session.TitleSession.SavedLine
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.story.PAPERS
++import studio.script.model.story.TypeHabits
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ 
+ /** A bookmark identifies a one-based logical line, independent of page wrapping. */
+@@ -47,18 +50,29 @@ private fun EpisodePack.matches(frame: SessionState): Boolean {
+ private fun TitleSession.savedDocument(
+     frame: SessionState,
+     saved: SavedLine,
+-): FileContent.Document? {
++): FileDef? {
+     val file = revealedFiles(frame)?.files?.singleOrNull { it.id == saved.line.file } ?: return null
+     val live = savedLines(frame).singleOrNull { it.line == saved.line } ?: return null
+     if (saved.label != live.label || saved.excerpt != live.excerpt) return null
+     if (revealedFiles(frame)?.files?.any { it === file } != true) return null
+-    return file.source as? FileContent.Document
++    return file.takeIf { it.source is FileContent.Document }
+ }
+ 
+-internal fun EpisodePack.documentPages(source: FileContent.Document): List<TypedPage> {
++/** The pages as their own machine wrote them. */
++internal fun EpisodePack.documentPages(file: FileDef): List<TypedPage> {
++    val source = file.source as? FileContent.Document ?: return emptyList()
++    return documentPages(source, PAPERS.of(this)?.get(file.id)?.machine)
++}
++
++internal fun EpisodePack.documentPages(
++    source: FileContent.Document,
++    habits: TypeHabits? = null,
++): List<TypedPage> {
+     if (source.origin.season != header.season || source.origin.episode != header.episode) return emptyList()
+     val record = direction["doc.${source.id}"] ?: return emptyList()
+     val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
+     val raw = record["pages"] as? JsonArray ?: return emptyList()
+-    return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
++    return raw.map {
++        TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList()), habits = habits)
++    }
+ }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 9917a7b22..fa689dcd9 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -200,7 +200,7 @@ private class EpisodeFiles(
+     ) {
+         evidenceViewer()
+         val file = hit.file
+-        val pages = remember(content) { pack.documentPages(content).toPersistentList() }
++        val pages = remember(content) { pack.documentPages(file).toPersistentList() }
+         val pin =
+             frame.view.offers.entries
+                 .singleOrNull { it.value.source == "file(${file.id.value})" }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt b/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
+index 0073d1e0e..2f7a4985e 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
+@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.text.font.FontStyle
+@@ -20,6 +19,7 @@ import studio.script.model.LexKeys
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+ import studio.ui.kit.Studio
++import studio.ui.phone.paper.TypedLine
+ import studio.ui.phone.plugin.ComparisonPaper
+ import studio.ui.phone.plugin.PaperSource
+ import kotlin.math.roundToInt
+@@ -38,7 +38,7 @@ public fun comparisonPages(
+         val source = visible.source as? FileContent.Document ?: return@read null
+         val template = pack.direction["doc.${source.id}"]?.get("template") as? JsonPrimitive
+         if (template?.content != entry.template) return@read null
+-        val pages = pack.documentPages(source).toPersistentList()
++        val pages = pack.documentPages(visible).toPersistentList()
+         if (!pages.match(entry) || owner.state.value !== frame) return@read null
+         ComparisonPaper(pages.first().template.fields(words), pages.size) { count -> papers(pages, count) }
+     }
+@@ -63,9 +63,9 @@ private fun papers(
+     Column(Modifier.fillMaxWidth()) {
+         for (page in pages) {
+             page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper) { line, style ->
+-                val serif = page.template.face == DocumentFace.SERIF
++                val serif = page.face == DocumentFace.SERIF
+                 val ink = if (serif) style.copy(fontStyle = FontStyle.Italic) else style
+-                BasicText(line.prefix + line.text, Modifier.fillMaxWidth(), ink)
++                TypedLine(line.prefix + line.text, page.machine, ink, Modifier.fillMaxWidth())
+             }
+         }
+         repeat(count - pages.size) {
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/doc/DocumentScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/doc/DocumentScreen.kt
+index ee1bda6ff..7058ebbbd 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/doc/DocumentScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/doc/DocumentScreen.kt
+@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.itemsIndexed
+ import androidx.compose.foundation.lazy.rememberLazyListState
+-import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+@@ -52,6 +51,8 @@ import studio.script.model.LexKeys
+ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
++import studio.ui.phone.paper.MachineText
++import studio.ui.phone.paper.TypedLine
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ 
+ internal class DocumentActions(
+@@ -114,7 +115,7 @@ internal fun documentScreen(
+                     val number = starts[pageIndex] + line.index.inc()
+                     val hit = location?.takeIf { it.line == number }?.search
+                     val selected = if (selection?.number == number) position else null
+-                    viewport.fileLine(line, style, selected, hit) {
++                    viewport.fileLine(line, page.machine, style, selected, hit) {
+                         if (viewer.select(pageIndex.inc(), line.index.inc())) {
+                             position.select(it)
+                             selection = LineSelection(number)
+@@ -203,9 +204,7 @@ private fun pageLayer(
+     ) {
+         page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper, paperSize = page.readerPaper()) { line, style ->
+             val writing =
+-                if (page.template.face ==
+-                    DocumentFace.SERIF
+-                ) {
++                if (page.face == DocumentFace.SERIF) {
+                     style.copy(fontStyle = FontStyle.Italic)
+                 } else {
+                     style
+@@ -215,9 +214,11 @@ private fun pageLayer(
+     }
+ }
+ 
++@Suppress("LongParameterList") // One call, and each of them is a different thing.
+ @Composable
+ private fun DocumentViewport.fileLine(
+     line: DocumentLine,
++    machine: MachineText,
+     style: TextStyle,
+     position: DocumentPosition?,
+     hit: String?,
+@@ -228,13 +229,13 @@ private fun DocumentViewport.fileLine(
+     val rule = Studio.colors.onPaper.copy(alpha = RULE)
+     var placed by remember { mutableStateOf<LayoutCoordinates?>(null) }
+     val chosen = position != null
+-    if (position != null) {
+-        DisposableEffect(position) { onDispose { position.release(placed) } }
+-    }
++    if (position != null) DisposableEffect(position) { onDispose { position.release(placed) } }
+     withRowChoice({ select(placed) }) { choose ->
+         val press = { choose(false) }
+-        BasicText(
+-            content,
++        TypedLine(
++            content.text,
++            machine,
++            style,
+             searchHit(hit)
+                 .onPlaced {
+                     placed = it
+@@ -257,7 +258,7 @@ private fun DocumentViewport.fileLine(
+                     this[DocumentLineText] = line.text
+                     selected = chosen
+                 },
+-            style,
++            content.spanStyles,
+         )
+     }
+ }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPage.kt b/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPage.kt
+index 1779ba5a0..05dcead05 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPage.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPage.kt
+@@ -3,6 +3,8 @@ package studio.apps.files.doc
+ import androidx.compose.runtime.Immutable
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.persistentListOf
++import studio.script.model.story.TypeHabits
++import studio.ui.phone.paper.MachineText
+ 
+ internal data class DocumentLine(
+     val index: Int,
+@@ -16,7 +18,14 @@ internal class TypedPage(
+     val template: DocTemplate,
+     paragraphs: List<String>,
+     val excerpt: Boolean = false,
++    private val habits: TypeHabits? = null,
+ ) {
++    /** What one certain machine does to this page, and ink over what nobody knows. */
++    val machine = MachineText(habits)
++    val margins = machine.margin?.let { template.margins.copy(left = it) } ?: template.margins
++    val leading = machine.leading ?: LEADING
++    val face: DocumentFace get() = if (habits == null) template.face else DocumentFace.MONOSPACE
++
+     /** Logical lines keep the same target indices when wrapping or zooming changes. */
+     val lines: PersistentList<DocumentLine>
+ 
+@@ -32,15 +41,17 @@ internal class TypedPage(
+     }
+ 
+     private fun number(ordinal: Int): String =
+-        when (template.numbering) {
+-            ParagraphNumbering.NONE -> ""
+-            ParagraphNumbering.CLOSING_BRACKET -> "$ordinal) "
+-            ParagraphNumbering.PERIOD -> "$ordinal. "
++        when {
++            habits != null -> machine.count(ordinal)?.let { "$it " }.orEmpty()
++            template.numbering == ParagraphNumbering.CLOSING_BRACKET -> "$ordinal) "
++            template.numbering == ParagraphNumbering.PERIOD -> "$ordinal. "
++            else -> ""
+         }
+ 
+     companion object {
+         private const val FIRST = 0
+         private const val ONE = 1
++        private const val LEADING = 1.4f
+         private const val A4_WIDTH = 210f
+         private const val A4_HEIGHT = 297f
+         const val ASPECT = A4_WIDTH / A4_HEIGHT
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPageView.kt b/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPageView.kt
+index 89fbf6427..3f416ba59 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPageView.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/doc/TypedPageView.kt
+@@ -23,19 +23,25 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.LineHeightStyle
+ import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.TextUnit
+ import androidx.compose.ui.unit.constrainHeight
+ import androidx.compose.ui.unit.dp
++import studio.ui.phone.paper.MachineText
++import studio.ui.phone.paper.TypedLine
+ import kotlin.math.roundToInt
+ 
+ internal val DocumentLineIndex = SemanticsPropertyKey<Int>("DocumentLineIndex")
+ internal val DocumentLineText = SemanticsPropertyKey<String>("DocumentLineText")
+ 
++/** A machine turns the roller by the same step after every line, also between two paragraphs. */
++private val EVEN = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
++
+ private const val TOP_LEFT = 0f
+ private const val NORMAL = 1f
+ private const val MAXIMUM = 3f
+ private const val TEXT_SCALE = 0.032f
+-private const val LEADING = 1.4f
+ private const val FIRST = 0
+ private const val FOOTER = 1
+ 
+@@ -47,7 +53,9 @@ internal fun typedPageView(
+     modifier: Modifier = Modifier,
+     zoom: Float = NORMAL,
+ ) {
+-    page.drawTypedPage(paper, ink, page.paperSize(modifier), zoom) { line, style -> selectableLine(line, style) }
++    page.drawTypedPage(paper, ink, page.paperSize(modifier), zoom) { line, style ->
++        selectableLine(line, page.machine, style)
++    }
+ }
+ 
+ // Preserve A4 dimensions on ordinary pages. Long text continues in the same list and logical page.
+@@ -82,11 +90,10 @@ internal fun TypedPage.drawTypedPage(
+             clip = true
+         }
+     BoxWithConstraints(layer.background(paper)) {
+-        val margins = page.template.margins
+-        val font = if (page.template.face == DocumentFace.SERIF) FontFamily.Serif else FontFamily.Monospace
++        val margins = page.margins
+         val typeSize = maxWidth * TEXT_SCALE
+         val size = with(LocalDensity.current) { typeSize.toSp() }
+-        val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
++        val style = page.typing(ink, size)
+         val height = if (page.excerpt) maxWidth else minHeight
+         val inset =
+             Modifier.padding(
+@@ -111,19 +118,33 @@ internal fun TypedPage.drawTypedPage(
+     }
+ }
+ 
++private fun TypedPage.typing(
++    ink: Color,
++    size: TextUnit,
++): TextStyle =
++    TextStyle(
++        color = ink,
++        fontFamily = if (face == DocumentFace.SERIF) FontFamily.Serif else FontFamily.Monospace,
++        fontSize = size,
++        lineHeight = size * leading,
++        lineHeightStyle = machine.leading?.let { EVEN },
++    )
++
+ @Composable
+ private fun selectableLine(
+     line: DocumentLine,
++    machine: MachineText,
+     style: TextStyle,
+ ) {
+     SelectionContainer {
+-        BasicText(
++        TypedLine(
+             line.prefix + line.text,
++            machine,
++            style,
+             Modifier.fillMaxWidth().semantics {
+                 this[DocumentLineIndex] = line.index
+                 this[DocumentLineText] = line.text
+             },
+-            style,
+         )
+     }
+ }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/MachinePageShotsTest.kt b/apps/files/src/test/kotlin/studio/apps/files/MachinePageShotsTest.kt
+new file mode 100644
+index 000000000..c03ac014d
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/MachinePageShotsTest.kt
+@@ -0,0 +1,58 @@
++package studio.apps.files
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.ui.Modifier
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.doc.DocTemplates
++import studio.apps.files.doc.TypedPage
++import studio.apps.files.doc.typedPageView
++import studio.script.model.story.TypeHabits
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++/** The same words out of four machines. Each has to be known from the others at reading size. */
++@Suppress("MagicNumber") // Invented machines.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++class MachinePageShotsTest {
++    private val words =
++        listOf(
++            "The depot closes at six. Every parcel after that waits for the morning desk.",
++            "Two boxes went to ████ on Monday. Nobody signed.",
++            "The keeper keeps the key. The van came back empty.",
++        )
++    private val machines =
++        listOf(
++            TypeHabits(margin = 17, leading = 150, afterStop = 2, sinks = "e", numbers = "1)"),
++            TypeHabits(margin = 9, leading = 150, afterStop = 1, sinks = "e", worn = "t", numbers = "1."),
++            TypeHabits(margin = 9, leading = 100, afterStop = 2, worn = "a", numbers = "(1)"),
++            TypeHabits(margin = 24, leading = 200, afterStop = 1),
++        )
++
++    @Test
++    fun fourMachines() {
++        Shot.capture("files-four-machines", ShotConfig.PhoneTall) {
++            StudioTheme(dark = false, reduceMotion = true) {
++                Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++                    for (pair in machines.chunked(2)) {
++                        Row(Modifier.fillMaxWidth()) {
++                            for (habits in pair) {
++                                val page = TypedPage(DocTemplates.resolve("typewriter"), words, habits = habits)
++                                typedPageView(page, Studio.colors.paper, Studio.colors.onPaper, Modifier.weight(1f))
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/apps/files/src/test/snapshots/files-four-machines-w412dp-h915dp-notnight-1.0.png b/apps/files/src/test/snapshots/files-four-machines-w412dp-h915dp-notnight-1.0.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d28e25047c790d51316d6edc591d27a3c852c90c
+GIT binary patch
+literal 13369
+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
+
+literal 0
+HcmV?d00001
+
