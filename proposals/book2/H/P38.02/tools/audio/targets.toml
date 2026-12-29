@@ -1,0 +1,20 @@
+# Draft host pin until the shared production lock is approved.
+ffmpeg_sha256 = "51ed6e2755d9e0a99607670e0783784be02bde417c933e7fc41ec5693b450983"
+
+[voice]
+lufs = -19
+peak = -2
+
+[bed]
+lufs = -29
+peak = -6
+bytes = 700000
+
+[tension]
+lufs = -32
+peak = -6
+bytes = 500000
+
+[cue]
+peak = -6
+bytes = 60000
