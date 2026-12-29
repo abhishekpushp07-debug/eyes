@@ -3,6 +3,7 @@ package studio.surfaces.paper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,11 @@ internal class HabitRow(
     fun says(lex: Lexicon): String =
         lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to first.does(lex), "second" to second.does(lex))
 
-    private fun TypedPaper.does(lex: Lexicon): String =
-        lex.text(NAMES.getValue(id).second, "value" to habits.traits()[id].orEmpty())
+    private fun TypedPaper.does(lex: Lexicon): String {
+        val habit =
+            habits.traits()[id] ?: return lex.text(P59Words.HABIT_PLAIN, "value" to sought.traits()[id].orEmpty())
+        return lex.text(NAMES.getValue(id).second, "value" to habit)
+    }
 
     fun name(): String = NAMES.getValue(id).first
 
@@ -52,13 +56,13 @@ internal class HabitRow(
                 TypeHabits.NUMBERS to (P59Words.NUMBERS to P59Words.HABIT_NUMBERS),
             )
 
-        /** Only what both pages show can be compared, always in the order in which the machine is described. */
+        /** What can be compared on two pages, always in the order in which a machine is described. */
         fun of(
             first: TypedPaper,
             second: TypedPaper,
         ): List<HabitRow> {
-            val there = second.habits.traits().keys
-            return first.habits
+            val there = second.sought.traits().keys
+            return first.sought
                 .traits()
                 .keys
                 .filter { it in there }
@@ -98,21 +102,22 @@ internal fun habitRow(
                 TypedCut(row.second, row.id, height, Modifier.weight(FILL))
             }
         }
-        val word = lex.text(P59Words.KEEP_ROW)
-        BasicText(
-            word,
+        Box(
             Modifier
                 .background(if (kept) Studio.colors.accent else Studio.colors.surface2)
                 .toggleable(kept, role = Role.Checkbox, onValueChange = keep)
                 .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
                 .padding(PAD.dp),
-            Studio.type.body.copy(color = if (kept) Studio.colors.onAccent else Studio.colors.onSurfaceHigh),
-        )
+            Alignment.Center,
+        ) {
+            val color = if (kept) Studio.colors.onAccent else Studio.colors.onSurfaceHigh
+            BasicText(lex.text(P59Words.KEEP_ROW), style = Studio.type.body.copy(color = color))
+        }
     }
 }
 
 private const val FILL = 1f
 private const val PAD = 8
 private const val LOW = 40
-private const val TALL = 96
+private const val TALL = 72
 private const val TOUCH = 48

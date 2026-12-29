@@ -10,7 +10,8 @@ import kotlin.math.tan
 
 /**
  * The torn side of one piece. [teeth] are the heights of the tear at even steps along it, from left to right or from top to
- * bottom, as parts of its length. Two pieces of one sheet carry the same line, seen from its two sides.
+ * bottom, as parts of its length. More than 0 points down, or to the right on an upright tear. Two pieces of one sheet carry
+ * the same line, seen from its two sides.
  */
 @Serializable
 @ConsistentCopyVisibility
@@ -51,7 +52,8 @@ public data class TornEdge private constructor(
 
     /**
      * Two pieces pushed together stop at the first tooth that touches. The other piece lies [slip] of the length to the side
-     * and is turned by [lean] degrees about the middle of its tear. Null when the sides do not face or hardly overlap.
+     * and is turned by [lean] degrees about the middle of its tear: more than 0 moves the end of the tear down or to the right.
+     * On an upright tear that is a turn to the left. Null when the sides do not face or hardly overlap.
      */
     public fun touch(
         other: TornEdge,
@@ -74,7 +76,10 @@ public data class TornEdge private constructor(
         return Touch(rest, room.map { rest - it })
     }
 
-    /** [rest] is how far the other piece stays away, [light] the space left along the tear, all in parts of its length. */
+    /**
+     * [rest] is how far the other piece stays away, [light] the space left along the tear, all in parts of its length. Where
+     * one of the two has slipped past the end of the other there is no light to speak of.
+     */
     public data class Touch(
         val rest: Double,
         val light: List<Double>,

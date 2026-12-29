@@ -147,6 +147,12 @@ public data class TypeHabits(
         private const val LOOSEST = 250
         private const val MOST_SPACES = 3
         private val SAMPLES = setOf(null, "1.", "1)", "(1)")
+
+        /** Seen by what one letter does, so a machine that does not do it can still be compared with one that does. */
+        public val LETTERS: Set<String> = setOf(SINKS, WORN)
+
+        /** No trait of a hand may carry one of these names. */
+        internal val ALL = LETTERS + setOf(MARGIN, LEADING, AFTER_STOP, NUMBERS)
     }
 }
 
@@ -180,7 +186,7 @@ public data class PaperSheet private constructor(
     public fun fault(): Part? =
         when {
             !size.valid() -> Part.SIZE
-            features.any { !it.valid() } || !features.map(PaperFeature::id).distinctOnly() -> Part.FEATURES
+            !soundFeatures() -> Part.FEATURES
             machine?.valid() == false -> Part.MACHINE
             relief?.valid() == false -> Part.RELIEF
             layers?.valid() == false -> Part.LAYERS
@@ -189,10 +195,19 @@ public data class PaperSheet private constructor(
             else -> null
         }
 
-    /** Traits that both sheets show, whether or not they agree. */
+    private fun soundFeatures(): Boolean {
+        val ids = features.map(PaperFeature::id)
+        return features.all(PaperFeature::valid) && ids.distinctOnly() && ids.none { it in TypeHabits.ALL }
+    }
+
+    /** Traits that can be compared, and whether they agree: what both sheets show, and a letter that only one machine spoils. */
     public fun shared(other: PaperSheet): Map<String, Boolean> {
         val mine = traits()
-        return other.traits().filterKeys(mine::containsKey).mapValues { (id, value) -> mine[id] == value }
+        val theirs = other.traits()
+        val letters = if (machine == null || other.machine == null) emptySet() else TypeHabits.LETTERS
+        return (mine.keys + theirs.keys)
+            .filter { (it in mine && it in theirs) || it in letters }
+            .associateWith { mine[it] == theirs[it] }
     }
 
     private fun traits(): Map<String, String> = features.associate { it.id to it.value } + machine?.traits().orEmpty()

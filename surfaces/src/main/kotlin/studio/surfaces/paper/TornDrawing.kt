@@ -8,11 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,23 +47,44 @@ internal class TornPiece(
     fun outline(box: Size): Path {
         val length = if (level) box.width else box.height
         val far = if (first) NONE else depth * length
-        val path = Path()
-
-        fun point(
-            along: Float,
-            across: Float,
-        ) = if (level) path.lineTo(along, across) else path.lineTo(across, along)
-        path.moveTo(if (level) NONE else far, if (level) far else NONE)
-        edge.teeth.forEachIndexed { index, tooth ->
-            point(length * index / edge.teeth.lastIndex, (line + tooth.toFloat()) * length)
-        }
-        point(length, far)
+        val path = tear(box)
+        path.lineTo(if (level) length else far, if (level) far else length)
+        path.lineTo(if (level) NONE else far, if (level) far else NONE)
         path.close()
+        return path
+    }
+
+    /** Paper never tears in corners. Both halves are rounded alike, so what fitted before still fits. */
+    fun tear(box: Size): Path {
+        val length = if (level) box.width else box.height
+        val teeth = edge.teeth.map { (line + it.toFloat()) * length }
+        val step = length / teeth.lastIndex
+        val path = Path()
+        if (level) path.moveTo(NONE, teeth.first()) else path.moveTo(teeth.first(), NONE)
+        for (index in teeth.indices.drop(NEXT)) {
+            val before = teeth[index - NEXT]
+            val half = (index - HALF) * step
+            val middle = (before + teeth[index]) * HALF
+            val corner = (index - NEXT) * step
+            if (level) {
+                path.quadraticTo(
+                    corner,
+                    before,
+                    half,
+                    middle,
+                )
+            } else {
+                path.quadraticTo(before, corner, middle, half)
+            }
+        }
+        if (level) path.lineTo(length, teeth.last()) else path.lineTo(teeth.last(), length)
         return path
     }
 
     private companion object {
         const val NONE = 0f
+        const val NEXT = 1
+        const val HALF = 0.5f
     }
 }
 
@@ -84,8 +107,8 @@ internal fun tornPiece(
     face: @Composable () -> Unit,
 ) {
     val shape = remember(piece) { TornShape(piece) }
-    val fibre = Studio.colors.onAccent.copy(alpha = FIBRE)
     val paper = Studio.colors.paper
+    val fibre = lerp(paper, Color.White, FIBRE)
     Box(
         modifier
             .graphicsLayer {
@@ -94,16 +117,16 @@ internal fun tornPiece(
                 shadowElevation = LIFT.dp.toPx()
             }.background(paper)
             .drawWithCache {
-                val outline = piece.outline(size)
+                val tear = piece.tear(size)
                 val edge = Stroke(EDGE.dp.toPx())
                 onDrawWithContent {
                     drawContent()
-                    drawPath(outline, fibre, style = edge)
+                    drawPath(tear, fibre, style = edge)
                 }
             },
     ) { face() }
 }
 
-private const val FIBRE = 0.55f
-private const val EDGE = 3
+private const val FIBRE = 0.8f
+private const val EDGE = 5
 private const val LIFT = 3

@@ -59,12 +59,12 @@ fun declared(text: String): Set<String> =
         }.filterNotNull().toSet()
 
 /** Every test but those that need Android's own test machine, and those that lean on such a file or on one that is left out. */
-fun pureTests(folder: File, missing: Set<String>): (File) -> Boolean {
+fun pureTests(folder: File, missing: Set<String>, twins: Set<String>): (File) -> Boolean {
     val android = Regex("import (studio\\.apps\\.(chat|evidence)|org\\.robolectric\\.(?!RobolectricTestRunner|annotation)|com\\.github|androidx\\.test|android\\.(view\\.(?!accessibility)|widget|os\\.Bundle|graphics\\.(Rect|Insets)|accessibilityservice)|androidx\\.activity\\.(?!compose\\.BackHandler)|studio\\.ui\\.testkit\\.(?!Shot|captureHardware|matrix|frame))")
     val texts = folder.walk().filter { it.extension == "kt" }.associateWith { it.readText() }
     val gone = texts.filterValues(android::containsMatchIn).keys.toMutableSet()
     do {
-        val names = (gone.flatMap { declared(texts.getValue(it)) } + missing).toSet().ifEmpty { return { true } }
+        val names = (gone.flatMap { declared(texts.getValue(it)) } + missing - twins).toSet().ifEmpty { return { true } }
         val uses = Regex(names.joinToString("|"))
         val more = texts.filter { (file, text) -> file !in gone && uses.containsMatchIn(text) }.keys
         gone += more
@@ -72,7 +72,9 @@ fun pureTests(folder: File, missing: Set<String>): (File) -> Boolean {
     return { it !in gone }
 }
 
-val twins = fileTree(desk.resolve("twins/$part")).flatMap { declared(it.readText()) }.toSet()
+fun twins(of: String): Set<String> = fileTree(desk.resolve("twins/$of")).flatMap { declared(it.readText()) }.toSet()
+
+val twins = twins(part)
 val missing = left[path]?.let { names -> fileTree("src/main/kotlin") { include(names) }.flatMap { declared(it.readText()) } }.orEmpty().toSet() - twins
 
 sourceSets {
@@ -81,8 +83,12 @@ sourceSets {
         kotlin.srcDir(desk.resolve("twins/$part"))
     }
     test {
-        val pure = pureTests(file("src/test/kotlin"), missing)
-        kotlin.exclude { !it.isDirectory && !pure(it.file) }
+        val pure = pureTests(file("src/test/kotlin"), missing, twins("$part-test"))
+        val own = projectDir
+        kotlin.exclude { !it.isDirectory && it.file.startsWith(own) && !pure(it.file) }
+        // A twin of a helper, and play with fingers, which only this bench can do without a phone.
+        kotlin.srcDir(desk.resolve("twins/$part-test"))
+        kotlin.srcDir(desk.resolve("play/$part"))
     }
 }
 

@@ -80,8 +80,8 @@ internal fun Papers.Question.copies(): List<Papers.Sheet> = listOf(held) + other
 
 /** Black ink hides a word and gives away how long it is. Two copies of one paper show which bars came later. */
 @Composable
-internal fun PaperDesk.barSurface() {
-    val choice = rememberSaveable(key, saver = BarChoice.Saver) { BarChoice() }
+internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
+    val choice = rememberSaveable(key, saver = BarChoice.Saver) { opened }
     val word = question.words.firstOrNull { it.first.value == choice.word }?.second
     val copies = question.copies()
     val lex = Studio.lexicon
@@ -89,11 +89,12 @@ internal fun PaperDesk.barSurface() {
     paperTable {
         coveredPages(copies, choice, word)
         if (question.words.isNotEmpty()) wordTray(question.words, choice)
-        val bar = copies.getOrNull(choice.copy)?.bars?.firstOrNull { it.id == choice.bar } ?: return@paperTable
-        BasicText(bar.says(word, lex), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
-        val target = question.covered(choice) ?: return@paperTable
-        answerBar(word ?: bar.says(null, lex), lex.text(P59Words.THIS_BAR), body) {
-            submit(target)
+        answerPlace {
+            val copy = copies.getOrNull(choice.copy)
+            val bar = copy?.bars?.firstOrNull { it.id == choice.bar } ?: return@answerPlace
+            BasicText(bar.says(word, lex), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+            val target = question.covered(choice) ?: return@answerPlace
+            answerBar(word ?: copy.source.file.details.name, lex.text(P59Words.THIS_BAR), body) { submit(target) }
         }
     }
 }

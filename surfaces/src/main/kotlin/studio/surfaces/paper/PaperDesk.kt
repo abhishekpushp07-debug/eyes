@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -102,6 +103,12 @@ internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** Room for what the hands find out and for the answer. It is always there, so no paper shrinks when a line appears in it. */
+@Composable
+internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)
+}
+
 /** What can be laid on the table, side by side. No paper looks better than another here. */
 @Composable
 internal fun paperTray(
@@ -153,4 +160,5 @@ internal fun PaperDesk.verdict(
 private const val SAME = "same"
 private const val APART = "apart"
 private const val TRAY = 8
+private const val ANSWER = 96
 private const val EDGE = 12
