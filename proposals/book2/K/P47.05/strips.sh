@@ -27,6 +27,10 @@ if [[ -n ${5:-} ]]; then
     sources+=("$viewer" "$root/harness/PairAllocationTest.kt")
     tests+=(PairAllocationTest)
 fi
+if [[ -n ${6:-} ]]; then
+    sources+=("$6/src/main/kotlin" "$root/harness/SensorFallbackTest.kt")
+    tests+=(SensorFallbackTest)
+fi
 "${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
     -jvm-target 17 -classpath "$jars" -d "$out/classes" "${sources[@]}"
 "${jvm[@]}" -cp "$out/classes:$jars" org.junit.runner.JUnitCore "${tests[@]}"

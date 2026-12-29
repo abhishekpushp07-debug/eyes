@@ -31,6 +31,22 @@ After repair, refund the worker first. A moderate signal must finish the
 interrupted critical trim. Exactly 4 bytes now fit. Refunding the slot lets
 that replacement grow by 41 bytes. Duplicate refunds free nothing.
 
+Two further tests use the H60 P37.16 sensor guard. With `h` pointing at the H proposals from
+`119e0344b31e5e3fbb68a83d51225b83ae719ae6`, run
+`bash K/P47.05/strips.sh lib build-sensor "$h/P37.13" K "$h/P37.14" "$h/P37.16"`.
+An outstanding picture worker and the renderer share 20 available bytes on Mid.
+The four-byte still already counts in the visible baseline. A sensor allocation failure
+at open skips the renderer. After recovery a cancelled nine-byte worker still prevents
+a fresh 12-byte render even though the viewer's own 16-byte limit would allow it.
+Once the worker finishes, another fresh open fits.
+
+With eight worker bytes and 12 live bytes, sensor failure during a gesture keeps both
+charges through critical pressure. At lift the host switches to the ready still and
+hands off the retired reservation. Retry the refund outside the guard so a failed pool
+reading cannot escape a release callback. After repair the worker can grow by exactly
+12 bytes. The harness orders overlapping lifetimes on one owner and injects a sensor
+error. It does not exhaust memory or run a device sensor.
+
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
 | Lite | 48 | 60 |
