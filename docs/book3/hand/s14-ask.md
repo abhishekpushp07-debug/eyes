@@ -21,11 +21,26 @@ Match, in `Targets.kt`: `is Clauses -> submitted is Clauses && accepts(submitted
 `submitted.picked`, no `bars` in it, and the number of its ids without `~` lies in `least..(most ?: MAX)`. The submitted one has no rules.
 `hasText()` stays `false` for it: the session journal must keep the Submit as it is, never turn it into a `Choose`.
 
-## S02 · 2. What was answered, not only which option
+## S02 · 2. Every answer, with its place (changed 05:55, before you built it)
 
-`Attempt.answer: Target? = null`, internal, set in `ResolveTool.submit` when an option matches (`pick(Choose, answer = selected)`), for the
-kinds in `ToolKinds.argued` and for `Clauses`. The record of a sitting and a signed paper are built from it. `World` is never saved, so this
-costs no format; leave it out of `WorldHash` or add it there only when it is not null, as you like.
+A record and a signed paper need every answer in order, where it happened and when; the last one alone is not enough when a question may be
+answered again. Internal, in `Attempt`:
+
+```kotlin
+val answers: PersistentList<Answered> = persistentListOf()
+internal class Answered(val option: Int, val item: Target?, val seq: Int, val clock: StoryInstant?)   // world.nextSeq and world.clock when it was given
+```
+
+Set at the one place every answer passes, `Execution.answer` (`ResolveCommit.kt`), and in the timeout. `item` is the selection that matched, from
+`submit`, for the kinds in `ToolKinds.argued` and for `Clauses`; else `null`. `World` is never saved, so this costs no format; leave it out of
+`WorldHash`.
+
+## S02 · 2b. A composed reply is sent as he composed it
+
+The first line of the option's outcome is the player's own bubble with the writer's example text. When the answer was `Clauses` for a statement of
+kind `REPLY`, that one bubble carries the composed text instead, so chat, search, quotes and history have the right words without knowing why.
+In `Execution.bubble`: `val body = composed(op) ?: op.body`. `internal fun Execution.composed(op: Op.Say): Body.Text?` is ours
+(`engine/vm/ComposedReply.kt`, it reads `world.cursor.frame` and `answers`); you add the one call, or tell us to.
 
 ## S02 · 3. A finished episode keeps it too
 
