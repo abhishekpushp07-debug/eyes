@@ -25,7 +25,8 @@ public data class FieldTable(
     val scenes: Map<Int, FieldScene>,
 ) {
     public companion object {
-        public const val NAME: String = "field"
+        /** This table in an episode pack. */
+        public val TABLE: StoryTable<FieldTable> = StoryTable("field", serializer())
     }
 }
 

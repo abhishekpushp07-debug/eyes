@@ -41,6 +41,7 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.PAPERS
 import studio.script.model.story.PaperSheet
+import studio.script.model.story.PaperTable
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -93,9 +94,9 @@ internal class PaperDesk(
             listOf(OptionDef("A", targets = targets), OptionDef("B", result = ChoiceResult.WRONG, targets = wrong))
         val ask = InteractionDef(Presentation.TOOL, "compare", Resolution.RETRY, "?", null, options)
         val texts = pages.entries.associate { (id, lines) -> "doc.$id" to JsonObject(mapOf("pages" to words(lines))) }
-        val direction = texts + ("choice.0" to JsonObject(question))
+        val direction = texts + ("choice.0" to JsonObject(question)) + (PaperTable.NAME to table)
         val ops = listOf(Op.Ask(0), Op.Lock("End", true))
-        return EpisodePack(header, ops, listOf(ask), direction = direction, tables = mapOf("papers" to table))
+        return EpisodePack(header, ops, listOf(ask), direction = direction)
     }
 
     fun <T> ask(

@@ -187,14 +187,15 @@ private fun <T : Any> both(
     CutPair(false, first = { cut(Cut(id, false), size) }, second = { cut(Cut(id, true), size) })
 }
 
-/** The pair above the hand that holds it. The two cuts slide together before the player's eyes. */
+/** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
 @Composable
 internal fun <T : Any> BoxScope.pairStage(
     id: T,
     words: PairLooks<T>,
     cut: @Composable (Cut<T>, Modifier) -> Unit,
 ) {
-    var laid by remember(id) { mutableStateOf(false) }
+    val still = Studio.reduceMotion
+    var laid by remember(id) { mutableStateOf(still) }
     val haptics = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
     LaunchedEffect(id) {

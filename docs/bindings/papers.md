@@ -75,6 +75,9 @@ A place is a part of the sheet from its top left corner: `{ x = 0.16, y = 0.14, 
 | `fit` | `earlier`, torn or folded | `file(lower)`, a piece or an envelope |
 | `bars` | `earlier`, perhaps `later`, with `█` in the text | `paper(page, bar-2)`, the second bar of the page, or `against(name, paper(page, bar-2))` with a `choice.claim` |
 
+A bar has one `█` for each letter as it is read: a vowel sign stays with its consonant, and joined consonants are one letter. पिता and मीनू take two,
+रुक्मिणी takes three. A word of the question that covers a bar exactly has as many letters as the bar has blocks.
+
 `same(note, letter, 3)` takes any three of the traits that agree, `apart(..)` of those that differ. The sheets say which these are.
 
 ## What the compiler refuses

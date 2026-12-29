@@ -38,12 +38,9 @@ internal fun Target.messageRow(): Pair<ThreadId, Int>? {
     return (parts.last() as? Target.Pick)?.let { thread.id to it.index }
 }
 
-/** The grounds that a kept table stood on. What a player lays has no number in it. */
+/** The grounds that a kept table stood on. What a player lays has no number in it. An option outlives its grounds. */
 internal fun InteractionDef.settledBy(table: Target): Target.Pick? {
     val number = table.table()?.items?.firstNotNullOfOrNull { it as? Target.Pick } ?: return null
-    return number.takeIf { declared(it)?.isDeclaration() == true }
+    val thing = declared(number) ?: return number.takeIf { it.option in options.indices }
+    return number.takeIf { thing.isDeclaration() }
 }
-
-/** The target that a number stands for, counted through the options in the writer's order. */
-internal fun InteractionDef.declared(number: Target.Pick): Target? =
-    options.flatMap { it.targets }.getOrNull(number.index)

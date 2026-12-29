@@ -9,6 +9,6 @@
 root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
 mkdir -p build/book3-logs; log=$root/build/book3-logs/$(date +%H%M%S)-$$.log
 exec 9>/tmp/book3-gradle.lock; flock 9
-./gradlew -p tools/book3/desk --console=plain --max-workers=3 "$@" >"$log" 2>&1 9>&-; code=$?
+STUDIO_PURE=1 ./gradlew -p tools/book3/desk --console=plain --max-workers=3 "$@" >"$log" 2>&1 9>&-; code=$?
 [ $code = 0 ] || grep -nE -A25 -m1 '^e: |FAILED$|^\* What went wrong' "$log" | cut -c1-260 | head -40
 echo "exit $code · log $log"; exit $code

@@ -30,8 +30,8 @@ public data class LampSpot(
     val x: Double,
     val y: Double,
 ) {
-    /** Only a low lamp throws shadows into a dent. */
-    public val low: Boolean get() = hypot(x, y) >= LOW
+    /** From here on a dent can be seen, and so it can be touched. */
+    public val low: Boolean get() = shows(hypot(x, y).toFloat()) >= SEEN
 
     public val side: PaperLight
         get() =
@@ -43,9 +43,22 @@ public data class LampSpot(
 
     public companion object {
         private const val MIDDLE = 0.0
-        private const val LOW = 0.6
         private const val RIM = 1.0
+        private const val START = 0.40f
+        private const val CLEAR = 0.75f
+        private const val SEEN = 0.25f
+        private const val WHOLE = 1f
         public val OVERHEAD: LampSpot = LampSpot(MIDDLE, MIDDLE)
+
+        /**
+         * How much of its dents and its grain a sheet shows, 0 to 1, with the lamp this far on the [way] from overhead to the rim.
+         * The shader, the stills and the finger all ask here. It rises fastest at the start: between the first trace of the
+         * deepest dent and the place where every dent can be made out lies less than a finger notices, a twentieth of the way.
+         */
+        public fun shows(way: Float): Float {
+            val rest = WHOLE - ((way - START) / (CLEAR - START)).coerceIn(MIDDLE.toFloat(), WHOLE)
+            return WHOLE - rest * rest
+        }
 
         /** The spot of each still. A phone without the shader moves between these and nothing else. */
         public fun of(side: PaperLight): LampSpot =

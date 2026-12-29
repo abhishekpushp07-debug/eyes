@@ -40,7 +40,7 @@ def cover_of(layer: dict, known: dict, size: tuple) -> np.ndarray:
     if "wheel" in layer:
         return soft(wheel(layer["wheel"], np.array([layer["left"], layer["top"]]), size), 3)
     writer = replace(known[layer["hand"]], **layer.get("change", {}))
-    strokes, _ = hand.write(writer, [layer["write"]], layer["left"], layer["top"], 0, layer["seed"])
+    strokes, _ = hand.write(writer, [layer["write"]], layer["left"], layer["top"], 0, layer["seed"], size)
     cover = hand.ink(writer, strokes, size, layer["seed"])
     if layer["kind"] != "rubbed-out":
         return cover
@@ -59,7 +59,7 @@ def held(record: dict, known: dict) -> dict:
     """All files of one sheet: the sheet, one picture of the same size for each layer, and the writer's block."""
     stem, size = record["file"].removesuffix(".webp"), (hand.WIDTH, record["height"])
     writer, name, files = replace(known[record["hand"]], **record.get("change", {})), Path(stem).name, {}
-    strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], record["seed"])
+    strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], record["seed"], size)
     ink = hand.ink(writer, strokes, size, record["seed"])
     out = [f'[[paper]]\nfile = "{name}"\n']
     for layer in record["layer"]:

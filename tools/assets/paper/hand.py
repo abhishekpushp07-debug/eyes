@@ -20,6 +20,7 @@ import skia
 from letters import ALPHABETS
 
 WIDTH = 1200  # px of the finished picture
+MM = 210 / WIDTH  # of a sheet as wide as A4, which is what a title gets that names no size
 MOST_BYTES = 90_000
 FINE = 2  # the ink is drawn this much larger
 TALL, TAILED = "bdhl", "gyj"
@@ -140,10 +141,21 @@ def write_line(hand: Hand, text: str, start: tuple, rng: random.Random) -> tuple
     return strokes, marks
 
 
-def write(hand: Hand, lines: list, left: float, top: float, pitch: float, seed: int) -> tuple[list, list]:
+def stays(name: str, strokes: list, reach: float, size: tuple) -> None:
+    """Refuse a line that the pen would finish on the table."""
+    points = np.array([point[:2] for stroke in strokes for point in stroke])
+    over = [*(reach - points.min(axis=0)), *(points.max(axis=0) + reach - size)]
+    far, edge = max(zip(over, ("left", "top", "right", "bottom")))
+    if far > 0:
+        raise ValueError(f"{name} runs {far * MM:.1f} mm off the {edge} edge of the sheet")
+
+
+def write(hand: Hand, lines: list, left: float, top: float, pitch: float, seed: int, size: tuple) -> tuple[list, list]:
     rng, strokes, marks = random.Random(seed), [], []
     for row, line in enumerate(lines):
         more, seen = write_line(hand, line, (left + rng.gauss(0, 7), top + row * pitch), rng)
+        if more:  # an empty line is a gap
+            stays(f"line {row + 1} {line!r}", more, hand.weight, size)
         strokes, marks = strokes + more, marks + seen
     return strokes, marks
 
@@ -265,7 +277,7 @@ def hands(recipe: dict) -> dict:
 
 def note(record: dict, known: dict) -> tuple[bytes, str]:
     hand, size, seed = known[record["hand"]], (WIDTH, record["height"]), record["seed"]
-    strokes, marks = write(hand, record["lines"], record["left"], record["top"], record["pitch"], seed)
+    strokes, marks = write(hand, record["lines"], record["left"], record["top"], record["pitch"], seed, size)
     page = sheet(size, seed, record.get("ruled", 0), record["top"] + 0.12 * hand.size)
     picture = webp(inked(page, ink(hand, strokes, size, seed), hand.ink, seed))
     return picture, records(Path(record["file"]).stem, hand, marks, size)
@@ -292,7 +304,7 @@ def main() -> None:
             save((args.assets / record["file"]).with_suffix(".paper.toml"), words.encode())
             print(f"{record['file']}: {len(picture)} bytes")
     except (OSError, KeyError, TypeError, ValueError) as fault:
-        parser.exit(1, f"no page written: {fault!r}\n")
+        parser.exit(1, f"nothing more written: {fault!r}\n")
 
 
 if __name__ == "__main__":

@@ -42,6 +42,10 @@ internal class PaperShotsTest {
         shots("paper-torn-dropped", large = true) { desk.tornSurface(mine, TornOpening("near")) }
         shots("paper-torn-light") { desk.tornSurface(mine, TornOpening("far", stranger)) }
         shots("paper-torn-closed") { desk.tornSurface(mine, TornOpening("near", sat)) }
+        val upright = PaperSample.desk(PaperSample.upright())
+        val left = checkNotNull(upright.question.held.torn)
+        shots("paper-torn-upright") { upright.tornSurface(left, TornOpening("near")) }
+        shots("paper-torn-upright-closed") { upright.tornSurface(left, TornOpening("near", TornPose.CLOSED)) }
     }
 
     @Test
@@ -67,27 +71,35 @@ internal class PaperShotsTest {
     }
 
     @Test
+    fun aCoveredWordInHindi() {
+        val desk = PaperSample.desk(PaperSample.hindi)
+        shots("paper-bar-hindi", tag = "hi") { desk.barSurface(BarChoice(bar = "bar-1", word = "long")) }
+    }
+
+    @Test
     fun oneMachineOrTwo() {
         val desk = PaperSample.desk(PaperSample.machines)
         shots("paper-machine") { desk.machineSurface() }
-        shots("paper-machine-sinks", large = true) { desk.machineSurface(listOf(TypeHabits.LEADING, TypeHabits.SINKS)) }
+        shots("paper-machine-sinks", large = true) { desk.machineSurface(KEPT) }
         shots("paper-machine-margin") { desk.machineSurface(listOf(TypeHabits.MARGIN)) }
     }
 
     private companion object {
         const val LATER = 1
         const val LARGE = 1.5f
+        val KEPT = listOf(TypeHabits.MARGIN, TypeHabits.LEADING, TypeHabits.SINKS)
     }
 
     private fun shots(
         name: String,
         large: Boolean = false,
+        tag: String = "en",
         content: @Composable () -> Unit,
     ) {
         val plain = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))
         for (screen in if (large) plain + ShotConfig.PhoneSmall.copy(fontScale = LARGE) else plain) {
             Shot.capture(name, screen) {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
                     StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
                 }
             }

@@ -126,7 +126,10 @@ internal class RecordLinesTest {
 
     @Test
     fun onlySomebodyWithASeatIsHeardInARoom() {
-        val seats = sitting.seats
+        val seats =
+            room.world.cast
+                .called(sitting.seats)
+        assertNull(spoken("+44 001: \"closed\"", seats))
         assertNull(spoken("The sign: \"closed\"", seats))
         assertNull(spoken("Nell: closed", seats))
         assertNull(spoken("\"Nell: closed\"", seats))

@@ -1,10 +1,7 @@
 package studio.apps.chat.media
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -15,9 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import studio.engine.world.Item
-import studio.ui.kit.layout.safeBottom
 import studio.ui.phone.plugin.AppPluginHost
 
 @Immutable
@@ -54,14 +49,7 @@ internal fun albumControls(
             }
             if (info) {
                 val inset = MediaTokens.inset
-                val panel =
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(Color.Black)
-                        .safeBottom()
-                        .padding(inset, inset, inset, inset + MediaTokens.gap + inset)
-                mediaText(details.info, panel, color = Color.White)
+                viewerInfo(details, Modifier.align(Alignment.BottomStart), inset + MediaTokens.gap + inset)
             }
         }
     }

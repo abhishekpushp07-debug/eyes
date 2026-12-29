@@ -23,7 +23,8 @@ internal class PaperTableTest {
     private fun trait(
         id: String,
         value: String,
-    ) = PaperFeature(id, "The $id", "A plain description", value, listOf(box))
+        place: PaperBox = box,
+    ) = PaperFeature(id, "The $id", "A plain description", value, listOf(place))
 
     @Test
     fun aFullSheetSurvivesTheTableAndComparesOnlyWhatBothSheetsShow() {
@@ -81,16 +82,62 @@ internal class PaperTableTest {
     }
 
     @Test
+    fun everyLimitKeepsItsSheetOutOfTheTable() {
+        fun lit(
+            from: Int,
+            clear: Int,
+        ) = PaperSheet(
+            layers =
+                PaperLayers(
+                    listOf(PaperLayer("ink", PaperLayer.Kind.SECOND_INK, first, "Paid", box, from, clear)),
+                ),
+        )
+        val stills = PaperLight.entries.associateWith { AssetId("lit") }
+        val unlit = PaperRelief(AssetId("dents"), stills, listOf(PaperDent("sum", "Forty", box, emptyList())))
+        val machines =
+            listOf(
+                TypeHabits(margin = 1),
+                TypeHabits(margin = 31),
+                TypeHabits(leading = 99),
+                TypeHabits(leading = 251),
+                TypeHabits(afterStop = 0),
+                TypeHabits(afterStop = 4),
+                TypeHabits(numbers = "1-"),
+                TypeHabits(worn = "."),
+            )
+        val outside = listOf(PaperBox(-0.1, 0.0, 0.5, 0.5), PaperBox(0.6, 0.0, 0.5, 0.5), PaperBox(0.0, 0.0, 0.0, 0.5))
+        val broken =
+            listOf(lit(60, 60), lit(70, 60), lit(0, 101), lit(-1, 60)).map { PaperSheet.Part.LAYERS to it } +
+                machines.map { PaperSheet.Part.MACHINE to PaperSheet(machine = it) } +
+                outside.map { PaperSheet.Part.FEATURES to PaperSheet(features = listOf(trait("tail", "loop", it))) } +
+                listOf(PaperSize(19, 100), PaperSize(100, 1_201)).map { PaperSheet.Part.SIZE to PaperSheet(it) } +
+                (PaperSheet.Part.RELIEF to PaperSheet(relief = unlit))
+        for ((part, sheet) in broken) {
+            assertEquals(part, sheet.fault(), "$sheet")
+            // It can be read, and still nothing of it reaches a game.
+            val record = Json.encodeToJsonElement(PaperSheet.serializer(), sheet)
+            assertEquals(sheet, PaperTable.sheet(record.jsonObject))
+            assertEquals(emptyMap(), PaperTable.read(JsonObject(mapOf("first" to record))))
+        }
+        for (sheet in listOf(
+            lit(0, 100),
+            PaperSheet(PaperSize(20, 1_200)),
+            PaperSheet(machine = TypeHabits(2, 250, 3)),
+        )) {
+            assertNull(sheet.fault(), "$sheet")
+        }
+    }
+
+    @Test
     fun aLowLampShowsTheSameDentsInEveryTier() {
         val stills = PaperLight.entries.associateWith { AssetId("lit") }
         val everywhere = PaperDent("a", "One", box)
         val fromTop = PaperDent("b", "Two", box, listOf(PaperLight.TOP))
         val relief = PaperRelief(AssetId("dents"), stills, listOf(everywhere, fromTop))
         assertEquals(emptyList(), relief.shown(LampSpot.OVERHEAD))
-        assertEquals(emptyList(), relief.shown(LampSpot(0.3, -0.5)))
-        assertEquals(listOf(everywhere, fromTop), relief.shown(LampSpot(0.4, -0.7)))
+        assertEquals(emptyList(), relief.shown(LampSpot(0.2, -0.35)))
+        assertEquals(listOf(everywhere, fromTop), relief.shown(LampSpot(0.2, -0.4)))
         assertEquals(listOf(everywhere), relief.shown(LampSpot(0.2, 0.95)))
-        assertEquals(listOf(false, true), listOf(0.59, 0.6).map { LampSpot(it, 0.0).low })
         val corners = listOf(LampSpot(-1.0, -0.1), LampSpot(-0.7, -0.7), LampSpot(1.0, -0.9), LampSpot(-0.1, 1.0))
         val sides = listOf(PaperLight.LEFT, PaperLight.TOP, PaperLight.RIGHT, PaperLight.LEFT)
         assertEquals(sides, corners.map(LampSpot::side))
@@ -98,6 +145,18 @@ internal class PaperTableTest {
             assertEquals(side, LampSpot.of(side).side)
             assertTrue(LampSpot.of(side).low)
         }
+    }
+
+    @Test
+    fun aDentCanBeTouchedFromWhereItIsSeen() {
+        val ways = (0..100).map { it / 100f }
+        val shows = ways.map(LampSpot::shows)
+        assertEquals(shows.sorted(), shows)
+        assertEquals(listOf(0f, 0f, 1f, 1f), listOf(0f, 0.4f, 0.75f, 1f).map(LampSpot::shows))
+        val first = ways.first { LampSpot(0.0, -it.toDouble()).low }
+        // Less than a finger notices lies between the first trace and the touch: 8 dp of the 144 from overhead to the rim.
+        assertEquals(0f, LampSpot.shows(first - 8f / 144))
+        assertTrue(LampSpot.shows(first) in 0.25f..0.3f, "$first")
     }
 
     @Test

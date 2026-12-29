@@ -4,6 +4,7 @@ import org.junit.Test
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import java.util.Base64
 import kotlin.experimental.xor
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -54,6 +55,26 @@ class PackSignatureTest {
     fun aNameCannotBorrowAnotherKey() {
         val borrowed = signature(next).key + " " + body(stranger)
         assertFalse(phone.trusts(assertNotNull(read(borrowed)), statement))
+        val swapped = signature(next).key + " " + body(current)
+        assertFalse(phone.trusts(assertNotNull(read(swapped)), statement))
+        val nobody = "0".repeat(signature(current).key.length) + " " + body(current)
+        assertFalse(phone.trusts(assertNotNull(read(nobody)), statement))
+    }
+
+    /** The next key is needed only on the day the first one is lost. A slip in its line must show long before. */
+    @Test
+    fun aDamagedOrForeignKeyRefusesTheWholeList() {
+        val good = next.public.encoded
+        for (index in good.indices) {
+            val bad = good.copyOf().also { it[index] = it[index] xor LOW_BIT }
+            assertNull(TrustedKeys.read(line(current) + "\n" + Base64.getEncoder().encodeToString(bad)), "byte $index")
+        }
+        val rsa = KeyPairGenerator.getInstance("RSA").generateKeyPair()
+        for (keys in listOf(curve("secp384r1"), curve("secp521r1"), rsa)) {
+            val text = Base64.getEncoder().encodeToString(keys.public.encoded)
+            assertNull(TrustedKeys.read(text))
+            assertNull(TrustedKeys.read("${line(current)}\n$text"))
+        }
     }
 
     @Test

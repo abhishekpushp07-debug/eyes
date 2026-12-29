@@ -5,6 +5,8 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encoding.Decoder
@@ -16,6 +18,7 @@ import studio.engine.world.Ctx
 
 /** The journal reconstructs story facts. Only presentation facts survive here. */
 @Suppress("LongParameterList")
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 @Serializable
 public data class DirectorSnapshot(
     val revealed: Int = 0,
@@ -36,6 +39,10 @@ public data class DirectorSnapshot(
     val tension: Tension? = null,
     val ambient: Ambient? = null,
     val ended: Boolean = false,
+    /** What a running clock had left, so that nobody gains or loses time by putting the phone away. */
+    @IntroducedAt("1.4")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val clocks: ClockSnapshot? = null,
 )
 
 private object SavedNotices : KSerializer<PersistentList<Notice>> {

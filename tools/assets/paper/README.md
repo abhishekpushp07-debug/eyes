@@ -19,7 +19,8 @@ python3 -m unittest discover -s tools/assets/paper
 
 A new hand is a new `[hand.<name>]`. `like = "<name>"` takes another hand and changes only what stands beside it: that is a person who
 writes as somebody else would, and the traits that were not changed stay equal by themselves. A letter that an alphabet lacks is named
-in the error; draw it in `letters.py`.
+in the error; draw it in `letters.py`. A line that runs off the sheet is refused too, with its number, its words and the millimetres that are
+too much: break it, or give the hand a smaller `size`.
 
 The places are whole letters and not only the trait, because the player cuts the letter out and must recognise it. `value` holds the
 numbers themselves. The compiler compares it and nobody ever reads it.
@@ -45,9 +46,10 @@ them. It writes the sheet, `<sheet>-heights.webp` (512 px wide, kept bit for bit
 In the height picture lighter stands higher, and only differences count. Red, green and blue are the heights that a lamp on the left, above and
 on the right finds. Real grooves would show from every side a little; the channels make a side that is not named stay flat.
 
-Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.6 from the
-middle): light and shadow in its place must be 1.6 times as lively as the bare paper beside it from a named side, at most 1.2 times from
-any other. A dent that fails is refused with its id. If it hides, write larger, press harder (`weight`) or choose figures with curves: a
+Every dent is measured in the finished stills: light and shadow in its place must be 1.6 times as lively as on the same sheet without this
+dent from a named side, at most 1.2 times from any other. It is measured once more through the shader where a lamp begins to count as low
+(`LampSpot`) and the dent can be touched: it must be seen there already, at more than 1.2 times. What else lies in its place does not count
+for it. A dent that fails is refused with its id. If it hides, write larger, press harder (`weight`) or choose figures with curves: a
 straight stroke that points at the lamp disappears, on real paper too.
 
 A height picture of a real sheet is grey. It may be used as it is, and `sides` is then what the measurement finds.
