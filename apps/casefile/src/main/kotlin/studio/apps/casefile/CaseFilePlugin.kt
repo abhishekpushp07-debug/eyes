@@ -8,14 +8,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import studio.engine.query.CaseFile
+import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.ContactId
+import studio.script.model.pack.TitlePack
 import studio.script.model.words.P72Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.icons.Icons
@@ -23,14 +26,17 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.PageBackHandler
 
 /** What he holds tonight, on one page. [read] makes the file from what one frame has revealed. */
 public class CaseFilePlugin(
     private val session: TitleSession,
+    private val title: TitlePack,
     private val pictures: TitlePictures,
     private val read: suspend (SessionState) -> CaseFile,
 ) : AppPlugin {
     private val state = CaseFileState()
+    private val searched = SearchPlace()
 
     override val kind: String = KIND
     override val defaultIcon: ImageVector get() = Icons.Folder
@@ -50,10 +56,59 @@ public class CaseFilePlugin(
                 state.show(read(it))
             }
         }
-        val page by state.page.collectAsState()
-        val hands = remember { PageHands(state::fold, state::choose) }
+        val leaf by state.leaf.collectAsState()
+        val hands = remember(host) { LeafHands(state::back, state::turn, state::day, host.nav::push) }
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(page.face) { TonightPage(page, hands, pictures, placeOf(page.face)) }
+            key(leaf) { leaf?.let { Turned(it, hands) } ?: First() }
+        }
+    }
+
+    @Composable
+    private fun First() {
+        val page by state.page.collectAsState()
+        val hands =
+            remember {
+                PageHands(state::fold, state::choose, { state.turn(Leaf.Search) }) { moment ->
+                    state.file.value
+                        .leaf(moment)
+                        ?.let(state::turn)
+                }
+            }
+        key(page.face) { TonightPage(page, hands, pictures, placeOf(page.face)) }
+    }
+
+    @Composable
+    private fun Turned(
+        leaf: Leaf,
+        hands: LeafHands,
+    ) {
+        PageBackHandler(hands.back)
+        val file by state.file.collectAsState()
+        when (leaf) {
+            Leaf.Search -> {
+                val search = remember(file) { CaseSearch(file) }
+                SearchPage(search, searched, hands)
+            }
+
+            is Leaf.Held -> {
+                file.fact(leaf)?.let { FactPage(file, it, hands) }
+            }
+
+            is Leaf.Paper -> {
+                file.paper(leaf)?.let { Paper(file, it, hands) }
+            }
+        }
+    }
+
+    @Composable
+    private fun Paper(
+        file: CaseFile,
+        exhibit: CaseFile.Exhibit,
+        hands: LeafHands,
+    ) {
+        val origin by produceState<AppRoute?>(null, exhibit) { value = session.origin(exhibit, title) }
+        ExhibitPage(file, exhibit, hands, origin) {
+            Photograph(remember(exhibit) { session.selectors.pinOrigin(exhibit.pin)?.image }, pictures)
         }
     }
 

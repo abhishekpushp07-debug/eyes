@@ -25,7 +25,9 @@ public object P72Words {
     public const val OPENED: String = "case.opened"
     public const val WITH: String = "case.with"
     public const val EVERYONE: String = "case.everyone"
+    public const val ORIGIN: String = "case.origin"
     public const val TODAY: String = "case.today"
+    public const val NOTHING: String = "case.nothing"
 
     internal val words =
         PhaseWords(
@@ -63,6 +65,8 @@ public object P72Words {
             OPENED to Line("Lifafa khula", "लिफ़ाफ़ा खुला", "Opened"),
             WITH to Line("Sirf {name} ke din", "सिर्फ़ {name} के दिन", "Only the days with {name}"),
             EVERYONE to Line("{name}: phir se sab din", "{name}: फिर से सब दिन", "{name}: back to all days"),
+            ORIGIN to Line("Yeh kahan se aaya", "यह कहाँ से आया", "Where it came from"),
             TODAY to Line("Aaj", "आज", "Today"),
+            NOTHING to Line("Kuch nahi mila", "कुछ नहीं मिला", "Nothing found"),
         )
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.engine.query.CaseFile
+import studio.engine.query.CaseFile.MomentKind
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -53,6 +56,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.TitlePictures
 
@@ -61,6 +65,8 @@ import studio.ui.phone.plugin.TitlePictures
 internal class PageHands(
     val fold: (StoryDate) -> Unit = {},
     val choose: (ContactId) -> Unit = {},
+    val search: () -> Unit = {},
+    val open: (CaseFile.Moment) -> Unit = {},
 )
 
 /**
@@ -82,7 +88,7 @@ internal fun TonightPage(
             PaddingValues(start = Studio.dimens.space16, end = gap, bottom = Studio.dimens.space24),
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
         ) {
-            item(HEAD, HEAD) { Head(page.open) }
+            item(HEAD, HEAD) { Head(page.open, hands.search) }
             items(page.sheets, Sheet::key, { Sheet::class }) { DaySheet(it, hands) }
         }
         if (page.people.size > SINGLE) Faces(page, hands, pictures)
@@ -90,13 +96,19 @@ internal fun TonightPage(
 }
 
 @Composable
-private fun Head(open: PersistentList<CaseFile.Question>) {
+private fun Head(
+    open: PersistentList<CaseFile.Question>,
+    search: () -> Unit,
+) {
     val lex = Studio.lexicon
     Column(
         Modifier.padding(top = Studio.dimens.space16),
         Arrangement.spacedBy(Studio.dimens.space12),
     ) {
-        Text(lex.text(P72Words.TITLE), Modifier.semantics { heading() }, style = Studio.type.title)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(lex.text(P72Words.TITLE), Modifier.weight(FILL).semantics { heading() }, style = Studio.type.title)
+            Pressable(search, description = lex.text(LexKeys.SEARCH_LABEL)) { Icon(Icons.Search, null) }
+        }
         if (open.isEmpty()) return@Column
         val soft = Studio.colors.onSurfaceMedium
         Text(lex.text(P72Words.OWED), Modifier.semantics { heading() }, style = Studio.type.bodySmall, color = soft)
@@ -145,14 +157,23 @@ private fun DaySheet(
             sheet.line?.takeUnless { sheet.unfolded }?.let { MomentLine(it, FOLDED_LINES) }
         }
         if (!sheet.unfolded) return@Column
-        Column(
-            Modifier.padding(
-                start = Studio.dimens.space12,
-                end = Studio.dimens.space12,
-                bottom = Studio.dimens.space16,
-            ),
-            Arrangement.spacedBy(Studio.dimens.space12),
-        ) { sheet.day.moments.forEach { MomentLine(it, Int.MAX_VALUE) } }
+        Column(Modifier.padding(bottom = Studio.dimens.space8)) {
+            sheet.day.moments.forEach { Moment(it, hands) }
+        }
+    }
+}
+
+/** A line with a page behind it opens at a touch. What he only said is read here. */
+@Composable
+private fun Moment(
+    moment: CaseFile.Moment,
+    hands: PageHands,
+) {
+    val leads = moment.kind == MomentKind.FOUND || moment.kind == MomentKind.PROVED
+    val tap = if (leads) Modifier.clickable(role = Role.Button) { hands.open(moment) } else Modifier
+    val line = tap.fillMaxWidth().heightIn(min = Studio.dimens.minTouchTarget)
+    Box(line.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8), Alignment.CenterStart) {
+        MomentLine(moment, Int.MAX_VALUE)
     }
 }
 
@@ -170,10 +191,10 @@ private fun MomentLine(
 
 @Composable
 @ReadOnlyComposable
-private fun ink(alpha: Float): Color = Studio.colors.onPaper.copy(alpha = alpha)
+internal fun ink(alpha: Float): Color = Studio.colors.onPaper.copy(alpha = alpha)
 
 @Composable
-private fun Modifier.paper(): Modifier = clip(Studio.shapes.card).background(Studio.colors.paper)
+internal fun Modifier.paper(): Modifier = clip(Studio.shapes.card).background(Studio.colors.paper)
 
 /** Where the sheet was folded the paper keeps a crease. Folded, the light falls off towards it. */
 @Composable

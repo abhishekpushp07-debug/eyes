@@ -51,7 +51,7 @@ internal object EveningSample {
     private val owed =
         listOf(
             "I will call you back tonight.",
-            "Ask me about the lamp on Friday.",
+            "Ask about the lamp.",
             "You will get the list back.",
             "One day I tell you where the tag was.",
         )

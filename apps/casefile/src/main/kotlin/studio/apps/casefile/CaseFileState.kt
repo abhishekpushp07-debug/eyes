@@ -52,11 +52,17 @@ internal class CaseFileState {
     private val shown = MutableStateFlow(Tonight())
     private val unfolded = mutableMapOf<StoryDate, Boolean>()
     private val places = mutableMapOf<ContactId?, Place>()
-    private var file = CaseFile()
+    private val whole = MutableStateFlow(CaseFile())
+    private val leaves = mutableListOf<Leaf>()
+    private val top = MutableStateFlow<Leaf?>(null)
     private var open: PersistentList<CaseFile.Question>? = null
     private var face: ContactId? = null
 
     val page: StateFlow<Tonight> = shown.asStateFlow()
+    val file: StateFlow<CaseFile> = whole.asStateFlow()
+
+    /** The page that lies on top, or null for the first one. */
+    val leaf: StateFlow<Leaf?> = top.asStateFlow()
 
     /** He comes in. What the story owes him is read once now. */
     fun enter() {
@@ -64,7 +70,9 @@ internal class CaseFileState {
     }
 
     fun show(next: CaseFile) {
-        file = next
+        whole.value = next
+        leaves.retainAll(next::has)
+        top.value = leaves.lastOrNull()
         if (open == null) open = next.open.take(OPEN_LINES).toPersistentList()
         next.days.lastOrNull()?.let { unfolded.putIfAbsent(it.date, true) }
         lay()
@@ -91,7 +99,30 @@ internal class CaseFileState {
 
     fun place(): Place? = places[face]
 
+    /** A page that already lies below is not laid twice: he goes back to it. */
+    fun turn(leaf: Leaf) {
+        val known = leaves.indexOf(leaf)
+        if (known < FIRST) leaves.add(leaf) else leaves.subList(known.inc(), leaves.size).clear()
+        top.value = leaf
+    }
+
+    fun back() {
+        leaves.removeLastOrNull()
+        top.value = leaves.lastOrNull()
+    }
+
+    /** From a line of the search to the day on which it was said. */
+    fun day(date: StoryDate) {
+        leaves.clear()
+        top.value = null
+        face = null
+        unfolded[date] = true
+        places[face] = Place(date.format(), FIRST)
+        lay()
+    }
+
     private fun lay() {
+        val file = whole.value
         val today = file.days.lastOrNull()?.date
         val days = file.days.filter { face == null || face in it.people }
         shown.value =
@@ -112,5 +143,6 @@ internal class CaseFileState {
 
     private companion object {
         const val OPEN_LINES = 3
+        const val FIRST = 0
     }
 }

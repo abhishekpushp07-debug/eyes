@@ -15,7 +15,7 @@ import studio.ui.phone.plugin.TitlePictures
 /** Phase 72: the case file, the case on the table and the question of the night. */
 internal object P72Wiring : PhaseWiring {
     override fun apps(at: PlayingTitle): List<AppPlugin> =
-        listOf(CaseFilePlugin(at.owner, pictures(at)) { at.owner.caseFile(it) })
+        listOf(CaseFilePlugin(at.owner, at.title, pictures(at)) { at.owner.caseFile(it) })
 
     override fun tools(at: PlayingTitle): List<SurfacePlugin> {
         // The clip under a sentence that is said stays silent until the tools of a playback carry the phone's sounds.
