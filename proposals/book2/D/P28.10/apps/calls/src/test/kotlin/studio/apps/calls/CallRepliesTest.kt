@@ -82,7 +82,23 @@ internal class CallRepliesTest {
         repeat(2) { assertNull(bound.request(saved.copy())) }
     }
 
-    @Test fun unboundOrAmbiguousReplyAndUnsupportedDurationStayClosed() {
+    @Test fun shortRingDotsAndConfirmationShareTheRemainingTimeAcrossFocusLoss() {
+        val offer = choice.copy(durationMs = 6000)
+        val bound = assertNotNull(CallReplies.authorize(host, open, offer, label, "out"))
+        val first = visit(bound)
+        assertEquals(listOf(1, 2, 2, 3), listOf(1999L, 1, 1999, 1).map(first::sample))
+        val stale = assertNotNull(first.press(1999, Message))
+        first.loss()
+        val resumed = visit(bound)
+        stale.choose(Long.MAX_VALUE)
+        assertEquals(3, resumed.sample(0))
+        assertTrue(inputs.isEmpty())
+        assertNotNull(resumed.press(0, Message)).choose(1)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertTrue(thread.isEmpty())
+    }
+
+    @Test fun unboundOrAmbiguousReplyAndConflictingDurationStayClosed() {
         assertNull(CallReplies.authorize(host, open, choice.copy(message = null), label, "out", 18000))
         assertNull(CallReplies.authorize(host, open, choice, " ", "out", 18000))
         assertNull(CallReplies.authorize(host, open, choice, label, "send", 18000))

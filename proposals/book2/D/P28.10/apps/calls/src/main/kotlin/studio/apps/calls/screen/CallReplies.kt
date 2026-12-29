@@ -1,7 +1,6 @@
 package studio.apps.calls.screen
 
 import studio.apps.calls.RealInterruptions
-import studio.engine.director.CallTiming
 import studio.engine.query.CallLog
 import studio.engine.query.Kind
 import studio.engine.session.CallFact.Open
@@ -12,23 +11,23 @@ internal class CallReplies private constructor(
     private val grant: RealInterruptions.Grant,
     private val open: Open,
     private val label: String,
-    private val durationMs: Long,
+    private val choice: Offer.Choice,
 ) {
     companion object {
-        /** One message role per staged choice. Only the default waiting profile is supported by IncomingCall. */
+        /** One message role per staged choice. The incoming grant owns the entire active interval. */
         fun authorize(
             host: RealInterruptions,
             open: Open,
             choice: Offer.Choice,
             label: String,
             onTimeout: String,
-            durationMs: Long,
+            durationMs: Long = choice.durationMs,
         ): CallReplies? {
             if (choice.message == null || label.isBlank() || onTimeout.isBlank()) return null
             if (onTimeout == choice.message || onTimeout == choice.answer || onTimeout == choice.decline) return null
-            if (durationMs != CallTiming.ring(waiting = true).animationMs) return null
+            if (durationMs != choice.durationMs) return null
             val grant = host.authorize(open, choice) ?: return null
-            return CallReplies(host, grant, open, label, durationMs)
+            return CallReplies(host, grant, open, label, choice)
         }
     }
 
@@ -46,6 +45,9 @@ internal class CallReplies private constructor(
     inner class Visit(private val focus: RealInterruptions.Focus) {
         private var sheet: Sheet? = null
 
+        fun matches(owner: RealInterruptions, offer: Offer.Choice): Boolean =
+            owner === host && offer == choice && host.owns(grant, focus)
+
         fun gain() = focus.gain()
         fun loss() = focus.loss()
 
@@ -55,7 +57,7 @@ internal class CallReplies private constructor(
             focus.advance(ms)
             if (!focus.playing) return null
             val elapsed = host.save?.activeMs ?: return null
-            return 1 + (elapsed * 3 / durationMs).toInt()
+            return 1 + (elapsed * 3 / choice.durationMs).toInt()
         }
 
         fun press(ms: Long, control: Control): Sheet? {
