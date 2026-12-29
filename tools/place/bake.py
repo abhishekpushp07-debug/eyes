@@ -21,6 +21,7 @@ LAP = 0.004  # metres
 SKY = (0.93, 0.96, 1.0), 1.0
 SUN = (1.0, 0.95, 0.88), 1.15, 34  # colour, strength, and a disc this many degrees wide, so that its shadows are soft
 SUN_HEIGHT, SUN_FROM = 52, 325  # degrees above the horizon, and clockwise from the top of the drawing
+SHADE = 0.22  # no corner is darker: what stands against a wall is seen from behind once that wall is gone
 EXPOSURE, KNEE, DEPTH = 1.15, 0.6, 0.3  # above the knee light bends softly towards white; depth parts light from dark
 
 
@@ -162,7 +163,8 @@ def levels():
 
 
 def ship(level, room, points):
-    """The mesh takes the name of its level, and empty nodes keep the named points."""
+    """The mesh takes the name of its level, and empty nodes keep the named points. They stand beside it and not under
+    it: packing moves a mesh out of a node with children, and then hiding the level by its name would hide nothing."""
     name, room.hide_render = level.name, False
     bpy.data.objects.remove(level)
     room.name = name
@@ -175,7 +177,6 @@ def ship(level, room, points):
         room.data.attributes.remove(room.data.attributes[name])
     for point, place in points.items():
         node = bpy.data.objects.new(point, None)
-        node.parent = room
         node.matrix_world = place
         bpy.context.scene.collection.objects.link(node)
 
@@ -201,7 +202,7 @@ def main(source, folder, side):
     floors = levels()
     used = atlas.unwrap([room for _, room, _ in floors])
     whole = together([room for _, room, _ in floors])
-    lit = cleaned(baked("DIFFUSE", whole, side // 2, LIGHT_SAMPLES, {"DIRECT", "INDIRECT"}))
+    lit = np.hypot(cleaned(baked("DIFFUSE", whole, side // 2, LIGHT_SAMPLES, {"DIRECT", "INDIRECT"})), SHADE)
     tint = baked("DIFFUSE", whole, side, TINT_SAMPLES, {"COLOR"})
     shine = baked("EMIT", whole, side, TINT_SAMPLES, {"EMIT"})
     bpy.data.objects.remove(whole)

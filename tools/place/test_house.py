@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """The house style keeps its word. usage: python test_house.py"""
+import math
 import unittest
 
 import bpy
-import house
 from mathutils import Vector
+
+import house
+from sight import sight
 
 
 def picture():
@@ -35,6 +38,14 @@ class HouseTest(unittest.TestCase):
         faces, side = house.sheet_of(bpy.data.objects["wall.south"])
         self.assertEqual((0, 1, 0), tuple(round(c) for c in side))
         self.assertTrue(all(f.normal.dot(side) > 0.999 for f in faces))
+
+    def test_nobody_inside_sees_through_the_room(self):
+        look, eye = sight(), Vector((1.05, 0.4, 1.6))
+        for turn in range(0, 360, 2):
+            for up in range(-88, 90, 4):
+                a, b = math.radians(turn), math.radians(up)
+                way = Vector((math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b)))
+                self.assertIsNotNone(look(eye, way)[0], (turn, up))
 
     def test_a_wrong_name_is_refused_with_its_rule(self):
         room = bpy.data.objects["level.ground"]

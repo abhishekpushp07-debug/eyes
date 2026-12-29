@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The three facts of the test room are true in its geometry. usage: python test_storeroom.py"""
+import math
 import sys
 import time
 import unittest
@@ -49,6 +50,15 @@ class StoreroomTest(unittest.TestCase):
         self.assertEqual(4, len(house.parts("stand")))
         self.assertGreaterEqual(len(house.parts("tape")), 8)
         self.assertEqual(2, len(house.parts("level")))
+
+    def test_nobody_inside_sees_through_the_room(self):
+        for stand in house.parts("stand"):
+            eye = stand.matrix_world.translation
+            for turn in range(0, 360, 3):
+                for up in range(-87, 90, 6):
+                    a, b = math.radians(turn), math.radians(up)
+                    way = Vector((math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b)))
+                    self.assertIsNotNone(self.look(eye, way)[0], (stand.name, turn, up))
 
     def test_touch_the_clean_square_is_as_large_as_the_crate_and_nothing_stands_on_it(self):
         self.assertEqual(sorted(size("thing.crate")[:2]), sorted(size("thing.square")[:2]))

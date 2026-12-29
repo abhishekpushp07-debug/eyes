@@ -46,6 +46,8 @@ class BakeTest(unittest.TestCase):
         self.assertEqual({"level.ground", "spot.box", "stand.a", "tape.box-a", "tape.box-b"}, set(names))
         self.assertEqual([1.05, 1.6, -0.4], [round(v, 3) for v in names["stand.a"]["translation"]])
         self.assertEqual(1, len(model["meshes"]))
+        self.assertIn("mesh", names["level.ground"])
+        self.assertNotIn("children", names["level.ground"], "packing would take the mesh out of the named node")
         (material,), (part,) = model["materials"], model["meshes"][0]["primitives"]
         self.assertIn("KHR_materials_unlit", material["extensions"])
         self.assertFalse(material.get("doubleSided"), "a wall must be nothing from behind")

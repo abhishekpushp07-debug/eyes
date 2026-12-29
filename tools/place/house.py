@@ -250,7 +250,7 @@ def _fill(opening, at):
     deep = WALL if opening.kind == "gap" else RECESS
     quad = lambda u, w, v, x, out, tint: ([at(w, v, out), at(u, v, out), at(u, x, out), at(w, x, out)], tint)
     corners = [(a, low), (b, low), (b, top), (a, top)]
-    faces = [([at(*p), at(*q), at(*q, deep), at(*p, deep)], "wall") for p, q in zip(corners, corners[1:] + corners[:1])]
+    faces = [([at(*q), at(*p), at(*p, deep), at(*q, deep)], "wall") for p, q in zip(corners, corners[1:] + corners[:1])]
     if opening.kind == "door":
         faces = faces[1:]
         faces += [quad(a, b, low, top, deep, "door")]
