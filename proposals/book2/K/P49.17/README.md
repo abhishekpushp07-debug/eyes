@@ -1,0 +1,22 @@
+# P49.17 · The loop, timed
+
+From the checkpoint root run `bash K/P49.17/tools/dev/loop-timing.sh --fake lib build-loop`.
+In a checkout use `proposals/book2/K` in place of `K`. Use JDK 17+, Bash 5, GNU coreutils,
+cmp and the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. Use a fresh output directory.
+
+One JVM test saves three successive edits to temporary synthetic opcodes. P49.03 observes real file
+events with a 150 ms quiet interval. P49.02 caches identity lowering. P49.07 pushes into a fake
+folder and checks the selected snapshot. P49.08 receives the immutable result. The wording
+changes with the same world hash, insertion stays hidden after the current row, and an altered
+result stops replay before input two. The history callback is a fixed row probe only.
+
+The output loop.csv measures monotonic nanoseconds from file close through watch, compile,
+fake push, observer and redraw assignment. No pixel, cable, actual mini, engine, history visibility,
+release exclusion, Android or device evidence. DEV remains pending-device. A future authorized
+phone run needs isolated edits, the phone recording and a common timestamp reference for save
+and first changed pixel. Record all three latencies and check the two second wording target.
+
+Test-only module compilation uses fake independent epochs and explicitly voids each undispatched
+attempt. Keep real F0 enrollment before reads and H3 independent authority and receiver recovery.
+Preserve P49.03/.07/.08, P25.25, Book 1 GO, approved immutable P26.01, P42.25 GO, CAST-01,
+2D and level 0. No formal acceptance.
