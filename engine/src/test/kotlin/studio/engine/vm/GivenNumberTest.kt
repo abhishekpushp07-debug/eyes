@@ -101,10 +101,7 @@ internal class GivenNumberTest {
         input: Input,
     ): Target? {
         val waiting = Vm.run(pack, World.start(title, pack)).world
-        return assertNotNull(Vm.apply(pack, waiting, input).getOrNull())
-            .world.pending
-            .attempt(0)
-            .answer
+        return assertNotNull(Vm.apply(pack, waiting, input).getOrNull()).world.given(pack, 0)
     }
 
     private fun clock(minute: Int) = StoryClock(minute)
@@ -112,13 +109,10 @@ internal class GivenNumberTest {
     /** The player marked 11:10 to 11:20. Only the second range holds it, and the journal says so by its number. */
     @Test
     fun aNumberedAnswerKeepsItsNumberWhenRangesOverlap() {
-        val pack = pack(listOf(Target.Time(clock(600), clock(660)), Target.Time(clock(630), clock(690))), "x")
-        assertEquals(
-            Target.Pick(1, option = 0),
-            answered(pack, Input.Submit(0, Target.Time(clock(670), clock(680)))),
-            "live",
-        )
-        assertEquals(Target.Pick(1, option = 0), answered(pack, Input.Submit(0, Target.Pick(1))), "read back")
+        val late = Target.Time(clock(630), clock(690))
+        val pack = pack(listOf(Target.Time(clock(600), clock(660)), late), "x")
+        assertEquals(late, answered(pack, Input.Submit(0, Target.Time(clock(670), clock(680)))), "live")
+        assertEquals(late, answered(pack, Input.Submit(0, Target.Pick(1))), "read back")
     }
 
     @Test
@@ -126,8 +120,8 @@ internal class GivenNumberTest {
         val open = Target.Sequence(listOf(said("lamp"), said("door")), openTail = true)
         val pack = pack(listOf(open, said("wall")), "the lamp", "the door", "the wall")
         val given = Target.Sequence(listOf(said("the lamp"), said("the door"), said("the wall")), openTail = false)
-        assertEquals(Target.Pick(0, option = 0), answered(pack, Input.Submit(0, given)), "live")
-        assertEquals(Target.Pick(0, option = 0), answered(pack, Input.Submit(0, Target.Pick(0))), "read back")
+        assertEquals(open, answered(pack, Input.Submit(0, given)), "live")
+        assertEquals(open, answered(pack, Input.Submit(0, Target.Pick(0))), "read back")
     }
 
     @Test

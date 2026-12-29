@@ -9,6 +9,9 @@ import studio.script.model.ir.Target
 // What lay on the table of a case is remembered by what it is and never by its words: a message is its conversation
 // and its row. A new wording in an update then changes nothing, and a save holds no line of the story.
 
+/** It fits no message, so what holds it is refused, whatever the script says now. */
+internal val UNMATCHED: Target = Target.Message(ThreadId("unmatched"), "")
+
 /** The papers of a submission, when it is a table at all. */
 internal fun Target.table(): SetOf? = ((this as? Target.Against)?.target ?: this) as? SetOf
 
@@ -22,7 +25,7 @@ internal fun World.laid(
 internal fun World.refused(submitted: Target): Target {
     val table = submitted.table() ?: return submitted
     if (table.items.none { it is Target.Message }) return submitted
-    val kept = SetOf(table.items.map(::reference).toSet() + Target.Message(ThreadId("unmatched"), ""))
+    val kept = SetOf(table.items.map(::reference).toSet() + UNMATCHED)
     return (submitted as? Target.Against)?.copy(target = kept) ?: kept
 }
 
@@ -38,9 +41,10 @@ internal fun Target.messageRow(): Pair<ThreadId, Int>? {
     return (parts.last() as? Target.Pick)?.let { thread.id to it.index }
 }
 
-/** The grounds that a kept table stood on. What a player lays has no number in it. An option outlives its grounds. */
-internal fun InteractionDef.settledBy(table: Target): Target.Pick? {
-    val number = table.table()?.items?.firstNotNullOfOrNull { it as? Target.Pick } ?: return null
-    val thing = declared(number) ?: return number.takeIf { it.option in options.indices }
-    return number.takeIf { thing.isDeclaration() }
-}
+/** The grounds that a kept table stood on, while the script still has them. */
+internal fun InteractionDef.settledBy(table: Target): Target.Pick? =
+    table
+        .table()
+        ?.items
+        ?.firstNotNullOfOrNull { it as? Target.Pick }
+        ?.takeIf { declared(it) != null }

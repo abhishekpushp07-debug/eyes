@@ -189,7 +189,7 @@ internal class SessionActor(
     ) {
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
-        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
         world = step.world

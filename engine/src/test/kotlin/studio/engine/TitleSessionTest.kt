@@ -65,7 +65,7 @@ internal class TitleSessionTest {
             val journal = session.journal
             assertEquals(TOTAL, offered.size)
             assertEquals(TOTAL, journal.inputs.size)
-            assertEquals(offered.toList(), journal.inputs.toList())
+            assertEquals(offered.toList(), journal.inputs.map { (it as Input.Submit).copy(option = null) })
             assertEquals(TOTAL, session.world.stats.toolMisses)
             assertNull(session.state.value.lastRejection)
             val replay = assertIs<ReplayResult.Finished>(Replayer.replay(pack, World.start(title, pack), journal))

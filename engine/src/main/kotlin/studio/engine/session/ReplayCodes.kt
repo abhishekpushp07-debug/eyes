@@ -8,11 +8,9 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.address
-import studio.engine.vm.addressed
 import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
 import studio.engine.world.EpisodeResult
-import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
 import studio.engine.world.World
 import studio.kernel.ThreadId
@@ -36,13 +34,6 @@ internal class ReplayCodes(
     private val pins =
         result.carry.inventory.pins.keys
             .sortedBy { it.value }
-    private val threads = title.cast.threads.map { it.id }
-    private val files by lazy {
-        title.files
-            ?.files
-            .orEmpty()
-            .map { it.id }
-    }
 
     fun record(episode: CurrentEpisode): Replay {
         val compact = mutableListOf<Int>()
@@ -74,11 +65,12 @@ internal class ReplayCodes(
         for ((index, attempt) in after.world.pending.attempts) {
             val prior = before.pending.attempt(index)
             if (attempt.answers.size == prior.answers.size) continue
+            val option = attempt.answers.last().option
             when (val answer = attempt.answer) {
-                is ClauseTarget -> composed(index, answer)
-                is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
-                is SetOf -> laid(index, answer)
-                else -> write(Input.Choose(index, attempt.answers.last().option))
+                is ClauseTarget -> composed(listOf(COMPOSED, index, option), answer)
+                is Target.Pick -> addAll(listOf(ANSWER, index, option, answer.index))
+                is SetOf -> laid(listOf(LAID, index, option), answer)
+                else -> write(Input.Choose(index, option))
             }
             return
         }
@@ -86,10 +78,10 @@ internal class ReplayCodes(
 
     /** Letter by letter, because a later episode quotes the paper and the option alone cannot say it. */
     private fun MutableList<Int>.composed(
-        interaction: Int,
+        answer: List<Int>,
         paper: ClauseTarget,
     ) {
-        addAll(listOf(COMPOSED, interaction, paper.picked.size))
+        addAll(answer + paper.picked.size)
         for (clause in paper.picked) word(clause)
     }
 
@@ -100,22 +92,22 @@ internal class ReplayCodes(
 
     /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
     private fun MutableList<Int>.laid(
-        interaction: Int,
+        answer: List<Int>,
         table: SetOf,
     ) {
         val papers = table.items.mapNotNull { paper(it) }
-        addAll(listOf(LAID, interaction, papers.size))
+        addAll(answer + papers.size)
         papers.forEach(::addAll)
     }
 
     private fun paper(paper: Target): List<Int>? =
         when (paper) {
-            is Target.Pick -> listOf(ANSWER, paper.option ?: ANY, paper.index)
+            is Target.Pick -> paper.option?.let { listOf(ANSWER, it, paper.index) }
             is Target.Pin -> listOf(PIN, pins.position(paper.id))
-            is Target.File -> listOf(FILE, files.position(paper.id))
-            is Target.Line -> listOf(FILE, files.position(paper.file))
-            is LogRowTarget -> listOf(FILE, files.position(paper.file))
-            else -> paper.messageRow()?.let { (thread, seq) -> listOf(BOOKMARK, threads.position(thread), seq) }
+            is Target.File -> listOf(FILE, paper.id.value.code)
+            is Target.Line -> listOf(FILE, paper.file.value.code)
+            is LogRowTarget -> listOf(FILE, paper.file.value.code)
+            else -> paper.messageRow()?.let { (thread, seq) -> listOf(BOOKMARK, thread.value.code, seq) }
         }
 
     @Suppress("CyclomaticComplexMethod")
@@ -128,7 +120,7 @@ internal class ReplayCodes(
             is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
             is Input.DropPin -> pin(input.part?.let { DROP_PART } ?: DROP, input.thread, input.seq, input.part)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
-            is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
+            is Input.Timeout -> timeout(input)
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
             is Input.Fill -> fill(input)
             is Input.Act, is Input.Submit -> error("Resolve targets before encoding")
@@ -142,13 +134,23 @@ internal class ReplayCodes(
         seq: Int,
         part: Target?,
     ) {
-        addAll(listOf(tag, threads.position(thread), seq))
+        addAll(listOf(tag, thread.value.code, seq))
         if (part != null) word(part.address)
     }
 
     private fun MutableList<Int>.fill(input: Input.Fill) {
-        addAll(listOf(FILL, input.page, input.values.size))
-        addAll(input.values)
+        if (input.signed == null) {
+            addAll(listOf(FILL, input.page, input.values.size))
+            addAll(input.values)
+        } else {
+            addAll(listOf(SIGNED, input.page, input.signed.size))
+            input.signed.forEach { word(it) }
+        }
+    }
+
+    private fun MutableList<Int>.timeout(input: Input.Timeout) {
+        val taken = input.option
+        addAll(if (taken == null) listOf(TIMEOUT, input.interaction) else listOf(SILENCE, input.interaction, taken))
     }
 
     private fun MutableList<Int>.present(input: Input.Present) {
@@ -157,7 +159,7 @@ internal class ReplayCodes(
             addAll(listOf(PROOF, input.interaction, pins.position(input.pin)))
         } else {
             addAll(listOf(if (saved.part == null) BOOKMARK else BOOKMARK_PART, input.interaction))
-            addAll(listOf(threads.position(saved.thread), saved.seq))
+            addAll(listOf(saved.thread.value.code, saved.seq))
             saved.part?.let { word(it.address) }
         }
     }
@@ -177,82 +179,11 @@ internal class ReplayCodes(
         }
 
     fun journal(): Journal {
-        val codes = result.replay.codes
-        val source = codes.iterator()
-        val inputs = mutableListOf<Input>()
-        while (source.hasNext()) inputs.add(source.read(codes.size))
-        return Journal(inputs.toPersistentList())
+        val reader = CodeReader(title, choices, pins, pack.header.episode, result.replay.codes)
+        return Journal(reader.inputs().toPersistentList())
     }
 
-    @Suppress("CyclomaticComplexMethod")
-    private fun Iterator<Int>.read(limit: Int): Input =
-        when (val tag = next()) {
-            SEND -> Input.Send
-
-            PROOF -> Input.Present(next(), pins[next()])
-
-            BOOKMARK -> Input.Present(next(), PlayerPin(threads[next()], next(), pack.header.episode))
-
-            PIN -> Input.PinIt(pins[next()])
-
-            SAVE -> Input.SavePin(threads[next()], next())
-
-            DROP -> Input.DropPin(threads[next()], next())
-
-            BOOKMARK_PART -> Input.Present(next(), PlayerPin(threads[next()], next(), pack.header.episode, part(limit)))
-
-            SAVE_PART -> Input.SavePin(threads[next()], next(), part(limit))
-
-            DROP_PART -> Input.DropPin(threads[next()], next(), part(limit))
-
-            HINT -> Input.Hint(next())
-
-            TIMEOUT -> Input.Timeout(next())
-
-            DISMISS -> Input.Dismiss(next())
-
-            FILL -> fill(limit)
-
-            COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
-
-            ANSWER -> Input.Submit(next(), number())
-
-            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
-
-            // The VM treats an empty, unaddressed message fragment as an unmatched target.
-            MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
-
-            else -> choices[tag]
-        }
-
-    /** The option first and then the place in it, so that an update may add to an earlier option. */
-    private fun Iterator<Int>.number(): Target.Pick {
-        val option = next().takeIf { it != ANY }
-        return Target.Pick(next(), option)
-    }
-
-    private fun Iterator<Int>.paper(): Target =
-        when (next()) {
-            ANSWER -> number()
-            PIN -> Target.Pin(pins[next()])
-            FILE -> Target.File(files[next()])
-            else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
-        }
-
-    private fun Iterator<Int>.fill(limit: Int): Input.Fill {
-        val page = next()
-        return Input.Fill(page, List(size(limit)) { next() })
-    }
-
-    private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
-
-    private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
-
-    private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
-
-    private companion object {
-        const val ZERO = 0
-        const val ANY = -1
+    internal companion object {
         const val SEND = -1
         const val PROOF = -2
         const val BOOKMARK = -3
@@ -270,8 +201,13 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
+        const val SIGNED = -20
+        const val SILENCE = -21
 
         // Only among the papers of a case.
         const val FILE = -1
     }
 }
+
+/** A place in a list moves when an update adds to it, a name does not. Below zero, so that no old place can be one. */
+internal val String.code: Int get() = hashCode() or Int.MIN_VALUE

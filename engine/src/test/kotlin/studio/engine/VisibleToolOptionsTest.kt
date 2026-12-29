@@ -71,7 +71,7 @@ internal class VisibleToolOptionsTest {
             time.advanceUntilIdle()
             assertFalse(session.confirmLocalToolOption(frame, row, NONE, DELAY_MS, receipts::add))
             assertEquals(listOf(true), receipts)
-            assertEquals(Input.Submit(FIRST, Target.Pin(ticket)), session.journal.inputs.single())
+            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
         }
     }
 
@@ -123,7 +123,7 @@ internal class VisibleToolOptionsTest {
             time.advanceUntilIdle()
             assertTrue(session.searchOptions(frame, NONE, DELAY_MS).isEmpty())
             assertEquals(listOf(true), receipts)
-            assertEquals(Input.Submit(FIRST, thread.id, message.seq), session.journal.inputs.single())
+            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
         }
     }
 

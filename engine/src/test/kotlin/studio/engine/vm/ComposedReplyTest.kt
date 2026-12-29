@@ -93,7 +93,11 @@ internal class ComposedReplyTest {
                 rows.first { it.seq >= given.seq }.words()
             },
         )
-        assertEquals<List<Input>>(route, desk.kept(world to journal).inputs)
+        val taken = listOf(SECOND, THIRD, THIRD, FIRST)
+        assertEquals<List<Input>>(
+            route.zip(taken) { page, option -> page.copy(option = option) },
+            desk.kept(world to journal).inputs,
+        )
     }
 
     private fun Item.words() = ((this as? Item.Bubble)?.body as? Body.Text)?.text

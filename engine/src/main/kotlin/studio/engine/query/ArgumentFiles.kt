@@ -86,7 +86,7 @@ private fun SessionState.archivePage(
     for (row in view.items(OpContext.InThread(thread))) {
         if (row.seq >= FIRST_ARGUMENT_ROW) break
         val text = (row as? Item.Bubble)?.archiveText() ?: return ArgumentFile(source, null, persistentListOf())
-        passages.add(Target.Message(thread, text) to text)
+        passages.add(Target.Message(thread, text, row.seq) to text)
     }
     return ArgumentFile(source, null, passages.build())
 }

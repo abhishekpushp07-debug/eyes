@@ -9,6 +9,7 @@ import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.Fold
+import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -24,12 +25,23 @@ internal fun Execution.submit(input: Input.Submit): String? {
     val def = open(index) ?: return "Interaction is not open"
     if (def.present != Presentation.TOOL && def.present != Presentation.ACTION) return "No target is requested"
     val target = input.target
+    if (input.option != null) return repeat(input, input.option)
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
-    val number = target as? Target.Pick ?: def.settledBy(target)
-    if (number != null) return pickNumbered(def, number, input)
+    if (target is Target.Pick) return pickNumbered(def, target, index)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
-    if (option != null) return pick(Input.Choose(index, option), world.given(def, option, selected))
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) } ?: return miss(input)
+    return pick(Input.Choose(index, option), world.given(def, option, selected))
+}
+
+/** A journal says what came of it, so nothing is looked up again. */
+private fun Execution.repeat(
+    input: Input.Submit,
+    option: Int,
+): String? =
+    if (option == Input.UNANSWERED) miss(input) else pick(Input.Choose(input.interaction, option), input.target)
+
+private fun Execution.miss(input: Input.Submit): String? {
+    val index = input.interaction
     val pending = world.pending
     val previous = pending.attempt(index)
     val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
@@ -39,27 +51,26 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/**
- * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
- * keeps its words, and the papers of a case come with it. When an update took the thing away, the option still stands.
- */
+/** Looking the thing up again by its content could find another target that fits as well. */
 private fun Execution.pickNumbered(
     def: InteractionDef,
-    submitted: Target.Pick,
-    input: Input.Submit,
+    number: Target.Pick,
+    index: Int,
 ): String? {
-    val number = def.placed(submitted)
-    val option = number?.option ?: return "Target index is out of range"
     val thing = def.declared(number)
-    val table = input.target.table()
-    if (table == null && thing != null && !world.allowsInfo(pack, thing)) return "Target index is out of range"
-    val kept = if (table != null) input.target else thing as? ClauseTarget
-    return pick(Input.Choose(input.interaction, option), kept ?: number.takeIf { thing != null && def.names(option) })
+    val option = def.optionOf(number)
+    if (thing == null || option == null) return "Target index is out of range"
+    return pick(Input.Choose(index, option), thing as? ClauseTarget ?: def.named(option, thing))
 }
 
-/** Whether the option alone cannot say which of the declared things the player handed in. */
-private fun InteractionDef.names(option: Int): Boolean =
-    tool in ToolKinds.argued && options[option].targets.size > ONE_THING
+/** Only where the option alone cannot say which of its things the player handed in. */
+private fun InteractionDef.named(
+    option: Int,
+    thing: Target,
+): Target.Pick? {
+    val several = tool in ToolKinds.argued && options[option].targets.size > ONE_THING
+    return Target.Pick(thing.code, option).takeIf { several }
+}
 
 private fun World.given(
     question: InteractionDef,
@@ -67,12 +78,10 @@ private fun World.given(
     selected: Target,
 ): Target? {
     if (selected is ClauseTarget) return selected
-    val targets = question.options[option].targets
-    val chosen = targets.indexOfFirst { it.matches(selected) }
-    val number = Target.Pick(chosen, option)
+    val thing = question.options[option].targets.first { it.matches(selected) }
     val table = selected.table()
-    if (table != null && targets[chosen].isDeclaration()) return laid(number, table)
-    return number.takeIf { question.names(option) }
+    if (table != null && thing.isDeclaration()) return laid(Target.Pick(thing.code, option), table)
+    return question.named(option, thing)
 }
 
 /** What was handed in, as the writer declared it, or the paper the player composed, or the papers of a case. */
@@ -163,6 +172,7 @@ public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<
 
 /** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
 private fun World.candidates(target: Target.Message): List<Item.Bubble> {
+    target.row?.let { return listOfNotNull(bubble(target.thread, it)) }
     val fitting = bubbles(target).toList()
     return fitting.filter { it.searchableText() == target.fragment }.ifEmpty { fitting }
 }
@@ -175,8 +185,13 @@ private fun World.message(
     seq: Int?,
 ): Item.Bubble? {
     if (seq == null) return candidates(target).firstOrNull()
-    return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
+    return bubble(target.thread, seq)
 }
+
+private fun World.bubble(
+    thread: ThreadId,
+    seq: Int,
+): Item.Bubble? = threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 
 private fun World.bubbles(target: Target.Message): Sequence<Item.Bubble> {
     val key = Fold.normalize(target.fragment)

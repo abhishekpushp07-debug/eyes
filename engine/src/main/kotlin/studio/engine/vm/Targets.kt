@@ -6,20 +6,19 @@ import studio.script.model.ir.Target
 
 /** The thing that a number stands for. Null when the script no longer has it. */
 public fun InteractionDef.declared(number: Target.Pick): Target? {
-    val placed = placed(number) ?: return null
-    return options[placed.option ?: return null].targets.getOrNull(placed.index)
+    val option = number.option ?: return options.flatMap { it.targets }.getOrNull(number.index)
+    return options.getOrNull(option)?.targets?.firstOrNull { it.code == number.index }
 }
 
-/** A number that counts through all options, as journals of the first book do, becomes a place inside its option. */
-internal fun InteractionDef.placed(number: Target.Pick): Target.Pick? {
-    if (number.option != null) return number.takeIf { it.option in options.indices }
-    var place = number.index
-    for ((option, entry) in options.withIndex()) {
-        if (place in entry.targets.indices) return Target.Pick(place, option)
-        place -= entry.targets.size
-    }
-    return null
+/** Without an option the number counts through all of them, as journals of the first book do. */
+internal fun InteractionDef.optionOf(number: Target.Pick): Int? {
+    if (number.option != null) return number.option
+    val holders = options.flatMapIndexed { option, entry -> entry.targets.map { option } }
+    return holders.getOrNull(number.index)
 }
+
+/** What a save calls a declared thing. Its place would move with an update that puts another one in front. */
+internal val Target.code: Int get() = address.hashCode()
 
 /** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
 internal fun Target.matches(submitted: Target): Boolean =
