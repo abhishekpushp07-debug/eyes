@@ -75,7 +75,7 @@ internal class FilmQueryTest {
                 FeedRecord(films, listOf(DarkSpan(300_000, 540_000))),
             )
         }
-    private val spec = WallSpec("north", WALL, WallSpan(starts, 600_000), feeds)
+    private val spec = WallSpec("north", WALL, WallSpan(starts, 630_000), feeds)
     private val older = spec.copy(id = "older", item = -1, feeds = feeds.drop(1))
     private val way = Target.Sequence(listOf("a", "b").map(::camera))
     private val gap = SpanTarget(starts + 5, starts + 9, "north")
@@ -133,6 +133,20 @@ internal class FilmQueryTest {
     }
 
     @Test
+    fun noPageOpensWhileTheStoryStandsStillOrAnotherToolAsks() {
+        open("film(alone)", listOf(Moment(alone.id, 50))).use { time ->
+            time.perform(Intent.Pause)
+            assertNotNull(time.director.state.value.interaction)
+            assertNull(time.director.filmQuestion(time.director.state.value))
+            time.perform(Intent.Resume)
+            assertNotNull(time.director.filmQuestion(time.director.state.value))
+        }
+        open("film(alone)", listOf(Moment(alone.id, 50)), tool = "clock").use { time ->
+            assertNull(time.director.filmQuestion(time.director.state.value))
+        }
+    }
+
+    @Test
     fun aWallOneMessageAheadIsNotThereEvenWhenTheSameWordsCameBefore() {
         open("wall(north)", listOf(way, gap, Moment(seen.id, 5)), wallAhead = true).use { time ->
             val frame = time.director.state.value
@@ -172,7 +186,15 @@ internal class FilmQueryTest {
                 ).holes.single()
 
             fun can(target: Target) = time.director.visibleFilmTarget(time.director.state.value, target)
-            val good = listOf(way, spec.gap(hole), camera("c"), Moment(seen.id, 99), RegionAt(seen.id, 10, "cart"))
+            val good =
+                listOf(
+                    way,
+                    spec.gap(hole),
+                    SpanTarget(starts, starts + 11, "north"),
+                    camera("c"),
+                    Moment(seen.id, 99),
+                    RegionAt(seen.id, 10, "cart"),
+                )
             assertEquals(gap, spec.gap(hole))
             for (target in good) assertTrue(can(target), "$target")
             val bad =
@@ -181,7 +203,8 @@ internal class FilmQueryTest {
                     Target.Hotspot(AssetId("south"), "a"),
                     Target.Sequence(listOf(camera("a"))),
                     Target.Sequence(listOf(camera("a"), gap)),
-                    SpanTarget(starts + 5, starts + 11, "north"),
+                    SpanTarget(starts + 5, starts + 12, "north"),
+                    SpanTarget(starts + -1, starts + 9, "north"),
                     SpanTarget(starts + 5, starts + 9),
                     Moment(seen.id, 100),
                     Stretch(seen.id, 50, 100),
@@ -244,11 +267,12 @@ internal class FilmQueryTest {
         targets: List<Target>,
         resolve: Resolution = Resolution.COMMIT,
         wallAhead: Boolean = false,
+        tool: String = "film",
     ): SessionClock {
         val question =
             InteractionDef(
                 Presentation.TOOL,
-                "film",
+                tool,
                 resolve,
                 "Which?",
                 null,
