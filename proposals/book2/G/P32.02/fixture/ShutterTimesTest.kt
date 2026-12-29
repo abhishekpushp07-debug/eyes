@@ -1,7 +1,10 @@
 package studio.apps.chat.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.apps.chat.answer.DetailsAnswer
 import studio.engine.session.SessionState
@@ -34,6 +37,137 @@ internal class ShutterTimesTest {
     private val image = blank.copy(details = PictureDetails(StoryClock(1), StoryClock(33), "B"))
     private val photos = SessionPhotos { _, _ -> listOf(blank, image) }
     private val shutter = PhotoSource.Shutter(1, pin, listOf(link))
+
+    @Test fun acceptedPressAndCoveredFallbackPersistOnceBeforeSharingAndRestore() {
+        for (visible in listOf(true, false)) {
+            var disk = ShutterGrants.Saved()
+            var writes = 0
+            var flashes = 0
+            session.state.value = SessionState({ row }, allowed = visible)
+            val writer = ShutterGrants(session, 1, disk) { next ->
+                disk = next
+                writes++
+                true
+            }
+            val cue = {
+                assertEquals(listOf(capture), disk.captures)
+                assertTrue(disk.links.isEmpty())
+                if (visible) flashes += 1
+            }
+            assertTrue(writer.accept(pin, capture.taken, row, cue))
+            assertFalse(writer.accept(pin, capture.taken, row, cue))
+            assertEquals(if (visible) 1 else 0, flashes)
+            assertEquals(1, writes)
+            session.state.value = SessionState({ row.copy() }, playback = 2, restoredThrough = row.seq)
+            assertFalse(writer.share(pin, row.seq, page))
+            val restored = ShutterGrants(session, 2, disk) { next ->
+                disk = next
+                writes++
+                true
+            }
+            assertFalse(restored.accept(pin, capture.taken, row, cue))
+            assertNull(session.photoTimes(photos, page, restored.source(pin), words, { page }))
+            assertTrue(restored.share(pin, row.seq, page, "A"))
+            assertFalse(restored.share(pin, row.seq, page, "B"))
+            assertEquals(listOf(link), disk.links)
+            assertEquals(2, writes)
+            session.state.value = SessionState({ row.copy() }, playback = 3, restoredThrough = item.seq)
+            val reopened = ShutterGrants(session, 3, disk) { error("read only") }
+            val panel = requireNotNull(session.photoTimes(photos, page, reopened.source(pin), words, { page }))
+            assertEquals(listOf(capture.taken, sent, null), panel.rows.map { it.storyTime })
+            assertEquals("A", panel.rows.last().value)
+        }
+    }
+
+    @Test fun declinedAndNestedSavesCannotPublishOrConsumeAnAssociation() {
+        var attempts = 0
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, ShutterGrants.Saved()) {
+            attempts++
+            assertFalse(writer.accept(pin, capture.taken, row))
+            assertFalse(writer.share(pin, row.seq, page))
+            assertTrue(writer.source(pin).saved.none())
+            attempts % 2 == 0
+        }
+        assertFalse(writer.accept(pin, capture.taken, row) { error("unsaved cue") })
+        assertFalse(writer.share(pin, row.seq, page))
+        assertTrue(writer.accept(pin, capture.taken, row))
+        assertFalse(writer.share(pin, row.seq, page))
+        assertTrue(writer.source(pin).saved.none())
+        assertTrue(writer.share(pin, row.seq, page, "A"))
+        assertEquals(link, writer.source(pin).saved.single())
+        assertEquals(4, attempts)
+    }
+
+    @Test fun unknownWriteOutcomeRequiresReloadAndFailedFeedbackNeverRepeatsTheGrant() {
+        var disk = ShutterGrants.Saved()
+        val writer = ShutterGrants(session, 1, disk) {
+            disk = it
+            error("receipt lost")
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            writer.accept(pin, capture.taken, row) { error("unexpected cue") }
+        }
+        assertEquals("receipt lost", failure.message)
+        assertFalse(writer.accept(pin, capture.taken, row))
+        val reopened = ShutterGrants(session, 1, disk) { error("duplicate") }
+        assertFalse(reopened.accept(pin, capture.taken, row))
+        val fresh = ShutterGrants(session, 1, ShutterGrants.Saved()) { true }
+        assertThrows(IllegalStateException::class.java) {
+            fresh.accept(pin, capture.taken, row) { error("cue unavailable") }
+        }
+        assertFalse(fresh.accept(pin, capture.taken, row))
+        assertTrue(fresh.share(pin, row.seq, page))
+    }
+
+    @Test fun noShareFromAnUnrevealedPageAnOlderMessageOrAnotherGrant() {
+        val writer = ShutterGrants(session, 1, ShutterGrants.Saved(listOf(capture))) { error("wrong share") }
+        assertFalse(writer.share(PinId("BX"), row.seq, page))
+        assertFalse(writer.share(pin, row.seq + 1, page))
+        for (invalid in listOf(
+            PhotoPage(ThreadId("hidden"), item, 1),
+            PhotoPage(thread, item.copy(seq = row.seq - 1), 1),
+            PhotoPage(thread, item.copy(seq = row.seq), 1),
+            PhotoPage(thread, item.copy(dated = true), 1),
+            PhotoPage(thread, item.copy(body = Body.Media("audio")), 0),
+            PhotoPage(thread, item, 2),
+        )) assertFalse(writer.share(pin, row.seq, invalid))
+        session.state.value = SessionState({ row.copy(at = sent) })
+        assertFalse(writer.share(pin, row.seq, page))
+        session.state.value = SessionState({
+            session.state.value = SessionState({ row }, playback = 2)
+            row
+        })
+        assertFalse(writer.share(pin, row.seq, page))
+    }
+
+    @Test fun restoredPageWithoutALinkCannotAcquireOneByReplayingTheShare() {
+        session.state.value = SessionState({ row }, playback = 2, restoredThrough = item.seq)
+        val restored = ShutterGrants(session, 2, ShutterGrants.Saved(listOf(capture))) { error("restored page") }
+        assertFalse(restored.share(pin, row.seq, page))
+        assertNull(session.photoTimes(photos, page, restored.source(pin), words, { page }))
+    }
+
+    @Test fun restoreRejectsMissingOrAmbiguousAssociationsAndCopiesTheHostLists() {
+        for (records in listOf(
+            ShutterGrants.Saved(emptyList(), listOf(link)),
+            ShutterGrants.Saved(listOf(capture.copy(taken = sent)), listOf(link)),
+            ShutterGrants.Saved(listOf(capture, capture), listOf(link)),
+            ShutterGrants.Saved(listOf(capture), listOf(link, link)),
+        )) {
+            val writer = ShutterGrants(session, 1, records) { error("malformed association") }
+            assertFalse(writer.accept(pin, capture.taken, row))
+            assertFalse(writer.share(pin, row.seq, page))
+            assertNull(session.photoTimes(photos, page, writer.source(pin), words, { page }))
+        }
+        val captures = mutableListOf(capture)
+        val links = mutableListOf(link)
+        val restored = ShutterGrants.Saved(captures, links)
+        captures.clear()
+        links.clear()
+        assertEquals(listOf(capture), restored.captures)
+        assertEquals(listOf(link), restored.links)
+    }
 
     @Test fun viewerReadsOnlyTheCurrentPageAndUsesTheMessageDayAndSentTime() {
         session.state.value = SessionState({ error("art is not a grant") })

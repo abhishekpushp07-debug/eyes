@@ -22,14 +22,22 @@ Use PhotoSource.BoundArt only for ordinary art. The pinned model's AssetRef.kt d
 of PictureDetails as the revealed message date. Keep that date even if Taken is later than Sent.
 Ignore the optional file sent clock. Treat an out-of-range taken clock as absent.
 
-For an accepted shutter press or fallback, the grant cursor calls SessionState.shutterCapture
-with the playback, bound pin, accepted story instant and exact newly revealed PinDrop. Save the
-result once before requesting feedback, including when the shutter is covered. The cursor owns
-deduplication. A restored grant can verify a saved capture but cannot create a new one.
-At sharing time link the capture to the revealed photo occurrence. Use PhotoSource.Shutter
-for every shutter picture, even when the record is missing. Pass the playback that owns the
-loaded records and the independently bound pin. Require exactly one link to the pack, operation,
-thread, sequence and page. A changed pin, grant sequence or instant keeps the panel closed.
+Keep one ShutterGrants on the session writer per playback. Restore its Saved records from the
+same title, pack and save slot as the world. Its persist callback must commit the snapshot and
+the corresponding writer cursor atomically. Return true only after commit. A definite refusal
+allows retry. If persist throws, the write outcome is unknown and the writer must reopen from
+storage. It must never reuse that instance for writes.
+
+For a press or fallback, call accept with the bound pin, accepted story instant and exact newly
+revealed PinDrop. Omit feedback when covered. Only the first committed capture can request it.
+On an accepted share, call share with the independently bound pin, original grant sequence and
+revealed PhotoPage. Both operations reject restored rows. A restored capture can back a new
+share, but replaying an old page cannot create a missing association.
+
+Use source(boundPin) for every shutter picture even if recovery failed. The viewer requires one
+link to the exact pack, operation, thread, sequence and page. A different pin, grant sequence or
+instant keeps the panel closed. A duplicate grant or page, orphaned link or impossible ordering
+invalidates the snapshot. Never replace a missing grant with an art or message time.
 
 The model keeps P26.10 row order. Partial art shows only its supplied facts. Absent or blank fields
 place a single notice in the taken slot. Sent remains present. The device and notice are informational.
@@ -52,8 +60,11 @@ JVM evidence covers synthetic host doubles, grants and two panel content fixture
 checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
 the same photo, pin and sequence with a different grant instant. The prior viewer displayed that
 replacement time. replayWithSamePinAndSequenceCannotRewriteTaken now expects no panel.
-P30.15 at 9c8124617c877fca3cf57ff3628cbf8a97819c92 projects transient feedback without a story
-instant. A covered grant can skip that feedback. Actual writer delivery and storage remain open.
+The synthetic writer tests exercise refusal, reentry, unknown write outcome, failed feedback and
+restore before and after sharing. They use an in-memory save callback. P30.15 at
+9c8124617c877fca3cf57ff3628cbf8a97819c92 projects transient feedback without a story
+instant. A covered grant can skip that feedback. Actual writer delivery, save codec and atomic
+storage remain open.
 The pinned Compose footer still needs to bind these rows in place of its single info string.
 Keep real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1

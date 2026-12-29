@@ -34,6 +34,82 @@ internal fun SessionState.shutterCapture(
 /** The message may be shared later. Never replace the saved instant with the sharing time. */
 internal data class ShutterLink(val photo: PhotoOccurrence, val capture: ShutterCapture, val device: String? = null)
 
+private fun SessionState.hasCapture(capture: ShutterCapture): Boolean {
+    val row = pinArrival(capture.pin)?.row ?: return false
+    return row.pin == capture.pin && row.seq == capture.grantSeq && row.at == capture.taken
+}
+
+private class RevealedPhoto(
+    val photo: PhotoOccurrence,
+    val item: Item.Bubble,
+    val count: Int,
+    val sent: StoryInstant,
+)
+
+private fun TitleSession.revealedPhoto(page: PhotoPage): RevealedPhoto? {
+    val item = page.item as? Item.Bubble ?: return null
+    val media = item.body as? Body.Media ?: return null
+    if (media.kind != "photo" || page.page !in 0 until media.count) return null
+    val sent = item.messageTime ?: return null
+    val origin = mediaOrigin(page.thread, item) ?: return null
+    return RevealedPhoto(PhotoOccurrence(origin, page.thread, item.seq, page.page), item, media.count, sent)
+}
+
+/** One per playback on the session writer. Save atomically with its grant or share cursor. */
+internal class ShutterGrants(
+    private val session: TitleSession,
+    private val playback: Long,
+    restored: Saved,
+    private val persist: (Saved) -> Boolean,
+) {
+    class Saved(captures: List<ShutterCapture> = emptyList(), links: List<ShutterLink> = emptyList()) {
+        val captures = buildList { addAll(captures) }
+        val links = buildList { addAll(links) }
+        val valid = captures.distinctBy { it.grantSeq }.size == captures.size &&
+            links.distinctBy { it.photo }.size == links.size &&
+            links.all { it.capture in captures && it.capture.grantSeq < it.photo.seq }
+    }
+
+    private var saved = restored
+    private var writing = false
+
+    private fun commit(frame: SessionState, before: Saved, next: Saved): Boolean {
+        if (writing || saved !== before || session.state.value !== frame || !next.valid) return false
+        writing = true
+        // A throwing writer may already have committed. Reopen from storage before another write.
+        val committed = persist(next)
+        if (committed) saved = next
+        writing = false
+        return committed
+    }
+
+    /** Both press and fallback deliver the accepted grant here, even when feedback is suppressed. */
+    fun accept(boundPin: PinId, at: StoryInstant, row: Item.PinDrop, feedback: () -> Unit = {}): Boolean {
+        val before = saved
+        val frame = session.state.value
+        if (writing || !before.valid || before.captures.any { it.grantSeq == row.seq }) return false
+        val capture = frame.shutterCapture(playback, boundPin, at, row) ?: return false
+        if (!commit(frame, before, Saved(before.captures + capture, before.links))) return false
+        if (session.state.value === frame) feedback()
+        return true
+    }
+
+    /** Only the writer's accepted share may associate this grant with a revealed page. */
+    fun share(boundPin: PinId, grantSeq: Int, page: PhotoPage, device: String? = null): Boolean {
+        val before = saved
+        val frame = session.state.value
+        if (writing || !before.valid || frame.playback != playback) return false
+        val capture = before.captures.singleOrNull { it.grantSeq == grantSeq && it.pin == boundPin } ?: return false
+        val photo = session.revealedPhoto(page)?.photo ?: return false
+        if (photo.seq <= frame.restoredThrough || grantSeq >= photo.seq) return false
+        if (before.links.any { it.photo == photo } || !frame.hasCapture(capture)) return false
+        val link = ShutterLink(photo, capture, device)
+        return commit(frame, before, Saved(before.captures, before.links + link))
+    }
+
+    fun source(boundPin: PinId) = PhotoSource.Shutter(playback, boundPin, if (saved.valid) saved.links else emptyList())
+}
+
 /** The writer identifies a shutter even when the saved association cannot be recovered. */
 internal sealed interface PhotoSource {
     data object BoundArt : PhotoSource
@@ -52,16 +128,13 @@ internal fun TitleSession.photoTimes(
     val frame = state.value
     fun live() = current() === page && state.value === frame
     if (!frame.allowsMedia() || !live()) return null
-    val item = page.item as? Item.Bubble ?: return null
-    val media = item.body as? Body.Media ?: return null
-    if (media.kind != "photo" || page.page !in 0 until media.count) return null
-    val sent = item.messageTime ?: return null
-    val origin = mediaOrigin(page.thread, item) ?: return null
-    val photo = PhotoOccurrence(origin, page.thread, item.seq, page.page)
-    val pages = photos.pages(page.thread, item)
-    if (pages.size != media.count || !live()) return null
+    val revealed = revealedPhoto(page) ?: return null
+    val photo = revealed.photo
+    val sent = revealed.sent
+    val pages = photos.pages(page.thread, revealed.item)
+    if (pages.size != revealed.count || !live()) return null
     val asset = pages[page.page]
-    if (asset.kind != "image" || asset.op != origin.operation) return null
+    if (asset.kind != "image" || asset.op != photo.origin.operation) return null
     if (source is PhotoSource.BoundArt) {
         val details = asset.details
         // PictureDetails clocks use the revealed message date, even when the capture clock is later.
@@ -71,9 +144,7 @@ internal fun TitleSession.photoTimes(
     if (source !is PhotoSource.Shutter || source.playback != frame.playback) return null
     val link = source.saved.singleOrNull { it.photo == photo } ?: return null
     val capture = link.capture
-    if (capture.pin != source.boundPin || !live()) return null
-    val row = frame.pinArrival(source.boundPin)?.row ?: return null
-    if (row.pin != capture.pin || row.seq != capture.grantSeq || row.at != capture.taken) return null
+    if (capture.pin != source.boundPin || !live() || !frame.hasCapture(capture)) return null
     return PhotoTimes.fromViewer(photo, sent, capture.taken, link.device, words, ::live, format)
 }
 
