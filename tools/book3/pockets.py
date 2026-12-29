@@ -15,7 +15,8 @@ from pathlib import Path
 
 BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold is a new file.
 WHOLE, MOST_FILES = 25, 4
-CLOSING = (24, 25)
+CLOSING = (24, 25)  # the player's walk and the gate
+TESTED = ("JVM", "SIM")
 KINDS = ("JVM", "SHOT", "SIM", "BUILD", "DOC", "DEV", "LIVE", "STORY")
 ID = r"P\d\d\.\d\d"
 # Orders are written by people: the module may be missing, and words may stand beside the numbers.
@@ -83,14 +84,15 @@ def parse(path, name):
             part = None
         before = line
     for pocket in pockets:
+        named = re.findall(r"[\w./-]+/\w+Test\.kt", " ".join(check["text"] for check in pocket["checks"]))
+        pocket["files"] += [f for f in dict.fromkeys(named) if "..." not in f and f not in pocket["files"]]
         pocket["tests"] = sorted(set(re.findall(r"(\w+Test)\.kt", " ".join(pocket["files"]))))
     return pockets, wrong
 
 
-def has_code(pocket):
-    """Without a [JVM] check there is none in what waits for story or server, in the walk (24) and in the gate (25)."""
+def needs_file(pocket):
     kinds = {check["kind"] for check in pocket["checks"]} | {pocket["tier"]}
-    return "JVM" in kinds or not (kinds & {"STORY", "LIVE"} or int(pocket["id"][-2:]) in CLOSING)
+    return not kinds & {"STORY", "LIVE"} and int(pocket["id"][-2:]) not in CLOSING
 
 
 def ancestors(pockets):
@@ -133,8 +135,12 @@ def review(pockets, older, base):
                 say(f"{key} needs {dep}, which does not exist", phase)
         if len(p["files"]) > MOST_FILES:
             say(f"{key} has {len(p['files'])} files, at most {MOST_FILES}", phase)
-        if not p["files"] and has_code(p):
+        if not p["files"] and needs_file(p):
             say(f"{key} has no file: name whole paths, one with `...` does not count", phase)
+        tested = any("/" in file and file.endswith("Test.kt") for file in p["files"])
+        for number, check in enumerate(p["checks"], 1):
+            if check["kind"] in TESTED and not tested:
+                say(f"{key} check {number} [{check['kind']}] names no test file, the whole path of a `Test.kt`", phase)
         if not p["checks"]:
             say(f"{key} has no check", phase)
     under = None

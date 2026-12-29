@@ -29,6 +29,7 @@ a `DEV`, `pending-live` a `LIVE`, `pending-story` a `STORY`. `built` means its c
 it is open, never finished, and a crew with more than five is warned. A `done` pocket may stand on all of these and on
 `pending-build`, never on one that is blocked, waiting or missing. Book 1 keeps its four marks. From Book 2 on a `done` row with a
 `JVM` check needs a test named in its order. The result counts in every module that the head of the pocket or its `Files` name.
+In Book 3's work orders each `JVM` and `SIM` check needs the whole path of a `...Test.kt`, under `Files` or in the check itself.
 The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. A phase with an error in its orders is left
 out and named, the others are written. Everybody may read what is wrong with a work order with `--check`; until a phase has 25
 pockets most rules only warn.
