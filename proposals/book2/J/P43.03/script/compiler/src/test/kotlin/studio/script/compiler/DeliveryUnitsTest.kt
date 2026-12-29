@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.script.compiler.delivery.*
 import studio.script.compiler.report.MediaBudget
+import java.nio.file.Files
 import java.security.MessageDigest
 
 class DeliveryUnitsTest {
@@ -21,11 +22,44 @@ class DeliveryUnitsTest {
     }
 
     @Test fun duplicateMissingAndOnDemandFirstAreRejected() {
-        val first = Cut("base", listOf(1), true)
+        val first = Cut("first", listOf(1), true)
         assertEquals("DELIVERY_EPISODE_TWICE", errorOf(first, Cut("extra", listOf(1, 2), false)))
         assertEquals("DELIVERY_FIRST_NOT_INSTALLED", errorOf(first.copy(base = false)))
         assertEquals("DELIVERY_COVERAGE", errorOf(first))
         assertEquals("DELIVERY_UNIT_ID", errorOf(first.copy(id = "../outside")))
+    }
+
+    @Test fun declarationsMatchMeasuredOutputAndRejectReservedNamesAcrossTitles() {
+        val cuts = listOf(Cut("both", listOf(2, 1), true))
+        val declared = listOf(Declaration("demo", 2), Declaration("other", 2, cuts))
+        val expected = deliveryPlan(declared).flatten()
+        val actual = deliveryUnits(listOf(sample, sample.copy(prefix = "other", cuts = cuts))).getOrThrow()
+        assertEquals(expected, actual.map { it.cut })
+        for (name in listOf("base", "demo_e2")) {
+            val bad = Declaration("other", 2, listOf(cuts.single().copy(id = name)))
+            val error = assertThrows(IllegalArgumentException::class.java) { deliveryPlan(declared.take(1) + bad) }
+            assertEquals("DELIVERY_UNIT_ID", error.message)
+        }
+    }
+
+    @Test fun writeCompleteFreshTreesAndLeaveEarlierOutputIntactOnRejection() {
+        val parent = Files.createTempDirectory("units-")
+        try {
+            val (root, cuts) = writeDeliveryUnits(listOf(sample), parent)
+            for (folder in deliveryUnits(listOf(sample)).getOrThrow()) {
+                assertTrue(folder.cut in cuts)
+                for ((path, data) in folder.files) {
+                    assertArrayEquals(data, Files.readAllBytes(root.resolve("${folder.cut.id}/$path")))
+                }
+            }
+            val (next, _) = writeDeliveryUnits(listOf(sample.copy(prefix = "new")), parent)
+            assertFalse(Files.exists(next.resolve("demo_e2")))
+            media[0] = 1
+            assertThrows(IllegalArgumentException::class.java) { writeDeliveryUnits(listOf(sample), parent) }
+            assertArrayEquals(byteArrayOf(7, 9), Files.readAllBytes(root.resolve("demo_e2/media/demo.bin")))
+        } finally {
+            parent.toFile().deleteRecursively()
+        }
     }
 
     @Test fun sharedFileOnceAndCompleteManifest() {
