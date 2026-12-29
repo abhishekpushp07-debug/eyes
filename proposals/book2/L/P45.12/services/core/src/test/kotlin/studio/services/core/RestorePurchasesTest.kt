@@ -1,6 +1,11 @@
 package studio.services.core
 
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -34,18 +39,17 @@ class RestorePurchasesTest {
         check(fake.buy(pass).last() == owned)
     }
 
-    // Stand-in for P45.10 on fresh installs with at most one pass. No revocation or acknowledgement here.
+    // Fresh installs only. The separate app test supplies P45.10 with a removal plan.
     private suspend fun query(): StoreResult<Entitlements> {
         queries++
         val owner = disk()
-        when (val result = fake.owned()) {
+        val purchases = when (val result = fake.owned()) {
             is Failure -> return result
-            is Value -> for (item in result.value) {
-                if (!owner.record(item.product, Purchase(item.receipt, item.signature))) {
-                    return Failure(StoreFailure.Rejected)
-                }
+            is Value -> result.value.associate { item ->
+                item.product to Purchase(item.receipt, item.signature)
             }
         }
+        if (!owner.reconcile(purchases, emptyMap())) return Failure(StoreFailure.Rejected)
         return Value(disk().read())
     }
 
@@ -95,5 +99,42 @@ class RestorePurchasesTest {
         seed("invalid")
         check(session.restore() == Failure(StoreFailure.Rejected))
         check(queries == 2 && !disk().read().covers(title, 4))
+    }
+
+    @Test fun retiredSessionCannotReportFirstOrManualResultsOrQueryAgain() = runBlocking {
+        val held = disk().also { check(it.record(pass, proof)) }.read()
+        val rejected = Failure(StoreFailure.Rejected)
+        for (first in listOf(true, false)) {
+            var current = true
+            var calls = 0
+            var reports = 0
+            val reply = CompletableDeferred<StoreResult<Entitlements>>()
+            val starting = async(start = CoroutineStart.UNDISPATCHED) {
+                RestorePurchases.start({ current }, {
+                    if (++calls == 1 && !first) Value(disk().read()) else reply.await()
+                }) { reports++ }
+            }
+            val manual = if (first) null else async(start = CoroutineStart.UNDISPATCHED) {
+                starting.await().restore()
+            }
+            check(!reply.isCompleted && calls == if (first) 1 else 2)
+            current = false
+            reply.complete(Value(held))
+            if (manual != null) check(manual.await() == rejected)
+            check(starting.await().restore() == rejected)
+            check(reports == (if (first) 0 else 1) && calls == reports + 1)
+        }
+    }
+
+    @Test fun cancelledQueryCannotPublishEvenIfItReturnsNormally() = runBlocking {
+        var reported = false
+        val attempt = async {
+            RestorePurchases.start({
+                currentCoroutineContext().cancel()
+                Value(disk().read())
+            }) { reported = true }
+        }
+        attempt.join()
+        check(attempt.isCancelled && !reported)
     }
 }

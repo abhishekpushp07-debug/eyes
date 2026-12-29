@@ -1,15 +1,39 @@
 package studio.services.core.pay
 
-/** One store session. The coordinator serializes each refresh and returns only complete, verified snapshots. */
-class RestorePurchases private constructor(private val query: suspend () -> StoreResult<Entitlements>) {
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+/** One store session. The coordinator serializes refreshes and returns only complete, verified snapshots. */
+class RestorePurchases private constructor(
+    private val current: () -> Boolean,
+    private val query: suspend () -> StoreResult<Entitlements>,
+) {
     companion object {
-        /** Start on the service writer, independently of opening a save or playing an installed episode. */
+        /** For a fixed session whose owner cancels all work before replacement. */
         suspend fun start(
             query: suspend () -> StoreResult<Entitlements>,
             onFirstQuery: (StoreResult<Entitlements>) -> Unit,
-        ): RestorePurchases = RestorePurchases(query).also { onFirstQuery(it.restore()) }
+        ): RestorePurchases = start({ true }, query, onFirstQuery)
+
+        /** Bind current to the coordinator's exact session on the service writer. Retirement is permanent. */
+        suspend fun start(
+            current: () -> Boolean,
+            query: suspend () -> StoreResult<Entitlements>,
+            onFirstQuery: (StoreResult<Entitlements>) -> Unit,
+        ): RestorePurchases {
+            val session = RestorePurchases(current, query)
+            val result = session.restore()
+            if (current()) onFirstQuery(result)
+            return session
+        }
     }
 
-    /** Offer and settings use the same query. Count purchased() on success. Failure is never an empty result. */
-    suspend fun restore(): StoreResult<Entitlements> = query()
+    /** Offer and settings count purchased() only on success. A failure never means zero purchases. */
+    suspend fun restore(): StoreResult<Entitlements> {
+        currentCoroutineContext().ensureActive()
+        if (!current()) return StoreResult.Failure(StoreFailure.Rejected)
+        val result = query()
+        currentCoroutineContext().ensureActive()
+        return if (current()) result else StoreResult.Failure(StoreFailure.Rejected)
+    }
 }
