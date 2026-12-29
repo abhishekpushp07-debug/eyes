@@ -19,7 +19,12 @@ overflow flag for every text node. Mark required horizontal scrolling explicitly
 Only a picture pan gets an exemption. The primary control must fit fully in the
 viewport at some vertical offset. The host accounts for insets and obstructions.
 
-Call assertPassed on the report. An optional UTF-8 exceptions file takes one
+The audit snapshots the requested IDs before rendering. Compare the immutable
+sceneIds list to the expected registry in order, then call assertPassed. A count
+alone cannot detect a substituted scene. The ID records what was requested.
+The renderer must still establish which screen the capture actually shows.
+
+An optional UTF-8 exceptions file takes one
 scene ID, a tab and a reason per line. Excused scenes still render and retain
 their violations. Duplicate or unknown IDs and blank reasons fail.
 

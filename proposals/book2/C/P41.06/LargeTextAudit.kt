@@ -2,6 +2,7 @@ package studio.ui.testkit.audit
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Collections
 
 data class AuditPhone(val width: Int, val height: Int, val density: Float) {
     init { require(width > 0 && height > 0 && density.isFinite() && density > 0) }
@@ -26,9 +27,12 @@ data class AuditLayout(
     val primary: String, val nodes: List<AuditNode>
 )
 
-data class LargeTextAudit(
-    val scenes: Int, val exceptions: Map<String, String>, val assertions: Int, val violations: Map<String, List<String>>
+class LargeTextAudit internal constructor(
+    val sceneIds: List<String>, val exceptions: Map<String, String>, val assertions: Int,
+    val violations: Map<String, List<String>>
 ) {
+    val scenes get() = sceneIds.size
+
     fun assertPassed() {
         val failures = violations - exceptions.keys
         check(failures.isEmpty()) { failures.toString() }
@@ -39,20 +43,21 @@ fun auditLargeText(
     registered: List<String>, small: AuditPhone, exceptionsFile: Path? = null,
     render: (String, AuditPhone, Float) -> AuditLayout
 ): LargeTextAudit {
-    require(registered.isNotEmpty() && registered.none { it.isBlank() })
-    require(registered.distinct().size == registered.size)
+    val ids = Collections.unmodifiableList(registered.toList())
+    require(ids.isNotEmpty() && ids.none { it.isBlank() })
+    require(ids.distinct().size == ids.size)
     val exceptions = mutableMapOf<String, String>()
     if (exceptionsFile != null) for (line in Files.readAllLines(exceptionsFile)) {
         val id = line.substringBefore('\t')
         val reason = line.substringAfter('\t', "").trim()
-        require(id in registered && reason.isNotEmpty() && id !in exceptions) { "Invalid exception for $id" }
+        require(id in ids && reason.isNotEmpty() && id !in exceptions) { "Invalid exception for $id" }
         exceptions[id] = reason
     }
 
     var assertions = 0
     val violations = mutableMapOf<String, MutableList<String>>()
     val minimum = 48.0 * small.density
-    for (scene in registered) {
+    for (scene in ids) {
         val layout = render(scene, small, 2f)
         require(layout.phone == small && layout.fontScale == 2f && layout.maxScrollY >= 0) {
             "Wrong capture for $scene"
@@ -83,5 +88,6 @@ fun auditLargeText(
             primary.bottom <= small.height.toLong() + layout.maxScrollY,
             "${layout.primary} unreachable by vertical scrolling")
     }
-    return LargeTextAudit(registered.size, exceptions, assertions, violations)
+    val frozen = violations.mapValues { Collections.unmodifiableList(it.value) }
+    return LargeTextAudit(ids, Collections.unmodifiableMap(exceptions), assertions, Collections.unmodifiableMap(frozen))
 }

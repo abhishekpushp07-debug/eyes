@@ -60,6 +60,15 @@ private fun regressions() {
     for (ids in listOf(emptyList(), listOf("x", "x"))) {
         check(runCatching { auditLargeText(ids, phone) { _, _, _ -> base } }.isFailure)
     }
+    val registry = mutableListOf("first", "second")
+    val rendered = mutableListOf<String>()
+    val snapshot = auditLargeText(registry, phone) { id, _, _ ->
+        rendered += id
+        if (id == "first") registry[1] = "replacement" else registry.clear()
+        base
+    }
+    check(rendered == listOf("first", "second") && snapshot.sceneIds == rendered && snapshot.scenes == 2)
+    check(runCatching { (snapshot.sceneIds as MutableList).clear() }.isFailure)
     val file = Files.createTempFile("audit", ".tsv")
     try {
         fun withException(text: String, ids: List<String> = listOf("sample")): LargeTextAudit {
@@ -71,6 +80,9 @@ private fun regressions() {
         waived.assertPassed()
         check(waived.exceptions.size == 1 && waived.violations.getValue("sample") == listOf(unreachable))
         val partial = withException(entry, listOf("sample", "another"))
+        check(runCatching { (partial.exceptions as MutableMap)["another"] = "bypass" }.isFailure)
+        check(runCatching { (partial.violations as MutableMap).clear() }.isFailure)
+        check(runCatching { (partial.violations.getValue("another") as MutableList).clear() }.isFailure)
         check(runCatching { partial.assertPassed() }.isFailure)
         for (bad in listOf("sample", "sample\t   ", "absent\treason", "$entry\n$entry")) {
             check(runCatching { withException(bad) }.exceptionOrNull() is IllegalArgumentException)
@@ -114,7 +126,7 @@ fun main() = fixture(Opener.Hub) { home, phone, _, _, _ ->
         }
     }
     report.assertPassed()
-    check(seen == ids && report.scenes == ids.size && report.exceptions.isEmpty())
+    check(seen == ids && report.sceneIds == ids && report.scenes == ids.size && report.exceptions.isEmpty())
     regressions()
     println("P41.06 synthetic | ${report.scenes} scenes, ${report.exceptions.size} exceptions, " +
         "${report.assertions} assertions | separate negative and exception checks passed")
