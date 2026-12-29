@@ -271,4 +271,55 @@ class DiffSinceTest {
         }
         assertEquals(8, reads)
     }
+
+    @Test
+    fun sameSizeSwapCannotHideAReaddedScriptOnEitherSide() {
+        val a = episode(1).source("a")
+        val b = episode(1).source("b")
+        val old = revision(a).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(b).copy(occurrence = current)
+        for (baseline in listOf(false, true)) {
+            val rows = object : List<Episode> by listOf(a) {
+                var first = true
+                override fun iterator(): Iterator<Episode> {
+                    val row = if (first == baseline) a else b
+                    first = false
+                    return listOf(row).iterator()
+                }
+            }
+            if (baseline) assertNull(compare(old.copy(episodes = rows), now))
+            else assertNull(compare(old, now.copy(episodes = rows)))
+        }
+    }
+
+    @Test
+    fun invalidatedEpisodeIteratorProducesNeitherAProjectionNorAPartialReport() {
+        val a = episode(1).source("a")
+        val rows = object : List<Episode> by listOf(a) {
+            override fun iterator(): Iterator<Episode> = throw ConcurrentModificationException()
+        }
+        val old = revision(a).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision().copy(episodes = rows, occurrence = current)
+        assertNull(compare(old, now))
+        val lines = mutableListOf<String>()
+        assertEquals(1, DiffSince { old to now }.run(args, lines::add))
+        assertTrue(lines.isEmpty())
+    }
+
+    @Test
+    fun reportingTitleChangesCannotRestoreADeletedSourceBehindTheProjection() {
+        val a = episode(1).source("a")
+        val rows = mutableListOf(episode(1).source("b"))
+        val keys = object : Map<String, Text> by emptyMap() {
+            override val keys: Set<String>
+                get() {
+                    rows[0] = a
+                    return emptySet()
+                }
+        }
+        val old = revision(a).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision().copy(occurrence = current, episodes = rows, titleKeys = keys)
+        assertNull(compare(old, now))
+        assertEquals(a, rows.single())
+    }
 }

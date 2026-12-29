@@ -25,8 +25,13 @@ For the synthetic builder check, call `project(tag, baseline, current)` inside t
 P49.23 diff read. Independently pin the authorized last tag and both distinct revision
 objects before enrollment. Set the baseline tag and each snapshot's occurrence to match.
 Keep both occurrences live throughout collection and discard on loss. The projection checks
-identities and tag on a single read. The host owns enrollment, liveness and retirement.
+identities and tag on a single resolution. The host owns enrollment, liveness and retirement.
 
+- Keep each episode list repeatable in its own order. The projection captures each list
+  once for both the script mapping and report, then checks both lists again. A partial
+  iteration, changed count or changed row blocks the projection. This shallow snapshot
+  cannot detect changes inside shared rows or changes after the last check. Keep all
+  inputs immutable and retire on change, even when undone.
 - Supply one Script per episode in both revisions. Give it a unique opaque ID and stable
   nonblank version for the exact source contents. The tag and script IDs use the builder's
   `[a-z0-9][a-z0-9-]{0,47}` format. No paths or source text.
@@ -36,11 +41,16 @@ identities and tag on a single read. The host owns enrollment, liveness and reti
   The independent expected and collected batches must also identify deletions.
   Only the checked payloadScripts list identifies current scripts to collect. A null
   list blocks collection. An empty list still requires complete source evidence.
+- Compare just the pinned endpoints. A script deleted at one tag and restored since
+  that tag belongs in the payload. Comparing equal endpoints alone cannot show an
+  intervening deletion.
 - The generated report and seasonBreak refer to the compiled revisions. Source edits can
   leave packs equal. A binding change can affect a pack while the script stays unchanged.
   Never infer changed script IDs or permission from the report or the exit code.
 
-Thirteen synthetic JVM tests, including eight builder subsets within one test. P49.02
+Sixteen synthetic JVM tests, including eight builder subsets within one test. The two
+re-add checks replace an episode between list traversals or during title reporting.
+An invalidated iterator stops both commands without emitting a partial report. P49.02
 capture, P06.21 real pack reads, P42.05 matching, trusted revision and source resolution,
 archive handling, CLI registration, Gradle and release checks remain open. Preserve F0
 inventory and enrollment, H3 recovery and dispatch, CAST-01, LOG_ROW, level 0, 2D fallback,

@@ -46,11 +46,14 @@ internal class DiffSince(
         if (!scriptId.matches(tag) || baseline === current) return null
         return read(tag) { before, after ->
             require(before.tag == tag && before.occurrence === baseline && after.occurrence === current)
-            val old = before.scripts()
-            val now = after.scripts()
+            val base = before.copy(episodes = before.rows())
+            val latest = after.copy(episodes = after.rows())
+            val old = base.scripts()
+            val now = latest.scripts()
             val removed = (old.keys - now.keys).sorted()
             val changed = (old.keys + now.keys).filter { old[it] != now[it] }.sorted()
-            val result = report(before, after)
+            val result = report(base, latest)
+            require(base.episodes == before.rows() && latest.episodes == after.rows())
             Projection(tag, baseline, current, changed, removed, result.seasonBreak, result.lines)
         }
     }
@@ -62,6 +65,16 @@ internal class DiffSince(
         script.id to Triple(header.season.value, header.episode, script.version)
     }.also { require(it.size == episodes.size) }
 
+    // Never let script selection and pack comparison iterate different episode inventories.
+    private fun Revision.rows(): List<Episode> = buildList {
+        val count = episodes.size
+        for (row in episodes) {
+            require(size < count)
+            add(row)
+        }
+        require(size == count && episodes.size == count)
+    }
+
     private fun <T> read(name: String, compare: (Revision, Revision) -> T): T? {
         return try {
             val (before, after) = resolve(name) ?: return null
@@ -69,6 +82,8 @@ internal class DiffSince(
         } catch (_: IllegalArgumentException) {
             null
         } catch (_: IOException) {
+            null
+        } catch (_: ConcurrentModificationException) {
             null
         }
     }
