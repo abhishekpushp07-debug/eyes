@@ -5,7 +5,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.invalid
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBar
 import studio.script.model.story.PaperTable
@@ -32,6 +34,24 @@ internal class PaperQuestions(
         if (lies) return null
         val told = "Nobody can give this answer to a question of the form $form about ${earlier?.file}: $answer"
         return invalid(question.ref, told, ProblemCode.BIND_PAPER_UNKNOWN)
+    }
+
+    /** The papers without which the table does not open: those the question names, and for a fit one that is right. */
+    fun needs(
+        question: BindingBlock,
+        options: List<OptionDef>,
+    ): List<Set<Target.File>> {
+        val form = question["form"].takeIf { it in PaperTable.FORMS } ?: return emptyList()
+        val named =
+            listOfNotNull(
+                question.paper("earlier"),
+                question.paper("later"),
+            ).map { setOf(Target.File(it.file)) }
+        if (form != "fit") return named
+        val right = options.filter { it.result != ChoiceResult.WRONG }.flatMap { it.targets }
+        return named.plusElement(
+            right.map { (it as? Target.Against)?.target ?: it }.filterIsInstance<Target.File>().toSet(),
+        )
     }
 
     private fun BindingBlock.paper(key: String): PaperRecord? = this[key]?.let { records[AssetId(it)] }

@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import studio.kernel.AppId
 import studio.kernel.SourceRef
+import studio.script.compiler.paper.PaperHeads
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
@@ -48,6 +49,9 @@ internal object TargetHeads {
             TargetHead("stretch(clip, 310, 420, 4)", TimeHeads::stretch),
             TargetHead("thing(clip, door, 310, 420)", TimeHeads::thing),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
+            TargetHead("same(note, letter, 3)", PaperHeads::same),
+            TargetHead("apart(note, letter, 3)", PaperHeads::apart),
+            TargetHead("paper(pad, number)", PaperHeads::paper),
         ).associateBy { it.example.substringBefore('(') }
 }
 

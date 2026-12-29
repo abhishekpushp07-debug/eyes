@@ -508,10 +508,10 @@ index 000000000..c03ac014d
 +}
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/doc/LiftFromReaderTest.kt b/apps/files/src/test/kotlin/studio/apps/files/doc/LiftFromReaderTest.kt
 new file mode 100644
-index 000000000..c90c83586
+index 000000000..01fbc5e06
 --- /dev/null
 +++ b/apps/files/src/test/kotlin/studio/apps/files/doc/LiftFromReaderTest.kt
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,56 @@
 +package studio.apps.files.doc
 +
 +import androidx.compose.ui.semantics.getOrNull
@@ -552,7 +552,7 @@ index 000000000..c90c83586
 +            val place = lines()
 +            assertTrue("Entry $last" in place, place.toString())
 +            val feet = spoken().count { it.endsWith("/ $PAGES") }
-+            assertTrue(feet > 0, spoken().toString())
++            assertTrue(feet > NONE, spoken().toString())
 +            assertEquals(feet, spoken().count { it == "Lift" }, "One word at the foot of every page")
 +            press("Lift")
 +            assertTrue(spoken().any { "Entry $last" in it }, "The page in the hand is the one that was lifted")
@@ -564,6 +564,7 @@ index 000000000..c90c83586
 +    private fun ReaderPlay.lines(): List<String> = nodes().mapNotNull { it.config.getOrNull(DocumentLineText) }
 +
 +    private companion object {
++        const val NONE = 0
 +        const val PAGES = 4
 +    }
 +}

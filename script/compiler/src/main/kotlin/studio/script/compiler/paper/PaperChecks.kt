@@ -4,33 +4,68 @@ import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.invalid
+import studio.script.model.story.PaperFeature
 import studio.script.model.story.PaperSheet
 import studio.script.model.story.TornEdge
 
 /** What a sheet cannot know about itself: whether the other sheets of its episode leave the question fair. */
 internal object PaperChecks {
     fun problems(records: List<PaperRecord>): List<Problem> =
-        looks(records) + letters(records) + tears(records) + envelopes(records)
+        looks(records) + names(records) + letters(records) + tears(records) + envelopes(records)
 
-    /** Whoever hears the page has only the words. Two traits that differ must not sound the same. */
-    private fun looks(records: List<PaperRecord>): List<Problem> =
-        records
-            .flatMap { record -> record.sheet.features.map { it to record } }
-            .groupBy { (trait, _) -> trait.id to Fold.normalize(trait.look) }
-            .values
-            .filter { alike -> alike.distinctBy { (trait, _) -> trait.value }.size > ONE }
-            .map { alike ->
-                val (trait, record) = alike.last()
-                val told = "Paper ${record.file}: ${trait.id} is called \"${trait.look}\" elsewhere with another value"
-                invalid(record.ref, told, ProblemCode.BIND_PAPER_INVALID)
-            }
+    /** Whoever hears the page has only the words, so they must differ and agree exactly as the values do. */
+    private fun looks(records: List<PaperRecord>): List<Problem> {
+        val traits = records.flatMap { record -> record.sheet.features.map { it to record } }
+        val alike =
+            traits.clash(
+                { Fold.normalize(it.look) },
+                { it.value },
+                "looks the same elsewhere with another value",
+            )
+        return alike +
+            traits.clash({ it.value }, { Fold.normalize(it.look) }, "has this value elsewhere with another look")
+    }
+
+    private fun List<Pair<PaperFeature, PaperRecord>>.clash(
+        one: (PaperFeature) -> String,
+        other: (PaperFeature) -> String,
+        told: String,
+    ): List<Problem> =
+        groupBy { (trait, _) -> trait.id to one(trait) }.values.mapNotNull { group ->
+            val (first, _) = group.first()
+            val (trait, record) = group.lastOrNull { (it, _) -> other(it) != other(first) } ?: return@mapNotNull null
+            record.wrong("${trait.id} (\"${trait.look}\") $told")
+        }
+
+    /** An answer names a place by its id alone. A dent counts the sides it is seen from, each once. */
+    private fun names(records: List<PaperRecord>): List<Problem> =
+        records.flatMap { record ->
+            val dents =
+                record.sheet.relief
+                    ?.dents
+                    .orEmpty()
+            val layers =
+                record.sheet.layers
+                    ?.layers
+                    .orEmpty()
+            val ids = record.sheet.features.map { it.id } + dents.map { it.id } + layers.map { it.id }
+            val twice = ids.groupBy { it }.filterValues { it.size > ONE }.keys
+            twice.map { record.wrong("two things on it have the id $it") } +
+                dents.filter { it.sides.distinct() != it.sides }.map {
+                    record.wrong(
+                        "the dent ${it.id} names a side twice",
+                    )
+                }
+        }
+
+    private fun PaperRecord.wrong(told: String): Problem =
+        invalid(ref, "Paper $file: $told", ProblemCode.BIND_PAPER_INVALID)
 
     /** A letter that sinks or prints pale is a habit only where the page shows it. */
     private fun letters(records: List<PaperRecord>): List<Problem> =
         records.flatMap { record ->
             record.sheet.letters().filter { it !in record.page }.map { letter ->
-                val told = "Paper ${record.file}: its machine is known by \"$letter\", which is nowhere on the page"
-                invalid(record.ref, told, ProblemCode.BIND_PAPER_INVALID)
+                record.wrong("its machine is known by \"$letter\", which is nowhere on the page")
             }
         }
 

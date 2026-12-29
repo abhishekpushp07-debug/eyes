@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.Words
+import studio.script.model.words.P59Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -42,7 +43,7 @@ internal class PairStripTest {
     private val empty = PairStrip<String>()
     private val looks =
         PairLooks<String>(
-            "Ek hi akshar dono kaagaz par chhuo",
+            Words.of("hi-Latn").text(P59Words.SAME_LETTER),
             { "Tail of the $it" },
             { "It hooks." },
         ) { Laid(turn = -8f) }

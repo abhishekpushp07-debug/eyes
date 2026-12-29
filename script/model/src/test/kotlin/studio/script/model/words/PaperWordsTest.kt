@@ -14,7 +14,7 @@ internal class PaperWordsTest {
     fun theLineOfTheFirstTouchSaysWhatToDoAndNeverWhatIsThere() {
         val first = lines.filterKeys { it.startsWith("paper.start.") }
         assertEquals(TABLES, first.keys.map { it.substringAfterLast('.') }.toSet())
-        assertEquals(emptyMap(), told(first, FOUND))
+        assertEquals(emptyMap(), told(first + lines.filterKeys { it == P59Words.SAME_LETTER }, FOUND))
     }
 
     private fun told(
@@ -33,9 +33,11 @@ internal class PaperWordsTest {
     private companion object {
         val BETWEEN = Regex("""[^\p{L}\p{M}\p{N}]+""")
         val TABLES = setOf("machine", "tear", "fold", "bar", "light", "layers")
+
+        /** A word that a title owns is missing here: checkGenericity keeps it out of every line. */
         val VERDICTS =
             "wrong correct match matches proof clue evidence fake forged suspicious " +
-                "sahi galat saboot suraag nakli jaali shak सही ग़लत गलत सबूत सुराग़ सुराग नक़ली नकली जाली शक"
+                "sahi galat suraag nakli jaali shak सही ग़लत गलत सबूत सुराग़ सुराग नक़ली नकली जाली शक"
         val FOUND =
             "pressed hidden rubbed watermark ink number daba chhupa mitaya syaahi watermark दबा छुपा छिपा मिटाया स्याही वॉटरमार्क"
     }

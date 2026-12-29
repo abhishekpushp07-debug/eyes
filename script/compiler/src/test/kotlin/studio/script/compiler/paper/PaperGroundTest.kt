@@ -7,7 +7,9 @@ import studio.kernel.AssetId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBox
@@ -108,6 +110,25 @@ internal class PaperGroundTest {
         }
     }
 
+    /** A wrong piece opens no table. With a hand every paper that is named has to be there. */
+    @Test
+    fun aQuestionNeedsItsPapersAndOneRightPiece() {
+        fun option(
+            file: String,
+            result: ChoiceResult,
+        ) = OptionDef(file, result = result, targets = listOf(Target.File(AssetId(file))))
+        val options = listOf(option("aside", ChoiceResult.WRONG), option("lower", ChoiceResult.RIGHT))
+        val desk = PaperQuestions(sheets.mapValues { (file, sheet) -> PaperRecord(file, sheet, "", here) })
+
+        fun needs(
+            form: String,
+            later: String?,
+        ) = desk.needs(question(form, "upper", later), options).map { some -> some.map { it.id.value } }
+        assertEquals(listOf(listOf("upper"), listOf("lower")), needs("fit", null))
+        assertEquals(listOf(listOf("upper"), listOf("aside")), needs("hand", "aside"))
+        assertEquals(emptyList(), needs("overlay", "aside"))
+    }
+
     @Test
     fun anAnswerLiesOnTheTableOfItsQuestion() {
         val word = Target.Against(ClaimId("one"), place("black", "bar-1"))
@@ -159,14 +180,7 @@ internal class PaperGroundTest {
             PaperRecord(file, sheet, if (file.value == later) pages.last() else pages.first(), here)
         },
     ).fault(
-        BindingBlock(
-            JsonObject(
-                mapOf("form" to JsonPrimitive(form), "earlier" to JsonPrimitive(earlier)) +
-                    listOfNotNull(later).associate { "later" to JsonPrimitive(it) } +
-                    ("claim" to JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive("one")))))),
-            ),
-            here,
-        ),
+        question(form, earlier, later),
         answer,
     )
 
@@ -200,4 +214,17 @@ internal class PaperGroundTest {
                     PaperFeature(id, "The $id", "It looks $value", value, listOf(box))
                 },
         )
+
+    private fun question(
+        form: String,
+        earlier: String,
+        later: String?,
+    ) = BindingBlock(
+        JsonObject(
+            mapOf("form" to JsonPrimitive(form), "earlier" to JsonPrimitive(earlier)) +
+                listOfNotNull(later).associate { "later" to JsonPrimitive(it) } +
+                ("claim" to JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive("one")))))),
+        ),
+        here,
+    )
 }

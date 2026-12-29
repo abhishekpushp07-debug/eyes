@@ -135,6 +135,29 @@ internal class PapersTest {
     }
 
     @Test
+    fun aFitWaitsUntilItsRightPieceHasCome() {
+        fun pieces(right: String): List<String>? {
+            val sheets =
+                listOf(
+                    "upper" to TornEdge.Side.BOTTOM,
+                    "lower" to TornEdge.Side.TOP,
+                    "stranger" to TornEdge.Side.TOP,
+                )
+            val table = sheets.associate { (id, side) -> id to PaperSheet(torn = TornEdge(side, teeth)) }
+            val lower = "hidden-lower" to table.getValue("lower")
+            val (yes, no) = listOf(right, "stranger").map { listOf(Target.File(AssetId(it))) }
+            val asking = PaperDesk(table + lower, yes, wrong = no)
+            return asking.ask("form" to "fit", "earlier" to "upper") {
+                question(it)?.others?.map { piece ->
+                    piece.file.value
+                }
+            }
+        }
+        assertEquals(listOf("lower", "stranger"), pieces(right = "lower"))
+        assertNull(pieces(right = "hidden-lower"), "Every piece on the table is wrong")
+    }
+
+    @Test
     fun theValueOfATraitCannotBeReachedFromAQuestion() =
         asked("hand first second") { frame ->
             val question = assertNotNull(question(frame))

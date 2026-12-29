@@ -90,10 +90,10 @@ public data class PaperDent private constructor(
 @Serializable
 @ConsistentCopyVisibility
 public data class PaperRelief private constructor(
-    val map: AssetId,
-    val left: AssetId,
-    val top: AssetId,
-    val right: AssetId,
+    @property:Shows("image") val map: AssetId,
+    @property:Shows("image") val left: AssetId,
+    @property:Shows("image") val top: AssetId,
+    @property:Shows("image") val right: AssetId,
     @Serializable(with = FrozenListSerializer::class)
     val dents: List<PaperDent>,
 ) {
@@ -125,7 +125,7 @@ public data class PaperRelief private constructor(
 public data class PaperLayer(
     val id: String,
     val kind: Kind,
-    val picture: AssetId,
+    @property:Shows("image") val picture: AssetId,
     /** What can be read or seen there, for everybody who does not see the picture. */
     val text: String,
     val place: PaperBox,
