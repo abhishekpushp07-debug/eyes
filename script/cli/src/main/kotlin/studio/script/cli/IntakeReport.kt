@@ -58,14 +58,14 @@ internal fun headline(intake: Intake): String {
     return if (parts.isEmpty()) "Everything plays." else parts.joinToString(" ") + " The rest plays."
 }
 
-private fun tell(
+internal fun tell(
     count: Int,
     one: String,
     several: String,
 ): String? = if (count == NONE) null else "$count ${if (count == SINGLE) one else several}."
 
 /** What nobody knows, each thing with a number in place of its name, for the name is a word of the story. */
-private fun Intake.fresh(): List<Pair<Need, Int>> {
+internal fun Intake.fresh(): List<Pair<Need, Int>> {
     val new = needs.filter { it.state == NeedState.New }
     val things = new.map { it.kind to it.name }.distinct()
     return new.map { it to things.indexOf(it.kind to it.name).inc() }
@@ -73,21 +73,26 @@ private fun Intake.fresh(): List<Pair<Need, Int>> {
 
 private fun Intake.playing() = needs.filter { it.state == NeedState.Ready }
 
-private fun Intake.waiting() = needs.mapNotNull { need -> (need.state as? NeedState.Planned)?.let { need to it.phase } }
+internal fun Intake.waiting() =
+    needs.mapNotNull { need ->
+        (need.state as? NeedState.Planned)?.let {
+            need to it.phase
+        }
+    }
 
 /** A row, its chapter and its line. */
-private fun Need.spot() = episode to ref.line
+internal fun Need.spot() = episode to ref.line
 
-private fun Need.strange(thing: Int) = "Thing $thing: a ${kind.name.lowercase()} of a kind nobody knows"
+internal fun Need.strange(thing: Int) = "Thing $thing: a ${kind.name.lowercase()} of a kind nobody knows"
 
-private fun Need.known() = words ?: "${kind.name.lowercase()} `$name`"
+internal fun Need.known() = words ?: "${kind.name.lowercase()} `$name`"
 
-private fun RuleResult.name(): String {
+internal fun RuleResult.name(): String {
     val kind = id.substringBefore('.')
     return id.takeIf { kind in ruleKinds && ruleTail.matches(id.removePrefix(kind)) } ?: "rule"
 }
 
-private fun RuleResult.place() = (episode ?: NONE) to NONE
+internal fun RuleResult.place() = (episode ?: NONE) to NONE
 
 private fun StringBuilder.findings(
     title: String,
@@ -100,7 +105,7 @@ private fun StringBuilder.findings(
     },
 )
 
-private fun StringBuilder.table(
+internal fun StringBuilder.table(
     title: String,
     head: String,
     rows: List<Pair<String, Pair<Int, Int>>>,
@@ -120,7 +125,7 @@ private fun where(places: List<Pair<Int, Int>>): String =
         if (known.isEmpty()) name else "$name: ${known.joinToString()}"
     }
 
-private fun StringBuilder.chapters(chapters: List<LooseChapter>) {
+internal fun StringBuilder.chapters(chapters: List<LooseChapter>) {
     if (chapters.isEmpty()) return
     appendLine().appendLine("## The chapters").appendLine()
     appendLine("| Chapter | ${numbers(chapters.first().counts).keys.joinToString(" | ")} |")
@@ -161,7 +166,7 @@ internal fun intakeJson(intake: Intake): String {
             put("playing", JsonArray(intake.playing().map { it.json() }))
             put("chapters", JsonArray(intake.chapters.map { it.json() }))
         }
-    return format.encodeToString(JsonObject.serializer(), result) + "\n"
+    return pageJson.encodeToString(JsonObject.serializer(), result) + "\n"
 }
 
 private fun Finding.json() =
@@ -171,7 +176,7 @@ private fun Finding.json() =
         put("line", line)
     }
 
-private fun Need.json(number: Pair<String, Int>? = null) =
+internal fun Need.json(number: Pair<String, Int>? = null) =
     buildJsonObject {
         put("kind", kind.name)
         if (state != NeedState.New) put("name", name)
@@ -196,7 +201,7 @@ private const val TOOL_WORDS =
     "Is one of the prompts a tool the phone has? Then name its word in RULES.md, as in `Tools: FIND search, CLOCK clock`."
 private const val NONE = 0
 private const val SINGLE = 1
-private val format = Json { prettyPrint = true }
+internal val pageJson = Json { prettyPrint = true }
 private val ruleKinds =
     setOf("clue", "guard", "rules", "require-message", "require-text", "min-per-episode", "min-average", "count-cards")
 private val ruleTail = Regex("""|\.(?:[0-9]+|input|proof|ledger)""")

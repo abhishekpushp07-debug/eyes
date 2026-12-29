@@ -10,18 +10,12 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.SYNC
 import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.copyToRecursively
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.moveTo
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.readLines
@@ -31,11 +25,7 @@ internal data class Sealed(
     val sums: Map<String, String>,
 )
 
-/**
- * Takes chapters in byte for byte and knows ever after whether one was touched. The new season is made complete beside the
- * old one and then takes its place, so whatever goes wrong the writer has the old state or the new one.
- */
-@OptIn(ExperimentalPathApi::class)
+/** Takes chapters in byte for byte and knows ever after whether one was touched. */
 internal object Seal {
     const val SUMS: String = "SHA256SUMS"
     private val row = Regex("""([0-9a-f]{64}) [ *](e[0-9]+\.(?:txt|story))""")
@@ -48,7 +38,7 @@ internal object Seal {
         replace: Set<Int> = emptySet(),
     ): Outcome<Sealed> =
         try {
-            settle(into)
+            Exchange(into).settle()
             val given = chapters.associate { it.name to it.file.bytes() }
             val held =
                 chapters.filter {
@@ -58,7 +48,7 @@ internal object Seal {
             val faults = broken(into) + held.map(::isSealed)
             if (faults.isEmpty()) Outcome.Ok(write(given, into)) else Outcome.Err(faults)
         } catch (_: IOException) {
-            into.beside(NEW).deleteRecursively()
+            Exchange(into).drop()
             val message = "The chapters could not be copied. Nothing has changed."
             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, message)))
         }
@@ -96,26 +86,16 @@ internal object Seal {
         given: Map<String, ByteArray>,
         into: Path,
     ): Sealed {
-        val made = into.beside(NEW).createDirectories()
-        if (into.exists()) into.copyToRecursively(made, followLinks = false, overwrite = true)
+        val exchange = Exchange(into)
+        val made = exchange.open()
         for ((name, bytes) in given) made.resolve(name).put(bytes)
         val sums = made.chapters().associate { it.name to it.sum() }
         made.resolve(SUMS).put(sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
         for ((name, bytes) in given) {
             if (differs(made.resolve(name), bytes)) throw IOException("The disk gave back something else")
         }
-        if (into.exists()) into.moveTo(into.beside(OLD), ATOMIC_MOVE)
-        made.moveTo(into, ATOMIC_MOVE)
-        into.beside(OLD).deleteRecursively()
+        exchange.take()
         return Sealed(sums)
-    }
-
-    /** Ends what a power cut left between the two moves. While the old season stood in its place, the new one may be half made. */
-    private fun settle(season: Path) {
-        val (made, old) = season.beside(NEW) to season.beside(OLD)
-        if (!season.exists() && old.exists()) (if (made.exists()) made else old).moveTo(season, ATOMIC_MOVE)
-        made.deleteRecursively()
-        old.deleteRecursively()
     }
 
     private fun isSealed(chapter: ChapterFile): Problem {
@@ -128,8 +108,6 @@ internal object Seal {
         message: String,
         line: Int = FIRST,
     ) = Problem(ProblemCode.STORY_SEAL_BROKEN, Severity.ERROR, message, SourceRef(name, line))
-
-    private fun Path.beside(ending: String): Path = resolveSibling(".$name$ending")
 
     private fun Path.chapters(): List<Path> =
         listDirectoryEntries()
@@ -157,7 +135,5 @@ internal object Seal {
         Files.write(this, bytes, CREATE, WRITE, TRUNCATE_EXISTING, SYNC)
     }
 
-    private const val NEW = ".seal-new"
-    private const val OLD = ".seal-old"
     private const val FIRST = 1
 }

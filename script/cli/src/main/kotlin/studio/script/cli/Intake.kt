@@ -47,11 +47,17 @@ internal class Intake(
 /** A line with such a code says nothing to the compiler. The others are read, yet something in them is wrong. */
 private fun String.isUnread() = startsWith("PARSE_") && !startsWith("PARSE_TEXT_") && this != "PARSE_FLAG_LOOKALIKE"
 
-internal fun readIntake(folder: Path): Intake {
-    val sources = readChapters(folder)
+internal fun readIntake(folder: Path): Intake = intakeOf(readChapters(folder), folder, ownWords(folder))
+
+/** [folder] is where the owner keeps the rules beside the chapters. */
+internal fun intakeOf(
+    sources: List<DraftSource>,
+    folder: Path,
+    vocab: Vocab,
+): Intake {
     val chapters = checkLoose(sources, folder)
     val whole = sources.map { it.whole() }
-    val draft = resolveDraft(whole, contacts(whole), vocab(folder))
+    val draft = resolveDraft(whole, contacts(whole), vocab)
     val notes = DraftNotes(draft)
     val questions = notes.questions()
     val asked = questions.toSet()
@@ -79,7 +85,7 @@ private fun LooseChapter.findings(): List<Finding> {
 }
 
 /** The words that open a tool are the title's own. RULES.md names them until there is a title: `Tools: FIND search, CLOCK clock`. */
-private fun vocab(folder: Path): Vocab {
+internal fun ownWords(folder: Path): Vocab {
     val tools = declared(folder, "Tools").associate { it.substringBeforeLast(' ') to it.substringAfterLast(' ') }
     return Vocab(tools = tools, quotedSpeech = true)
 }

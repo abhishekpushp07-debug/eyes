@@ -24,14 +24,16 @@ import kotlin.io.path.readText
 internal class LooseSeason(
     val chapters: List<SeasonEpisode>,
     val vocab: Vocab,
+    val sources: List<DraftSource>,
 ) {
     companion object {
         fun read(
             chapters: List<ChapterFile>,
             vocab: Vocab,
         ): LooseSeason {
-            val whole = chapters.map { DraftSource(it.number, it.file.readBytes()).whole() }
-            return LooseSeason(resolveDraft(whole, contacts(whole), vocab).tree.episodes, vocab)
+            val sources = chapters.map { DraftSource(it.number, it.file.readBytes()) }
+            val whole = sources.map { it.whole() }
+            return LooseSeason(resolveDraft(whole, contacts(whole), vocab).tree.episodes, vocab, sources)
         }
     }
 }
@@ -80,6 +82,10 @@ internal object Skeleton {
                 (if (old.endsWith("\n")) old else old + "\n") + rows
             }
     }
+
+    /** What the title at [folder] has of its files by now. */
+    fun files(folder: Path): Map<String, String> =
+        listOf(TITLE, CAST, PHONES).mapNotNull { path -> folder.text(path)?.let { path to it } }.toMap()
 
     /** A line of these files that still holds `# ?` waits for the writer. */
     fun open(files: Map<String, String>): List<Doubt> =

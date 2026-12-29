@@ -156,7 +156,7 @@ class SealTest {
 
     @Test
     fun aPowerCutLeavesTheOldSeasonOrTheNewOne() {
-        val (made, old) = listOf("new", "old").map { season.resolveSibling(".s1.seal-$it") }
+        val (made, old) = listOf("new", "old").map { season.resolveSibling(".s1.$it") }
         take(chapter(1, "a"))
         made.createDirectories().resolve("e1.txt").writeText("half")
         take(chapter(1, "a"))

@@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.cli.story.Doubt
+import studio.script.cli.story.NewVersion
 import studio.script.cli.story.Questions
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
@@ -25,7 +26,7 @@ class QuestionTest {
 
     /** What intake asks, and not what it calls a fault. */
     private val asked =
-        listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT) +
+        listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST) +
             ProblemCode.entries.map { it.name }.filter { code ->
                 listOf(
                     "STORY_CHAPTER_",

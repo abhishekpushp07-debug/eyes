@@ -68,8 +68,8 @@ class SkeletonTest {
 
     @Test
     fun thePracticeChaptersCompileWithNothingWrittenByHand() {
-        val practice = assertNotNull(ManifestReader.read(titles.resolve("tareekh")).getOrNull())
-        val chapters = (1..6).map { titles.resolve("tareekh/seasons/s1/e$it.txt") }
+        val practice = assertNotNull(ManifestReader.read(practiceTitle).getOrNull())
+        val chapters = (1..6).map { practiceTitle.resolve("seasons/s1/e$it.txt") }
         val season = moveIn(chapters, practice.manifest.vocab)
         write(Skeleton.of(season, TitleId("lamp")))
         assertEquals(emptyList(), errors())

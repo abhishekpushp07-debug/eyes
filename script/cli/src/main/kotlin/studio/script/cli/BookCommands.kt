@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.script.cli.story.MoveCommand
 import java.io.PrintStream
 import java.nio.file.Path
 
@@ -12,7 +13,8 @@ internal class BookCommand(
 /** By name, `studioc <name>`. A phase adds its one line. Null from a command means that its words made no sense. */
 internal val bookCommands: Map<String, BookCommand> =
     mapOf(
-        "story intake" to BookCommand("<folder> [--report <file.md>]", ::intake),
+        "story intake" to
+            BookCommand("<folder> [--report <file.md> | --into <title> [--replace e2,e3] [--dry-run]]", ::intake),
     )
 
 internal fun runBook(
@@ -36,6 +38,7 @@ private fun intake(
     root: Path,
     output: PrintStream,
 ): Int? {
+    if (MoveCommand.INTO in words) return MoveCommand.of(words)?.run(root, output)
     val (folder, report) = intakeArgs(words) ?: return null
     return runCatching {
         val chapters = root.draftFolder(folder)
