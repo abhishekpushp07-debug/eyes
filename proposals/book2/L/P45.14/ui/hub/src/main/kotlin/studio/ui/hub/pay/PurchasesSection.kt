@@ -24,13 +24,17 @@ class PurchasesSection(
     private var active: Restore? = null
     private var displayedIds: Set<ProductId>? = null
     private var retired = false
+    // An idle session may be replaced without a callback before the next render.
     var rows: List<OwnedPass> = emptyList()
+        get() = if (live()) field else emptyList()
         private set
     var status: String? = null
+        get() = if (live()) field else null
         private set
     var historyError: String? = null
+        get() = if (live()) field else null
         private set
-    val actions: List<PurchasesAction> get() = if (retired) emptyList() else PurchasesAction.entries
+    val actions: List<PurchasesAction> get() = if (live()) PurchasesAction.entries else emptyList()
     val help = listOf(
         "If payment is pending, the episodes will open when the store confirms it.",
         "If a pass is missing, switch to the store account you used and restore again.",

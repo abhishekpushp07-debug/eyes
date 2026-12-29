@@ -39,6 +39,12 @@ On account change retire the service session and discard its storage binding as 
 Retiring a section cannot cancel a service write or protect callbacks redirected by a host
 to another section.
 
+To reproduce stale settings, restore one named pass, fail the history launch and replace
+the session while the visit is idle. Read the old visit before another reply arrives.
+The previous pass, restore line, history error and actions could still appear. The test
+reads each field first in a separate visit. Each read now checks the session on the writer.
+The host must still trigger a redraw on replacement and discard any copied screen state.
+
 The JVM offer fixture uses the same service and a separate feedback instance per
 sheet opening. It exercises Restore with Buy disabled, retires the dismissed opening
 before reopening the same product, and checks verified delivery after a retry.

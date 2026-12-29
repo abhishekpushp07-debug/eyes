@@ -83,14 +83,33 @@ object PurchasesSectionTest {
             restoreQuery(y, second, empty, single)
             restoreLinks(y, second, empty, single)
             for (supersede in listOf(false, true)) retirement(y, second, empty, single, supersede)
+            idleReplacement(y, second, single)
             historyAndRefunds(y, second, single)
             val shots = PurchasesSectionShots()
             check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
             check(shots.onePassOwned.rows == listOf(OwnedPass("Sample title", "Season pass")))
             check(shots.onePassOwned.status == null)
-            println("PurchasesSectionTest passed restore, missing names, history, retirement and two shot inputs")
+            println("PurchasesSectionTest passed restore, names, history, retirement, idle replacement, 2 shot inputs")
         } finally {
             Files.deleteIfExists(file)
+        }
+    }
+
+    private fun idleReplacement(id: ProductId, pass: OwnedPass, owned: Entitlements) {
+        val sessions = RestorePurchases.Sessions()
+        val firstReads = listOf<PurchasesSection.() -> Boolean>(
+            { rows.isNotEmpty() }, { status != null }, { historyError != null }, { actions.isNotEmpty() },
+        )
+        for (visible in firstReads) {
+            val session = sessions.replace()
+            val section = PurchasesSection(mapOf(id to pass), owned, session::current)
+            section.restored(checkNotNull(section.pressRestore()), owned)
+            section.openOrderHistoryAndRefunds { false }
+            check(visible(section))
+            sessions.replace()
+            // No event or reply retires the old visit before the screen reads its first field.
+            check(!visible(section)) { "A replaced session remained visible in settings" }
+            check(section.pressRestore() == null)
         }
     }
 
