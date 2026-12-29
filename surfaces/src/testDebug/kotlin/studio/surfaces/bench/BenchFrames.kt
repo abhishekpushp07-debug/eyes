@@ -1,12 +1,20 @@
 package studio.surfaces.bench
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
+import studio.script.model.story.LayerKind
+import studio.ui.kit.Studio
 
 /** Every picture of the bench by its name, so that the reference and a quick look on a desk draw the same thing. */
 @Suppress("MagicNumber")
@@ -17,6 +25,8 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "strip-voice-gone" to { stripFrame(BenchFixture.TONE, Hands(voice = 0f)) },
         "strip-first-instant" to { stripFrame(0L, Hands()) },
         "strip-last-instant" to { stripFrame(BenchFixture.bench.lengthMs, Hands()) },
+        "faders-voice-up" to { fadersFrame(Hands()) },
+        "faders-voice-down" to { fadersFrame(Hands(voice = 0f, room = 60f)) },
     )
 
 @Composable
@@ -30,5 +40,17 @@ private fun stripFrame(
     Column {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().height(200.dp))
         stripMap(scene, reel, { hands })
+    }
+}
+
+@Composable
+private fun fadersFrame(set: Hands) {
+    val scene = benchScene()
+    val reel = remember { Reel(BenchFixture.TONE) }
+    var hands by remember { mutableStateOf(set) }
+    Column(Modifier.fillMaxSize()) {
+        strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
+        stripMap(scene, reel, { hands })
+        faders(LayerKind.entries.toPersistentList(), { hands }, { hands = it }, Modifier.padding(Studio.dimens.space16))
     }
 }
