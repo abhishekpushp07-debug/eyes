@@ -15,7 +15,10 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         private set
 
     private data class Terminal(val reason: DeliveryFailure?, val at: Long, val generation: Long?)
-    private class Installed(val attempt: Dispatch, val generation: Long, val at: Long)
+    private class Installed(val attempt: Dispatch, val generation: Long, val at: Long) {
+        var discardedAt: Long? = null
+        var scanning = false
+    }
     private var terminal: Terminal? = null
 
     enum class Start { Accepted, Refused, Unknown }
@@ -97,12 +100,35 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         return true
     }
 
+    private fun installation(attempt: Dispatch, generation: Long, at: Long) =
+        staged[attempt.id]?.takeIf { it.attempt === attempt && it.generation == generation && at >= it.at }
+
     /** A verified marker or definitive corruption resolves the original charge at discovery time. */
     fun verify(attempt: Dispatch, generation: Long, valid: Boolean, nowMs: Long): Boolean {
-        val installed = staged[attempt.id] ?: return false
-        if (installed.attempt !== attempt || installed.generation != generation || nowMs < installed.at) return false
-        staged.remove(attempt.id)
-        if (!valid) failed[attempt.id] = Failure(attempt, DeliveryFailure.Integrity, nowMs)
+        val installed = installation(attempt, generation, nowMs) ?: return false
+        if (installed.discardedAt != null) return false
+        resolve(attempt, valid, nowMs)
         return true
+    }
+
+    /** Only the transport may attest disposal. Pin its terminal before rescanning this exact installation. */
+    fun discard(attempt: Dispatch, generation: Long, at: Long, removed: (Dispatch, Long) -> Boolean): Boolean {
+        val installed = installation(attempt, generation, at) ?: return false
+        if (installed.discardedAt != null && installed.discardedAt != at) return false
+        installed.discardedAt = at
+        if (installed.scanning) return false
+        installed.scanning = true
+        try {
+            if (!removed(attempt, generation)) return false
+        } finally {
+            installed.scanning = false
+        }
+        resolve(attempt, false, at)
+        return true
+    }
+
+    private fun resolve(attempt: Dispatch, valid: Boolean, at: Long) {
+        staged.remove(attempt.id)
+        if (!valid) failed[attempt.id] = Failure(attempt, DeliveryFailure.Integrity, at)
     }
 }

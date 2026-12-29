@@ -207,4 +207,42 @@ class PlayAssetDeliveryTest {
             check(window.admit(client, file, 1002, false)?.number == 2)
         }
     }
+
+    @Test fun discardPinsOriginalTerminalUntilAnExactRescanEvenAcrossAnotherTransfer() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val newer = checkNotNull(session.admit(Any(), file.copy(version = "2"), 2, true))
+        val copy = ForegroundAttempts.Dispatch(client, file, 1, 0, first.transfer)
+        check(!session.discard(copy, 7, 2) { _, _ -> error("wrong original") })
+        check(!session.discard(first, 8, 2) { _, _ -> error("wrong generation") })
+        check(!session.discard(first, 7, 0) { _, _ -> error("predates install") })
+        check(!session.discard(first, 7, 2) { issued, gen ->
+            check(issued === first && gen == 7L)
+            check(!session.discard(first, 7, 2) { _, _ -> error("reentry") })
+            false
+        })
+        check(!session.verify(first, 7, true, 3) && !session.verify(first, 7, false, 3))
+        check(!session.discard(first, 7, 3) { _, _ -> error("different event") })
+        check(session.discard(first, 7, 2) { issued, gen -> issued === first && gen == 7L })
+        check(!session.discard(first, 7, 2) { _, _ -> error("duplicate") })
+        check(session.active === newer && session.settle(newer, null, 5))
+        check(session.admit(client, file, 1001, true) == null)
+        check(session.admit(client, file, 1002, false) == null)
+        check(session.admit(Any(), file, 1002, true)?.number == 2)
+    }
+
+    @Test fun inconclusiveDiscardRetainsChargeAndBlocksRotationAndLateReplay() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        check(runCatching { session.discard(first, 7, 2) { _, _ -> throw java.io.IOException() } }.isFailure)
+        check(!session.beginForeground(1) && session.admit(client, file, 99, true) == null)
+        check(session.discard(first, 7, 2) { _, _ -> true })
+        check(session.beginForeground(1))
+        check(session.admit(client, file, 1001, true) == null && session.admit(client, file, 1002, false) == null)
+        val retry = checkNotNull(session.admit(Any(), file, 1002, true))
+        check(retry.number == 1 && session.settle(retry, null, 1003, 8))
+        check(!session.discard(first, 7, 2) { _, _ -> error("old generation") })
+        check(!session.discard(first, 8, 1004) { _, _ -> error("old receipt") })
+        check(session.verify(retry, 8, true, 1004) && session.beginForeground(2))
+    }
 }
