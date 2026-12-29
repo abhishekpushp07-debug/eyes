@@ -123,6 +123,10 @@ internal class SeasonRules(
                 // 62
                 SoundRules,
                 // 63
+                SocialRules,
+                StreamRules,
+                EditRules,
+                FindRules,
                 // 64
                 // 65
                 SeasonCheck(::fieldProblems),

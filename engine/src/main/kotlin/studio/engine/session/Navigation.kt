@@ -47,12 +47,21 @@ internal val Input.bookmarkSeq: Int?
             else -> null
         }
 
+/** The earlier episode that a pin is taken from or given back to. Its rows are all revealed. */
+internal val Input.earlier: Int?
+    get() =
+        when (this) {
+            is Input.SavePin -> episode
+            is Input.DropPin -> episode
+            else -> null
+        }
+
 internal fun DirectorState.accepts(
     input: Input,
     world: World,
 ): Boolean {
     val row = input.bookmarkSeq ?: return accepts(input, world.seq)
-    return row <= revealed && interactive()
+    return (input.earlier != null || row <= revealed) && interactive()
 }
 
 internal fun DirectorState.accepts(
