@@ -41,6 +41,14 @@ internal fun SoundBench.page(
     return Page((plain + last).sortedWith(compareBy({ layer(it)?.kind }, { side(it) })), Clarity.SMUDGE in here)
 }
 
+/** All that can stand in words at one moment while the strip runs, if nothing hides any of it. */
+internal fun SoundBench.readable(atMs: Long): List<SoundMark> {
+    val here = marks.filter { it.during(atMs) }
+    val places = here.map { place(it) }
+    val read = marks.filter { atMs in it.toMs until it.readMs && place(it) !in places }
+    return here + read.groupBy { place(it) }.values.map { rows -> rows.maxBy { it.toMs } }
+}
+
 /** The one line for the reader: each sound with its layer and its side, and for what is hidden always the same sentence. */
 internal fun Lexicon.spoken(
     bench: SoundBench,

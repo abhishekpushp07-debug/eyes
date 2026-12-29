@@ -45,6 +45,7 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "bench-turned-left" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(-100f)) } },
         "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
         "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
+        "bench-half" to { deskFrame { half() } },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -94,6 +95,14 @@ private fun twoSidesFrame() {
     val bench = BenchFixture.bench
     val (one, two) = bench.marks
     writtenSound(bench, Page(listOf(one, two), something = true), true, Modifier.padding(Studio.dimens.space16))
+}
+
+/** Somebody speaks, the wheels behind are plain, and the hum lies hidden: the most that can stand in words at once. */
+@Suppress("MagicNumber")
+internal fun BenchDesk.half(): BenchDesk {
+    set(hands.copy(voice = 50f, room = 50f))
+    reel.follow(10_700L)
+    return this
 }
 
 /** Voice down, and a pin where the hum breaks. */
