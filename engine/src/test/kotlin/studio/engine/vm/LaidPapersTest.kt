@@ -13,12 +13,25 @@ import studio.engine.query.CaseFixture.Companion.said
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SavedJournal
 import studio.engine.session.ReplayCodes
+import studio.engine.world.Replay
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OptionDef
@@ -85,6 +98,41 @@ internal class LaidPapersTest {
         assertEquals(world.pending.attempt(FIRST), finished.pending.attempt(FIRST))
     }
 
+    /** An update brings a file and a conversation, and both stand in front of those that he laid. */
+    @Test
+    fun oneMoreInFrontShowsNoPaperThatHeNeverLaid() {
+        val bill = Target.File(AssetId("bill"))
+        val held = listOf(option("He came back", Grounds(listOf(leg(bill), leg(LINE), leg(KEY)))))
+        val evening = CaseFixture(held, files = shelf(bill))
+        val (world, codes) = evening.finish(bill, LINE, KEY)
+        val later = CaseFixture(held, files = shelf(Target.File(AssetId("new")), bill)).title
+        val chat = later.cast.threads.first()
+        val wall = ThreadDef(ThreadId("wall"), "Wall", chat.kind, "Wall", chat.host, chat.members)
+        val crowded = later.copy(cast = Cast(later.cast.contacts, listOf(wall) + later.cast.threads))
+        val result = assertNotNull(world.result).copy(replay = codes)
+        val read = ReplayCodes(crowded, evening.pack, result).journal().inputs.last()
+        assertEquals(world.pending.attempt(FIRST).answer, (read as Input.Submit).target)
+        assertEquals(listOf(bill, LINE.thread, KEY), world.papers())
+    }
+
+    private fun shelf(vararg files: Target.File): FileDirectory {
+        val date = StoryDate(YEAR, FIRST.inc(), FIRST.inc())
+        val rows =
+            files.map { (id) ->
+                val page = FileContent.Document(id.value, FileOrigin(SeasonId("s1"), FIRST.inc()), FIRST)
+                FileDef(id, FileDetails("a", id.value, date), page, FileVisibility.Always)
+            }
+        return FileDirectory(listOf(FileFolder("a", "A")), rows)
+    }
+
+    private fun CaseFixture.finish(vararg papers: Target): Pair<World, Replay> {
+        val input = Input.Submit(FIRST, SetOf(papers.toSet()))
+        val world = start(this)
+        val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
+        val current = CurrentEpisode(world.episode, "", "", journal = Journal().append(input, world, step))
+        return step.world to ReplayCodes(title, pack, assertNotNull(step.world.result)).record(current)
+    }
+
     @Test
     fun aNewWordingChangesNeitherARefusalNorTheAnswer() {
         val (world, journal) = case.play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
@@ -112,5 +160,9 @@ internal class LaidPapersTest {
         val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
         assertFalse(LINE.fragment.substringBefore(' ') in saved, saved)
         assertEquals(journal, Json.decodeFromString(SavedJournal, saved))
+    }
+
+    private companion object {
+        const val YEAR = 2020
     }
 }

@@ -15,6 +15,8 @@ import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
 import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
@@ -37,12 +39,6 @@ internal class ReplayCodes(
         result.carry.inventory.pins.keys
             .sortedBy { it.value }
     private val threads = title.cast.threads.map { it.id }
-    private val files by lazy {
-        title.files
-            ?.files
-            .orEmpty()
-            .map { it.id }
-    }
 
     fun record(episode: CurrentEpisode): Replay {
         val compact = mutableListOf<Int>()
@@ -111,11 +107,21 @@ internal class ReplayCodes(
     private fun paper(paper: Target): List<Int>? =
         when (paper) {
             is Target.Pick -> listOf(ANSWER, paper.option ?: ANY, paper.index)
-            is Target.Pin -> listOf(PIN, pins.position(paper.id))
-            is Target.File -> listOf(FILE, files.position(paper.id))
-            is Target.Line -> listOf(FILE, files.position(paper.file))
-            is LogRowTarget -> listOf(FILE, files.position(paper.file))
-            else -> paper.messageRow()?.let { (thread, seq) -> listOf(BOOKMARK, threads.position(thread), seq) }
+            is Target.Pin -> named(PIN, paper.id.value)
+            is Target.File -> named(FILE, paper.id.value)
+            is Target.Line -> named(FILE, paper.file.value)
+            is LogRowTarget -> named(FILE, paper.file.value)
+            else -> paper.messageRow()?.let { (thread, seq) -> named(BOOKMARK, thread.value) + seq }
+        }
+
+    /** By its name and never by its place in a list: an update may put one more in front of it. */
+    private fun named(
+        kind: Int,
+        name: String,
+    ): List<Int> =
+        buildList {
+            add(kind)
+            word(name)
         }
 
     @Suppress("CyclomaticComplexMethod")
@@ -217,7 +223,7 @@ internal class ReplayCodes(
 
             ANSWER -> Input.Submit(next(), number())
 
-            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
+            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper(limit) }.toSet()))
 
             // The VM treats an empty, unaddressed message fragment as an unmatched target.
             MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
@@ -231,12 +237,12 @@ internal class ReplayCodes(
         return Target.Pick(next(), option)
     }
 
-    private fun Iterator<Int>.paper(): Target =
+    private fun Iterator<Int>.paper(limit: Int): Target =
         when (next()) {
             ANSWER -> number()
-            PIN -> Target.Pin(pins[next()])
-            FILE -> Target.File(files[next()])
-            else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
+            PIN -> Target.Pin(PinId(word(limit)))
+            FILE -> Target.File(AssetId(word(limit)))
+            else -> Target.Sequence(listOf(Target.Thread(ThreadId(word(limit))), Target.Pick(next())))
         }
 
     private fun Iterator<Int>.fill(limit: Int): Input.Fill {
