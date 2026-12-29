@@ -24,6 +24,11 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.EndingTable
+import studio.script.model.story.FieldBrief
+import studio.script.model.story.FieldScene
+import studio.script.model.story.FieldTable
+import studio.script.model.story.FieldTruth
+import studio.script.model.story.Order
 import studio.testkit.Props
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -45,11 +50,13 @@ private fun pack(
     ops: List<Op>,
     questions: List<InteractionDef>,
     direction: Map<String, JsonObject> = emptyMap(),
+    tables: Map<String, JsonObject> = emptyMap(),
 ) = EpisodePack(
     PackHeader(TitleId("small"), SeasonId("s1"), episode, "Small", StoryDate(YEAR, FIRST, FIRST), "Small"),
     ops,
     questions,
     direction = direction,
+    tables = tables,
 )
 
 /** Two or three flat branches, one or two questions of every kind, pins that come or lie there, in no sensible order. */
@@ -191,25 +198,49 @@ internal class RoadsTest {
         assertEquals(listOf(null, branch, null), season.last().let { pack -> pack.ops.indices.map(pack::guard) })
     }
 
+    /** The flags at every end of one evening with one question. */
+    private fun ends(
+        asked: InteractionDef,
+        vararg clock: Pair<String, Int>,
+        scene: FieldScene? = null,
+    ): Set<String> {
+        val direction = mapOf("choice.0" to JsonObject(clock.associate { (key, at) -> key to JsonPrimitive(at) }))
+        val fields = FieldTable(listOfNotNull(scene).associateBy { NONE })
+        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
+        val evening = pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), direction, tables)
+        return roads(listOf(evening), FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
+            road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
+        }
+    }
+
     /** The engine takes the option that the clock names and closes the question, though a miss is asked again otherwise. */
     @Test
     fun aMissThatTheClockTakesIsTheLastWord() {
         val (right, wrong) = question("A", "B").options
         val miss = OptionDef(wrong.label, flags = wrong.flags, result = ChoiceResult.WRONG)
         val asked = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "Which?", null, listOf(right, miss))
-
-        fun ends(vararg clock: Pair<String, Int>): Set<String> {
-            val direction = mapOf("choice.0" to JsonObject(clock.associate { (key, at) -> key to JsonPrimitive(at) }))
-            val season = listOf(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), direction))
-            return roads(season, FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
-                road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
-            }
-        }
         val clock = "deadline" to LIMIT
-        assertEquals(setOf("A", "AB"), ends("onTimeout" to FIRST))
-        assertEquals(setOf("A", "AB"), ends(clock, "onTimeout" to NONE))
-        assertEquals(setOf("A", "AB", "B"), ends(clock, "onTimeout" to FIRST))
-        assertEquals(setOf("A", "AB", "B", ""), ends(clock))
+        assertEquals(setOf("A", "AB"), ends(asked))
+        assertEquals(setOf("A", "AB"), ends(asked, clock, "onTimeout" to NONE))
+        assertEquals(setOf("A", "AB", "B"), ends(asked, clock, "onTimeout" to FIRST))
+        assertEquals(setOf("A", "AB", "B", ""), ends(asked, clock))
+        // An examined phone is taken away when its minutes are spent. No deadline stands at the question (P58.17).
+        assertEquals(setOf("A", "AB", "B"), ends(asked, "onTimeout" to FIRST))
+    }
+
+    /** Whoever sends nobody to the gate has decided too: the option of silence, and never a road without any flag. */
+    @Test
+    fun inAFieldSilenceIsAnOrder() {
+        val brief = FieldBrief.Raid("yard", mapOf("gate" to "Gate"), listOf(unit))
+        val scene = FieldScene(brief, FieldTruth.Raid(listOf(FieldTruth.Runner("He", FIRST, listOf("gate"), FIRST))))
+        val orders = mapOf("A" to listOf(Order.Move("gate", unit.id)), "B" to emptyList())
+        val options =
+            orders.map { (flag, moves) ->
+                OptionDef("Take $flag", targets = listOf(Order(moves).target()), flags = listOf(FlagId(flag)))
+            }
+        val asked = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, options)
+        assertEquals(setOf("A", "B"), ends(asked, "deadline" to LIMIT, scene = scene))
+        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT), "an ordinary question may pass")
     }
 
     @Test
@@ -226,6 +257,7 @@ internal class RoadsTest {
 
 private val end = Op.Lock("End", true)
 private val FLAGS = listOf("A", "B", "C", "D").map(::FlagId)
+private val unit = FieldBrief.Unit("one", "One", FIRST, mapOf("gate" to FIRST))
 private val PINS = listOf("P1", "P2").map(::PinId)
 private const val YEAR = 2030
 private const val NONE = 0

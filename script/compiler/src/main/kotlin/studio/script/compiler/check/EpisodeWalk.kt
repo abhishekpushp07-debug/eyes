@@ -13,6 +13,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.EndingTable
+import studio.script.model.story.fieldSilence
 
 /** How somebody got here, newest turn first. States share the part they have in common. */
 internal class Trail(
@@ -249,8 +250,9 @@ internal class EpisodeWalk(
         val misses = if (again) others.map { End(it, def.options[it].gain()) } else emptyList()
         val fields = pack.direction["choice.$pc"]
         val hasClock = fields.number("deadline") != null
-        // The engine takes this one when the time is up, and asks no more, be it a miss.
-        val late = fields.number("onTimeout").takeIf { hasClock }
+        // The engine takes this one when the time is up, and asks no more, be it a miss. An examined phone is
+        // taken away without a deadline, and in a field silence is an order too.
+        val late = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { hasClock }
         val ends =
             (settling + listOfNotNull(late)).map {
                 val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, it))] ?: NOTHING
