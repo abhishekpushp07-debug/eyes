@@ -24,6 +24,7 @@ internal class ProducerSwitch : AutoCloseable {
 
     private class Slot(val path: String, val expected: Set<String>) {
         val remaining = expected.toMutableSet()
+        val admitted = mutableSetOf<String>()
         var started = false
     }
 
@@ -62,6 +63,11 @@ internal class ProducerSwitch : AutoCloseable {
             val first = !slot.started
             slot.started = true
             first
+        }
+
+        // A listener may still receive queued callbacks after cancellation or a checkout edit.
+        fun admit(task: Any, path: String, caseId: String) = event(task, path) { slot ->
+            slot.started && caseId in slot.remaining && slot.admitted.add(caseId)
         }
 
         fun result(task: Any, path: String, caseId: String, passed: Boolean) = event(task, path) { slot ->

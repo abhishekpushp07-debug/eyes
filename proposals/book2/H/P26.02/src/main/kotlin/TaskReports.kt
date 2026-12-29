@@ -45,7 +45,9 @@ internal class TaskReports(
     fun beforeTest(task: Any, path: String, descriptor: Any, className: String?, name: String): Boolean {
         if (outputs[task]?.producerPath != path || !seen.add(descriptor)) return reject()
         if (className.isNullOrBlank() || name.isBlank()) return reject()
-        running[descriptor] = Started(task, path, reportId(className, name))
+        val caseId = reportId(className, name)
+        if (!run.admit(task, path, caseId)) return false
+        running[descriptor] = Started(task, path, caseId)
         return true
     }
 

@@ -106,14 +106,29 @@ class TaskReportsTest {
         }
     }
 
-    @Test fun unfinishedExtraLeafBlocksMatchingXml() {
+    @Test fun admitOnlyOneLiveStartPerEnrolledLeaf() {
+        for (mode in 0..4) listener().use { run ->
+            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            when (mode) {
+                0 -> owner.edit {}
+                1 -> check(run.beforeTest(a, ":a", a, "Suite", "case"))
+                2 -> {
+                    check(run.beforeTest(a, ":a", a, "Suite", "case"))
+                    check(run.afterTest(a, ":a", a, true))
+                }
+                3 -> check(!run.afterTest(a, ":a", Any(), true))
+            }
+            val name = if (mode == 4) "extra" else "case"
+            check(!run.beforeTest(a, ":a", b, "Suite", name))
+            check(!run.finish(a, ":a", fresh) && !consume(run))
+        }
+    }
+
+    @Test fun unfinishedEnrolledLeafBlocksMatchingXml() {
         listener().use { run ->
             Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
-            check(run.beforeTest(a, ":a", b, "Suite", "extra"))
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
-            check(run.afterTest(a, ":a", a, true))
-            check(!run.finish(a, ":a", fresh))
-            check(!consume(run))
+            check(!run.finish(a, ":a", fresh) && !consume(run))
         }
     }
 

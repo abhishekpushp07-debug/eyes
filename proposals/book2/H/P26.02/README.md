@@ -44,3 +44,8 @@ Abort on false, null or exception. This assumes trusted writers, stable file
 keys, no external modification and bounded reports. It rejects unexpected
 entries, directory substitution with a different key and symbolic links.
 Gradle registration, actual process loss and device evidence remain open.
+
+TaskReports admits a leaf under the checkout lock before recording its descriptor.
+An edit, cancellation, unknown case or second start for the same task and case
+rejects the callback immediately. The checkout can still change after admission,
+so completion and consumption must also pass the existing checks.
