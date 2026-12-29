@@ -8,6 +8,7 @@ import studio.engine.query.CaseFixture.Companion.KEY
 import studio.engine.query.CaseFixture.Companion.LINE
 import studio.engine.query.CaseFixture.Companion.RECEIPT
 import studio.engine.query.CaseFixture.Companion.leg
+import studio.engine.query.CaseFixture.Companion.option
 import studio.engine.query.CaseFixture.Companion.said
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SavedJournal
@@ -16,6 +17,7 @@ import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.script.model.CanonicalJson
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.LogRowTarget
@@ -45,12 +47,12 @@ internal class LaidPapersTest {
     private fun start(fixture: CaseFixture): World =
         Vm.run(fixture.pack, World.start(fixture.title, fixture.pack)).world
 
-    private fun play(vararg tables: List<Target>): Pair<World, Journal> {
-        var world = start(case)
+    private fun CaseFixture.play(vararg tables: List<Target>): Pair<World, Journal> {
+        var world = start(this)
         var journal = Journal()
         for (table in tables) {
             val input = Input.Submit(FIRST, Target.Against(came, SetOf(table.toSet())))
-            val step = assertNotNull(Vm.apply(case.pack, world, input).getOrNull())
+            val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
             journal = journal.append(input, world, step)
             world = step.world
         }
@@ -72,7 +74,7 @@ internal class LaidPapersTest {
 
     @Test
     fun theirKindsAndTheirOrderSurviveTheEpisode() {
-        val (world, journal) = play(listOf(BILL, LINE), listOf(KEY, LINE, RECEIPT))
+        val (world, journal) = case.play(listOf(BILL, LINE), listOf(KEY, LINE, RECEIPT))
         assertEquals(Status.ENDED, world.status)
         assertEquals(listOf(KEY, LINE.thread, RECEIPT), world.papers())
         assertEquals(world, case.replay(journal))
@@ -85,15 +87,28 @@ internal class LaidPapersTest {
 
     @Test
     fun aNewWordingChangesNeitherARefusalNorTheAnswer() {
-        val (world, journal) = play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
+        val (world, journal) = case.play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
         val later = reworded.replay(journal)
         assertEquals(world.pending.attempt(FIRST), later.pending.attempt(FIRST))
         assertEquals(Status.ENDED, later.status)
     }
 
     @Test
+    fun aRefusedTableStaysRefusedWhateverItsPapersWouldDoNow() {
+        val legs = listOf(leg(KEY), leg(LINE), leg(RECEIPT))
+        val lacks = option("No hour", said("came", Grounds(legs, FIRST.inc())), ChoiceResult.WRONG)
+        // Without its words the message fills no ground, and this table would look like the one that lacks the hour.
+        val evening = CaseFixture(listOf(option("He came back", said("came", Grounds(legs))), lacks))
+        val (world, journal) = evening.play(listOf(KEY, LINE))
+        val generous = CaseFixture(listOf(option("He came back", said("came", Grounds(emptyList())))))
+        for (fixture in listOf(evening, generous)) {
+            assertEquals(world.pending.attempt(FIRST), fixture.replay(journal).pending.attempt(FIRST))
+        }
+    }
+
+    @Test
     fun aSaveHoldsNoLineOfTheStory() {
-        val (_, journal) = play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
+        val (_, journal) = case.play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
         val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
         assertFalse(LINE.fragment.substringBefore(' ') in saved, saved)
         assertEquals(journal, Json.decodeFromString(SavedJournal, saved))
