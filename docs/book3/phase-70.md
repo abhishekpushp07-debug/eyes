@@ -350,9 +350,12 @@ Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surface
 
 A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
 Tapping it says it in words.
+This pocket also hangs it: `room` has had an empty place for it since P70.14 (`wall`), and `hearing` hands the clock in whenever the sitting has a
+`custody`. So the room of P70.14, one table with two chairs and the wall clock, is complete only here.
 
 Done when:
-- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader; a sitting with a custody has the
+  clock in its room, one without has none
 - [SHOT] three hours left, eleven minutes left, over
 
 ## P70.21 [S] :app :surfaces: Wired, worded, coached
