@@ -116,7 +116,8 @@ class PhotoBindingTest {
 
     @Test
     fun `a picture sent in another episode is there after it and not before`() {
-        val quiet = "= EP 1 | Quiet | 8 May 2031 | Nothing yet.\n@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"
+        val hello = "@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"
+        val quiet = "= EP 1 | Quiet | 8 May 2031 | Nothing yet.\n$hello"
         val row = "[[photo]]\nasset = \"wall\"\n"
         val busy = SCRIPT.trimIndent().replace("EP 1", "EP 2")
 
@@ -125,8 +126,14 @@ class PhotoBindingTest {
                 episodes.map { it.first },
                 episodes.withIndex().associate { "seasons/s1/e${it.index + 1}.bind.toml" to it.value.second },
             ).errors.map { it.message }
-        val text = "wall would lie there before e2.story line 5 brings it, write the row into episode 2 with at = that message"
-        assertEquals(listOf("[[photo]] $text"), errors(quiet to row, busy to ART))
+        val text = "[[photo]] wall would lie there before e2.story line 5 brings it"
+        assertEquals(
+            listOf("$text, write the row into episode 2 with at = that message"),
+            errors(
+                quiet to row,
+                busy to ART,
+            ),
+        )
         val later = quiet.replace("EP 1", "EP 2").replace("8 May", "10 May")
         assertEquals(emptyList(), errors(SCRIPT to ART, later to row))
     }
