@@ -1,0 +1,35 @@
+{
+  "chapter": "C01",
+  "unit": "",
+  "revision": "",
+  "scope": "chapter",
+  "maker": "R03",
+  "qa": "R04",
+  "editor": "R01",
+  "decision": "PENDING",
+  "proof": {
+    "privateArtifact": "",
+    "htmlRun": "",
+    "nativeRun": "",
+    "qaReport": "",
+    "editorReview": ""
+  },
+  "checks": {
+    "indianEnglish": false,
+    "hinglish": false,
+    "interactivePicture": false,
+    "castContinuity": false,
+    "mediaFallback": false,
+    "accessibility": false,
+    "retry": false,
+    "rewind": false,
+    "restore": false,
+    "isolatedEntry": false,
+    "noEarlyReveal": false,
+    "sourceParity": false
+  },
+  "openBlockers": [],
+  "nextOwner": "",
+  "nextAction": "",
+  "publicCommit": ""
+}
