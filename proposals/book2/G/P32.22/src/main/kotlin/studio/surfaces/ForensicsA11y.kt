@@ -30,21 +30,28 @@ internal class ForensicsA11y(
         val summary: (entries: List<Pair<String, String>>, locked: Boolean) -> String,
     )
 
+    sealed interface Instrument { val answer: Action? }
+
     class Statement(
         val source: String, val time: String, val text: String, val selected: Boolean, val actions: List<Action>,
     )
-    class Timeline(val statements: List<Statement>, val answer: Action?)
+    class Timeline(val statements: List<Statement>, override val answer: Action?) : Instrument
     class Radio(val text: String, val selected: Boolean, val choose: Action?)
     class Group(val heading: String, val radios: List<Radio>)
     class Tie(val summary: String, val active: Boolean, val choose: Action?, val untie: Action?)
-    class Board(val groups: List<Group>, val tieSelected: Action?, val ties: List<Tie>, val answer: Action?)
-    class Picture(val earlier: String, val later: String, val places: List<Action>, val answer: Action?)
+    class Board(
+        val groups: List<Group>, val tieSelected: Action?, val ties: List<Tie>, override val answer: Action?,
+    ) : Instrument
+    class Picture(
+        val earlier: String, val later: String, val places: List<Action>, override val answer: Action?,
+    ) : Instrument
 
     private val bar = FinalAnswer(commit, words.warning, screenReader = true, currentPreview = currentPreview)
     private var current: Page? = null
     private var bound: Any? = null
     private var revision: Any? = null
     private var closed = false
+    private var mounted: Mount? = null
 
     init { bar.warning?.let(announce) }
 
@@ -53,12 +60,35 @@ internal class ForensicsA11y(
         if (!closed) announce(spoken)
     }
 
+    /** Bind after composition commits. A late disposal cannot interrupt a newer mount. */
+    inner class Mount(private val read: () -> Instrument, val show: (Instrument?) -> Unit) {
+        init {
+            cancel()
+            mounted = this
+            refresh()
+        }
+
+        fun refresh() {
+            if (mounted !== this) return
+            if (closed || currentPreview() == null) return dismiss()
+            val page = read()
+            if (mounted === this) show(page)
+        }
+
+        fun dismiss() {
+            if (mounted === this) cancel()
+        }
+    }
+
     /** Retire displayed actions on interruption, including a pending second press. */
     fun cancel() {
         bound = null
         revision = null
         current = null
         bar.cancel()
+        val retired = mounted
+        mounted = null
+        retired?.show(null)
     }
 
     fun depart() {
@@ -104,7 +134,8 @@ internal class ForensicsA11y(
             if (!claim()) return@Action false
             current = null
             if (edit) bar.cancel()
-            invoke()
+            val mount = mounted
+            invoke().also { mount?.refresh() }
         }
 
         fun answer(send: () -> Boolean): Action? {

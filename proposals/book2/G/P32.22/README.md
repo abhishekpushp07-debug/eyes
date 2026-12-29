@@ -40,5 +40,28 @@ Completed choices stay on their instrument, with a fresh first press required af
   a selection. Supply a live revision getter that returns the same object until the picture or
   selection changes and a fresh object on every change. The host submits the captured ring.
 
-The JVM questions use synthetic evidence. Real mini questions, continuation binding, Android
-semantics, region and arrival wiring, system timeout scheduling, TalkBack and device checks remain open.
+## Mounted Android semantics
+
+Run `bash android/check.sh LIB HOST BASE [G2]` with the same LIB and cumulative G proposal tree
+in BASE. G2 defaults to BASE. For sibling drafts use `bash android/check.sh LIB HOST`. Use an
+absolute, existing OUT directory for temporary builds if needed. The host is the existing offline
+P32.01 classpath. It contains Compose Android and Activity 1.13.1, Kotlin, AndroidX resource IDs,
+JUnit, Robolectric 4.18.1 and their dependencies under lib. It also contains the Kotlin Compose
+plugin 2.5.0 under kotlinc and the Android 17 plain and instrumented i7 SDKs (16653203) under
+plain and sdk. No resolution or installation is required.
+
+For a screen reader, mount ForensicsScreen with the question's retained reader and the existing
+Lanes.read, Lists.read or picture callback. Keep the generation stable for redraws. After external
+selection changes, preview replacement or interruption, advance the generation when ready to
+display the new reading. On interruption, immediately call cancel or remove the screen. On final
+departure call depart. A redraw after an action, even a refused submission, is automatic. Dispose
+only retires that mount. Never use the screen's lifetime to release a writer or acknowledge a child.
+Always give the writer its own completion path through the terminal receipt.
+
+The mounted suite reads the merged Compose semantics tree in a Robolectric ComposeView. Each
+mount uses a lifecycle-aware recomposer with a main-looper dispatcher and a test-driven frame clock.
+It drives time endpoints, column radios, ties, locked rows, picture choices and confirmation.
+It checks dismissal, interruption, refusal and stale actions against synthetic evidence. Preserve
+P32.04, P32.06, P32.11 and P26.23 and the original mini check. Real mini questions, production
+continuation, region and arrival wiring, focus and timeout scheduling, TalkBack and device proof
+remain open. Keep the gate and owner approvals before any integration.
