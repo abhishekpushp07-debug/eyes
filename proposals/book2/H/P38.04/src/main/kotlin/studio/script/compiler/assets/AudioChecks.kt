@@ -1,0 +1,43 @@
+package studio.script.compiler.assets
+
+import java.math.BigDecimal
+import studio.script.compiler.assets.AudioProvenance.Asset
+import studio.script.compiler.assets.AudioProvenance.Use
+
+internal object AudioChecks {
+    data class Target(val lufs: BigDecimal?, val peakExclusive: BigDecimal, val maxBytes: Long) {
+        init {
+            require(maxBytes > 0 && peakExclusive <= BigDecimal.ZERO)
+        }
+    }
+
+    private val decimal = Regex("-?[0-9]+(?:[.][0-9]+)?")
+    private val tag = Regex("([0-9]{1,8})[.]([0-5][0-9])")
+
+    /** Supply every m.ss occurrence, including repeated references to the same take. */
+    fun check(asset: Asset, metadata: Map<String, String>?, targets: Map<Use, Target>, noteTags: List<String>): String? {
+        val data = metadata?.toMap()
+        AudioProvenance.check(asset, data)?.let { return it.name }
+        requireNotNull(data)
+        val target = targets[asset.use] ?: return "AUDIO_TARGET_MISSING"
+        if ((target.lufs == null) != (asset.use == Use.CUE)) return "AUDIO_TARGET_INVALID"
+        fun read(key: String) = data.getValue(key).takeIf { it.length <= 32 && decimal.matches(it) }?.toBigDecimal()
+        val seconds = read("seconds") ?: return "AUDIO_SIDECAR_INVALID"
+        val loudness = read("lufs") ?: return "AUDIO_SIDECAR_INVALID"
+        val peak = read("peak") ?: return "AUDIO_SIDECAR_INVALID"
+        if (target.lufs != null && (loudness - target.lufs).abs() > BigDecimal("0.5")) return "AUDIO_LOUDNESS"
+        if (peak >= target.peakExclusive) return "AUDIO_PEAK"
+        if (asset.bytes > target.maxBytes ||
+            (asset.use == Use.VOICE && asset.bytes.toBigDecimal() > seconds * BigDecimal(6000))
+        ) return "AUDIO_SIZE"
+        for (raw in noteTags) {
+            if (asset.use != Use.VOICE) return "AUDIO_NOTE_INVALID"
+            val match = tag.matchEntire(raw) ?: return "AUDIO_NOTE_INVALID"
+            val (minutes, remainder) = match.destructured
+            val expected = minutes.toLong() * 60 + remainder.toLong()
+            if (expected == 0L) return "AUDIO_NOTE_INVALID"
+            if ((seconds - expected.toBigDecimal()).abs() > BigDecimal.ONE) return "AUDIO_DURATION_MISMATCH"
+        }
+        return null
+    }
+}
