@@ -121,9 +121,14 @@ class SyncCoordinatorTest {
     private var edition = "1"
     private var replay = Replay.Matches
     private var refused: ByteArray? = null
+    private var beforeQuarantine: suspend (Selection) -> Unit = {}
     private fun coordinator(host: FakeCloud.Phone, client: FakeCloud) = SyncCoordinator(
         window, host.identity, link, { now }, { active }, { client.consent(it.title) == true }, { input }, { playing },
-        { _, bytes -> refused = bytes.copyOf() },
+        { original, bytes ->
+            beforeQuarantine(original)
+            val publish = { refused = bytes.copyOf() }
+            publish
+        },
     ) { original, file ->
         assertEquals(original.title, file.titleId)
         inspect()
@@ -831,7 +836,7 @@ class SyncCoordinatorTest {
         val trials = mapOf(1 to listOf(1), 3 to listOf(1, 2), 4 to listOf(1, 3), 6 to listOf(1, 2, 3))
         val host = SyncCoordinator(
             window, phone.identity, link, { now }, { active }, { true }, { false }, { false },
-            { _, bytes -> refused = bytes.copyOf() },
+            { _, bytes -> { refused = bytes.copyOf() } },
         ) { _, file ->
             val claim = fixtureInput(file)
             val inputs = trials[claim].orEmpty()
@@ -1992,5 +1997,114 @@ class SyncCoordinatorTest {
         assertSame(Report.Pending, retry.accept { true })
         assertEquals(0, fresh.uploadAttempts)
         assertNull(fresh.consent(title))
+    }
+
+    @Test fun switchingPlayersDuringQuarantineRetiresTheWriteAndTheResult() = runBlocking {
+        val peer = remote(1)
+        val host = firstInstall()
+        val before = file.readBytes()
+        val grant = RestorePermission(active)
+        val offer = checkNotNull(host.welcome { grant })
+        replay = Replay.Mismatch
+        val started = CompletableDeferred<Selection>()
+        val resume = CompletableDeferred<Unit>()
+        beforeQuarantine = {
+            started.complete(it)
+            resume.await()
+        }
+        val pending = async { offer.accept { true } }
+        assertSame(grant.selection, started.await())
+        val other = PlayerRef()
+        newcomer.identity.publish(IdentityState.SignedIn(other, signed.displayName))
+        val replacement = newcomer.connect(FakeCloud.Store(other))
+        val aliases = SaveScope(UUID.randomUUID(), UUID.randomUUID())
+        active = Selection(other, replacement, gate(newcomer, replacement), title, "1", null, scope = aliases)
+        head(0, aliases, replacement, other, authority = installed(active, aliases))
+        val next = RestorePermission(active)
+        assertNull(host.welcome { next })
+        assertNull(host.deletion())
+        resume.complete(Unit)
+        assertNull(pending.await())
+        assertNull(refused)
+        assertNull(offer.accept { true })
+        assertNull(replacement.consent(title))
+        assertNull(active.local)
+        assertEquals(0, replacement.uploadAttempts)
+        assertEquals(0L, replacement.downloadedBytes)
+        assertArrayEquals(before, file.readBytes())
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        assertTrue(!window.busy)
+    }
+
+    @Test fun aReturnToTheSamePlayerNeedsAFreshAcceptanceAfterQuarantine() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        val page = checkNotNull(host.welcome { grant })
+        replay = Replay.Mismatch
+        val started = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        beforeQuarantine = {
+            started.complete(Unit)
+            resume.await()
+        }
+        val pending = async { page.accept { true } }
+        started.await()
+        newcomer.identity.publish(IdentityState.SignedIn(PlayerRef(), signed.displayName))
+        newcomer.identity.publish(signed)
+        resume.complete(Unit)
+        assertNull(pending.await())
+        assertNull(refused)
+        assertNull(page.accept { true })
+        assertNull(active.local)
+        val again = checkNotNull(host.welcome { grant })
+        assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+        assertNull(active.local)
+        replay = Replay.Matches
+        assertSame(Report.Matched, again.accept { true })
+        assertNull(again.accept { true })
+        assertEquals(2L * local(1).bytes().size, fresh.downloadedBytes)
+        assertNull(active.local)
+        assertNull(fresh.consent(title))
+        assertEquals(0, fresh.uploadAttempts)
+    }
+
+    @Test fun aLiveQuarantinePublishesOnceAndAFailedStageDoesNotClaimSuccess() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        replay = Replay.Mismatch
+        val offer = checkNotNull(host.welcome { grant })
+        val result = offer.accept { true } as Report.Refused
+        assertTrue(result.quarantined)
+        assertArrayEquals(local(1).bytes(), refused)
+        assertNull(offer.accept { true })
+        refused = null
+        beforeQuarantine = { throw java.io.IOException("no space") }
+        val retry = checkNotNull(host.welcome { grant })
+        assertTrue(!(retry.accept { true } as Report.Refused).quarantined)
+        assertNull(refused)
+        assertNull(active.local)
+        assertNull(fresh.consent(title))
+    }
+
+    @Test fun establishedSyncAlsoDropsAQuarantineAfterAPlayerChange() = runBlocking {
+        remote(1)
+        replay = Replay.Mismatch
+        val started = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        beforeQuarantine = {
+            started.complete(Unit)
+            resume.await()
+        }
+        val pending = async { sync.on(Moment.Background) }
+        started.await()
+        phone.identity.publish(IdentityState.SignedOut)
+        resume.complete(Unit)
+        assertNull(pending.await())
+        assertNull(refused)
+        assertNull(window.failedAt)
+        assertEquals(0, cloud.uploadAttempts)
+        assertTrue(!window.busy)
     }
 }

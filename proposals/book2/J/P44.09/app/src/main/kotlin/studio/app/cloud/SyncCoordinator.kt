@@ -1,5 +1,7 @@
 package studio.app.cloud
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
@@ -34,7 +36,7 @@ internal class SyncCoordinator(
     private val consent: (Selection) -> Boolean,
     private val handlingInput: () -> Boolean,
     private val sessionOpen: () -> Boolean,
-    private val quarantine: suspend (Selection, ByteArray) -> Unit,
+    private val stageQuarantine: suspend (Selection, ByteArray) -> () -> Unit,
     private val compare: suspend (Selection, SaveFile) -> Evidence,
 ) {
     /** Retain on the serialized title writer. Replacing the host retires its predecessor immediately. */
@@ -117,9 +119,22 @@ internal class SyncCoordinator(
         return false
     }
 
+    /** Stage privately off-thread. Only the original serialized writer may publish the staged rejection. */
+    private suspend fun quarantine(original: Selection, live: () -> Boolean): suspend (ByteArray) -> Unit {
+        val writer = currentCoroutineContext().minusKey(Job)
+        return { bytes ->
+            val publish = stageQuarantine(original, bytes)
+            withContext(writer) {
+                ensureActive()
+                check(live() && window.journal?.intact() != false)
+                publish()
+            }
+        }
+    }
+
     private suspend fun inspect(original: Selection, offer: CloudOffer, eligible: () -> Boolean): Order? {
         var evidence: Evidence? = null
-        val report = CloudVerify.inspectOffer(title, offer, eligible, { quarantine(original, it) }) { file ->
+        val report = CloudVerify.inspectOffer(title, offer, eligible, quarantine(original, eligible)) { file ->
             val result = compare(original, file)
             evidence = result
             result.replay
@@ -220,7 +235,7 @@ internal class SyncCoordinator(
                     defer()
                     return@accept CloudVerify.Report.Pending
                 }
-                val report = CloudVerify.inspect(title, bytes.value, { quarantine(original, it) }) { save ->
+                val report = CloudVerify.inspect(title, bytes.value, quarantine(original, ::accepted)) { save ->
                     val proof = compare(original, save)
                     if (proof.edition == original.edition) proof.replay else CloudVerify.Replay.Unavailable
                 }

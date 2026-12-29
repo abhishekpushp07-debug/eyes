@@ -33,7 +33,7 @@ replays synthetic integer additions against a claimed sum, then exercises
 P44.03 SaveOrder and P44.05 through P44.06. Other tests script replay,
 edition and order. Pass read-only replay evidence, the verified
 remote edition and P44.03 order, local against remote. Missing proof or an
-edition mismatch defers the decision. Quarantine and comparison callbacks
+edition mismatch defers the decision. Quarantine preparation and comparison callbacks
 run on Dispatchers.Default. Use immutable captured inputs only. Never touch
 writer-owned mutable state or live clients from these callbacks. Keep
 quarantine separate from active saves. Recheck eligibility
@@ -68,11 +68,18 @@ profile and remote revision immediately before dispatch. Recheck the
 original grant, title writer, publication, receipts, session and connectivity
 at admission and after return. Reject an unguarded success. Recheck the
 title-page choice before downloading, after download and after P44.06
-inspection. Keep the window busy through replay. The replay and quarantine
-callbacks run off the writer. Capture only immutable inputs and confine any
-quarantine write to the original profile's isolated location. Never resolve
-a path from the newly active player. Cancel on withdrawal. Ignore a late
-result even if the replay matched. Metadata, accepted download and replay
+inspection. Keep the window busy through replay and quarantine.
+After a player switch, even a return to the same account requires a
+new lookup and explicit acceptance. Never use a previous match to install.
+
+For both established sync and welcome, `stageQuarantine` prepares a private
+copy off the writer. It returns a non-suspending publish action bound to
+that exact profile and title. Never resolve a path from the active player.
+Keep staging invisible and discardable if publication never runs. Publish
+on the original serialized writer only after checking cancellation, live
+selection, offer, receipts and any required permission or sheet selection.
+Use a non-reentrant atomic operation. A failed write cannot claim the bytes
+were kept. Cancel on withdrawal. Ignore a late result even if replay matched. Metadata, accepted download and replay
 do not answer P44.10. Require a separately recorded affirmative choice
 for that profile on this installation and a fresh active selection before
 any upload. Keep the ordinary cadence, policy and outbound gate.
