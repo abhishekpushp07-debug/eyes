@@ -93,7 +93,7 @@ internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
         answerPlace {
             val copy = copies.getOrNull(choice.copy) ?: return@answerPlace
             val bar = copy.bars.firstOrNull { it.id == choice.bar }
-            val told = bar?.says(word, lex) ?: lex.text(P59Words.START_BAR)
+            val told = bar?.let { copies.sheet(choice.copy).tell(it.says(word, lex)) } ?: lex.text(P59Words.START_BAR)
             BasicText(told, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
             val target = question.covered(choice) ?: return@answerPlace
             answerBar(word ?: copy.source.file.details.name, lex.text(P59Words.THIS_BAR), body) { submit(target) }
@@ -123,14 +123,7 @@ private fun ColumnScope.coveredPages(
     choice: BarChoice,
     word: String?,
 ) {
-    val lex = Studio.lexicon
-    val label = Studio.type.meta.copy(color = Studio.colors.onSurfaceMedium)
-    for (copy in copies) {
-        Row(horizontalArrangement = Arrangement.spacedBy(PAD.dp)) {
-            BasicText(copy.source.file.details.name, style = label)
-            BasicText(lex.text(P59Words.BARS, "count" to "${copy.bars.size}"), style = label)
-        }
-    }
+    Column { copies.forEachIndexed { index, copy -> head(copy, copies.sheet(index)) } }
     val pages = copies.map { copy -> copy.source.passages.map { it.second } }
     Column(
         Modifier.weight(FILL).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -142,10 +135,36 @@ private fun ColumnScope.coveredPages(
                     val line = pages[index].getOrNull(row) ?: return@forEachIndexed
                     val bars = copy.bars.filter { it.line == row.inc() }
                     val laid = BarsOnLine(bars, choice.bar.takeIf { index == choice.copy }, word)
-                    barLine(line, laid, second = index > BarChoice.FIRST) { choice.touch(index, it) }
+                    barLine(line, laid, copies.sheet(index)) { choice.touch(index, it) }
                 }
             }
         }
+    }
+}
+
+private fun List<Papers.Sheet>.sheet(index: Int): BarSheet =
+    if (size == SECOND) {
+        BarSheet()
+    } else {
+        BarSheet(
+            get(index)
+                .source.file.details.name,
+            later = index > BarChoice.FIRST,
+        )
+    }
+
+/** A copy's name and its bars. Of two copies each has them on its own paper, in the order in which the lines lie. */
+@Composable
+private fun head(
+    copy: Papers.Sheet,
+    sheet: BarSheet,
+) {
+    val ink = if (sheet.alone) Studio.colors.onSurfaceMedium else Studio.colors.onPaper
+    val label = Studio.type.meta.copy(color = ink)
+    val place = if (sheet.alone) Modifier else sheet.lay().padding(PAD.dp, HEAD.dp)
+    Row(place.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(PAD.dp)) {
+        BasicText(copy.source.file.details.name, if (sheet.alone) Modifier else Modifier.weight(FILL), label)
+        BasicText(Studio.lexicon.text(P59Words.BARS, "count" to "${copy.bars.size}"), style = label)
     }
 }
 
@@ -176,4 +195,5 @@ private const val SECOND = 1
 private const val FILL = 1f
 private const val BETWEEN = 8
 private const val PAD = 12
+private const val HEAD = 6
 private const val TOUCH = 48

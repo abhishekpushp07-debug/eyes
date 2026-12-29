@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config
 import studio.kernel.AssetId
 import studio.script.model.ir.Target
 
+@Suppress("MagicNumber") // Bars on a page that is written here.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BarSurfaceTest {
@@ -40,6 +41,21 @@ internal class BarSurfaceTest {
             assertTrue(says("सत्यवती is too long by 1"))
             pick("रुक्मिणी")
             assertTrue(says("रुक्मिणी covers it exactly"))
+        }
+
+    @Test
+    fun everyLineAndEveryBarSaysWhichCopyItIsOn() =
+        PaperPlay.of(PaperSample.copies) {
+            for (sheet in PaperSample.copies.copies()) {
+                val copy = sheet.source.file.details.name
+                val ink = sheet.bars.size
+                val said = spoken().filter { copy in it }
+                assertTrue("$said", said.any { "Black bars: $ink" in it })
+                assertEquals("$said", 1, said.count { "The van came back" in it })
+                assertEquals("$said", ink, said.count { "$copy. Covered, letters:" in it })
+            }
+            press("Copy of May. Covered, letters: 6")
+            assertTrue(state(), says("Copy of May. Covered, letters: 6"))
         }
 
     @Test

@@ -55,33 +55,47 @@ internal class BarsOnLine(
     val word: String?,
 )
 
-/** A line of the paper, large enough for a finger. The [second] copy lies on a darker sheet. */
+/** The paper a line is on. With two of them each has its [name] said, and the [later] one is darker. */
+@Immutable
+internal class BarSheet(
+    val name: String? = null,
+    private val later: Boolean = false,
+) {
+    val alone: Boolean get() = name == null
+
+    fun tell(text: String): String = if (name == null) text else "$name. $text"
+
+    @Composable
+    fun lay(): Modifier {
+        val shade = Studio.colors.onPaper.copy(alpha = if (later) COPY else NONE)
+        return Modifier.fillMaxWidth().background(Studio.colors.paper).background(shade)
+    }
+}
+
+/** A line of the paper, large enough for a finger. */
 @Composable
 internal fun barLine(
     line: String,
     laid: BarsOnLine,
-    second: Boolean,
+    sheet: BarSheet,
     touch: (PaperBar) -> Unit,
 ) {
-    val ink = Studio.colors.onPaper
-    val style = TextStyle(ink, SIZE.sp, fontFamily = FontFamily.Monospace, lineHeight = LEADING.sp)
+    val style = TextStyle(Studio.colors.onPaper, SIZE.sp, fontFamily = FontFamily.Monospace, lineHeight = LEADING.sp)
     val machine = remember { MachineText() }
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
-    val shade = if (second) COPY else NONE
     val edge = with(LocalDensity.current) { Offset(SIDE.dp.toPx(), PAD.dp.toPx()) }
     val touchable = laid.bars.isNotEmpty()
     Box(
-        Modifier
-            .fillMaxWidth()
+        sheet
+            .lay()
             .heightIn(min = if (touchable) TOUCH.dp else Dp.Unspecified)
-            .background(Studio.colors.paper)
-            .background(ink.copy(alpha = shade)),
+            .semantics(mergeDescendants = !sheet.alone) { sheet.name?.let { contentDescription = it } },
     ) {
         TypedLine(line, machine, style, Modifier.padding(horizontal = SIDE.dp, vertical = PAD.dp)) { layout = it }
         for (bar in laid.bars) {
             val here = bar.id == laid.chosen
             val box = { layout?.inkBoxes(bar.range())?.firstOrNull()?.translate(edge) }
-            barTouch(bar, Modifier.over(TOUCH.dp, box), here) { touch(bar) }
+            barTouch(sheet.tell(bar.told()), Modifier.over(TOUCH.dp, box), here) { touch(bar) }
             if (here) barRuler(bar, Modifier.over(NONE.dp, box), laid.word, style)
         }
     }
@@ -102,15 +116,17 @@ private fun Modifier.over(
         layout(maxOf(left + width, FIRST), maxOf(top + height, FIRST)) { body.place(left, top) }
     }
 
+@Composable
+private fun PaperBar.told(): String = Studio.lexicon.text(P59Words.COVERED, "count" to "$letters")
+
 /** A finger needs more room than a black bar has. */
 @Composable
 private fun barTouch(
-    bar: PaperBar,
+    name: String,
     place: Modifier,
     here: Boolean,
     touch: () -> Unit,
 ) {
-    val name = Studio.lexicon.text(P59Words.COVERED, "count" to "${bar.letters}")
     Box(
         place
             .semantics {
