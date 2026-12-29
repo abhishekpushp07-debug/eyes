@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.flow.filterNotNull
 import studio.apps.files.readerColumn
+import studio.engine.session.ScrollAnchor
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -43,6 +45,13 @@ internal class ArchiveActions(
     val save: (Long) -> Unit,
     val answer: ((Long) -> Unit)?,
     val matchedLine: Int? = null,
+    val place: SavedPlace? = null,
+)
+
+/** The page read last, as the save knows it. [keep] takes a new one and the height of its row. */
+internal class SavedPlace(
+    val last: ScrollAnchor?,
+    val keep: (ScrollAnchor, Int) -> Unit,
 )
 
 private class ArchiveSelection(
@@ -91,12 +100,11 @@ private fun ColumnScope.openBook(
     val list =
         remember(reading) {
             val row = actions.matchedLine?.let(reading.book::row)
-            LazyListState(
-                row ?: reading.book.row(reading.place),
-                reading.place?.offset?.takeIf { row == null } ?: FIRST,
-            )
+            val place = (reading.place ?: actions.place?.last).takeIf { row == null }
+            LazyListState(row ?: reading.book.row(place), place?.offset ?: FIRST)
         }
     keepPlace(reading, list)
+    actions.place?.let { savePlace(reading, list, it) }
     // Both at once would leave a page of a few lines above the keyboard.
     if (open.searching) bookSearchBar(reading, list) else monthStrip(reading.book, list)
     var selection by remember(reading) { mutableStateOf(initialSelection?.let(::ArchiveSelection)) }
@@ -160,6 +168,24 @@ private fun keepPlace(
     LaunchedEffect(reading, list) {
         snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.collect { (row, offset) ->
             reading.place = reading.book.place(row, offset)
+        }
+    }
+}
+
+/** Where the page comes to rest belongs to the save, so that the book opens there after a restart as well. */
+@Composable
+private fun savePlace(
+    reading: ArchiveReading,
+    list: LazyListState,
+    place: SavedPlace,
+) {
+    LaunchedEffect(reading, list) {
+        snapshotFlow {
+            val top = list.layoutInfo.visibleItemsInfo.firstOrNull()
+            top?.takeUnless { list.isScrollInProgress }?.run { Triple(index, -offset, size) }
+        }.filterNotNull().collect { (row, offset, height) ->
+            // The gap below a row still belongs to it.
+            reading.book.place(row, offset.coerceIn(FIRST, height.dec()))?.let { place.keep(it, height) }
         }
     }
 }

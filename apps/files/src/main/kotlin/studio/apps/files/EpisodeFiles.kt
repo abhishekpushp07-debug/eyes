@@ -21,6 +21,7 @@ import studio.apps.files.archive.ArchiveCover
 import studio.apps.files.archive.ArchiveShelf
 import studio.apps.files.archive.ArchiveShelves
 import studio.apps.files.archive.RevealedArchive
+import studio.apps.files.archive.SavedPlace
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
 import studio.apps.files.doc.DocumentActions
@@ -35,9 +36,11 @@ import studio.apps.files.log.LogTable
 import studio.apps.files.log.register
 import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
@@ -182,7 +185,7 @@ private class EpisodeFiles(
             }
 
             is FileContent.OldChat -> {
-                oldChat(hit, frame, question?.takeIf { kinds?.message == true })
+                oldChat(hit, content.id, frame, question?.takeIf { kinds?.message == true })
             }
 
             is FileContent.Image -> {
@@ -230,6 +233,7 @@ private class EpisodeFiles(
     @Composable
     private fun oldChat(
         hit: FileHit,
+        thread: ThreadId,
         frame: SessionState,
         question: Int?,
     ) {
@@ -247,6 +251,9 @@ private class EpisodeFiles(
                     { seq -> book?.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
                 },
                 hit.line,
+                SavedPlace(frame.viewState.scroll[thread]) { row, height ->
+                    session.intent(Intent.Scroll(thread, row, frame.playback, height))
+                },
             )
         archiveScreen(ArchiveCover(file.details.name, file.details.date), reading, user.id, actions)
     }
