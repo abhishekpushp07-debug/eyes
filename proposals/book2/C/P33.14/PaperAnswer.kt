@@ -8,13 +8,13 @@ class PaperAnswer<T : Any> private constructor(
     private val closeQuestion: String,
     private val documentOf: (T) -> String?,
     private val miss: (T) -> Unit,
-    private val submit: (T) -> Unit
+    private val submit: (T) -> Boolean
 ) {
     companion object {
         /** documentOf returns a key only for paper lines and rows. Other questions keep their usual surface. */
         fun <T : Any> open(
             options: Collection<T>, nothing: T, closeQuestion: String,
-            documentOf: (T) -> String?, miss: (T) -> Unit, submit: (T) -> Unit
+            documentOf: (T) -> String?, miss: (T) -> Unit, submit: (T) -> Boolean
         ): PaperAnswer<T>? {
             val bound = options.toSet()
             val paper = bound.minus(nothing).map { documentOf(it) ?: return null }.distinct().singleOrNull()
@@ -23,15 +23,20 @@ class PaperAnswer<T : Any> private constructor(
         }
     }
 
-    class Bar<T> internal constructor(val target: T, val prompt: String?, val onConfirmed: () -> Unit)
+    class Bar<T> internal constructor(val target: T, val prompt: String?, val onConfirmed: () -> Boolean)
 
     var open = true
         private set
     private var selected: T? = null
     private var asking = false
+    private var submitting = false
     private var active: Page? = null
 
-    fun bind(): Page? = if (open) Page().also { active = it } else null
+    fun bind(): Page? {
+        if (!open || submitting) return null
+        active?.pause()
+        return Page().also { active = it }
+    }
 
     inner class Page internal constructor() {
         var bar: Bar<T>? = currentBar()
@@ -43,35 +48,41 @@ class PaperAnswer<T : Any> private constructor(
             lateinit var candidate: Bar<T>
             candidate = Bar(target, prompt) {
                 // A completion belongs to one presentation, even after selecting the same row again.
-                if (active === this && bar === candidate) {
-                    open = false
-                    active = null
-                    bar = null
-                    submit(target)
+                if (active !== this || bar !== candidate || submitting) false else {
+                    // A throw may follow a write. Only a definite refusal permits retry.
+                    submitting = true
+                    val accepted = submit(target)
+                    submitting = false
+                    if (accepted) {
+                        open = false
+                        pause()
+                    }
+                    accepted
                 }
             }
             return candidate
         }
 
-        fun tap(row: T) {
-            if (active !== this || asking || row == nothing || documentOf(row) != document) return
+        fun tap(row: T): Boolean {
+            if (active !== this || submitting || asking || row == nothing || documentOf(row) != document) return false
             selected = row.takeIf { it in options }
             bar = currentBar()
             if (selected == null) miss(row)
+            return true
         }
 
         /** Both close and back use this path. False leaves ordinary navigation to the host. */
         fun requestClose(): Boolean {
             if (active !== this || nothing !in options) return false
-            if (!asking) {
+            if (!submitting && !asking) {
                 asking = true
                 bar = currentBar()
             }
             return true
         }
 
-        fun cancelClose() {
-            if (active !== this || !asking) return
+        fun cancelClose(prompt: Bar<T>) {
+            if (active !== this || submitting || !asking || bar !== prompt) return
             asking = false
             bar = currentBar()
         }

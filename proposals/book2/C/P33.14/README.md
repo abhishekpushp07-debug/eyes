@@ -14,12 +14,22 @@ bar. Retain one PaperAnswer per question on the UI thread. Bind a page on each
 foreground attachment and pause it on departure. Dispose it on question exit.
 
 Route typed taps and scan ANSWER dispatch through tap using the same file and
-original line index. Allow unbound taps through to the tool policy. Close and
-back both call requestClose. Render a single prompt from bar.prompt, with
-cancelClose for dismissal. Bind the shared final-answer control to each new
-bar identity, including the close prompt. Cancel the previous gesture on any
-change. Only the shared control's successful confirmation calls onConfirmed.
-Rebinding preserves selection or prompt and invalidates old confirmations.
+original line index. A handled tap includes an unbound row sent to the tool
+policy. Close and back both call requestClose. Show one prompt from bar.prompt.
+Capture that bar in the dismissal callback and call cancelClose(capturedBar).
+A delayed dismissal cannot cancel a newer prompt.
+
+Give the shared final-answer control the current page.bar as its live preview.
+Pass the captured bar and bar.onConfirmed to press or down. Cancel any gesture
+on a preview change and depart on pause. A definite false from submit keeps
+the same bar for retry. Return true only for an accepted write. A thrown write
+blocks further attempts until the host reconciles the outcome. Retire the
+page on an external decision. Rebinding restores the selection or prompt
+with fresh callbacks.
+
+Keep the same foreground director throughout a timed visit. Pause it with
+the paper and restore its checkpoint on return so rate edits survive.
+Submit Nothing as its bound option index. A null option means timeout.
 
 The standalone test uses synthetic targets and drives confirmation at 400 ms.
 It does not exercise the real mini title, P26.05 targets, P31.07 scan adapter,
