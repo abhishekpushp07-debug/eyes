@@ -145,12 +145,13 @@ internal interface DeliveryWriter : PackDelivery {
     val receipts: DispatchReceipts
     /** A stale binding cannot authorize work, even when no file was verified on this pass. */
     val installationsCurrent: Boolean
+    val installationWriter: Any
     fun generation(id: UnitId): Long?
     /** Retain exact transport terminals across shells until the same installation rescans removed. */
     val discards: List<Discard>
     fun recordDiscard(event: Discard): Boolean
     /** Match the original installation receipt before accepting a marker or discarding corrupt bytes. */
-    fun recordVerification(id: UnitId, generation: Long, valid: Boolean): Boolean
+    fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean
     fun promote(attempt: Attempt)
 }
 
@@ -174,30 +175,38 @@ internal class DeliveryCoordinator(
         return true
     }
 
-    private fun checked(file: File): Long? {
+    private fun checked(r: Request, writer: Any, file: File): Long? {
+        fun ownsBinding() = current(r) && writer === port.installationWriter && port.installationsCurrent
+        if (!ownsBinding()) return null
         val id = file.id
         if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return null
         val generation = port.generation(id) ?: return null
+        fun live() = ownsBinding() && port.generation(id) == generation &&
+            port.state(id).value == DeliveryState.Installed && port.discards.none { it.attempt.id == id }
         var failure: DeliveryFailure? = null
         val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
             failure = verifyUnit(path, hash, supported, inspect)
-            failure == null
+            failure == null && live()
         }
-        if (!ok && failure != DeliveryFailure.Integrity) return null
-        return generation.takeIf { port.recordVerification(id, generation, ok) && ok }
+        if (!live() || !ok && failure != DeliveryFailure.Integrity) return null
+        return generation.takeIf { port.recordVerification(writer, id, generation, ok) && ok }
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
         if (!current(r) || r.epoch <= 0) return null
+        val writer = port.installationWriter
         val bound = port.installationsCurrent
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
         for (event in if (bound) port.discards else emptyList()) {
+            if (!current(r) || writer !== port.installationWriter) return null
+            if (!port.installationsCurrent) break
             val id = event.attempt.id
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
             if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
             if (event.generation > 0 && port.generation(id) == event.generation) port.recordDiscard(event)
         }
+        if (!current(r) || writer !== port.installationWriter) return null
         val active = port.active
         val receipt = port.reserved
         if (active !== receipt || port.stopping || active != null && active.client !== client) {
@@ -219,12 +228,13 @@ internal class DeliveryCoordinator(
 
         val inventory = if (!bound || r.appTooOld) emptyMap() else
             (source + target).distinctBy { it.id }.mapNotNull { file ->
-                checked(file)?.let { file.id to it }
+                checked(r, writer, file)?.let { file.id to it }
             }.toMap()
         val verified = inventory.keys
         fun stillVerified(): Boolean {
             val discarded = port.discards
-            return bound && port.installationsCurrent && inventory.all { (unit, generation) ->
+            if (!bound || writer !== port.installationWriter || !port.installationsCurrent) return false
+            return inventory.all { (unit, generation) ->
                 port.generation(unit) == generation && port.state(unit).value == DeliveryState.Installed &&
                     discarded.none { it.attempt.id == unit }
             }
