@@ -12,7 +12,7 @@ internal data class ClipPicture(val frame: Int, val picture: Int, val wordsKey: 
 internal class StillsPlayback(
     private val clip: ClipRef,
     initial: ClipSize,
-    private val lease: DecoderLease,
+    private val decoders: DecoderSessions,
     private val clock: FakeVideoEngine,
     private val wordsAt: (Int) -> String?,
     private val diagnose: (ClipFault) -> Unit,
@@ -20,6 +20,7 @@ internal class StillsPlayback(
 ) : ClipPlayback by player {
     var size = initial
         private set
+    private val lease = decoders.lease
     private var watching = false
     private var lost = false
     private var attachment: Any? = null
@@ -38,13 +39,17 @@ internal class StillsPlayback(
         return ClipPicture(at, picture, wordsAt(at))
     }
 
-    // Capture at registration. Even reattaching the same Surface starts a new lifetime.
+    // Register for each attach and each decoder acquisition. Pause alone retains the decoder.
     fun captureFaults(): (ClipFault) -> Unit {
         val source = attachment
+        val decoder = decoders.current
         return { reason ->
-            val local = reason == ClipFault.SURFACE_LOST || reason == ClipFault.DECODER_ERROR ||
-                reason == ClipFault.NO_DECODER
-            if (!local || (source != null && source === attachment)) fault(reason)
+            val valid = when (reason) {
+                ClipFault.SURFACE_LOST -> source != null && source === attachment
+                ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> decoder != null && decoder === decoders.current
+                ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> true
+            }
+            if (valid) fault(reason)
         }
     }
 

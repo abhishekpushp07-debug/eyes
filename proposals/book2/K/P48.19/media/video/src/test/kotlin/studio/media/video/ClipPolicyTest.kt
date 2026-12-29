@@ -11,7 +11,7 @@ import studio.media.video.host.ClipFault
 import studio.media.video.host.ClipHost
 import studio.media.video.host.ClipPolicy
 import studio.media.video.host.ClipSize
-import studio.media.video.host.DecoderLease
+import studio.media.video.host.DecoderSessions
 import studio.platform.device.DeviceTier
 import studio.platform.memory.MemoryBudget
 
@@ -23,7 +23,8 @@ internal class ClipFixture : ClipHost {
     var screen = false
     val attempts = mutableListOf<ClipRef>()
     val diagnostics = mutableListOf<ClipFault>()
-    val lease = DecoderLease(this, MemoryBudget(DeviceTier.Lite), 4096, 512)
+    private val decoders = DecoderSessions(this, MemoryBudget(DeviceTier.Lite), 4096, 512)
+    val lease = decoders.lease
     private val clock = FakeVideoEngine { now }
     override fun acquire(clip: ClipRef, frame: Int) = free.also { attempts += clip }
     override fun release(frame: Int) = check(!voice && !screen)
@@ -36,7 +37,7 @@ internal class ClipFixture : ClipHost {
         lighter: Boolean = false,
         disabled: Boolean = false,
         ref: ClipRef = clip,
-    ) = ClipPolicy(tier, lighter, disabled, lease, clock, { "key.$it" }, diagnostics::add).open(ref)
+    ) = ClipPolicy(tier, lighter, disabled, decoders, clock, { "key.$it" }, diagnostics::add).open(ref)
 }
 
 class ClipPolicyTest {
