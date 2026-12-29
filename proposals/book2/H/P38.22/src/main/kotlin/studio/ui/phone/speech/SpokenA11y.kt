@@ -89,15 +89,17 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
         }
     }
 
-    fun output(readerOn: Boolean, soundOn: Boolean): List<Command> {
+    fun output(readerOn: Boolean, soundOn: Boolean, started: Playback? = null): List<Command> {
         this.readerOn = readerOn
         this.soundOn = soundOn
         val playing = active ?: return emptyList()
-        return when {
-            playing is PlayVoice && !soundOn -> voiceUnavailable(playing)
-            playing is ReadPolitely && !readerOn -> unavailable(playing)
-            else -> emptyList()
+        val enabled = when (playing) {
+            is PlayVoice -> soundOn
+            is ReadPolitely -> readerOn
         }
+        if (enabled) return emptyList()
+        // Keep the interrupted token current until its cut completes, then use the latest settings.
+        return if (playing === started) listOf(Stop(playing)) else unavailable(playing)
     }
 
     fun unavailable(playback: Playback): List<Command> = when {
@@ -177,7 +179,7 @@ internal class SpokenA11yHost(
         apply(policy.skip(occurrence))
     }
 
-    fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn))
+    fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn, playing?.token))
 
     // P38.08 resolves the preference and volume. Sample once at the first display of each occurrence.
     fun output(readerOn: Boolean, soundOn: Boolean, soundCaptions: Boolean) {
@@ -196,15 +198,16 @@ internal class SpokenA11yHost(
         if (playing?.token !== token) return
         when (signal) {
             Signal.AUDIO_FOCUS_LOST, Signal.FAILED -> {
-                if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(policy.unavailable(token))
+                if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(listOf(SpokenA11y.Stop(token)))
                 return
             }
             Signal.FINISHED, Signal.CANCELLED, Signal.NOT_STARTED -> Unit
         }
         playing = null
         stopping = false
+        val naturalEnd = wanted === token && signal == Signal.FINISHED
         if (wanted === token) wanted = null
-        apply(if (signal == Signal.FINISHED) policy.finished(token) else policy.unavailable(token))
+        apply(if (naturalEnd) policy.finished(token) else policy.unavailable(token))
     }
 
     private fun apply(commands: List<SpokenA11y.Command>) {

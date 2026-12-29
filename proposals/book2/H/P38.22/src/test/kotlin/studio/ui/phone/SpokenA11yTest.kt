@@ -887,6 +887,45 @@ class SpokenVoiceTest {
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
 
+    @Test fun enablingReaderDuringMuteFadeReadsTheCurrentCaptionOnceAfterSilence() {
+        host.output(readerOn = false, soundOn = true)
+        host.present(line, surface { log.add("show ${it.text}") })
+        host.output(readerOn = false, soundOn = false)
+        val voice = voices.getValue(1)
+        voice(Event.CANCELLED)
+        repeat(2) { host.output(readerOn = true, soundOn = false) }
+        assertEquals(listOf("show caption", "play 1", "cut 1 30"), log)
+        repeat(2) { voice(Event.DRAINED) }
+        host.present(line)
+        assertEquals(listOf("read caption"), log.drop(3))
+    }
+
+    @Test fun readerOffAtDrainSuppressesTheFallbackEvenIfEnabledAgainLater() {
+        host.present(line)
+        val voice = voices.getValue(1)
+        voice(Event.FAILED)
+        host.output(readerOn = false, soundOn = true)
+        voice(Event.DRAINED)
+        host.output(readerOn = true, soundOn = true)
+        host.present(line)
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+    }
+
+    @Test fun interruptedSoundWaitsForCancellationBeforeChoosingHowToReadTheRemainingSounds() {
+        host.present(line.copy(sounds = listOf("[first]", "[second]")))
+        host.output(readerOn = false, soundOn = true)
+        val first = readers.single()
+        first(Event.DRAINED)
+        host.output(readerOn = true, soundOn = false)
+        assertEquals(listOf("read [first]", "cancel [first]"), log)
+        first(Event.CANCELLED)
+        assertEquals(listOf("read [second]"), log.drop(2))
+        val second = readers.last()
+        second(Event.FINISHED)
+        second(Event.DRAINED)
+        assertEquals(listOf("read caption"), log.drop(3))
+    }
+
     @Test fun zeroVolumeWhileRecorderFadesRevealsTheCallSoundBeforeTheCompletedCaption() {
         host.output(readerOn = true, soundOn = true, soundCaptions = false)
         host.present(line)

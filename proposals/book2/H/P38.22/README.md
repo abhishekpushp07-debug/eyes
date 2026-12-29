@@ -8,6 +8,8 @@ Pass all candidate descriptions in order and a complete caption with any speaker
 
 Keep visual updates silent. Route each reader request once to the polite region and acknowledge it when speech ends. Posting the announcement cannot establish completion. Each visible sound description precedes the line. A playing recording suppresses the caption announcement. Muted, unvoiced or rejected recordings allow one polite caption if enabled.
 
+If settings change during a cut, wait for silence before choosing the next announcement. For example, mute a playing recording with the reader off, then enable the reader during the fade. Its caption is read once when the fade drains. A cancelled sound description stays retired. The remaining descriptions and caption follow the settings at cancellation completion. Skipping or replacing the occurrence still drops its remaining speech.
+
 Use `PoliteReader(post, cancel, probe)::read` as the reader callback. Keep each listener bound to its exact request, even for repeated text. Return false from `post` only if nothing was queued. Deliver all events on the UI thread. `POSTED` and `STARTED` never release playback. A terminal result (`FINISHED`, `CANCELLED` or `FAILED`) and `DRAINED` may arrive in either order. Report `DRAINED` only when this request has no pending or audible output and cannot restart. A momentary idle queue is insufficient. Failure before drain requests cancellation. Keep the listener until drain, including after a skip or surface change. An optional nonblocking `probe` can recover missed events for that same token.
 
 For a callback player use `SpokenVoice(play, cut, probe)::speak`. Keep the listener and probe bound to the original occurrence. Return false from `play` only for definite rejection before any audio is queued, such as a held voice path. For accepted requests, report a terminal result and a separate `DRAINED` after all output, including any fade, is silent. The same rules apply to the polite reader. Audio focus loss requests a cut. Neither focus loss nor the return from `cut` counts as the terminal result. Exploring the screen leaves audio focus alone.
@@ -16,7 +18,7 @@ Bind each accepted start to its own `SpokenOutput.Request`. For a suspending pla
 
 The old output owns cancellation and status until silent, including across surface changes. Stop only that request, with a requested 30 ms voice fade or 0 ms reader cancellation. Acknowledge when no queued speech or fade remains. Call `host.reconcile()` after a missed callback. A nonblocking request status may return an independent signal or `null` when uncertain. A timeout cannot establish silence.
 
-Only synthetic JVM fixtures ran. In `SpokenVoiceTest`, queue a call behind a recorder fade, change resolved visibility, then send the old terminal and drain events. The call uses the new setting once. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
+Only synthetic JVM fixtures ran. In `SpokenVoiceTest`, run `enablingReaderDuringMuteFadeReadsTheCurrentCaptionOnceAfterSilence` for the same-line case. The recorder-to-call test also checks visibility during a replacement. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
 
