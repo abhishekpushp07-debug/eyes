@@ -202,13 +202,13 @@ private fun SearchMemory.searchPanel(
 private fun SearchMemory.answer(
     host: SurfaceHost<Target>,
     missed: () -> Unit,
-) = SearchAnswer(
-    { frame ->
+): SearchAnswer {
+    val miss = { frame: SessionState ->
         feedback?.record(frame)
         missed()
-    },
-    { accepted -> if (accepted) host.dismiss() },
-)
+    }
+    return SearchAnswer(miss, { accepted -> if (accepted) host.dismiss() }, feedback?.word(host, miss))
+}
 
 @Composable
 private fun SearchMemory.panel(
