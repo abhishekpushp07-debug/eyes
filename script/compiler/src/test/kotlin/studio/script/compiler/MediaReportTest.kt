@@ -31,7 +31,7 @@ internal class MediaReportTest {
     private val pack =
         with(MediaSample.pack()) {
             val told = ops + Op.Say(ContactId("desk"), Body.Text(log))
-            EpisodePack(header, told, interactions, direction = direction)
+            EpisodePack(header, told, interactions, direction = direction).withTables(tables)
         }
     private val lines = List(pack.ops.size) { SourceRef("seasons/s1/e3.txt", it * 2) }
 

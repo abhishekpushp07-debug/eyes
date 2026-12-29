@@ -49,7 +49,7 @@ internal class SecondYesTest {
                 listOf(first, second),
             ) { option, target -> OptionDef(option.label, targets = listOf(target)) }
         val bound = with(question) { InteractionDef(present, tool, resolve, prompt, anchor, options) }
-        return EpisodePack(header, ops, listOf(bound) + interactions.drop(1), direction = direction)
+        return EpisodePack(header, ops, listOf(bound) + interactions.drop(1), direction = direction).withTables(tables)
     }
 
     /** What the tool wrote, with the writer's hand in it, read back from the file. */
