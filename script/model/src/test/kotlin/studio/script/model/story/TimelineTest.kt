@@ -69,6 +69,19 @@ class TimelineTest {
         assertEquals("a>b 23:50-00:09 19", facts("a 23:50", "b 24:09").gaps(ANY).text())
     }
 
+    /** Ten years are no silence. Three days are one, as long as somebody else's days go on. */
+    @Test
+    fun noSilenceReachesFromOneNightIntoAnother() {
+        val old = facts("a 20:00", "b 20:19")
+        val now = facts("c 68:20", "d 68:50", "e 70:00 /other")
+        assertEquals("a>b 20:00-20:19 19, c>d 20:20-20:50 30", (now + old).gaps(ANY).text())
+        assertEquals(listOf(old, now), (now + old).nights())
+        assertEquals("b>c 20:19-20:19 2880", (old + facts("c 68:19")).gaps(HOUR.toInt()).text())
+        val between = facts("f 21:00-70:00 /other")
+        assertEquals("b>c 20:19-20:20 2881", (old + between + now).gaps(HOUR.toInt()).text())
+        assertEquals(emptyList(), facts().nights())
+    }
+
     @Test
     fun oneLaneInTwoPlacesIsAClash() {
         val night = facts("seen 21:10-21:50 @yard", "inside 21:00-21:30 @hall")

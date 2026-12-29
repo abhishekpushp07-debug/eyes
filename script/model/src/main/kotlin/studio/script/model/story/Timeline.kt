@@ -88,9 +88,28 @@ public data class Way(
     val minutes: Int,
 )
 
-/** Every silence of at least [atLeast] minutes, in the order it began. A longer fact covers what lies inside it. */
+/** By true time, cut where no lane has anything for more than two days: a night long ago is a night of its own. */
+public fun Collection<LaneFact>.nights(): List<List<LaneFact>> {
+    val nights = mutableListOf<MutableList<LaneFact>>()
+    var reach: StoryInstant? = null
+    for (fact in sortedBy { it.at }) {
+        val last = reach
+        if (last == null || fact.at - last > TWO_DAYS) nights.add(mutableListOf())
+        nights.last().add(fact)
+        reach = maxOf(last ?: fact.until, fact.until)
+    }
+    return nights
+}
+
+/**
+ * Every silence of at least [atLeast] minutes, in the order it began. A longer fact covers what lies inside it, and no
+ * silence reaches from one of the [nights] into another.
+ */
 public fun Collection<LaneFact>.gaps(atLeast: Int): List<Gap> =
-    lanes().values.flatMap { facts -> facts.gapsOfOne(maxOf(atLeast, ONE_MINUTE)) }.sortedBy { it.at }
+    nights()
+        .flatMap { it.lanes().values }
+        .flatMap { facts -> facts.gapsOfOne(maxOf(atLeast, ONE_MINUTE)) }
+        .sortedBy { it.at }
 
 private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
     buildList {
@@ -177,3 +196,4 @@ public class Chronology(
 
 private const val NONE = 0
 private const val ONE_MINUTE = 1
+private const val TWO_DAYS = 2_880
