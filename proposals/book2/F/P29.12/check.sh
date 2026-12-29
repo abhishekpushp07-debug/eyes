@@ -32,8 +32,6 @@ sed -e '/^import androidx.compose.runtime.Stable$/d; /^@Stable$/d' \
     -e '/^import studio.apps.chat.proof.SubmittedProofs$/d; /^    val submitted by lazy/d' \
     -e 's/import studio.engine.director.DirectorState/import studio.apps.chat.composer.DirectorState/' \
     "$out/$path/../live/ChatPlayback.kt" > "$out/ChatPlayback.kt"
-grep -Fq 'event == Lifecycle.Event.ON_PAUSE' "$out/$path/SessionControls.kt"
-grep -Fq '{ visits.value === visit }' "$out/$path/SessionControls.kt"
 grep -Fq 'rememberSessionControls(playback, playback.deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'remember(sender, state, deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'projected.tray?.retire()' "$out/$path/LiveConversation.kt"
@@ -102,6 +100,10 @@ if [[ ${1:-} == --provider ]]; then
     cp "$out"/*.kt "$here"/check/{MailboxFixture,ReplyWorld,SerialDeadline,SessionFixture}.kt "$2/"
     exit 0
 fi
+# Run the actual observer and registration body against the JVM owner, after provider-only staging.
+sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live\./p' \
+    -e '/^internal fun rememberSessionControls(/,$p' "$out/$path/SessionControls.kt" |
+    sed 's/^internal fun rememberSessionControls(/internal fun ReplyMount.rememberSessionControls(/' > "$out/Mount.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \

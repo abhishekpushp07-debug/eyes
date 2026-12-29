@@ -42,10 +42,19 @@ retire the captured strip silently. This permanently closes the provider, includ
 controls. A stale teardown cannot withdraw a successor. Routine lock or navigation instead
 withdraws the route and retains a timed binding or a hold until reattachment.
 
-The Compose lifecycle observer rotates a visit token on pause, resume and disposal. A queued
-reply checks that token and the coroutine scope on the mailbox. A pause and return between
-frames invalidates the original tap. Only the UI reads the Android lifecycle. The JVM fixture
-uses a volatile token and synthetic foreground transitions.
+A resumed owner starts with a visit token. Registering its observer can replay ON_RESUME
+synchronously. Keep that first token so a press on the first frame works. Pause or disposal
+clears the token. A later resume allocates a fresh one even if the frame, publication and
+timer run are unchanged. Key collection by lifecycle so a replacement owner starts with
+its own visit. A paused owner has no controls. The mailbox checks the captured token and
+coroutine scope. Only the UI reads the Android lifecycle. A late acknowledgement still closes
+a committed wait once but cannot start a flight on another visit.
+
+To reproduce the registration bug, mount an already resumed owner, replay ON_RESUME during
+addObserver, then pick physical option zero before rendering again. The first tray must
+work and the next render must retain the controls. In the separate pause case, queue that
+tap, pause, acknowledge an equal save and resume before dispatch. Only a fresh tap may win.
+The provider remains fixed in this check to isolate lifecycle invalidation from route changes.
 
 The actor-side proposal in `check/SerialDeadline.kt` posts directly to the session mailbox. The mailbox retains ownership of a successful post, including its discard callback. A failed post releases the pending tap immediately. On the serial turn, the visible frame, current publisher frame, director controls, mounted tray, route, interaction and timer run must all still match. The isolated SessionPublication patch checks held writes even when the replacement has no inputs. A same-count save can copy an equal frame while StateFlow retains the visible instance. Accept that copy only with the original visible instance, identical view and equal current data. A newer step can be waiting for a save while the player sees an older frame. That older tap cannot spend the wait.
 
@@ -55,7 +64,14 @@ SessionControls acknowledges closure on the UI dispatcher. Only the matching pen
 
 The JVM check compiles the pinned ChatPlayback with the patch and fixture director. It omits the Compose annotation and unrelated proofs. TitleSession forwards state and playFrom on a reduced constructor. Four cases drive the pinned SessionActor command loop and save callback as extensions on a reduced actor. Other cases advance the real mailbox manually. The publication, save health, focus, reveal and option predicates use selected pinned code. The P29.11 timer drives a synthetic store.
 
-The patched selection, visibility and tray logic uses ordinary lists and fields in place of persistent collections and Compose state. LiveConversation and lifecycle observer wiring are checked as patch text. Boot, scheduling, frame data, body lookup, IO, idle decision acceptance and the host that supplies a reply binding remain synthetic. Production host wiring and public API design remain open. Android mounting, recomposition, SHOT, physical haptics, assistive technology, durable writes and VM branch effects remain unverified.
+The JVM check executes the patched rememberSessionControls body, including observer
+registration, removal, projection and mailbox guards. ReplyMount supplies a synthetic
+lifecycle, keyed memory, an effect applied after render and a direct StateFlow read.
+The fixture uses ordinary lists and fields in place of persistent collections and Compose
+state. LiveConversation stays a patch check. Boot, scheduling, frame data, body lookup,
+IO, idle decision acceptance and the host that supplies a binding remain synthetic.
+Production host wiring, real Android mounting, recomposition, SHOT, haptics, assistive
+technology, durable writes and VM branch effects remain unverified.
 
 
 For P29.24's optional lifecycle check, run `bash proposals/book2/F/P29.12/check.sh --provider DIR`

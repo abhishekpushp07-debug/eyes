@@ -71,13 +71,14 @@
              return posted
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
-@@ -2,15 +2,21 @@
+@@ -2,15 +2,22 @@
  
  import android.os.SystemClock
  import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.DisposableEffect
  import androidx.compose.runtime.Stable
 +import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.key
  import androidx.compose.runtime.remember
  import androidx.compose.runtime.rememberCoroutineScope
  import androidx.lifecycle.Lifecycle
@@ -93,7 +94,7 @@
  import studio.engine.director.DirectorMode
  import studio.engine.director.DirectorState
  import studio.engine.session.Intent
-@@ -41,6 +47,8 @@
+@@ -41,6 +48,8 @@
      private val ui: CoroutineScope,
      private val resumed: () -> Boolean,
      private val nowMs: () -> Long,
@@ -102,7 +103,7 @@
  ) {
      private val session = playback.session
  
-@@ -97,21 +105,33 @@
+@@ -97,21 +106,33 @@
      ): ProjectedBottom {
          val owner = OpContext.InThread(request.thread)
          val scope = request.directorScope(expected.director, routedThread)
@@ -145,7 +146,7 @@
          }
      }
  
-@@ -131,15 +151,32 @@
+@@ -131,15 +152,37 @@
  }
  
  @Composable
@@ -157,26 +158,32 @@
      val lifecycle = LocalLifecycleOwner.current.lifecycle
      val scope = rememberCoroutineScope()
 -    return remember(playback, scope, lifecycle) {
-+    val visits = remember(lifecycle) { MutableStateFlow(Any()) }
++    val visits = remember(lifecycle) {
++        MutableStateFlow(if (lifecycle.currentState == Lifecycle.State.RESUMED) Any() else null)
++    }
 +    DisposableEffect(lifecycle, visits) {
 +        val observer = LifecycleEventObserver { _, event ->
-+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_RESUME) visits.value = Any()
++            // Registering an already resumed owner replays ON_RESUME for the same visit.
++            if (event == Lifecycle.Event.ON_PAUSE) visits.value = null
++            if (event == Lifecycle.Event.ON_RESUME && visits.value == null) visits.value = Any()
 +        }
 +        lifecycle.addObserver(observer)
 +        onDispose {
-+            visits.value = Any()
++            visits.value = null
 +            lifecycle.removeObserver(observer)
 +        }
 +    }
-+    val visit = visits.collectAsState().value
++    val visit = key(lifecycle) { visits.collectAsState().value }
 +    return remember(playback, scope, lifecycle, deadline, visit) {
++        val attached = { visit != null && visits.value === visit }
          SessionControls(
              playback,
              scope,
-             { lifecycle.currentState == Lifecycle.State.RESUMED },
+-            { lifecycle.currentState == Lifecycle.State.RESUMED },
++            { attached() && lifecycle.currentState == Lifecycle.State.RESUMED },
              SystemClock::uptimeMillis,
 +            deadline,
-+            { visits.value === visit },
++            attached,
          )
      }
  }

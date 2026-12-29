@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -16,7 +17,9 @@ import studio.apps.chat.composer.BottomRequest
 import studio.apps.chat.composer.ChosenLine
 import studio.apps.chat.composer.ConfirmedReply
 import studio.apps.chat.composer.InteractionView
+import studio.apps.chat.composer.Lifecycle
 import studio.apps.chat.composer.OpContext
+import studio.apps.chat.composer.ReplyMount
 import studio.apps.chat.composer.SessionControls
 import studio.apps.chat.composer.SessionState
 import studio.apps.chat.composer.OptionTray
@@ -247,6 +250,146 @@ internal class DeadlineStripBindingTest {
     }
 
     private val rows = listOf(OptionView(2, "A", true), OptionView(0, "B", false), OptionView(4, "C", false))
+
+    private fun mountedHost(timed: Boolean = true) = Host(saved).apply {
+        lifecycle(0)
+        tray(header(), rows, "reply", timed = timed).retire()
+    }
+
+    private fun Host.projected(controls: SessionControls) =
+        controls.project(playback.session.state.value, BottomRequest(room), room) { confirmed.add(it) }.tray
+
+    @Test fun registeringAResumedOwnerKeepsItsFirstRenderedControls() {
+        for (timed in listOf(false, true)) {
+            val host = mountedHost(timed)
+            val mount = ReplyMount()
+            val controls = mount.render(host.playback)
+            assertEquals(1, mount.lifecycle.count)
+            val tray = assertNotNull(host.projected(controls))
+            assertTrue(tray.pick(1, 0))
+            assertSame(controls, mount.render(host.playback))
+            if (timed) host.deliver(0)
+            val actor = host.playback.session.actor
+            assertEquals(listOf(Input.Choose(0, 0)), if (timed) actor.world.reads else actor.ordinary)
+            assertTrue((if (timed) actor.ordinary else actor.world.reads).isEmpty())
+            assertSame(tray.chosen, host.confirmed.single())
+            mount.dispose()
+            assertEquals(0, mount.lifecycle.count)
+        }
+    }
+
+    @Test fun pauseAndResumeWithoutARenderRejectOnlyTheOldTapOnAnEqualSave() {
+        val host = mountedHost()
+        val mount = ReplyMount()
+        val actor = host.playback.session.actor
+        val frame = actor.state.value
+        val binding = host.playback.deadline.value
+        val before = mount.render(host.playback)
+        val old = assertNotNull(host.projected(before))
+        assertTrue(old.pick(1, 0))
+        mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+        actor.output.acknowledge(frame, 0, SaveHealth.OK)
+        mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+        assertSame(frame, actor.state.value)
+        assertEquals(frame, actor.output.current)
+        assertSame(binding, host.playback.deadline.value)
+        host.deliver(0)
+        assertTrue(host.inputs.isEmpty())
+        assertTrue(actor.world.reads.isEmpty())
+        assertTrue(actor.ordinary.isEmpty())
+        assertNull(host.projected(before))
+        assertFalse(old.pick(1, 0))
+        val fresh = mount.render(host.playback)
+        assertNotSame(before, fresh)
+        assertEquals(1, mount.lifecycle.count)
+        assertTrue(assertNotNull(host.projected(fresh)).pick(1, 0))
+        host.deliver(0)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+        assertTrue(host.haptics.isEmpty())
+        mount.dispose()
+    }
+
+    @Test fun startingPausedAndRenderingWhilePausedNeverArmsAnOldVisit() {
+        val host = mountedHost()
+        val mount = ReplyMount(Lifecycle(Lifecycle.State.STARTED))
+        repeat(2) {
+            val paused = mount.render(host.playback)
+            assertNull(host.projected(paused))
+            mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+            assertNull(host.projected(paused))
+            val ready = mount.render(host.playback)
+            val tray = assertNotNull(host.projected(ready))
+            mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+            assertFalse(tray.pick(1, 0))
+            assertNull(host.projected(ready))
+        }
+        assertEquals(1, mount.lifecycle.count)
+        mount.dispose()
+        assertEquals(0, mount.lifecycle.count)
+        assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun replacingAnOwnerDetachesTheOldObserverBeforeTheNewPress() {
+        val host = mountedHost()
+        val first = Lifecycle()
+        val mount = ReplyMount(first)
+        val prior = mount.render(host.playback)
+        assertTrue(assertNotNull(host.projected(prior)).pick(1, 0))
+        mount.lifecycle = Lifecycle()
+        val current = mount.render(host.playback)
+        assertNotSame(prior, current)
+        assertEquals(0, first.count)
+        assertEquals(1, mount.lifecycle.count)
+        first.emit(Lifecycle.Event.ON_PAUSE)
+        first.emit(Lifecycle.Event.ON_RESUME)
+        host.deliver(0)
+        assertTrue(host.inputs.isEmpty())
+        assertNull(host.projected(prior))
+        assertSame(current, mount.render(host.playback))
+        assertTrue(assertNotNull(host.projected(current)).pick(1, 0))
+        host.deliver(0)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+        mount.dispose()
+    }
+
+    @Test fun disposalAndReattachmentCannotRescueAQueuedTapAtExpiry() {
+        val host = mountedHost()
+        val mount = ReplyMount()
+        val before = mount.render(host.playback)
+        assertTrue(assertNotNull(host.projected(before)).pick(1, 0))
+        mount.dispose()
+        assertEquals(0, mount.lifecycle.count)
+        val replacement = mount.render(host.playback)
+        assertNull(host.projected(before))
+        host.deliver(40_000)
+        assertTrue(host.inputs.isEmpty())
+        assertTrue(assertNotNull(host.projected(replacement)).pick(1, 40_000))
+        host.deliver(40_000)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
+        assertTrue(host.confirmed.isEmpty())
+        assertTrue(host.playback.session.actor.world.reads.isEmpty())
+        assertEquals(1, host.exits)
+        mount.dispose()
+    }
+
+    @Test fun aConfirmedManualZeroClosesOnceButDoesNotFlyAcrossVisits() {
+        val host = mountedHost()
+        val mount = ReplyMount()
+        val tray = assertNotNull(host.projected(mount.render(host.playback)))
+        assertTrue(tray.pick(1, 0))
+        val confirm = host.dispatch(0)
+        mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+        mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+        confirm()
+        assertNull(tray.chosen)
+        assertTrue(host.confirmed.isEmpty())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+        assertTrue(host.haptics.isEmpty())
+        mount.dispose()
+    }
 
     @Test fun deferredTrayKeepsTheProjectedOrderAndConfirmsManualZeroOnce() {
         val host = Host(saved)
