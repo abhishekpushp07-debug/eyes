@@ -43,6 +43,65 @@ class RemoteConfigTest {
         check(config.remaining(Feature.entries.toSet(), "Other") == setOf(Feature.Scene3d))
         check(verify.read(doc) == null)
         check(ConfigVerify(key, 1, 0.5f).read(readln())?.sampling == 0.00005f)
+        val upgraded = ConfigVerify(key, 3, 0.5f)
+        check(upgraded.read(doc) == null)
+        val restored = ConfigCache(upgraded, doc).current.value
+        check(restored == config.copy(minVersion = 3)) { "build floor erased cached disables" }
+        check(restored.remaining(Feature.entries.toSet(), "SampleModel").isEmpty())
+        check(restored.remaining(Feature.entries.toSet(), "Other") == setOf(Feature.Scene3d))
+        check(ConfigCache(verify, doc).current.value == verify.defaults)
+    }
+
+    @Test fun lowerSamplingCeilingKeepsCachedDisables() = runBlocking {
+        val doc = envelope(BODY)
+        val next = ConfigVerify(fixtureKeys.public as RSAPublicKey, 1, 0f, mapOf(sample to 7L))
+        check(next.read(doc) == null)
+        val old = ConfigCache(verify)
+        check(CachedConfig(old, { 0 }) { doc }.refresh() == ConfigResult.Applied)
+        val cache = ConfigCache(next, old.envelope, old.lastAttempt)
+        val expected = old.current.value.copy(sampling = 0f)
+        check(cache.current.value == expected) { "ceiling erased cached disables" }
+        var now = DAY - 1
+        val acceptable = BODY.replace("0.25", "0.0")
+        var reply = acceptable.replace("\"scene3d\":[\"SampleModel\"]", "")
+        var calls = 0
+        val client = CachedConfig(cache, { now }) {
+            calls++
+            envelope(reply)
+        }
+        check(client.refresh() == ConfigResult.Skipped && calls == 0)
+        now = DAY
+        check(client.refresh() == ConfigResult.Rejected && calls == 1)
+        check(cache.current.value == expected && cache.envelope == doc)
+        now += DAY
+        reply = acceptable.replace("[\"SampleModel\"]", "\"*\"")
+        check(client.refresh() == ConfigResult.Applied && calls == 2)
+        check(cache.current.value == expected.copy(off = mapOf(Feature.Scene3d to DeviceRule.Everyone)))
+    }
+
+    @Test fun laterLocalReleaseKeepsCachedDisables() {
+        val doc = envelope(BODY)
+        val next = ConfigVerify(fixtureKeys.public as RSAPublicKey, 1, 0.5f, mapOf(sample to 10L))
+        check(next.read(doc) == null)
+        val restored = ConfigCache(next, doc).current.value
+        check(restored == checkNotNull(verify.read(doc)).copy(release = mapOf(sample to 10L))) {
+            "release floor erased cached disables"
+        }
+        val upgraded = ConfigVerify(fixtureKeys.public as RSAPublicKey, 3, 0.1f, mapOf(sample to 10L))
+        val zero = envelope(BODY.replace("0.25", "0.0"))
+        check(ConfigCache(upgraded, zero).current.value == restored.copy(minVersion = 3, sampling = 0f))
+    }
+
+    @Test fun restoreStillRequiresValidSignedSchema() {
+        val next = ConfigVerify(fixtureKeys.public as RSAPublicKey, 3, 0.1f, mapOf(sample to 10L))
+        for ((old, bad) in listOf(
+            ":2," to ":0,", ":2," to ":2147483648,", "0.25" to "1.01", "0.25" to "-1e-1000",
+            ":9}" to ":-1}", ":9}" to ":253402300800000}", "sample" to "other", "scene3d" to "other",
+            "SampleModel" to "Unknown", "\"off\"" to "\"consent\":true,\"off\""
+        )) {
+            check(ConfigCache(next, envelope(BODY.replace(old, bad))).current.value == next.defaults)
+        }
+        check(ConfigCache(next, envelope(BODY, BODY.replace(":2,", ":3,"))).current.value == next.defaults)
     }
 
     @Test fun rejectionRetainsVerifiedBytesAndState() = runBlocking {

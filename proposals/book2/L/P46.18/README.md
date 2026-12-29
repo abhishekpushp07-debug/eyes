@@ -26,6 +26,15 @@ All readers share one cache and one serialized refresh. Each attempt reserves a 
 the saved envelope and attempt time rechecks the bytes. Invalid replies leave the
 last verified state and envelope unchanged. The path /config.json is a fixture only.
 
+To reproduce a build rollover, save the P46.17 document with minimum version 2, then
+reopen the same cache at a build floor of 3 before the next attempt. The old code
+discarded both disables and raised sampling from 0.25 to 0.5. On restore, verify the
+original bytes with the same key and closed schema. Apply the higher version floor,
+the lower sampling ceiling and any later local release for a still-listed episode.
+Keep the model targets, the original bytes and the time of the last attempt. A fresh
+reply must satisfy the current build limits directly. A changed key or an unknown
+registry entry still invalidates the document. No earlier schema is inferred.
+
 Unverified. P46.07 transport, J's outbound gate, approved build limits and registries,
 public key pinning, production clock and durable cache, process restart, Android support,
 P46.19 consumers, real consent integration and all integration gates remain open.

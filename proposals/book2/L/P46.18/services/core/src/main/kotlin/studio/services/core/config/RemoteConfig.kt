@@ -50,7 +50,7 @@ internal class ConfigCache(
     lastAttempt: Long? = null
 ) {
     private val writer = Mutex()
-    private val state = MutableStateFlow(envelope?.let(verify::read) ?: verify.defaults)
+    private val state = MutableStateFlow(verify.restore(envelope))
     val current = state.asStateFlow()
     var envelope = envelope
         private set
