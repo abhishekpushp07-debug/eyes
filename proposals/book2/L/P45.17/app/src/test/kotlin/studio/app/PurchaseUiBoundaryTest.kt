@@ -199,7 +199,7 @@ class PurchaseUiBoundaryTest {
         suspend fun offer(): OfferSheet.Offer {
             check(current == null && row() == NeedsPass(pass) && line.row.action == Action.Offer)
             val request = checkNotNull(pressPassRow())
-            check(request.price == null && !request.buyEnabled && line.pressBuy(sheet) == null)
+            check(request.price == null && !request.buyEnabled && line.pressBuy(sheet, request) == null)
             sheet.details(request, bound.details(listOf(request.product)))
             return checkNotNull(sheet.visible)
         }
@@ -207,8 +207,8 @@ class PurchaseUiBoundaryTest {
         suspend fun buy(outcome: BuyState, onLaunch: () -> Unit = {}): StoreResult<Entitlements> {
             val shown = offer()
             check(shown.available == listOf(2) && shown.price == details.formattedPrice && shown.buyEnabled)
-            val attempt = checkNotNull(line.pressBuy(sheet))
-            check(attempt === shown && sheet.visible == null && line.pressBuy(sheet) == null)
+            val attempt = checkNotNull(line.pressBuy(sheet, shown))
+            check(attempt === shown && sheet.visible == null && line.pressBuy(sheet, shown) == null)
             val handle = coordinator.begin(attempt.product) ?: return Failure(StoreFailure.Rejected)
             suspend fun deliver(state: BuyState): StoreResult<Entitlements> {
                 val reply = coordinator.update(handle, state)
@@ -457,7 +457,7 @@ class PurchaseUiBoundaryTest {
         store.failure = StoreFailure.Unavailable
         val host = first()
         val offer = host.offer()
-        check(!offer.buyEnabled && offer.price == null && host.line.pressBuy(host.sheet) == null)
+        check(!offer.buyEnabled && offer.price == null && host.line.pressBuy(host.sheet, offer) == null)
         check(presses == 0)
         host.locked()
     }
