@@ -1,1 +1,4 @@
 id,status,commit,date,checks,notes
+P53.01,done,9e8435365,2026-12-29,"JVM#1=tests=4, failed=0, mutations_caught=3 of 3","built by lead, checked by A; who is a member at an op is subtracted by P53.09, the table knows no members"
+P61.01,done,2d329d09e,2026-12-29,"JVM#1=tests=6, failed=0, mutations_caught=4 of 4","built by lead, checked by A; one fault found and mended (a conditional hand hid a gap)"
+P61.02,done,0cc9fab3d,2026-12-29,"JVM#1=tests=6, failed=0, mutations_caught=1 of 1","built by lead, checked by A"
