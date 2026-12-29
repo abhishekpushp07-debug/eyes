@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.World
@@ -11,6 +12,7 @@ import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
+import studio.sim.ExecutionCounts
 import studio.sim.FirstRight
 import studio.sim.Move
 import studio.sim.MoveKind
@@ -113,12 +115,29 @@ internal fun Road.play(
     val play = VmRun(episode, title.manifest.vocab, observe)
     val player = policy(title, episode, before)
     val heard = Policy<Input> { moves, history, rng -> player.choose(moves.filterNot { it.isMiss }, history, rng) }
-    val run = play.play(World.start(title, episode, before), heard, Rng(seed()))
+    val given = (this as? Road.Given)?.answers.orEmpty()
+    val start = given.follow(episode, World.start(title, episode, before), observe)
+    val run = play.play(start, heard, Rng(seed()))
     check(run.stop == Stop.ENDED) {
         "Episode ${episode.header.episode} on $this stops at input ${run.journal.size}: ${run.stop}"
     }
-    return run
+    if (given.isEmpty()) return run
+    val counts = ExecutionCounts(run.ops, run.picks, run.counts)
+    return RunTrace(given + run.journal, run.world, counts, run.stop)
 }
+
+/** The world after these answers. Whoever goes on from here is the first to speak of it. */
+private fun List<Input>.follow(
+    episode: EpisodePack,
+    start: World,
+    observe: (Step) -> Unit,
+): World =
+    fold(start) { world, answer ->
+        val asked = Vm.run(episode, world)
+        observe(asked)
+        val next = Vm.apply(episode, asked.world, answer).getOrNull()?.world
+        requireNotNull(next?.takeIf { it !== asked.world }) { "The engine does not take $answer here" }
+    }
 
 private fun Road.policy(
     title: TitlePack,
@@ -126,19 +145,11 @@ private fun Road.policy(
     before: Carry,
 ): Policy<Input> =
     when (this) {
-        Road.Best -> FirstRight()
+        Road.Best, is Road.Given -> FirstRight()
         Road.WrongFirst -> WrongFirst()
         is Road.Seeded -> Random()
         is Road.Toward -> steering(title, episode, before)
-        is Road.Given -> given(answers)
     }
-
-private fun given(answers: List<Input>): Policy<Input> {
-    val then = FirstRight<Input>()
-    return Policy { moves, history, rng ->
-        answers.getOrNull(history.size)?.let { Move(it, MoveKind.SEND) } ?: then.choose(moves, history, rng)
-    }
-}
 
 internal fun Road.Toward.steering(
     title: TitlePack,

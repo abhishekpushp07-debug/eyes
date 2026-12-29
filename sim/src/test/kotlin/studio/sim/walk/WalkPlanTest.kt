@@ -1,5 +1,6 @@
 package studio.sim.walk
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import studio.engine.vm.Input
@@ -11,6 +12,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 import studio.sim.LocalSimulation
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -51,6 +53,22 @@ internal class WalkPlanTest {
         assertEquals(emptyList(), misses)
     }
 
+    /** What stands in a reported journal is walked as it stands there. */
+    @Test
+    fun `answers that are given come first, and the right ones after them`() {
+        val wrong = season(Road.WrongFirst).first()
+        val known = wrong.beats.map { it.input }
+        for (first in FIRST..known.size) {
+            val given = Road.Given(known.take(first).toPersistentList())
+            val plan = WalkPlan.of(wrong.title, wrong.pack, given)
+            assertEquals(wrong.opening, plan.opening)
+            assertEquals(wrong.beats.take(first), plan.beats.take(first))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            WalkPlan.of(wrong.title, wrong.pack, Road.Given(persistentListOf(Input.Timeout(NOWHERE))))
+        }
+    }
+
     private fun season(road: Road): List<WalkPlan> {
         val first = WalkPlan.of(practice.title, practice.episodes.first(), road)
         return practice.episodes.drop(FIRST).runningFold(first) { plan, episode -> plan.next(episode) }
@@ -58,6 +76,7 @@ internal class WalkPlanTest {
 
     private companion object {
         const val SEED = 7L
+        const val NOWHERE = 99
         const val FIRST = 1
     }
 }
