@@ -116,13 +116,8 @@ internal class ChaptersTest {
             for (seen in (if (inputs == NONE) NONE else evening.steps[inputs.dec()].world.seq)..end) {
                 val book = runBlocking { history.book(evening.frame(inputs, seen), saved) }
                 assertEquals(number, book.chapters.last().number)
-                assertEquals(
-                    (FourDays.FIRST..seen).toList(),
-                    book.chapters
-                        .last()
-                        .rows
-                        .map { it.item.seq },
-                )
+                val rows = book.chapters.last().rows
+                assertEquals(evening.pack.shown(evening.steps[inputs], seen), rows.map { it.item.seq })
             }
         }
     }
@@ -145,7 +140,8 @@ internal class ChaptersTest {
         for (evening in season.evenings) {
             for (frame in evening.frames()) {
                 val tonight = season.book(frame, history).chapters.last()
-                assertEquals((FourDays.FIRST..frame.view.revealed).toList(), tonight.rows.map { it.item.seq })
+                val shown = evening.pack.shown(evening.steps.last(), frame.view.revealed)
+                assertEquals(shown, tonight.rows.map { it.item.seq })
             }
         }
     }
