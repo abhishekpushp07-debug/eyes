@@ -96,6 +96,28 @@ private fun settingsReturn(first: SkillBook, second: SkillBook) {
     check(!next.returnFromSettings(pending, replay = true) && player.known(second).isEmpty())
 }
 
+private fun retiredOpening(first: SkillBook, second: SkillBook) {
+    val player = ReturningPlayer(true, emptySet()) { error("No import") }
+    first.record(Skill.Clock, SkillEvent.Demonstrated)
+    val forms = setOf(Form.Pair, Form.Pin)
+    lateinit var next: ReturningPlayer.Prompt
+    val borrowed = object : Set<Form> by forms {
+        override fun iterator(): Iterator<Form> {
+            player.storyReset()
+            next = player.open(second, Skill.Clock)
+            return forms.iterator()
+        }
+    }
+    val stale = player.open(first, Interaction(Kind.Proof, borrowed))
+    check(!stale.active && !stale.firstUse && stale.presentation == null && stale.openSettings() == null)
+    check(!stale.showAgain() && !stale.claim(3) && !stale.whileActive { error("Retired prompt") })
+    check(next.active && !next.available && first.progress(Skill.Clock).shown)
+    check(player.open(second, Skill.Compare).firstUse)
+    check(next.returnFromSettings(checkNotNull(next.openSettings()), replay = true))
+    check(next.available && !next.claim(1) && next.claim(2))
+    player.forget(second)
+}
+
 fun main() {
     val dir = Files.createTempDirectory("returning").toFile()
     try {
@@ -106,6 +128,7 @@ fun main() {
         switchedInstall(a, SkillBook(dir.resolve("other"), "A"))
         installedBook(a, b)
         settingsReturn(a, b)
+        retiredOpening(a, b)
         check(existing.known(a).isEmpty())
         a.record(Skill.Compare, SkillEvent.DoneUnaided)
         a.record(Skill.Proof, SkillEvent.Demonstrated)
@@ -178,5 +201,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.20 two titles, two players, snapshot and lookup switches, five settings visits, reset/forget")
+    println("P40.20 two titles, two players, snapshot, lookup and prompt switches, six settings visits, reset/forget")
 }

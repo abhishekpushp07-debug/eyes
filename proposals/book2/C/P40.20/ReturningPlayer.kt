@@ -57,7 +57,15 @@ class ReturningPlayer(
         storyReset()
     }
 
-    fun open(book: SkillBook, interaction: Interaction) = open(book, Skill.of(interaction).first())
+    fun open(book: SkillBook, interaction: Interaction): Prompt {
+        val ticket = generation
+        val primary = Skill.of(interaction).first()
+        // Reading borrowed forms can select another title or player before begin spends first use.
+        if (ticket !== generation) {
+            return Prompt(book, primary, firstUse = false, returning = false, demonstrated = false).apply { close() }
+        }
+        return open(book, primary)
+    }
 
     /** Called once per open occurrence on the serialized guide owner. */
     fun open(book: SkillBook, primary: Skill): Prompt {

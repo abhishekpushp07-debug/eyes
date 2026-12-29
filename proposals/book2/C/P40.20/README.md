@@ -39,6 +39,13 @@ primary as P40.08 regardless of the right option. A host with the primary
 already resolved can pass it directly. A decision still has a primary skill.
 Only scored questions with an alternative get a structural hint.
 
+Retire the previous selection with `player.storyReset()` before changing
+title or profile, even on an immediate return. If a borrowed question
+changes the selection while resolving its primary skill, `open` returns
+an inactive prompt. Discard it without presenting controls. It never
+spends first use or writes to either book. For a previously resolved
+primary, verify the original selection immediately before calling `open`.
+
 Retain one P40.05 policy per prompt in surfaces. The phone has no dependency
 on surfaces. Evaluate on the serialized guide owner, off the render thread.
 
