@@ -24,20 +24,7 @@ if [[ -n ${4:-} ]]; then
 fi
 if [[ -n ${5:-} ]]; then
     viewer="$5/src/main/kotlin/studio/apps/evidence/object/ObjectPair.kt"
-    # H P37.21 observes array requests before the loader runs. Instrument only the scratch copy.
-    awk '
-        /private fun allocate\(bytes: Long\): ByteArray\? = try \{/ {
-            print "        lateinit var beforeAllocate: (Long, Long) -> Unit"
-            hooks++
-        }
-        /^[[:space:]]*ByteArray\(bytes.toInt\(\)\)$/ {
-            print "            beforeAllocate(bytes, reserved)"
-            sites++
-        }
-        { print }
-        END { if (hooks != 1 || sites != 1) { print "Unexpected viewer allocation path" > "/dev/stderr"; exit 1 } }
-    ' "$viewer" > "$out/ObjectPair.kt"
-    sources+=("$out/ObjectPair.kt" "$root/harness/PairAllocationTest.kt")
+    sources+=("$viewer" "$root/harness/PairAllocationTest.kt")
     tests+=(PairAllocationTest)
 fi
 "${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
