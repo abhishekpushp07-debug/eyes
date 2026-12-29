@@ -3,6 +3,7 @@ package studio.script.model.story
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -16,7 +17,6 @@ private const val PAPER = 2
 private const val PICTURE = 1
 private const val FREE = 0
 private const val EXAM = "exam"
-private const val ONE = 1
 
 /**
  * Story minutes that the first look at a thing takes. Looking again is free. Always written into the pack: a later
@@ -30,8 +30,9 @@ public data class LookCost(
     @EncodeDefault val picture: Int = PICTURE,
 )
 
-/** The terms on which somebody else's phone lies in the player's hand. */
+/** `[[exam]]`: the terms on which somebody else's phone lies in the player's hand. */
 @OptIn(ExperimentalSerializationApi::class)
+@Suppress("LongParameterList")
 @Serializable
 public data class Exam(
     @Serializable(with = PhoneIdSerializer::class)
@@ -45,10 +46,12 @@ public data class Exam(
     @Serializable(with = ContactIdSerializer::class)
     @EncodeDefault(NEVER)
     val custodian: ContactId? = null,
+    /** False: the owner's lock screen says who wrote and how often, and keeps the words to itself. */
+    @EncodeDefault(NEVER) val previews: Boolean = true,
 ) {
     internal fun fault(): String? =
         when {
-            minutes != null && minutes < ONE -> "minutes = $minutes must be 1 or more, or left out for no limit"
+            minutes != null && minutes !in VISIT -> "minutes = $minutes must be 1 to 1440, or left out for no limit"
             minOf(cost.chat, cost.paper, cost.picture) < FREE -> "chat, paper and picture must be 0 or more"
             note?.isLine() == false -> "note must be one line of text"
             else -> null
@@ -59,6 +62,7 @@ public data class Exam(
 @Serializable
 @ConsistentCopyVisibility
 public data class ExamTable private constructor(
+    @SerialName("exam")
     @Serializable(with = FrozenListSerializer::class)
     val exams: List<Exam>,
 ) {

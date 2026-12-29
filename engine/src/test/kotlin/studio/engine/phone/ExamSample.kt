@@ -14,6 +14,7 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -47,6 +48,7 @@ import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.StoryEvents
+import studio.script.model.story.StoryLine
 
 /** Two phones. The spare one lies on the table from nine until it is asked for again, and a lock may stand before it. */
 @Suppress("MagicNumber") // Minutes and codes are written where the story of the sample is told.
@@ -173,7 +175,14 @@ internal object ExamSample {
     fun lock(
         before: LockDef.Door = LockDef.Door.Phone(spare),
         minutes: Int = 4,
-    ): LockDef = LockDef("glass", LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes, before, ASK)
+    ): LockDef =
+        LockDef(
+            "glass",
+            LockPad(LockPad.Kind.DIGITS, 4, emptyList()),
+            minutes,
+            before,
+            StoryLine(SeasonId("s1"), 1, ASK),
+        )
 
     fun open(episode: EpisodePack): SessionClock =
         (title to episode).sessionClock().also {
@@ -185,7 +194,7 @@ internal object ExamSample {
     fun contents(
         frame: SessionState,
         phone: PhoneId = spare,
-    ): PhoneContents = PhoneContents(title, frame, phone, title.files) { frame.shown(it) }
+    ): PhoneContents = PhoneContents(title, frame, phone, title.files)
 
     /** A look by hand, as the session will store it. */
     fun look(
@@ -194,16 +203,7 @@ internal object ExamSample {
     ): Look {
         val hand = checkNotNull(Phones.inHand(frame))
         val key = frame.episode
-        return Look(key.season.value, key.episode, hand.phone, hand.since, target)
-    }
-
-    /** The session's own index will know this for every operation. The sample asks for messages only. */
-    private fun SessionState.shown(operation: Int): Int? {
-        val body = (view.pack?.ops?.getOrNull(operation) as? Op.Say)?.body ?: return null
-        return view.raw.threads.keys
-            .flatMap { view.items(OpContext.InThread(it)) }
-            .firstOrNull { it is Item.Bubble && it.body === body }
-            ?.seq
+        return Look(key.season.value, key.episode, hand.phone, target, hand.since)
     }
 
     const val ASK = 6

@@ -3,14 +3,17 @@ package studio.engine.query
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.ExamSample
 import studio.engine.session.SessionState
+import studio.engine.vm.StoryRows
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.PictureDetails
 import studio.script.model.story.LockDef
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PictureFacts
+import studio.script.model.story.StoryLine
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +30,7 @@ internal class GalleryViewTest {
         id: String,
         album: String? = null,
         after: Int? = null,
-    ) = Photo(AssetId(id), sample.spare, album, after = after)
+    ) = Photo(AssetId(id), sample.spare, album, at = after?.let { StoryLine(SeasonId("s1"), 1, it) })
 
     private fun table(
         vararg photos: Photo,
@@ -35,8 +38,7 @@ internal class GalleryViewTest {
         made: Map<String, Int> = emptyMap(),
     ) = PhotoTable(
         albums,
-        photos.toList(),
-        made.entries.associate { AssetId(it.key) to PictureFacts(made = sample.at(it.value)) },
+        photos.map { row -> row.copy(made = made[row.asset.value]?.let(sample::at)) },
     ).also { assertEquals(emptyList(), it.faults()) }
 
     private fun gallery(
@@ -49,6 +51,17 @@ internal class GalleryViewTest {
         return sample.open(pack).use { time ->
             GalleryPictures(sample.contents(change(time.director.state.value), phone), pack).view()
         }
+    }
+
+    /** The same world while its last rows are still on their way to the screen. */
+    private fun RevealedWorld.before(rows: Int): RevealedWorld {
+        val story = StoryRows.Builder()
+        val all = raw.threads.values.flatMap { it.items } + raw.timelines.values.flatten()
+        for (item in all.filter { it.seq > 0 }.sortedBy { it.seq }) {
+            val operation = pcOf(item.seq)?.also(story::play)
+            story.row(item, operation)
+        }
+        return RevealedWorld(raw, revealed - rows, pack, story.build())
     }
 
     private fun List<GalleryView.Picture>.names() = map { it.cover.asset.value }
@@ -70,8 +83,7 @@ internal class GalleryViewTest {
         assertEquals(listOf(GalleryView.Album("trip", "Trip", 1, view.pictures.last().cover)), view.albums)
         assertTrue("next" !in view.toString())
 
-        fun back(rows: Int) =
-            gallery(table) { it.copy(view = RevealedWorld(it.view.raw, it.view.revealed - rows, it.view.pack)) }
+        fun back(rows: Int) = gallery(table) { it.copy(view = it.view.before(rows)) }
         assertEquals(listOf("with-line", "here"), back(1).pictures.names())
         assertEquals(listOf("here"), back(2).pictures.names())
     }
@@ -133,7 +145,7 @@ internal class GalleryViewTest {
     fun theFactsOfAPictureAreTheSameEverywhere() {
         val details = PictureDetails(device = "Shutter 3")
         val art = AssetRef("loose", "image", placeholder = true, details = details)
-        val pack = sample.episode(photos = table(made = mapOf("listed" to 10)))
+        val pack = sample.episode(photos = table(photo("listed"), made = mapOf("listed" to 10)))
         val came = sample.at(20)
         assertEquals(PictureFacts(sent = came, device = "Shutter 3"), pack.pictureFacts(art, came))
         assertEquals(PictureFacts(device = "Shutter 3"), pack.pictureFacts(art, null))

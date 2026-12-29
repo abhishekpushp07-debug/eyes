@@ -25,8 +25,12 @@ class ExamTableTest {
 
     @Test
     fun `the pack writes every cost down so that a later default cannot change an old save`() {
-        val wire = """{"exams":[{"phone":"spare","cost":{"chat":3,"paper":2,"picture":1}}]}"""
-        assertEquals(wire, json(ExamTable(listOf(Exam(PhoneId("spare"))))).toString())
+        val wire = """{"exam":[{"phone":"spare","cost":{"chat":3,"paper":2,"picture":1}}]}"""
+        val spare = Exam(PhoneId("spare"))
+        assertEquals(wire, json(ExamTable(listOf(spare))).toString())
+        val shy = ExamTable(listOf(spare.copy(previews = false)))
+        assertEquals(wire.replace("}}]", "},\"previews\":false}]"), json(shy).toString())
+        assertEquals(shy, ExamTable.TABLE.decode(json(shy)))
     }
 
     @Test
@@ -41,7 +45,11 @@ class ExamTableTest {
         val row = exam.copy(phone = PhoneId("spare"))
         assertNull(fault(row))
         assertNull(fault(row.copy(cost = LookCost(picture = 0))))
-        assertEquals("minutes = 0 must be 1 or more, or left out for no limit", fault(row.copy(minutes = 0)))
+        for (minutes in listOf(0, 1_441)) {
+            val text = "minutes = $minutes must be 1 to 1440, or left out for no limit"
+            assertEquals(text, fault(row.copy(minutes = minutes)))
+        }
+        assertNull(fault(row.copy(minutes = 1_440)))
         assertEquals("chat, paper and picture must be 0 or more", fault(row.copy(cost = LookCost(paper = -1))))
         assertEquals("note must be one line of text", fault(row.copy(note = "two\nlines")))
         assertEquals("phone found has an examination already, keep one row", fault(exam))

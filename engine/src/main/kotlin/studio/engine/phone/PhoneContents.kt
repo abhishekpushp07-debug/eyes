@@ -20,15 +20,13 @@ import studio.script.model.story.PhotoTable
 import studio.script.model.story.PhotoTable.Shelf
 
 /**
- * What lies on one phone, as far as the story has come. [files] are the revealed ones, and [row] is the number of the
- * row that an operation came with, or null before the player saw it.
+ * What lies on one phone, as far as the story has come. [files] are the revealed ones.
  */
 internal class PhoneContents(
     val title: TitlePack,
     val frame: SessionState,
     val phone: PhoneId,
     private val files: FileDirectory?,
-    private val row: (Int) -> Int?,
 ) {
     private val pack = frame.view.pack
     private val shut =
@@ -52,7 +50,7 @@ internal class PhoneContents(
     fun photos(): List<Shelved> =
         table?.photos.orEmpty().mapNotNull { photo ->
             if (photo.phone != phone) return@mapNotNull null
-            val brought = photo.after?.let { row(it) ?: return@mapNotNull null }
+            val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
             val shelf = table?.shelf(photo, frame.view.storyClock)
             if (shelf == null || shelf == Shelf.Gone) null else Shelved(photo, shelf, brought)
         }

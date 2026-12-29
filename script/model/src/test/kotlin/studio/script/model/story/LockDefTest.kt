@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.script.model.story.LockPad.Kind.DIGITS
 import studio.script.model.story.LockPad.Kind.PATTERN
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -16,9 +18,11 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 class LockDefTest {
     private val phone = LockDef.Door.Phone(PhoneId("found"))
-    private val lock = LockDef("glass", LockPad(DIGITS, 4, listOf(9, 0, 4, 1)), 5, phone, ask = 12)
+    private val lock = LockDef("glass", LockPad(DIGITS, 4, listOf(9, 0, 4, 1)), 5, phone, line(12))
     private val drawer =
-        LockDef("drawer", LockPad(PATTERN, 5, emptyList()), 4, LockDef.Door.Folder("trips"), ask = 30)
+        LockDef("drawer", LockPad(PATTERN, 5, emptyList()), 4, LockDef.Door.Folder("trips"), line(30))
+
+    private fun line(pc: Int) = StoryLine(SeasonId("s1"), 1, pc)
 
     private fun json(table: LockTable) = LockTable.TABLE.encode(table)
 
@@ -28,11 +32,21 @@ class LockDefTest {
 
     @Test
     fun `locks survive the wire and are found by their question`() {
-        val table = LockTable(listOf(lock, drawer, lock.copy(id = "box", before = LockDef.Door.Album("old"), ask = 40)))
+        val table =
+            LockTable(listOf(lock, drawer, lock.copy(id = "box", before = LockDef.Door.Album("old"), at = line(40))))
         assertEquals(emptyList(), table.faults())
         assertEquals(table, read(json(table)))
         assertEquals(drawer, table.at(30))
         assertNull(table.at(31))
+    }
+
+    @Test
+    fun `a door is one phone, one folder or one album`() {
+        val good = json(LockTable(listOf(lock))).toString()
+        assertContains(good, """"before":{"phone":"found"}""")
+        for (door in listOf("""{}""", """{"phone":"found","album":"old"}""", """{"room":"found"}""")) {
+            assertNull(read(Json.parseToJsonElement(good.replace("""{"phone":"found"}""", door)) as JsonObject), door)
+        }
     }
 
     @Test
@@ -54,7 +68,14 @@ class LockDefTest {
 
     @Test
     fun `each fault is named with the number that was found`() {
-        assertEquals("minutes = 0 makes a guess free, a wrong try must take 1 or more", fault { copy(minutes = 0) })
+        for (minutes in listOf(0, 1_441)) {
+            val text = "minutes = $minutes must be 1 to 1440, so that a guess is neither free nor the end"
+            assertEquals(text, fault { copy(minutes = minutes) })
+        }
+        assertEquals("at must point to a question of this episode", fault { copy(at = line(-1)) })
+        for (door in listOf(LockDef.Door.Folder(""), LockDef.Door.Album("a\nb"))) {
+            assertEquals("before must name its folder or album in one line of text", fault { copy(before = door) })
+        }
         assertEquals("length = 3 must be 4 to 9", fault { glass(DIGITS, 3) })
         assertEquals("marks holds 5 keys for a code of 4", fault { glass(DIGITS, 4, 1, 2, 3, 4, 5) })
         assertEquals("marks holds 10, but the keys of a digits lock are 0 to 9", fault { glass(DIGITS, 4, 10) })
@@ -66,12 +87,26 @@ class LockDefTest {
         assertNull(fault { glass(DIGITS, 4, 1, 1, 2) })
     }
 
+    /** Among the 382 sets of four and more dots, 14 have no way that keeps off the dots without a mark. */
+    @Test
+    fun `marks that no finger can draw are refused with the dots in between`() {
+        fun fault(marks: List<Int>) = fault { copy(pad = LockPad(PATTERN, marks.size, marks)) }
+        assertEquals("no finger draws marks = [2, 3, 7, 9], it would cross 5 or 6 or 8 too", fault(listOf(2, 3, 7, 9)))
+        assertEquals(
+            "no finger draws marks = [1, 3, 7, 9], it would cross 2 or 4 or 5 or 6 or 8 too",
+            fault(listOf(1, 3, 7, 9)),
+        )
+        assertNull(fault(listOf(1, 2, 3, 9)), "9 2 1 3 crosses 2 again, which is marked")
+        val sets = (0 until 512).map { bits -> (1..9).filter { bits shr (it - 1) and 1 == 1 } }.filter { it.size >= 4 }
+        assertEquals(382 to 14, sets.size to sets.count { fault(it) != null })
+    }
+
     @Test
     fun `the later of two rows that say the same is at fault`() {
         fun faults(second: LockDef) = LockTable(listOf(lock, second)).faults()
         val taken = RowFault("lock", 1, "id = \"glass\" is taken, give each lock its own")
         assertEquals(listOf(taken), faults(drawer.copy(id = "glass")))
-        assertEquals("another lock already asks this question", faults(drawer.copy(ask = 12)).single().text)
+        assertEquals("another lock already asks this question", faults(drawer.copy(at = line(12))).single().text)
         val there = "another lock already stands there, one thing has one lock"
         assertEquals(there, faults(drawer.copy(before = phone)).single().text)
     }

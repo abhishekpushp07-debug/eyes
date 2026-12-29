@@ -39,6 +39,7 @@ class ExamTouchTest {
             Intent.View(ViewState()),
             Intent.Scroll(chat, null, 1, 1),
             Intent.CoachSeen(1, 1, "search"),
+            Intent.Look(1, Target.Thread(chat)),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
             Intent.Unlock(),
             Intent.SetPace(Pace.NORMAL),

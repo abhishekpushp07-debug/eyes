@@ -29,7 +29,7 @@ internal class PlaybackProgressTest {
                 .first()
                 .id,
         )
-    private val message = Op.Sys(SysEvent("message"))
+    private val message = Op.Sys(SysEvent("ledger.open"))
     private val question =
         InteractionDef(Presentation.TOOL, "clock", Resolution.COMMIT, "Pick", null, listOf(OptionDef("Ok")))
 

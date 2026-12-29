@@ -158,6 +158,7 @@ private fun Execution.executeNext() {
             block = Block.NeedsSend
             return
         }
+        story?.play(world.cursor.pc)
         if (publish) visited.add(world.cursor.pc)
     } else if (!outcomeAllowed(op)) {
         fault(ProblemCode.ENGINE_OP_INVALID, "Instruction is invalid in an outcome")

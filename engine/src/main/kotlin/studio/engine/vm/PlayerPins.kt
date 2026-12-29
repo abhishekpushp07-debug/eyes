@@ -1,5 +1,6 @@
 package studio.engine.vm
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
@@ -14,20 +15,40 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 
 /** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
-internal val PlayerPin.evidenceId: PinId get() = PinId("saved:${thread.value}:$seq:$episode")
+internal val PlayerPin.evidenceId: PinId
+    get() {
+        val row = listOf(SAVED, thread.value, seq.toString(), episode.toString())
+        return PinId((row + listOfNotNull(part?.address)).joinToString(":"))
+    }
+
+/** The address of a part is its own last field. It may hold the delimiter, so nothing can follow it. */
+internal val Target.address: String get() = Json.encodeToString(Target.serializer(), this)
 
 internal fun playerEvidence(raw: String): PlayerPin? {
-    if (!raw.startsWith("saved:")) return null
-    val thread = ThreadId.of(raw.substringAfter(':').substringBefore(':')).getOrNull() ?: return null
-    val seq = raw.substringBeforeLast(':').substringAfterLast(':').toIntOrNull() ?: return null
-    val episode = raw.substringAfterLast(':').toIntOrNull() ?: return null
-    return PlayerPin(thread, seq, episode).takeIf { it.evidenceId.value == raw }
+    val fields = raw.split(':', limit = PART.inc())
+    if (fields.first() != SAVED || fields.size < PART) return null
+    val (thread, seq, episode) = fields.drop(SKIPPED)
+    val row =
+        PlayerPin(
+            ThreadId.of(thread).getOrNull() ?: return null,
+            seq.toIntOrNull() ?: return null,
+            episode.toIntOrNull() ?: return null,
+        )
+    val pin = if (fields.size == PART) row else row.copy(part = addressed(fields.last()) ?: return null)
+    return pin.takeIf { it.evidenceId.value == raw }
 }
+
+internal fun addressed(raw: String): Target? =
+    try {
+        Json.decodeFromString(Target.serializer(), raw)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 
 internal fun Execution.save(input: Input.SavePin): String? {
     val items = world.threads[input.thread]?.items ?: return "Unknown thread"
     if (items.none { it.seq == input.seq }) return "Item does not exist"
-    val pin = PlayerPin(input.thread, input.seq, world.episode.episode)
+    val pin = PlayerPin(input.thread, input.seq, world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
     if (saved === world.inventory) {
         return if (pin in saved.playerPins) "Item is already saved" else "Player pin limit reached"
@@ -37,7 +58,7 @@ internal fun Execution.save(input: Input.SavePin): String? {
 }
 
 internal fun Execution.drop(input: Input.DropPin): String? {
-    val dropped = world.inventory.drop(PlayerPin(input.thread, input.seq, world.episode.episode))
+    val dropped = world.inventory.drop(PlayerPin(input.thread, input.seq, world.episode.episode, input.part))
     if (dropped === world.inventory) return "Item is not saved"
     world = world.copy(inventory = dropped)
     return null
@@ -56,7 +77,12 @@ internal fun Execution.evidence(pin: PinId): PinId? {
     if (pin in world.inventory) return pin
     val saved = playerEvidence(pin.value) ?: return null
     if (!holds(saved)) return null
-    val item = world.threads[saved.thread]?.items?.firstOrNull { it.seq == saved.seq } as? Item.Bubble ?: return pin
+    // A part does not stand for its row, so it never passes as the story's own pin of that row.
+    return if (saved.part == null) storyPin(saved) ?: pin else pin
+}
+
+private fun Execution.storyPin(saved: PlayerPin): PinId? {
+    val item = world.threads[saved.thread]?.items?.firstOrNull { it.seq == saved.seq } as? Item.Bubble ?: return null
     val held =
         world.inventory.pins.entries
             .firstOrNull { item.matchesSource(saved.thread, it.value.source) }
@@ -67,8 +93,12 @@ internal fun Execution.evidence(pin: PinId): PinId? {
         val source = (pack.direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
         if (item.matchesSource(saved.thread, source)) return op.pin
     }
-    return pin
+    return null
 }
+
+private const val SAVED = "saved"
+private const val SKIPPED = 1
+private const val PART = 4
 
 private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
 
