@@ -13,7 +13,7 @@ class EpisodeResult
 // Only types touched by the input constructors and journal reference selection.
 data class PlayerPin(val evidenceId: PinId, val thread: ThreadId, val seq: Int, val episode: Int)
 class World(val pending: Pending = Pending())
-class Pending(val attempts: Map<Int, Attempt> = emptyMap()) {
+class Pending(val attempts: Map<Int, Attempt> = emptyMap(), val optional: Set<Int> = emptySet()) {
     fun attempt(index: Int) = attempts[index] ?: Attempt(emptyList())
 }
 class Attempt(val tried: List<Int>)

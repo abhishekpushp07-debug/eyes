@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.ui.phone.shell.AppInfoPage.Attempt
 import studio.ui.phone.shell.AppInfoPage.Binding
@@ -17,20 +18,39 @@ internal class AppInfoHost(
     class Journal {
         private class Child(val ticket: Any, var committed: Boolean? = null)
         private var child: Child? = null
+        private var accepted: SessionState? = null
         private var sending = false
         var revision: Any? = Any()
             private set
 
         /** Reserve before dispatch. Returning from dispatch is not a terminal receipt. */
         fun begin(edit: Any, dispatch: (terminal: (Boolean) -> Boolean) -> Unit): Boolean =
-            send(revision) {
-                if (child?.ticket === edit) return@send false
-                val active = Child(edit)
-                child = active
-                revision = null
-                dispatch { applied -> record(active, applied) }
-                true
+            send(revision) { reserve(edit, dispatch) }
+
+        private fun reserve(edit: Any, dispatch: (terminal: (Boolean) -> Boolean) -> Unit): Boolean {
+            if (child?.ticket === edit) return false
+            val active = Child(edit)
+            child = active
+            revision = null
+            dispatch { applied -> record(active, applied) }
+            return true
+        }
+
+        fun ready(frame: SessionState): Boolean = revision != null && accepted !== frame
+
+        /** Inside the guarded send only. Keep the mailbox reservation until delivery on the UI thread. */
+        fun submit(frame: SessionState, play: (complete: (Boolean) -> Unit) -> Unit): Boolean {
+            if (!sending || !ready(frame)) return false
+            val ticket = Any()
+            return reserve(ticket) { terminal ->
+                play { applied ->
+                    if (terminal(applied)) {
+                        if (applied) accepted = frame
+                        acknowledge(ticket)
+                    }
+                }
             }
+        }
 
         private fun record(active: Child, applied: Boolean): Boolean {
             if (child !== active) return false
