@@ -31,7 +31,8 @@ internal data class EpisodeSummary(
 // ordered options or prior membership. An empty override is different from no override.
 // The history is required even when its complete representation is a zero-byte file.
 internal data class ProjectionFiles(val options: File, val history: File, val overrideFile: File? = null) {
-    fun snapshot() = ProjectionInputs(InputSnapshot(options), InputSnapshot(history), overrideFile?.let(::InputSnapshot))
+    fun snapshot(read: (File) -> InputSnapshot = ::InputSnapshot) =
+        ProjectionInputs(read(options), read(history), overrideFile?.let(read))
 }
 
 internal data class ProjectionInputs(val options: InputSnapshot, val history: InputSnapshot, val overrideData: InputSnapshot?)
@@ -116,10 +117,20 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
         manifest, cast, episodes, true, compile, checkSeason,
     ).mapValues { (_, episode) -> WitnessedPack(episode.pack, checkNotNull(episode.witness)) }
 
-    private fun EpisodeSource.snapshot(title: InputSnapshot, actors: InputSnapshot) = CompileInputs(
-        id, InputSnapshot(script), InputSnapshot(bindings), title, actors, emptyMap(),
-        inventory?.let(::InputSnapshot), projection?.snapshot(), sourceNames,
-    )
+    // Share register and projection files within one capture, never across saves or rechecks.
+    private class Capture(manifest: File, cast: File) {
+        private val shared = mutableMapOf<String, InputSnapshot>()
+        private fun read(file: File) = shared.getOrPut(file.path) { InputSnapshot(file) }
+        private val title = read(manifest)
+        private val actors = read(cast)
+
+        fun snapshot(source: EpisodeSource) = with(source) {
+            CompileInputs(
+                id, InputSnapshot(script), InputSnapshot(bindings), title, actors, emptyMap(),
+                inventory?.let(::read), projection?.snapshot(::read), sourceNames,
+            )
+        }
+    }
 
     private fun CompileInputs.withEarlier(
         summaries: Map<String, EpisodeSummary>, reads: EpisodeSummary?,
@@ -136,14 +147,13 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
         expected: List<Pair<String, String>>, summaries: Map<String, EpisodeSummary>,
     ): Boolean {
         return try {
-            val title = InputSnapshot(manifest)
-            val actors = InputSnapshot(cast)
+            val capture = Capture(manifest, cast)
             val earlier = linkedMapOf<String, EpisodeSummary>()
             if (episodes.size != expected.size) return false
             for ((index, episode) in episodes.withIndex()) {
                 val (id, key) = expected[index]
                 if (id != episode.id) return false
-                val inputs = episode.snapshot(title, actors).withEarlier(earlier, episode.reads)
+                val inputs = capture.snapshot(episode).withEarlier(earlier, episode.reads)
                 if (InputHashes.key(compilerVersion, inputs, true).toHexString() != key) return false
                 earlier[id] = summaries.getValue(id)
             }
@@ -163,10 +173,9 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
     ): Map<String, CompiledEpisode> {
         val sources = episodes.map { it.copy(reads = it.reads?.canonical()) }
         require(sources.distinctBy { it.id }.size == sources.size) { "Duplicate episode id" }
-        val title = InputSnapshot(manifest)
-        val actors = InputSnapshot(cast)
+        val capture = Capture(manifest, cast)
         // Finish reading the ordered season before the first lowering callback can start another save.
-        val snapshots = sources.map { it.snapshot(title, actors) }
+        val snapshots = sources.map(capture::snapshot)
         val summaries = linkedMapOf<String, EpisodeSummary>()
         val results = linkedMapOf<String, CompiledEpisode>()
         for ((index, episode) in sources.withIndex()) {

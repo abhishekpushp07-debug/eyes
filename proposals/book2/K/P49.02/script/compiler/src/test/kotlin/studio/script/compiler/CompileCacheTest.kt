@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.system.measureNanoTime
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -15,6 +16,7 @@ import studio.script.compiler.incremental.CompiledEpisode
 import studio.script.compiler.incremental.EpisodeSource
 import studio.script.compiler.incremental.EpisodeSummary
 import studio.script.compiler.incremental.InputHashes
+import studio.script.compiler.incremental.InputSnapshot
 import studio.script.compiler.incremental.OrderedWitness
 import studio.script.compiler.incremental.ProjectionFiles
 import studio.script.compiler.incremental.SourceNames
@@ -71,6 +73,37 @@ class CompileCacheTest {
     private fun assertPacks(expected: Map<String, ByteArray>, actual: Map<String, ByteArray>) {
         assertEquals(expected.keys.toList(), actual.keys.toList())
         for ((id, bytes) in expected) assertArrayEquals(id, bytes, actual.getValue(id))
+    }
+
+    @Test fun sharedInventoryIsCapturedOnceAndRefreshedEvenWithTheSameTimestamp() {
+        val register = input("register", "q1:0=A\nq2:0=B")
+        val stamp = register.lastModified()
+        val sources = episodes.mapIndexed { index, source ->
+            if (index < 2) source.copy(inventory = File(register.path)) else source
+        }
+        val cache = CompileCache(File(temp.root, "packs"), "scope")
+        fun lower(): Map<String, ByteArray> {
+            compiled.clear()
+            var first: InputSnapshot? = null
+            return cache.build(manifest, cast, sources, { inputs ->
+                compiled += inputs.id
+                val rows = inputs.inventory
+                if (rows != null) {
+                    if (first == null) first = rows else assertSame(first, rows)
+                }
+                CompiledEpisode(rows?.bytes() ?: inputs.script.bytes(), EpisodeSummary())
+            }, {})
+        }
+        assertEquals(6, lower().size)
+        register.writeText("q1:0=B\nq2:0=A")
+        assertTrue(register.setLastModified(stamp))
+        val changed = lower()
+        assertEquals(listOf("1", "2"), compiled)
+        for (id in compiled) assertArrayEquals(register.readBytes(), changed.getValue(id))
+        assertPacks(changed, lower())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertPacks(changed, lower())
     }
 
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {

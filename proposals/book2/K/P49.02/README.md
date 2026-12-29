@@ -18,6 +18,8 @@ intermediate episode changes the summary that reader uses. The season check runs
 
 The draft captures ordered inputs and selectors before the first lowering callback, isolates
 hashes, summaries and reused pack buffers, and retains the disposable per-episode disk cache.
+Shared inventory and projection files with the same path are read and hashed once per capture.
+Every save and plan recheck starts a new capture, even if timestamps match.
 A caller still needs a stable input revision during file capture. Supply any inventory, options,
 history and overrides from that revision. The calling compiler owns pre-override selection and validation through
 use. Publication, recovery and dispatch stay separate.
@@ -28,7 +30,7 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Eleven synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
-concurrent edits, shared buffers and input isolation. The six-episode timing assertion measures
+Twelve synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+concurrent edits, shared inventory, shared buffers and input isolation. The six-episode timing assertion measures
 synthetic recompile only. Real lowering, title byte equality and title latency remain unverified.
 P49.01, P04.01, P06.13, P25.25, Book 1 GO, immutable approved P26.01 and P42.25 GO remain open.
