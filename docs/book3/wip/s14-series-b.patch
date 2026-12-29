@@ -1,0 +1,1088 @@
+# base faaf7f097: git am -3 this file
+From 8c26815512ea5d488578f95fad2b7351260674da Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:35:31 +0000
+Subject: [PATCH 1/3] P70.09: Of two first writers in one minute the earlier
+ row counts
+
+Nothing had tested it. All eight breaks of s14-breaks-forwards.sh are caught, and nine more in Forwards.kt and Voices.kt.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqCmJN7AgNqh4PuqJS9
+---
+ .../studio/engine/sitting/ForwardedVoicesTest.kt      | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/ForwardedVoicesTest.kt b/engine/src/test/kotlin/studio/engine/sitting/ForwardedVoicesTest.kt
+index 741d3b1e..82838a29 100644
+--- a/engine/src/test/kotlin/studio/engine/sitting/ForwardedVoicesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/sitting/ForwardedVoicesTest.kt
+@@ -82,6 +82,17 @@ internal class ForwardedVoicesTest {
+         assertEquals("chair", voices(*evening("10:05", "10:01"), *copy).said(number, okay))
+     }
+ 
++    /** The clock of a chat knows no seconds. In one minute he was first whose words he saw first. */
++    @Test
++    fun ofTwoFirstWritersInOneMinuteItIsTheOneWhoStandsEarlier() {
++        val minute = "10:01"
++        val his = arrayOf(enter(desk), says(chair, key, minute))
++        val hers = arrayOf(enter(direct), says(nell, key, minute))
++        val copy = arrayOf(enter(number), passes(caller, time = minute))
++        assertEquals("chair", voices(*his, *hers, *copy).said(number))
++        assertEquals("nell", voices(*hers, *his, *copy).said(number))
++    }
++
+     @Test
+     fun whoeverComesToLightAsTheWriterHasItFromThenOn() {
+         val room =
+-- 
+2.43.0
+
+
+From e342d26d72fa7a11e6e9de7da25fa591fad07792 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:21 +0000
+Subject: [PATCH 2/3] P71.07: Of two sheets of one form signed tonight the last
+ one before the line is read out
+
+Three breaks lived in WrittenPapers.kt: the row of the signature itself, the order of two sheets with one id, and the evening. QuotedTonightTest and one line of QuotedTest are for them. They ran green (6 tests); the breaks have not been run again yet.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqCmJN7AgNqh4PuqJS9
+---
+ .../kotlin/studio/engine/paper/QuotedTest.kt  |  2 +-
+ .../studio/engine/paper/QuotedTonightTest.kt  | 84 +++++++++++++++++++
+ .../test/kotlin/studio/engine/sitting/Room.kt |  3 +-
+ 3 files changed, 87 insertions(+), 2 deletions(-)
+ create mode 100644 engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
+
+diff --git a/engine/src/test/kotlin/studio/engine/paper/QuotedTest.kt b/engine/src/test/kotlin/studio/engine/paper/QuotedTest.kt
+index fe978146..1fbfe7ac 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/QuotedTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/QuotedTest.kt
+@@ -153,7 +153,7 @@ internal class QuotedTest {
+             shelf.papers.earlier(again)
+             assertEquals(TWICE, shelf.asked)
+             val other =
+-                room.frame().run {
++                again.run {
+                     copy(
+                         view =
+                             RevealedWorld(
+diff --git a/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt b/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
+new file mode 100644
+index 00000000..8f3b8a06
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
+@@ -0,0 +1,84 @@
++package studio.engine.paper
++
++import kotlinx.collections.immutable.persistentListOf
++import studio.engine.sitting.Room
++import studio.engine.sitting.desk
++import studio.engine.sitting.enter
++import studio.engine.sitting.line
++import studio.engine.sitting.nell
++import studio.engine.sitting.says
++import studio.engine.vm.Input
++import studio.kernel.AssetId
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.ClauseTerms
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.story.Quote
++import studio.script.model.story.QuoteTable
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** He signs the same form twice in one evening, and after each signature somebody reads it out to him. */
++internal class QuotedTonightTest {
++    private val form =
++        Desk.form.copy(clauses = Desk.form.clauses.map { if (it.id == "knew") it.copy(says = listOf("knew")) else it })
++
++    /** With [shown] false the title does not show what he chose, and the next line comes at the very signature. */
++    private fun evening(shown: Boolean): Room {
++        val ops =
++            listOf(
++                enter(desk),
++                says(nell, "Sign here."),
++                Op.Ask(FIRST),
++                says(nell, "So you say."),
++                Op.Ask(SECOND),
++                says(nell, "And now you say."),
++                Op.Lock("End", true),
++            )
++        val any = OptionDef("Signed", targets = listOf(ClauseTarget(listOf("tuesday"), ClauseTerms())))
++        val sheet = InteractionDef(Presentation.TOOL, "statement", Resolution.COMMIT, "Sign.", null, listOf(any))
++        val quotes = quoting.associate { "q$it" to Quote(line(it), AssetId("form"), "knew") }
++        return Room(
++            ops,
++            listOf(sheet, sheet),
++            mapOf(QuoteTable.TABLE.name to QuoteTable.TABLE.encode(quotes)),
++            statements = mapOf("first" to form.copy(ask = FIRST), "second" to form.copy(ask = SECOND)),
++            showActions = shown,
++        )
++    }
++
++    private fun Room.sign(
++        ask: Int,
++        vararg page: String,
++    ) = play(Input.Submit(ask, ClauseTarget(page.toList())))
++
++    @Test
++    fun everyLineReadsOutTheSheetHeSignedLastBeforeIt() {
++        for (shown in listOf(true, false)) {
++            val room = evening(shown)
++            room.sign(FIRST, "monday", "knew")
++            room.sign(SECOND, "monday", "~knew")
++            val frame = room.frame()
++            val rows = quoting.map { pc -> (FIRST..room.world.seq).first { frame.view.pcOf(it) == pc } }
++            val signed =
++                frame.view
++                    .signatures()
++                    .map { (row) -> row }
++                    .reversed()
++            assertEquals(!shown, signed == rows, "does the line stand at the signature?")
++            val papers = WrittenPapers({ persistentListOf() }, { persistentListOf() })
++            val read = rows.map { assertNotNull(papers.quoted(frame, it)).run { words to struck } }
++            assertEquals(listOf(false, true).map { "I knew it was empty." to it }, read)
++        }
++    }
++
++    private companion object {
++        const val FIRST = 0
++        const val SECOND = 1
++        val quoting = listOf(3, 5)
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/Room.kt b/engine/src/test/kotlin/studio/engine/sitting/Room.kt
+index b5620135..2692e01d 100644
+--- a/engine/src/test/kotlin/studio/engine/sitting/Room.kt
++++ b/engine/src/test/kotlin/studio/engine/sitting/Room.kt
+@@ -132,6 +132,7 @@ internal class Room(
+     sittings: Map<String, Sitting> = emptyMap(),
+     carry: Carry = Carry(),
+     statements: Map<String, Statement> = emptyMap(),
++    showActions: Boolean = true,
+ ) {
+     val title =
+         sample().first.copy(
+@@ -171,7 +172,7 @@ internal class Room(
+                     (Sittings.TABLE.name to Sittings.TABLE.encode(sittings)) +
+                     (Clauses.TABLE.name to Clauses.TABLE.encode(statements)),
+         )
+-    private val start = World.start(title, pack, carry)
++    private val start = World.start(title, pack, carry).run { if (showActions) this else copy(showActions = false) }
+     private var journal = Journal()
+     private val opening = Vm.run(pack, start)
+     private val rows = StoryRows.Builder().record(opening)
+-- 
+2.43.0
+
+
+From b2462216454ba70817dfc08f711f97bfe3dcea58 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:30 +0000
+Subject: [PATCH 3/3] docs: What worker B has not proved yet, and the plans for
+ the next breaks
+
+Three patches (base in the first line), four plans of breaks with their scripts, and what the practice title is like for a player.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqCmJN7AgNqh4PuqJS9
+---
+ docs/book3/wip/s14-b-ca.sh                  |  12 +
+ docs/book3/wip/s14-b-dry.py                 |   9 +
+ docs/book3/wip/s14-b-findings.txt           |  15 ++
+ docs/book3/wip/s14-b-hands-and-reopen.patch | 241 ++++++++++++++++++++
+ docs/book3/wip/s14-b-mutants.py             |  37 +++
+ docs/book3/wip/s14-b-mutrun.sh              |  16 ++
+ docs/book3/wip/s14-b-overlay.sh             |  11 +
+ docs/book3/wip/s14-b-plan71b.py             |  46 ++++
+ docs/book3/wip/s14-b-planfw.py              |  23 ++
+ docs/book3/wip/s14-b-planmarks.py           |  53 +++++
+ docs/book3/wip/s14-b-planmoves.py           |  27 +++
+ docs/book3/wip/s14-b-speech-reopened.patch  | 183 +++++++++++++++
+ docs/book3/wip/s14-b-t.sh                   |  15 ++
+ docs/book3/wip/s14-b-title.patch            |  80 +++++++
+ 14 files changed, 768 insertions(+)
+ create mode 100755 docs/book3/wip/s14-b-ca.sh
+ create mode 100644 docs/book3/wip/s14-b-dry.py
+ create mode 100644 docs/book3/wip/s14-b-findings.txt
+ create mode 100644 docs/book3/wip/s14-b-hands-and-reopen.patch
+ create mode 100644 docs/book3/wip/s14-b-mutants.py
+ create mode 100755 docs/book3/wip/s14-b-mutrun.sh
+ create mode 100755 docs/book3/wip/s14-b-overlay.sh
+ create mode 100644 docs/book3/wip/s14-b-plan71b.py
+ create mode 100644 docs/book3/wip/s14-b-planfw.py
+ create mode 100644 docs/book3/wip/s14-b-planmarks.py
+ create mode 100644 docs/book3/wip/s14-b-planmoves.py
+ create mode 100644 docs/book3/wip/s14-b-speech-reopened.patch
+ create mode 100755 docs/book3/wip/s14-b-t.sh
+ create mode 100644 docs/book3/wip/s14-b-title.patch
+
+diff --git a/docs/book3/wip/s14-b-ca.sh b/docs/book3/wip/s14-b-ca.sh
+new file mode 100755
+index 00000000..7ee6c2ba
+--- /dev/null
++++ b/docs/book3/wip/s14-b-ca.sh
+@@ -0,0 +1,12 @@
++#!/bin/bash
++# ca.sh <module like script/compiler> <pattern>...: runs test classes of my worktree, prints whole messages of what failed
++cd /home/user/eyes-b; m="$1"; shift; a=(); for c in "$@"; do a+=(--tests "$c"); done
++find /home/user/eyes-b/$m/build/test-results/test -name 'TEST-*.xml' -delete 2>/dev/null
++tools/book3/p.sh ":${m//\//:}:test" "${a[@]}" | grep -E "^exit|e: |went wrong" | cut -c1-330
++python3 - "$m" <<'P'
++import re,html,glob,sys
++for f in glob.glob(f'/home/user/eyes-b/{sys.argv[1]}/build/test-results/test/TEST-*.xml'):
++    s=open(f).read()
++    for m in re.finditer(r'<testcase name="(\w+)"[^>]*>\s*<failure message="([^"]*)"[^>]*>([^<]*)',s):
++        print('FAIL',m[1],html.unescape(html.unescape(m[2]))[:1500], re.findall(r'\w+Test\.kt:\d+',m[3])[:2],'\n')
++P
+diff --git a/docs/book3/wip/s14-b-dry.py b/docs/book3/wip/s14-b-dry.py
+new file mode 100644
+index 00000000..2802b0b3
+--- /dev/null
++++ b/docs/book3/wip/s14-b-dry.py
+@@ -0,0 +1,9 @@
++import sys
++plan={}; exec(open(sys.argv[1]).read(),plan); R=plan.get('ROOT','/home/user/eyes-b/'); T={}
++for n,(f,a,b) in enumerate(plan['BREAKS'],1):
++    s=T.setdefault(f,open(R+f).read())
++    if s.count(a)!=1: print('BAD',n,s.count(a),a[:80]); continue
++    T[f]=s.replace(a,b.replace('#',f'studio.Mutant.on({n})'))
++import re
++used=sorted({int(x) for t in T.values() for x in re.findall(r'Mutant\.on\((\d+)\)',t)})
++print(len(plan['BREAKS']),'entries; asleep:',len(used),'missing numbers:',[n for n in range(1,len(plan['BREAKS'])+1) if n not in used],'too high:',[n for n in used if n>len(plan['BREAKS'])])
+diff --git a/docs/book3/wip/s14-b-findings.txt b/docs/book3/wip/s14-b-findings.txt
+new file mode 100644
+index 00000000..dad35675
+--- /dev/null
++++ b/docs/book3/wip/s14-b-findings.txt
+@@ -0,0 +1,15 @@
++Worker B, checker. The practice title read as a player (P70.11). Read, not played on a phone.
++WRONG, mend in s14-b-title.patch
++ 1 E1 "What carries it?" and E2 "What do you show the inspector?": the right paper laid without choosing a line is answered "Go on", for the claim is not in the last line of the other side.
++ 2 E2 claim "slip" points at a pin's text, which is never a line of the record: no hand can use it.
++DEAD END FOR A HAND, engine: a paper window beside a waiting question could not be answered (E1 both tables, E2 one), so "Struck" was out of reach. The lead has the mend.
++COULD BE SPOILED: every table has an option without a target ("Nothing yet", "Nothing more", "I have nothing more"), so the question is not fully bound and
++   "Show options" lists all answers from the first second, "The receipt, stamped 21.12" among them (InteractionView.visibleOptions).
++DULL
++ 3 E1: silence is the hint ("never wrong, if you leave her alone"), yet she says the sentence whichever of the three questions he asks.
++ 4 E1 second table: four written answers of Miss Odell to wrong papers are never heard by hand, the bench only says "Go on".
++ 5 After the hearing Tobin writes the same words whatever the outcome was, also when he has just lost.
++FOR THE WRITER'S CHECK (P70.10): a warning when no claim of a table stands in the last thing the other side says. Not built.
++RecordMarks.number: a side whose mark ends in a digit ("K1") gives every paper the number K11. Read, no test yet.
++PLANS: s14-b-planfw.py ran, 17 of 17 seen. planmarks (41, RecordMarks.kt), planmoves (21, SittingMoves.kt), plan71b (35, needs A's SpeechReader.kt): never run.
++Copy s14-b-* to /tmp/s14/b without the prefix; overlay.sh is no longer needed once the lead and A are joined.
+diff --git a/docs/book3/wip/s14-b-hands-and-reopen.patch b/docs/book3/wip/s14-b-hands-and-reopen.patch
+new file mode 100644
+index 00000000..603a981d
+--- /dev/null
++++ b/docs/book3/wip/s14-b-hands-and-reopen.patch
+@@ -0,0 +1,241 @@
++base e342d26d72fa7a11e6e9de7da25fa591fad07792
++SittingSimTest: 2 new tests, seen red on this base, need the lead's window beside a question (SessionState.window). Not yet seen green.
++
++diff --git a/sim/src/test/kotlin/studio/sim/HearingEvening.kt b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
++index 57ab7b16..3ee35b6e 100644
++--- a/sim/src/test/kotlin/studio/sim/HearingEvening.kt
+++++ b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
++@@ -10,10 +10,13 @@ import studio.engine.session.SessionStorage
++ import studio.engine.session.TitleSession
++ import studio.engine.sitting.SittingReader
++ import studio.engine.sitting.SittingView
+++import studio.engine.sitting.tender
++ import studio.engine.vm.Input
++ import studio.engine.vm.Journal
++ import studio.kernel.Rng
++ import studio.script.model.ir.EpisodePack
+++import studio.script.model.ir.SetOf
+++import studio.script.model.ir.Target
++ import studio.script.model.pack.TitlePack
++ import studio.testkit.VirtualDirector
++ import kotlin.coroutines.ContinuationInterceptor
++@@ -28,7 +31,14 @@ internal class HearingEvening(
++     private val closing: Int,
++ ) {
++     private val shelf = Shelf(mutableMapOf())
+++
+++    /** Every paper of the road, and the lines of the record the player's own table takes it to: null when he chooses none. */
+++    val laid = mutableMapOf<Input, List<Int?>>()
++     private var frame: Pair<SittingView, ByteArray>? = null
+++    private var given = 0
+++    private var last: ByteArray? = null
+++    private val shown = mutableMapOf<Pair<Int, Int>, SittingView>()
+++    private val put = linkedMapOf<Pair<Int, Int>, ByteArray>()
++ 
++     /** The sitting on the screen when that row had come, with the record written on line by line the whole evening. */
++     val seen: SittingView
++@@ -49,7 +59,11 @@ internal class HearingEvening(
++             val reader = SittingReader(session)
++             time.observe(session.state) { note(it, reader.view(it)) }
++             session.intent(Intent.SetPace(Pace.FAST))
++-            val stop = LiveSession(session, title, pack, time::advance).run(hand(road), Rng(SEED)).stop
+++            val live = LiveSession(session, title, pack, time::advance) { input ->
+++                    lay(session, reader, input)
+++                    given++
+++                }
+++            val stop = live.run(hand(road), Rng(SEED)).stop
++             assertEquals(Stop.ENDED, stop)
++         }
++         val (view, bytes) = assertNotNull(frame, "Nobody saw row $closing of the sitting")
++@@ -57,14 +71,49 @@ internal class HearingEvening(
++         saved = assertNotNull(SaveCodec.decode(bytes).getOrNull()?.current).journal
++     }
++ 
+++    /** The robot speaks to the machine. Here a hand lays the same thing on the table of the same moment. */
+++    private fun lay(
+++        session: TitleSession,
+++        reader: SittingReader,
+++        input: Input,
+++    ) {
+++        val target = (input as? Input.Submit)?.target as? Target.Against ?: return
+++        val items = (target.target as? SetOf)?.items?.toList() ?: listOf(target.target)
+++        if (items.any { it is Target.Message }) return
+++        val state = session.state.value
+++        val lines = assertNotNull(reader.view(state)).record.lines
+++        laid +=
+++            input to
+++            (listOf(null) + lines.indices).filter { line ->
+++                var sent: Input? = null
+++                reader.tender(state, items, line) { sent = it }
+++                sent == input
+++            }
+++    }
+++
++     private fun note(
++         state: SessionState,
++         view: SittingView?,
++     ) {
++         val bytes = shelf.read(AtomicStore.MAIN)
+++        if (view != null) shown.putIfAbsent(given to state.view.revealed, view)
+++        if (bytes != null && bytes !== last) {
+++            last = bytes
+++            val current = assertNotNull(SaveCodec.decode(bytes).getOrNull()?.current)
+++            put[current.journal.inputs.size to current.director.revealed] = bytes
+++        }
++         if (state.view.revealed == closing && view != null && bytes != null) frame = view to bytes
++     }
++ 
+++    /**
+++     * What he sees when he puts the phone away right after each answer, and again when the room has said everything it had to
+++     * say to it, with what the phone had written down by then.
+++     */
+++    fun left(): List<Pair<SittingView, ByteArray>> =
+++        put.keys.groupBy { it.first }.values.flatMap { setOf(it.first(), it.last()) }.mapNotNull { moment ->
+++            shown[moment]?.let { it to put.getValue(moment) }
+++        }
+++
++     /** The road ends with the sitting. What is asked after that has no place in the record. */
++     private fun hand(road: Road) =
++         Policy<Input> { moves, done, _ ->
++diff --git a/sim/src/test/kotlin/studio/sim/HearingRecords.kt b/sim/src/test/kotlin/studio/sim/HearingRecords.kt
++index 5f199ab4..41c2aabf 100644
++--- a/sim/src/test/kotlin/studio/sim/HearingRecords.kt
+++++ b/sim/src/test/kotlin/studio/sim/HearingRecords.kt
++@@ -41,10 +41,12 @@ internal class HearingRecords(
++         journal: Journal,
++         world: World,
++         revealed: Int,
++-    ): SittingView? {
+++    ): SittingView? = open(saved(journal, world, revealed))
+++
+++    fun open(save: ByteArray): SittingView? {
++         val steps = Steps()
++         val scope = CoroutineScope(steps)
++-        val store = AtomicStore(Shelf(mutableMapOf(AtomicStore.MAIN to saved(journal, world, revealed))))
+++        val store = AtomicStore(Shelf(mutableMapOf(AtomicStore.MAIN to save)))
++         val loader = Loader(scope, Shop(), { store }, Still, io = steps, dispatcher = steps)
++         var opened: Outcome<TitleSession>? = null
++         scope.launch { opened = loader.open(title.manifest.id) }
++diff --git a/sim/src/test/kotlin/studio/sim/HearingRoads.kt b/sim/src/test/kotlin/studio/sim/HearingRoads.kt
++index 176b06d4..34590865 100644
++--- a/sim/src/test/kotlin/studio/sim/HearingRoads.kt
+++++ b/sim/src/test/kotlin/studio/sim/HearingRoads.kt
++@@ -45,6 +45,9 @@ internal class HearingRoads(
++     private val taken = mutableMapOf<Input, Road>()
++     private val missed = mutableSetOf<Input>()
++ 
+++    /** What the machine took. */
+++    val accepted: Set<Input> get() = taken.keys
+++
++     /** All that he has tried. */
++     val tried: Set<Input> get() = taken.keys + missed
++ 
++diff --git a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
++index b89ddfbc..8d784785 100644
++--- a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+++++ b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
++@@ -4,6 +4,7 @@ import org.junit.ClassRule
++ import org.junit.rules.TemporaryFolder
++ import studio.engine.sitting.SittingView
++ import studio.engine.vm.Input
+++import studio.script.model.ir.EpisodePack
++ import studio.script.model.ir.Target
++ import studio.script.model.story.Sitting
++ import studio.script.model.story.Sittings
++@@ -15,22 +16,15 @@ import kotlin.test.assertTrue
++ 
++ /** The robot goes to the hearing of the practice title, and a second clerk takes the minutes. */
++ internal class SittingSimTest {
++-    private val sitting =
++-        Sittings.TABLE
++-            .of(pack)
++-            .orEmpty()
++-            .values
++-            .single()
+++    private val sitting = pack.sitting()
++     private val roads = HearingRoads(data.title, pack, sitting)
++     private val records = HearingRecords(data.title, pack)
++-    private val minutes =
++-        HearingMinutes(
++-            pack,
++-            sitting,
++-            data.title.cast.contacts
++-                .associate { it.name to it.id },
++-            ::paper,
++-        )
+++    private val minutes = minutes(pack, sitting)
+++
+++    private fun minutes(
+++        pack: EpisodePack,
+++        sitting: Sitting,
+++    ) = HearingMinutes(pack, sitting, data.title.cast.contacts.associate { it.name to it.id }, ::paper)
++ 
++     private fun paper(item: Target): String =
++         when (item) {
++@@ -99,13 +93,62 @@ internal class SittingSimTest {
++ 
++     private fun List<Target.Against>.pins() = mapNotNull { (it.target as? Target.Pin)?.id }.toSet()
++ 
+++    /** Few roads, and on them every answer and every clock. */
+++    private fun some(met: MutableSet<Any> = mutableSetOf()): List<Road> =
+++        roads.few().filter { road -> (road.answers + road.inputs.filter(::plain)).filter(met::add).isNotEmpty() }
+++
+++    /** The phone goes into the pocket after every answer. Whoever takes it out again sits in the same room. */
+++    @Test
+++    fun whoeverComesBackFindsTheRoomAsHeLeftIt() {
+++        val asked = mutableSetOf<Int?>()
+++        for (road in some()) {
+++            for ((left, save) in HearingEvening(data.title, pack, road, closing(road)).left()) {
+++                val back = assertNotNull(records.open(save))
+++                assertEquals(left.facts(), back.facts(), "${road.given}")
+++                asked += back.move?.ask
+++            }
+++        }
+++        assertEquals(sitting.moves.mapNotNull(pack::question).toSet(), asked - null)
+++    }
+++
+++    private fun SittingView.facts() =
+++        listOf(floor, speaker, asked, move?.ask, outcome, called, exhibits.map { Triple(it.mark, it.by, it.label) }) +
+++            record.lines.map { Minute(it) to it.at }
+++
+++    /**
+++     * The robot speaks to the machine. A player has only his table: what the robot lays there he can lay there too, and at
+++     * every question there is a paper he can lay the moment the words are said, without a look at the record.
+++     */
+++    @Test
+++    fun whatTheRobotLaysAPlayerCanLay() {
+++        for (pack in data.episodes) {
+++            val sitting = pack.sitting()
+++            val roads = HearingRoads(data.title, pack, sitting)
+++            val minutes = minutes(pack, sitting)
+++            val laid =
+++                roads
+++                    .few()
+++                    .map { HearingEvening(data.title, pack, it, minutes.rows(it.step.world).last().seq) }
+++                    .flatMap { it.laid.entries }
+++                    .filter { it.key in roads.accepted }
+++            assertEquals(emptySet(), laid.filter { it.value.isEmpty() }.map { it.key }.toSet(), pack.header.name)
+++            val now = laid.filter { null in it.value }.map { (it.key as Input.Submit).interaction }.toSet()
+++            val tables = sitting.moves.filter { it.kind == Sitting.MoveKind.EXHIBIT || it.kind == Sitting.MoveKind.CHAIN }
+++            assertEquals(tables.mapNotNull(pack::question).toSet(), now, pack.header.name)
+++        }
+++    }
+++
+++    private fun EpisodePack.sitting(): Sitting =
+++        Sittings.TABLE
+++            .of(this)
+++            .orEmpty()
+++            .values
+++            .single()
+++
++     @Test
++     fun theRecordOfAnEveningIsTheOneItsSaveGivesBack() {
++         val met = mutableSetOf<Any>()
++-        val some =
++-            roads.few().filter { road ->
++-                (road.answers + road.inputs.filter(::plain)).filter(met::add).isNotEmpty()
++-            }
+++        val some = some(met)
++         assertEquals(emptySet(), sitting.answers() - met, "Nobody gives this answer")
++         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
++         for (road in some) {
+diff --git a/docs/book3/wip/s14-b-mutants.py b/docs/book3/wip/s14-b-mutants.py
+new file mode 100644
+index 00000000..e8a8d346
+--- /dev/null
++++ b/docs/book3/wip/s14-b-mutants.py
+@@ -0,0 +1,37 @@
++# mutants.py on|off <plan.py>: writes every break of a plan into the sources at once, each asleep until its number is set.
++import sys,subprocess,os
++plan={}; exec(open(sys.argv[2]).read(),plan)
++R=plan.get('ROOT','/home/user/eyes-b/'); files=sorted({b[0] for b in plan['BREAKS']})
++if sys.argv[1]=='off':
++    for f in files: subprocess.check_call(['git','-C',R,'checkout','-q','--',f]) if plan.get('GIT',True) else open(R+f,'w').write(open('/tmp/s14/b/mut.'+f.replace('/','_')).read())
++    for f in (plan['SWITCH'][0],plan['RUNNER'][0]):
++        if os.path.exists(R+f): os.remove(R+f)
++    sys.exit()
++for f in files: open('/tmp/s14/b/mut.'+f.replace('/','_'),'w').write(open(R+f).read())
++for n,(f,a,b) in enumerate(plan['BREAKS'],1):
++    s=open(R+f).read(); assert s.count(a)==1,(n,f,a,s.count(a)); open(R+f,'w').write(s.replace(a,b.replace('#',f'studio.Mutant.on({n})')))
++f,_=plan['SWITCH']; os.makedirs(os.path.dirname(R+f),exist_ok=True)
++open(R+f,'w').write('package studio\n\npublic object Mutant {\n    @JvmField\n    @Volatile public var id: Int = 0\n\n    public fun on(number: Int): Boolean = id == number\n}\n')
++f,pkg,classes=plan['RUNNER']
++open(R+f,'w').write('package '+pkg+'''
++
++import org.junit.Test
++import org.junit.runner.JUnitCore
++import studio.Mutant
++import java.io.File
++
++class MutantRunTest {
++    @Test
++    fun run() {
++        val out = File("/tmp/s14/b/mutants.txt")
++        out.writeText("")
++        val classes = listOf('''+', '.join('"'+c+'"' for c in classes)+''').map { Class.forName(it) }.toTypedArray()
++        for (id in 0..'''+str(len(plan['BREAKS']))+''') {
++            Mutant.id = id
++            val failed = JUnitCore.runClasses(*classes).failures
++            out.appendText("$id ${failed.size} " + failed.take(4).joinToString { it.description.methodName + "|" + it.message.orEmpty().lineSequence().first().take(90) } + "\\n")
++        }
++        Mutant.id = 0
++    }
++}
++''')
+diff --git a/docs/book3/wip/s14-b-mutrun.sh b/docs/book3/wip/s14-b-mutrun.sh
+new file mode 100755
+index 00000000..bf3b33c7
+--- /dev/null
++++ b/docs/book3/wip/s14-b-mutrun.sh
+@@ -0,0 +1,16 @@
++#!/bin/bash
++# mutrun.sh <plan.py> <module> <runner class pattern>: all breaks of a plan in one build
++D=/tmp/s14/b; rm -f $D/mutants.txt
++cd /home/user/eyes-b && python3 $D/mutants.py on $1 || exit 1
++$D/ca.sh $2 $3; python3 $D/mutants.py off $1
++python3 - $1 <<'P'
++import sys
++plan={}; exec(open(sys.argv[1]).read(),plan); B=plan['BREAKS']
++try: L=open('/tmp/s14/b/mutants.txt').read().splitlines()
++except FileNotFoundError: sys.exit('nothing ran')
++for l in L:
++    n,k,*rest=l.split(' ',2); n=int(n)
++    if n==0: print('unbroken:',k,rest)
++    elif k=='0': print('GREEN',n,B[n-1][0].split('/')[-1],'|',B[n-1][1][:70].replace('\n',' '),'->',B[n-1][2][:90].replace('\n',' '))
++print(sum(1 for l in L if l.split()[1]!='0' and l.split()[0]!='0'),'of',len(B),'seen')
++P
+diff --git a/docs/book3/wip/s14-b-overlay.sh b/docs/book3/wip/s14-b-overlay.sh
+new file mode 100755
+index 00000000..6f998d34
+--- /dev/null
++++ b/docs/book3/wip/s14-b-overlay.sh
+@@ -0,0 +1,11 @@
++#!/bin/bash
++# overlay.sh on|off : a temporary copy of what the lead and A have not committed yet
++cd /home/user/eyes-b
++if [ "$1" = on ]; then
++  git -C /home/user/eyes diff -- engine/src/main script/model/src/main/kotlin/studio/script/model/story/RoomSpeech.kt > /tmp/s14/b/lead.patch
++  git -C /home/user/eyes-a diff -- engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt > /tmp/s14/b/a.patch
++  git apply --check /tmp/s14/b/lead.patch && git apply --check /tmp/s14/b/a.patch && git apply /tmp/s14/b/lead.patch && git apply /tmp/s14/b/a.patch && echo overlay on
++else
++  git apply -R /tmp/s14/b/a.patch; git apply -R /tmp/s14/b/lead.patch; echo overlay off
++fi
++git status --short -- engine/src/main script/model/src/main
+diff --git a/docs/book3/wip/s14-b-plan71b.py b/docs/book3/wip/s14-b-plan71b.py
+new file mode 100644
+index 00000000..f5cac517
+--- /dev/null
++++ b/docs/book3/wip/s14-b-plan71b.py
+@@ -0,0 +1,46 @@
++E='engine/src/main/kotlin/studio/engine/paper/'
++S,W,C,G,P=E+'SpeechReader.kt',E+'WrittenPapers.kt',E+'Composition.kt',E+'SignedStatements.kt',E+'Papers.kt'
++SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
++RUNNER=('engine/src/test/kotlin/studio/engine/paper/MutantRunTest.kt','studio.engine.paper',['studio.engine.paper.'+c for c in ('SpeechReaderTest','SpeechReopenedTest','QuotedTest','WrittenPapersTest','PastPapersTest','PapersTest','CompositionTest','StatementReaderTest','SignedStatementsTest','ReworkedFormTest','ComposedJournalTest','HalfWrittenTest','SpokenInChatTest')])
++GIT=False
++BREAKS=[
++# what the mend changed
++(S,'asks.flatMap { ask -> frame.answers(ask).filter { it.seq <= frame.view.revealed.inc() }.map { ask to it } }','asks.flatMap { ask -> frame.answers(ask).filter { it.seq <= frame.view.revealed.inc() }.map { ask to it }.let { a -> if (#) a.takeLast(1) else if (studio.Mutant.on(2)) a.take(1) else a } }'),
++(S,'/** The speech he is making','/** The  speech he is making'),
++(S,'if (now == null && (said.lastOrNull()?.first == asks.last() ||','if ((now == null || #) && ((said.lastOrNull()?.first == asks.last() && !studio.Mutant.on(5)) ||'),
++(S,'form.head.printed() + his.onPaper()','form.head.printed() + (if (#) his.map { it.line } else his.onPaper())'),
++(S,'/** The speeches that are over','/** The  speeches that are over'),
++# quotes and past evenings
++(W,'.find { !paper.lines[it].struck } ?: said.firstOrNull()','.find { !paper.lines[it].struck } ?: (if (#) null else if (studio.Mutant.on(7)) said.lastOrNull() else said.firstOrNull())'),
++(W,'/** One line he wrote','/** One line  he wrote'),
++(W,'?.find { it.at.pc == line }','?.find { # || it.at.pc == line }'),
++(W,'it.id == quote.paper }','it.id == quote.paper || # }'),
++(W,'quote.says in paper.lines[it].says','quote.says in paper.lines[it].says || #'),
++(W,'state.value.takeIf(frame::isSameEvening)','state.value.takeIf { # || frame.isSameEvening(it) }'),
++(W,'if (state.value === now) return papers\n','if (state.value === now) return papers.takeIf { !# }\n'),
++(W,'SittingReader(session)::papers','{ frame -> SittingReader(session).papers(frame).let { p -> if (#) p.removingAll(p) else p } }'),
++# a page while he writes it
++(C,'clause in standing) return this','(clause in standing && !#)) return this'),
++(C,'index == picked.lastIndex && index >= dry','(index == picked.lastIndex || #) && (index >= dry || studio.Mutant.on(16))'),
++(C,'/** Why the paper cannot be signed','/** Why the  paper cannot be signed'),
++(C,'if (!statement.pen || wet || STRUCK + id in picked)','if ((!statement.pen && !#) || wet || (STRUCK + id in picked && !studio.Mutant.on(18)))'),
++(C,'/** A page as it was written.','/** A page  as it was written.'),
++(C,'if (index < dry) dry.dec() else dry','if (index < dry && !#) dry.dec() else dry'),
++(C,'if (statement.pen) Composition(statement, picked.adding(token), dry) else this','if (statement.pen || #) Composition(statement, picked.adding(token), dry) else this'),
++(C,'if (statement.kind == Statement.Kind.REPLY) tokens else inPlace','if ((statement.kind == Statement.Kind.REPLY) != #) tokens else inPlace'),
++(C,'if (rule is ClauseRule.Needs) said == null else said != null','if ((rule is ClauseRule.Needs) != #) said == null else said != null'),
++(C,'val clause = said ?: ','val clause = said?.takeIf { !# } ?: '),
++(C,'picked.distinct()','picked.let { if (#) it else it.distinct() }'),
++(C,'if (index !in statement.clauses.indices) continue','if (index !in statement.clauses.indices) { if (#) break else continue }'),
++(C,'page.picked, page.picked.size)','page.picked, if (#) 0 else page.picked.size)'),
++(C,'next.addingAt(index, STRUCK + id)','next.addingAt(if (#) next.size else index, STRUCK + id)'),
++(C,'picked.lastIndexOf(id)','picked.let { if (#) it.indexOf(id) else it.lastIndexOf(id) }'),
++# signed
++(G,'attempt.state == AttemptState.RESOLVED','(attempt.state == AttemptState.RESOLVED || #)'),
++(G,'minOf(it.seq, raw.seq) <= revealed','(if (#) it.seq else minOf(it.seq, raw.seq)) <= revealed'),
++(G,'.firstOrNull { it.lines.isNotEmpty() }','.firstOrNull { it.lines.isNotEmpty() || # }'),
++(G,'.sortedByDescending { (seq) -> seq }','.sortedByDescending { (seq) -> if (#) 0 else seq }'),
++(G,'listOfNotNull(answer.given, example)','listOfNotNull(answer.given.takeIf { !# }, example)'),
++(P,'.sortedByDescending { (row) -> row }','.sortedByDescending { (row) -> if (#) 0 else row }'),
++(P,'+ speeches())','+ speeches().filterNot { # })'),
++]
+diff --git a/docs/book3/wip/s14-b-planfw.py b/docs/book3/wip/s14-b-planfw.py
+new file mode 100644
+index 00000000..1b886d6a
+--- /dev/null
++++ b/docs/book3/wip/s14-b-planfw.py
+@@ -0,0 +1,23 @@
++E='engine/src/main/kotlin/studio/engine/sitting/'
++F,V=E+'Forwards.kt',E+'Voices.kt'
++SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
++RUNNER=('engine/src/test/kotlin/studio/engine/sitting/MutantRunTest.kt','studio.engine.sitting',['studio.engine.sitting.'+c for c in ('ChainVerdictTest','CustodyClockTest','ForwardedVoicesTest','RecordLinesTest','RecordMarksTest','RoomSpeechTest','SeatNamesTest','SittingReaderTest','TenderTest','VoicesTest')])
++BREAKS=[
++(F,'compareBy({ it.bubble.at }, { it.bubble.seq })','compareBy({ if (#) 0 else it.bubble.at }, { if (studio.Mutant.on(2)) -it.bubble.seq else if (studio.Mutant.on(17)) 0 else it.bubble.seq })'),
++(F,'/** Who wrote first','/**  Who wrote first'),
++(F,'it.kind != ThreadKind.ARCHIVE || it.id in opened','# || it.kind != ThreadKind.ARCHIVE || it.id in opened'),
++(F,'|| it.id in opened','|| (!# && it.id in opened)'),
++(F,'.filterNot { it.bubble.isPassedOn() }','.filterNot { !# && it.bubble.isPassedOn() }'),
++(F,'meta.forwarded || body is Body.Forward','meta.forwarded || (!# && body is Body.Forward)'),
++(F,'Boolean = meta.forwarded ||','Boolean = (!# && meta.forwarded) ||'),
++(V,'return WORDS + message.thing()','return if (#) speaker(place, message.from) else WORDS + message.thing()'),
++(F,'.joinToString { it.value }','.let { if (#) emptyList() else it }.joinToString { it.value }'),
++(F,'searchableText().asItStands()','searchableText().let { if (#) it else it.asItStands() }'),
++(V,'speaker(first.place, first.bubble.from)','speaker(if (#) place else first.place, first.bubble.from)'),
++(V,'it.startsWith(NUMBER) || it.startsWith(WORDS)','(!studio.Mutant.on(13) && it.startsWith(NUMBER)) || (!# && it.startsWith(WORDS))'),
++(V,'?.let(::sender) ?: carried(id)','?.let(::sender) ?: carried(id).takeIf { !studio.Mutant.on(16) }'),
++(V,'contact.name.takeIf { !contact.isNumber() && hasMet(contact.id) }','contact.name.takeIf { !contact.isNumber() && (# || hasMet(contact.id)) }'),
++(V,'?.firstOrNull { it.id.value == id && it.id in held }','?.firstOrNull { it.id.value == id && (# || it.id in held) }'),
++(F,'/** What is passed on','/**  What is passed on'),
++(F,'/** A message and the chat','/**  A message and the chat'),
++]
+diff --git a/docs/book3/wip/s14-b-planmarks.py b/docs/book3/wip/s14-b-planmarks.py
+new file mode 100644
+index 00000000..c6ccb7ab
+--- /dev/null
++++ b/docs/book3/wip/s14-b-planmarks.py
+@@ -0,0 +1,53 @@
++E='engine/src/main/kotlin/studio/engine/sitting/'
++M=E+'RecordMarks.kt'
++SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
++RUNNER=('engine/src/test/kotlin/studio/engine/sitting/MutantRunTest.kt','studio.engine.sitting',['studio.engine.sitting.'+c for c in ('RecordLinesTest','RecordMarksTest','SittingReaderTest','TenderTest','VoicesTest','CustodyClockTest','SeatNamesTest')])
++GIT=False
++BREAKS=[
++(M,'val paper = names.paper(item)','val paper = if (#) item else names.paper(item)'),
++(M,'.firstOrNull { it.who == by }','.firstOrNull { # || it.who == by }'),
++(M,'it.mark.dropLastWhile(Char::isDigit) == side }','# || it.mark.dropLastWhile(Char::isDigit) == side }'),
++(M,'SittingView.Exhibit(side + count, by, paper, names.of(paper))','SittingView.Exhibit(side + count, by, paper, names.of(if (#) item else paper))'),
++(M,'val place = indexOfLast { it.seq < before && opposes(it) }','val place = indexOfLast { (# || it.seq < before) && opposes(it) }'),
++(M,'if (place != NOWHERE) set(place, get(place).copy(line = get(place).line.with(struck = true)))','if (place != NOWHERE && !#) set(place, get(place).copy(line = get(place).line.with(struck = true)))'),
++(M,'fun opposes(entry: RecordLine): Boolean = entry.line.mark == null && entry.voice in others','fun opposes(entry: RecordLine): Boolean = (entry.line.mark == null || #) && (entry.voice in others || studio.Mutant.on(8))'),
++(M,'/**\n * What was done, among','/**\n * What was done, among '),
++(M,'.filter { it.side == Side.THEIRS || it.side == Side.WITNESS }','.filter { (it.side == Side.THEIRS && !#) || (it.side == Side.WITNESS && !studio.Mutant.on(10)) || (it.side == Side.BENCH && studio.Mutant.on(11)) }'),
++(M,'/** The voices of the other side. The bench','/** The voices of the other side.  The bench'),
++(M,'/** In the order of tendering. */','/** In the order of  tendering. */'),
++(M,'val by = reply.by.takeIf { number == null }','val by = reply.by.takeIf { number == null || # }'),
++(M,'return WrittenPaper.Line(names.of(reply.item), by, mark = number(reply.item, reply.by), called = number)','return WrittenPaper.Line(names.of(reply.item), by, mark = number(reply.item, if (#) player else reply.by), called = number.takeIf { !studio.Mutant.on(14) })'),
++(M,'/** Something the other side has said. */','/** Something the other side has  said. */'),
++(M,'if (reply.option == act.answer.option) record.put(after, theirs(reply))','if (reply.option == act.answer.option || #) record.put(if (studio.Mutant.on(16)) act.answer.seq else after, theirs(reply))'),
++(M,'/** One answer to one move.','/** One answer to one  move.'),
++(M,'let { pack.claims(act.move.ask)[it.claim] }','let { pack.claims(act.move.ask)[it.claim].takeIf { !# } }'),
++(M,'entry.seq < act.answer.seq && if','(entry.seq < act.answer.seq || #) && if'),
++(M,'if (quote == null) opposes(entry) else entry.line.holds(quote)','if (quote == null) (opposes(entry) || #) else entry.line.holds(quote)'),
++(M,'.sortedBy { it.answer.seq }','.sortedBy { if (#) 0 else it.answer.seq }'),
++(M,'acts.takeWhile { it.answer.seq <= frame.view.revealed.inc() }','acts.takeWhile { it.answer.seq <= frame.view.revealed + (if (#) 0 else if (studio.Mutant.on(22)) 2 else 1) }'),
++(M,'/** Time that ran out without an option','/** Time that ran out  without an option'),
++(M,'if (attempt.state != AttemptState.TIMED_OUT) return null','if (attempt.state != AttemptState.TIMED_OUT && !(# && attempt.state != AttemptState.OPEN)) return null'),
++(M,'val seq = last ?: frame.view.playedAt(move.pc)','val seq = last?.takeIf { !# } ?: frame.view.playedAt(move.pc)'),
++(M,'} else if (!aloud || seq <= frame.view.revealed) {','} else if (!aloud || seq <= frame.view.revealed || #) {'),
++(M,'indexOfFirst { it.seq == seq && it.line.by == player }','indexOfFirst { it.seq == seq && (it.line.by == player || #) }'),
++(M,'(it.seq == seq && it.line.mark == null) }','(it.seq == seq && (it.line.mark == null || #) && !studio.Mutant.on(28)) }'),
++(M,'/** What he said aloud is already','/** What he said  aloud is already'),
++(M,'move.kind == MoveKind.PLEA && shown != null','move.kind == MoveKind.PLEA && shown != null && !#'),
++(M,'else -> option.say ?: option.label','else -> option.say?.takeIf { !# } ?: option.label'),
++(M,'option == null || answer.option == pack.silence(move.ask)','(option == null && !#) || (answer.option == pack.silence(move.ask) && !studio.Mutant.on(32))'),
++(M,'/** The breath ended, or','/** The breath  ended, or'),
++(M,'is SetOf -> items.take(enough)','is SetOf -> if (#) items.toList() else items.take(enough)'),
++(M,'if (act.answer.option in act.move.strikes)','if (act.answer.option in act.move.strikes || #)'),
++(M,'val tenders = move.kind == MoveKind.EXHIBIT || move.kind == MoveKind.CHAIN','val tenders = (move.kind == MoveKind.EXHIBIT && !#) || (move.kind == MoveKind.CHAIN && !studio.Mutant.on(36))'),
++(M,'/** The line that holds the claim','/** The line  that holds the claim'),
++(M,'if (after == null) continue','if (after == null && !(# && act.option != null)) continue'),
++(M,'record.put(','record.put('),
++]
++BREAKS=BREAKS[:-2]
++BREAKS+=[
++(M,'if (act.option == null) null else proceedings.after(act.move.ask, act.answer)','if (act.option == null) null else proceedings.after(act.move.ask, act.answer) ?: act.answer.seq.takeIf { # }'),
++(M,'shown.takeUnless { it is Target.Pick }','shown.takeUnless { it is Target.Pick && !# }'),
++(M,'papers.joinToString(" + ") { number(it, player) }','(if (#) papers.reversed() else papers).joinToString(" + ") { number(it, player) }'),
++(M,'            act.answer.clock,','            act.answer.clock.takeIf { !# },'),
++(M,'papers.joinToString("; ", transform = names::of)','(if (#) papers.reversed() else papers).joinToString("; ", transform = names::of)'),
++]
+diff --git a/docs/book3/wip/s14-b-planmoves.py b/docs/book3/wip/s14-b-planmoves.py
+new file mode 100644
+index 00000000..0fea8935
+--- /dev/null
++++ b/docs/book3/wip/s14-b-planmoves.py
+@@ -0,0 +1,27 @@
++M='sim/src/main/kotlin/studio/sim/SittingMoves.kt'
++SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
++RUNNER=('sim/src/test/kotlin/studio/sim/MutantRunTest.kt','studio.sim',['studio.sim.SittingSimTest'])
++GIT=False
++BREAKS=[
++(M,'{ optional + setOfNotNull(interaction) }','{ if (#) setOfNotNull(interaction) else if (studio.Mutant.on(2)) optional else optional + setOfNotNull(interaction) }'),
++(M,'/**\n * What a player does','/**\n * What a  player does'),
++(M,'if (move.kind != Sitting.MoveKind.EXHIBIT && move.kind != Sitting.MoveKind.CHAIN)','if ((move.kind != Sitting.MoveKind.EXHIBIT || #) && (move.kind != Sitting.MoveKind.CHAIN || studio.Mutant.on(4)))'),
++(M,'/** Every pin, and what','/** Every  pin, and what'),
++(M,'options.indices - world.pending.attempt(ask).tried','options.indices - world.pending.attempt(ask).tried.filter { !# }.toSet()'),
++(M,'.rows(move.voices)','.rows(if (#) 1 else move.voices)'),
++(M,'return claims(move).flatMap','return claims(move).take(if (#) 1 else 99).flatMap'),
++(M,'== ChoiceResult.RIGHT,','== (if (#) ChoiceResult.WRONG else ChoiceResult.RIGHT),'),
++(M,'val key = option?.let { OptionKey(ask, it) }','val key = option?.takeIf { !# }?.let { OptionKey(ask, it) }'),
++(M,'it !is Target.Pin && (it','(it !is Target.Pin || #) && (it'),
++(M,'firstMessageSequence(it) != null)','firstMessageSequence(it) != null || #)'),
++(M,'(inventory.pins.keys.map(Target::Pin) + read)','((if (#) emptyList() else inventory.pins.keys.map(Target::Pin)) + (if (studio.Mutant.on(13)) emptyList() else read))'),
++(M,'/** Every row of','/** Every  row of'),
++(M,'if (it is SetOf) it.items else setOf(it)','if (it is SetOf && !#) it.items else setOf(it)'),
++(M,'if ("deadline" !in clock) return null','if ("deadline" !in clock || #) return null'),
++(M,'val key = (clock["onTimeout"] as? JsonPrimitive)','val key = (clock["onTimeout"] as? JsonPrimitive)?.takeIf { !# }'),
++(M,'if (step.world.status != Status.RUNNING) return emptyList()','if (step.world.status != Status.RUNNING && !#) return emptyList()'),
++(M,'rows.filter { it.size < size }.map','rows.filter { it.size < size - (if (#) 1 else 0) }.map'),
++(M,'.filter { it.size == size }','.filter { it.size == size || (# && it.isNotEmpty()) }'),
++(M,'it.singleOrNull() ?: SetOf(it)','it.singleOrNull()?.takeIf { !# } ?: SetOf(it)'),
++(M,'left.firstOrNull { target in options[it].targets }','left.firstOrNull { target in options[it].targets || # }'),
++]
+diff --git a/docs/book3/wip/s14-b-speech-reopened.patch b/docs/book3/wip/s14-b-speech-reopened.patch
+new file mode 100644
+index 00000000..1c91f01c
+--- /dev/null
++++ b/docs/book3/wip/s14-b-speech-reopened.patch
+@@ -0,0 +1,183 @@
++base e342d26d72fa7a11e6e9de7da25fa591fad07792
++SpeechReopenedTest: 1 of 2 green on this base; aPhonePutAwayAfterEveryWord.. needs worker A's SpeechReader.kt (RETRY). Seen red, not yet seen green.
++
++diff --git a/engine/src/test/kotlin/studio/engine/paper/SpeechReopenedTest.kt b/engine/src/test/kotlin/studio/engine/paper/SpeechReopenedTest.kt
++new file mode 100644
++index 00000000..39a48004
++--- /dev/null
+++++ b/engine/src/test/kotlin/studio/engine/paper/SpeechReopenedTest.kt
++@@ -0,0 +1,174 @@
+++package studio.engine.paper
+++
+++import kotlinx.serialization.json.buildJsonObject
+++import kotlinx.serialization.json.put
+++import studio.engine.MemoryFileSpace
+++import studio.engine.SamplePacks
+++import studio.engine.SaveRig
+++import studio.engine.director.Pace
+++import studio.engine.save.AtomicStore
+++import studio.engine.session.Intent
+++import studio.engine.session.TitleSession
+++import studio.engine.sitting.Room
+++import studio.engine.sitting.ash
+++import studio.engine.sitting.desk
+++import studio.engine.sitting.enter
+++import studio.engine.sitting.line
+++import studio.engine.sitting.nell
+++import studio.engine.sitting.says
+++import studio.engine.vm.Input
+++import studio.engine.world.Item
+++import studio.kernel.AssetId
+++import studio.script.model.ir.Body
+++import studio.script.model.ir.ChoiceResult
+++import studio.script.model.ir.InteractionDef
+++import studio.script.model.ir.Op
+++import studio.script.model.ir.OpContext
+++import studio.script.model.ir.OptionDef
+++import studio.script.model.ir.Presentation
+++import studio.script.model.ir.Resolution
+++import studio.script.model.story.Speech
+++import studio.script.model.story.Speeches
+++import studio.script.model.story.Statement
+++import kotlin.test.Test
+++import kotlin.test.assertEquals
+++
+++/** A speech of two breaths in which the room may send a point back, and a phone that is put away after every word. */
+++internal class SpeechReopenedTest {
+++    private fun point(
+++        label: String,
+++        result: ChoiceResult,
+++    ) = OptionDef(label, result = result, outcome = listOf(says(ash, "$label."), says(nell, "$label? Hm.")))
+++
+++    private val points = listOf(WET, KEY, HATCH, PRICE)
+++
+++    private fun breath(sentBack: String) =
+++        InteractionDef(
+++            Presentation.CARD,
+++            null,
+++            Resolution.RETRY,
+++            "Go on?",
+++            null,
+++            points.map { point(it, if (it == sentBack) ChoiceResult.WRONG else ChoiceResult.RIGHT) } +
+++                OptionDef("Say nothing", result = ChoiceResult.RIGHT),
+++        )
+++
+++    private val ops =
+++        listOf(
+++            enter(desk),
+++            says(nell, "Begin."),
+++            Op.Ask(FIRST),
+++            says(nell, "And then?"),
+++            Op.Ask(SECOND),
+++            says(nell, "Well."),
+++            Op.Ask(SECOND.inc()),
+++            Op.Lock("End", true),
+++        )
+++    private val asked = listOf(FIRST, SECOND).map { ops.indexOf(Op.Ask(it)) }
+++    private val room =
+++        Room(
+++            ops,
+++            listOf(breath(sentBack = KEY), breath(sentBack = HATCH), breath(sentBack = KEY)),
+++            asked.associate { "choice.$it" to buildJsonObject { put("onTimeout", SILENCE) } } +
+++                (
+++                    Speeches.TABLE.name to
+++                        Speeches.TABLE.encode(
+++                            mapOf(
+++                                "closing" to
+++                                    Speech(
+++                                        "Closing words",
+++                                        asked.map(::line),
+++                                        Statement.Paper(AssetId("closing"), "Closing words", ash),
+++                                    ),
+++                            ),
+++                        )
+++                ),
+++        )
+++
+++    /** Something else asked in the middle of it may be answered when the speech is long over. The paper lies there all the time. */
+++    @Test
+++    fun aPaperOnceThereIsNotTakenAwayByALateAnswer() {
+++        val found = OptionDef("Found", outcome = listOf(says(nell, "So that is where it was.")))
+++        val breath = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Go on?", null, listOf(OptionDef(KEY)))
+++        val aside = InteractionDef(Presentation.CARD, null, Resolution.OPTIONAL, "Where?", null, listOf(found))
+++        val ops =
+++            listOf(enter(desk), says(nell, "Begin."), Op.Ask(FIRST), Op.Ask(ASIDE), Op.Ask(SECOND)) +
+++                listOf(says(nell, "Well."), Op.Ask(LATER), Op.Lock("End", true))
+++        val sheet = Statement.Paper(AssetId("closing"), "Closing words", ash)
+++        val speech = Speech("Closing words", listOf(FIRST, SECOND).map { line(ops.indexOf(Op.Ask(it))) }, sheet)
+++        val table = Speeches.TABLE.name to Speeches.TABLE.encode(mapOf("closing" to speech))
+++        val evening = Room(ops, listOf(breath, breath, aside, breath), mapOf(table))
+++        for (ask in listOf(FIRST, SECOND)) evening.play(Input.Choose(ask, FIRST))
+++        val over = evening.world.seq
+++        evening.play(Input.Choose(ASIDE, FIRST))
+++        val sheets = (over..evening.world.seq).map { evening.frame(it).speeches().size }
+++        assertEquals(List(sheets.size) { ONCE }, sheets)
+++    }
+++
+++    private fun say(
+++        ask: Int,
+++        point: String,
+++    ) = Input.Choose(ask, points.indexOf(point))
+++
+++    private val packs = SamplePacks { _, _ -> room.title to room.pack.withHashes() }
+++
+++    /** Everything he can see of the speech, and every word that has been said in the chat. */
+++    private fun TitleSession.facts(): List<Any?> {
+++        val frame = state.value
+++        val card = SpeechReader().view(frame)
+++        val rows = frame.view.items(OpContext.InThread(desk)).filterIsInstance<Item.Bubble>()
+++        return listOf(
+++            frame.interaction?.index,
+++            card?.ask,
+++            card?.said?.toList(),
+++            card?.points?.map { it.words to it.option },
+++            WrittenPapers(this).now(frame).map { paper -> paper.lines.map { it.text to it.at } },
+++            rows.map { (it.body as? Body.Text)?.text },
+++        )
+++    }
+++
+++    private fun SaveRig.tell(
+++        session: TitleSession,
+++        vararg intents: Intent,
+++    ) {
+++        for (intent in intents) session.intent(intent)
+++        time.advanceUntilIdle()
+++    }
+++
+++    @Test
+++    fun aPhonePutAwayAfterEveryWordLosesNoneAndSaysNoneTwice() =
+++        SaveRig(AtomicStore(MemoryFileSpace()), source = packs).use { rig ->
+++            var session = rig.open()
+++            rig.tell(session, Intent.Unlock(), Intent.SetPace(Pace.INSTANT), Intent.Focus(OpContext.InThread(desk)))
+++            for (input in listOf(
+++                say(FIRST, KEY),
+++                Input.Choose(FIRST, SILENCE),
+++                say(SECOND, HATCH),
+++                say(SECOND, WET),
+++            )) {
+++                rig.tell(session, Intent.Play(input))
+++                val left = session.facts()
+++                rig.close(session)
+++                session = rig.open()
+++                assertEquals(left, session.facts(), "after $input")
+++                rig.tell(session, Intent.Unlock(), Intent.Resume, Intent.Focus(OpContext.InThread(desk)))
+++                assertEquals(left, session.facts(), "after $input, with the phone in his hand")
+++            }
+++            val said = WrittenPapers(session).now(session.state.value).single().lines
+++            assertEquals(listOf("$KEY.", "", "$HATCH.", "$WET."), said.map { it.text })
+++            rig.close(session)
+++        }
+++
+++    private companion object {
+++        const val WET = "The wet book"
+++        const val KEY = "The second key"
+++        const val HATCH = "The hatch"
+++        const val PRICE = "The price"
+++        const val FIRST = 0
+++        const val SECOND = 1
+++        const val SILENCE = 4
+++        const val ASIDE = 2
+++        const val LATER = 3
+++        const val ONCE = 1
+++    }
+++}
+diff --git a/docs/book3/wip/s14-b-t.sh b/docs/book3/wip/s14-b-t.sh
+new file mode 100755
+index 00000000..69c5abdd
+--- /dev/null
++++ b/docs/book3/wip/s14-b-t.sh
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# t.sh engine:A,B sim:C : runs those classes in one build and prints what failed
++cd /home/user/eyes-b; a=(); mods=()
++for x in "$@"; do m=${x%%:*}; mods+=("$m"); a+=(":${m//\//:}:test"); IFS=, read -ra cs <<<"${x#*:}"; for c in "${cs[@]}"; do a+=(--tests "*$c"); done; find $m/build/test-results/test -name 'TEST-*.xml' -delete 2>/dev/null; done
++tools/book3/p.sh "${a[@]}" --continue > /tmp/s14/b/t.out 2>&1; grep -E "^exit" /tmp/s14/b/t.out
++L=$(sed -n 's/.*log \(build.*\)/\1/p' /tmp/s14/b/t.out | tail -1); grep -E "^e: " $L | cut -c1-300 | head
++python3 - "${mods[@]}" <<'P'
++import re,html,glob,sys
++for mod in sys.argv[1:]:
++  for f in sorted(glob.glob(f'/home/user/eyes-b/{mod}/build/test-results/test/TEST-*.xml')):
++    s=open(f).read(); h=re.search(r'<testsuite name="([^"]*)" tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)".*?time="([^"]*)"',s)
++    print(h[1].split('.')[-1],h[2],'tests',h[4],'failed',h[6],'s')
++    for m in re.finditer(r'<testcase name="(\w+)"[^>]*>\s*<failure message="([^"]*)"[^>]*>([^<]*)',s):
++        print('  FAIL',m[1],html.unescape(html.unescape(m[2]))[:1300], re.findall(r'\w+\.kt:\d+',m[3])[:4],'\n')
++P
+diff --git a/docs/book3/wip/s14-b-title.patch b/docs/book3/wip/s14-b-title.patch
+new file mode 100644
+index 00000000..66266355
+--- /dev/null
++++ b/docs/book3/wip/s14-b-title.patch
+@@ -0,0 +1,80 @@
++base e342d26d72fa7a11e6e9de7da25fa591fad07792
++Practice title: the right paper can be laid without choosing a line (E1 10:26, E2 05:34). Never compiled. whatTheRobotLaysAPlayerCanLay proves it.
++
++diff --git a/titles/_fixtures/p70/seasons/s1/e1.bind.toml b/titles/_fixtures/p70/seasons/s1/e1.bind.toml
++index 9194207b..3346f778 100644
++--- a/titles/_fixtures/p70/seasons/s1/e1.bind.toml
+++++ b/titles/_fixtures/p70/seasons/s1/e1.bind.toml
++@@ -72,7 +72,7 @@ present = "tool"
++ tool = "exhibit"
++ resolve = "optional"
++ route = "scene"
++-until = 'event("10:26 · Marsh: "You say the counter was open")'
+++until = 'event("10:26 · Fenn: "Then it stands")'
++ missLimit = 3
++ [[choice.claim]]
++ id = "stamp"
++@@ -94,14 +94,14 @@ resolve = "commit"
++ route = "scene"
++ missLimit = 3
++ [[choice.claim]]
++-id = "open"
++-from = 'text("the counter was open after nine")'
+++id = "shut"
+++from = 'text("The counter was shut at nine.")'
++ [[choice.option]]
++ at = "One of hers"
++-targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+++targets = ['chain(shut, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
++ [[choice.option]]
++ at = "The label and the house rules"
++-targets = ["against(open, set(pin(P03), pin(P04)))"]
+++targets = ["against(shut, set(pin(P03), pin(P04)))"]
++ 
++ [[choice]]
++ at = "Which paper do you sign?"
++diff --git a/titles/_fixtures/p70/seasons/s1/e1.story b/titles/_fixtures/p70/seasons/s1/e1.story
++index 56550c31..3cd6bd53 100644
++--- a/titles/_fixtures/p70/seasons/s1/e1.story
+++++ b/titles/_fixtures/p70/seasons/s1/e1.story
++@@ -58,7 +58,7 @@
++ ? Anything else for this witness?
++ - [x] Where is the parcel now? => Miss Odell: "I was told it never came." · Marsh: "Told by whom?" · Fenn is on his feet before she can answer. · Fenn: "That is the depot's business."
++ - [ok] No. Thank you, Miss Odell => She looks almost sorry that it is over.
++-* 10:26 · Marsh: "You say the counter was open after nine. One paper is a story, Pell. Show me two."
+++* 10:26 · Fenn: "Then it stands. The counter was shut at nine." · Marsh: "One paper against that is a story, Pell. Show me two."
++ ? What carries it?
++ - [ok] One of hers, and Bea's message => Marsh: "Her own paper, and a driver with no reason to love either of you." · She writes for a long time. {TWO}
++ - [x] The receipt and the register => Marsh: "Her stamp and her hand. That is one voice saying it twice."
++diff --git a/titles/_fixtures/p70/seasons/s1/e2.bind.toml b/titles/_fixtures/p70/seasons/s1/e2.bind.toml
++index 056e27ed..93ceabfc 100644
++--- a/titles/_fixtures/p70/seasons/s1/e2.bind.toml
+++++ b/titles/_fixtures/p70/seasons/s1/e2.bind.toml
++@@ -19,12 +19,9 @@ missLimit = 3
++ [[choice.claim]]
++ id = "friday"
++ from = 'text("Friday night, a quarter past ten.")'
++-[[choice.claim]]
++-id = "slip"
++-from = 'text("released to bearer. 3 March, 22.15.")'
++ [[choice.option]]
++ at = "The custody sheet"
++-targets = ["against(friday, pin(P06))", "against(slip, pin(P06))"]
+++targets = ["against(friday, pin(P06))"]
++ 
++ [sittings.until-six]
++ kind = "interrogation"
++diff --git a/titles/_fixtures/p70/seasons/s1/e2.story b/titles/_fixtures/p70/seasons/s1/e2.story
++index 6fa32555..1eb8bbd8 100644
++--- a/titles/_fixtures/p70/seasons/s1/e2.story
+++++ b/titles/_fixtures/p70/seasons/s1/e2.story
++@@ -22,8 +22,7 @@
++ - [ok] Let her answer => Miss Odell: "Nine hundred, for a parcel of ninety? I would have, if he had asked." · Dunne: "Would have. Thank you." {TALKED}
++ * 05:31 · Dunne: "Then explain this to me." · He lays a slip on the table, very gently.
++ + P07 | Release slip | Parcel 4471, released to bearer. 3 March, 22.15. Signed I. Odell.
++-* Dunne: "Her name. Friday night, a quarter past ten. She let it go herself."
++-* 05:34 · Dunne: "Go on, Pell. Look at it for as long as you like."
+++* 05:34 · Dunne: "Look at it for as long as you like, Pell. Her name. Friday night, a quarter past ten. She let it go herself."
++ ? What do you show the inspector?
++ - [ok] The custody sheet => Dunne reads it. He reads the slip. He reads the sheet again. · Nobody speaks. The clock does. · Miss Odell: "On Friday night I was in this chair, Inspector. You brought me soup." {CHAIR}
++ - [x] The counter receipt => Dunne: "That was Thursday's quarrel. I'm on Friday's."
+-- 
+2.43.0
+
