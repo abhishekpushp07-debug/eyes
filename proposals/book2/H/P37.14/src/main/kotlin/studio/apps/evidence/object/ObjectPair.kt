@@ -1,6 +1,8 @@
 package studio.apps.evidence.`object`
 
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.sin
 import studio.render.scene3d.api.ViewPose
 
 private const val MAX_ADDED = 110_000_000L - 1
@@ -116,13 +118,12 @@ internal class ObjectPair(
         val still: String?,
     )
 
-    private val items = listOf(upper, lower).map { it.copy(stills = it.stills.toList()) }
-    private val valid = items.map {
-        val pose = it.pose
-        it.asset.isNotBlank() && it.metres.isFinite() && it.metres > 0 && pose.yaw.isFinite() &&
-            pose.pitch in -90f..90f && pose.distance.isFinite() && pose.distance > 0 &&
-            pose.lightAzimuth.isFinite() && pose.lightElevation in -90f..90f
+    private val items = listOf(upper, lower).map { item ->
+        item.copy(stills = item.stills.filter {
+            it.id.isNotBlank() && it.pose.state == item.pose.state && it.pose.usable()
+        })
     }
+    private val valid = items.map { it.asset.isNotBlank() && it.metres.isFinite() && it.metres > 0 && it.pose.usable() }
     private val poses = arrayOf(upper.pose, if (!valid[0]) lower.pose else lower.pose.copy(
         lightAzimuth = upper.pose.lightAzimuth,
         lightElevation = upper.pose.lightElevation,
@@ -226,10 +227,13 @@ internal class ObjectPair(
         displayedSpan = spanPx
         return items.mapIndexed { i, item ->
             val pose = poses[i]
-            val still = if (live[i] || !valid[i]) null else item.stills.asSequence()
-                .filter { it.id.isNotBlank() && it.pose.state == pose.state && it.pose.yaw.isFinite() &&
-                    it.pose.pitch in -90f..90f }
-                .minWithOrNull(compareBy<Still> { angleCost(pose, it.pose) }.thenBy { it.id })?.id
+            val still = if (live[i] || !valid[i]) null else item.stills.minWithOrNull(
+                compareBy<Still> { angleCost(pose.yaw, pose.pitch, it.pose.yaw, it.pose.pitch) }
+                    .thenBy { abs(pose.distance.toDouble() - it.pose.distance) }
+                    .thenBy {
+                        angleCost(pose.lightAzimuth, pose.lightElevation, it.pose.lightAzimuth, it.pose.lightElevation)
+                    }.thenBy { it.id },
+            )?.id
             val span = if (valid[i] && longest.isFinite() && spanPx.isFinite() && spanPx > 0) {
                 spanPx * (item.metres / longest)
             } else 0.0
@@ -250,10 +254,15 @@ internal class ObjectPair(
     }
 }
 
-// Squared chord distance up to a constant, using degrees and handling the yaw seam.
-private fun angleCost(a: ViewPose, b: ViewPose): Double {
-    val dy = Math.toRadians(a.yaw.toDouble() % 360 - b.yaw.toDouble() % 360)
-    val x = Math.toRadians(a.pitch.toDouble())
-    val y = Math.toRadians(b.pitch.toDouble())
-    return 1 - cos(x - y) + cos(x) * cos(y) * (1 - cos(dy))
+private fun ViewPose.usable() = yaw.isFinite() && pitch in -90f..90f && distance.isFinite() && distance > 0 &&
+    lightAzimuth.isFinite() && lightElevation in -90f..90f && state?.isBlank() != true
+
+// As in P37.13, the haversine preserves tiny angular differences. Yaw is immaterial at either pole.
+private fun angleCost(yaw: Float, pitch: Float, otherYaw: Float, otherPitch: Float): Double {
+    val vertical = sin(Math.toRadians((pitch.toDouble() - otherPitch) / 2))
+    if (abs(pitch) == 90f || abs(otherPitch) == 90f) return vertical * vertical
+    val delta = Math.IEEEremainder(yaw.toDouble() % 360 - otherYaw.toDouble() % 360, 360.0)
+    val horizontal = sin(Math.toRadians(delta / 2))
+    val scale = cos(Math.toRadians(pitch.toDouble())) * cos(Math.toRadians(otherPitch.toDouble()))
+    return vertical * vertical + scale * horizontal * horizontal
 }

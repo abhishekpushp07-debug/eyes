@@ -107,6 +107,57 @@ internal class ObjectPairTest {
         assertEquals("b0", p.frames(400.0).last().still)
     }
 
+    @Test fun stillsFollowTheSharedLightAfterLossAndSubmitTheDisplayedLowerAnswer() {
+        val side = lower.copy(stills = listOf(
+            Still("a", lower.pose), Still("z", lower.pose.copy(lightAzimuth = 359f)),
+        ))
+        val pair = ObjectPair(upper, side, Tier.Reference, Fake())
+        assertEquals(listOf(true, true), pair.live())
+        pair.light(-1f, 10f)
+        pair.useStills()
+        assertEquals("z", pair.frames(400.0).last().still)
+        pair.light(5f, 10f)
+        val answers = mutableListOf<Pair<String, String>>()
+        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add(asset to id) }
+        assertEquals(listOf("b" to "z"), answers)
+        assertEquals("a", pair.frames(400.0).last().still)
+    }
+
+    @Test fun fallbackRanksCameraThenZoomThenLightThenIdRegardlessOfInputOrder() {
+        val candidates = listOf(
+            Still("a", pose.copy(yaw = 1e-7f)),
+            Still("b", pose.copy(distance = 2f)),
+            Still("c", pose.copy(lightElevation = 50f)),
+            Still("d", pose.copy(lightElevation = 12f)),
+            Still("e", pose.copy(lightElevation = 12f)),
+        )
+        for (stills in listOf(candidates, candidates.reversed())) {
+            val pair = ObjectPair(upper.copy(stills = stills), lower, Tier.Floor, Fake())
+            assertEquals("d", pair.frames(400.0).first().still)
+        }
+    }
+
+    @Test fun atThePoleYawCannotOutrankTheCloserLight() {
+        val pole = pose.copy(pitch = 90f)
+        val item = upper.copy(pose = pole, stills = listOf(
+            Still("a", pole.copy(lightAzimuth = 130f)), Still("b", pole.copy(yaw = 180f)),
+        ))
+        val pair = ObjectPair(item, lower, Tier.Mid, Fake())
+        pair.touch(Side.Lower)
+        assertEquals("b", pair.frames(400.0).first().still)
+    }
+
+    @Test fun malformedStillPosesCannotDisplaceAValidStillOrAnswerByThemselves() {
+        val bad = listOf(
+            pose.copy(distance = 0f), pose.copy(distance = Float.POSITIVE_INFINITY),
+            pose.copy(lightElevation = -91f), pose.copy(lightAzimuth = Float.NaN),
+        ).mapIndexed { i, p -> Still("bad$i", p) }
+        val item = upper.copy(stills = bad + Still("ok", pose.copy(yaw = 10f)))
+        val pair = ObjectPair(item, lower.copy(stills = bad), Tier.Floor, Fake())
+        assertEquals(listOf("ok", null), pair.frames(400.0).map { it.still })
+        pair.pick(Side.Lower, 400.0, { error("no usable still") }) { _, _ -> fail() }
+    }
+
     @Test fun strictBudgetCountsSharedBaselineAndPrefersTouchedSide() {
         val free = 110_000_000L - (100L shl 20)
         assertEquals(listOf(true, true), pair(bytes = free - 1).live())

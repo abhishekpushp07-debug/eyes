@@ -1,6 +1,8 @@
 # Two objects under one light
 
-P37.14 is an isolated JVM draft. Feed the same longest-side span in pixels to frames and pick. The first frame is upper. Use the declared spans to draw at one scale and hit-test the supplied frame before a Mid swap. Stills are ranked by angular distance in the requested state, then stable ID.
+P37.14 is an isolated JVM draft. Feed the same longest-side span in pixels to frames and pick. The first frame is upper. Use the declared spans to draw at one scale and hit-test the supplied frame before a Mid swap.
+
+The pair accepts only usable still poses in the bound state. Like P37.13 it ranks them by camera direction, zoom distance, light direction and finally stable ID. Both directions account for wraparound and ignore yaw at the poles. A light change affects the next frame. A tap before that frame uses the still the player saw. If no suitable still exists, that side cannot submit a pick.
 
 ## Viewer contract
 
@@ -10,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Twenty-five synthetic tests cover cameras, tiers, scale, picking, admission, reuse, swap, trim, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Twenty-nine synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 ## JVM buffer viewer
 
