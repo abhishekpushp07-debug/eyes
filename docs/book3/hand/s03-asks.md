@@ -86,3 +86,20 @@ In the printed form 01:00 to 03:00 counts as the right answer 01:00 to 02:00, be
 ## S01 · `BindingKeys`: one word for the night book
 
 `"log" to setOf("id", "rows", "columns", "form")`, and only `"book"` is a value of it.
+
+## S01 · `:script:cli`: a verb for the writer's ledger page (P61.22)
+`LedgerReport.of(source, season): Outcome<String>` is there and has no caller, since `Commands.kt` is yours. As `missing` does it:
+
+```kotlin
+"ledger" -> ledger(source)
+
+private fun ledger(source: TitleSource): List<Problem> {
+    val directory = Files.createDirectories(reports(source))
+    return source.manifest.seasons.map { checkSeason(source, it) }.flatMap { season ->
+        val page = LedgerReport.of(source, season)
+        page.getOrNull()?.ifEmpty { null }?.let { Files.writeString(directory.resolve("ledger-${season.tree.season.id.value}.md"), it) }
+        page.problemsOrEmpty()
+    }
+}
+```
+The page is private text. It belongs under `build/reports/titles`, never beside a pack, and `PrivateLines` should know the name `ledger-*.md`.

@@ -24,8 +24,8 @@ internal class Worlds(
     private data class World(
         val flags: Set<FlagId> = emptySet(),
         val open: Set<Door> = emptySet(),
-        /** Conversations in which the words stand and wait for him. */
-        val unread: Set<ThreadId> = emptySet(),
+        /** Conversations in which the words stand and wait for him, or a sign of one window for the player. */
+        val unread: Set<Pair<ThreadId, String?>> = emptySet(),
         val met: Boolean = false,
         val knows: Boolean = false,
         /** Whether he knew it in time. Null as long as that moment has not come. */
@@ -41,7 +41,7 @@ internal class Worlds(
         talk.chapters.associate { chapter ->
             chapter.number to
                 chapter.rules.values.filter { rule ->
-                    if (watched != null) rule.id == watched.rule else rule.isHis()
+                    if (watched != null) rule.id in watched.rules else rule.isHis()
                 }
         }
     private val doors =
@@ -191,14 +191,14 @@ internal class Worlds(
         val parts = (turning.keys + words.keys + stops).filterNotNull().toSortedSet()
         return parts.fold(look(op)) { world, part ->
             val turned = turning[part].orEmpty().fold(world) { one, turn -> one.turn(turn) }.look(op)
-            val judged = turned.judge(Moment(op, option, part))
+            val judged = turned.weigh(Moment(op, option, part))
             words[part].orEmpty().fold(judged) { one, line -> one.hear(line, op) }.look(op)
         }
     }
 
-    private fun World.counts(op: Int) = watched == null || knows || windows(op).isNotEmpty()
+    private fun World.counts(op: Int) = watched == null || knows || windows(op).any { it.id == watched.rule }
 
-    private fun World.judge(at: Moment): World {
+    private fun World.weigh(at: Moment): World {
         val world = if (at == judged.by && counts(at.op)) copy(had = knows) else this
         if (at == judged.asked && world.had != null) {
             together = together || world.met
@@ -220,7 +220,7 @@ internal class Worlds(
             person == line.from || person == talk.player ||
                 if (line.thread == null) line.near == null || person in line.near else reads(line.thread, op)
         if (hears) return knowing()
-        return copy(met = true, unread = unread + setOfNotNull(line.thread))
+        return copy(met = true, unread = unread + setOfNotNull(line.thread?.to(null)))
     }
 
     /** The next thing in a chat takes the sign away. It was there to see if the window has stood open until then. */
@@ -230,13 +230,11 @@ internal class Worlds(
         op: Int,
         watched: Watched,
     ): World {
-        val open = windows(op).isNotEmpty()
-        val past = rules[talk.chapter(op).number].orEmpty().any { it.past }
-        return when {
-            open && thread in unread -> knowing()
-            line in watched.signs && (open || past) -> copy(unread = unread + thread)
-            else -> copy(unread = unread - thread)
-        }
+        val open = windows(op).map { it.id }
+        val past = rules[talk.chapter(op).number].orEmpty().filter { it.past }.map { it.id }
+        if (open.any { thread to it in unread }) return knowing()
+        val shown = watched.signs[line].orEmpty().filter { it in open || it in past }
+        return copy(unread = unread.filterTo(mutableSetOf()) { it.first != thread } + shown.map { thread to it })
     }
 
     private fun World.knowing() = copy(open = emptySet(), unread = emptySet(), met = true, knows = true)
@@ -250,7 +248,7 @@ internal class Worlds(
     private fun World.look(op: Int): World {
         val sees =
             watched == null && unread.isNotEmpty() &&
-                windows(op).any { rule -> rule.past && rule.threads.any { it in unread } }
+                windows(op).any { rule -> rule.past && rule.threads.any { it to null in unread } }
         return if (sees) knowing() else this
     }
 

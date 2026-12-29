@@ -29,12 +29,14 @@ internal class Verdict(
 
 /**
  * Asks about one window instead of a person: could the player notice it before that line? Only the worlds in which it
- * stands open at that line count. A message of [signs] shows it, and so does every line that is spoken aloud.
+ * stands open at that line count. Each line of [signs] names the windows it can show, and what is spoken aloud shows all.
  */
 internal class Watched(
     val rule: String,
-    val signs: Set<Speech>,
-)
+    val signs: Map<Speech, Set<String>>,
+) {
+    val rules: Set<String> = signs.values.flatten().toSet() + rule
+}
 
 /** The words have to be there [by] this moment. Only the worlds count in which [asked] is played after it. */
 internal class Judged(
