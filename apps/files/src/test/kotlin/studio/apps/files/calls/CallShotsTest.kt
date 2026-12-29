@@ -2,8 +2,8 @@ package studio.apps.files.calls
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,7 @@ internal class CallShotsTest {
     @Test
     fun folded() =
         frames("calls-folded") {
-            val paper = remember { FoldedPaper(savedCalls) }
-            LaunchedEffect(paper) { paper.fold(Cell(LAST, NUMBER_CELL)) }
+            val paper = remember { FoldedPaper(savedCalls, mark = left) }
             callRows(paper, persistentSetOf(FIRST), CallActions({}, {}))
         }
 
@@ -41,6 +40,9 @@ internal class CallShotsTest {
             val paper = remember { FoldedPaper(savedCalls, TOWER.inc()).apply { hold(TOWER.inc()) } }
             callRows(paper, persistentSetOf(), CallActions({}, {}))
         }
+
+    /** As he left it: folded from the first frame on, for a picture taken later may still come too early. */
+    private val left = PaperMark(null, persistentListOf(Cell(LAST, NUMBER_CELL)), TOP, TOP)
 
     private fun frames(
         name: String,
@@ -68,3 +70,5 @@ internal class CallShotsTest {
         }
     }
 }
+
+private const val TOP = 0
