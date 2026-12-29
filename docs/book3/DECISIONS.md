@@ -150,3 +150,8 @@ Eleventh round, 29 December, 08:22 UTC, after the second reader of S02.
 57. **A clock rule of Phase 52 speaks only in episodes that have `# PHONE` notes.** Titles with one phone go on compiling as they do, roads behind a flag included.
 58. **Every piece handed in names its row**: two voice notes of the same length are told apart by the row and never by their words. The transcript stays out of the fragment. The list of
     last resort must hold the right voice note too: today such a question cannot be answered at all.
+59. **Whoever takes a word apart does it by whole written letters**, with `studio.kernel.Graphemes`: styles on one letter, covers, counts, cuts, letters that appear one by one. Never by
+    Kotlin characters: a Hindi vowel sign then stands alone on a dotted circle (S07/4, 5, 8). Each such place has one test with पिता or मीनू and one picture. An id is never made from the
+    written name alone, or all Hindi names become the same one (S10/2).
+60. **A table that says only what stands on the screen is a picture table** (`picture = true`): mending a letter or a number of likes must never make a running episode begin again
+    (S09/7). Every crew goes through its own tables once; a table without `picture = true` says in one line at its place why it has to begin the episode again.
