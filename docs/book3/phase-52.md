@@ -117,7 +117,8 @@ Contract: no public name changes.
 
 Done when:
 - [JVM] all tests of :engine: green before and after each commit, the dump of the API unchanged
-- [BUILD] each file stands at least 60 lines under the limit
+- [BUILD] each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public
+  face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own
 
 ## P52.05 [U] :script:model: :engine: The phones of a title and the one in hand
 
@@ -297,7 +298,7 @@ their minutes. They wait unread, in order, at their own minutes; what the owner 
 
 Contract:
 ```kotlin
-public data class Meanwhile(val rows: Int, val conversations: List<Waiting>)
+public data class Meanwhile(val rows: Int, val conversations: PersistentList<Waiting>)
 ```
 Done when:
 - [JVM] three messages that came while the phone lay away are unread, in their order, at their minutes; the visible clock never shows one of them
@@ -315,8 +316,13 @@ Files:
 Lists, badges, notices, the lock screen, search and the clock show the phone in hand. A notice of another phone is never seen or heard. A phone keeps
 the app, the conversation and the place in it where it was laid down.
 
+One question decides it everywhere: does this place lie on the phone in hand? A conversation belongs to the phone of `PhonesTable.deviceOf`, an app row to the
+phone that was in hand at its row, a scene to nobody and so to every phone. Nothing is cleared at a change: a notice that nobody opened is hidden with its phone
+and is there again when the player comes back. For a title with one phone the question is not asked at all, so its lists cost what they cost today.
+
 Contract:
 ```kotlin
+public fun Phones.holds(frame: SessionState, place: Ctx): Boolean
 public fun Phones.unread(frame: SessionState, phone: PhoneId): Int
 public fun Phones.clock(frame: SessionState): StoryInstant?
 ```
