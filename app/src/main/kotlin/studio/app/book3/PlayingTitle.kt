@@ -9,7 +9,10 @@ import studio.script.model.pack.TitlePack
 import studio.surfaces.sessionCard
 import studio.ui.phone.plugin.SurfacePlugin
 
-/** What the phone has at hand when it installs one episode. A new playback gets a new one. */
+/**
+ * What the phone has at hand when it installs one episode. A new playback gets a new one, and so does the phone when it
+ * comes back from the settings.
+ */
 @Stable
 internal class PlayingTitle(
     val title: TitlePack,
