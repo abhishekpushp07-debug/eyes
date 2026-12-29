@@ -56,8 +56,9 @@ SDK, `tools/book3/p.sh` always. A green pure run says nothing about Android modu
 
 `./gradlew gateFast -Pstudio.gate.base=<commit before the merge>` checks what the merge brought and nothing else: all source
 guards, the rows of the ledgers, `mountCheck`, and API, tests and screenshots of the changed modules and of those that depend
-on them. A change of a title adds `compileTitles`, `simTitles` and the modules that read titles, a change of `build-logic`
-its own tests. New lines in `settings.gradle.kts`, `config/`, `docs/`, `tools/` and `build-logic/` do not start the whole tree.
+on them. Modules whose tests read compiled titles or fixtures of the compiler run when the compiler changed; their build files say
+so with `dependsOn(":module:task")`. A change of a title adds `compileTitles`, `simTitles` and the modules that read titles, a change
+of `:sim` or of anything under it the first two, a change of `build-logic` its own tests. New lines in `settings.gradle.kts`, `config/`, `docs/`, `tools/` and `build-logic/` do not start the whole tree.
 Everything else outside a module does, for instance `gradle/libs.versions.toml`, and the gate names the file.
 An unknown commit fails at once. Left to the whole gate: `composeReportCheck`, `clockTest`, `koverVerify` and the test
 reports behind each done row.
