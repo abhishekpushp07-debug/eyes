@@ -64,6 +64,29 @@ internal class FirstChoiceTest {
         assertTrue("limit 45.0 s" in way.report(45_000))
     }
 
+    /** A writer who shortens the line that is named has to win the time that is named. */
+    @Test
+    fun aLongerLineMakesItselfDearerAndNoOther() {
+        val way = checkNotNull(firstChoice(pack))
+        for (line in listOf("alone on the closing shift", "A slip curls out of the return slot.")) {
+            val slow = checkNotNull(firstChoice(pack.with(pack.ops.map { it.longer(line) })))
+            val dearer = way.waits.zip(slow.waits).filter { (before, after) -> abs(after.ms - before.ms) > 10 }
+            assertEquals(1, dearer.size, "$line made these dearer: $dearer")
+            assertTrue(line in dearer.first().second.what)
+            assertTrue(dearer.first().run { second.ms - first.ms } > 5_000)
+            assertTrue(abs(slow.ms - way.ms - dearer.first().run { second.ms - first.ms }) <= 20)
+        }
+    }
+
+    private fun Op.longer(line: String): Op {
+        fun List<String>.longer() = map { if (line in it) it + " and on it goes".repeat(9) else it }
+        return when (this) {
+            is Op.Narrate -> Op.Narrate(beats.longer(), at, forwardedCount)
+            is Op.Scene -> Op.Scene(place, beats.longer(), at)
+            else -> this
+        }
+    }
+
     @Test
     fun anEpisodeThatAsksNothingHasNoFirstChoice() {
         assertNull(firstChoice(pack.with(pack.ops.takeWhile { it !is Op.Ask } + Op.Lock("Done", true))))

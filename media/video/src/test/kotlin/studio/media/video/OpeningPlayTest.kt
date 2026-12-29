@@ -2,6 +2,7 @@ package studio.media.video
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.kernel.AssetId
+import studio.kernel.Rng
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
@@ -9,7 +10,6 @@ import studio.media.video.api.PlaybackState
 import studio.media.video.fake.FakeVideoEngine
 import studio.media.video.opening.OpeningPlay
 import studio.media.video.opening.OpeningState
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -87,18 +87,20 @@ internal class OpeningPlayTest {
     @Test
     fun whateverHappensThePhoneComesAndStays() {
         repeat(20_000) { seed ->
-            val random = Random(seed)
+            var rng = Rng(seed.toLong())
+
+            fun draw(bound: Int): Int = rng.nextInt(bound).let { (value, next) -> value.also { rng = next } }
             now = 0
-            val engine = FakeVideoEngine({ now }, decoders = random.nextInt(2), instant = random.nextBoolean())
-            val opening = opening(engine, calm = random.nextBoolean())
+            val engine = FakeVideoEngine({ now }, decoders = draw(2), instant = (draw(2) == 0))
+            val opening = opening(engine, calm = (draw(2) == 0))
             var phone = false
             repeat(12) {
-                now += random.nextLong(0, 900)
-                when (random.nextInt(9)) {
+                now += draw(900)
+                when (draw(9)) {
                     0 -> opening.skip()
                     1 -> opening.away()
                     2 -> opening.back()
-                    3 -> engine.permit(random.nextInt(2))
+                    3 -> engine.permit(draw(2))
                     4 -> engine.at(ClipRole.MAIN)?.fail("gone")
                 }
                 val state = opening.state()
