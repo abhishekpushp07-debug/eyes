@@ -97,6 +97,8 @@ dependencies {
     implementation(project(":apps:social"))
     implementation(project(":apps:casefile"))
     implementation(project(":surfaces"))
+    // The walk plays the roads of the robot on the real screens.
+    testImplementation(project(":sim"))
 }
 
 androidComponents {

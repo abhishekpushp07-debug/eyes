@@ -1,0 +1,89 @@
+package studio.app.walk
+
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+
+/** The way to where the story waits: past the lock, through a notice or through the launcher. [state] only says that it waits. */
+internal class Way(
+    private val glass: Glass,
+    private val title: TitlePack,
+    private val words: Lexicon,
+    private val state: () -> SessionState,
+) {
+    /** Until the story asks for something or has ended. */
+    fun toQuestion() {
+        var waited = 0L
+        while (waited < LONGEST) {
+            val now = state()
+            now.lastRejection?.let { throw Lost("Refused: ${it.message}") }
+            if (now.status == SessionStatus.FAULTED) throw Lost("The story has stopped with a fault")
+            if (now.waits()) return
+            if (now.isElsewhere()) follow(now) else glass.wait(STEP)
+            waited += STEP
+        }
+        throw Lost("The story has not gone on for ${LONGEST / MINUTE} minutes")
+    }
+
+    private fun SessionState.waits(): Boolean =
+        status == SessionStatus.EPISODE_ENDED || director.ready != null ||
+            (director.mode == DirectorMode.IDLE && !director.locked)
+
+    private fun SessionState.isElsewhere(): Boolean =
+        director.mode == DirectorMode.WAITING_FOCUS || (director.mode == DirectorMode.IDLE && director.locked)
+
+    private fun follow(now: SessionState) {
+        val notice =
+            now.director.notices
+                .lastOrNull()
+                ?.context
+        when {
+            now.director.locked -> glass.press(glass.await("a way past the lock") { onLock() })
+            notice is OpContext.InThread -> toThread(notice.id)
+            else -> throw Lost("The story waits in a place that nothing leads to")
+        }
+        glass.wait(STEP)
+    }
+
+    /** The newest card, or the door itself when nobody has written. */
+    private fun Glass.onLock(): Seen? =
+        shown.lastOrNull { Can.PRESS in it.can && Can.DISMISS in it.can } ?: button(word("lock.unlock", "Unlock"))
+
+    /** Through the launcher, which is always there: home, the app, the row of the conversation. */
+    fun toThread(id: ThreadId) {
+        if (state().director.focus == OpContext.InThread(id)) return
+        val thread = title.cast.threads.single { it.id == id }
+        val app = title.manifest.apps.single { it.id == thread.host }
+        glass.press(glass.await("the home button") { button(word("phone.home", "Home")) })
+        glass.wait(STEP)
+        glass.press(
+            glass.await("the app of the conversation") {
+                button(app.label)
+                    ?: shown.firstOrNull { Can.PRESS in it.can && it.words.any { w -> w.startsWith(app.label) } }
+            },
+        )
+        glass.wait(STEP)
+        glass.press(
+            glass.find("the row of the conversation") { row ->
+                Can.PRESS in row.can &&
+                    row.words.any { it.startsWith(thread.title) }
+            },
+        )
+        glass.wait(STEP)
+    }
+
+    private fun word(
+        key: String,
+        usual: String,
+    ): String = words.snapshot()[key]?.takeIf { it.isNotBlank() } ?: usual
+
+    private companion object {
+        const val STEP = 352L
+        const val MINUTE = 60_000L
+        const val LONGEST = 6 * MINUTE
+    }
+}
