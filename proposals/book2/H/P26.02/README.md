@@ -30,13 +30,15 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest
 ```
 
-For default Gradle JUnit XML use reportId(className, name) for both the inventory
-and the callback. After closing all writers call drainXml with the registered task,
-path, outcome and every fresh suite file from its exclusive output directory.
-The verifier must supply the complete file list and bounded task-owned reports.
-Names must match XML after entity decoding. Unknown case elements, retries,
-skips, malformed reports and inconsistent totals retire the invocation.
-This does not establish output freshness or connect the Gradle listeners.
+Use TaskReports for default Gradle XML. Supply a private build scratch parent.
+Configure the exact directory returned by start for each task. Keep binary
+results elsewhere. Forward leaf class, name and success through afterTest.
+After all callbacks and writes close call finish with the actual task outcome.
+Consume once only upon overall build success, then close and remove scratch.
+Abort on false, null or exception. This assumes trusted writers, stable file
+keys, no external modification and bounded reports. It rejects unexpected
+entries, directory substitution with a different key and symbolic links.
+Gradle registration, supervisor failure and device evidence remain open.

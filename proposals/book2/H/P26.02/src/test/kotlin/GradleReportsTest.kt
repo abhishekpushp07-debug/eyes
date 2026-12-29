@@ -42,6 +42,14 @@ class GradleReportsTest {
         check(!verify(valid.replace("classname", "status")))
     }
 
+    @Test fun refusesUnknownVerdictAttributes() {
+        for (attribute in listOf("status", "result", "disabled", "skipped", "failed")) {
+            check(!verify(valid.replace("<testcase ", "<testcase $attribute='true' ")))
+            check(!verify(valid.replace("<testsuite ", "<testsuite $attribute='true' ")))
+        }
+        check(verify(valid.replace("<testcase ", "<testcase time='0.3' ")))
+    }
+
     @Test fun malformedOrMissingIdentityRetiresTheInvocation() {
         check(!verify(valid.dropLast(1)))
         check(!verify("<!DOCTYPE testsuite>$valid"))
