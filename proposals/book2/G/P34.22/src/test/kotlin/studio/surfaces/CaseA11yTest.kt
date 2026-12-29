@@ -57,7 +57,7 @@ class CaseA11yTest {
         assertEquals(listOf(0, 1), page.note.highlighted)
         assertNull(page.answer)
         val rows = requireNotNull(page.document).radios
-        assertEquals(lines.map { it.words }, rows.map { it.text })
+        assertEquals(listOf("1. Same", "2. Other", "3. Same"), rows.map { it.text })
         assertTrue(requireNotNull(rows.last().choose).perform())
         assertEquals(listOf(false, false, true), requireNotNull(read().document).radios.map { it.selected })
         assertTrue(requireNotNull(read().answer).perform())
@@ -83,7 +83,7 @@ class CaseA11yTest {
             }
             assertEquals(listOf(false, false, true), requireNotNull(page.document).radios.map { it.selected })
             assertSame(shown, question.answer)
-            assertEquals("Confirm", page.answer?.label)
+            assertEquals("Confirm 3", page.answer?.label)
         }
         assertTrue(question.playback(false, 15L))
         val paused = host.read(question)
@@ -115,7 +115,7 @@ class CaseA11yTest {
         assertEquals("Pause", note.note.control?.label)
         assertTrue(requireNotNull(note.note.control).perform())
         assertTrue(requireNotNull(read().switch).perform())
-        assertEquals("Send", read().answer?.label)
+        assertEquals("Send 1", read().answer?.label)
         assertTrue(requireNotNull(read().answer).perform())
         assertTrue(chosen.isEmpty())
         assertTrue(requireNotNull(read().answer).perform())
@@ -138,14 +138,14 @@ class CaseA11yTest {
         assertEquals(listOf("Final"), speech)
         for (position in listOf(10L, 20L, 10L)) {
             assertTrue(question.playback(true, position))
-            assertEquals("Confirm", read().answer?.label)
+            assertEquals("Confirm 3", read().answer?.label)
         }
         assertEquals(listOf("Final", "Playing"), speech)
         assertTrue(requireNotNull(read().note.control).perform())
         assertEquals(listOf(true, false), requests)
         assertTrue(question.playback(false, 20L))
         val confirm = requireNotNull(read().answer)
-        assertEquals("Confirm", confirm.label)
+        assertEquals("Confirm 3", confirm.label)
         assertTrue(confirm.perform())
         assertEquals(listOf(3), chosen)
         assertTrue(question.playback(true, 30L))
@@ -164,7 +164,7 @@ class CaseA11yTest {
         assertSame(selected, question.answer)
         assertFalse(requireNotNull(armed.answer).perform())
         val fresh = requireNotNull(host.read(question).answer)
-        assertEquals("Confirm", fresh.label)
+        assertEquals("Confirm 1", fresh.label)
         assertTrue(chosen.isEmpty())
         assertTrue(fresh.perform())
         assertEquals(listOf(1), chosen)
@@ -186,17 +186,17 @@ class CaseA11yTest {
         assertTrue(requireNotNull(page.answer).perform())
         assertTrue(requireNotNull(page.note.control).perform())
         val pending = page
-        assertEquals("Confirm", pending.answer?.label)
+        assertEquals("Confirm 1", pending.answer?.label)
         assertEquals(listOf(true), requests)
         assertTrue(pending.note.sample(true, 10L))
-        // Both lines say the same thing. Only their targets distinguish the two choices.
+        // The source words match. The numbered labels identify two different choices.
         assertTrue(requireNotNull(pending.document?.radios?.last()?.choose).perform())
         pending.note.redraw = { fail("retired note redrew") }
         assertFalse(pending.note.sample(false, 0L))
         assertFalse(requireNotNull(pending.answer).perform())
         assertEquals(listOf(false, false, true), requireNotNull(page.document).radios.map { it.selected })
         assertEquals(listOf(1), page.note.highlighted)
-        assertEquals("Send", page.answer?.label)
+        assertEquals("Send 3", page.answer?.label)
         assertEquals(listOf("Final", "Playing"), speech)
         assertTrue(requireNotNull(page.answer).perform())
         val armed = page
@@ -206,13 +206,80 @@ class CaseA11yTest {
         assertFalse(armed.note.sample(false, 0L))
         assertFalse(requireNotNull(armed.answer).perform())
         assertSame(selected, question.answer)
-        assertEquals("Send", page.answer?.label)
+        assertEquals("Send 3", page.answer?.label)
         assertTrue(requireNotNull(page.answer).perform())
         assertTrue(chosen.isEmpty())
         assertTrue(requireNotNull(page.answer).perform())
         assertEquals(listOf(3), chosen)
         assertEquals(listOf("Final", "Playing"), speech)
         next.dismiss()
+    }
+
+    @Test fun repeatedTextNamesTheExactDocumentPositionThroughADeferredPlayerTransition() {
+        val question = HeardAgainstRead(
+            listOf(Line("Same", 91), Line("1. Same", 73), Line("Same", 42)), notes, listOf(0L, 10L),
+        )
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader)
+        val requests = mutableListOf<Boolean>()
+        lateinit var page: CaseA11y.Hearing
+        val mount = reader.Mount({
+            host.hearing(question, "Document", "Note", "Play", "Pause", requests::add, chosen::add) {
+                if (it) "Playing" else "Paused"
+            }
+        }) { if (it != null) page = it }
+        fun select(label: String) {
+            val radio = requireNotNull(page.document).radios.single { it.text == label }
+            assertTrue(requireNotNull(radio.choose).perform())
+        }
+        assertEquals(listOf("1. Same", "2. 1. Same", "3. Same"), requireNotNull(page.document).radios.map { it.text })
+        select("1. Same")
+        assertTrue(requireNotNull(page.answer).perform())
+        assertTrue(requireNotNull(page.note.control).perform())
+        val pending = page
+        assertEquals("Confirm 1", pending.answer?.label)
+        select("3. Same")
+        assertFalse(pending.note.sample(true, 0L))
+        assertFalse(requireNotNull(pending.answer).perform())
+        assertEquals("Send 3", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        page.note.redraw = mount::refresh
+        assertTrue(page.note.sample(true, 10L))
+        assertEquals(listOf(1), page.note.highlighted)
+        assertEquals("Confirm 3", page.answer?.label)
+        assertEquals(listOf("Final", "Playing"), speech)
+        assertEquals(listOf(true), requests)
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(42), chosen)
+        mount.dismiss()
+    }
+
+    @Test fun numberingUsesLocalizedDocumentPositionsOnlyWhenTheVisibleWordsRepeat() {
+        val host = CaseA11y(ForensicsA11y(words, true, speech::add)) { "Line $it" }
+        val unique = HeardAgainstRead(lines.take(2), listOf("Same", "Same"))
+        val first = requireNotNull(host.read(unique).document).radios
+        assertEquals(listOf("Same", "Other"), first.map { it.text })
+        assertTrue(requireNotNull(first.last().choose).perform())
+        assertEquals("Send", host.read(unique).answer?.label)
+        val repeated = HeardAgainstRead(lines, listOf("Same", "Same"), audio = false, narrow = true)
+        val page = host.read(repeated)
+        val last = requireNotNull(page.document).radios.last()
+        assertEquals("Line 3. Same", last.text)
+        assertTrue(requireNotNull(last.choose).perform())
+        val send = requireNotNull(host.read(repeated).answer)
+        assertEquals("Send Line 3", send.label)
+        assertTrue(send.perform())
+        val armed = host.read(repeated)
+        assertEquals("Confirm Line 3", armed.answer?.label)
+        assertTrue(requireNotNull(armed.switch).perform())
+        val note = host.read(repeated)
+        assertNull(note.answer)
+        assertNull(note.note.control)
+        assertEquals(listOf("Same", "Same"), note.note.sentences)
+        assertTrue(requireNotNull(note.switch).perform())
+        assertEquals("Send Line 3", host.read(repeated).answer?.label)
+        assertTrue(chosen.isEmpty())
     }
 
     @Test fun silentTranscriptStaysReadableAndStalePlaybackCannotToggleAudio() {
@@ -297,7 +364,7 @@ class CaseA11yTest {
         assertTrue(armed.note.sample(true, 20L))
         assertTrue(note.highlighted(1))
         val confirm = requireNotNull(armed.answer)
-        assertEquals("Confirm", confirm.label)
+        assertEquals("Confirm 3", confirm.label)
         assertTrue(confirm.perform())
         assertFalse(armed.note.sample(false, 10L))
         assertFalse(host.read(note).note.sample(false, 10L))

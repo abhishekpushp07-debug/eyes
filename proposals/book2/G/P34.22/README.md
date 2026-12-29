@@ -45,7 +45,13 @@ leaves the current selection and any confirmation in place.
   the next read. Completed rows and intervals stay selected and need fresh confirmation.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
-  document lines are radio choices. Expose the switch on narrow layouts. Bind playback requests
+  document lines are radio choices. If any two lines have identical words, each radio starts
+  with its one-based document position. Send and Confirm name the same position. Numbering the
+  entire document keeps a literal numbered line distinct. Pass a localized lineNumber formatter
+  to CaseA11y for these positions, for example a localized equivalent of “Line 3”. The default
+  uses decimal digits. Neither the target identifiers nor transcript positions supply these labels.
+  Unique lines keep their original wording in a document without repeats.
+  Expose the switch on narrow layouts. Bind playback requests
   to the player. Capture Note.sample from the displayed page for its callbacks on the UI thread.
   Rebind on redraw. Never redirect a late callback to the newest page. A false result leaves
   playback unchanged. Keep the play control on both tabs if audio exists. Without audio, read the

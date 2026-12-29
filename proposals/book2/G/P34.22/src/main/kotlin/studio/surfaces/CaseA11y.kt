@@ -14,7 +14,10 @@ import studio.surfaces.cross.GatherBoard.Removal
 import studio.surfaces.search.DaySearch
 
 /** Bind the same question and answer controls used by the visible instrument. */
-internal class CaseA11y(private val reader: ForensicsA11y) {
+internal class CaseA11y(
+    private val reader: ForensicsA11y,
+    private val lineNumber: (Int) -> String = Int::toString,
+) {
     inner class Lanes<T : Any>(
         private val question: LaneAnswer<T>,
         private val send: (ClockLanes.Answer<T>) -> Boolean,
@@ -101,12 +104,18 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         val page = reader.Page(question, if (document) shown else null) {
             question.answer === shown && question.showDocument == document && question.showTranscript == transcript
         }
+        // Number the whole document on a collision. A literal line may already begin with a number.
+        val seen = hashSetOf<String>()
+        val numbered = document && question.lines.any { !seen.add(it.words) }
+        var selectedNumber: String? = null
         val lines = if (!document) null else Group(documentTitle, question.lines.mapIndexed { index, line ->
             val selected = line == shown
             val choose = if (!question.canChoose) null else page.action(reader.words.selectRow, edit = !selected) {
                 selected || question.choose(index)
             }
-            Radio(line.words, selected, choose)
+            val number = if (numbered) lineNumber(index + 1) else null
+            if (selected) selectedNumber = number
+            Radio(if (number == null) line.words else "$number. ${line.words}", selected, choose)
         })
         val control = if (!question.playVisible) null else page.action(if (playing) pause else play, edit = false) {
             question.playing == playing && question.playPause(request)
@@ -131,7 +140,9 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         lastNote = question
         lastPlaying = playing
         if (changed && playbackState != null) page.speak(playbackState(playing))
-        return Hearing(lines, note, switch, answer)
+        val commit = if (answer == null || selectedNumber == null) answer
+            else Action("${answer.label} $selectedNumber", answer.perform)
+        return Hearing(lines, note, switch, commit)
     }
 
     class Exhibit(val name: String, val slot: Int?, val actions: List<Action>)
