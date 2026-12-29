@@ -1,0 +1,58 @@
+# Three phones for the performance checks
+
+This is a planning guide. The only command ready here is the offline preview.
+The times below reserve time for a session. They are estimates, with no phone measurements yet.
+
+## Which phones to set aside
+
+| Label | What to look for | What this tells us |
+| --- | --- | --- |
+| Entry | An entry-level chip and 3 GB of RAM, or 4 GB with the system low-memory flag | Whether the lighter design can play a full season and keep up with the Floor chat target on the cheapest phone. |
+| Everyday | A recent mid-range phone with a fast display, ideally 90 or 120 Hz | Whether scrolling follows the display, quiet screens stop drawing, and the ordinary phone can step through clips accurately. |
+| Strict | A different maker known to delay alarms or stop background apps. Prefer a 4 GB, 60 Hz phone without the low-memory flag. | Whether a reminder survives idle and reboot with the maker's usual battery settings. A genuine Floor phone can also supply the paired battery run. |
+
+Keep the maker's normal settings. Record the detected tier and actual refresh rate before testing.
+A 4 GB entry phone without the low-memory flag may be Floor. A fast display alone cannot establish
+Reference. If a required tier is missing, borrow a matching phone or leave its rows open.
+A forced tier can test behavior but cannot fill a missing device column.
+An emulator can check correctness. Only a physical phone can supply a budget value.
+
+## Order for each phone
+
+Preview from the P47.22 proposal directory with `bash tools/device/bench-all.sh --dry-run`.
+The command prints a schedule in seconds. It never connects to the phone or changes its settings.
+The following steps describe the future approved internal build. Some drivers still need to be written.
+
+1. Reserve 15–30 minutes for `tools/device/first-run.sh`. Use the same build and synthetic fixtures
+   on all phones. Check launch health, then wait for the phone to return to its starting temperature.
+2. Reserve 3–5½ hours for the future connected `tools/device/bench-all.sh` on each phone.
+   Keep at least a minute between routes and wait longer if the phone is still warm.
+   The ordered groups below are parts of that one run. Do not run them a second time.
+3. Reserve 15–30 minutes for `tools/device/memory-limit.sh` on each supported phone, after the
+   ordinary benchmarks. Record the imposed limit and outcome. Restore normal limits and verify
+   recovery before other checks. Leave the row open if the system cannot impose the limit.
+4. Reserve 20–40 minutes for `tools/device/live-check.sh` on Everyday and Strict, after restoring
+   the original settings. Compare ordinary delivery, forced idle and a reboot without reopening.
+   Keep the stricter phone's repeat as a separate delay. Check the public lock-screen wording by
+   eye and verify that tapping opens day two. Restore any debug override. Keep this P39.24 record
+   separate from the timing table.
+
+## Inside the benchmark run
+
+Names below are under `tools/device/` except the guidance test. Times include setup and cool-down.
+
+| Order | Route order | Allow | Phones |
+| --- | --- | --- | --- |
+| 1–8 | cold-start.sh, bench-chat.sh, bench-picker.sh, bench-search.sh, bench-compare.sh, bench-effects.sh, bench-3d.sh, meminfo.sh | 35–55 min | All three. Keep stills on Lite and record skipped renderer checks. |
+| 9–14 | bench-recorder.sh, bench-calls.sh, bench-papers.sh, bench-forensics.sh, bench-stream.sh, bench-case.sh | 25–40 min | All three |
+| 15–18 | bench-season.sh, bench-art.sh, bench-objects.sh, bench-audio.sh | 30–45 min | All three. Keep the ten-minute orbit only on eligible phones. |
+| 19–22 | GuidanceBenchmark, bench-language.sh, bench-delivery.sh, bench-services.sh | 35–50 min | All three. Compare guidance on and off on Floor. |
+| 23–24 | profiles.sh, bench-stress.sh | 35–55 min | All three. Keep profile results with and without compilation separate. |
+| 25 | battery.sh | 25–40 min | Floor only. Standard then lighter, two first-day plays each. |
+| 26 | bench-clips.sh | 15–25 min | Entry and Everyday when the P48.24 fixture is cleared |
+
+For battery, keep manual brightness fixed and battery saver off. Unplug the phone.
+Use separate run IDs and statistics intervals. Retain the app drain and screen time for each mode.
+For each phone record the model, Android version, build revision, date and run IDs in its own section
+of `docs/book2/numbers.md`. Omit serial numbers and account details. Never average phones together.
+The original checks, device proof and owner reviews remain open.
