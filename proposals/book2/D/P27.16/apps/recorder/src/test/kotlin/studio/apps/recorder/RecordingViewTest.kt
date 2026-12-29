@@ -106,6 +106,103 @@ class RecordingViewTest {
     }
 
     @Test
+    fun pauseSettlesTheGapSinceTheLastFrameAndResumeSkipsTimeAway() {
+        var now = 10_000L
+        val timed = RecordingView(rows, 1_000, { null }, issued::add, clockMs = { now })
+        val bar = timed.scrubber
+        bar.play()
+        now += 99
+        bar.frame()
+        assertNull(timed.highlighted)
+        now += 151
+        bar.pause()
+        assertEquals(250L, bar.positionMs)
+        assertEquals("line-2", timed.highlighted?.text)
+        now += 60_000
+        bar.frame()
+        bar.play()
+        now += 50
+        bar.play()
+        now += 100
+        bar.frame()
+        assertEquals(400L, bar.positionMs)
+        assertEquals("line-3", timed.highlighted?.text)
+        assertTrue(issued.isEmpty())
+    }
+
+    @Test
+    fun seekRebasesOnInputTimeAndAnUnobservedEndWinsATie() {
+        var now = 0L
+        val timed = RecordingView(rows, 1_000, { null }, issued::add, clockMs = { now })
+        val bar = timed.scrubber
+        bar.play()
+        now = 400
+        timed.tap(5)
+        assertEquals(780L, bar.positionMs)
+        now = 401
+        bar.frame()
+        assertEquals(781L, bar.positionMs)
+        now = 620
+        timed.tap(0)
+        assertFalse(bar.playing)
+        assertEquals(100L, bar.positionMs)
+        now = 10_000
+        bar.frame()
+        assertEquals(100L, bar.positionMs)
+        bar.play()
+        now += 900
+        bar.frame()
+        assertFalse(bar.playing)
+        assertEquals(1_000L, bar.positionMs)
+        bar.play()
+        assertEquals(0L, bar.positionMs)
+        assertNull(timed.highlighted)
+    }
+
+    @Test
+    fun repeatedOrOlderSamplesCannotSpendTheSameIntervalTwice() {
+        var now = 5L
+        val bar = Scrubber(Long.MAX_VALUE, listOf(10)) { now }
+        bar.play()
+        now = 15
+        bar.frame()
+        bar.frame()
+        now = 12
+        bar.frame()
+        now = 16
+        bar.frame()
+        assertEquals(11L, bar.positionMs)
+        bar.seek(Long.MAX_VALUE - 1)
+        now = Long.MAX_VALUE
+        bar.frame()
+        assertEquals(Long.MAX_VALUE, bar.positionMs)
+        assertFalse(bar.playing)
+    }
+
+    @Test
+    fun oneOpeningHasOnlyOneClockAndRetiredCallbacksNeverReadItAgain() {
+        var reads = 0L
+        val bar = Scrubber(1_000, view.scrubber.ticksMs) { ++reads }
+        fun open() = RecordingView(rows, 1_000, { null }, issued::add, bar)
+        assertFailsWith<IllegalArgumentException> {
+            RecordingView(rows, 1_000, { null }, issued::add, bar, clockMs = { 0 })
+        }
+        val timed = open()
+        assertFailsWith<IllegalStateException> { open() }
+        bar.play()
+        assertFailsWith<IllegalStateException> { bar.advanceBy(100) }
+        bar.frame()
+        timed.close()
+        bar.frame()
+        bar.play()
+        bar.pause()
+        timed.tap(0)
+        assertEquals(2L, reads)
+        assertEquals(1L, bar.positionMs)
+        assertFalse(bar.playing)
+    }
+
+    @Test
     fun coincidentTicksPreserveBothTargetsAndHighlightJustTheLastLine() {
         val duplicate = RecordingView(listOf(line(1, 10), line(2, 10)), 20, { null }, issued::add)
         duplicate.tap(0)

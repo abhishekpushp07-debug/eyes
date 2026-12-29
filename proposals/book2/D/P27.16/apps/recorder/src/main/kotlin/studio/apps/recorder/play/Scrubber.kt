@@ -13,16 +13,25 @@ internal interface Playback {
     fun play()
     fun pause()
     fun seek(offsetMs: Long)
+    fun frame() = advanceBy(0)
     fun advanceBy(elapsedMs: Long)
     fun close()
 }
 
 /** A silent recording advances one millisecond per millisecond of host playback time. */
-internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Playback {
+internal class Scrubber(
+    override val lengthMs: Long,
+    offsets: List<Long>,
+    private val clockMs: (() -> Long)? = null,
+) : Playback {
     override val hasSound = false
     override var isClosed = false
         private set
-    override fun attach(rows: List<RecordingView.Entry>) = check(!isClosed)
+    private var attached = false
+    override fun attach(rows: List<RecordingView.Entry>) {
+        check(!isClosed && !attached)
+        attached = true
+    }
     override val ticksMs = buildList { addAll(offsets) }
 
     init {
@@ -38,6 +47,7 @@ internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Play
         private set
     override var playing = false
         private set
+    private var lastMs = 0L
 
     // Last line at or before the cursor. Keep coincident ticks in reveal order.
     override val activeTick: Int?
@@ -52,28 +62,50 @@ internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Play
         }
 
     override fun play() {
+        if (isClosed || playing) return
+        sample()
         if (isClosed) return
         if (positionMs == lengthMs) positionMs = 0
         playing = lengthMs > 0
     }
 
     override fun pause() {
+        frame()
         playing = false
     }
 
     override fun seek(offsetMs: Long) {
+        frame()
         if (isClosed) return
         positionMs = offsetMs.coerceIn(0L, lengthMs)
-        if (positionMs == lengthMs) pause()
+        if (positionMs == lengthMs) playing = false
+    }
+
+    override fun frame() {
+        if (playing) sample()
+    }
+
+    // Settle the old interval before a pause or seek, even between display frames.
+    private fun sample() {
+        val now = clockMs?.invoke() ?: return
+        if (isClosed || now <= lastMs) return
+        if (playing) advance(now - lastMs)
+        lastMs = now
     }
 
     override fun advanceBy(elapsedMs: Long) {
         require(elapsedMs >= 0)
-        if (playing) seek(positionMs + minOf(elapsedMs, lengthMs - positionMs))
+        check(clockMs == null)
+        if (playing) advance(elapsedMs)
+    }
+
+    private fun advance(elapsedMs: Long) {
+        positionMs += minOf(elapsedMs, lengthMs - positionMs)
+        if (positionMs == lengthMs) playing = false
     }
 
     override fun close() {
         isClosed = true
-        pause()
+        playing = false
     }
 }

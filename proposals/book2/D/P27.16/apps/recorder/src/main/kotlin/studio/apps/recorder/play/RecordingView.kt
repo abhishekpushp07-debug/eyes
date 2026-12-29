@@ -14,6 +14,7 @@ internal class RecordingView(
     private val openQuestion: () -> Question?,
     private val submit: (Request) -> Unit,
     player: Playback? = null,
+    clockMs: (() -> Long)? = null,
 ) {
     /** The host supplies a fresh instance for each opening, including same-ID retries. */
     class Question(val id: String)
@@ -47,7 +48,7 @@ internal class RecordingView(
     val rows = buildList { addAll(entries) }
     private val captions = rows.filter { it.selectable }
     private val offsets = captions.map { it.offsetMs }
-    val scrubber: Playback = player ?: Scrubber(writtenLengthMs, offsets)
+    val scrubber: Playback = player ?: Scrubber(writtenLengthMs, offsets, clockMs)
     val audioNote = if (scrubber.hasSound) null else "no audio kept"
     private var disposed = false
     private val closed get() = disposed || scrubber.isClosed
@@ -55,6 +56,7 @@ internal class RecordingView(
         get() = scrubber.activeTick?.let { captions[it] }
 
     init {
+        require(player == null || clockMs == null)
         require(scrubber.lengthMs == writtenLengthMs && scrubber.ticksMs == offsets)
         var previous = 0L
         for (entry in rows) {
