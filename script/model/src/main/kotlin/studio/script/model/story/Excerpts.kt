@@ -5,7 +5,6 @@ package studio.script.model.story
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.FrozenMapSerializer
@@ -16,6 +15,7 @@ import studio.script.model.FrozenMapSerializer
  */
 @Serializable
 public data class Excerpt(
+    @Shows(Shows.PAPER)
     val file: AssetId,
     val pages: Int,
     @Serializable(with = FrozenMapSerializer::class)
@@ -23,14 +23,14 @@ public data class Excerpt(
 ) {
     init {
         require(pages >= SHORTEST) { "pages: how long the whole paper is, 1 or more" }
-        require(counts.keys.none { Fold.normalize(it).isEmpty() }) { "counts: a number needs a word" }
+        require(counts.keys.none { Spelling.tokens(it).isEmpty() }) { "counts: a number needs a word" }
         require(counts.values.all { it >= NOTHING }) { "counts: a word cannot stand there less than 0 times" }
     }
 
-    private val known by lazy { counts.mapKeys { Fold.normalize(it.key) } }
+    private val known by lazy { counts.mapKeys { Spelling.tokens(it.key) } }
 
     /** However the writer and the player spell it: both are read as the search reads a paper. */
-    public fun count(words: String): Int? = known[Fold.normalize(words)]
+    public fun count(words: String): Int? = known[Spelling.tokens(words)]
 
     public companion object {
         private const val SHORTEST = 1

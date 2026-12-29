@@ -22,27 +22,20 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** A robot drives visible actions only. Its independent replay model supplies answer keys to the policy. */
+@Suppress("LongParameterList") // The last two have a default.
 internal class LiveSession(
     private val session: TitleSession,
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val advance: (Long) -> Unit,
+    carry: Carry = Carry(),
     private val observe: (Input) -> Unit = {},
 ) {
     private val written = mutableMapOf<Int, Emit.ItemAdded>()
-    private var current = begin(Carry())
+    private var current = Vm.run(pack, World.start(title, pack, carry)).also(::note)
 
     /** Every row its own model has written so far, by number, with the operation behind it. */
     val rows: Map<Int, Emit.ItemAdded> get() = written
-
-    /** Begins with what earlier episodes left behind, as the session does. */
-    fun from(carry: Carry): LiveSession {
-        written.clear()
-        current = begin(carry)
-        return this
-    }
-
-    private fun begin(carry: Carry) = Vm.run(pack, World.start(title, pack, carry)).also(::note)
 
     private fun note(step: Step) {
         step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }

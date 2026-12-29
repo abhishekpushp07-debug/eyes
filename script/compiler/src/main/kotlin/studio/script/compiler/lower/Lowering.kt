@@ -8,6 +8,8 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.SealPill
+import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
@@ -15,6 +17,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.resolve.withoutClockPrefix
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
@@ -72,8 +75,10 @@ private class LoweringRun(
     private val player = source.player
     private val contexts = season.resolved.contexts
     private val choiceContexts = ChoiceContext.resolve(ast, contexts) + overrides.routes(season)
-    private val beats = Beats(source.manifest, source.cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
+    private val cast = source.cast.withCalls(season)
+    private val beats = Beats(source.manifest, cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private val choices = LoweringChoice(source, season.flags, overrides, beats, problems)
+    private val seals = SealPills.of(source, season, episode)
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
@@ -106,15 +111,13 @@ private class LoweringRun(
             }
         }
         if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
-        val timeline =
-            PackTimeline(
-                branches.resolve(ops),
-                interactions.toList(),
-                pages.toList(),
-                firstAuthoredTime = firstAuthoredTime,
-            ).direct(overrides, refs, player)
-        return tables(timeline.ops).flatMap { tables ->
-            val full = timeline.copy(direction = timeline.direction + tables.pictures)
+        val resolved = branches.resolve(ops)
+        val written =
+            PackTimeline(resolved, interactions.toList(), pages.toList(), firstAuthoredTime = firstAuthoredTime)
+        val timeline = written.direct(overrides, refs, player)
+        val timed = timeline.withClocks(overrides, refs, season.pacing, problems) ?: return Outcome.Err(problems)
+        return tables(timed.ops).flatMap { tables ->
+            val full = timed.copy(direction = timed.direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
             Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
         }
@@ -140,7 +143,6 @@ private class LoweringRun(
         val page = ledger.page(pages.size, lines)
         val bank = overrides.banks[pages.size]
         pages.add(if (bank == null) page else PageDef(page.lines, bank))
-
         return lines.size
     }
 
@@ -215,15 +217,19 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
-        if (firstAuthoredTime == null && !branches.active) {
+        if (firstAuthoredTime == null && !branches.active && !phones.cameAway(item)) {
             firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
         }
         if (entered != next) {
             append(Op.Enter(next), item.ref)
             entered = next
         }
+        append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
+        append(seals.behind(item.ref))
     }
+
+    private fun append(pills: List<SealPill>) = pills.forEach { append(it.op, it.ref) }
 
     private fun append(
         op: Op,

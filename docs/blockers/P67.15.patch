@@ -1,0 +1,99 @@
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 9917a7b22..1c6a6e25e 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -12,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.unit.IntSize
+-import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.persistentSetOf
+ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.coroutines.launch
+@@ -20,6 +19,8 @@ import studio.apps.files.archive.ArchiveActions
+ import studio.apps.files.archive.RevealedArchive
+ import studio.apps.files.archive.archiveScreen
+ import studio.apps.files.archive.openSession
++import studio.apps.files.calls.CallSource
++import studio.apps.files.calls.callPage
+ import studio.apps.files.doc.DocumentActions
+ import studio.apps.files.doc.documentScreen
+ import studio.apps.files.doc.savedLines
+@@ -28,8 +29,7 @@ import studio.apps.files.list.FileQueries
+ import studio.apps.files.list.FilesList
+ import studio.apps.files.log.LogAnswers
+ import studio.apps.files.log.LogTable
+-import studio.apps.files.log.logScreen
+-import studio.apps.files.log.withMatch
++import studio.apps.files.log.register
+ import studio.engine.query.fileAnswers
+ import studio.engine.query.selectors
+ import studio.engine.session.SessionState
+@@ -165,19 +165,16 @@ private class EpisodeFiles(
+             }
+ 
+             is FileContent.Log -> {
+-                val table = remember(content) { log(content) }
+-                val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
+                 val answers =
+                     LogAnswers(
+                         row = answer.takeIf { kinds?.row == true },
+                         gap = answer.takeIf { kinds?.gap == true },
+                     )
+-                val headers =
+-                    persistentListOf(
+-                        Studio.lexicon.text(LexKeys.SEARCH_TIME),
+-                        Studio.lexicon.text(LexKeys.FILES_ENTRY),
+-                    ).addingAll(table.columns)
+-                logScreen(file.id, rows, headers, answers = answers)
++                // A stretch between two rows is asked for on the ordinary page.
++                val calls = CallSource(file.id, record(content).takeIf { answers.gap == null }, hit.line)
++                callPage(session, title.cast, calls, answers.row) {
++                    register(file.id, remember(content) { log(content) }, hit.line, answers)
++                }
+             }
+ 
+             is FileContent.OldChat -> {
+@@ -283,10 +280,10 @@ private class EpisodeFiles(
+         }
+     }
+ 
+-    private fun log(source: FileContent.Log): LogTable {
+-        val sourceKey = "log.${source.id}"
+-        return LogTable.read(if (current(source.origin)) pack.direction[sourceKey] else null)
+-    }
++    private fun log(source: FileContent.Log): LogTable = LogTable.read(record(source))
++
++    private fun record(source: FileContent.Log) =
++        if (current(source.origin)) pack.direction["log.${source.id}"] else null
+ 
+     private fun current(origin: FileOrigin) =
+         origin.season == pack.header.season && origin.episode == pack.header.episode
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt b/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt
+new file mode 100644
+index 000000000..d308099d1
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt
+@@ -0,0 +1,22 @@
++package studio.apps.files.log
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import kotlinx.collections.immutable.persistentListOf
++import studio.kernel.AssetId
++import studio.script.model.LexKeys
++import studio.ui.kit.Studio
++
++/** Any log of a file, with the line that a search has found. */
++@Composable
++internal fun register(
++    file: AssetId,
++    table: LogTable,
++    found: Int?,
++    answers: LogAnswers,
++) {
++    val rows = remember(table, found) { table.rows.withMatch(found) }
++    val words = Studio.lexicon
++    val fixed = persistentListOf(words.text(LexKeys.SEARCH_TIME), words.text(LexKeys.FILES_ENTRY))
++    logScreen(file, rows, fixed.addingAll(table.columns), answers = answers)
++}

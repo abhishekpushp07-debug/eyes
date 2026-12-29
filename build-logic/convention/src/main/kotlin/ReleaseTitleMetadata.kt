@@ -8,6 +8,7 @@ import java.util.HexFormat
 /** One inventory per ZIP. Compare the bytes observed in the same pass, in either entry order. */
 internal class ReleaseTitleInventory(
     private val requested: Set<String>,
+    private val seals: ReleaseSeals = ReleaseSeals(emptySet()),
 ) {
     private data class Payload(
         val size: Int,
@@ -81,13 +82,15 @@ internal class ReleaseTitleInventory(
             fields.collectFields(file, fileKeys, "path")
             val size = file["size"] as? Int ?: reject("invalid file size")
             val sha = file["sha256"] as? String ?: reject("missing file digest")
-            checkIndexedPath(path, sha)
+            if (!seals.allows(id, path)) checkIndexedPath(path, sha)
             if (listed.put("$TITLES$id/$path", Payload(size, sha)) != null) reject("duplicate indexed path")
         }
     }
 
     fun verify() {
-        if (listed != observed) reject("title payloads inconsistent with the index")
+        val (sealed, open) = listed.toList().partition { (name, _) -> seals.covers(name) }
+        seals.verify(sealed.associate { (name, payload) -> name to payload.size })
+        if (open.toMap() != observed) reject("title payloads inconsistent with the index")
     }
 }
 

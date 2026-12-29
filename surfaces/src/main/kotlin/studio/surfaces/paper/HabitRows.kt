@@ -1,0 +1,141 @@
+package studio.surfaces.paper
+
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
+import studio.script.model.story.TypeHabits
+import studio.script.model.words.P59Words
+import studio.ui.kit.Studio
+import studio.ui.phone.paper.CutPair
+import studio.ui.phone.paper.TypedCut
+import studio.ui.phone.paper.TypedPaper
+
+/** Two pages and one habit. The row says what each page does and never whether they agree. */
+@Immutable
+internal class HabitRow(
+    val id: String,
+    val first: TypedPaper,
+    val second: TypedPaper,
+) {
+    fun says(lex: Lexicon): String =
+        lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to first.does(lex), "second" to second.does(lex))
+
+    private fun TypedPaper.does(lex: Lexicon): String {
+        val habit =
+            habits.traits()[id] ?: return lex.text(P59Words.HABIT_PLAIN, "value" to sought.traits()[id].orEmpty())
+        return lex.text(NAMES.getValue(id).second, "value" to habit)
+    }
+
+    fun name(): String = NAMES.getValue(id).first
+
+    companion object {
+        private val NAMES =
+            mapOf(
+                TypeHabits.MARGIN to (P59Words.MARGIN to P59Words.HABIT_MARGIN),
+                TypeHabits.LEADING to (P59Words.LEADING to P59Words.HABIT_LEADING),
+                TypeHabits.AFTER_STOP to (P59Words.AFTER_STOP to P59Words.HABIT_STOP),
+                TypeHabits.SINKS to (P59Words.SINKS to P59Words.HABIT_SINKS),
+                TypeHabits.WORN to (P59Words.WORN to P59Words.HABIT_WORN),
+                TypeHabits.NUMBERS to (P59Words.NUMBERS to P59Words.HABIT_NUMBERS),
+            )
+
+        /** What can be compared on two pages, always in the order in which a machine is described. */
+        fun of(
+            first: TypedPaper,
+            second: TypedPaper,
+        ): List<HabitRow> {
+            val there = second.sought.traits().keys
+            return first.sought
+                .traits()
+                .keys
+                .filter { it in there }
+                .map { HabitRow(it, first, second) }
+        }
+    }
+}
+
+/** Touched, a habit is pointed out on both pages, and its two cuts lie on one another as long as the finger stays. Kept, it becomes part of what the player says. */
+@Composable
+internal fun habitRow(
+    row: HabitRow,
+    shown: Boolean,
+    kept: Boolean,
+    show: () -> Unit,
+    keep: (Boolean) -> Unit,
+) {
+    val lex = Studio.lexicon
+    val label = Studio.type.meta.copy(color = Studio.colors.onSurfaceMedium)
+    val says = row.says(lex)
+    val touch = remember { MutableInteractionSource() }
+    val over by touch.collectIsPressedAsState()
+    Row(
+        Modifier.fillMaxWidth().background(if (shown) Studio.colors.surface3 else Studio.colors.surface1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier
+                .weight(FILL)
+                .clickable(touch, LocalIndication.current, role = Role.Button, onClick = show)
+                .semantics { contentDescription = says }
+                .padding(PAD.dp),
+            Arrangement.spacedBy(PAD.dp),
+        ) {
+            BasicText(lex.text(row.name()), Modifier.clearAndSetSemantics {}, label)
+            val height = if (row.id == TypeHabits.LEADING) TALL.dp else LOW.dp
+            CutPair(
+                over,
+                Modifier.clearAndSetSemantics {},
+                first = { TypedCut(row.first, row.id, height, Modifier.fillMaxWidth()) },
+                second = { TypedCut(row.second, row.id, height, Modifier.fillMaxWidth()) },
+            )
+        }
+        keepBox(kept, keep)
+    }
+}
+
+@Composable
+private fun keepBox(
+    kept: Boolean,
+    keep: (Boolean) -> Unit,
+) {
+    Box(
+        Modifier
+            .background(if (kept) Studio.colors.accent else Studio.colors.surface2)
+            .toggleable(kept, role = Role.Checkbox, onValueChange = keep)
+            .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
+            .padding(PAD.dp),
+        Alignment.Center,
+    ) {
+        val color = if (kept) Studio.colors.onAccent else Studio.colors.onSurfaceHigh
+        BasicText(Studio.lexicon.text(P59Words.KEEP_ROW), style = Studio.type.body.copy(color = color))
+    }
+}
+
+private const val FILL = 1f
+private const val PAD = 8
+private const val LOW = 40
+private const val TALL = 72
+private const val TOUCH = 48

@@ -18,9 +18,28 @@ public object Sounds {
     public val reminder: String = "ui.reminder"
     public val call: String = "ui.call"
 
+    /** Played by the page of a call, twice in three seconds, for as long as it rings. */
+    public val ring: String = "ui.ring"
+    public val ringback: String = "ui.ringback"
+
     public val all: List<String> =
         Collections.unmodifiableList(
-            listOf(send, receive, receiveOther, notify, pin, right, wrong, lock, unlock, card, removed, reminder, call),
+            listOf(
+                send,
+                receive,
+                receiveOther,
+                notify,
+                pin,
+                right,
+                wrong,
+                lock,
+                unlock,
+                card,
+                removed,
+                reminder,
+                call,
+            ) +
+                listOf(ring, ringback),
         )
 
     public fun forCue(id: String): String? =

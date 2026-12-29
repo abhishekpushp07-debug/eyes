@@ -3,6 +3,7 @@ package studio.script.compiler.bind
 import studio.kernel.AppId
 import studio.kernel.SourceRef
 import studio.script.compiler.film.FilmTargets
+import studio.script.compiler.paper.PaperHeads
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
@@ -49,6 +50,15 @@ internal object TargetHeads {
             TargetHead("stretch(yard, 12, 15.5)", FilmTargets::stretch),
             TargetHead("thing(yard, door)", FilmTargets::thing),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
+            TargetHead("order(gate: one, yard: two)", FieldTargets::order),
+            TargetHead("heard(attic, 8.2, 0.5)", SoundTargets::heard),
+            TargetHead("side(attic, left)", SoundTargets::side),
+            TargetHead("recording(stair)", SoundTargets::recording),
+            TargetHead("same(note, letter, 3)", PaperHeads::same),
+            TargetHead("apart(note, letter, 3)", PaperHeads::apart),
+            TargetHead("paper(pad, number)", PaperHeads::paper),
+            TargetHead("spot(storeroom, crate)", PlaceHeads::spot),
+            TargetHead("length(storeroom, hatch-a, hatch-b)", PlaceHeads::length),
         ).associateBy { it.example.substringBefore('(') }
 }
 

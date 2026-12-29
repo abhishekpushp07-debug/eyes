@@ -6,6 +6,7 @@ import androidx.compose.runtime.key
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
+import studio.media.video.api.VideoEngine
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.icons.Icons
@@ -14,15 +15,17 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 
-/** The social apps of a title. Without a [session] the kind only has its place in the launcher. */
+/** The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills. */
 public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
-): AppPlugin = SocialPlugin(title, session)
+    video: VideoEngine? = null,
+): AppPlugin = SocialPlugin(title, session, video)
 
 private class SocialPlugin(
     title: TitlePack?,
     private val session: TitleSession?,
+    private val video: VideoEngine?,
 ) : AppPlugin {
     override val kind = "social"
     override val labelKey = "app.social"
@@ -46,7 +49,7 @@ private class SocialPlugin(
         if (session == null || route.app !in apps) return
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(route.app, session) { SocialDesk(route.app, host, session) }
+            key(route.app, session) { SocialDesk(route, host, session, video) }
         }
     }
 }

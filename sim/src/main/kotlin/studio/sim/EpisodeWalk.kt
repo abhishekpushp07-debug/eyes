@@ -18,7 +18,7 @@ internal class EpisodeWalk(
     private val clock: SessionClock,
 ) {
     private val session = clock.session
-    private val hand = LiveSession(session, clock.title, clock.pack, clock::advance).from(clock.carry)
+    private val hand = LiveSession(session, clock.title, clock.pack, clock::advance, clock.carry)
     private val asked = mutableListOf<Way>()
     private val waits = mutableListOf<Wait>()
     private var revealed = NONE

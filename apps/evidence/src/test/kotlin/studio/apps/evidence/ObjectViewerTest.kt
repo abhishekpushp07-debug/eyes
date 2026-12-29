@@ -115,7 +115,7 @@ internal class ObjectViewerTest {
         sample.present()
         sample.state.question(sample.question)
         sample.opening.move(CameraStep.RIGHT)
-        assertEquals(STEP, view.yaw, EPSILON)
+        assertEquals(-STEP, view.yaw, EPSILON)
         sample.opening.move(CameraStep.RESET)
         assertEquals(STRAIGHT, view.yaw, EPSILON)
         view.fail("timeout")

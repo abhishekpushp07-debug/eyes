@@ -1,0 +1,29 @@
+[[paper]]
+file = "slip"
+
+[[paper.layer]]
+id = "wheel"
+kind = "watermark"
+picture = "slip-wheel"
+text = "a wheel with six spokes"
+place = [0.5333, 0.6467, 0.3658, 0.2927]
+from = 0
+clear = 50
+
+[[paper.layer]]
+id = "note"
+kind = "second-ink"
+picture = "slip-note"
+text = "and one more by night"
+place = [0.1108, 0.3880, 0.8042, 0.1107]
+from = 35
+clear = 80
+
+[[paper.layer]]
+id = "line"
+kind = "rubbed-out"
+picture = "slip-line"
+text = "Take it back on Tuesday"
+place = [0.0875, 0.5193, 0.8533, 0.1240]
+from = 65
+clear = 95

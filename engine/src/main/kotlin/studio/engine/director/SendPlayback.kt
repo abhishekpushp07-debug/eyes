@@ -16,14 +16,16 @@ internal class ComposerTrack {
 }
 
 internal fun Playback.enqueueInput(step: Step) {
+    enqueueTurn(step)
     when (val block = step.block) {
         Block.NeedsSend -> {
             enqueueComposer(step)
         }
 
         is Block.NeedsChoice -> {
+            enqueueDeadline(block.interaction)
             val question = step.world.pending.attempt(block.interaction)
-            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL)
+            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL, block.interaction)
         }
 
         is Block.NeedsPage -> {
@@ -39,9 +41,10 @@ internal fun Playback.enqueueInput(step: Step) {
 private fun Playback.enqueueDecision(
     ctx: OpContext,
     onPhone: Boolean,
+    interaction: Int? = null,
 ) {
     if (ctx != OpContext.InScene) {
-        queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+        queue.add { if (!asksAboutTheRing(interaction, ctx)) requireFocus(ctx, title.inputNotice(ctx)) }
         return
     }
     queue.add { readScene() }
@@ -53,8 +56,10 @@ private fun Playback.enqueueComposer(step: Step) {
     val op = step.world.cursor.current(pack) as? Op.Say ?: return
     val line = title.composer(step.world.context, op)
     queue.add {
+        meet(step.world.cursor.pc)
         composer.active = line
-        composer.typed = NONE
+        // On the phone nothing is typed. His line stands there, ready to be said.
+        composer.typed = if (calls.book.onTheLine(line.context) == null) NONE else line.count
         advanceComposer(line)
     }
 }
@@ -125,7 +130,7 @@ private fun Playback.advanceComposer(line: Composer) {
         }
 
         composer.typed == line.count -> {
-            val delay = if (autoSend) pacing.scale(profile.autoSendMs, current.pace) else null
+            val delay = if (autoSend) pacing.scale(profile.autoSendMs, rhythm) else null
             val ready = if (delay == null) line.ready else line.ready.copy(autoSendRemainingMs = delay)
             current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
             if (delay != null) {
@@ -138,7 +143,7 @@ private fun Playback.advanceComposer(line: Composer) {
             val typed = composer.typed
             val visible = Composing(line.context, line.text, typed)
             current = current.copy(mode = DirectorMode.REVEALING, composing = visible, ready = null)
-            val duration = pacing.scale(line.durationMs, current.pace, typing = true)
+            val duration = pacing.scale(line.durationMs, rhythm, typing = true)
             waitMs = componentDelay(typed, line.count, duration)
             queue.addFirst {
                 if (composer.generation == token) {

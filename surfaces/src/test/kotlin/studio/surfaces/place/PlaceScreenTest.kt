@@ -1,0 +1,164 @@
+package studio.surfaces.place
+
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.place.Places.Ask
+import studio.render.scene3d.api.PlaceView
+import studio.surfaces.StoreRoomPlace
+import studio.surfaces.description
+import studio.surfaces.label
+
+@Suppress("MagicNumber") // Pixels, pinches and milliseconds of one finger.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class PlaceScreenTest {
+    private val place = StoreRoomPlace.named
+    private val label = place.stands.first { it.id == STAND }.label
+
+    private fun state(
+        tier: PlaceTier,
+        showing: Showing = Showing.ROOM,
+    ) = PlaceState(tier, Whereabouts(showing, STAND, "ground"))
+
+    /** The model has its first frame, a picture is there as soon as it is read. */
+    private fun PlaceDesk.seen(): String =
+        if (hand.state.tier == PlaceTier.FULL) place.label.also { firstFrame() } else label
+
+    @Test
+    fun aTouchOnTheSameThingIsTheSameInEveryTierAndOnThePlan() {
+        for (tier in PlaceTier.entries) {
+            for (thing in listOf("crate", "lamp", "ladder")) {
+                PlaceDesk.open(TestHand(place, state(tier))) {
+                    touch(seen(), hand.picture(thing))
+                    assertEquals("$tier $thing", state(tier).copy(thing = thing), hand.state)
+                }
+                PlaceDesk.open(TestHand(place, state(tier, Showing.PLAN))) {
+                    touch(place.label, hand.plan(thing))
+                    assertEquals("$tier plan $thing", state(tier, Showing.PLAN).copy(thing = thing), hand.state)
+                    assertEquals(0, hand.misses)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aFailureInTheMiddleOfAReadingKeepsThePoint() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL), Ask.TAPE)) {
+            touch(seen(), hand.picture("crate-a"))
+            val held = state(PlaceTier.FULL).copy(tape = listOf("crate-a"))
+            assertEquals(held, hand.state)
+            model.fail("the driver is gone")
+            pass()
+            assertEquals(held.copy(tier = PlaceTier.ROUND), hand.state)
+            assertTrue(model.closed)
+            touch(label, hand.picture("crate-b"))
+            assertEquals(100, hand.reading?.centimetres)
+        }
+    }
+
+    @Test
+    fun aModelThatShowsNothingForFourSecondsGivesWayAndThePlaceCouldBeTouchedAllTheTime() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            touch(label, hand.picture("crate"))
+            assertEquals("crate", hand.state.thing)
+            pass(2_000)
+            assertEquals(PlaceTier.FULL, hand.state.tier)
+            pass(1_500)
+            assertEquals(state(PlaceTier.ROUND).copy(thing = "crate"), hand.state)
+        }
+    }
+
+    @Test
+    fun openingAPageAgainLeavesEveryStateAsItWas() {
+        val session = PlaceSession(place)
+        for (tier in PlaceTier.entries) {
+            for (showing in Showing.entries.filter { tier == PlaceTier.FULL || it != Showing.MODEL }) {
+                val was = state(tier, showing).copy(thing = "lamp", tape = listOf("crate-a"))
+                val again = session.restore(session.save(was), PlaceMeans(model = true, rounds = true))
+                assertEquals(was, again)
+                PlaceDesk.open(TestHand(place, again)) {
+                    if (tier == PlaceTier.FULL) firstFrame()
+                    pass()
+                    assertEquals(was, hand.state)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun everyButtonLeadsSomewhereAndExactlyOneWayIsChosen() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            firstFrame()
+            // A word that the title does not know reads as its key in brackets.
+            assertEquals(emptyList<String>(), nodes().flatMap { listOf(it.label, it.description) }.filter { "<" in it })
+            val floors = place.floors.map { it.areas.single().label }
+            for (way in place.stands.map { it.label } + listOf("Model", "Plan", label)) {
+                press(way)
+                assertEquals(listOf(way), chosen() - floors.toSet())
+            }
+            press(floors.last())
+            assertEquals(Whereabouts(Showing.MODEL, STAND, "loft"), hand.state.at)
+            assertEquals("loft", model.level)
+        }
+        PlaceDesk.open(TestHand(place, state(PlaceTier.STILL))) {
+            press(
+                place.floors
+                    .last()
+                    .areas
+                    .single()
+                    .label,
+            )
+            assertEquals(Whereabouts(Showing.PLAN, STAND, "loft"), hand.state.at)
+        }
+    }
+
+    @Test
+    fun theOwnLetterLooksStraightAheadAgainAndAPinchIsAStepLikeAnyOther() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            firstFrame()
+            val ahead = model.sight.value.look.heading
+            model.turn(90f, 0f)
+            assertTrue(model.sight.value.look.heading !in ahead - 5..ahead + 5)
+            press(label)
+            assertEquals(ahead, model.sight.value.look.heading, 0.001)
+            repeat(4) { model.zoom(1.3f) }
+            pass()
+            assertEquals(Showing.MODEL, hand.state.at.showing)
+            repeat(20) { model.zoom(0.8f) }
+            pass()
+            assertEquals(Showing.ROOM, hand.state.at.showing)
+            assertEquals(PlaceView.Inside(hand.state.at.stand), model.view.value)
+        }
+    }
+
+    @Test
+    fun theWallsRiseEveryTimeHeComesInButNotWhenThePhoneIsTurned() {
+        fun opens(
+            from: PlaceView,
+            calm: Boolean = false,
+            kept: SaveableStateRegistry = SaveableStateRegistry(null) { true },
+        ) = PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.MODEL)), calm, kept) {
+            assertEquals(from, model.view.value)
+            firstFrame()
+            assertEquals(PlaceView.Outside, model.view.value)
+        }
+        val first = SaveableStateRegistry(null) { true }
+        var turned = emptyMap<String, List<Any?>>()
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.MODEL)), calm = false, kept = first) {
+            assertEquals(PlaceView.Above("ground"), model.view.value)
+            turned = first.performSave()
+        }
+        opens(PlaceView.Above("ground"))
+        opens(PlaceView.Outside, kept = SaveableStateRegistry(turned) { true })
+        opens(PlaceView.Outside, calm = true)
+    }
+
+    private companion object {
+        const val STAND = "b"
+    }
+}

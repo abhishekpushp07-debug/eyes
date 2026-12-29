@@ -39,7 +39,15 @@ class SoundTableTest {
     fun benchesAndHoursComeBackAsTheyWentIn() {
         val table = SoundTable(listOf(bench("one"), bench("two")), listOf(hour))
         val packed = Json.encodeToString(JsonObject.serializer(), SoundTable.TABLE.encode(table))
+        assertEquals("sound", SoundTable.TABLE.name, "A pack that is out there holds it under this name")
         assertEquals(table, read(Json.decodeFromString(JsonObject.serializer(), packed)))
+    }
+
+    @Test
+    fun twoHoursMayBearTheSameWordsButNotTheSameName() {
+        val again = hour.copy(id = "second")
+        val table = SoundTable(emptyList(), listOf(hour, again, hour.copy(text = "Twice")))
+        assertEquals(listOf(hour, again), read(SoundTable.TABLE.encode(table)).hours)
     }
 
     @Test

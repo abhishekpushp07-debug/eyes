@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Turn the layers of a recording into a sound bench: one file, one picture a layer, and what was measured.
+"""Turn the layers of a recording into a sound bench: the note, the layers in one file, a picture of each, the facts.
 
-soundprint.py voice.wav room.wav behind.wav --out assets/audio/bench/e1/yard     "-" for a layer that is not there
+soundprint.py voice.wav room.wav behind.wav --out <title>/assets/audio/bench/e1/yard      "-" for a missing layer
 
-Writes yard.ogg, yard-voice.webp, yard-room.webp, yard-behind.webp and yard.bench.json, or nothing at all: what the
-bench would claim and the sound does not hold is refused. The hum and the pictures are taken from the decoded file, as
-the phone will play it. Requires ffmpeg with libopus.
+Writes the files below, or nothing at all: what the bench would claim and the sound does not hold is refused. A title
+keeps the note in assets/audio/voice/e1/ and the pictures in assets/img/e1/, so they go there; outside of a title all
+lie side by side. The hum and the pictures are taken from the decoded file, as the phone will play it. Requires ffmpeg
+with libopus.
 
-yard.ogg          Opus 5.0 in the order left, right, centre, back left, back right: voice on 0 and 1, room on 2, behind
+yard.ogg          the plain voice note, mono: the bench as it opens, on one loudspeaker. A title knows only this name
+yard-layers.ogg   Opus 5.0 in the order left, right, centre, back left, back right: voice on 0 and 1, room on 2, behind
                   on 3 and 4. A decoder that gives the raw order of the file has the centre before the right.
 yard-<layer>.webp an alpha mask, 1 column for 20 ms, rows of 2000 columns and 128 pixels under each other. In a row from
                   the top: 32 pixels of wave, 94 of pitch from 8 kHz down to 40 Hz on the scale of the ear, 2 empty
-yard.bench.json   {"lengthMs", "channels", "sum", "layers": [{"kind", "left", "right", "picture", "sum"}]}, SHA-256 sums
+yard-layers.bench.json
+                  {"lengthMs", "channels", "sum", "note", "breaks",
+                   "layers": [{"kind", "left", "right", "picture", "sum"}]}
+                  SHA-256 sums, "note" is the note's; breaks are the ms at which the hum of the room does not run on
 """
 
 import argparse
@@ -36,7 +41,10 @@ SHORTEST, LONGEST = 1, 600  # seconds
 # Its pairs are left + right and back left + back right: no two layers ever share one.
 PLACES = {"voice": (0, 1), "room": (2, 2), "behind": (3, 4)}
 CHANNELS = 5
-BITRATE = 80_000  # constant: with a variable rate libopus spends up to 570 kbps on a silent channel of this layout
+# Mapping family, bits a second. Constant: with a variable rate libopus spends up to 570 kbps on a silent channel.
+# Family 1 is named on purpose: left to itself ffmpeg 6.1 puts the last three channels of 5.0 in each other's place.
+LAYOUTS = {1: ("mono", 0, 40_000), CHANNELS: ("5.0", 1, 80_000)}
+ACROSS = .5  # what the other ear gets of a voice on one side, as in LayerMix.kt
 
 COLUMNS, WAVE, PITCH, FOOT = 2000, 32, 94, 2  # a row of the picture: columns, height of wave, pitch and empty foot
 LOWEST, HIGHEST = 40, 8000  # Hz
@@ -86,7 +94,7 @@ def gather(paths):
     if max(lengths.values()) - min(lengths.values()) >= RATE // 1000:
         told = ", ".join(f"{layer} {n / RATE:.3f} s" for layer, n in lengths.items())
         raise Refused(f"the layers are not equally long: {told}")
-    n = min(lengths.values())
+    n = min(lengths.values()) // 48 * 48  # whole milliseconds, so that every reader counts the same columns
     if not SHORTEST * RATE <= n <= LONGEST * RATE:
         raise Refused(f"{n / RATE:.3f} s: a bench is {SHORTEST} s to {LONGEST} s long")
     whole, used = np.zeros((n, CHANNELS), "<i2"), {}
@@ -102,12 +110,24 @@ def gather(paths):
     return whole, used
 
 
+def together(whole, used):
+    """The plain note: every layer whole, the two sides of a layer as one loudspeaker gives both ears."""
+    note = np.zeros(len(whole), np.float32)
+    for left, right in used.values():
+        sides = whole[:, left].astype(np.float32)
+        note += sides if left == right else (sides + whole[:, right]) * ((1 + ACROSS) / 2)
+    if (loudest := peaks(note)) > 32767:
+        raise Refused(f"together the layers are {20 * np.log10(loudest / 32767):.1f} dB too loud: turn them all down")
+    return note.round().astype("<i2")[:, None]
+
+
 def encode(whole, target):
-    # Family 1 is named on purpose: left to itself ffmpeg 6.1 puts the last three channels of 5.0 in each other's place.
+    layout, family, rate = LAYOUTS[whole.shape[1]]
     # "lowdelay" keeps to the half of Opus that follows the wave itself, so the hum keeps its phase.
-    run("-f", "s16le", "-ar", str(RATE), "-ch_layout", "5.0", "-i", "pipe:0", "-c:a", "libopus", "-mapping_family", "1",
-        "-application", "lowdelay", "-b:a", str(BITRATE), "-vbr", "off", "-frame_duration", "20", "-map_metadata", "-1",
-        "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ogg", "-y", str(target), data=whole.data)
+    run("-f", "s16le", "-ar", str(RATE), "-ch_layout", layout, "-i", "pipe:0", "-c:a", "libopus", "-mapping_family",
+        str(family), "-application", "lowdelay", "-b:a", str(rate), "-vbr", "off", "-frame_duration", "20",
+        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ogg", "-y", str(target),
+        data=whole.data)
     heard = read(target)
     if heard.shape != whole.shape:
         raise Refused(f"the file holds {heard.shape} samples instead of {whole.shape}")
@@ -290,12 +310,20 @@ def claims(room, cuts, others):
     return tones, found
 
 
+def road(out, made):
+    """Where a file goes: where a title keeps its kind, or beside the bench outside of a title."""
+    kind = "img" if made.suffix == ".webp" else "audio/voice" if made.stem == out.name else "audio/bench"
+    return Path(re.sub(r"audio/bench(?=/e\d+$)", kind, out.parent.as_posix())) / made.name
+
+
 def export(paths, out, cuts=(), others=()):
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", out.name):
         raise Refused(f"{out.name}: an asset is named in lower case, digits and -")
     whole, used = gather(paths)
+    plain = together(whole, used)
     with tempfile.TemporaryDirectory(dir=out.parent) as folder:
-        sound = Path(folder) / f"{out.name}.ogg"
+        sound, note = Path(folder) / f"{out.name}-layers.ogg", Path(folder) / f"{out.name}.ogg"
+        encode(plain, note)
         heard = encode(whole, sound)
         for layer, places in used.items():
             meant = whole[:, places].astype(np.float32)
@@ -313,10 +341,13 @@ def export(paths, out, cuts=(), others=()):
                 paint(mask, image)
                 layers.append({"kind": layer.upper(), "left": left, "right": right, "picture": image.stem,
                                "sum": digest(image)})
-        facts = {"lengthMs": len(heard) // (RATE // 1000), "channels": CHANNELS, "sum": digest(sound), "layers": layers}
-        (Path(folder) / f"{out.name}.bench.json").write_text(json.dumps(facts, separators=(",", ":")) + "\n", "utf-8")
+        facts = {"lengthMs": len(heard) // (RATE // 1000), "channels": CHANNELS, "sum": digest(sound),
+                 "note": digest(note), "breaks": [round(at * 1000) for at in found], "layers": layers}
+        written = json.dumps(facts, separators=(",", ":")) + "\n"
+        (Path(folder) / f"{out.name}-layers.bench.json").write_text(written, "utf-8")
         for made in sorted(Path(folder).iterdir(), key=lambda file: file.suffix, reverse=True):  # the sums come last
-            os.replace(made, out.parent / made.name)
+            road(out, made).parent.mkdir(parents=True, exist_ok=True)
+            os.replace(made, road(out, made))
     return facts, traces, tones, found
 
 

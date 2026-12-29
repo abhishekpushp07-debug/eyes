@@ -9,13 +9,16 @@ import studio.kernel.AssetId
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.api.ModelRef
 import studio.render.scene3d.api.ViewerState
+import studio.render.scene3d.fake.FakePlace
 import studio.render.scene3d.fake.FakeScene3d
+import studio.render.scene3d.fake.FakeViewer3d
 import studio.render.scene3d.filament.Accounting
 import studio.render.scene3d.filament.FaultSink
 import studio.render.scene3d.filament.Faults
 import studio.render.scene3d.filament.Refusal
 import studio.render.scene3d.filament.Resources
 import studio.render.scene3d.filament.SceneFault
+import studio.render.scene3d.filament.refuse
 import studio.render.scene3d.filament.refused
 
 internal class FaultMatrixTest {
@@ -74,10 +77,12 @@ internal class FaultMatrixTest {
             retired = true
             status.value = unavailable
         }
-        val failed = status.refused(model, reason, retire, log::add)
+        status.refuse(reason, retire, log::add)
+        val failed = FakeViewer3d(model).refused(status.value)
         assertTrue(retired)
         assertEquals(unavailable, status.value)
-        val retry = status.refused(model, reason, log = log::add)
+        status.refuse(reason, log = log::add)
+        val retry = FakePlace(room.copy(asset = model.asset)).refused(status.value)
         assertEquals(ViewerState.Failed(model.asset, reason.name), failed.state.value)
         assertEquals(failed.state.value, retry.state.value)
         assertEquals(listOf(reason.name), log)
