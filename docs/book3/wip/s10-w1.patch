@@ -1,8 +1,504 @@
-base 532d413d0ab4552d3dc2308c5baa601a44adae1d
-commit 14f6f16e5 WIP P64.06, P64.10: Two tests that have not been seen green
+base 86bb45a397cc8f78bc4c0bd35d1929a90db2eff6
+commit 477b04b5 WIP w1: the state of the pause, from its patch [skip ci]
+commit ccd54f37 Merge branch 'book3/s10' into s10-w1
+commit cd367e4e WIP P64: Tests for the gaps of the second check
+commit 521b71fb WIP P64: Where the third check stands at the pause
 
+diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
+index 0c307feb..0f0b9ea1 100644
+--- a/app/src/test/kotlin/studio/app/P64Walk.kt
++++ b/app/src/test/kotlin/studio/app/P64Walk.kt
+@@ -1,6 +1,8 @@
+ package studio.app
+ 
+ import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
++import androidx.compose.ui.semantics.getOrNull
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.TimePolicy
+ import studio.engine.session.CallState
+@@ -8,6 +10,7 @@ import studio.engine.session.SessionStatus
+ import studio.engine.session.call
+ import studio.engine.session.callWith
+ import studio.engine.vm.Input
++import studio.kernel.PinId
+ import studio.kernel.TitleId
+ import studio.script.model.Words
+ import studio.script.model.words.P64Words
+@@ -75,9 +78,18 @@ internal class P64Walk(
+     private fun hold(input: Input.Present) {
+         val pin = P64Twin.pack.pins.single { it.id == input.pin }
+         player.press("thing", find { it == pin.title })
++        val earlier = twin.inputs.filterIsInstance<Input.Present>().filter { it.interaction == input.interaction }
++        check(shownBefore() == earlier.map { it.pin }) { "Of $earlier the table says ${shownBefore()}" }
+         player.press("show", find { it == words(P64Words.TELL_IT) || it == words(P64Words.SHOW_IT) })
+     }
+ 
++    /** The things on the table that she has seen already, as somebody hears it who does not see them. */
++    private fun shownBefore(): List<PinId> {
++        val said = words(P64Words.SHOWN_BEFORE)
++        val names = player.nodes().filter { it.config.getOrNull(StateDescription) == said }.flatMap { it.labels() }
++        return P64Twin.pack.pins.filter { it.title in names }.map { it.id }
++    }
++
+     /** Null: he does nothing, and the ring ends by itself. */
+     private fun label(input: Input.Choose): String? {
+         val question = P64Twin.pack.interactions[input.interaction]
+diff --git a/docs/book3/notes/check-p64-third.md b/docs/book3/notes/check-p64-third.md
+new file mode 100644
+index 00000000..69378c4e
+--- /dev/null
++++ b/docs/book3/notes/check-p64-third.md
+@@ -0,0 +1,32 @@
++# P64, a third pair of eyes
++
++State at the pause of 2026-12-29, 21:00 UTC. **No pocket has a verdict yet.** Two builds ran, no rule was seen broken: the build that breaks nine rules at once waited nine minutes for the lock and never started.
++
++## Seen green
++
++- `CallLogEdgesTest` 8 and `WaitPolicyTest` 4, 0 failed: both tests that nobody had seen green are green (P64.10, P64.06).
++- `MountedControlsTest` 9 and `CallEndsTest` 8, 0 failed, each with one new test (below).
++
++## New tests
++
++- P64.09, `MountedControlsTest.onALockedPhoneOnlyARingCanBeAnswered`: green. Not yet seen red with `!locked`.
++- P64.07, `CallEndsTest.aProofThatHeCanLoseHasNotHungUpForHim`: green. `mode != PATIENCE` is a real rule and stays: a proof closes when patience is used up, nobody has hung up then, and the player would stay on a dead line. Not yet seen red without it.
++- P64.21, `P64Walk.hold` asks for `SHOWN_BEFORE` on the table: written, never compiled (`:app`).
++- P64.08 to 10, `CallsInARowTest` in `:sim`: written, never seen green. Two calls in a row with Hindi names, all three time policies, the phone dies in every moment. Its first run failed on its own binding (`ring` needs an option with the role `ringout`), which is mended.
++
++## Suspected, not proved
++
++- **P64.10, `SessionState.callWords()` in `CallLog.kt`, line 59.** It takes the last *answered* call with this person. A ring that he has just taken is "missed" until the first word, so the call before it is found. The player would see the last lines of the former call again until she speaks: half a second, the whole four seconds of a call without words, and as long as he thinks when the call begins with a question. `p64` has the case: Wim at 00:58, then at 01:11. `CallsInARowTest.aNewCallBeginsWithoutTheWordsOfTheLastOne` is to show it. Mend: take the last call with him, and none if it has its length already while somebody is on the line.
++
++## Read, no rule broken yet
++
++- 1b222f13f, c470020c9, 252695e14, 24d70fcf0, 835727141, 85dcc63dc: no fault found by reading. They are not confirmed.
++
++## Next
++
++`docs/book3/notes/p64-breaks/` holds 68 breaks in six lists and `many.py`, which breaks a list at once, builds once, names the tests that fall and puts the files back. It is there only for the pause and goes when they have run. Never stop it by force: then the broken lines stay, and `git checkout -- '*/src/main'` is needed.
++
++1. `b1.txt` with the ten test classes of `:engine`, `:script:model`, `:script:compiler` and `:sim` that it aims at, and `CallsInARowTest` in the same build.
++2. The mend of `callWords()`, if the test is red.
++3. `b2`, `b3`, `b4` in `:engine` and `:sim`, `c2`, `c3` in `:script:compiler`. Then the verdicts.
++4. "Both phones in one log" is the second break of `b2.txt`, aimed at `TwoCallsOneFriendTest`. A test of its own is only needed if nothing falls.
+diff --git a/docs/book3/notes/p64-breaks/b1.txt b/docs/book3/notes/p64-breaks/b1.txt
+new file mode 100644
+index 00000000..3e7c71c1
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/b1.txt
+@@ -0,0 +1,44 @@
++06 silence is no option
++sim/src/main/kotlin/studio/sim/WaitPolicy.kt
++option?.let { OptionKey(index, it) }
++null
++
++10 any kept call of the episode is this one
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++it.kept && at in it.opensAt..it.endsAt
++it.kept
++
++09 a locked phone takes no answer to a ring
++engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++(!locked || call.live != null)
++!locked
++
++07 a proof he may lose hangs up for him
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt
++return mode != ResolveMode.PATIENCE && roads
++return roads
++
++07 a ring in an answer is let through
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++        answers.rings(item, context).forEach { refuse(it, CallProblems.RINGS) }\n
++-
++
++11 a ring lasts two seconds
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++private const val CYCLE_SECONDS = 3
++private const val CYCLE_SECONDS = 2
++
++18 nobody looks whether a face waits
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++        if (alone != null) refuse(
++        if (alone != null && block.ref.line < 0) refuse(
++
++05 what lies further than half a day has not passed
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++const val HALF_DAY = 720
++const val HALF_DAY = 1_439
++
++09 three dots take no time
++script/model/src/main/kotlin/studio/script/model/SpeechProfile.kt
++SILENT_PAUSES * answerPauseMs
++0L * answerPauseMs
+diff --git a/docs/book3/notes/p64-breaks/b2.txt b/docs/book3/notes/p64-breaks/b2.txt
+new file mode 100644
+index 00000000..682132d1
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/b2.txt
+@@ -0,0 +1,49 @@
++10 every row of a line is kept when one call is
++engine/src/main/kotlin/studio/engine/query/CallLog.kt
++kept.any { row.seq in it.rows }
++kept.isNotEmpty()
++
++10 both phones in one log
++engine/src/main/kotlin/studio/engine/query/CallLog.kt
++.filter { it.phone == phone }
++.filter { it.phone == phone || phone != null }
++
++02 a thing shown too late still counts
++engine/src/main/kotlin/studio/engine/session/SessionClock.kt
++is Input.Present -> input.interaction
++is Input.Present -> null
++
++02 clocks run behind the page that tells him what happened
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++val seen = live && !clocks.covered
++val seen = live
++
++04 he may let a question pass under every policy
++engine/src/main/kotlin/studio/engine/session/SessionClock.kt
++get() = timePolicy == TimePolicy.Untimed
++get() = true
++
++04 a save forgets what has run since the last tick
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++val clock = if (asking) open.clock.spend(ms, policy) else open.clock
++val clock = open.clock
++
++09 a tap hurries the ring
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL
++rhythm
++
++08 a call in an old chat rings
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++?.takeIf { it.kind in CALL_EVENTS && !book.isOld(context) }
++?.takeIf { it.kind in CALL_EVENTS }
++
++09 the closed line is gone at once
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++private const val CLOSED_MS = 1_800L
++private const val CLOSED_MS = 800L
++
++03 a typing pushes the next moment
++engine/src/main/kotlin/studio/engine/director/SpanRun.kt
++moment - dots.duration(ctx, item)
++moment
+diff --git a/docs/book3/notes/p64-breaks/b3.txt b/docs/book3/notes/p64-breaks/b3.txt
+new file mode 100644
+index 00000000..e3fa9a05
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/b3.txt
+@@ -0,0 +1,39 @@
++02 the same question asked again after a hint starts anew
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
++fuse = Fuse(interaction, Countdown(ms), closesAt)
++
++09 a question on the line runs while it still rings
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++queue.isEmpty() && !hidden
++queue.isEmpty()
++
++03 the second row of a message begins the evening again
++engine/src/main/kotlin/studio/engine/director/SpanRun.kt
++|| current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
++|| current.pace == Pace.INSTANT) return
++
++08 a call that is open is gone when somebody writes
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++if (state !is CallState.Connected) state = CallState.Idle
++state = CallState.Idle
++
++09 whoever places a call is not brought back
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
++if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
++
++09 a ring that leads nowhere can be taken
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++?.takeIf { it.answers }?.from
++?.from
++
++10 a ring that only tells its length was never taken
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++letGo && calls[it].way in untaken
++calls[it].way in untaken
++
++04 a question comes back from a save as one he has not seen
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++fuse = Fuse(interaction, clock, closesAt, seen = true)
++fuse = Fuse(interaction, clock, closesAt)
+diff --git a/docs/book3/notes/p64-breaks/b4.txt b/docs/book3/notes/p64-breaks/b4.txt
+new file mode 100644
+index 00000000..ca504211
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/b4.txt
+@@ -0,0 +1,44 @@
++10 an end inside an answer is nowhere
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++.any { option -> option.outcome.any { it.holds(event) } }
++.any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }
++
++10 whoever rang before swallows the call of somebody else
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++                call.contact == contact\n
++                call.contact != null\n
++
++10 a call on the screen stands in the log already
++engine/src/main/kotlin/studio/engine/query/CallLog.kt
++!live || phone != hand || index != fold.open
++!live || phone != hand || index >= NONE
++
++03 an evening goes on by itself under Untimed
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
++get() = span?.clock
++
++02 a time that is over is told twice
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++it.copy(clock = it.clock.endingAfter(NOW), called = true)
++it.copy(clock = it.clock.endingAfter(NOW))
++
++09 a locked phone cannot be answered
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++            (it == ctx || it == current.focus)
++            it == ctx && !current.locked
++
++09 the phone never gives up the screen
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++return if (rings) SIX_RINGS_MS else profile.nudgeMs
++return profile.nudgeMs
++
++08 the clock runs past an end that may still come
++engine/src/main/kotlin/studio/engine/director/CallBook.kt
++Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))
++Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))
++
++08 the clock of a call runs backwards
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++book.reaches(place, saidMs).coerceAtLeast(from)
++book.reaches(place, saidMs)
+diff --git a/docs/book3/notes/p64-breaks/c2.txt b/docs/book3/notes/p64-breaks/c2.txt
+new file mode 100644
+index 00000000..47f6b084
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/c2.txt
+@@ -0,0 +1,79 @@
++05 a question that waits for the right answer may run out
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++if (asked.resolve == Resolution.RETRY) {
++if (asked.resolve == Resolution.RETRY && asked.tool == FIELD) {
++
++05 as many timed stretches as he likes
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++.drop(pacing.timedStretches)) {
++.drop(pacing.timedStretches + spans.size)) {
++
++05 a page may hold him back in real time
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++return op is Op.Page || (
++return (
++
++05 a timed stretch may last any time
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++if (span.capMs !in seconds) {
++if (span.capMs !in seconds && span.capMs == 0L) {
++
++05 a stretch may hold any word
++script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt
++ && keys.all { it in stretchKeys }
++-
++
++11 two options may have one role
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++roles.distinct().size < roles.size -> {
++roles.distinct().size > roles.size -> {
++
++11 a role stands where nothing rings
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++!pack.ringsAt(pc) ->
++!pack.ringsAt(pc) && pc < 0 ->
++
++11 a message that nobody can read
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++message != null && message.say == null ->
++message != null && message.say == "" ->
++
++11 a hand calls without a phone app
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++source.manifest.apps.none { it.kind == CALLS_APP } ->
++source.manifest.apps.isEmpty() ->
++
++18 a fork may lie in a clip
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++val lost = lost(piece).firstOrNull() ?: return null
++val lost = lost(piece).firstOrNull { it < 0 } ?: return null
++
++18 nobody asks the owner
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++filmed.toSet() - files.people
++filmed.toSet() - files.people - filmed.toSet()
++
++18 a clip may stand outside
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++else -> inside.firstOrNull { ops[it] is Op.Say } ?: inside.firstOrNull()
++else -> inside.firstOrNull { ops[it] is Op.Say } ?: places.firstOrNull()
++
++07 the player can ring himself
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
++resolve(name)?.id
++
++07 two Hindi names share one line
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++return line?.id ?: ThreadId("call-${other.value}")
++return line?.id ?: ThreadId("call-" + Slug.of(name.title))
++
++07 whoever did not hang up may be forgotten
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++        neverEnds(half ?: return)\n
++        if (half == null) return\n
++
++07 a second call may begin in the first
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++if (open != null) return refuse(ref, CallProblems.BUSY)
++if (open != null) return
+diff --git a/docs/book3/notes/p64-breaks/c3.txt b/docs/book3/notes/p64-breaks/c3.txt
+new file mode 100644
+index 00000000..d5ff336e
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/c3.txt
+@@ -0,0 +1,79 @@
++05 the minute is taken from the road that came first
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++now = listOfNotNull(now, roads.remove(pc)).maxOrNull()
++now = listOfNotNull(now, roads.remove(pc)).minOrNull()
++
++05 a scene may take him away in real time
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++op is Op.Scene || (scene && op.at != null && op !is Op.Lock)
++op is Op.Scene
++
++05 a stretch reaches into the next one
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++spans.getOrNull(index.inc())?.fromIndex ?: ops.size
++ops.size
++
++05 a clock without a way out
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++asked.tool != FIELD && choice.onTimeout == null
++asked.tool == FIELD && choice.onTimeout == null
++
++11 a ring answered with a thing
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++question.present in things ->
++question.present in things && pc < 0 ->
++
++11 the ringout is no timeout
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++if (option[ROLE] == last) option.data
++if (option[ROLE] == last && rings == 0) option.data
++
++11 a ring has a second clock
++script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++rings != null && ("deadline" in block.data || onTimeout != null)
++rings != null && onTimeout != null
++
++18 a clip may be as long as nobody knows
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++VideoCall.Piece(at, clip, loop, files.lengthMs(clip))
++VideoCall.Piece(at, clip, loop)
++
++18 two blocks for one call
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++if (key in calls) return refuse(
++if (key in calls && block.ref.line < 0) return refuse(
++
++18 a film without a still
++script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
++if (still == null) return refuse(
++if (still == null) return if (block.ref.line > 0) Unit else refuse(
++
++07 a wrong answer hangs up and is asked again
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt
++last = end === said.last() && mode.settledBy(option)
++last = end === said.last()
++
++07 the talk goes on over a dead line
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++gone?.let { refuse(it, CallProblems.GONE) }
++gone?.let { it.line }
++
++07 an end without its call is an error
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++CallProblems.OFF_SCREEN, Severity.WARNING
++CallProblems.OFF_SCREEN, Severity.ERROR
++
++07 the call stays when the phone changes hands
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++if (call != null) problems.add(CallProblems.handedOver(ref, call.line.title))
++if (call != null && inside) problems.add(CallProblems.handedOver(ref, call.line.title))
++
++07 a call in an old chat is a call
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
++event(item)
++
++07 the second end of a call is not its end
++script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
++calls[calls.lastIndex] = last.copy(endsAt = pc)
++calls[calls.lastIndex] = last
+diff --git a/docs/book3/notes/p64-breaks/chk.py b/docs/book3/notes/p64-breaks/chk.py
+new file mode 100644
+index 00000000..a5be729a
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/chk.py
+@@ -0,0 +1,8 @@
++"""chk.py <rules>...: says for each rule whether its old text stands exactly once in the worktree."""
++import sys
++for p in sys.argv[1:]:
++    for b in open(p).read().strip('\n').split('\n\n'):
++        r=b.split('\n')
++        if len(r)!=4: print(p,'LINES',len(r),r[0]); continue
++        n=open(r[1]).read().count(r[2].replace('\\n','\n'))
++        if n!=1: print(p,r[0],'found',n)
+diff --git a/docs/book3/notes/p64-breaks/many.py b/docs/book3/notes/p64-breaks/many.py
+new file mode 100644
+index 00000000..12ffa792
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/many.py
+@@ -0,0 +1,25 @@
++"""many.py <rules> <gradle args...>: breaks all rules of the file at once in the worktree it is run from, runs one build with
++--continue, prints which tests fell with their message, and puts every file back.
++A rule: name / file / old / new, one line each (use \\n inside), blank line between rules."""
++import subprocess,sys,os,re,glob,time
++rules=[b.split('\n') for b in open(sys.argv[1]).read().strip('\n').split('\n\n')]
++rules=[(n,f,o,'' if w=='-' else w) for n,f,o,w in rules]
++keep={}
++try:
++    for name,f,old,new in rules:
++        old,new=old.replace('\\n','\n'),new.replace('\\n','\n')
++        s=open(f).read(); keep.setdefault(f,s)
++        if s.count(old)!=1: print('?',name,'found',s.count(old),flush=True); continue
++        open(f,'w').write(s.replace(old,new)); print('broken:',name)
++    t=time.time()
++    o=subprocess.run(['bash','tools/book3/'+(os.environ.get('B') or 'p.sh'),'--continue',*sys.argv[2:]],capture_output=True,text=True).stdout
++    print(o[-600:] if 'e: ' not in o else o[:3000])
++    for x in glob.glob('**/build/test-results/**/*.xml',recursive=True):
++        if os.path.getmtime(x)<t: continue
++        s=open(x).read()
++        h=re.search(r'<testsuite name="([^"]+)" tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)"',s)
++        if not h: continue
++        bad=re.findall(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure message="([^"]*)',s)
++        for n,c,m in bad: print('FELL',c.split('.')[-1]+'.'+n,'|',m[:220].replace('\n',' '))
++finally:
++    for f,s in keep.items(): open(f,'w').write(s)
 diff --git a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
-index 220b91cad..4a95ec3af 100644
+index 220b91ca..4a95ec3a 100644
 --- a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
 @@ -168,4 +168,17 @@ internal class CallLogEdgesTest {
@@ -23,8 +519,282 @@ index 220b91cad..4a95ec3af 100644
 +        }
 +    }
  }
+diff --git a/engine/src/test/kotlin/studio/engine/MountedControlsTest.kt b/engine/src/test/kotlin/studio/engine/MountedControlsTest.kt
+index ff78deae..17b2ed4c 100644
+--- a/engine/src/test/kotlin/studio/engine/MountedControlsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/MountedControlsTest.kt
+@@ -1,11 +1,16 @@
+ package studio.engine
+ 
+ import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.director.Pace
++import studio.engine.session.CallState
+ import studio.engine.session.Intent
+ import studio.engine.session.ScrollAnchor
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.session.call
+ import studio.engine.vm.Input
+ import studio.script.model.ContactKind
+ import studio.script.model.ir.Body
+@@ -16,6 +21,7 @@ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
+ import studio.testkit.VirtualDirector
+ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+@@ -235,22 +241,46 @@ internal class MountedControlsTest {
+         }
+     }
+ 
++    /** A call lies over the lock screen, and what he chooses there counts. Without one a locked phone answers nothing. */
++    @Test
++    fun onALockedPhoneOnlyARingCanBeAnswered() {
++        val roles = JsonObject(mapOf("call" to JsonArray(listOf("answer", "decline").map(::JsonPrimitive))))
++        val choices = listOf(CallStory.option("Take it", "TAKEN"), CallStory.option("Not now", "LEFT"))
++        for (rings in listOf(true, false)) {
++            val ring = listOfNotNull(CallStory.inChat, CallStory.event("incoming").takeIf { rings }, Op.Ask(FIRST))
++            val story = CallStory(ring, choices, mapOf("choice.${ring.lastIndex}" to roles))
++            session(story.title, story.pack).use { time ->
++                time.advance(A_WHILE_MS)
++                val frame = time.director.state.value
++                assertEquals(true to rings, frame.director.locked to (frame.call is CallState.Ringing))
++                var taken: Boolean? = null
++                time.director.playFrom(frame, Input.Choose(FIRST, FIRST)) { accepted, _ -> taken = accepted }
++                time.advance(ZERO_MS)
++                assertEquals(rings, taken)
++            }
++        }
++    }
++
+     private fun open(
+         ops: List<Op>,
+         instant: Boolean = true,
+     ): VirtualDirector<TitleSession, SessionState> {
+         val steps = listOf(Op.Enter(chat)) + ops + Op.Ask(FIRST) + Op.Lock("End", true)
+         val pack = EpisodePack(fixture.second.header, steps, listOf(ask))
+-        return VirtualDirector(
++        return session(title, pack).also { time -> enter(time, instant) }
++    }
++
++    private fun session(
++        title: TitlePack,
++        pack: EpisodePack,
++    ): VirtualDirector<TitleSession, SessionState> =
++        VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                 TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+             },
+             { it.state },
+-        ).also { time ->
+-            enter(time, instant)
+-        }
+-    }
++        )
+ 
+     private fun enter(
+         time: VirtualDirector<TitleSession, SessionState>,
+@@ -270,6 +300,7 @@ internal class MountedControlsTest {
+ 
+     private companion object {
+         const val ZERO_MS = 0L
++        const val A_WHILE_MS = 60_000L
+         const val FIRST = 0
+         const val SECOND = 1
+         const val THIRD = 2
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt
+index 899334d9..9021591c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt
+@@ -73,6 +73,20 @@ internal class CallEndsTest {
+         assertEquals(emptyList(), patient.errors)
+     }
+ 
++    /** Out of patience he lets the question go. Nobody has hung up then, and the player would stay on a dead line. */
++    @Test
++    fun aProofThatHeCanLoseHasNotHungUpForHim() {
++        val pins = listOf("+ P01 | The note | It says nine.", "+ P02 | A ticket | It says ten.")
++        val asked =
++            listOf("? Show Ravi the note.", "- [pin P01] The note => $ENDED", "- [pin P02 x] A ticket => Ravi: \"No.\"")
++        val proof = OPENING.dropLast(ONE) + pins + asked
++        val rest = listOf("@ Ravi", "15:30 Ravi: Good night.", "! Later.")
++        val lost = fixture.compile((proof + rest).joinToString("\n")).errors.single()
++        assertEquals(CALL_LINE, lost.ref?.line)
++        assertContains(lost.message, "never ends")
++        assertEquals(emptyList(), fixture.compile((proof + ENDED + rest).joinToString("\n")).errors)
++    }
++
+     @Test
+     fun anAnswerCannotHangUpOnSomebodyElse() {
+         val maa = "- [ok] Bye => * Voice call ended · Maa · 0 min 05 sec"
+diff --git a/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt b/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt
+new file mode 100644
+index 00000000..875cee48
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt
+@@ -0,0 +1,154 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import studio.engine.director.TimePolicy
++import studio.engine.query.CallLog.Way
++import studio.engine.query.callLog
++import studio.engine.query.callWords
++import studio.engine.session.CallState
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.engine.session.call
++import studio.engine.vm.Input
++import studio.engine.world.Item
++import kotlin.test.assertEquals
++
++/** She rings, he lets it go, she rings again, and then somebody else does. The phone may die in every moment of it. */
++internal class CallsInARowTest {
++    @get:Rule
++    val title = WrittenTitle()
++    private val data by lazy { title.compile(NIGHT, CAST, RINGS) }
++
++    @Test
++    fun wheneverThePhoneDiesTheSameCallsGoOn() {
++        for ((bye, seconds) in listOf(FIRST to LONG, SECOND to SHORT)) {
++            val answers = listOf(RING to SECOND, ON_THE_LINE to bye).associate { (at, it) -> at to Input.Choose(at, it) }
++            val whole = play(answers)
++            val log = listOf(HER to null, HER to seconds, HIM to SHORTEST)
++            for (policy in TimePolicy.entries) assertEquals(whole.last().log(), play(answers, policy).last().log())
++            assertEquals(log, whole.last().log().map { (who, _, lasted) -> who to lasted })
++            assertEquals(listOf(Way.Declined, Way.Answered, Way.Answered), whole.last().log().map { it.second })
++            val moments = whole.distinctBy { listOf(it.view.revealed, it.call::class, it.director.mode) }
++            for (moment in moments.dropLast(SECOND)) survives(moment, answers, whole.last())
++        }
++    }
++
++    /** She has not said a word yet. What she said the last time went with that call. */
++    @Test
++    fun aNewCallBeginsWithoutTheWordsOfTheLastOne() {
++        val frames = play(listOf(RING, ON_THE_LINE).associateWith { Input.Choose(it, FIRST) })
++        val taken = frames.zipWithNext().filter { (before, now) -> before.who()?.startsWith("rings") == true && now.call is CallState.Connected }
++        assertEquals(List(THREE) { emptyList<Item>() }, taken.map { (_, now) -> now.callWords().toList() })
++    }
++
++    private fun survives(
++        moment: SessionState,
++        answers: Map<Int, Input>,
++        end: SessionState,
++    ) = StoredPhone(data.title, data.episodes, answers).use { phone ->
++        val first = phone.open()
++        val before = phone.play(first) { it.at() == moment.at() }.last()
++        phone.stop(first)
++        val again = phone.open()
++        val after = again.state.value
++        val told = "${before.at()}"
++        assertEquals(before.who(), after.who(), told)
++        assertEquals(before.callWords(), after.callWords(), told)
++        assertEquals(before.director.deadline?.remainingMs, after.director.deadline?.remainingMs, told)
++        assertEquals(end.log(), phone.play(again) { it.status == SessionStatus.EPISODE_ENDED }.last().log(), told)
++    }
++
++    private fun play(
++        answers: Map<Int, Input>,
++        policy: TimePolicy = TimePolicy.Standard,
++    ): List<SessionState> =
++        StoredPhone(data.title, data.episodes, answers).use { phone ->
++            val session = phone.open()
++            session.setTimePolicy(policy)
++            phone.play(session) { it.status == SessionStatus.EPISODE_ENDED }
++        }
++
++    private fun SessionState.at() = Triple(view.revealed, call::class.simpleName, director.mode)
++
++    private fun SessionState.who(): String? =
++        when (val now = call) {
++            is CallState.Ringing -> "rings ${now.from.value}"
++            is CallState.Connected -> "speaks ${now.with.value}"
++            else -> null
++        }
++
++    private fun SessionState.log() = callLog().calls.map { Triple(it.contact?.value, it.way, it.seconds) }
++
++    private companion object {
++        const val RING = 0
++        const val ON_THE_LINE = 1
++        const val FIRST = 0
++        const val SECOND = 1
++        const val THREE = 3
++        const val SHORT = 5
++        const val LONG = 40
++        const val SHORTEST = 9
++        const val HER = "kavita"
++        const val HIM = "ravi"
++        const val NIGHT = """
++            = EP 1 | रात | 3 Nov 2030 | फ़ोन बजता है।
++            @ कविता
++            21:00 कविता: जाग रहे हो?
++            * 21:01 · Incoming voice call · कविता
++            ? वह बुला रही है
++            - [ok] हाँ। => You pick up. {TAKEN}
++            - [ok] अभी नहीं। => The screen goes dark. {LEFT}
++            % IF TAKEN | At once
++            @ CALL · कविता
++            21:01 कविता: पहली बार में ही?
++            * Voice call ended · कविता · 0 min 07 sec
++            % END
++            * 21:02 · Incoming voice call · कविता
++            @ CALL · कविता
++            21:02 कविता: अब बताओ।
++            ? Reply
++            - [ok] रुको। => कविता: "कितनी देर?"
++            - [ok] फिर मिलेंगे। => * Voice call ended · कविता · 0 min 05 sec {BYE}
++            % IF -BYE | He stays
++            21:03 कविता: ठीक है।
++            * Voice call ended · कविता · 0 min 40 sec
++            % END
++            @ रवि
++            * 21:03 · Incoming voice call · रवि
++            @ CALL · रवि
++            21:03 रवि: कविता कहती है तुम जाग रहे हो।
++            * Voice call ended · रवि · 0 min 09 sec
++            @ कविता
++            21:05 कविता: शुभ रात्रि।
++            ! 21:05 · कविता: शुभ रात्रि।
++        """
++        const val CAST = """
++            contacts = [
++                { id = 'asha', name = 'आशा', aliases = ['ME'], kind = 'ME' },
++                { id = 'kavita', name = 'कविता' },
++                { id = 'ravi', name = 'रवि' },
++            ]
++        """
++        const val RINGS = """
++            [[choice]]
++            at = "वह बुला रही है"
++
++            [[choice.option]]
++            at = "हाँ।"
++            call = "answer"
++
++            [[choice.option]]
++            at = "अभी नहीं।"
++            call = "decline"
++
++            [[choice]]
++            at = "Reply"
++            deadline = 8
++
++            [[choice.option]]
++            at = "फिर मिलेंगे।"
++            onTimeout = true
++        """
++    }
++}
 diff --git a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt b/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
-index 6d895fd4e..8fdc0e6e7 100644
+index 6d895fd4..8fdc0e6e 100644
 --- a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
 +++ b/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
 @@ -57,6 +57,22 @@ internal class WaitPolicyTest {

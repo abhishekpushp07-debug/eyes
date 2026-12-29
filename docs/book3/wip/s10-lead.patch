@@ -1,5 +1,7 @@
 base dd2b9e61024df2fa411cb0099e82acddfd44835c
-commits P64.02 one place decides about the page after a long absence, P64.11 second spellings: written, tests not yet run
+commit 4824744f P64.02: One place decides about the page after a long absence
+commit 29cedd6e P64.11: A ringing choice may be written in Book 2's words too
+commit 5e1a6712 P64.02: What came of a silence is called option, as in save format 3 of S02
 
 diff --git a/docs/bindings.md b/docs/bindings.md
 index 1428f8c5..03bf3ff3 100644
@@ -120,6 +122,44 @@ index bd5397d9..6d0864a7 100644
  }
  
  private fun SaveFile.returningAfterBreak(now: Long): Boolean =
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Input.kt b/engine/src/main/kotlin/studio/engine/vm/Input.kt
+index bf61313a..7021d015 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Input.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Input.kt
+@@ -145,7 +145,7 @@ public sealed interface Input {
+     ) : Input
+ 
+     /**
+-     * The time of a question is over. [came] is what came of it: an option, or a number below zero when the question closed
++     * The time of a question is over. [option] is what came of it: an option, or a number below zero when the question closed
+      * without one. Only the session knows and writes it, for the replay. Null asks the pack, as a journal without it does.
+      */
+     @Serializable
+@@ -155,7 +155,7 @@ public sealed interface Input {
+         val interaction: Int,
+         @IntroducedAt("1.1")
+         @EncodeDefault(EncodeDefault.Mode.NEVER)
+-        val came: Int? = null,
++        val option: Int? = null,
+     ) : Input
+ }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt b/engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt
+index 8f2b2fac..cffe4375 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt
+@@ -32,9 +32,9 @@ private fun EpisodePack.namedForSilence(index: Int): Int? =
+ internal fun Execution.timeout(input: Input.Timeout): String? {
+     val index = input.interaction
+     val def = open(index) ?: return "Interaction is not open"
+-    val named = if (input.came == null) pack.namedForSilence(index) ?: pack.fieldSilence(index) else null
++    val named = if (input.option == null) pack.namedForSilence(index) ?: pack.fieldSilence(index) else null
+     if (named != null && named !in def.options.indices) return "Timeout option is out of range"
+-    val option = named ?: input.came?.takeIf { it in def.options.indices }
++    val option = named ?: input.option?.takeIf { it in def.options.indices }
+     if (option == null) {
+         val blocking = world.pending.interaction == index
+         close(index, CloseReason.TIMED_OUT)
 diff --git a/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt b/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt
 index dbe3b444..bdea1093 100644
 --- a/engine/src/test/kotlin/studio/engine/PauseResumeTest.kt
@@ -186,6 +226,28 @@ index 619a64d8..0bc35e6a 100644
      /** No phone has to show a page. The first thing he does is enough, and nothing stands still for ever. */
      @Test
      fun whoGoesOnPlayingHasLeftTheRecap() {
+diff --git a/engine/src/test/kotlin/studio/engine/TimeoutAfterUpdateTest.kt b/engine/src/test/kotlin/studio/engine/TimeoutAfterUpdateTest.kt
+index 86fa96a7..eb5019ca 100644
+--- a/engine/src/test/kotlin/studio/engine/TimeoutAfterUpdateTest.kt
++++ b/engine/src/test/kotlin/studio/engine/TimeoutAfterUpdateTest.kt
+@@ -84,6 +84,8 @@ internal class TimeoutAfterUpdateTest {
+         Phone(named).use { phone ->
+             phone.silent()
+             assertEquals(listOf<Input>(Input.Timeout(FIRST, LATE)), phone.session.journal.inputs)
++            // Save format 3 says it under this one name.
++            assertTrue("\"option\":$LATE" in Json.encodeToString(phone.session.journal))
+         }
+         assertEquals(LATE, played(pack(seconds(FUSE_S, NOW)), Input.Timeout(FIRST, LATE)).settled())
+     }
+@@ -103,7 +105,7 @@ internal class TimeoutAfterUpdateTest {
+         val old = Json.decodeFromString<Journal>("""{"inputs":[{"type":"timeout","interaction":0}]}""")
+         assertEquals(Input.Timeout(FIRST), old.inputs.single())
+         assertEquals(old, Json.decodeFromString(Json.encodeToString(old)))
+-        assertTrue("came" !in Json.encodeToString(old))
++        assertTrue("option" !in Json.encodeToString(old))
+         assertEquals(LATE, played(named, old.inputs.single()).settled())
+         assertEquals(NOW, played(pack(seconds(FUSE_S, NOW)), old.inputs.single()).settled())
+         assertClosed(played(closing, old.inputs.single()))
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
 index 4dbc2cc3..338973ee 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
