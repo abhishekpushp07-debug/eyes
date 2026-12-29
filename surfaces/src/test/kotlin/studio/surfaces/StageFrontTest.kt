@@ -66,6 +66,37 @@ internal class StageFrontTest {
         assertEquals(5, settledOn(55).apply { look(60, 55) }.still?.cell)
     }
 
+    @Test
+    fun aStillThatIsHardlyNearerDoesNotTakeThePlaceOfAPicture() {
+        val front = settledOn(129)
+        front.look(124, 129)
+        assertNull("four frames beside it instead of five", front.still)
+        front.look(122, 129)
+        assertEquals("two frames beside it instead of seven", 10, front.still?.cell)
+    }
+
+    @Test
+    fun aPictureTwoFramesBesideItIsGoodEnoughToFollowAStill() {
+        val front = StageFront(Yard.film, 120)
+        repeat(3) { front.look(120, 122) }
+        assertNull(front.still)
+        assertTrue("the exact one is still on its way", front.waits)
+    }
+
+    @Test
+    fun onlyAPictureThatStaysTakesThePlaceOfAStill() {
+        val front = settledOn(0)
+        front.look(100, 0)
+        repeat(2) { front.look(100, 100) }
+        front.look(100, 0)
+        repeat(2) {
+            front.look(100, 100)
+            assertEquals(8, front.still?.cell)
+        }
+        front.look(100, 100)
+        assertNull(front.still)
+    }
+
     /** Behind the picture in the window and just as far before the next still, with a finger that shakes by a frame. */
     @Test
     fun aRestingFingerNeverMakesThePictureJumpBackAndForth() {

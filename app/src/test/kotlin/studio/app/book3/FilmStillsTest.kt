@@ -31,6 +31,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Suppress("MagicNumber") // Nothing left over, and the first episode.
 internal class FilmStillsTest {
     private val folder = Fixtures.repoRoot().resolve("build/titles/p54").toFile()
     private val id = assertNotNull(TitleId.of("p54").getOrNull())

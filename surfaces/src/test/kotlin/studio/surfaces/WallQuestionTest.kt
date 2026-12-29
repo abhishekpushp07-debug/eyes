@@ -141,7 +141,7 @@ internal class WallQuestionTest {
             override fun Surface(
                 request: SurfaceRequest,
                 host: SurfaceHost<Target>,
-            ) = error("the list was asked for")
+            ) = error(LIST)
         }
 
     private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
@@ -187,3 +187,5 @@ internal class WallQuestionTest {
         const val NOTHING = ""
     }
 }
+
+private const val LIST = "the list was asked for"
