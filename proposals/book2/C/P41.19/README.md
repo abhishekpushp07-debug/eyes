@@ -78,3 +78,21 @@ Keep internal reader types out of hub production.
 Run studio.apps.files.doc.ReaderOffsetsTestKt on the same classpath.
 This checks source addressing through mark-word dispatch on a synthetic
 two-page document. Android layout and live selector wiring remain open.
+
+## Reflow with a live word selection
+
+In the joint host, retain the same DocWords picker while remeasuring a
+page. Call words.forEachHighlight(plan, mark) with the exact picker preview
+and each run's new plan. Supply the exact run text and sourceStart as
+above. Source identity alone cannot disambiguate duplicate cells. Draw
+the returned inclusive UTF-16 range within that wrapped line. Keep drawing
+passive on the UI thread. Keep the structured P31.23 row as the single spoken
+node. On republication replace the WordConfirmation.Source even for equal
+text and retire old controls. Only the current picker may confirm a mark.
+
+For the reader check above, add host/reader/selection/*.kt, all main
+sources from G P31.05, P31.09, P31.15, P31.23 and P31.23/host, and the
+technical, P26.05 and P26.07 inputs listed in G P31.15/check.sh. Run
+studio.apps.files.doc.ReaderSelectionTestKt. The register fixture uses
+whitespace-delimited tokens checked by the real writer. Android rendering,
+the live word measurer and app wiring remain open.
