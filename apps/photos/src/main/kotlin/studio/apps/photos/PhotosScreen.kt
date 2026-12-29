@@ -8,15 +8,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import studio.apps.photos.view.StoryLinks
+import studio.apps.photos.view.Table
+import studio.apps.photos.view.pictureDeck
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -33,9 +39,7 @@ private const val FILL = 1f
 
 /** The one place that remembers the visit. Every change starts from the newest one, never from what a page last drew. */
 @Stable
-internal class Seat(
-    val playback: Long,
-) {
+internal class Seat {
     var visit by mutableStateOf(Visit())
         private set
 
@@ -49,30 +53,49 @@ internal fun photosScreen(
     gallery: Gallery,
     seat: Seat,
     images: PhotoSlot?,
+    links: StoryLinks = StoryLinks(),
 ) {
     val here = gallery.admit(seat.visit)
     val back = { seat.move { gallery.admit(it).back() ?: it } }
     if (here.back() != null) PageBackHandler(back)
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        photosHeader(here.place, gallery, seat, back)
-        val rows = gallery.rows(here.place)
-        when {
-            rows == null -> {
-                albumList(gallery.albums, images) { to -> seat.move { it.go(to) } }
+    val rows = gallery.rows(here.place)
+    val tiles = remember(here.place) { Tiles(rows?.start(here.spot)) }
+    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+        // An open picture hides the page under it from the eye. It has to hide it from the ear too.
+        val under = if (here.open == null) Modifier else Modifier.clearAndSetSemantics { }
+        Column(under.fillMaxSize()) {
+            photosHeader(here.place, gallery, seat, back)
+            when {
+                rows == null -> albumList(gallery.albums, images) { to -> seat.move { it.go(to) } }
+                rows.pictures.isEmpty() -> nothingYet()
+                else -> placeInGrid(rows, here.place, seat, tiles, images)
             }
+        }
+        val open = here.open
+        if (rows != null && open != null) {
+            LaunchedEffect(open.picture) { tiles.bring(rows, open.picture) }
+            val table =
+                remember(
+                    images,
+                    links,
+                    tiles,
+                ) { Table(images, tiles::size, tiles::of, links) { at -> seat.move { it.look(at) } } }
+            pictureDeck(rows, open, table)
+        }
+    }
+}
 
-            rows.pictures.isEmpty() -> {
-                nothingYet()
-            }
-
-            else -> {
-                key(here.place) {
-                    val place = here.place
-                    photoGrid(rows, here.spot, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
-                        seat.move { it.look(picture.key) }
-                    }
-                }
-            }
+@Composable
+private fun placeInGrid(
+    rows: PhotoRows,
+    place: Place,
+    seat: Seat,
+    tiles: Tiles,
+    images: PhotoSlot?,
+) {
+    key(place) {
+        photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
+            seat.move { it.look(Open(picture.key)) }
         }
     }
 }

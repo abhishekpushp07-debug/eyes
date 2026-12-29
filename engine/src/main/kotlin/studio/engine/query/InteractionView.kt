@@ -22,6 +22,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
@@ -72,6 +73,8 @@ public data class InteractionView(
         public val row: Boolean,
         public val gap: Boolean,
         public val message: Boolean,
+        public val region: Boolean,
+        public val detail: Boolean,
     )
 
     /** Only the last hint that was actually journaled is available to the renderer. */
@@ -252,6 +255,8 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
         row = targets.any { it is LogRowTarget },
         gap = targets.any { it is Target.Time },
         message = targets.any { it is Target.Message },
+        region = targets.any { it is Target.Hotspot },
+        detail = targets.any { it is DetailTarget },
     )
 }
 
