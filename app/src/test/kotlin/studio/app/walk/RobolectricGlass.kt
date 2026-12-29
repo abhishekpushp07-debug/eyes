@@ -52,11 +52,11 @@ internal class RobolectricGlass(
      */
     private fun resting(thing: Seen): Seen {
         var last = thing
-        var still = 0
+        var still = NOT_YET
         repeat(REST) {
             frames.step()
             val now = shown.firstOrNull { it.id == thing.id } ?: return last
-            still = if (now.bounds == last.bounds) still.inc() else 0
+            still = if (now.bounds == last.bounds) still.inc() else NOT_YET
             if (still == STILL) return now
             last = now
         }
@@ -195,6 +195,7 @@ internal class RobolectricGlass(
         const val SETTLE = 6
         const val REST = 90
         const val STILL = 12
+        const val NOT_YET = 0
         const val FIRST = 1
         const val STEPS = 8
         const val NONE = 0f
