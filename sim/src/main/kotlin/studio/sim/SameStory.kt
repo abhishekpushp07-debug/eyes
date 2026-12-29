@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
+import studio.engine.vm.declared
 import studio.engine.world.World
 import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
@@ -192,8 +193,8 @@ private fun List<Input>.worlds(
     }
 
 private fun Input.touched(pack: EpisodePack): Input {
-    val index = ((this as? Input.Submit)?.target as? Target.Pick)?.index ?: return this
-    return Input.Submit(interaction, pack.interactions[interaction].options.flatMap { it.targets }[index])
+    val number = (this as? Input.Submit)?.target as? Target.Pick ?: return this
+    return Input.Submit(interaction, checkNotNull(pack.interactions[interaction].declared(number)))
 }
 
 private class Followed(

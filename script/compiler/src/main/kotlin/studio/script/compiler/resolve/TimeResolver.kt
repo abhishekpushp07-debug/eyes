@@ -11,6 +11,7 @@ import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventDef
 import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.StoryNotes
 import studio.script.compiler.sem.missedCallRule
 
 public object TimeResolver {
@@ -20,8 +21,14 @@ public object TimeResolver {
     internal fun resolve(
         episode: EpisodeAst,
         classify: (String) -> EventDef?,
+    ): Outcome<Map<SourceRef, StoryInstant>> = resolve(episode, StoryNotes(), classify)
+
+    internal fun resolve(
+        episode: EpisodeAst,
+        notes: StoryNotes,
+        classify: (String) -> EventDef?,
     ): Outcome<Map<SourceRef, StoryInstant>> {
-        val timing = Timeline(classify)
+        val timing = Timeline(classify, PhoneClock(notes))
         episode.items.forEach(timing::read)
         return timing.assign(episode)
     }
@@ -54,6 +61,7 @@ private fun clockPrefix(text: String): String? = timestamp.find(text)?.groupValu
 
 private class Timeline(
     private val classify: (String) -> EventDef?,
+    private val phones: PhoneClock,
 ) {
     private val clocks = mutableMapOf<SourceRef, StoryClock>()
     private val archive = mutableMapOf<SourceRef, StoryInstant>()
@@ -93,26 +101,48 @@ private class Timeline(
 
     fun assign(episode: EpisodeAst): Outcome<Map<SourceRef, StoryInstant>> {
         if (problems.isNotEmpty()) return Outcome.Err(problems)
-        val path = EpisodeClock.assign(episode.date, main)
         val times = mutableMapOf<SourceRef, StoryInstant>()
-        val warnings = path.warnings.iterator()
-        var latest = StoryInstant(episode.date, StoryClock(MIDNIGHT))
-        episode.items.forEachIndexed { index, item ->
-            val time = path.value[index]
-            if (main[index] != null && time < latest) problems.add(warnings.next().copy(ref = item.ref))
-            latest = maxOf(latest, time)
-            times[item.ref] = time
+        val inside = branches.flatMapTo(mutableSetOf()) { (open, refs) -> refs - open }
+        val trunk = episode.items.indices.filter { episode.items[it].ref !in inside }
+        val backwards = mutableListOf<Problem>()
+        walk(trunk.map { episode.items[it].ref to main[it] }, StoryInstant(episode.date, StoryClock(MIDNIGHT)), times) {
+            backwards.add(it)
         }
-        for ((open, refs) in branches) {
-            val start = times.getValue(open)
-            val alternative = EpisodeClock.assign(start.date, listOf(start.clock) + refs.map { clocks[it] })
-            refs.forEachIndexed { index, ref -> times[ref] = alternative.value[index.inc()] }
-        }
+        problems.addAll(backwards)
+        for ((open, refs) in branches) walk(refs.map { it to clocks[it] }, times.getValue(open), times) {}
         times.putAll(archive)
+        problems.addAll(phones.problems)
         return Outcome.Ok(times.toMap(), problems)
+    }
+
+    /** One road through the script. A change of phone sets the clock, everything between two of them runs on. */
+    private fun walk(
+        road: List<Pair<SourceRef, StoryClock?>>,
+        from: StoryInstant,
+        times: MutableMap<SourceRef, StoryInstant>,
+        warn: (Problem) -> Unit,
+    ) {
+        var latest = from
+        var rest = road
+        while (rest.isNotEmpty()) {
+            val (first) = rest.first()
+            latest = phones.start(first, latest)
+            val stretch = rest.take(ONE) + rest.drop(ONE).takeWhile { (ref) -> !phones.sets(ref) }
+            val path = EpisodeClock.assign(latest.date, listOf(latest.clock) + stretch.map { it.second })
+            val warnings = path.warnings.iterator()
+            for ((row, time) in stretch.zip(path.value.drop(ONE))) {
+                val (ref, clock) = row
+                if (clock != null && time < latest) warn(warnings.next().copy(ref = ref))
+                if (clock != null) phones.check(ref, time)
+                latest = maxOf(latest, time)
+                times[ref] = time
+            }
+            rest = rest.drop(stretch.size)
+        }
     }
 
     private companion object {
         const val MIDNIGHT = 0
+        const val ONE = 1
     }
 }

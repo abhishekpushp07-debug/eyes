@@ -152,7 +152,7 @@ internal class Turner(
 }
 
 @Composable
-private fun rememberTurner(pager: PagerState): Turner {
+internal fun rememberTurner(pager: PagerState): Turner {
     val scope = rememberCoroutineScope()
     val motion = if (Studio.reduceMotion) null else Studio.motion.appOpen.spec
     return remember(pager, scope, motion) { Turner(pager, scope, motion) }

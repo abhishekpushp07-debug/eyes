@@ -176,6 +176,9 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Target | Example |
 | --- | --- |
 | Claim and evidence | `against(arrival, pin(P01))` |
+| Case on its grounds | `grounds(pin(P01), pin(P02) \| file(receipt))` |
+| The same case with one ground empty | `lacks(2)` |
+| Any papers, in a sealed case | `grounds(*)` |
 | Ordered prefix | `sequence(pin(P01), file(receipt), *)` |
 | Message | `message(contact, 06:05, "I found it")` |
 | Pin | `pin(P01)` |
@@ -188,7 +191,14 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Text | `text("early")` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
+The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
+
+In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
+asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
+chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
+each ground can be held on every road that leads to the question.
 
 ## File directory
 
@@ -401,6 +411,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.
+- `BIND_CHANNEL_INVALID` — check the channel, its films and the posts under them.
 
 ## Minimum coverage
 

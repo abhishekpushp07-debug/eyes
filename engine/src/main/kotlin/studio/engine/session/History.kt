@@ -8,9 +8,11 @@ import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
+import studio.engine.vm.Input
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
 import studio.engine.vm.history
+import studio.engine.vm.yields
 import studio.engine.world.EpisodeKey
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
@@ -85,6 +87,17 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** Whether the player had this row in an earlier episode, and whether [input] names a part that is in it. */
+    suspend fun showed(
+        key: EpisodeKey,
+        season: SeasonState,
+        input: Input.SavePin,
+    ): Boolean {
+        val end = episodes(key, season).find { it.raw.episode.episode == input.episode } ?: return false
+        val row = end.items(OpContext.InThread(input.thread)).find { it.seq == input.seq } ?: return false
+        return row.seq >= FIRST_LIVE && input.part?.let { row.yields(input.thread, it) } != false
+    }
+
     private suspend fun update(
         key: EpisodeKey,
         season: SeasonState,
@@ -119,37 +132,18 @@ internal class History(
         return items.build()
     }
 
-    /** Missing or incompatible old content cannot change a recorded result or reveal a partial route. */
     private fun replay(
         pack: EpisodePack,
         key: EpisodeKey,
         season: SeasonState,
     ): Transcript? {
-        val result = season.results[key.episode.dec()]
-        val start = World.start(title, pack, season.carryFor(key.episode), result.replay.seed)
-        if (start.episode != key) return null
-        val journal = journal(pack, result) ?: return null
         val story = StoryRows.Builder()
-        val world = Replayer.history(pack, start, journal, story) ?: return null
-        if (world.result?.attempts != result.attempts) return null
+        val world = season.replay(title, pack, key, story) ?: return null
         val pages =
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack, story.build()), pages)
-    }
-
-    private fun journal(
-        pack: EpisodePack,
-        result: EpisodeResult,
-    ) = try {
-        ReplayCodes(title, pack, result).journal()
-    } catch (_: IndexOutOfBoundsException) {
-        null
-    } catch (_: NoSuchElementException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
+        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
     }
 
     private data class Transcript(
@@ -159,6 +153,41 @@ internal class History(
 
     private companion object {
         const val NONE = 0
+
+        /** Seeds stand in every episode, so they belong to the running one. */
+        const val FIRST_LIVE = 1
         val EMPTY = Transcript(null)
     }
 }
+
+/**
+ * One recorded episode at its end, with its rows written into [story].
+ * Missing or incompatible old content cannot change a recorded result or reveal a partial route.
+ */
+internal fun SeasonState.replay(
+    title: TitlePack,
+    pack: EpisodePack,
+    key: EpisodeKey,
+    story: StoryRows.Builder,
+): World? {
+    val result = results[key.episode.dec()]
+    val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
+    if (start.episode != key) return null
+    val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
+    return world?.takeIf { it.result?.tells(result) == true }
+}
+
+/**
+ * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing.
+ */
+internal fun EpisodeResult.tells(old: EpisodeResult): Boolean = attempts == old.attempts && flags.containsAll(old.flags)
+
+/** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
+private fun EpisodePack.finished(): EpisodePack {
+    val lasting = direction.filterKeys { it.substringBefore('.') !in BY_OPERATION }
+    return EpisodePack(header, emptyList(), interactions, direction = lasting, tables = tables)
+}
+
+/** Groups of the direction whose keys end in the place of an operation. */
+private val BY_OPERATION = setOf("art", "choice", "pin", "stage")

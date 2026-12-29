@@ -1,14 +1,20 @@
 package studio.engine.vm
 
+import studio.engine.world.Answered
 import studio.engine.world.outcome
+import studio.script.model.ir.Target
 
 /** Optional answers may arrive at a different stop. Only the matching ask consumes the current op. */
 internal fun Execution.answer(
     index: Int,
     option: Int,
     retry: Boolean,
+    given: Target? = null,
 ) {
     val selected = pack.interactions[index].options[option]
+    val record = world.pending.attempt(index)
+    val answers = record.answers.adding(Answered(option, given, world.nextSeq, world.clock))
+    world = world.copy(pending = world.pending.update(index, record.copy(answers = answers)))
     effects(selected)
     if (!retry) close(index, CloseReason.CHOSEN, option)
     playOutcome(index, option, retry)

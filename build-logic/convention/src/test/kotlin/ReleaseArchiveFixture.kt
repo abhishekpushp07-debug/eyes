@@ -3,6 +3,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -24,14 +25,26 @@ internal object ReleaseArchiveFixture {
     fun writeArchive(
         file: File,
         entries: Map<String, ByteArray>,
+        open: Boolean = true,
     ) {
         ZipOutputStream(file.outputStream()).use { zip ->
             for ((name, bytes) in entries) {
-                zip.putNextEntry(ZipEntry(name))
+                zip.putNextEntry(if (open && digest.matches(name)) stored(name, bytes) else ZipEntry(name))
                 zip.write(bytes)
                 zip.closeEntry()
             }
         }
+    }
+
+    private val digest = Regex(""".*/assets/[0-9a-f]{64}""")
+
+    private fun stored(
+        name: String,
+        bytes: ByteArray,
+    ) = ZipEntry(name).apply {
+        method = ZipEntry.STORED
+        size = bytes.size.toLong()
+        crc = CRC32().apply { update(bytes) }.value
     }
 
     fun payloads(

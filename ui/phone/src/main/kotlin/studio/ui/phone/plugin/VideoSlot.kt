@@ -31,7 +31,7 @@ public interface VideoSlot {
     )
 }
 
-/** Hosts that can show a film include this capability in PhoneHost.services. Without it the poster is the page. */
+/** Hosts that can show a film include this capability in PhoneHost.services. Null or missing: the poster is the page. */
 public interface VideoServices {
-    public val video: VideoSlot
+    public val video: VideoSlot?
 }

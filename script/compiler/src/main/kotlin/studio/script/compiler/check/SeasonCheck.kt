@@ -9,6 +9,7 @@ import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
+import java.io.IOException
 
 /**
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with
@@ -19,9 +20,11 @@ public class SeasonInput internal constructor(
     public val tree: SeasonTree,
     public val episodes: List<LoweredEpisode>,
     public val books: StoryData = StoryData(),
-)
+) {
+    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books)
+}
 
-/** One rule of the story. It sees the whole season at once and names the line that breaks it. */
+/** One rule of the story. It sees the whole season at once, with the tables of the makers in each pack, and names the line that breaks it. */
 internal fun interface SeasonCheck {
     fun check(input: SeasonInput): List<Problem>
 }
@@ -73,18 +76,27 @@ internal class SeasonRules(
         try {
             Outcome.Ok(run())
         } catch (error: RuntimeException) {
-            val at = error.stackTrace.firstOrNull { it.className.startsWith("studio.") }
-            val place = at?.let { "${it.fileName}:${it.lineNumber}" }.orEmpty()
-            val message = "A rule of the studio broke: ${error.javaClass.simpleName} at $place. The story may be right."
-            Outcome.Err(listOf(Problem(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, message)))
+            broken(error)
+        } catch (error: IOException) {
+            broken(error)
+        } catch (error: NotImplementedError) {
+            broken(error)
         }
+
+    private fun broken(error: Throwable): Outcome.Err {
+        val at = error.stackTrace.firstOrNull { it.className.startsWith("studio.") }
+        val place = at?.let { "${it.fileName}:${it.lineNumber}" }.orEmpty()
+        val message = "A rule of the studio broke: ${error.javaClass.simpleName} at $place. The story may be right."
+        return Outcome.Err(listOf(Problem(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, message)))
+    }
 
     companion object {
         /** A phase adds its one line under its own number and nothing else. */
         private val rules =
             listOf<SeasonCheck>(
                 // 51
-                // 52
+                PhoneCheck,
+                SameCheck, // 52
                 // 53
                 // 54
                 // 57
@@ -100,6 +112,7 @@ internal class SeasonRules(
                 // 70
                 // 71
                 // 72
+                SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
                 // 73
                 // 74
             )
@@ -107,7 +120,7 @@ internal class SeasonRules(
         /** The same, for tables that are worked out. */
         private val derived =
             listOf<TableMaker>(
-                // 52
+                PhoneTurnsMaker, // 52
                 // 53
                 // 54
                 // 57
