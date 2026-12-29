@@ -10,7 +10,7 @@ P72.08,built,f9e078f38,2026-12-29,22 surface tests; CaseWordsTest 2/2,after the 
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest; 5 of 5 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
 P72.10,built,433b41e82,2026-12-29,SealSilenceTest; 4 of 4 faults caught,second reader is through; waits for P72.09
 P72.11,built,7a6e2cd17,2026-12-29,EnvelopePluginTest and HintTest and PutAwayTest and OpenEnvelopeTest and 40 pictures,seen by the lead; C found and mended the stamp of the second envelope; faults to be seeded
-P72.12,done,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest; 2 of 2 faults caught,second reader: lead; stands on P52.07
+P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest; 2 of 2 faults caught,audit S15/1 (serious): waits for decision 81 in S02's next hash
 P72.13,built,d73940324,2026-12-29,CaseFilesTest and CaseProofsTest; 5 of 5 faults caught and the sixth by SealSilenceTest,second reader is through; waits for P72.10
 P72.14,built,b656ece13,2026-12-29,ThreadsReaderTest; 6 of 6 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
 P72.15,built,0f68e739b,2026-12-29,OpenThingsTest; 4 of 4 faults caught,the query; the campaign over the seasons comes with A
