@@ -55,6 +55,16 @@ class PrefetchPolicyTest {
         }
     }
 
+    @Test fun chapterOnlyComparatorCannotImplyCompletionOfAnotherTitle() {
+        val foreign = sortedSetOf(compareBy<Pair<String, Int>> { it.second }, "b" to 1)
+        val wrong = request.copy(completed = foreign, network = Network.Unmetered)
+        check(!PrefetchPolicy.ready(wrong.copy(catalogue = mapOf(2 to listOf(Asset(second, Status.Verified))))))
+        check(PrefetchPolicy.decide(wrong) == Decision.Idle)
+        for (trigger in listOf(Trigger.Finished, Trigger.ForegroundBetweenChapters)) {
+            check(PrefetchPolicy.decide(baseline.copy(trigger = trigger, completed = foreign)) == Decision.Idle)
+        }
+    }
+
     @Test fun verificationAndPriority() {
         val files = catalogue + (2 to listOf(Asset(second, Status.Verified)))
         val installed = request.copy(catalogue = files)
@@ -157,6 +167,107 @@ class PrefetchPolicyTest {
     private fun FileKey.id() = UnitId(title, name, version, chapter)
 
     private fun DeliveryOwner.install(): Client = openClient().also { check(commit(it, checkNotNull(prepare(it)))) }
+
+    @Test fun refusedFetchExpiresTheReservationAndMobileConsent() = runBlocking {
+        val script = FakeDelivery(mapOf(second.id() to 8L))
+        val journal = Journal("service", script) { 1 }
+        val host = DeliveryOwner(journal)
+        val c = host.install()
+        val demand = checkNotNull(host.select(request))
+        check(host.approve(demand))
+        val op = checkNotNull(host.reserve(c, demand))
+        script.refuseNextFetch = true
+        check(!host.start(host.openClient(), op) && host.operation === op)
+        check(!host.start(c, op) && !host.acceptsByte(c, op))
+        check(host.phase == null && host.operation == null && host.wake == null)
+        check(script.active == null && journal.attempt == null && !host.ready())
+        check(!host.consume(c, op) && !host.approve(demand) && !host.start(c, op))
+        check(host.select(request) == null)
+        val next = checkNotNull(host.select(request.copy(epoch = 2)))
+        check(host.reserve(c, next) == null && host.approve(next))
+        check(host.start(c, checkNotNull(host.reserve(c, next))))
+        check(!host.withdraw(c, op) && script.active?.allowMetered == true)
+    }
+
+    @Test fun foreignFetchBetweenReserveAndStartKeepsExclusiveOwnership() = runBlocking {
+        for (file in listOf(second, second.copy(title = "other"), second.copy(version = "2"))) {
+            val script = FakeDelivery(listOf(second, file).associate { it.id() to 8L })
+            val journal = Journal("service", script) { 1 }
+            val host = DeliveryOwner(journal)
+            val c = host.install()
+            val prior = checkNotNull(host.reserve(c, checkNotNull(host.select(baseline))))
+            script.fetch(file.id(), false)
+            val other = checkNotNull(script.active)
+            check(!host.start(c, prior) && host.operation == null && journal.attempt == null)
+            check(!host.withdraw(c, prior) && !host.advance(c, prior, Event.Progress(8)))
+            check(script.active === other && !script.draining && script.advance(other, Event.Progress(1)))
+            val next = checkNotNull(host.select(baseline.copy(epoch = 2)))
+            check(host.reserve(c, next) == null)
+            script.cancel(other.unit)
+            check(script.advance(other, Event.Stopped) && host.reserve(c, next) == null)
+            check(script.advance(other, Event.Discard(other)))
+            check(host.start(c, checkNotNull(host.reserve(c, next))))
+            check(script.active !== other && script.active?.unit == second.id())
+        }
+    }
+
+    @Test fun startRechecksInstallationAndIntegrityAfterReservation() = runBlocking {
+        for (installed in listOf(true, false)) {
+            val script = FakeDelivery(mapOf(second.id() to 8L))
+            val host = DeliveryOwner(Journal("service", script) { 1 })
+            val c = host.install()
+            val op = checkNotNull(host.reserve(c, checkNotNull(host.select(baseline))))
+            script.fetch(second.id(), false)
+            val other = checkNotNull(script.active)
+            check(script.advance(other, Event.Progress(8)))
+            if (installed) check(script.advance(other, Event.Verified)) else {
+                check(script.advance(other, Event.Fail(DeliveryFailure.Integrity)))
+                check(script.advance(other, Event.Stopped) && script.advance(other, Event.Discard(other)))
+            }
+            check(!host.start(c, op) && host.operation == null && script.active == null)
+            check(host.reserve(c, checkNotNull(host.select(baseline.copy(epoch = 2)))) == null)
+            val expected = if (installed) DeliveryState.Installed else DeliveryState.Failed(DeliveryFailure.Integrity)
+            check(script.state(second.id()).value == expected)
+        }
+    }
+
+    @Test fun unusedReservationCanDrainWithoutTakingCreditForAnExternalInstall() = runBlocking {
+        for (cold in listOf(false, true)) {
+            val script = FakeDelivery(mapOf(second.id() to 8L))
+            val journal = Journal("service", script) { 1 }
+            val old = DeliveryOwner(journal)
+            val c = old.install()
+            val demand = checkNotNull(old.select(request.copy(network = Network.Unmetered)))
+            val op = checkNotNull(old.reserve(c, demand))
+            script.fetch(second.id(), false)
+            val other = checkNotNull(script.active)
+            check(script.advance(other, Event.Progress(8)) && script.advance(other, Event.Verified))
+            val host = if (cold) DeliveryOwner(journal) else old.also { check(it.withdraw(c, op)) }
+            val client = if (cold) host.install() else c
+            for (step in listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)) check(host.confirm(client, op, step))
+            check(host.consume(client, op) && !host.consume(client, op) && !host.ready() && host.wake == null)
+            check(script.state(second.id()).value == DeliveryState.Installed)
+        }
+    }
+
+    @Test fun foreignInstallOnEitherSideOfRescanCannotReviveADiscardedAttempt() = runBlocking {
+        for (rescanned in listOf(false, true)) {
+            val script = FakeDelivery(mapOf(second.id() to 8L))
+            val host = DeliveryOwner(Journal("service", script) { 1 })
+            val c = host.install()
+            val demand = checkNotNull(host.select(request.copy(network = Network.Unmetered)))
+            val op = checkNotNull(host.reserve(c, demand))
+            check(host.start(c, op) && host.withdraw(c, op))
+            check(host.confirm(c, op, Phase.Stopped) && host.confirm(c, op, Phase.Discarded))
+            if (rescanned) check(host.confirm(c, op, Phase.Rescanned))
+            script.fetch(second.id(), false)
+            val other = checkNotNull(script.active)
+            check(script.advance(other, Event.Progress(8)) && script.advance(other, Event.Verified))
+            if (!rescanned) check(host.confirm(c, op, Phase.Rescanned))
+            check(host.consume(c, op) && !host.ready() && host.wake == null)
+            check(script.state(second.id()).value == DeliveryState.Installed)
+        }
+    }
 
     @Test fun installedFilesAdvanceOnlyAfterRescan() = runBlocking {
         val files = listOf(second, second.copy(name = "b"), second.copy(name = "c"))

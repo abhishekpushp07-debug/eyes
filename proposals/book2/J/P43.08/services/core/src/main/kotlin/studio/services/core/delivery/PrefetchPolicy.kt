@@ -31,7 +31,9 @@ object PrefetchPolicy {
         }
     }
 
-    private fun Facts.unlocked() = chapter > 0 && (chapter == 1 || (title to chapter - 1) in completed)
+    private fun Facts.finished(n: Int) = completed.any { it.first == title && it.second == n }
+
+    private fun Facts.unlocked() = chapter > 0 && (chapter == 1 || finished(chapter - 1))
 
     /** Existing access checks for release, ownership and cadence must also pass upstream. */
     fun ready(facts: Facts) = with(facts) { unlocked() && files(chapter)?.all { it.status == Status.Verified } == true }
@@ -57,7 +59,7 @@ object PrefetchPolicy {
             return Decision.Idle
         }
         if (trigger == Trigger.Finished || trigger == Trigger.ForegroundBetweenChapters) {
-            if ((title to chapter) !in completed) return Decision.Idle
+            if (!finished(chapter)) return Decision.Idle
         }
         if (!unlocked() || !current && chapter == Int.MAX_VALUE) return Decision.Idle
         val n = if (current) chapter else chapter + 1

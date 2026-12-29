@@ -12,7 +12,7 @@ Use one serialized, non-reentrant app writer. Send network, setting and space ch
 
 Warm handover preserves outstanding demand and its Stop. Trusted setup can abandon the exact ticket or commit its named client. Creating a new owner over the same service journal retires both the previous client and any proposed client. The journal retains the operation, transport attempt, producer epoch and service generation. A selected replacement may only drain or rescan that operation and consume its receipt once. A new live client and selection must establish fresh authority. The tests replace the owner at each of seven phases, including before start, during transfer and after verification. The original constructor without a transport remains a control for the simulated acknowledgment tests.
 
-These are isolated JVM fixtures. They assume immediate fetch acceptance, trusted catalogue facts and a scripted verification result. Durable journal writes, independent storage inspection, actual file verification, process death, the real channel, device behavior and product integration remain open.
+These are isolated JVM fixtures. They assume synchronous acceptance or refusal, trusted catalogue facts and a scripted verification result. Durable journal writes, independent storage inspection, actual file verification, process death, the real channel, device behavior and product integration remain open.
 
 ### Recovery control
 
@@ -20,4 +20,8 @@ Trusted setup obtains each client from the current owner's `openClient()`. Repla
 
 A cold replacement rejects selection until the exact old operation settles and a new live client is installed. Reissue with a higher producer epoch and obtain new approval if needed. If another attempt now occupies the same unit, recovery keeps the receipt pending and does not cancel the occupant. This control assumes the same in-memory journal and transport survive. It does not demonstrate disk recovery or a killed process.
 
-The serialized writer has exclusive use of the transport between reservation and immediate fetch. An adapter that allows other writers there must recheck availability and handle a failed start before attaching an attempt. The foreign-attempt control injects a mismatch after start to test cancellation on recovery only.
+### Refusal before acceptance
+
+Reservation and start each inspect global occupancy and the exact versioned state. If another writer took the slot, the file was installed, integrity now requires explicit retry, or the fake declines a start, the owner clears the unstarted reservation and its one-time permission. It never adopts, stops or discards a foreign transfer. Reissue with a higher epoch and request new mobile permission when required. The script accepts or rejects within a single writer turn. An ambiguous result from an asynchronous store still needs reconciliation before releasing the slot.
+
+Only a verified attempt survives rescan. Once discard is confirmed, an external installation before or after rescan cannot give the old owner credit for that file. The coordinator must supply fresh facts. Completion checks compare title and chapter explicitly even when the supplied set orders by chapter alone.

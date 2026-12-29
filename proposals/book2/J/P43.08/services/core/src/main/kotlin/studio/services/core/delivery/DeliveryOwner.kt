@@ -153,16 +153,21 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
         return fetch?.file == request.file
     }
 
+    private fun available(file: FileKey): Boolean {
+        if (script?.active != null) return false
+        val state = try {
+            port?.state(file.id())?.value
+        } catch (_: NoSuchElementException) {
+            return false
+        }
+        if (state == null || state is DeliveryState.NotInstalled) return true
+        return state is DeliveryState.Failed &&
+            (state.reason != DeliveryFailure.Integrity || snapshot?.trigger == Trigger.Retry)
+    }
+
     fun reserve(c: Client, request: Wake): Operation? {
         if (selected !== c || cleanupOnly || proposal != null || !valid(c) || operation != null) return null
-        if (!permitted(request)) return null
-        val state = try {
-            port?.state(request.file.id())?.value
-        } catch (_: NoSuchElementException) {
-            return null
-        }
-        if (state != null && state !is DeliveryState.NotInstalled && state !is DeliveryState.Failed) return null
-        if (state == DeliveryState.Failed(DeliveryFailure.Integrity) && snapshot?.trigger != Trigger.Retry) return null
+        if (!permitted(request) || !available(request.file)) return null
         issued = request
         phase = Phase.Reserved
         return Operation(request.file).also { operation = it }
@@ -172,11 +177,24 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
         if (!owns(c, op) || phase != Phase.Reserved || !permitted(issued)) return false
         if (port != null) {
             val view = checkNotNull(snapshot)
-            port.fetch(op.file.id(), view.allowMetered || consent === issued)
-            journal.attempt = checkNotNull(script?.active)
+            val unit = op.file.id()
+            if (!available(op.file)) return refuseReservation()
+            try {
+                port.fetch(unit, view.allowMetered || consent === issued)
+            } catch (_: FakeDelivery.FetchRefused) {
+                return refuseReservation()
+            }
+            journal.attempt = checkNotNull(script?.active).also { check(it.unit == unit) }
         }
         phase = Phase.Started
         return true
+    }
+
+    private fun refuseReservation(): Boolean {
+        // No transfer started. Never cancel, discard or adopt the occupant's file.
+        wake = null
+        clearOperation()
+        return false
     }
 
     fun acceptsByte(c: Client, op: Operation) = owns(c, op) && phase == Phase.Started && permitted(issued)
@@ -220,11 +238,14 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
                 if (next != Phase.Rescanned || script?.active != null) return false
                 val state = port?.state(op.file.id())?.value
                 if (phase == Phase.Verified) state == DeliveryState.Installed
+                else if (attempt == null && state == DeliveryState.Installed) true
                 else state == null || state is DeliveryState.NotInstalled || state is DeliveryState.Failed
             }
             else -> false
         }
         if (!accepted) return false
+        // Only a verified attempt may survive into the rescan receipt.
+        if (next == Phase.Discarded) journal.attempt = null
         phase = next
         return true
     }
@@ -247,20 +268,24 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
     fun consume(c: Client, op: Operation): Boolean {
         if (!owns(c, op) || proposal != null || phase != Phase.Rescanned) return false
         if (issued != null && issued === wake) {
-            wake = if (port?.state(op.file.id())?.value == DeliveryState.Installed)
+            wake = if (journal.attempt != null && port?.state(op.file.id())?.value == DeliveryState.Installed)
                 afterInstall(checkNotNull(snapshot), op.file) else null
         }
-        journal.attempt = null
-        consent = null
-        issued = null
-        operation = null
-        phase = null
+        clearOperation()
         if (cleanupOnly) {
             retired.add(c)
             selected = null
             cleanupOnly = false
         }
         return true
+    }
+
+    private fun clearOperation() {
+        journal.attempt = null
+        consent = null
+        issued = null
+        operation = null
+        phase = null
     }
 
     /** Cold replacement retains only the external operation and its cleanup obligations. */
