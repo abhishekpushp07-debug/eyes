@@ -10,4 +10,6 @@ P65.08,built,cc9e079fd+08f971673,2026-12-29,"[JVM] FieldTest green alone and in 
 P65.09,built,a5c3fa0cf+d49972f72,2026-12-29,"[JVM] RaidRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 3 new tests; the sign of a radio call must name the right unit, decided for P65.12 to .14"
 P65.10,built,0b798d27f+97284917d,2026-12-29,"[JVM] FollowRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 1 new test; patience and sight below 1 are refused in P65.14"
 P65.11,built,808ecef95+9093b7c32,2026-12-29,"[JVM] WatchRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 2 new tests"
+P75.02,built,920696462,2026-12-29,"[JVM] test_season_reports.py 5 tests, 0 failed","no owner writes its report yet, so all three are waiting; not checked by a second agent yet"
+P75.04,built,c3f1323c2,2026-12-29,"[JVM] test_season_debt.py 5 tests, 0 failed",not checked by a second agent yet
 P75.05,built,201a6b2e1,2026-12-29,"[JVM] test_screens.py 5 tests, 0 failed; [DOC] every line has its reason",the numbers are estimates until a phone has measured them; not checked by a second agent yet
