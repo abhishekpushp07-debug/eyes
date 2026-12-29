@@ -153,6 +153,17 @@ private fun selectedSamples() {
     }
 }
 
+private class Transfer : Handoff {
+    private var state: Snapshot? = null
+    override fun publish(snapshot: Snapshot): Boolean {
+        state = snapshot
+        return true
+    }
+    override fun claim() = state.also { state = null }
+}
+
+private val marks = listOf(50, 40, 30, 20, 10, 5, 4, 3, 2, 1)
+
 private fun rebuildAtMarks() {
     for (pause in listOf(false, true)) for (rate in Rate.entries) {
         var run = RealtimeRun(120_000, StoryInstant(1441), emptyList(), Rate.DoubleTime)
@@ -162,7 +173,6 @@ private fun rebuildAtMarks() {
         var clock = bind()
         var now = 60_000L
         var remaining = 90
-        val marks = listOf(50, 40, 30, 20, 10, 5, 4, 3, 2, 1)
         for ((index, mark) in marks.withIndex()) {
             check(host.change(now, Rate.Extended) && clock.sample(host, run.checkpoint(), true))
             now += (remaining - mark) * 3_000L
@@ -172,14 +182,7 @@ private fun rebuildAtMarks() {
             val label = checkNotNull(clock.label)
             val saved = if (pause) checkNotNull(host.pause(now)) else run.checkpoint()
             val history = run.history()
-            val slot = object : Handoff {
-                var state: Snapshot? = null
-                override fun publish(snapshot: Snapshot): Boolean {
-                    state = snapshot
-                    return true
-                }
-                override fun claim() = state.also { state = null }
-            }
+            val slot = Transfer()
             check(run.handoff(saved, slot) && !clock.sample(host, saved, true))
             run = checkNotNull(RealtimeRun.resume(slot))
             check(run.history() == history && run.checkpoint().span == saved.span)
@@ -194,6 +197,43 @@ private fun rebuildAtMarks() {
     }
 }
 
+private fun skipUntimedMark() {
+    for ((skip, live) in marks.zipWithNext()) for (pause in listOf(false, true)) {
+        for (rate in listOf(Rate.Standard, Rate.DoubleTime, Rate.Extended)) {
+            val due = (120 - skip) * 1_000L
+            val at = 2 * due - 1 // Half a nominal millisecond before the skipped mark.
+            val visit = RealtimeRun(120_000, StoryInstant(1441), listOf(Cue(1, due)), Rate.DoubleTime)
+            val old = checkNotNull(visit.restore(visit.checkpoint(), 0))
+            var ticks = 0
+            fun bind(run: RealtimeRun) = SpanClock(1439, run, { a, b -> "$a / $b" }) { ticks++ }
+            val first = bind(visit)
+            check(old.tick(at) && first.sample(old, visit.checkpoint(), false))
+            check(old.change(at, Rate.Untimed) && first.sample(old, visit.checkpoint(), true))
+            check(old.letPass(at) && first.sample(old, visit.checkpoint(), true))
+            check(first.label?.alertEnd == false && ticks == 0)
+            val saved = if (pause) checkNotNull(old.pause(at)) else visit.checkpoint()
+            val slot = Transfer()
+            check(visit.handoff(saved, slot))
+            val back = checkNotNull(RealtimeRun.resume(slot))
+            val clock = bind(back)
+            val now = at + 600_000
+            val fresh = checkNotNull(back.restore(back.checkpoint(), now))
+            check(clock.sample(fresh, back.checkpoint(), true) && clock.label == first.label)
+            check(fresh.change(now, rate) && clock.sample(fresh, back.checkpoint(), true))
+            check(clock.label?.alertEnd == true && ticks == 0)
+            check(!old.change(now, Rate.Standard) && !old.tick(now) && visit.restore(saved, now) == null)
+            check(!first.sample(old, saved, true) && !clock.sample(old, back.checkpoint(), true))
+            check(!clock.sample(fresh, saved, true) && RealtimeRun.resume(slot) == null)
+            val next = now + (skip - live) * 1_000L * Rate.Standard.units / rate.units
+            check(fresh.tick(next - 1) && clock.sample(fresh, back.checkpoint(), true) && ticks == 0)
+            check(fresh.tick(next) && clock.sample(fresh, back.checkpoint(), true) && ticks == 1)
+            check(clock.sample(fresh, back.checkpoint(), true) && ticks == 1)
+            check(back.history() == listOf(Edit(0, Rate.DoubleTime), Edit(at, Rate.Untimed), Edit(at, rate)))
+            check(back.journal() == listOf(Reveal(1, at, false, false)))
+        }
+    }
+}
+
 fun main() {
     minuteAndMarks()
     pauseReturnAndRateHistory()
@@ -202,5 +242,6 @@ fun main() {
     longEpochAcrossMidnight()
     selectedSamples()
     rebuildAtMarks()
-    println("P33.05 7/7, eight host switches, 80 director replacements, six motion steps, ten ticks per minute")
+    skipUntimedMark()
+    println("P33.05 8/8, 8 switches, 80 mark rebuilds, 54 untimed skips, 6 motion steps, 10 ticks per minute")
 }
