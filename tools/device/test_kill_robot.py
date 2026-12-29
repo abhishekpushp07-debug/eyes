@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from kill_robot import Frame, observations, play, uptime_ms, verify
+from kill_robot import Frame, observations, places, play, uptime_ms, verify
 
 
 class KillRobotTest(unittest.TestCase):
@@ -92,6 +92,15 @@ class KillRobotTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             verify(self.shown, 3000, self.after._replace(inputs=6))
 
+    def test_the_places_of_a_seed_are_always_the_same_and_never_the_end(self):
+        self.assertEqual(places("a-1", 40), places("a-1", 40))
+        self.assertEqual(20, len({tuple(places(f"a-{number}", 400)) for number in range(20)}))
+        for answers, most in ((0, 0), (1, 0), (2, 1), (3, 2), (40, 3)):
+            for seed in range(50):
+                found = places(seed, answers)
+                self.assertEqual((most, sorted(set(found))), (len(found), found))
+                self.assertTrue(all(1 <= answer < answers for answer in found), found)
+
     def test_twenty_live_stops_use_the_frame_published_during_each_delay(self):
         launch = -1
         stopped = False
@@ -117,7 +126,13 @@ class KillRobotTest(unittest.TestCase):
                 return "3.25 0.00"
             return ""
 
-        with patch("kill_robot.subprocess.check_output", adb), patch("kill_robot.time.sleep"), patch("builtins.print"):
-            play("adb", "studio.app.devicetest", "123")
-        self.assertEqual(20, stops)
-        self.assertEqual(20, launch)
+        moments = []
+        for seed in (None, "7", "7"):
+            launch, stops = -1, 0
+            with patch("kill_robot.subprocess.check_output", adb), patch("kill_robot.time.sleep") as sleep, patch("builtins.print") as said:
+                play("adb", "studio.app.devicetest", "123", seed)
+            self.assertEqual((20, 20), (stops, launch))
+            self.assertRegex(said.call_args_list[0].args[0], r"^Seed \d+$")
+            moments.append(sleep.call_args_list)
+        self.assertEqual(moments[1], moments[2], "the same seed kills at the same moments")
+        self.assertNotEqual(moments[0], moments[1])

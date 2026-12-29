@@ -15,7 +15,7 @@ class StudioCoveragePluginTest {
         val root = ProjectBuilder.builder().withProjectDir(temp.root).build()
         val simulator = child(root, "sim")
         val control = child(child(root, "other"), "sim")
-        assertEquals(setOf(CLOCK_TEST, "finalCampaign", "seasonCampaign"), disabledTasks(simulator))
+        assertEquals(setOf(CLOCK_TEST, "finalCampaign", "seasonCampaign", "robotSeason"), disabledTasks(simulator))
         assertEquals(setOf(CLOCK_TEST), disabledTasks(control))
     }
 

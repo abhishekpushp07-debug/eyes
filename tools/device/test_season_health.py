@@ -53,6 +53,7 @@ class SeasonHealthTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.hash = run_samples.build(self.folder)
+        run_samples.computed(self.folder / "REPORTS", self.hash, run_samples.ENGINE)
         # The clock is asked three times more until an episode is measured, so each lasts ten minutes.
         clock = patch.object(health.time, "monotonic", side_effect=range(0, 10**9, health.TEN_MINUTES // 3))
         for change in (patch.object(health.season_run, "REPORTS", self.folder / "REPORTS"), patch.object(health, "FOLDER", self.folder / "FOLDER"),

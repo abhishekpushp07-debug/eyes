@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Run from a checkout with one unlocked test device selected by ANDROID_SERIAL.
+#   tools/device/kill-test.sh [the seed that an earlier run has printed]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 adb_tool="${ADB:-adb}"
@@ -32,4 +33,4 @@ run="$(python3 -c 'import secrets; print(secrets.randbits(128))')"
 "$adb_tool" shell run-as "$application" mkdir -p no_backup
 printf '%s\n' "$run" | "$adb_tool" shell -T run-as "$application" sh -c "'cat > no_backup/kill-run'"
 
-python3 tools/device/kill_robot.py "$adb_tool" "$application" "$run"
+python3 tools/device/kill_robot.py "$adb_tool" "$application" "$run" "$@"

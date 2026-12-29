@@ -1,5 +1,6 @@
 package studio.app.debug
 
+import android.os.Process
 import android.util.Log
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -9,14 +10,16 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
-import studio.engine.vm.WorldHash
-import studio.kernel.EndingId
-import studio.script.model.story.EndingTable
+import studio.engine.vm.Input
+import studio.engine.world.Status
 
+/** Right after the answer with the number [stop] of this episode comes [kill], whether that answer is saved or not. */
 internal suspend fun WorldProbe.play(
     session: TitleSession,
     policy: RobotPolicy,
     seed: Long,
+    stop: Int? = null,
+    kill: (Int) -> Unit = {},
 ): SessionStatus {
     session.setAutoSend(false)
     session.intent(Intent.SetPace(Pace.INSTANT))
@@ -37,9 +40,21 @@ internal suspend fun WorldProbe.play(
                 }
             }
         if (after == null || after.lastRejection != null) return session.state.value.status
-        if (request is Intent.Play && !accept(request.input)) return after.status
+        if (request is Intent.Play && !goesOn(request.input, stop, kill)) return after.status
     }
     return session.state.value.status
+}
+
+/** Never killed after the last answer: then the app would open the next episode, and season_run.py waits for the end of this one. */
+private fun WorldProbe.goesOn(
+    input: Input,
+    stop: Int?,
+    kill: (Int) -> Unit,
+): Boolean {
+    if (!accept(input)) return false
+    val dies = stop != null && answers >= stop && step.world.status != Status.ENDED
+    if (dies) kill(answers)
+    return !dies
 }
 
 private fun WorldProbe.request(
@@ -63,26 +78,17 @@ private fun SessionState.navigation(): Intent? {
     }
 }
 
+/** As `am force-stop` does it: no callback runs and nothing is saved any more. */
+internal fun killAt(answers: Int) {
+    Log.i("Studio", lastWord(answers))
+    Process.killProcess(Process.myPid())
+}
+
+/** season_run.py waits for this line. Without it a dead app has crashed. */
+internal fun lastWord(answers: Int): String = "killed after answer $answers"
+
 internal fun WorldProbe.log(session: TitleSession) {
     for (line in report(session.state.value)) Log.i("Studio", line)
-}
-
-/** What `tools/device` reads in the log. season_run.py needs the line of the episode before the one of the robot. */
-internal fun WorldProbe.report(state: SessionState): List<String> {
-    val episode = "episode ${step.world.episode.episode} ended" + ending()?.let { ", $it" }.orEmpty()
-    val robot = "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}"
-    return if (state.status == SessionStatus.EPISODE_ENDED) listOf(episode, robot) else listOf(robot)
-}
-
-/** The ending of the road that was played, from the table in the pack. No earlier episode carries that table. */
-private fun WorldProbe.ending(): EndingId? {
-    val table = EndingTable.TABLE.of(pack) ?: return null
-    val results = season.record(step.world.result ?: return null).results.take(table.after)
-    val settled =
-        results.flatMapIndexed { index, result ->
-            result.attempts.mapNotNull { at -> at.settled?.let { EndingTable.Settled(index.inc(), at.index, it) } }
-        }
-    return results.getOrNull(table.after.dec())?.let { table.of(it.flags, settled.toSet()) }?.id
 }
 
 private const val ACTION_BUDGET = 5000
