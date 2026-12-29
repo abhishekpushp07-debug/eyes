@@ -10,8 +10,7 @@ open as kept
 |||
 engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
 |||
-    if (!kept && !frame.view.reads(context, seq)) return false
-
+if (!kept && !frame.view.reads(context, seq)) return false
 |||
 // gone
 =====
@@ -59,8 +58,7 @@ search deleted
 |||
 engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
 |||
-        if (view.readable(ctx, original.seq) == null) return null
-
+if (view.readable(ctx, original.seq) == null) return null
 |||
 // gone
 =====
@@ -76,9 +74,9 @@ table raw rows
 |||
 engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
 |||
-view.worded(OpContext.InThread(thread.id))
+.map { it to standing(it.id) }
 |||
-view.items(OpContext.InThread(thread.id))
+.map { it to lasting(it.id) }
 =====
 argument raw row
 |||
@@ -112,3 +110,19 @@ engine/src/main/kotlin/studio/engine/search/SearchOptions.kt
 |||
             if (row !is studio.engine.world.Item.Bubble) continue
             val selection = view.raw.selection
+=====
+a call keeps all its words
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+        lasting(thread)
+|||
+        worded(OpContext.InThread(thread))
+=====
+the first words stand
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+        worded(OpContext.InThread(thread))
+|||
+        lasting(thread)
