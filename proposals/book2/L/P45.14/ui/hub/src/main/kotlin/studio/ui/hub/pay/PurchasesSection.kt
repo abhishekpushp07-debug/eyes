@@ -104,6 +104,13 @@ class PurchasesSection(
         historyError = if (opened) null else "Could not open order history and refunds. Try again later."
     }
 
+    /** A names-only repaint replaces the controls, but the same session still owns the running query. */
+    fun updateNames(catalogue: Map<ProductId, OwnedPass>) {
+        if (!live()) return
+        names = named(catalogue)
+        redraw()
+    }
+
     fun replaceCatalogue(catalogue: Map<ProductId, OwnedPass>, snapshot: Entitlements) {
         if (!live()) return
         names = named(catalogue)
@@ -116,7 +123,6 @@ class PurchasesSection(
 
     private fun display(snapshot: Entitlements, restored: Boolean) {
         // Even equal purchase IDs can come from a replacement snapshot.
-        controls = Controls()
         active = null
         val ids = snapshot.purchased()
         // Names can change independently of the verified purchases the report describes.
@@ -126,7 +132,12 @@ class PurchasesSection(
             else -> report
         }
         displayedIds = ids
-        passes = names.filterKeys { it in ids }.values.toList()
+        redraw()
+    }
+
+    private fun redraw() {
+        controls = Controls()
+        passes = names.filterKeys { it in displayedIds }.values.toList()
     }
 
     fun pressRestore(): Restore? {

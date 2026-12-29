@@ -51,6 +51,7 @@ object PurchasesSectionTest {
             check(section.status == "Found one pass on this store account.") { "Refresh erased restore count" }
             check(disk.record(x, proof(x)))
             val both = disk.read()
+            renameDuringRestore(x, first, y, second, single, both)
             section.restored(restore(), both)
             check(section.rows == listOf(first, second) && section.status == "Found 2 passes on this store account.")
             section.restored(restore(), null)
@@ -95,6 +96,47 @@ object PurchasesSectionTest {
             println("PurchasesSectionTest passed restore, names, history, retirement, replacement, 2 shot inputs")
         } finally {
             Files.deleteIfExists(file)
+        }
+    }
+
+    private fun renameDuringRestore(
+        x: ProductId, first: OwnedPass, y: ProductId, second: OwnedPass,
+        single: Entitlements, both: Entitlements,
+    ) = runBlocking {
+        val session = RestorePurchases.Sessions().replace()
+        val renamed = second.copy(productName = "New name")
+        for (available in listOf(true, false)) {
+            val section = PurchasesSection(mapOf(y to second), single, session::current)
+            val reply = CompletableDeferred<StoreResult<Entitlements>>()
+            var calls = 0
+            val service = RestorePurchases.start(session::current, {
+                if (++calls == 1) StoreResult.Value(single) else reply.await()
+            }) {}
+            val published = mutableListOf<Entitlements>()
+            val original = section.controls
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+                original.restore(service) { published.add(it) }
+            }
+            check(calls == 2 && !pending.isCompleted)
+            val names = linkedMapOf(x to first, y to renamed)
+            section.updateNames(names)
+            names.clear()
+            check(section.rows == listOf(renamed) && section.status == null)
+            check(original !== section.controls && original.pressRestore() == null)
+            reply.complete(if (available) StoreResult.Value(both) else StoreResult.Failure(StoreFailure.Unavailable))
+            pending.join()
+            if (available) {
+                check(published == listOf(both) && section.rows == listOf(first, renamed) &&
+                    section.status == "Found 2 passes on this store account.") { "Rename lost a verified restore" }
+            } else {
+                check(published.isEmpty() && section.rows == listOf(renamed) &&
+                    section.status == "Could not reach the store. Try again later.") { "Rename lost an offline reply" }
+            }
+            val retry = checkNotNull(section.controls.pressRestore())
+            section.updateNames(emptyMap())
+            check(section.controls.pressRestore() == null && section.status == null)
+            section.restored(retry, single)
+            check(section.status == "Found one pass. Name unavailable.")
         }
     }
 

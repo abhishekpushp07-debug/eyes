@@ -18,16 +18,23 @@ The default guard is for a fixed session with explicit retirement. Capture
 `val controls = section.controls` when rendering. Use that handle in callbacks, including
 queued taps. Call `controls.restore(purchases, progress::ownership)` once per tap to publish a current,
 verified result to P45.09. Omit the callback when no row is bound. Do not also dispatch
-`pressRestore()` or feed that same reply back via `ownership()`. Independent updates supersede
+`pressRestore()` or feed that same reply back via `ownership()`. Independent ownership updates supersede
 an outstanding request. Failed queries leave rows intact. Capture the originating section
 in every callback and publish ownership in order. Never forward a superseded restore
 result to P45.09. Keep verification and disk work off the UI path.
 
-Publish verified refreshes via `ownership` and replace names and ownership together via
-`replaceCatalogue(names, snapshot)`. Redraw on either event or a successful restore, even
-with identical IDs. Old controls cannot query or launch the store. A catalogue change
-rebuilds the summary because names may have changed. Direct section methods are for
-immediate calls only. Looking up fresh controls inside a queued callback loses its origin.
+Use `updateNames(names)` for a display-only change within the current visit. Publish verified
+ownership via `ownership(snapshot)` or replace both together via `replaceCatalogue(names, snapshot)`.
+Both snapshot calls supersede any outstanding restore even with identical purchased IDs.
+Redraw and capture fresh controls after each update or successful restore. Old controls
+cannot query or launch the store. Direct section methods are for immediate calls only.
+Looking up fresh controls inside a queued callback loses its origin.
+
+To reproduce a lost reply, suspend Restore while one pass is visible. Rename that pass
+and add a name for another. Passing the previous snapshot to `replaceCatalogue` discarded
+both a verified reply and an unavailable-store error in separate runs. With `updateNames`,
+the running request still blocks duplicate taps. A verified two-pass reply publishes once
+and uses the new names. An unavailable store leaves the renamed row and a retry message.
 
 To reproduce a lost restore line, restore two passes before their names arrive, then
 replace the catalogue with one name and the same verified purchases. The line must still
