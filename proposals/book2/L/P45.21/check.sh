@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${D:?set D to D41 P39.02}" "${J:?set J to J50 proposals/book2/J}" "${JARS:?set JARS to existing jars}"
-if [[ $# -gt 1 || ( $# == 1 && $1 != --replacement ) ]]; then
-  echo "Usage: bash P45.21/check.sh [--replacement]" >&2
+if [[ $# -gt 1 || ( $# == 1 && $1 != --replacement && $1 != --interrupted ) ]]; then
+  echo "Usage: bash P45.21/check.sh [--replacement|--interrupted]" >&2
   exit 2
 fi
 out=$(mktemp -d)
@@ -19,19 +19,21 @@ java "${vm[@]}" -Djava.io.tmpdir="$out" -cp "$JARS/*" org.jetbrains.kotlin.cli.j
   P45.21/services/core/src/test -d "$out/drill.jar"
 run=(java "${vm[@]}" -Djava.io.tmpdir="$out" -cp "$out/drill.jar:$cp")
 if [[ $# == 1 ]]; then
+  method=offerReplacedBeforeDeferredLaunch
+  if [[ $1 == --interrupted ]]; then method=interruptedAfterReplacementSettles; fi
   cat > "$out/Replacement.java" <<'JAVA'
 import org.junit.runner.*;
 import studio.services.core.PurchaseDrillTest;
 class Replacement {
     public static void main(String[] args) {
-        var result = new JUnitCore().run(Request.method(PurchaseDrillTest.class, "offerReplacedBeforeDeferredLaunch"));
+        var result = new JUnitCore().run(Request.method(PurchaseDrillTest.class, args[0]));
         for (var failure : result.getFailures()) System.err.print(failure.getTrace());
         if (!result.wasSuccessful() || result.getRunCount() != 1) System.exit(1);
-        System.out.println("OK (1 replacement test)");
+        System.out.println("OK (1 test) " + args[0]);
     }
 }
 JAVA
-  "${run[@]}" "$out/Replacement.java"
+  "${run[@]}" "$out/Replacement.java" "$method"
 else
   "${run[@]}" org.junit.runner.JUnitCore studio.app.PurchaseUiBoundaryTest studio.services.core.PurchaseDrillTest
 fi

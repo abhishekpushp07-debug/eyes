@@ -14,6 +14,22 @@ display price. Only the fresh click may reach the fake store. Replay the old lau
 through failed queries, a complete empty query and settlement. Expect two admitted
 presses, one launch, one durable grant and one acknowledgement.
 
+For the two interruptions run `bash P45.21/check.sh --interrupted`. Follow the
+same replacement sequence until the fake has settled the exact pending payment.
+At this boundary the fake reports ownership but the grant file is still empty.
+Refresh to write the grant. Stop once just before the fake accepts acknowledgement
+and, in a separate run, just after it accepts but before the caller sees success.
+In both runs replace the session and coordinator. Reconstruct the waiting row
+from the retained marker, replay the retired handlers and try an offline refresh.
+The same grant must remain on disk without publication or a fresh store launch.
+
+Reconnect and refresh twice. The first case needs two call attempts in total,
+the lost reply needs one. Each has exactly one accepted acknowledgement, one
+launch from two admissions, one unchanged grant file and a delivery row on the
+new host. The fake retains authoritative status for the exact token. This drill
+simulates the retained pending marker in memory. A real adapter still needs
+durable markers, authoritative acknowledgement status and idempotent retry.
+
 The full run also covers 3,120 seeded cases and 21 separate refund histories.
 The first longest recovery took five attempts at seed 45210626. An interruption after
 details was followed by three offline queries, an unavailable buy and a successful retry.

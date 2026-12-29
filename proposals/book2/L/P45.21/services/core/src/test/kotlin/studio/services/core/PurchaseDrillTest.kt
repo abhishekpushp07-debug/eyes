@@ -43,13 +43,23 @@ class PurchaseDrillTest {
 
     private fun key(file: Path) = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
 
-    @Test fun offerReplacedBeforeDeferredLaunch() = runBlocking {
+    private enum class AckCut { None, BeforeAcceptance, LostReply }
+
+    @Test fun offerReplacedBeforeDeferredLaunch() = runBlocking { replaceOffer(AckCut.None) }
+
+    @Test fun interruptedAfterReplacementSettles() = runBlocking {
+        replaceOffer(AckCut.BeforeAcceptance)
+        replaceOffer(AckCut.LostReply)
+    }
+
+    private suspend fun replaceOffer(cut: AckCut) {
         val paid = receipts.first()
         val id = paid.product
-        val file = files.root.toPath().resolve("replacement")
+        val file = files.root.toPath().resolve("replacement-$cut")
         val fake = FakeStore(listOf(ProductDetails(id, "Example", "STORE")))
         fake.outcomes += BuyState.Pending
-        val session = RestorePurchases.Sessions().replace()
+        val sessions = RestorePurchases.Sessions()
+        val session = sessions.replace()
         val bound = fake.forSession(session::current)
         val sheet = OfferSheet(
             OfferSheet.Words("now", "later", "dates", "once", "pass", "restore", "buy"),
@@ -60,28 +70,45 @@ class PurchaseDrillTest {
         val launches = mutableListOf<OfferSheet.Offer>()
         var queries = 0
         var acks = 0
-        val observed = object : Store by bound {
-            override suspend fun owned(): StoreResult<List<Purchased>> {
-                queries++
-                return bound.owned()
-            }
+        val published = mutableListOf<Set<ProductId>>()
+        fun host(current: () -> Boolean, progress: BuyProgress): PurchaseCoordinator {
+            val store = fake.forSession(current)
+            val observed = object : Store by store {
+                override suspend fun owned(): StoreResult<List<Purchased>> {
+                    queries++
+                    return store.owned()
+                }
 
-            override suspend fun acknowledge(token: String): StoreResult<Unit> {
-                check(token == paid.token && saved(file) == setOf(id))
-                acks++
-                return bound.acknowledge(token)
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    check(token == paid.token && saved(file) == setOf(id))
+                    check(token !in fake.acknowledgements) { "Repeated accepted acknowledgement" }
+                    check(markers == listOf(true))
+                    acks++
+                    if (acks == 1 && cut == AckCut.BeforeAcceptance) throw Stop()
+                    val result = store.acknowledge(token)
+                    if (acks == 1 && cut == AckCut.LostReply) {
+                        check(result is Value)
+                        throw Stop()
+                    }
+                    return result
+                }
             }
+            return PurchaseCoordinator(
+                observed, EntitlementStore(file, catalogue) { product, proof -> proof == proofs[product] },
+                verify = { it == paid }, acknowledged = { it.token in fake.acknowledgements },
+                current = current,
+                pending = { product, waiting ->
+                    check(product == id)
+                    if (!waiting) check(paid.token in fake.acknowledgements)
+                    markers += waiting
+                },
+                publish = {
+                    published += it.purchased()
+                    progress.ownership(it)
+                },
+            )
         }
-        val coordinator = PurchaseCoordinator(
-            observed, EntitlementStore(file, catalogue) { product, proof -> proof == proofs[product] },
-            verify = { it == paid }, acknowledged = { it.token in fake.acknowledgements },
-            current = session::current,
-            pending = { product, waiting ->
-                check(product == id)
-                markers += waiting
-            },
-            publish = line::ownership,
-        )
+        val coordinator = host(session::current, line)
         val pay = OutboundPay()
         val gate = object : Outbound {
             var admitted = 0
@@ -156,13 +183,47 @@ class PurchaseDrillTest {
         check((coordinator.refresh() as Value).value.owned().isEmpty())
         stillWaiting()
         check(fake.settle(payment, paid) && fake.owned() == Value(listOf(paid)))
-        check((coordinator.refresh() as Value).value.purchased() == setOf(id))
+        check(fake.pendingAttempt(id) == null && fake.acknowledgements.isEmpty() && saved(file).isEmpty())
+        val interrupted = cut != AckCut.None
+        val active: PurchaseCoordinator
+        val progress: BuyProgress
+        if (interrupted) {
+            try {
+                coordinator.refresh()
+                error("No interruption at $cut")
+            } catch (_: Stop) {
+                check(acks == 1 && saved(file) == setOf(id))
+                check(fake.acknowledgements == if (cut == AckCut.LostReply) setOf(paid.token) else emptySet())
+            }
+            val grant = key(file)
+            val next = sessions.replace()
+            check(markers == listOf(true) && line.row === quiet && published == List(3) { emptySet<ProductId>() })
+            progress = BuyProgress(id, "waiting", id) { it.name }
+            active = host(next::current, progress)
+            gate.replay()
+            check(!stale() && !fresh() && coordinator.refresh() == Failure(StoreFailure.Rejected))
+            fake.failure = StoreFailure.Unavailable
+            check(active.refresh() == Failure(StoreFailure.Unavailable))
+            check(progress.row == quiet && markers == listOf(true) && published.size == 3)
+            check(saved(file) == setOf(id) && key(file) == grant && acks == 1)
+            fake.failure = null
+            check((active.refresh() as Value).value.purchased() == setOf(id))
+            check(key(file) == grant && line.row === quiet)
+        } else {
+            active = coordinator
+            progress = line
+            check((active.refresh() as Value).value.purchased() == setOf(id))
+        }
         val committed = key(file)
+        check(progress.row.action == BuyProgress.Action.Delivery && markers == listOf(true, false))
         gate.replay()
-        check((coordinator.refresh() as Value).value.purchased() == setOf(id))
+        check((active.refresh() as Value).value.purchased() == setOf(id))
         check(saved(file) == setOf(id) && key(file) == committed && !markers.last())
-        check(line.row.action == BuyProgress.Action.Delivery && acks == 1 && fake.acknowledgements == setOf(paid.token))
-        check(launches.single() === replacement && gate.admitted == 2 && queries == 5 + StoreFailure.entries.size)
+        check(progress.row.action == BuyProgress.Action.Delivery && fake.acknowledgements == setOf(paid.token))
+        check(acks == if (cut == AckCut.BeforeAcceptance) 2 else 1)
+        check(published.takeLast(2) == listOf(setOf(id), setOf(id)) && published.size == 5)
+        check(launches.single() === replacement && gate.admitted == 2 && !pay.consumeBuyPress())
+        check(queries == StoreFailure.entries.size + if (interrupted) 7 else 5)
     }
 
     private inner class Case(val seed: Int, val call: Call, val reason: StoreFailure, val cut: Cut) {
