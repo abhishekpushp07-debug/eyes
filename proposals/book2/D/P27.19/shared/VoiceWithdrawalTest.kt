@@ -4,6 +4,10 @@ import kotlin.test.*
 import studio.apps.recorder.play.RecordingPlayback
 import studio.apps.recorder.play.RecordingPlayback.Caption
 import studio.apps.recorder.play.RecordingPlayback.Track
+import studio.apps.recorder.play.RecordingView
+import studio.engine.query.RecordingRow
+import studio.kernel.ContactId
+import studio.kernel.ThreadId
 import studio.media.call.*
 
 class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
@@ -23,7 +27,7 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
     private var atStart = false
     private var pendingFade = false
     private var loseFocus = false
-    private var atPause = false
+    private var duringPause = {}
     private var queued = {}
 
     init {
@@ -68,7 +72,7 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
 
     override fun pause() {
         events += "pause"
-        if (atPause) withdraw()
+        duringPause()
         sounding = false
     }
 
@@ -88,6 +92,7 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
         assertTrue(calls.resumeConnected(call, null, "B"))
         val grant = assertNotNull(path.current.value)
         assertEquals(VoiceOwner.Kind.CALL, grant.kind)
+        path.release(recording) // A late acknowledgement for the old handle.
         repeat(2) {
             queued()
             owner.finishLine(0)
@@ -142,9 +147,98 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
 
     @Test fun withdrawalInsideDeferredPauseDoesNotPauseTwice() {
         loseFocus = true
-        atPause = true
+        duringPause = { withdraw() }
         live.beginLine(0)
         checkCall(listOf("play 200..<5000", "pause"))
+    }
+
+    @Test fun focusWithdrawalWaitsForThePauseBeforeAllowingTheNextCall() {
+        duringPause = { withdraw() }
+        live.beginLine(0)
+        selection.focus(false)
+        assertFalse(sounding)
+        assertEquals(300L, live.positionMs)
+        checkCall(listOf("play 200..<5000", "pause"))
+    }
+
+    @Test fun liveCompletionWithdrawalCannotRevealOrReleaseEarly() {
+        duringPause = {
+            live.beginLine(0)
+            assertFalse(live.playing)
+            withdraw()
+        }
+        live.beginLine(0)
+        live.finishLine(0)
+        assertFalse(sounding)
+        checkCall(listOf("play 200..<5000", "pause"))
+    }
+
+    @Test fun lostPauseReplyLeavesTheGrantQuarantinedEvenAfterWithdrawal() {
+        duringPause = {
+            selection.focus(true)
+            live.play()
+            assertFalse(live.playing)
+            live.finishLine(0)
+            sounding = false
+            withdraw()
+            error("pause reply lost")
+        }
+        live.beginLine(0)
+        val failure = assertFailsWith<IllegalStateException> { selection.focus(false) }
+        assertEquals("pause reply lost", failure.message)
+        assertTrue(live.isClosed)
+        repeat(2) {
+            queued()
+            live.finishLine(0)
+            live.play()
+            live.close()
+            selection.withdraw()
+            val next = object : RecordingPlayback.VoiceClip by this {}
+            assertFailsWith<IllegalStateException> { selection.select(track, next) }
+        }
+        assertFalse(calls.resumeConnected(call, null, "B"))
+        assertSame(recording, path.current.value)
+        assertEquals(listOf("play 200..<5000", "pause"), events)
+    }
+
+    @Test fun aFailedPauseCannotPublishAReplacementCheckpoint() {
+        val rows = track.lines.map {
+            RecordingView.Entry(RecordingRow(it.markMs, ContactId("a"), it.text, false),
+                RecordingView.MessageTarget(ThreadId("t"), it.text))
+        }
+        val take = Track.finished(rows, track.durationMs)
+        val screens = selection.Finished("take", take, { null }, {})
+        val copy = RecordingView.Selection.Saved("take", 0, null)
+        val handle = object : RecordingPlayback.VoiceClip by this {
+            override fun seek(toMs: Long) { events += "seek $toMs" }
+            override fun play(fromMs: Long, untilMs: Long) {
+                sounding = true
+                events += "play $fromMs..<$untilMs"
+            }
+        }
+        val grant = selection.select(take, handle)
+        val view = assertNotNull(screens.replace(grant, copy))
+        view.scrubber.play()
+        duringPause = {
+            assertNull(screens.save(view))
+            view.scrubber.seek(5000)
+            error("pause interrupted")
+        }
+        val failure = assertFailsWith<IllegalStateException> { view.scrubber.pause() }
+        assertEquals("pause interrupted", failure.message)
+        assertTrue(view.scrubber.isClosed)
+        assertFalse(view.scrubber.playing)
+        assertEquals(300L, view.scrubber.positionMs)
+        assertTrue(sounding)
+        selection.withdraw()
+        for (save in listOf(copy, copy.copy())) {
+            assertNull(screens.save(view))
+            assertNull(screens.replace(grant, save))
+            assertNull(screens.replaceMuted(save) { 0L })
+        }
+        assertFalse(calls.resumeConnected(call, null, "B"))
+        assertSame(recording, path.current.value)
+        assertEquals(listOf("seek 0", "play 0..<8000", "pause"), events)
     }
 
     @Test fun unresolvedFadeWithholdsThePathAndCannotBeRetried() {

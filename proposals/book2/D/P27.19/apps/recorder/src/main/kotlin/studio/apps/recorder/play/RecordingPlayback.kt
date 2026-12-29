@@ -73,6 +73,7 @@ internal class RecordingPlayback private constructor(
 
     private var seeking = false
     private var starting = false
+    private var pausing = false
     private var pauseAfterStart = false
     private var visible = true
     private var focused = !soundOn || clip == null
@@ -181,7 +182,8 @@ internal class RecordingPlayback private constructor(
                 return checked { screens.replace(copy, clockMs) }
             }
 
-            fun save(view: RecordingView) = checked { screens.save(view) }
+            fun save(view: RecordingView) =
+                if (busy != 0 || uncertain) null else checked { screens.save(view) }
 
             fun withdraw() = screens.withdraw()
         }
@@ -199,6 +201,7 @@ internal class RecordingPlayback private constructor(
                 player = owner
                 owner.focused = focused
                 owner.output = ::output
+                owner.pauseVoice = { pause(owner, clip) }
                 owner.release = { pause ->
                     if (busy == 0) release(clip, pause) else pendingStop = { release(clip, pause) }
                 }
@@ -207,7 +210,23 @@ internal class RecordingPlayback private constructor(
             }
         }
 
-        // A withdrawn clip can still commit its start, seek or fade before returning to the writer.
+        private fun pause(owner: RecordingPlayback, clip: VoiceClip) = output {
+            owner.pausing = true
+            try {
+                clip.pause()
+            } catch (failure: Throwable) {
+                // A lost pause reply invalidates both a queued stop and a later close.
+                uncertain = true
+                pendingStop = null
+                owner.release = null
+                owner.close()
+                throw failure
+            } finally {
+                owner.pausing = false
+            }
+        }
+
+        // A withdrawn clip can still commit a command before returning to the writer.
         private fun output(command: () -> Unit) {
             busy++
             try {
@@ -239,6 +258,7 @@ internal class RecordingPlayback private constructor(
     }
 
     private lateinit var output: (() -> Unit) -> Unit
+    private var pauseVoice: (() -> Unit)? = null
     private var release: ((Boolean) -> Unit)? = null
     private var claiming = if (soundOn) clip else null
     private val voice = claiming?.claim(track, this)
@@ -256,7 +276,7 @@ internal class RecordingPlayback private constructor(
         get() = if (reveal == null) cursor.activeTick?.let(lines::get) else null
 
     override fun play() {
-        if (isClosed || seeking || starting || playing || !visible || !focused) return
+        if (isClosed || seeking || starting || pausing || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
         cursor.play()
         if (playing && active != null) pressWindow = Any()
@@ -268,7 +288,7 @@ internal class RecordingPlayback private constructor(
                 starting = false
                 if (pauseAfterStart) {
                     pauseAfterStart = false
-                    if (!isClosed) voice.pause()
+                    if (!isClosed) pauseVoice?.invoke()
                 }
             }
         }
@@ -315,7 +335,7 @@ internal class RecordingPlayback private constructor(
         advanceBy(0)
         if (!playing) return
         cursor.pause()
-        voice?.pause()
+        pauseVoice?.invoke()
     }
 
     private fun focus(hasFocus: Boolean) {
@@ -332,7 +352,7 @@ internal class RecordingPlayback private constructor(
     fun seekLine(index: Int) = seek(lines[index].markMs)
 
     override fun seek(offsetMs: Long) {
-        if (isClosed || seeking) return
+        if (isClosed || seeking || pausing) return
         check(reveal == null)
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
@@ -372,7 +392,7 @@ internal class RecordingPlayback private constructor(
     }
 
     fun beginLine(index: Int) {
-        if (isClosed) return
+        if (isClosed || pausing) return
         check(reveal != null && active == null)
         require(index == next && index in lines.indices)
         active = index
@@ -398,6 +418,7 @@ internal class RecordingPlayback private constructor(
     }
 
     private fun complete(index: Int, hurried: Boolean) {
+        if (pausing) return
         // Consume the line before sampling. The clip can call back synchronously.
         active = null
         pressWindow = null
@@ -406,7 +427,7 @@ internal class RecordingPlayback private constructor(
         val cut = playing
         cursor.pause()
         if (cut && voice != null) {
-            if (hurried) output { voice.fadeOut(40) } else voice.pause()
+            if (hurried) output { voice.fadeOut(40) } else pauseVoice?.invoke()
         }
         if (isClosed) return
         next++

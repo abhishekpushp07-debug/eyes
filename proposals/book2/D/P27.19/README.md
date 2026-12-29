@@ -151,3 +151,17 @@ When the old stop loses confirmation during restore, the reserved successor stay
 unclaimable. Withdraw the selection to retire that unused handle exactly once on
 its own silence check. This does not release the original grant or clear the
 selection's uncertainty. Never alias the two handles.
+
+## Withdrawing during pause or live completion
+
+Ordinary pause, focus loss and live completion keep the grant through the clip's
+synchronous pause. An in-flight pause rejects replay, seek, nested line control
+and checkpoint publication. Withdrawal closes the cursor immediately. After
+pause returns, confirm silence on the same handle before releasing it. The
+withdrawn line cannot reveal. A following call needs its own grant and focus.
+
+A thrown pause closes the cursor and quarantines the selection, even if the
+clip appears quiet. Do not issue another pause or release from a saved cursor.
+Both muted and voice replacement require separate host reconciliation after
+an uncertain stop. The synthetic fixture checks pending and committed output,
+including a lost reply and a late release while the next call is active.
