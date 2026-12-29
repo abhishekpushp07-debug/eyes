@@ -72,17 +72,14 @@ internal class KeptCallTest {
                 "Orla",
                 listOf("Recording · 0:52", "3 Nov 2030"),
                 lines,
-                lines.associate {
-                    it.seq to
-                        Mark.None
-                },
+                lines.associate { it.seq to Mark.None },
             )
         val hung = mutableListOf<Int>()
         onPhone({ shown(page, at = 40, hung::add) }) {
             assertTrue(nodes().any { it.words == "Orla, 0:40. Line 40" })
             assertTrue(nodes().any { it.words == "You, 0:39. Line 39" }, "The line before it is still in sight")
             assertTrue(nodes().none { it.words.endsWith("Line 0") })
-            assertTrue(nodes().first { it.words == "Save" }.press?.invoke() == true)
+            assertTrue(nodes().first { it.words == "Save as evidence" }.press?.invoke() == true)
             assertEquals(listOf(39), hung)
         }
     }
