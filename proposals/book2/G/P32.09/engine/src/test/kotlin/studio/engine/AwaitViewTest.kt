@@ -374,4 +374,31 @@ internal class AwaitViewTest {
         assertEquals(2000L, tick())
         assertTrue(player.seen.isEmpty())
     }
+
+    @Test fun focusLossDuringAGateBreaksSettleEvenWhenReceiptAndSettleWereDueTogether() {
+        val player = Player(Time())
+        player.item(7)
+        var gate = false
+        var screen = pin
+        var receipt = 2000L
+        fun tick() = player.drain.pump(player, { !gate }, { screen }, { false }, {}) { receipt }
+        assertEquals(2000L, tick())
+        player.time.now = 1500
+        receipt = 500L
+        gate = true
+        screen = file
+        assertEquals(500L, tick())
+        player.time.now = 2000
+        receipt = Long.MAX_VALUE
+        screen = pin
+        assertEquals(Long.MAX_VALUE, tick())
+        assertTrue(player.seen.isEmpty())
+        player.time.now = 2200
+        gate = false
+        assertEquals(1800L, tick())
+        assertEquals(17800L, player.drain.capture()!!.remaining.fallbackLeftMs)
+        player.time.now = 4000
+        assertEquals(Long.MAX_VALUE, tick())
+        assertEquals(listOf(7), player.seen)
+    }
 }

@@ -58,3 +58,8 @@ also calling ViewWait.schedule. Pause before backgrounding. Resume with fresh vi
 pumping. Capture together with the queue. Restore against its rebuilt front step before any pump,
 rejecting a false return. The host still owns cue resolution, queue reconstruction and serialization.
 Tests exercise the receiver-lambda deque and a virtual clock, not a complete Playback instance.
+
+Pump on focus changes even while a host gate blocks delivery. An existing wait tracks
+continuous visibility and active fallback time through the gate. A newly queued step
+starts only when reachable. If a receipt and settle were due together, leaving the
+target before that deadline resets only settle. The receipt can wake the host on time.

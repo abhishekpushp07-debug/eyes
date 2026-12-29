@@ -122,6 +122,12 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
         at = now
     }
 
+    fun focus(now: Long, visible: ViewKey?) {
+        if (retired) return
+        account(now)
+        timer.focus(visible)
+    }
+
     fun checkpoint(now: Long): AwaitView.Saved? {
         if (retired) return null
         account(now)
@@ -153,8 +159,7 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
             retire()
             return null
         }
-        account(now)
-        timer.focus(visible)
+        focus(now, visible)
         disarm()
         val delay = timer.delayMs(instant) ?: return null
         if (delay == 0L) {
@@ -222,6 +227,8 @@ internal class ViewingDrain<M>(
             receiver.afterStep()
             if (paused) return Long.MAX_VALUE
         }
+        // A host gate blocks delivery, but an already reached step still observes focus changes.
+        current()?.focus(clock.monotonicMs(), receiver.visible())
         return receiver.otherDelay()
     }
 
