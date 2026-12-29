@@ -236,11 +236,12 @@ internal class OrbitCamera(
         return output
     }
 
+    // The camera goes round against the finger, so that the near side of the object goes with it.
     private fun rotate(
         horizontal: Double,
         vertical: Double,
     ) {
-        yaw = wrap(yaw + horizontal)
+        yaw = wrap(yaw - horizontal)
         pitch = (pitch + vertical).coerceIn(limits.bottom, limits.top)
     }
 
