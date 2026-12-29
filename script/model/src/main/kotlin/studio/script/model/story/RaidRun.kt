@@ -26,11 +26,16 @@ private data class Guard(
 ) {
     fun steps(opened: List<Step>): List<Step> =
         buildList {
-            add(Step(START, Event.LEFT, unit.id, door))
+            add(step(START, Event.LEFT))
             if (arrives == null) return@buildList
-            add(Step(arrives, Event.REACHED, unit.id, door))
-            if (opened.any { it.at == door && it.minute < arrives }) add(Step(arrives, Event.GONE, unit.id, door))
+            add(step(arrives, Event.REACHED))
+            if (opened.any { it.at == door && it.minute < arrives }) add(step(arrives, Event.GONE))
         }
+
+    fun step(
+        minute: Int,
+        event: Event,
+    ) = Step(minute, event, unit.id, door, unit.id)
 }
 
 /** One door a minute, the first in the minute he leaves. */
@@ -38,14 +43,14 @@ private fun FieldTruth.Runner.run(posts: List<Guard>): FieldRun {
     val steps = mutableListOf<Step>()
     for ((index, door) in doors.withIndex()) {
         val now = minute + index
-        val there = posts.filter { it.door == door && it.arrives != null && it.arrives <= now }.map { it.unit }
+        val there = posts.filter { it.door == door && it.arrives != null && it.arrives <= now }
         if (there.isEmpty()) {
             steps += Step(now, Event.OPEN, name, door)
             continue
         }
-        steps += Step(now, Event.HELD, name, door)
-        if (there.sumOf { it.strength } >= strength) return FieldRun(Degree.CLEAN, steps)
-        return FieldRun(Degree.COSTLY, steps + Step(now, Event.HURT, there.first().id, door))
+        steps += Step(now, Event.HELD, name, door, there.first().unit.id)
+        if (there.sumOf { it.unit.strength } >= strength) return FieldRun(Degree.CLEAN, steps)
+        return FieldRun(Degree.COSTLY, steps + there.first().step(now, Event.HURT))
     }
     return FieldRun(if (matters) Degree.LOST else Degree.COSTLY, steps)
 }

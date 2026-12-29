@@ -9,6 +9,7 @@ import studio.engine.save.SaveFile
 import studio.engine.session.INITIAL
 import studio.engine.session.ReplayCodes
 import studio.engine.session.ViewState
+import studio.engine.session.tells
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
@@ -79,10 +80,8 @@ private fun TitlePack.before(
             }
             inputs++
         }
-    val same =
-        replay is ReplayResult.Finished && replay.step.world.result
-            ?.attempts == result.attempts
-    return found.takeIf { same }
+    val again = (replay as? ReplayResult.Finished)?.step?.world?.result
+    return found.takeIf { again?.tells(result) == true }
 }
 
 private fun World.asks(question: Int): Boolean = pending.interaction == question || question in pending.optional

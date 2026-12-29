@@ -57,6 +57,7 @@ internal class SealedMini(
     private val days = paths.filter { it.endsWith(PACK) && it != "title.pack" }.map { it.removeSuffix(PACK) }
     private val ring = KeyRing((days + TITLE).associateWith { some(SealedPack.KEY_BYTES) })
     private val door = DoorPlace(MINI_ID, ONE, BuildMark.create(some(BuildMark.LENGTH)))
+    val mark get() = door.mark
     val invitation = Invitation.create(ONE, some(Invitation.RANDOM_BYTES))
 
     private fun some(size: Int) = ByteArray(size).also(random::nextBytes)

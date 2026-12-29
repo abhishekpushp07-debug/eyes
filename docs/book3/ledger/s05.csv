@@ -7,23 +7,24 @@ P57.05,built,49f27de59,2026-12-29,SealedFolderTest 7,confirmed by W2 at 3b32cde7
 P57.06,built,4dc6fe345,2026-12-29,ReleasedTitleTest; SealCommandTest; 132 tests of build-logic,built by W1; the release check knows a sealed title; one break of the lead is not re-run yet and no sealed release APK has been built
 P57.07,done,473cebc30,2026-12-29,KeyRotationTest 6,built by W1; checked by the lead; the unnoticed break (a store with two keys) now has a test that goes red with it
 P57.08,done,f2077b142,2026-12-29,TamperTest 11; ClearTextTest 4,built by W1; checked by the lead: both breaks caught; no real APK has been scanned yet
-P57.09,built,4456bcb02,2026-12-29,SealedSourceTest 4; AssetPackSourceRoboTest 6,time on a phone is not measured (DEV)
-P57.10,built,3d427b545,2026-12-29,DoorKeysTest 4,the key store of a real phone has not run (DEV)
+P57.09,done,16eee260b,2026-12-29,SealedSourceTest 6,built by W1; confirmed by W3 (several guests: each his own door) and by audit 3; that the app reads its own list of keys gets its test from W1 (S05/6)
+P57.10,built,cef2954d9,2026-12-29,DoorKeysTest 6,W3 found that a key store that fails while keeping left no sentence for the next start; mended by the lead; waits for a second look
 P57.11,done,b34583a,2026-12-29,PanelFileTest 6,built by W2; checked by the lead who broke it three ways and saw a red test each time
 P57.12,built,095a3a2ca,2026-12-29,PanelWatchTest and PanelSessionTest,NOT confirmed by W1: a wrong proof on a question that closes at once is written as solved; five findings go back to W2
-P57.13,built,3ef44090d,2026-12-29,PanelReportTest,NOT confirmed by W3: a yes that was taken back and erased is still counted; W2 mends it first of all
-P57.14,built,86166b2c3,2026-12-29,PanelReplyTest and SealedRepliesTest 5; PanelPageTest 8,the replies are confirmed by W3; the page wrote an answer as markup in one place and W2 mends it
+P57.13,built,f03acd743,2026-12-29,PanelReportTest and PanelBookTest,a yes carries its day and the last thing he said holds (W3 and audit 3 S05/2); mended by W2; waits for a second look
+P57.14,built,523a2ec23,2026-12-29,PanelPageTest,what a road tells is escaped (W3 and audit 3 S05/8); mended by W2; the case with a yes to his road is still to come
 P57.15,done,db571a751,2026-12-29,PanelBookTest 7,built by W2; confirmed by W1
-P57.16,built,a3d5fc553,2026-12-29,ScreenMarkTest 5,built by W3; W1 found no false name in 250 pictures and 508 of 508 right; the picture check of the pocket is still to be run
+P57.16,built,2feb317db,2026-12-29,ScreenMarkTest 6; PanelMarkTest 1,the mark lies over the story and is read out of a frame of the app; W3 can see it on white and on dark ground when he looks for it: so the picture check fails today and a person has to look at a phone
 P57.18,done,2feb317db,2026-12-29,DoorScreenTest 10; DoorShotsTest 3,built by W3; the lead looked at the pictures and found one break that stayed green (typing while the seal is checked); it has its test
 P57.19,pending-device,2feb317db,2026-12-29,LostMeTest 6; LostMeShotsTest 3,built by W3; confirmed by the lead: a ring that goes away within the six seconds has its test and a soft ground under it; that a tap costs no frame needs a phone
 P57.20,done,114cf1ac5,2026-12-29,AfterEpisodeTest 5; AfterShotsTest 2,built by W3; confirmed by the lead: a reply that does not count as read turns red
 P57.21,done,5cedd483c,2026-12-29,YourPageTest 5; PageShotsTest 2; PanelPageTest 1,built by W3; confirmed by the lead in the app: leaving cancelled itself and is mended; a save button that hands over nothing turns red
-P57.23,built,e8f8c98df,2026-12-29,PanelFlowTest 2; PanelScreensTest 3; PanelPageTest 1; PanelDeskTest 9,the door showed raw keys instead of words (found by W3) and is mended: the seal names the language; W3 is still reading; its BUILD check on the merged manifest has not run
+P57.23,built,cef2954d9,2026-12-29,PanelFlowTest 3; PanelScreensTest 3; PanelPageTest 1; PanelDoorTest 3; PanelMarkTest 1; PanelAgainTest 8; PanelLeavingTest 8,W3 made ten red tests and audit 3 three points: all mended by the lead; waits for a second look; its BUILD check has not run
 P60.01,built,2bc9a29c1,2026-12-29,RoundTest,built by W2; waits for a second agent
-P60.07,built,782770269,2026-12-29,EarlierEditionTest 7,confirmed by W3 except for the look back at a finished day; that is mended and waits for a second look
+P60.07,built,cef2954d9,2026-12-29,EarlierEditionTest 8,confirmed by W3 except for the end of an evening that he finds again; mended by the lead; waits for a second look
 P60.16,done,8aaaf32f0,2026-12-29,BrokenTest 5; PanelScreensTest,built by the lead; confirmed by W3 who found no way for a word to get in
 P60.17,built,f1003c491,2026-12-29,PhaseOfTest,built by W2; the join brought three new tools and the test asked for them
 P60.18,built,431cde9a5,2026-12-29,RemarkTest 5,built by W2; waits for a second agent
 P60.09,done,db80ef590,2026-12-29,StandInsTest 6; RoundStandInsTest 1,built by W3; confirmed by the lead with three breaks: two stayed green (a voice and a picture of the same name) and have their tests
 P60.10,done,78c44b6c6,2026-12-29,RoundLanguagesTest 7,built by W3; confirmed by the lead with two breaks: both stayed green (an empty line and a yes to no words) and have their tests; a language is out for every fault
+P57.17,built,2e31d9202,2026-12-29,TraceTest,built by W1; waits for a second agent

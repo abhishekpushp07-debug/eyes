@@ -58,13 +58,14 @@ public class DoorKeys internal constructor(
         val name = name(title, door)
         open[name] = key
         lost.remove(title)
-        val closed = vault.close(key, name) ?: return false
+        val closed = vault.close(key, name)
         val file = File(folder, name)
         val half = File(folder, "$name$HALF")
         return try {
             file.parentFile?.mkdirs()
-            half.writeBytes(closed)
-            half.renameTo(file)
+            // An empty file opens nothing, and the next start still knows that he was in.
+            half.writeBytes(closed ?: ByteArray(NOTHING))
+            half.renameTo(file) && closed != null
         } catch (_: IOException) {
             false
         }
@@ -77,6 +78,12 @@ public class DoorKeys internal constructor(
         return File(folder, title.value).deleteRecursively()
     }
 
+    public fun forgetAll(): Boolean {
+        open.clear()
+        lost.clear()
+        return folder.deleteRecursively()
+    }
+
     private fun name(
         title: TitleId,
         door: Door,
@@ -84,5 +91,6 @@ public class DoorKeys internal constructor(
 
     private companion object {
         const val HALF = ".half"
+        const val NOTHING = 0
     }
 }
