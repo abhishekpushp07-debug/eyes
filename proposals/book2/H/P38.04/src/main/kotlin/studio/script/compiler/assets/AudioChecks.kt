@@ -1,7 +1,12 @@
 package studio.script.compiler.assets
 
 import java.math.BigDecimal
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
 import studio.script.compiler.report.AudioLedger
 import studio.script.compiler.assets.AudioProvenance.Asset
 import studio.script.compiler.assets.AudioProvenance.Use
@@ -29,6 +34,28 @@ internal object AudioChecks {
 
     data class Manifest(val issues: Map<String, String>, val packAssets: Map<String, String>?)
 
+    // Only called after provenance has checked the slug and the bundle directory.
+    private fun matchesTake(stage: Path, asset: Asset): Boolean {
+        val file = stage.resolve(asset.id).resolve("${asset.id}.ogg")
+        return try {
+            if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) != asset.bytes) return false
+            val digest = MessageDigest.getInstance("SHA-256")
+            Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var remaining = asset.bytes
+                while (remaining > 0) {
+                    val n = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                    if (n <= 0) return false
+                    digest.update(buffer, 0, n)
+                    remaining -= n
+                }
+                input.read() == -1 && HexFormat.of().formatHex(digest.digest()) == asset.sha256
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     /** One read per take for both the local report and the pack decision. */
     fun checkStaged(
         buildDir: Path,
@@ -46,7 +73,9 @@ internal object AudioChecks {
         for (id in tags.keys - ids) issues[id] = "AUDIO_NOTE_INVALID"
         val report = AudioLedger.write(buildDir, manifest) { asset ->
             val data = AudioProvenance.staged(stage, asset, proofs[asset.id])
-            check(asset, data, targets, tags[asset.id].orEmpty())?.let { issues[asset.id] = it }
+            val issue = check(asset, data, targets, tags[asset.id].orEmpty())
+            if (issue != null) issues[asset.id] = issue
+            else if (!matchesTake(stage, asset)) issues[asset.id] = "ASSET_CHECKSUM_MISMATCH"
             data
         }
         return Manifest(issues, report.packAssets.takeIf { issues.isEmpty() })

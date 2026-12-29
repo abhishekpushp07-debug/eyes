@@ -35,3 +35,9 @@ It reads each sidecar once. Only consume a non-null packAssets result. The local
 is diagnostic even on failure. Keep staging frozen until packing finishes.
 Run the command above with AudioChecksTest to reproduce a missing permission and a
 second mismatched tag in one batch, then correct both to admit both hashes.
+
+On JDK 17+, the staged check streams each otherwise eligible <id>/<id>.ogg
+and verifies its byte count and SHA-256 before exposing the batch. A missing,
+linked or changed file blocks the projection even if its original sidecar remains.
+The batch test replaces three bytes with three different bytes, then removes the
+take and links a different take with matching bytes. All three must block packing.

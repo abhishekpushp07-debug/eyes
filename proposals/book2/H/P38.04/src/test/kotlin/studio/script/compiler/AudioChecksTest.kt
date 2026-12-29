@@ -78,11 +78,14 @@ class AudioChecksTest {
     @Test fun oneBadTakeBlocksTheWholeProjectionButBothRowsRemainLocal() {
         val stage = temp.newFolder().toPath()
         val build = temp.newFolder().toPath()
-        val assets = listOf(asset, asset.copy(id = "w"))
+        val hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        val assets = listOf("v", "w").map { asset.copy(id = it, bytes = 3, sha256 = hash) }
         val proofs = assets.associate { it.id to Declaration(it.sha256, consent = "external") }
         for (take in assets) {
             val sidecar = Files.createDirectory(stage.resolve(take.id)).resolve("sidecar.json")
-            Files.writeString(sidecar, (data - "consent" + ("licence" to "fixture")).entries.joinToString(", ", "{", "}") {
+            Files.writeString(sidecar.resolveSibling("${take.id}.ogg"), "abc")
+            val measured = data + ("output_sha256" to hash)
+            Files.writeString(sidecar, (measured - "consent" + ("licence" to "fixture")).entries.joinToString(", ", "{", "}") {
                 """"${it.key}": "${it.value}""""
             })
         }
@@ -94,6 +97,17 @@ class AudioChecksTest {
         assertNull(AudioChecks.checkStaged(build, stage, assets, proofs, tags).packAssets)
         val valid = AudioChecks.checkStaged(build, stage, assets, proofs, mapOf("w" to listOf("0.38")))
         assertEquals(assets.associate { it.id to it.sha256 }, valid.packAssets)
+
+        fun inspect(batch: List<Asset> = assets) = AudioChecks.checkStaged(build, stage, batch, proofs, emptyMap())
+        val file = stage.resolve("w/w.ogg")
+        assertNull(inspect(assets.map { it.copy(bytes = 2) }).packAssets)
+        Files.writeString(file, "xyz")
+        assertEquals(mapOf("w" to "ASSET_CHECKSUM_MISMATCH"), inspect().issues)
+        assertNull(inspect().packAssets)
+        Files.delete(file)
+        assertNull(inspect().packAssets)
+        Files.createSymbolicLink(file, stage.resolve("v/v.ogg"))
+        assertNull(inspect().packAssets)
     }
 
     @Test fun noteWithNoManifestEntryCannotDisappear() {
