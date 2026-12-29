@@ -1,0 +1,23 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -22,6 +22,7 @@
+     internal val data: JsonObject,
+     public val ref: SourceRef,
+     internal val paper: PaperInput? = null,
++    internal val scan: ScanInput? = null,
+ ) {
+     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
+ 
+@@ -145,7 +146,11 @@
+                         }
+                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+                             val at = SourceRef(name, source.line("$kind[$i]"))
+-                            if (kind == "doc" && "block" in data) {
++                            if (kind == "doc" && "kind" in data) {
++                                val scan = readScan(data, at) { source.line("doc[$i].line[$it]") }
++                                problems.addAll(scan.problemsOrEmpty())
++                                BindingBlock(data, at, scan = scan.getOrNull())
++                            } else if (kind == "doc" && "block" in data) {
+                                 val input = readPaper(data, at) { source.line("doc[$i].$it") }
+                                 problems.addAll(input.problemsOrEmpty())
+                                 BindingBlock(data, at, input.getOrNull())

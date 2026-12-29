@@ -6,4 +6,12 @@ Keep P31.02–04 alongside this directory. Input is a parsed scan and inspected 
 Rectangles use normalized edges. Reading order compares row centers top to bottom then left to right.
 Overlap is the fraction of the smaller box. This draft uses 450,000 bytes for 450 KB. Confirm with the asset inspector.
 Pass only the fallback to the reader when regions or art are owed. Keep the brief and report in compiler output only.
-Actual asset inspection, parser, full episode transcription, brief export and P31.07 viewer wiring remain open.
+Actual asset inspection, Tomlj parsing, brief export and P31.07 viewer wiring remain open.
+
+For positioned source tables run `bash binding.sh LIB CORE BASE` with the same compiler libraries,
+serialization core and technical tree as P31.04. Applies P31.03 and ScanInput.patch to a temporary
+BindingFile. Each line has string words and optional numeric region [left, top, right, bottom].
+Use scannedPapers with episode-local legacy documents and inspector facts before pack creation.
+Check table.failed even on success. The art note comes from the script by pin, never from a binding.
+The test substitutes positioned TOML values and JSON types. Real Tomlj, asset inspection and pack
+emission remain unverified.
