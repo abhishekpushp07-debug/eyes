@@ -17,7 +17,7 @@ internal data class RoomSeat(
 
 /** Who sits where, seen from where he stands. [across] is one table with two chairs, otherwise it is a room with a bench. */
 @Immutable
-internal class RoomPlan(
+internal data class RoomPlan(
     val seats: PersistentList<RoomSeat>,
     val across: Boolean = false,
 ) {

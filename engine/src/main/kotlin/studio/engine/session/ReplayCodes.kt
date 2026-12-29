@@ -9,6 +9,7 @@ import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.address
 import studio.engine.vm.addressed
+import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
 import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
@@ -17,6 +18,8 @@ import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
@@ -34,6 +37,12 @@ internal class ReplayCodes(
         result.carry.inventory.pins.keys
             .sortedBy { it.value }
     private val threads = title.cast.threads.map { it.id }
+    private val files by lazy {
+        title.files
+            ?.files
+            .orEmpty()
+            .map { it.id }
+    }
 
     fun record(episode: CurrentEpisode): Replay {
         val compact = mutableListOf<Int>()
@@ -68,6 +77,7 @@ internal class ReplayCodes(
             when (val answer = attempt.answer) {
                 is ClauseTarget -> composed(index, answer)
                 is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
+                is SetOf -> laid(index, answer)
                 else -> write(Input.Choose(index, attempt.answers.last().option))
             }
             return
@@ -87,6 +97,26 @@ internal class ReplayCodes(
         add(text.length)
         text.mapTo(this) { it.code }
     }
+
+    /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
+    private fun MutableList<Int>.laid(
+        interaction: Int,
+        table: SetOf,
+    ) {
+        val papers = table.items.mapNotNull { paper(it) }
+        addAll(listOf(LAID, interaction, papers.size))
+        papers.forEach(::addAll)
+    }
+
+    private fun paper(paper: Target): List<Int>? =
+        when (paper) {
+            is Target.Pick -> listOf(ANSWER, paper.index)
+            is Target.Pin -> listOf(PIN, pins.position(paper.id))
+            is Target.File -> listOf(FILE, files.position(paper.id))
+            is Target.Line -> listOf(FILE, files.position(paper.file))
+            is LogRowTarget -> listOf(FILE, files.position(paper.file))
+            else -> paper.messageRow()?.let { (thread, seq) -> listOf(BOOKMARK, threads.position(thread), seq) }
+        }
 
     @Suppress("CyclomaticComplexMethod")
     private fun MutableList<Int>.write(input: Input) {
@@ -134,6 +164,18 @@ internal class ReplayCodes(
 
     private fun <T> List<T>.position(value: T): Int = indexOf(value).also { check(it in indices) }
 
+    /** Null when the codes no longer fit the script they were written with. */
+    fun journalOrNull(): Journal? =
+        try {
+            journal()
+        } catch (_: IndexOutOfBoundsException) {
+            null
+        } catch (_: NoSuchElementException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
     fun journal(): Journal {
         val codes = result.replay.codes
         val source = codes.iterator()
@@ -175,10 +217,20 @@ internal class ReplayCodes(
 
             ANSWER -> Input.Submit(next(), Target.Pick(next()))
 
+            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
+
             // The VM treats an empty, unaddressed message fragment as an unmatched target.
             MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
 
             else -> choices[tag]
+        }
+
+    private fun Iterator<Int>.paper(): Target =
+        when (next()) {
+            ANSWER -> Target.Pick(next())
+            PIN -> Target.Pin(pins[next()])
+            FILE -> Target.File(files[next()])
+            else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
         }
 
     private fun Iterator<Int>.fill(limit: Int): Input.Fill {
@@ -210,5 +262,9 @@ internal class ReplayCodes(
         const val SAVE_PART = -14
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
+        const val LAID = -17
+
+        // Only among the papers of a case.
+        const val FILE = -1
     }
 }

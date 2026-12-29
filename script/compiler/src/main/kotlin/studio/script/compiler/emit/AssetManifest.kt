@@ -72,7 +72,9 @@ private fun collectFiles(
     dir: Path,
     problems: MutableList<Problem>,
 ): List<AssetFile> {
-    val entries = TitleWalker.files(dir).filter { it.startsWith(dir.resolve("assets")) }
+    val assetDir = dir.resolve("assets")
+    val entries =
+        TitleWalker.files(dir).filter { it.startsWith(assetDir) && !it.toString().endsWith(Missing.RECORD_FILE) }
     val (sidecars, assets) = entries.partition { it.extension == "json" }
     val pending = sidecars.toMutableSet()
     val files =

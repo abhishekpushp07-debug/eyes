@@ -12,13 +12,24 @@ import studio.script.model.story.Watcher
 
 /** The social app as the story has shown it so far. Everything in here is revealed, or counted from what is. */
 public object Social {
-    /** One line somebody put up. [body] is null once it ended or was taken down, unless the player had kept it. */
+    /**
+     * One line somebody put up. [body] is null once it ended or was taken down, unless the player had kept it: then it has the words
+     * of that moment. [change] is the last thing that happened to it, also to a kept one.
+     */
+    @Suppress("LongParameterList")
     public data class Line(
         val place: PlayerPin,
         val from: ContactId,
         val at: StoryInstant?,
         val body: Body?,
         val kept: Boolean = false,
+        val change: Change? = null,
+    )
+
+    /** New words at this minute, or taken down when [gone]. */
+    public data class Change(
+        val at: StoryInstant?,
+        val gone: Boolean,
     )
 
     /** Something with a place of its own, which the player can keep. */

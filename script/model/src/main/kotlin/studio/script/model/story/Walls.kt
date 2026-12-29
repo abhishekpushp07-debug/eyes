@@ -14,7 +14,10 @@ import studio.script.model.FrozenListSerializer
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.InstantSerializer
 
-/** The part of the story the wall shows. Everything on a wall is placed in true milliseconds after [starts]. */
+/**
+ * The part of the story the wall shows. Everything on a wall is placed in true milliseconds after [starts]. A camera whose
+ * clock is wrong recorded the same minutes by its own clock, so its films can lie before zero or after [lengthMs].
+ */
 @Serializable
 public data class WallSpan(
     val starts: StoryInstant,

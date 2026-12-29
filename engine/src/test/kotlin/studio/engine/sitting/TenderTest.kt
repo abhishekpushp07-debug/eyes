@@ -85,6 +85,29 @@ internal class TenderTest {
             assertEquals(Tender.Sent, lay(paper))
             assertEquals(listOf(nobody, home), sent.map { (it.target as Target.Against).claim })
             assertEquals(listOf(listOf(FIRST), listOf(SECOND)), listOf(chosen(FIRST), chosen(SECOND)))
+            val record = assertNotNull(reader.view(session.state.value)).record.lines
+            val put =
+                listOf("Nobody came.", "I was at home.").map {
+                    "D-1" to
+                        "Register, “Opened at nine” · put to “$it”"
+                }
+            assertEquals(put, record.filter { it.mark != null }.map { it.mark to it.text })
+        }
+    }
+
+    @Test
+    fun theRecordNamesTheVeryThingOfSeveralThatFit() {
+        val either = listOf(paper, witness).map { Target.Against(nobody, it) }
+        hearing(exhibit.copy(options = listOf(against(home), OptionDef("Either", targets = either)))).sit {
+            assertEquals(Tender.Sent, lay(witness))
+            val view = assertNotNull(reader.view(session.state.value))
+            assertEquals(
+                "desk, “I closed at six.” · put to “Nobody came.”",
+                view.record.lines
+                    .single { it.mark == "D-1" }
+                    .text,
+            )
+            assertEquals(witness, view.exhibits.single().item)
         }
     }
 
@@ -163,6 +186,27 @@ internal class TenderTest {
             assertEquals(Tender.Late, reader.tender(old, listOf(paper)) { sent.add(it) })
             assertEquals(TOP, sent.size)
             assertEquals(before, session.journal)
+        }
+    }
+
+    /** A tap in the wrong moment is nobody's mistake, whatever the paper would have been worth. */
+    @Test
+    fun anOldFrameIsLateAndNeverAMiss() {
+        val open = exhibit.copy(resolution = Resolution.OPTIONAL, next = says(ash, "One moment."))
+        val cases =
+            listOf(
+                Tender.Unmoved to (hearing(exhibit) to listOf(Target.File(slip))),
+                Tender.OutOfTurn(nell) to (hearing(open, floor = nell) to listOf(paper)),
+                Tender.Refused(ChainVerdict.TooFew(PAIR - TOP)) to (hearing(chain) to listOf(paper)),
+            )
+        for ((now, case) in cases) {
+            val (room, items) = case
+            room.sit {
+                val old = session.state.value.let { it.copy(committedInputs = it.committedInputs.inc()) }
+                assertEquals(now, reader.tender(session.state.value, items) { sent.add(it) })
+                assertEquals(Tender.Late, reader.tender(old, items) { sent.add(it) })
+                assertTrue(sent.isEmpty())
+            }
         }
     }
 

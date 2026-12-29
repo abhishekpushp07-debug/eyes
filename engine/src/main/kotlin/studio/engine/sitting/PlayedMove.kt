@@ -9,12 +9,16 @@ import studio.script.model.story.question
 
 /** A move in the numbers the machine counts with. The writer names lines and the first words of an option. */
 internal class PlayedMove(
+    written: Sitting.Move,
     val ask: Int,
-    val kind: Sitting.MoveKind,
-    val voices: Int,
     val strikes: List<Int>,
     val answers: List<Reply>,
 ) {
+    /** Where it is asked. */
+    val pc: Int = written.at.pc
+    val kind: Sitting.MoveKind = written.kind
+    val voices: Int = written.voices
+
     /** What the other side puts in after [option]. */
     class Reply(
         val option: Int,
@@ -29,9 +33,8 @@ internal fun EpisodePack.played(sitting: Sitting): List<PlayedMove> =
         val ask = question(move) ?: return@mapNotNull null
         val question = interactions[ask]
         PlayedMove(
+            move,
             ask,
-            move.kind,
-            move.voices,
             move.strikes.mapNotNull(question::option),
             move.answers.mapNotNull { row ->
                 question.option(row.option)?.let { PlayedMove.Reply(it, row.by, row.item) }

@@ -44,7 +44,7 @@ internal class SittingSheetTest {
 
     @Test
     fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
-        val floor = listOf(Sitting.Floor(from = 3, who = theo))
+        val floor = listOf(Sitting.Floor(from = hearingLine(3), who = theo))
         HearingSession(talk, sitting = { it.copy(floors = floor) }).use { hearing ->
             val seats = hearing.view.plan(hearing.cast).seats
             assertEquals(listOf("Theo"), seats.filter { it.floor }.map { it.name })

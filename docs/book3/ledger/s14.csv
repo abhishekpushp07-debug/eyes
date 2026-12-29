@@ -1,15 +1,20 @@
 id,status,commit,date,checks,notes
-P70.01,built,81afcea1d,2026-12-29,"JVM SittingsTest 2, ClausesTest 2, ChainVerdictTest 4 green",wants a second agent; a damaged table is StoryTableTest's (S02)
-P70.02,done,bb346d94b,2026-12-29,"JVM VoicesTest 6 green; built by A, checked by the lead with 2 breaks, both caught",the name behind an unknown number is known from the pin that names it
-P70.03,done,7666c5ed1,2026-12-29,"JVM RecordLinesTest 7 green; built by A, checked by the lead with 2 breaks, both caught",Heard (P30.08) replaces RoomSpeech when it joins
-P70.08,built,b60131066,2026-12-29,"JVM SittingBindingTest 6 green; built by B, checked by the lead with 2 breaks, both caught",done when S01's TableSpec row calls it from the compiler
-P71.01,built,7eeecf7ee,2026-12-29,JVM CompositionTest 9 green,wants a second agent
-P71.02,built,56aaeb1a2,2026-12-29,JVM StatementReaderTest 5 green,wants a second agent
+P70.01,done,81afcea1d,2026-12-29,"JVM SittingsTest 2, ClausesTest 2, ChainVerdictTest 4 green; confirmed by AUDIT-1 (decision 41)",a damaged table is StoryTableTest's (S02)
+P70.02,built,bb346d94b,2026-12-29,"JVM VoicesTest 6 green","back from done: AUDIT-1 S14.2 (serious), S14.6, 7, 9; the two breaks of the lead had been too few"
+P70.03,built,7666c5ed1,2026-12-29,"JVM RecordLinesTest 7 green","back from done: AUDIT-1 S14.1, 3, 4, 5 (serious), S14.8, 10"
+P70.04,done,7bf8ddbd5,2026-12-29,"JVM RecordMarksTest green; built by A, checked by the lead with 1 break, caught",its placeholder for the list of answers is being replaced by the machine's
 P70.05,done,b8a4ba16a,2026-12-29,"JVM SittingReaderTest 8 green; built by A, checked by the lead with 3 breaks, all caught","an answer after the sitting cannot turn its outcome"
+P70.06,done,8f9f73a23,2026-12-29,"JVM TenderTest green; built by A, checked by the lead with 3 breaks; the one that lived has its test since 173f193f3 and is caught",
 P70.07,done,455cdf954,2026-12-29,"JVM CustodyClockTest 5 green; built by A, checked by the lead with 1 break, caught",story minutes only; no real time runs in it
-P70.09,built,1173834be,2026-12-29,JVM ChainTargetsTest 6 green in the run of its builder,wants a second agent
-P70.10,built,89639490b,2026-12-29,built by B,wants a second agent; moves to S01's SeasonCheck
-P70.11,built,08983aba8,2026-12-29,titles/_fixtures/p70 parses,compiles as a title when the sittings row is in
-P70.13,pending-build,494027731,2026-12-29,"9 tests and 28 pictures green in look.sh; the real Android build is being run now",one drawing lane is not the real build
+P70.08,done,02af71a55,2026-12-29,"JVM SittingBindingTest 5 and BindingsReferenceTest green on S01's registry; built by B, checked by the lead with 5 breaks around it, all caught",the work order says now what was built
+P70.09,built,1173834be,2026-12-29,"JVM ChainTargetsTest 6 green; built by B, checked by the lead with 3 breaks, all caught","not connected: TargetBinding calls it when joined is merged; until then no script can use it"
+P70.10,built,02af71a55,2026-12-29,"JVM SittingCheckTest green; built by B, checked by the lead with 5 breaks, 2 caught","3 rules of MoveRules want a test; B writes them"
+P70.11,built,08983aba8,2026-12-29,"JVM PracticeHearingTest 2 green: the four outcomes are the rulings the player reads","its SIM checks (played to the end, every option reached) come with P70.12"
+P70.13,done,494027731,2026-12-29,"real Android build: RecordPageTest, SittingSheetTest and 28 pictures compared, green; built by C, checked by the lead with 3 breaks, all caught",
+P70.14,built,f629455c5,2026-12-29,"real Android build: RoomShotsTest green, 32 pictures compared",the figures get a second pass before it is checked
+P70.15,done,33cde7012,2026-12-29,"real Android build: TableTest 7 green, 40 pictures compared, a damaged picture is noticed; built by C, checked by the lead with 4 breaks, all caught",one wish on top: the held line in words on the open paper
+P71.01,done,7eeecf7ee,2026-12-29,"JVM CompositionTest 9 green; confirmed by AUDIT-1 (decision 41)",
+P71.02,done,56aaeb1a2,2026-12-29,"JVM StatementReaderTest 6 green; confirmed by AUDIT-1 (decision 41); its S14.11, a page signed again unchanged, has a test now",
 P71.03,built,d2b53468e,2026-12-29,"JVM ComposedReplyTest 4 green on top of S02's save format 3; engine 744, sim 106, compiler 389 in one run, only PackBudgetTest red under load",S02 allowed us to carry it; one of S02's crew reads it
-P71.04,built,HEAD,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end
+P71.04,built,951e61e4b,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end
+P71.05,built,6e5ceb5b3,2026-12-29,"JVM ComposedJournalTest 2, HalfWrittenTest 3 green; engine and sim 976, model and compiler 642 on the merged tree",S02 read the patch and lets us carry it; wants a second agent

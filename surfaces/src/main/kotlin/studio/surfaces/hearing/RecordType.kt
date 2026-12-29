@@ -27,7 +27,7 @@ internal data class RecordRow(
     val spokenMs: Long = AT_ONCE,
 )
 
-internal class RecordSheet(
+internal data class RecordSheet(
     val title: String,
     val rows: PersistentList<RecordRow>,
 )

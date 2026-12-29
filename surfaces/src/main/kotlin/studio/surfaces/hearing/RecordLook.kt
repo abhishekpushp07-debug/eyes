@@ -29,6 +29,17 @@ internal class RecordInk(
     val stamp: Color = colors.link.inkOn(paper, colors.onPaper)
     val held: Color = own.copy(alpha = WASH)
 
+    /** The ink of a marker: the colour of a kept thing, as bright as a marker is on paper. The words stay readable through it. */
+    val flag: Color = colors.pin.glowing()
+    val marker: Color = flag.copy(alpha = STROKE)
+
+    private fun Color.glowing(): Color {
+        val most = maxOf(red, green, blue)
+        val grey = minOf(red, green, blue) * GREY
+        val glow = most - grey
+        return if (glow < PALE) this else Color((red - grey) / glow, (green - grey) / glow, (blue - grey) / glow)
+    }
+
     private fun Color.inkOn(
         paper: Color,
         fallback: Color,
@@ -45,6 +56,9 @@ internal class RecordInk(
         const val QUIET = 0.74f
         const val HAIR = 0.2f
         const val WASH = 0.1f
+        const val STROKE = 0.55f
+        const val GREY = 0.8f
+        const val PALE = 0.2f
         const val READABLE = 5f
         const val FLARE = 0.05f
         const val COAT = 0.92f
@@ -68,12 +82,16 @@ internal class RecordLook(
     val number: TextStyle = type.meta.copy(color = ink.quiet, textAlign = TextAlign.End)
     val stamp: TextStyle = type.meta.copy(color = ink.stamp, fontWeight = FontWeight.Bold)
     val title: TextStyle = type.narration.copy(color = ink.words)
+    val sheet: TextStyle = type.label.copy(color = ink.words)
 
     /** A typed record is monospaced. No phone has such letters for Devanagari: those stand in the reading size instead. */
-    fun words(row: RecordRow): TextStyle =
+    fun words(
+        words: String,
+        struck: Boolean = false,
+    ): TextStyle =
         when {
-            row.words.any { it in DEVANAGARI } -> if (row.struck) writtenStruck else written
-            else -> if (row.struck) typedStruck else typed
+            words.any { it in DEVANAGARI } -> if (struck) writtenStruck else written
+            else -> if (struck) typedStruck else typed
         }
 }
 

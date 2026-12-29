@@ -70,6 +70,16 @@ internal class StatementReaderTest {
         }
 
     @Test
+    fun aRefusedPageThatIsSignedAgainUnchangedIsRefusedAloudAgain() =
+        atTheDesk { reader ->
+            repeat(TWICE) { assertEquals(Signing.SENT, sign(reader, reader.page(frame).keep(TUESDAY))) }
+            assertEquals(List(TWICE) { "And what did you do?" }, said().filter { it in ANSWERS })
+        }
+
+    /** The day stands on the page: written the first time, given back the second. */
+    private fun Composition.keep(clause: Int) = if (places.any { it.standing != null }) this else write(clause)
+
+    @Test
     fun aSignedPageCannotBeSignedAgain() =
         atTheDesk { reader ->
             val before = frame
@@ -130,6 +140,7 @@ internal class StatementReaderTest {
         const val KNEW = 3
         const val KNEW_PLACE = 2
         const val ONCE = 1
+        const val TWICE = 2
         val ANSWERS = setOf("And what did you do?", "Thank you.")
     }
 }

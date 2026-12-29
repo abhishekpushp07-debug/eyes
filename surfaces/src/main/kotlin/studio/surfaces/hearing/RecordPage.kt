@@ -204,7 +204,7 @@ private fun Modifier.ruled(look: RecordLook): Modifier =
 
 private const val RECORD = "hearing.record"
 private const val LATEST = "hearing.record.latest"
-private const val HAIR = 1
+internal const val HAIR = 1
 private const val HEAD = "head"
 private const val LINE = "line"
 private const val FOOT = "foot"

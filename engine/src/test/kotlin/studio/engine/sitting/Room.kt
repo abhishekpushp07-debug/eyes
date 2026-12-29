@@ -14,8 +14,8 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
+import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
-import studio.engine.world.AttemptState
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -159,28 +159,19 @@ internal class Room(
         )
     private val start = World.start(title, pack)
     private var journal = Journal()
-    private val given = mutableMapOf<Int, List<Answered>>()
-    var world: World = Vm.run(pack, start).world
+    private val opening = Vm.run(pack, start)
+    private val rows = StoryRows.Builder().record(opening)
+    var world: World = opening.world
         private set
 
     fun play(input: Input) {
         val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
-        for ((ask, attempt) in step.world.pending.attempts) {
-            val before = world.pending.attempt(ask)
-            val timedOut = attempt.state == AttemptState.TIMED_OUT && before.state != attempt.state
-            val option = (attempt.tried - before.tried).singleOrNull() ?: if (timedOut) TIME_OUT else continue
-            val answer = Answered(option, (input as? Input.Submit)?.target, world.nextSeq, world.clock)
-            given[ask] = answers(ask) + answer
-        }
         journal = journal.append(input, world, step)
+        rows.record(step)
         world = step.world
     }
 
-    /** What the machine will remember of every answer once it has a list of them. */
-    fun answers(ask: Int): List<Answered> = given[ask].orEmpty()
-
-    fun view(revealed: Int = world.seq): SittingView? =
-        SittingBook(pack).open(frame(revealed), title.files, ::answers)?.view
+    fun view(revealed: Int = world.seq): SittingView? = SittingBook(pack).open(frame(revealed), title.files)?.view
 
     /** The world as a restart finds it: nothing is left but the inputs. */
     fun rebuild() {
@@ -189,7 +180,7 @@ internal class Room(
 
     fun frame(revealed: Int = world.seq): SessionState =
         SessionState(
-            RevealedWorld(world, revealed, pack),
+            RevealedWorld(world, revealed, pack, rows.build()),
             DirectorState(revealed = revealed, locked = false),
             SessionStatus.PLAYING,
         )
@@ -220,8 +211,6 @@ internal class Room(
     ) = ThreadDef(id, id.value, kind, id.value, HOST, listOf(ash) + others)
 
     private companion object {
-        // An existing option, so that nobody comes to rely on this number.
-        const val TIME_OUT = 0
         val HOST =
             sample()
                 .first.cast.threads

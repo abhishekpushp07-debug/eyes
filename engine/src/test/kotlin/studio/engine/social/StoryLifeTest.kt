@@ -12,14 +12,15 @@ import kotlin.test.assertTrue
 /** Posted at 22.10 for ten hours: there last night, gone at 08.10. */
 @Suppress("MagicNumber")
 class StoryLifeTest {
-    private val table = SocialTable(stories = listOf(Story("sleeve", 0, minutes = 600), Story("lamp", 1, minutes = 30)))
+    private val table =
+        SocialTable(story = listOf(Story("sleeve", pc(0), minutes = 600), Story("lamp", pc(1), minutes = 30)))
     private val sleeve = line(1, day(1, 22, 10), "Look at this sleeve")
     private val lamp = line(2, day(1, 22, 10), "And the lamp")
 
     private fun ring(
         minute: StoryInstant?,
         kept: Set<PlayerPin> = emptySet(),
-    ) = source(listOf(sleeve), minute, 1 to table, kept = kept).feed()
+    ) = source(listOf(sleeve), minute, table, kept = kept).feed()
 
     @Test
     fun itIsThereOneMinuteBeforeItsEndAndGoneAtIt() {
@@ -44,7 +45,7 @@ class StoryLifeTest {
     @Test
     fun itEndsInTheNextEpisodeBeforeThatEpisodeSaysAnything() =
         assertFalse(
-            source(listOf(sleeve), day(2, 9), 1 to table, 2 to SocialTable())
+            source(listOf(sleeve), day(2, 9), table, SocialTable())
                 .feed()
                 .stories
                 .single()
@@ -61,7 +62,7 @@ class StoryLifeTest {
 
     @Test
     fun theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast() {
-        fun order(minute: StoryInstant) = source(listOf(sleeve, lamp), minute, 1 to table).feed().stories.map { it.id }
+        fun order(minute: StoryInstant) = source(listOf(sleeve, lamp), minute, table).feed().stories.map { it.id }
         assertEquals(listOf("lamp", "sleeve"), order(day(1, 22, 39)))
         assertEquals(listOf("sleeve", "lamp"), order(day(1, 22, 40)))
     }
@@ -69,7 +70,7 @@ class StoryLifeTest {
     @Test
     fun withoutAMinuteNothingEnds() {
         assertEquals(600, ring(null).stories.single().left)
-        val undated = source(listOf(line(1, null, "When?")), day(9, 12), 1 to table).feed().stories.single()
+        val undated = source(listOf(line(1, null, "When?")), day(9, 12), table).feed().stories.single()
         assertEquals(600, undated.left)
     }
 
