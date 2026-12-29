@@ -654,3 +654,32 @@ that binds the paper, or, for a clue, the episode that gives it. Only a clue is 
 that opens in a later episode than the one that binds it has no line anybody could keep, so its fact is refused. A fact
 may tell of a night long ago when another paper, clue or message stands within two days of it. Alone in another year, or later than the
 episode in which the player finds it, it is refused as a slip. One source says one thing of one lane at one minute.
+
+## Places
+
+A place is a room the player can turn, enter, see as a drawing and measure. `tools/place/place.sh` writes its files into
+`assets/place`: the drawing `storeroom.json`, the pictures of every stand and the model `storeroom.glb`. No coordinate is
+written by hand. The bind file gives the pin that carries the place, and a name to every part of the drawing.
+
+| Key | Value | Default | Example |
+| --- | --- | --- | --- |
+| `[[place]]` `pin` | pin ID of this or an earlier episode | required | `P05` |
+| `[[place]]` `asset` | place asset ID | required | `storeroom` |
+| `[[place]]` `label` | spoken name | required | `The store room` |
+| `[[place]]` `names` | table array, one for each part | required | `[[place.names]]` |
+| `[[place.names]]` `id` | thing, stand, tape point, opening, area or mark | required | `crate` |
+| `[[place.names]]` `label` | spoken label | required | `Crate` |
+| `[[place.names]]` `opens` | `note("...")`, `pin(P07)` or `file(stock-list)`, on a thing only | absent | `note("Nailed shut")` |
+| `[[plan]]` `asset` | asset ID of a drawing without a model | required | `ground-floor` |
+| `[[plan]]` `names` | table array as above, without `opens` | required | `[[plan.names]]` |
+
+A thing opens a pin or a file only for a player who already has it. Before that it says only its label, so a link gives
+nothing away. Write labels that a player may hear before the answer: `Crate`, not `The empty crate`.
+
+A question with `tool = "place"` asks for one of three things, and all its options must ask for the same one:
+
+- a touch: `hotspot(storeroom, crate)`
+- a stand: `hotspot(storeroom, c)`
+- a length: `set(hotspot(storeroom, hatch-a), hotspot(storeroom, hatch-b))`, in any order
+
+A phone that shows no 3D shows the pictures. Every thing and every tape point must therefore be in at least one still.

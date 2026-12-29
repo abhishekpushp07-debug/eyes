@@ -9,8 +9,10 @@ import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
+import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
@@ -68,6 +70,7 @@ public object Emitter {
         options: CompileOptions,
         assets: AssetManifest = AssetManifest.collect(source),
         authorRules: Path? = null,
+        secondLook: Boolean = true,
     ): PreparedTitle {
         val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
         val seeds = SeedBinding.compileTitle(source, trees)
@@ -78,7 +81,8 @@ public object Emitter {
         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
-                val result = Placeholders.resolve(source, season, assets, options.release)
+                val shown = Placeholders.resolve(source, season, assets, options.release)
+                val result = if (secondLook) shown.flatMap(SecondYes.of(season.books)::over) else shown
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }

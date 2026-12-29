@@ -129,6 +129,7 @@ internal class SeasonRules(
                 // 67
                 SeasonCheck { TwoPlacesCheck(it).check() },
                 // 68
+                PlaceRules,
                 // 70
                 SittingCheck,
                 // 71
@@ -160,6 +161,7 @@ internal class SeasonRules(
                 TableMaker(::fieldTables),
                 // 67
                 // 68
+                PlaceRules,
                 // 70
                 // 71
                 // 72

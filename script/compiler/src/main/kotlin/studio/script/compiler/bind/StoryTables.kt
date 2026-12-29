@@ -13,6 +13,7 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.story.BenchRows
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.PlaceRows
 import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
@@ -92,6 +93,7 @@ internal class StoryTables(
                 WriterTable(FieldSpecs.TABLE, packed = false),
                 // 67
                 // 68
+                WriterTable(PlaceRows.TABLE, packed = false),
                 // 70
                 WriterTable(Sittings.TABLE),
                 // 71
@@ -117,6 +119,8 @@ internal class StoryTables(
                 // 65
                 // 67
                 // 68
+                // 69
+                WriterTable(LookRows.TABLE, packed = false),
                 // 70
                 // 71
                 // 72
