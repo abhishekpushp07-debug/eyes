@@ -40,6 +40,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.apps.chat.rememberControlAction
@@ -82,13 +85,19 @@ internal fun studioComposerStyle(): ComposerStyle {
 }
 
 @Stable
-internal class ComposerActions(
+internal open class ComposerActions(
     val tap: () -> Unit,
     val reduceMotion: Boolean,
     val pressed: () -> Float = { NORMAL },
     val travelling: () -> Boolean = { false },
     val onComposed: (() -> Unit)? = null,
-)
+) {
+    /** One more button between the words and Send. */
+    open val beside: @Composable () -> Unit = {}
+
+    /** Longer words show their end, as while they are typed. */
+    open val lines: Int = MAX_LINES
+}
 
 @Composable
 internal fun composer(
@@ -121,10 +130,11 @@ internal fun composer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (state != ComposerState.Idle || !actions.travelling()) {
-                fieldText(field, style, Modifier.weight(NORMAL))
+                fieldText(field, style, actions.lines, Modifier.weight(NORMAL))
                 if (state == ComposerState.Idle) inertIcons(style)
             }
         }
+        actions.beside()
         key(field.spoken, field.button, field.enabled) {
             sendButton(field, state is ComposerState.Ready, style, actions)
         }
@@ -135,10 +145,11 @@ internal fun composer(
 private fun fieldText(
     field: ComposerField,
     style: ComposerStyle,
+    lines: Int,
     modifier: Modifier,
 ) {
     val line = style.text.lineHeight.takeIf { it.isSp } ?: LINE.sp
-    val height = with(LocalDensity.current) { line.toDp() * MAX_LINES }
+    val height = with(LocalDensity.current) { lineHeight(style.text.fontSize, line) * lines }
     BasicText(
         text = if (field.caret) field.visible + CARET else field.visible,
         style =
@@ -156,6 +167,12 @@ private fun fieldText(
                 .verticalScroll(rememberScrollState(), enabled = false, reverseScrolling = true),
     )
 }
+
+/** A large font grows less the larger it is, and a line follows the letters in it, not its own number. */
+private fun Density.lineHeight(
+    letters: TextUnit,
+    line: TextUnit,
+): Dp = if (letters.isSp) letters.toDp() * (line.value / letters.value) else line.toDp()
 
 @Composable
 private fun sendButton(

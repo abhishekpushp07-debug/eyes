@@ -16,13 +16,35 @@ import studio.script.model.story.WatchWay
  * slow reader and a screen reader both find it. Whether she is there herself decides which of the two it is.
  */
 internal fun Watching.sign(thread: ThreadId): Watch.Sign? {
-    if (frame.status != SessionStatus.PLAYING) return null
     val peer = peer(thread) ?: return null
     val message = standing(thread) ?: return null
-    if (linked(thread, peer).none { it.openAt(now) && it.read(message) } || gone(peer)) return null
+    if (!opened(thread, message)) return null
     val here = OpContext.InThread(thread)
     val herself = frame.director.presence[thread]?.online == true || frame.director.typing[here]?.contact == peer
     return if (herself) Watch.Sign.AGAIN else Watch.Sign.ALONE
+}
+
+/** Everything about a sign but its place at the end: the window shuts for every message at the same moment. */
+private fun Watching.opened(
+    thread: ThreadId,
+    message: Item,
+): Boolean {
+    if (frame.status != SessionStatus.PLAYING) return false
+    val peer = peer(thread) ?: return false
+    return linked(thread, peer).any { it.openAt(now) && it.read(message) } && !gone(peer)
+}
+
+internal fun Watching.stays(
+    thread: ThreadId,
+    seq: Int,
+): Boolean = row(thread, seq)?.let { sent(it) && opened(thread, it) } == true
+
+private fun Watching.row(
+    thread: ThreadId,
+    seq: Int,
+): Item? {
+    val rows = frame.view.items(OpContext.InThread(thread))
+    return rows.getOrNull(rows.binarySearchBy(seq) { it.seq })
 }
 
 /** Once her account has read a message, no later cut takes the tick back. Any other tick is the director's. */
@@ -30,8 +52,7 @@ internal fun Watching.receipt(
     thread: ThreadId,
     seq: Int,
 ): Receipt? {
-    val rows = frame.view.items(OpContext.InThread(thread))
-    val message = rows.getOrNull(rows.binarySearchBy(seq) { it.seq })?.takeIf { sent(it) }
+    val message = row(thread, seq)?.takeIf { sent(it) }
     val early = message != null && peer(thread)?.let { peer -> linked(thread, peer).any { it.read(message) } } == true
     return if (early) Receipt.READ else frame.director.receipts[seq]
 }

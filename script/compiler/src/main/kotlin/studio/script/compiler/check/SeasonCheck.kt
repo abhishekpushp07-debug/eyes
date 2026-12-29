@@ -100,6 +100,7 @@ internal class SeasonRules(
                 WatchBooks,
                 WatcherQuoteCheck,
                 Channels,
+                FairWatch,
                 // 54
                 // 57
                 // 58
