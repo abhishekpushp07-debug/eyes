@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import studio.engine.casefile.Chapter
 import studio.engine.director.RevealedWorld
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
@@ -86,6 +87,16 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** The same episodes as the case file tells them. */
+    suspend fun chapters(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<Chapter> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes.take(key.episode.dec()).mapNotNull { it.chapter }.toPersistentList()
+        }
+
     /** When the season began, also when that evening tells another story now. Null when its pack is gone. */
     suspend fun firstDay(): StoryDate? = mutex.withLock { episodes.firstOrNull()?.date }
 
@@ -134,13 +145,15 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
+        val end = RevealedWorld(world, world.seq, pack.finished(), story.build())
+        return Transcript(end, pages, chapter = Chapter(title, end, pack))
     }
 
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
         val date: StoryDate? = null,
+        val chapter: Chapter? = null,
     )
 
     private companion object {

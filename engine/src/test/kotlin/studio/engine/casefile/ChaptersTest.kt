@@ -2,7 +2,6 @@ package studio.engine.casefile
 
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.runBlocking
-import studio.engine.director.silent
 import studio.engine.ending.Seasons
 import studio.engine.referenceId
 import studio.engine.session.History
@@ -10,6 +9,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.engine.world.SeasonState
+import studio.kernel.FlagId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Presentation
@@ -98,35 +98,37 @@ internal class ChaptersTest {
         assertEquals(counted, days { number -> packs[number.dec()].takeIf { number == FourDays.FIRST } })
         assertEquals(dates.map { null }, days { number -> packs[number.dec()].takeIf { number > FourDays.FIRST } })
         val first = season.evenings.first()
-        assertEquals(FourDays.FIRST, season.book(first.frame(), history).day(dates.first()))
+        val tonight = season.book(first.frame(), history)
+        assertEquals(FourDays.FIRST, tonight.day(dates.first()))
+        assertNull(tonight.day(dates.first().run { copy(year = year.dec()) }), "a day before the first")
     }
 
-    /** Row by row what the engine gave out, without the silent rows, which only the program reads. */
-    private fun Evening.shown(seen: Int): List<Int> =
-        steps
-            .flatMap { it.emits }
-            .mapNotNull { (it as? Emit.ItemAdded)?.item }
-            .filter { it.seq in FourDays.FIRST..seen && !it.silent }
-            .map { it.seq }
-
-    /** The engine has the whole evening in the save while its last rows are still coming. */
+    /** The engine has the whole evening in the save while its last rows are still coming, and after a jump even later ones. */
     @Test
     fun anEveningInTheSaveIsNotToldBeforeItIsRead() {
+        val results = season.file.season.results
         for (evening in season.evenings) {
             val inputs = evening.journal.inputs.size
             val number = evening.pack.header.episode
-            val saved =
-                SeasonState(
-                    season.file.season.results
-                        .take(number)
-                        .toPersistentList(),
-                )
-            val end = evening.steps[inputs].world.seq
-            for (seen in (if (inputs == NONE) NONE else evening.steps[inputs.dec()].world.seq)..end) {
-                val book = runBlocking { history.book(evening.frame(inputs, seen), saved) }
-                assertEquals(number, book.chapters.last().number)
-                val rows = book.chapters.last().rows
-                assertEquals(evening.shown(seen), rows.map { it.item.seq })
+            val from = if (inputs == NONE) NONE else evening.steps[inputs.dec()].world.seq
+            val later =
+                season.evenings
+                    .last()
+                    .world.inventory.pins.keys - evening.world.inventory.pins.keys
+            for (saved in listOf(results.take(number), results)) {
+                for (seen in from..evening.world.seq) {
+                    val book =
+                        runBlocking { history.book(evening.frame(inputs, seen), SeasonState(saved.toPersistentList())) }
+                    assertEquals((FourDays.FIRST..number).toList(), book.chapters.map { it.number })
+                    assertTrue(later.all { book.number(it) == null })
+                    assertEquals(
+                        evening.shown(seen),
+                        book.chapters
+                            .last()
+                            .rows
+                            .map { it.item.seq },
+                    )
+                }
             }
         }
     }
@@ -138,10 +140,24 @@ internal class ChaptersTest {
         // His old answers would pass here, but the first of them answers something else now.
         val reply = own.interactions.first()
         val card = InteractionDef(Presentation.CARD, null, reply.resolve, reply.prompt, null, reply.options)
-        for (changed in listOf(turned, own.with(listOf(card) + own.interactions.drop(FourDays.FIRST)))) {
+        // Nothing of what an answer left behind may be missing. More of it does no harm.
+        val less = own.with(own.interactions.map { def -> def.with(def.options.map { it.leaving(emptyList()) }) })
+        for (changed in listOf(turned, less, own.with(listOf(card) + own.interactions.drop(FourDays.FIRST)))) {
             val rest = finished(history { if (it == FourDays.FIRST) changed else FourDays.packs[it.dec()] })
             assertEquals(numbers - FourDays.FIRST, rest.chapters.map { it.number })
         }
+        val more =
+            own.with(
+                own.interactions.map { def ->
+                    def.with(
+                        def.options.map {
+                            it.leaving(it.flags + FlagId("OTHER"))
+                        },
+                    )
+                },
+            )
+        val all = finished(history { if (it == FourDays.FIRST) more else FourDays.packs[it.dec()] })
+        assertEquals(numbers.toList(), all.chapters.map { it.number })
     }
 
     @Test
@@ -149,8 +165,7 @@ internal class ChaptersTest {
         for (evening in season.evenings) {
             for (frame in evening.frames()) {
                 val tonight = season.book(frame, history).chapters.last()
-                val shown = evening.shown(frame.view.revealed)
-                assertEquals(shown, tonight.rows.map { it.item.seq })
+                assertEquals(evening.shown(frame.view.revealed), tonight.rows.map { it.item.seq })
             }
         }
     }
@@ -216,10 +231,10 @@ internal class ChaptersTest {
                                 .header.season,
                             key.inc(),
                         )
-                    val evenings = runBlocking { history.episodes(last, file.season) }
+                    val chapters = runBlocking { history.chapters(last, file.season) }
                     val day = runBlocking { history.firstDay() }
-                    val book = Book(seasons.title, evenings, file.season.results.map { it.carry }, day)
-                    assertEquals(SIX, book.chapters.count { it.rows.isNotEmpty() && it.answers.size < Int.MAX_VALUE })
+                    val book = Book(seasons.title, chapters, file.season.results.map { it.carry }, day)
+                    assertEquals(SIX, book.chapters.size)
                 }.inWholeMilliseconds
             }
         System.out.appendLine("$SIX chapters: first ${times.first()} ms, best ${times.min()} ms")

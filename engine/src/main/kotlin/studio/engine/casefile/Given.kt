@@ -8,24 +8,25 @@ import studio.engine.query.withoutKeyword
 import studio.engine.vm.Input
 import studio.engine.vm.declared
 import studio.engine.vm.given
-import studio.engine.vm.isDeclaration
 import studio.engine.vm.messageRow
 import studio.engine.vm.settledBy
-import studio.engine.world.AttemptState
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.CaseTable
 
 /**
  * An answer that he settled, from the row [from] on which his words stand. Until he has read all that came of it, it is
- * not [told], and nothing may say so earlier than the story does. A sealed one has the name of its [seal].
+ * not [told], and nothing may say so earlier than the story does. A sealed one has its [seal].
  */
 @Suppress("LongParameterList")
 internal data class Given(
@@ -34,20 +35,27 @@ internal data class Given(
     val told: Boolean,
     val proves: Boolean,
     val exhibits: List<PinId>,
-    val seal: String?,
+    val seal: CaseTable.Seal?,
 )
 
 /** Reads the answers of one evening back from its last world. */
 internal class Answers(
-    private val evening: Chapter,
+    private val title: TitlePack,
+    private val pack: EpisodePack,
+    private val view: RevealedWorld,
+    rows: List<Row>,
 ) {
-    private val view: RevealedWorld = evening.view
     private val world = view.raw
-    private val pack = evening.pack
+    private val ownRows = rows.groupBy { view.answerOf(it.item.seq) }
+    private val seals =
+        CaseTable.TABLE
+            .of(pack)
+            ?.seals
+            .orEmpty()
+            .associateBy { it.interaction }
 
     fun read(): List<Given> =
         world.pending.attempts
-            .filterValues { it.state == AttemptState.RESOLVED }
             .keys
             .mapNotNull(::given)
             .sortedBy { it.from }
@@ -57,10 +65,10 @@ internal class Answers(
         val number = world.pending.attempt(index).settled ?: return null
         val proves = def.present == Presentation.PROOF || def.tool in PROVING
         val counts = if (proves) def.options[number].result == ChoiceResult.RIGHT else def.decides()
-        val seal = evening.seals[index]
+        val seal = seals[index]
         if (!counts && seal == null) return null
         val answer = Input.Choose(index, number)
-        val own = evening.rows.filter { view.answerOf(it.item.seq) == answer }
+        val own = ownRows[answer].orEmpty()
         val told = view.isTold(answer)
         if (own.isEmpty() && !told) return null
         val first = own.firstOrNull()?.item
@@ -68,7 +76,7 @@ internal class Answers(
         val shown = own.any { (it.item as? Item.PlayerAction)?.label == def.options[number].label }
         val said =
             CaseFile.Answer(
-                evening.number,
+                pack.header.episode,
                 index,
                 asked(index, first?.seq),
                 said(index, number, things, shown),
@@ -143,7 +151,7 @@ internal class Answers(
 
     private fun Target.pieces(): List<Target> =
         when {
-            isDeclaration() || (this is SetOf && items.size > enough) -> emptyList()
+            this is SetOf && items.size > enough -> emptyList()
             messageRow() != null -> listOf(this)
             this is Target.Against -> target.pieces()
             this is SetOf -> items.flatMap { it.pieces() }
@@ -159,7 +167,7 @@ internal class Answers(
         }
 
     private fun file(id: AssetId): String? =
-        evening.title.files
+        title.files
             ?.files
             ?.firstOrNull { it.id == id }
             ?.details

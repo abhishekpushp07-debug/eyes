@@ -14,8 +14,8 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PinDef
 import studio.script.model.pack.TitlePack
-import studio.script.model.story.CaseTable
 import studio.script.model.story.Mark
 import java.time.LocalDate
 
@@ -33,46 +33,52 @@ internal data class Row(
     val item: Item,
 )
 
-/** One evening, and of tonight only what he has read. */
+/**
+ * One evening, and of tonight only what he has read. A finished evening gives up its [pack] and stays in memory, so all
+ * that the case file wants of the script is taken out of it here.
+ */
 internal class Chapter(
-    val title: TitlePack,
+    title: TitlePack,
     val view: RevealedWorld,
+    pack: EpisodePack = checkNotNull(view.pack),
 ) {
-    val number: Int = view.raw.episode.episode
-    val pack: EpisodePack = checkNotNull(view.pack)
+    val number: Int = pack.header.episode
+    val date: StoryDate = pack.header.date
 
     /** What came before the first evening has no number, and it is not his. */
-    val rows: List<Row> by lazy {
-        val chats =
+    val rows: List<Row> =
+        (
             view.raw.threads.keys
-                .map { OpContext.InThread(it) }
-        (chats + view.raw.timelines.keys)
-            .distinct()
+                .map { OpContext.InThread(it) } + view.raw.timelines.keys
+        ).distinct()
             .flatMap { place -> view.items(place).filter { it.seq > NONE }.map { Row(place, it) } }
             .sortedBy { it.item.seq }
-    }
 
-    /** The names of the seals, by the question they lie on. */
-    val seals: Map<Int, String> =
-        CaseTable.TABLE
-            .of(pack)
-            ?.seals
-            .orEmpty()
-            .associate { it.interaction to it.id }
+    /** Every paper that he has received, by its row. */
+    val papers: Map<Int, PinDef> =
+        rows
+            .mapNotNull { row ->
+                val pin = (row.item as? Item.PinDrop)?.pin
+                pack.pins.firstOrNull { it.id == pin }?.let { row.item.seq to it }
+            }.toMap()
 
-    val answers: List<Given> by lazy { Answers(this).read() }
+    val answers: List<Given> = Answers(title, pack, view, rows).read()
 
     /** What his answers have brought. The flag of the last one waits until his own words are on the screen. */
-    val flags: Set<FlagId> by lazy {
+    val flags: Set<FlagId> =
         view.raw.flags.filterTo(mutableSetOf()) { flag ->
             view.revealed == view.raw.seq || view.setAt(flag)?.let { it < view.revealed } == true
         }
-    }
+
+    private val clock = rows.map { it.item }.filter { it.storyTime != null }
 
     fun place(row: Int): Place {
-        val timed = rows.lastOrNull { it.item.seq <= row && it.item.storyTime != null }
-        return Place(number, row, timed?.item?.at)
+        val next = clock.binarySearchBy(row) { it.seq }.let { if (it < NONE) it.inv() else it.inc() }
+        return Place(number, row, clock.getOrNull(next.dec())?.at)
     }
+
+    /** Until the first time stands on the screen, it is the day of the title page. */
+    fun date(place: Place): StoryDate = place.at?.date ?: date
 
     private companion object {
         const val NONE = 0
@@ -85,20 +91,26 @@ internal class Chapter(
  */
 internal class Book(
     val title: TitlePack,
-    evenings: List<RevealedWorld>,
+    val chapters: List<Chapter>,
     private val carries: List<Carry>,
     private val firstDay: StoryDate?,
 ) {
-    val chapters: List<Chapter> = evenings.map { Chapter(title, it) }
-
     /** Every exhibit in the order in which he received it. */
     private val exhibits: Map<PinId, Int> =
-        (carries.map { it.inventory } + chapters.takeLast(ONE).map { it.view.raw.inventory })
-            .flatMap { held ->
-                held.pins.entries
-                    .sortedBy { it.value.grantedSeq }
-                    .map { it.key }
-            }.distinct()
+        (
+            carries.map { it.inventory } +
+                listOfNotNull(
+                    chapters
+                        .lastOrNull()
+                        ?.view
+                        ?.raw
+                        ?.inventory,
+                )
+        ).flatMap { held ->
+            held.pins.entries
+                .sortedBy { it.value.grantedSeq }
+                .map { it.key }
+        }.distinct()
             .withIndex()
             .associate { it.value to it.index.inc() }
 
@@ -106,9 +118,12 @@ internal class Book(
 
     fun number(pin: PinId): Int? = exhibits[pin]
 
-    /** The first day of the story is day one. Without its date no day has a number, for a wrong one would move later. */
+    /**
+     * The first day of the story is day one. Without its date no day has a number, for a wrong one would move later, and
+     * neither has a day before it.
+     */
     fun day(date: StoryDate): Int? =
-        firstDay?.let { (date.epochDay() - it.epochDay()).toInt().coerceAtLeast(NONE).inc() }
+        firstDay?.let { (date.epochDay() - it.epochDay()).toInt().takeIf { days -> days >= NONE }?.inc() }
 
     /** Where his road came by [mark], or null as long as it has not. */
     fun reached(mark: Mark): Place? =
@@ -136,7 +151,6 @@ internal class Book(
 
     private companion object {
         const val NONE = 0
-        const val ONE = 1
         val START = Place(NONE, NONE, null)
     }
 }
@@ -149,12 +163,12 @@ internal suspend fun History.book(
     val key = frame.episode
     val over = season.results.size >= key.episode && (frame.view.ended || frame.director.gate != null)
     val next = if (over) key.copy(episode = key.episode.inc()) else key
-    val past = episodes(next, season)
+    val past = chapters(next, season)
     val carries = season.results.take(next.episode.dec()).map { it.carry }
     val firstDay = if (next.episode == FIRST) frame.view.episodeDate else firstDay()
-    return Book(title, if (over) past else past + frame.view, carries, firstDay)
+    return Book(title, if (over) past else past + Chapter(title, frame.view), carries, firstDay)
 }
 
 private const val FIRST = 1
 
-private fun StoryDate.epochDay(): Long = LocalDate.of(year, month, day).toEpochDay()
+internal fun StoryDate.epochDay(): Long = LocalDate.of(year, month, day).toEpochDay()
