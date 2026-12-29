@@ -95,10 +95,11 @@ internal class DeskWords(
             is Item.Deleted -> lexicon.text(LexKeys.CHAT_DELETED)
         }
 
+    /** An event inside an answer has no line of its own. Then it is told by who does it and what it is. */
     private fun event(
         item: Item.Pill,
         pc: Int?,
-    ) = pc?.let(::written) ?: item.event.kind
+    ) = pc?.let(::written) ?: (item.event.fields.values + item.event.kind.replace('.', ' ')).joinToString(BETWEEN)
 
     private fun place(item: Item.SceneHeader) = episode.pack.places[item.place] ?: item.place.value
 

@@ -10,9 +10,10 @@ import studio.engine.vm.WorldHash
 import studio.kernel.FlagId
 import studio.kernel.Rng
 import studio.kernel.SourceRef
+import studio.script.model.ir.Op
 import studio.testkit.Fixtures
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -38,7 +39,8 @@ internal class DeskRunTest {
 
             for (line in (sources.refs + sources.options.flatten()).distinct()) {
                 val desk = desk(number)
-                assertEquals(line in lengths, desk.to(line), "Line ${line.line}")
+                assertEquals(if (line in lengths) DeskRoad.THERE else DeskRoad.NONE, desk.to(line), "Line ${line.line}")
+                assertTrue(desk.refused.isEmpty(), "Line ${line.line}: ${desk.refused}")
                 if (line !in lengths) continue
                 val frame = desk.frame
                 assertEquals(lengths[line], frame.journal.size, "Line ${line.line}")
@@ -78,51 +80,59 @@ internal class DeskRunTest {
                 .distinct()
         val desk = desk(FIRST)
         for (line in refs.reversed() + refs) {
-            assertTrue(desk.to(line))
+            assertEquals(DeskRoad.THERE, desk.to(line))
             assertTrue(line == desk.frame.lines.now || line in desk.frame.lines.played)
         }
         // The last line is on this road, so an earlier line of it only takes moves back.
         val road = desk.frame.journal
-        assertTrue(desk.to(refs.first()))
-        assertTrue(desk.to(refs.last()))
+        assertEquals(DeskRoad.THERE, desk.to(refs.first()))
+        assertEquals(DeskRoad.THERE, desk.to(refs.last()))
         assertEquals(road.size, desk.frame.journal.size)
     }
 
     @Test
     fun aForcedFlagStaysOnTheFaceOfTheRunUntilItIsTakenBack() {
-        val desk = desk(SECOND)
+        val desk = desk(FIRST)
+        val last =
+            LocalPacks.mini
+                .first()
+                .sources.refs
+                .last()
         val natural = FlagId("KEPT") in desk.frame.step.world.flags
-        val elsewhere = FlagId("ELSEWHERE")
-        assertTrue(
-            desk.to(
-                LocalPacks.mini
-                    .last()
-                    .sources.refs
-                    .last(),
-            ),
-        )
+        val read =
+            data.episodes
+                .first()
+                .ops
+                .filterIsInstance<Op.JumpUnless>()
+                .flatMap { it.expr.flags }
+        val elsewhere = desk.flags.first { it !in read }
+        val set = elsewhere !in desk.frame.step.world.flags
+        assertEquals(DeskRoad.THERE, desk.to(last))
         val moves = desk.frame.journal
         val end = hash(desk)
 
-        desk.force(elsewhere, true)
+        desk.force(elsewhere, set)
         desk.force(FlagId("KEPT"), natural)
-        assertEquals(mapOf(elsewhere to true), desk.frame.forced)
+        assertEquals(mapOf(elsewhere to set), desk.frame.forced)
         assertEquals(moves, desk.frame.journal, "A flag nobody reads keeps the moves")
-        assertTrue(elsewhere in desk.frame.step.world.flags)
+        assertEquals(set, elsewhere in desk.frame.step.world.flags)
         repeat(moves.size) { desk.back() }
-        assertEquals(mapOf(elsewhere to true), desk.frame.forced)
+        assertEquals(mapOf(elsewhere to set), desk.frame.forced)
 
-        desk.force(elsewhere, false)
+        desk.force(elsewhere, !set)
         assertTrue(desk.frame.forced.isEmpty())
-        assertTrue(
-            desk.to(
-                LocalPacks.mini
-                    .last()
-                    .sources.refs
-                    .last(),
-            ),
-        )
+        assertEquals(DeskRoad.THERE, desk.to(last))
         assertEquals(end, hash(desk))
+    }
+
+    @Test
+    fun aFlagThatPlaysNoPartHereIsRefusedWithTheNearestOne() {
+        val desk = desk(SECOND)
+        val before = hash(desk)
+        val refusal = assertFailsWith<IllegalArgumentException> { desk.force(FlagId("KEPTT"), true) }
+        assertEquals("No flag KEPTT plays a part in this episode. The nearest is KEPT", refusal.message)
+        assertTrue(desk.frame.forced.isEmpty())
+        assertEquals(before, hash(desk))
     }
 
     @Test
@@ -133,10 +143,10 @@ internal class DeskRunTest {
                 .last()
                 .sources.refs
                 .toSet()
-        val before = refs.filter(desk::to).toSet()
+        val before = refs.filter { desk.to(it) == DeskRoad.THERE }.toSet()
         val natural = FlagId("KEPT") in desk.frame.step.world.flags
         desk.force(FlagId("KEPT"), !natural)
-        val after = refs.filter(desk::to).toSet()
+        val after = refs.filter { desk.to(it) == DeskRoad.THERE }.toSet()
         assertTrue((before - after).isNotEmpty() && (after - before).isNotEmpty())
     }
 
@@ -149,10 +159,10 @@ internal class DeskRunTest {
         val silent = (refs.first().line..refs.last().line).first { line -> refs.none { it.line == line } }
         val next = refs.first { it.line > silent }
         val desk = desk(FIRST)
-        assertTrue(desk.to(next.copy(line = silent)))
+        assertEquals(DeskRoad.THERE, desk.to(next.copy(line = silent)))
         assertTrue(next == desk.frame.lines.now || next in desk.frame.lines.played)
-        assertFalse(desk.to(next.copy(file = "elsewhere")))
-        assertFalse(desk.to(next.copy(line = refs.last().line.inc())))
+        assertEquals(DeskRoad.NONE, desk.to(next.copy(file = "elsewhere")))
+        assertEquals(DeskRoad.NONE, desk.to(next.copy(line = refs.last().line.inc())))
         assertNull(studio.desk("mini", SECOND.inc()))
         assertNull(studio.desk("no-such-title", FIRST))
     }
@@ -165,12 +175,17 @@ internal class DeskRunTest {
                 .first()
                 .sources.refs
                 .distinct()
-        for (line in lines.chunked(EACH) { it.first() }) assertTrue(desk.to(line), "Line ${line.line}")
+        for (line in lines.chunked(
+            EACH,
+        ) { it.first() }) {
+            assertEquals(DeskRoad.THERE, desk.to(line), "Line ${line.line}")
+        }
+        assertTrue(desk.refused.isEmpty(), "${desk.refused}")
         // Other builds share the computer, so the best of a few runs counts.
         val time =
             List(TRIES) {
                 desk.reset()
-                measureTime { assertTrue(desk.to(lines.last())) }
+                measureTime { assertEquals(DeskRoad.THERE, desk.to(lines.last())) }
             }.min()
         System.out.appendLine("Desk: the last of ${lines.size} lines in $time, ${desk.frame.journal.size} moves")
         assertTrue(time < LIMIT_SECONDS.seconds)
