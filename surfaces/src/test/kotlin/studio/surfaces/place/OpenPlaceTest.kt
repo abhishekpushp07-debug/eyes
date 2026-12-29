@@ -76,6 +76,11 @@ internal class OpenPlaceTest {
         aside.forEach(room::touch)
         assertEquals(aside.size, room.misses)
         assertEquals(before, room.state)
+        room.touch(listOf("lamp"))
+        assertEquals(open(null).misses, room.misses, "he found something")
+        room.touch(emptyList())
+        room.change(session.go(room.state, "b"))
+        assertEquals(open(null).misses, room.misses, "he went on")
     }
 
     @Test

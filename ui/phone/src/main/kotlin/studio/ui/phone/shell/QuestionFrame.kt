@@ -115,6 +115,7 @@ private fun promptButton(
         when (bar.glyph) {
             "clock" -> Icons.Clock
             "search" -> Icons.Search
+            "timeline" -> Icons.Thread
             else -> Icons.Pin
         }
     Row(

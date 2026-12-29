@@ -10,10 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -30,6 +32,7 @@ internal class HearingState(
 ) {
     val pen = RecordPen(settled)
     val table = Table()
+    val hush = Hush(pen)
 
     /** The line of the record he answers. Without one it is what was just said. */
     var held: Int? by mutableStateOf(null)
@@ -49,7 +52,8 @@ internal class HearingState(
 
 @Immutable
 internal class HearingActs(
-    val lay: (paper: String, mark: Int?) -> Unit,
+    /** The marked line of a paper, or all of it, put to one line of the record. */
+    val lay: (paper: String, mark: Int?, line: Int?) -> Unit,
     val fetch: () -> Unit,
 )
 
@@ -63,39 +67,44 @@ internal fun hearing(
     still: (@Composable () -> Unit)? = null,
 ) {
     val reading = state.table.reading
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        room(plan, folded = reading != null, still = still)
-        Box(Modifier.weight(END)) {
-            // A screen reader does not wander into what the paper covers.
-            Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {
-                recordPage(
-                    sheet,
-                    state.pen,
-                    state.held,
-                    state::take,
-                    Modifier.weight(END).padding(horizontal = SIDE.dp),
-                )
-                state.word?.let { benchWord(it) }
-                tableEdge(state.table, acts.fetch)
+    var rail by remember { mutableIntStateOf(NONE) }
+    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+        Column {
+            Box(Modifier.onSizeChanged { rail = it.height }) { room(plan, folded = reading != null, still = still) }
+            Box(Modifier.weight(END)) {
+                // A screen reader does not wander into what the paper covers.
+                Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {
+                    recordPage(
+                        sheet,
+                        state.pen,
+                        state.held,
+                        state::take,
+                        Modifier.weight(END).padding(horizontal = SIDE.dp),
+                    )
+                    state.word?.let { benchWord(it) }
+                    tableEdge(state.table, acts.fetch)
+                }
+                if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }
-            if (reading != null) paperInHand(reading, state, acts)
         }
+        state.hush.paper?.let { paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail } }
     }
 }
 
 @Composable
 private fun paperInHand(
     paper: TablePaper,
+    against: RecordRow?,
     state: HearingState,
     acts: HearingActs,
 ) {
     val table = state.table
     val hands =
-        remember(paper.id, state, acts) {
-            PaperActs(table::mark, { acts.lay(paper.id, table.markOn(paper.id)) }, table::putBack)
+        remember(paper.id, against, state, acts) {
+            PaperActs(table::mark, { acts.lay(paper.id, table.markOn(paper.id), against?.number) }, table::putBack)
         }
     PageBackHandler(table::putBack)
-    openPaper(paper, table.markOn(paper.id), state.held, hands, Modifier.fillMaxSize().padding(horizontal = SIDE.dp))
+    openPaper(paper, table.markOn(paper.id), against, hands, Modifier.fillMaxSize().padding(horizontal = SIDE.dp))
 }
 
 /** Dry words on the edge of the table. No colour and no sign tells what they mean for him. */
@@ -112,4 +121,4 @@ private fun benchWord(words: String) =
         Studio.colors.paper,
     )
 
-private const val SIDE = 8
+internal const val SIDE = 8

@@ -6,6 +6,7 @@ import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.PhoneId
 import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
@@ -15,16 +16,19 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.Device
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmSize
 import studio.script.model.story.FilmStills
 import studio.script.model.story.FilmStrip
 import studio.script.model.story.FilmTable
+import studio.script.model.story.PhonesTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -132,6 +136,26 @@ internal class FairMediaTest {
         val first = episode(both, branch = true)
         val said = FairMedia(title, listOf(first, later(first))).unfair(50, 1).map { it.substringBefore(',') }
         assertEquals(1, said.count { it == "s1.e2:10 asks about film call" })
+    }
+
+    /** The film comes on the first phone. The question is asked on [asked], after a word on the second one. */
+    private fun onTwoPhones(asked: Int): List<String> {
+        val chats =
+            title.cast.threads
+                .take(2)
+                .map { it.id }
+        val phones = chats.map { Device(PhoneId(it.value.substringBefore('-') + "phone"), player, listOf(it)) }
+        val pair = title.copy(tables = title.tables + (PhonesTable.TABLE.run { name to encode(PhonesTable(phones)) }))
+        val enter = chats.map { Op.Enter(OpContext.InThread(it)) }
+        val shown = listOf(enter[0]) + both + enter[1] + Op.Say(player, Body.Text("Here too.")) + enter[asked]
+        return FairMedia(pair, listOf(episode(shown, branch = false))).unfair(20, 1)
+    }
+
+    @Test
+    fun aFilmOnTheOtherPhoneIsNotInHandAndWhatIsPinnedIs() {
+        assertEquals(emptyList(), onTwoPhones(asked = 0))
+        val said = onTwoPhones(asked = 1).single()
+        assertTrue("asks about film call, and in 20 of 20 seasons it was not on the phone in hand." in said, said)
     }
 
     private fun parse(text: String) =

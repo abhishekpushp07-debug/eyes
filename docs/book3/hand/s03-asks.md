@@ -1,0 +1,105 @@
+# S03 · asks in full (the short form stands in s03.md)
+
+
+## S02 · `Problem.kt`: four names
+`STORY_WATCHER_QUOTE`, `STORY_WATCH_UNFAIR`, `BIND_WATCH`, `BIND_CHANNEL`.
+Until they are there my checks raise STORY_RULE_FAILED and BIND_INVALID from one place: `script/compiler/.../check/WatchCodes.kt`, four lines.
+
+## S01 · the hook for a table that is written once for a season and stored per episode
+Our file is `book/watch.toml`, one for the title. One row spans several episodes, and `over = "app:chat"` needs the threads of the whole season.
+So a hook that sees one episode at a time is not enough. What fits (names are yours):
+
+    internal fun interface SeasonTable {
+        /** After every episode of the season is lowered, before the hashes. Key: episode number. */
+        fun lower(source: TitleSource, season: SeasonTree, episodes: List<LoweredEpisode>): Outcome<Map<Int, TableData>>
+    }
+    internal class TableData(
+        val tables: Map<String, JsonObject>,      // into EpisodePack.tables, here "watch"
+        val direction: Map<String, JsonObject>,   // merged into EpisodePack.direction, here "watch.<id>" and "choice.<pc>"
+    )
+
+1. An episode that is not in the answer keeps its pack byte for byte; the hashes are taken once, after the merge.
+2. `LoweredEpisode.sources` (OpSourceMap) must be there: an anchor becomes the first op whose ref is the anchor's line.
+3. `direction` must be able to ADD keys to an existing `choice.<pc>` (we write `words` and `ways` into it).
+4. The same for a check: `fun interface SeasonCheck { fun check(source: TitleSource, season: SeasonTree, episodes: List<LoweredEpisode>): List<Problem> }`,
+   run once per season after lowering, in `checkBoundSeason`, so that `Compiler`, `:script:cli` and the release all see it.
+   A warning of ours becomes an error in a release: does the hook get `CompileOptions.release`, or do you raise severities centrally?
+
+## S01 · `book/*.toml`
+- `TitleWalker` lets `book/<name>.toml` through; `TitleSource.book("watch"): Outcome<TomlSource?>`, lazy like `fileManifest`, null when the file is not there.
+- `TomlSource.read(path)` names the file by `path.fileName`. For these files please `book/watch.toml` in the `SourceRef`: a title may also have `seasons/.../watch.toml` one day.
+- My reader is `WatchReader(source: TomlSource, file: String).read(cast, seasonTree...)`: it takes your TomlSource as it is.
+
+## S01 · `BindingFile` and `TargetBinding`
+- Block `stage`: key `quotes` (string, a message anchor, `e2 · message(...)` for another episode allowed). P53.06 reads it from
+  `Overrides.stage[ref].block["quotes"]`; it must not travel into `direction["stage.<pc>"]` (it is the writer's note, not the player's).
+- `TargetBinding.reference`: head `contact(<id>)` -> `Target.Contact(ContactId)`, the id must be in the cast (S02's type).
+
+
+## S02 · SessionStoryIndex: the exact shape Phase 53 can be wired to
+Windows are borders in *time*, not in op numbers: a border inside a branch that was not taken must not count, and an optional answer that comes
+late belongs to the moment it was given, not to the op of its question. So `pcOf(seq)` alone is not enough. Please keep, one fold, rebuilt by replay:
+1. `playedAt(pc: Int): Int?` · the seq of the first item that came with op `pc` or after it; null while the op was not played (also: a branch not taken).
+   Fold: for every pc of `Step.visited`, in order: last item so far + 1 (its own item has exactly that seq). Lines of an answer come before the step's main ops.
+2. `setAt(flag: FlagId): Int?` · the last item before the flag was set (`Emit.FlagSet` carries no seq: it is the seq of the last `ItemAdded` before it);
+   0 when carried in; null when not set.
+3. `pills(kind: String): List<Item.Pill>` · every pill of one kind in order of seq. We read `watch.opened`, `watch.closed`, `watch.seen`, `contact.gone`,
+   `presence.gone`; 52 (`phone.handover`), 61 (`fact.learned`) and 67 will want the same, and nobody then has to walk 20,000 items per frame.
+4. Reachable from the frame alone: `SessionState.view.story` (a field of `RevealedWorld` beside `pack`), because `Watch` takes a `SessionState` only.
+   All answers may be ahead of the reveal; readers cut at `view.revealed` themselves (I do).
+(`pcOf(seq)` and question/option of an answer's item: 61 wants them, 53 does not.)
+
+## S02 · EpisodePack.tables: a typed read that is decoded once
+`Watch` is called on every recomposition. Decoding a JsonObject each time is out of the question, and a cache per crew is five caches. Please:
+`public fun <T : Any> EpisodePack.table(name: String, form: KSerializer<T>): T?`, memoized inside the pack instance (a private transient map; not in equality, not encoded).
+
+## S02 · one line in `VisibleToolOptions.visibleMessage` (P61.13, tried on 2026-12-29, 7 tests green with it)
+A question of tool `leak` that asks for a MESSAGE has an empty list of answers: `visibleMessage` knows only the board of the argument tools. A question that asks for a person (p61) is not touched.
+After `val prompt = frame.interaction ?: return null`: `if (prompt.tool == "leak") return frame.leak()?.messages?.firstOrNull(message::matches)`
+Then in LeakAnswerTest.theKindIsKnownInEveryPlace: `play(ask(messages)) { frame -> assertEquals(listOf(0, 1), director.localToolOptions(frame, 9, 0).map { it.index }) }`
+Until then nobody may bind `[[leak]]` answers to messages: without the sheet such a question cannot be answered (law 3).
+
+## S01 · `ClockBinding.file` and `ClockArtifact.contains` (P61.14): a register that goes over midnight
+Every row gets the date of the file, so `time(23:00,00:00)` on a book with the rows 22:00, 23:00, 00:00, 01:00 is refused ("Check the clock artifact, its rows and time span"). PaperLines (P61.07) and the engine (GapAnswer.kt) both read: an hour that goes backwards is the next day. The same three lines here, in `file`:
+```kotlin
+var last = StoryInstant(entry.details.date, StoryClock(0))
+val times = doc.block.children("rows").map { row ->
+    val time = StoryClock.parse(row["time"].orEmpty()).getOrNull() ?: return null
+    last = StoryInstant(last.date, time).let { if (it < last) it + DAY else it }
+    last
+}
+```
+A label over more than a day: two lines under each other are always less than a day apart, so in `contains`, before `if (last - first >= DAY)`:
+`if (timestamps.zipWithNext().any { (a, b) -> a.clock == target.from && b.clock == target.to }) return true`
+On such a label two stretches that share half of their hours are ONE answer for the machine (`Target.Time` has no date: 09:00-21:00 and 08:00-20:00 the next day). Worth BIND_TARGET_SHARED.
+
+## S06 · Files app: the night book, and any two lines can be marked
+
+`form = "book"` on a `[[log]]` is a register that a person kept by hand (P61.20, `log/NightBook.kt`, new, touches nothing of yours). It needs one line in `EpisodeFiles.reading`, at `logScreen(file.id, rows, headers, answers = answers)`:
+
+```kotlin
+if (pack.isBook(content)) nightBook(file.id, rows, headers, answers) else logScreen(file.id, rows, headers, answers = answers)
+```
+
+In the printed form 01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half, and 23:00 to 00:00 becomes 00:00 to 23:00 (`LogViewer.gap` sorts its two ends). `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
+
+## S01 · `BindingKeys`: one word for the night book
+
+`"log" to setOf("id", "rows", "columns", "form")`, and only `"book"` is a value of it.
+
+## S01 · `:script:cli`: a verb for the writer's ledger page (P61.22)
+`LedgerReport.of(source, season): Outcome<String>` is there and has no caller, since `Commands.kt` is yours. As `missing` does it:
+
+```kotlin
+"ledger" -> ledger(source)
+
+private fun ledger(source: TitleSource): List<Problem> {
+    val directory = Files.createDirectories(reports(source))
+    return source.manifest.seasons.map { checkSeason(source, it) }.flatMap { season ->
+        val page = LedgerReport.of(source, season)
+        page.getOrNull()?.ifEmpty { null }?.let { Files.writeString(directory.resolve("ledger-${season.tree.season.id.value}.md"), it) }
+        page.problemsOrEmpty()
+    }
+}
+```
+The page is private text. It belongs under `build/reports/titles`, never beside a pack, and `PrivateLines` should know the name `ledger-*.md`.

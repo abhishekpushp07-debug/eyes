@@ -1,0 +1,202 @@
+package studio.surfaces.bench
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
+import studio.kernel.AssetId
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundHour
+import studio.script.model.story.SoundTable
+import studio.script.model.words.P62Words
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.icons.Icons
+
+/**
+ * What the app remembers of the player, for every later day and every title: whether "Aa" was [asked] for or sent away, null
+ * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice.
+ */
+@Immutable
+public class BenchWords(
+    internal val asked: Boolean?,
+    internal val readsNotes: Boolean,
+    internal val ask: (Boolean) -> Unit,
+)
+
+/** What the phone lends to a bench. [titleSilent] is true while the player has turned off the voices of the game. */
+@Stable
+public class BenchPhone(
+    internal val sounds: @Composable () -> BenchSounds,
+    internal val rooms: @Composable () -> RoomSounds,
+    internal val pictures: BenchPictures,
+    internal val titleSilent: @Composable () -> Boolean,
+    internal val words: @Composable () -> BenchWords,
+)
+
+/** What stays while the episode is played: every recording as it was left, and what was shown and asked. */
+@Stable
+internal class BenchMemory {
+    private val desks = mutableMapOf<AssetId, BenchDesk>()
+    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
+    private val forms = mutableMapOf<Int, Bench.Form>()
+    private var shown = SoundTable(emptyList(), emptyList())
+
+    /** A locked or paused phone shows nothing new and takes nothing away. */
+    fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
+
+    fun desk(note: AssetId): BenchDesk? =
+        desks[note] ?: shown.benches
+            .firstOrNull { it.note == note }
+            ?.let(::BenchDesk)
+            ?.also { desks[note] = it }
+
+    fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
+
+    fun beside(here: BenchDesk): List<BenchDesk> = here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
+
+    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
+    fun form(
+        question: Int,
+        now: Bench.Form?,
+    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
+}
+
+/**
+ * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
+ * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
+ * time: a player may date one that nobody asks about.
+ */
+@Composable
+internal fun benchScreen(
+    desk: BenchDesk,
+    phone: BenchPhone,
+    hours: PersistentList<SoundHour>,
+    bar: @Composable () -> Unit,
+) {
+    val sounds = phone.sounds()
+    DisposableEffect(desk, sounds) {
+        desk.open(sounds)
+        onDispose { desk.close() }
+    }
+    LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
+    val words = phone.words()
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN)
+    val scene = rememberScene(desk, phone.pictures)
+    val hands = { desk.hands }
+    val kinds =
+        remember(desk) {
+            desk.bench.layers
+                .map { it.kind }
+                .sorted()
+                .toPersistentList()
+        }
+    val side = Modifier.padding(horizontal = Studio.dimens.space16)
+    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+        recording(Modifier.weight(WHOLE), {
+            strip(scene, desk.reel, hands, Modifier.fillMaxSize()) { desk.mark }
+            laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
+        }) { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) }
+        Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            playKey(desk)
+            Column(Modifier.weight(WHOLE)) {
+                stripMap(scene, desk.reel, hands) { desk.mark }
+                if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
+            }
+            wordsSwitch(reasons, { words.ask(!reasons.shown) })
+        }
+        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
+        faders(kinds, hands, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
+        Column(side.padding(bottom = Studio.dimens.space12)) { bar() }
+    }
+}
+
+/** The strip takes what the words leave, but never less than a finger needs. Then the two of them scroll, and only they. */
+@Composable
+private fun recording(
+    modifier: Modifier,
+    strip: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+) = Layout(
+    {
+        Box { strip() }
+        Box { words() }
+    },
+    modifier.verticalScroll(rememberScrollState()),
+) { (above, below), room ->
+    val said = below.measure(Constraints.fixedWidth(room.maxWidth))
+    val high = (room.minHeight - said.height).coerceAtLeast(LEAST.dp.roundToPx())
+    val tape = above.measure(Constraints.fixed(room.maxWidth, high))
+    layout(room.maxWidth, high + said.height) {
+        tape.place(FIRST, FIRST)
+        said.place(FIRST, high)
+    }
+}
+
+@Composable
+internal fun rememberScene(
+    desk: BenchDesk,
+    pictures: BenchPictures,
+    bench: SoundBench = desk.bench,
+): StripScene {
+    val inks = rememberInks(bench, desk.reel, pictures)
+    val colors = Studio.colors
+    return remember(inks, colors) { StripScene(bench, inks, colors.surface1, colors.outline) }
+}
+
+/** Read apart from the screen: while the strip runs only these words are written anew, and only when they change. */
+@Composable
+private fun sounding(
+    desk: BenchDesk,
+    reasons: WordReasons,
+    modifier: Modifier,
+) {
+    val page by remember(desk) {
+        derivedStateOf { desk.bench.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+    }
+    val aloud = desk.run != BenchRun.RUNS || reasons.unheard
+    writtenSound(desk.bench, page, aloud, modifier)
+}
+
+@Composable
+private fun playKey(desk: BenchDesk) {
+    if (desk.run == BenchRun.BROKEN) return
+    val runs = desk.run == BenchRun.RUNS
+    Pressable(desk::press, description = Studio.lexicon.text(if (runs) P62Words.PAUSE else P62Words.PLAY)) {
+        Icon(if (runs) Icons.Pause else Icons.Play, null, Modifier.size(Studio.dimens.space24), Studio.colors.accent)
+    }
+}
+
+/** The running time stands above the picture, and nothing is laid on it. */
+@Composable
+private fun figuresHigh() =
+    with(LocalDensity.current) {
+        Studio.type.label.lineHeight
+            .toDp()
+    }
+
+private const val LEAST = 64

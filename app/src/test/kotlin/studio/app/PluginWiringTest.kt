@@ -45,6 +45,9 @@ internal class PluginWiringTest {
     // brings the tool in its PxxWiring takes the line out. case: S15, Phase 72.
     private val waitingTools = setOf("case")
 
+    /** The phone app of a call is P64.17. */
+    private val waitingApps = setOf("calls")
+
     @Test
     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
         val installed = compiledTitles()
@@ -61,7 +64,7 @@ internal class PluginWiringTest {
             namedTools.addAll(manifest.vocab.tools.values)
         }
         addTemplate(namedApps, namedTools)
-        assertEquals(PluginWiring.pendingApps, namedApps - plugins.apps.keys.toSet())
+        assertEquals(PluginWiring.pendingApps + waitingApps, namedApps - plugins.apps.keys.toSet())
         val added = installed.flatMap { phaseTools(it) }.toSet()
         assertEquals(PluginWiring.pendingTools + waitingTools, namedTools - plugins.surfaces.keys.toSet() - added)
         assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))

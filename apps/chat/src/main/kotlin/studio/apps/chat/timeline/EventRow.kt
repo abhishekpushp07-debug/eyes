@@ -21,6 +21,7 @@ import studio.apps.chat.media.RIDE_UPDATE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
+import studio.apps.chat.proof.LocalPinDoor
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
@@ -212,7 +213,7 @@ private fun grantedPin(
     if (display != null && host.chatPlayback() != null) {
         val inventory = LocalInventory.current?.value
         if (inventory != null && item.pin in inventory.held) {
-            display.Pin(item.pin.value, inventory)
+            LocalPinDoor.current.Around(item.pin, host.nav::showSurface) { display.Pin(item.pin.value, inventory) }
             return
         }
     }

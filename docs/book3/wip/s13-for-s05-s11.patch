@@ -1,0 +1,38 @@
+diff --git a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt b/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
+index f55622f9c..56dd41a4f 100644
+--- a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
++++ b/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
+@@ -159,7 +159,8 @@ private class SampleScreen(
+             time.advanceUntilIdle()
+             val state = session.state.value
+             check(state.status == SessionStatus.PLAYING && state.director.ready != null) { "Cannot reveal $kind" }
+-            check(state.view.items(context).size > ANCHOR_COUNT)
++            // A fact without words has no row of its own since P52.08.
++            check(state.view.items(context).size >= ANCHOR_COUNT) { "$kind has no row" }
+             render(session, pack) { time.advance(FIRST) }
+         }
+     }
+diff --git a/platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt b/platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt
+index 30d82a79d..04eadb29d 100644
+--- a/platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt
++++ b/platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt
+@@ -12,11 +12,16 @@ import java.util.concurrent.ConcurrentHashMap
+  * closed by a key that never leaves the phone. What cannot be kept or read is asked for again: a phone that forgets costs the
+  * his invitation a second time, never the evening.
+  */
+-public class DoorKeys internal constructor(
+-    private val folder: File,
++public class DoorKeys private constructor(
++    place: Lazy<File>,
+     private val vault: Vault,
+ ) {
+-    public constructor(context: Context) : this(File(context.noBackupFilesDir, "doors"), PhoneVault)
++    // Android makes this folder as soon as somebody asks for its name. The first who asks stands on a thread that may wait.
++    private val folder: File by place
++
++    internal constructor(folder: File, vault: Vault) : this(lazyOf(folder), vault)
++
++    public constructor(context: Context) : this(lazy { File(context.noBackupFilesDir, "doors") }, PhoneVault)
+ 
+     private val open = ConcurrentHashMap<String, ByteArray>()
+     private val lost = ConcurrentHashMap.newKeySet<TitleId>()

@@ -54,24 +54,43 @@ internal class PlaceBarTest {
         val (first, second) = place.stands
         val given =
             asked(Ask.STAND) {
-                assertTrue(reads(first.label))
+                assertTrue(waits() && reads("Choose where to stand"))
+                pick("A")
+                assertTrue(reads(first.label) && !waits(), "the stand he is on already costs one touch")
                 pick("B")
                 assertTrue(reads(second.label) && !reads(first.label))
                 pick(confirm)
                 pick("Plan")
                 assertFalse(reads(second.label), "over the plan he stands nowhere")
+                assertTrue(reads("Choose where to stand"))
                 assertTrue(waits())
             }
         assertEquals(listOf(Places.answer(place, Ask.STAND, listOf(second.id))), given)
     }
 
     @Test
+    fun theLengthHeHasReadStaysInTheLineUntilTheNextOneIsThere() {
+        fun SpokenScreen.line() = nodes().single { "second corner" in it.label }.label
+        asked(Ask.TAPE) {
+            pick("Plan")
+            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
+            val read = line()
+            custom(name("square-a"))
+            assertEquals("From ${name("square-a")} to where?\n$read", line())
+            assertTrue(waits() && reads("Keep"))
+            custom(name("square-b"))
+            assertFalse(read in line())
+        }
+    }
+
+    @Test
     fun theButtonWaitsUntilThereIsSomethingToGive() {
+        val start = "Touch it in the picture"
         asked(Ask.TOUCH) {
-            assertTrue(waits())
+            assertTrue(waits() && reads(start))
             pick("Plan")
             custom(name("crate"))
-            assertFalse(waits())
+            assertFalse(waits() || reads(start))
         }
         asked(Ask.TAPE) {
             pick("Plan")

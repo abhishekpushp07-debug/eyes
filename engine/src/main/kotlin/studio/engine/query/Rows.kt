@@ -7,6 +7,7 @@ import studio.engine.director.ItemsPrefix
 import studio.engine.director.ReadyToSend
 import studio.engine.director.Receipt
 import studio.engine.director.Typing
+import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.world.Ctx
 import studio.engine.world.PlayerPin
@@ -37,7 +38,7 @@ public data class Timeline(
 
 internal fun SessionState.timeline(ctx: Ctx): Timeline =
     Timeline(
-        view.items(ctx),
+        view.worded(ctx),
         director.visibleTyping[ctx]?.takeIf { it.context == ctx },
         director.composing?.takeIf { it.context == ctx },
         director.ready?.takeIf { it.context == ctx },

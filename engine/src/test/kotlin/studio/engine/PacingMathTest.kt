@@ -46,6 +46,8 @@ internal class PacingMathTest {
         assertEquals(profile.minTypingMs, pacing.typingFor(short.copy(body = Body.Media("photo"))))
         for (from in listOf(other, silent, player)) assertEquals(ZERO, pacing.typingFor(short.copy(from = from)))
         assertEquals(ZERO, pacing.typingFor(long, Pace.INSTANT))
+        val setLastNight = long.copy(meta = SayMeta(setAt = StoryInstant(ZERO)))
+        assertEquals(ZERO, pacing.typingFor(setLastNight), "Nobody types a line that sends itself")
     }
 
     @Test

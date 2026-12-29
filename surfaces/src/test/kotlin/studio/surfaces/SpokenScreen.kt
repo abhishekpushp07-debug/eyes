@@ -122,6 +122,33 @@ internal class SpokenScreen(
         advance(SIGN)
     }
 
+    /** A finger comes down on the first point, rests, goes to the others and lifts at the last. */
+    fun touch(
+        points: List<Offset>,
+        restMs: Long = FRAME,
+    ) {
+        nodes()
+        val start = SystemClock.uptimeMillis()
+        send(start, MotionEvent.ACTION_DOWN, points.first())
+        advance(restMs)
+        for (point in points.drop(ONE)) {
+            send(start, MotionEvent.ACTION_MOVE, point)
+            advance(FRAME)
+        }
+        send(start, MotionEvent.ACTION_UP, points.last())
+        advance(FRAME)
+    }
+
+    private fun send(
+        start: Long,
+        action: Int,
+        point: Offset,
+    ) {
+        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, FIRST)
+        screen.dispatchTouchEvent(event)
+        event.recycle()
+    }
+
     private companion object {
         const val START_MS = 0L
         const val FIRST = 0

@@ -16,6 +16,7 @@ import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.story.PhoneTurns
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -39,7 +40,9 @@ public class SimStudio(
         val played = play(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
         val report = directory ?: root.resolve("build/reports/sim").resolve(played.id)
         played.result.write(report, request)
-        return played.result.summary(request)
+        val torn = played.episodes.indices.count { !played.inputs.agree(it.inc(), Rng(request.seed)) }
+        val summary = played.result.summary(request)
+        return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
     }
 
     /**
@@ -156,6 +159,16 @@ public class SimStudio(
             root.resolve("titles/_fixtures").resolve(id)
         }
     }
+}
+
+/** Whichever phone the player takes up first, he knows the same at the end of the episode. */
+private fun CompiledInputs.agree(
+    episode: Int,
+    seed: Rng,
+): Boolean {
+    val pack = episodes[episode.dec()]
+    if (PhoneTurns.TABLE.of(pack) == null) return true
+    return start(episode)?.let { PhoneOrders(title, pack, it, seed).agree() } ?: false
 }
 
 internal fun CompiledInputs.start(

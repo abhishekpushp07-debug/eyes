@@ -36,6 +36,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -103,30 +104,36 @@ internal class PanelFlowTest {
     ) {
         val passed = backgroundScope.launch { host.pass() }
         testScheduler.runCurrent()
-        assertEquals(MINI_ID, host.door.value)
+        val door = assertIs<PanelStep.Door>(host.steps.now.value)
+        assertEquals(MINI_ID, door.title)
+        assertFalse(door.keyLost)
         assertFalse(passed.isCompleted)
         assertNull(packs.title(MINI_ID).getOrNull())
         val yes = PanelYes(promise = ONE, counts = ONE)
-        assertFalse(host.knock(Invitation.create(ONE, ByteArray(Invitation.RANDOM_BYTES)), yes))
+        assertFalse(host.knock(MINI_ID, Invitation.create(ONE, ByteArray(Invitation.RANDOM_BYTES)), yes))
         assertFalse(folder.exists())
-        assertTrue(host.knock(invitation, yes))
+        assertTrue(host.knock(MINI_ID, invitation, yes))
         testScheduler.runCurrent()
-        assertNull(host.door.value)
+        assertFalse(passed.isCompleted, "he sees the seal open before he goes in")
+        host.steps.done(door)
+        testScheduler.runCurrent()
+        assertNull(host.steps.now.value)
         assertTrue(passed.isCompleted)
         assertTrue("\"counts\":1" in pages)
     }
 
-    private suspend fun getsLost(evening: Evening): PanelLine {
+    private suspend fun TestScope.getsLost(evening: Evening): PanelLine {
         val desk = assertNotNull(evening.host.desk.value)
         val line = assertNotNull(desk.line.value)
-        evening.host.atDesk { it.lost(line, LostWhy.WHO) }
+        evening.host.atDesk(MINI_ID) { it.lost(line, LostWhy.WHO) }
+        testScheduler.runCurrent()
         assertTrue("\"lost\"" in pages, pages)
         evening.end()
         assertNull(evening.host.desk.value)
         return line
     }
 
-    private suspend fun comesBack(
+    private suspend fun TestScope.comesBack(
         host: PanelHost,
         reply: PanelReply,
         line: PanelLine,
@@ -137,10 +144,19 @@ internal class PanelFlowTest {
             desk.page.value.records
                 .count { it is PanelRecord.Stop },
         )
-        assertEquals(listOf("We changed this."), host.replies(MINI_ID).map { it.text })
-        host.atDesk { it.read(reply) }
+        val passed = backgroundScope.launch { host.pass() }
+        testScheduler.runCurrent()
+        val answers = assertIs<PanelStep.Answers>(host.steps.now.value)
+        assertEquals("We changed this.", answers.state.reply?.text)
+        assertFalse(passed.isCompleted, "the library waits until he has read it")
+        host.steps.done(answers)
+        testScheduler.runCurrent()
+        assertTrue(passed.isCompleted)
+        host.atDesk(MINI_ID) { it.read(reply) }
+        testScheduler.runCurrent()
         assertTrue(host.replies(MINI_ID).isEmpty(), "nobody is told a thing twice")
-        host.atDesk { it.answered(line, AfterQuestion.NEXT_TONIGHT, AfterAnswer.YES) }
+        host.atDesk(MINI_ID) { it.answered(line, AfterQuestion.NEXT_TONIGHT, AfterAnswer.YES) }
+        testScheduler.runCurrent()
         assertFalse(AfterQuestion.NEXT_TONIGHT in desk.open(line))
         assertTrue(AfterQuestion.HARDEST in desk.open(line))
     }
@@ -151,11 +167,10 @@ internal class PanelFlowTest {
             val packs = AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false)
             val host = host(packs)
             host.pass()
-            assertNull(host.door.value)
+            assertNull(host.steps.now.value)
             val evening = evening(packs)
             assertTrue(evening.playing.isCompleted)
             assertNull(evening.host.desk.value)
-            assertNull(evening.host.atDesk { it.page.value })
             assertTrue(evening.host.replies(MINI_ID).isEmpty())
             evening.end()
             assertFalse(folder.exists())

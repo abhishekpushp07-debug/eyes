@@ -13,7 +13,7 @@ dependencies {
     testImplementation(libs.activity.compose)
 }
 
-// Keep the shaders beside their Kotlin uniforms. Only the three small sources enter assets.
+// Keep the shaders beside their Kotlin uniforms. Only these small sources enter assets.
 abstract class ShaderAssets : Sync() {
     @get:OutputDirectory
     abstract val assets: DirectoryProperty

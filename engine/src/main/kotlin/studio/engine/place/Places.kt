@@ -1,5 +1,8 @@
 package studio.engine.place
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
 import studio.script.model.ir.EpisodePack
@@ -56,13 +59,14 @@ public object Places {
     }
 
     /** The places whose pin the player holds. A thing in them keeps silent about what it opens: see [opens]. */
-    public fun held(state: SessionState): List<PlaceRef> {
-        val table = table(state) ?: return emptyList()
+    public fun held(state: SessionState): PersistentList<PlaceRef> {
+        val table = table(state) ?: return persistentListOf()
         val pins = state.visiblePins().held
         return table.entries
             .filterValues { it.pin in pins }
             .keys
             .map(table.closed::getValue)
+            .toPersistentList()
     }
 
     /** The open question, when it can be answered in this place and the player holds the place. */
@@ -125,6 +129,12 @@ public object Places {
             Ask.STAND -> names.singleOrNull()?.takeIf { it in place.stands.map(StandingPoint::id) }?.let(place::spot)
             Ask.TAPE -> names.takeIf { it.size == PAIR }?.let { (a, b) -> reading(place, a, b) }?.let(place::ends)
         }
+
+    /** True for what can be answered now in a place he holds. An offered answer is held to the same as his finger. */
+    internal fun takes(
+        state: SessionState,
+        target: Target,
+    ): Boolean = held(state).any { place -> question(state, place)?.ask?.let { it == asking(place, target) } == true }
 
     /** The other way round: what would have to be done in [place] to give this target. */
     private fun asking(

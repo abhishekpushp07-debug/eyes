@@ -1,16 +1,14 @@
 package studio.engine.vm
 
 import studio.script.model.ir.Grounds
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
-/** What he laid. One paper alone may come without its set. A declaration cannot be submitted. */
+/** What he laid. One paper alone may come without its set. What holds something else is no paper, and neither is nothing. */
 internal fun Target.papers(): Set<Target>? =
-    when (this) {
-        is Grounds -> null
-        is SetOf -> items
-        else -> setOf(this)
-    }
+    ((this as? SetOf)?.items ?: setOf(this)).takeIf { laid -> laid.all { it != Nothing && it.parts().isEmpty() } }
 
 internal fun Grounds.accepts(submitted: Target): Boolean {
     val papers = submitted.papers() ?: return false
