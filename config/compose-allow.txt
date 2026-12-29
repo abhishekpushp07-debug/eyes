@@ -102,3 +102,6 @@ chat.studio.apps.chat.media.rememberPicture | Returns the saved page state after
 chat.studio.apps.chat.messageBounds | Returns a placement modifier bound to this message's action scope.
 chat.studio.apps.chat.timeline.TimelineBuild.recorder | Returns the debug composition's fallback recorder or null when no collector is installed.
 files.studio.apps.files.doc.searchHit | Returns the query-bound modifier that brings a document hit into view and tracks its visibility on resize.
+app.studio.app.book3.P54Wiring.rememberVideo | Returns the one player of the mounted playback, or null while there is none.
+app.studio.app.book3.PhaseWiring.Around | Overridable frame around the phone. It only calls its content, which is checked separately.
+app.studio.app.book3.PhaseWiring.Outside | Overridable frame around the library. It only calls its content, which is checked separately.
