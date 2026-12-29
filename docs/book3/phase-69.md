@@ -119,10 +119,13 @@ Two episodes: the first as it was once written (a typed log, a still), and its s
 
 ## P69.11 [S] :sim: Seasons through episode N
 
-Files: `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, its test
+Files: `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, its test, `SimStudio.through`
 
-The campaign stops after a given episode and reports stuck states, passages never entered, answers never given. Shared with the season gate of Phase 60 when it stands.
-- [SIM] 10,000 seasons over p69: zero stuck, every passage entered; a passage closed on purpose is named
+The campaign of Book 1 already stops after a given episode. What was missing is the verdict: seasons that got stuck, lines never entered, options never given, each as a place in the script. A passage shut on purpose is listed (`e4:120`);
+one that is entered after all is named too, so the list cannot rot. For Phase 60 as well.
+
+Contract: `public fun SimStudio.through(request: SimRequest, closed: Set<String> = emptySet()): List<String>?`
+- [SIM] mini is finished; a hidden passage, a stuck season, an option nobody gives and a stale entry are each named; 10,000 seasons over p69 with P69.10
 
 ## P69.12 [U] :app: Media beats through the real screens
 

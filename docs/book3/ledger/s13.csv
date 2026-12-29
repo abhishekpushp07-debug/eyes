@@ -13,3 +13,5 @@ P68.09,done,30c248183,2026-12-29,JVM PlacesTableTest 3 PlaceRefTest 4,confirmed 
 P68.10,built,242f47765,2026-12-29,JVM PlaceBindingTest 7,confirmed by the lead; the one line in Binder waits for S01
 P68.12,done,30f71a2d4,2026-12-29,JVM PlacesTest 8,confirmed by the lead; a tape target becomes SetOf when S02 is joined
 P69.16,built,4f55a5f10,2026-12-29,JVM MediaReportTest 4 EmitterTest,second reader open; seen at 390 px in light and dark; its command waits for S01
+P68.11,built,8accd6ad9,2026-12-29,JVM PlaceBudgetTest 4 of 6 ran,confirmed by the lead; the two checks against budget.json and the real room run with P68.07
+P68.15,pending-build,f17a00e98,2026-12-29,JVM FakePlaceTest 7 in the side build,confirmed by the lead; the real Android build has not compiled it

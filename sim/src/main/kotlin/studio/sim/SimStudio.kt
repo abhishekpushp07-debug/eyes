@@ -36,26 +36,43 @@ public class SimStudio(
         request: SimRequest,
         directory: Path? = null,
     ): SimSummary {
-        val invalid = SimSummary(ZERO, request.runs, FIRST, ZERO)
-        val inputs = input(request.title) ?: return invalid
+        val played = play(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
+        val report = directory ?: root.resolve("build/reports/sim").resolve(played.id)
+        played.result.write(report, request)
+        return played.result.summary(request)
+    }
+
+    /**
+     * Whole seasons up to the episode of [request]: what keeps them from being finished, or null when the title cannot
+     * be read. [closed] are places shut on purpose, as `e4:120`.
+     */
+    public fun through(
+        request: SimRequest,
+        closed: Set<String> = emptySet(),
+    ): List<String>? = play(request)?.run { result.unfinished(episodes, closed) }
+
+    private class Played(
+        val id: String,
+        val episodes: List<LoweredEpisode>,
+        val result: PlaytestResult,
+    )
+
+    private fun play(request: SimRequest): Played? {
+        val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = DevelopmentInputs.read(author).getOrNull() ?: return invalid
-        val rules = expectations(author, inputs.episodes.size) ?: return invalid
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return invalid
-        val selected = mutableListOf<LoweredEpisode>()
-        for (index in ZERO until end) {
-            val pack = inputs.episodes[index]
-            val origins = source[index].sources
-            if (origins.refs.size != pack.ops.size) return invalid
-            selected.add(LoweredEpisode(pack, origins))
-        }
+        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return null
+        val selected =
+            source.take(end).mapIndexed { index, written ->
+                val pack = inputs.episodes[index]
+                if (written.sources.refs.size != pack.ops.size) return null
+                LoweredEpisode(pack, written.sources)
+            }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        val result = playtest.run(request.runs, request.seed)
-        val report = directory ?: root.resolve("build/reports/sim").resolve(id)
-        result.write(report, request)
-        return result.summary(request)
+        return Played(id, selected, playtest.run(request.runs, request.seed))
     }
 
     public fun step(
