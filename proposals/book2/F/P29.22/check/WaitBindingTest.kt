@@ -49,11 +49,12 @@ import studio.sim.MoveKind
 import studio.sim.OptionKey
 import studio.sim.Policy
 import studio.sim.PolicyMix
-import studio.sim.RunTrace
 import studio.sim.Stop
 import studio.sim.VmMoves
 import studio.sim.WaitPolicyTest
 import studio.sim.policy.Expiry
+import studio.sim.policy.Publication
+import studio.sim.policy.StoredRun
 import studio.sim.policy.VmDeadlines
 import studio.sim.policy.WaitCampaign
 import studio.sim.policy.WaitCoverage
@@ -204,9 +205,11 @@ internal class WaitBindingTest {
     private data class SavedStep(val save: DeadlineSave, val step: Step, val journal: List<Input>)
 
     /** One blocking Ask at a time. Only this in-module fixture accesses the director and World.clock. */
-    private inner class VmStore(val episode: EpisodePack) : DeadlineStore {
+    private inner class VmStore(val episode: EpisodePack, restored: SavedStep? = null) : DeadlineStore {
         val active = VmDeadlines(episode)
-        var saved = open(Vm.run(episode, clean.copy(clock = before)), emptyList())
+        private lateinit var offered: DeadlineSave
+        private var rejected = false
+        var saved = restored ?: open(Vm.run(episode, clean.copy(clock = before)), emptyList())
             private set
         override val current get() = saved.save
         var refuse = false
@@ -237,29 +240,56 @@ internal class WaitBindingTest {
             val timed = if (at == null) world else world.copy(clock = at)
             val candidate = Vm.apply(episode, timed, input).getOrNull() ?: return false
             staged++
-            if (refuse) return false
+            if (refuse) {
+                rejected = true
+                return false
+            }
             val journal = saved.journal + input
             saved = if (candidate.block is Block.NeedsChoice) open(candidate, journal)
             else SavedStep(next, candidate, journal)
             return true
         }
 
-        fun play(policy: Policy<Input>, rng: Rng) =
-            active.play(saved.step, policy, rng, ::timer, advance = ::advance)
+        fun restart(): VmStore {
+            val journal = saved.journal.map {
+                when (it) {
+                    is Input.Choose -> it.copy()
+                    is Input.Timeout -> it.copy()
+                    else -> error("Unexpected saved input")
+                }
+            }
+            val step = active.rebuild(clean.copy(clock = before), journal) { world, input ->
+                world.copy(clock = StoryInstant(closes.epochMinute + 20L * input.interaction))
+            }
+            val save = current.copy(wait = checkNotNull(current.wait).copy())
+            return VmStore(episode, SavedStep(save, step, journal))
+        }
 
-        fun resume(failed: RunTrace<World, Input>, policy: Policy<Input>, rng: Rng, budget: Int) =
-            active.resume(saved.step, saved.journal, failed, policy, rng, ::timer, budget = budget, advance = ::advance)
+        fun begin(policy: Policy<Input>, rng: Rng, beforeOffer: (Step) -> Unit = {}) =
+            active.playStored(saved.step, policy, rng, { step ->
+                beforeOffer(step)
+                timer(step)
+            }, advance = ::advance)
+
+        fun play(policy: Policy<Input>, rng: Rng) = begin(policy, rng).trace
+
+        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng, budget: Int) =
+            active.resume(
+                saved.step, saved.journal, previous, policy, rng, ::timer, budget = budget, advance = ::advance,
+            )
 
         private fun timer(step: Step): Pair<Int, Long> {
             check(step === saved.step)
-            return checkNotNull(current.wait).run { interaction to remainingMs }
+            offered = current
+            return checkNotNull(offered.wait).run { interaction to remainingMs }
         }
 
-        private fun advance(pack: EpisodePack, world: World, input: Input): Outcome<Step> {
+        private fun advance(pack: EpisodePack, world: World, input: Input): Publication {
             check(pack === episode && world === saved.step.world)
             val count = saved.journal.size
-            val wait = checkNotNull(current.wait)
-            val timer = checkNotNull(DeadlineTimer.restore(current, this))
+            val wait = checkNotNull(offered.wait)
+            rejected = false
+            val timer = DeadlineTimer.restore(offered, this) ?: return Publication.Fault
             val now = 3_600_000L
             timer.lifecycle(now, emptySet()) // A restored zero dispatches here.
             when (input) {
@@ -267,8 +297,11 @@ internal class WaitBindingTest {
                 is Input.Timeout -> if (wait.remainingMs > 0) timer.tick(now + wait.remainingMs, timer.run)
                 else -> error("Unexpected move")
             }
-            return if (saved.journal.size == count + 1 && saved.journal.last() == input) Outcome.Ok(saved.step)
-            else Outcome.Err(emptyList())
+            return when {
+                rejected -> Publication.Refused
+                saved.journal.size == count + 1 && saved.journal.last() == input -> Publication.Committed(saved.step)
+                else -> Publication.Fault
+            }
         }
     }
 
@@ -426,10 +459,6 @@ internal class WaitBindingTest {
                 if (history.isEmpty()) moves.single { it.input == first }
                 else {
                     check(history == listOf(first))
-                    displaced = checkNotNull(DeadlineTimer.restore(store.current, store))
-                    displaced.lifecycle(0, emptySet())
-                    secondRun = checkNotNull(displaced.run)
-                    second = store.saved
                     check(second.save.wait == DeadlineState(1, 11_000, 11_000, secondClose))
                     old.tick(7_000, firstRun)
                     check(old.run == null && store.saved === second && store.staged == 1)
@@ -439,7 +468,15 @@ internal class WaitBindingTest {
                     moves.single { it.input == secondTimeout }
                 }
             }
-            val failed = store.play(policy, rng)
+            val refusal = store.begin(policy, rng) { step ->
+                if (step.block == Block.NeedsChoice(1)) {
+                    displaced = checkNotNull(DeadlineTimer.restore(store.current, store))
+                    displaced.lifecycle(0, emptySet())
+                    secondRun = checkNotNull(displaced.run)
+                    second = store.saved
+                }
+            }
+            val failed = refusal.trace
             val zero = store.saved
             check(zero.save.wait == DeadlineState(1, 11_000, 0, secondClose) && store.staged == 2)
             check(zero == second.copy(save = zero.save) && zero.journal == listOf(first))
@@ -457,7 +494,7 @@ internal class WaitBindingTest {
                 check(history == listOf(first) && draw == refusedDraw && moves.single().input == secondTimeout)
                 WaitPolicy(0, expiry = store.active::expiry).choose(moves, history, draw)
             }
-            val recovered = store.resume(failed, retry, rng, 2)
+            val recovered = store.resume(refusal, retry, rng, 2).trace
             val twin = VmStore(episode).play(Policy { moves, history, _ ->
                 moves.single { it.input == if (history.isEmpty()) first else secondTimeout }
             }, rng)
@@ -480,16 +517,17 @@ internal class WaitBindingTest {
     @Test fun resumeRejectsMismatchedHistoryAndWorldAndDebitsTheCommittedMove() {
         val store = VmStore(twoAsks(0))
         val rng = Rng(12)
-        val failed = store.play(Policy { moves, history, _ ->
+        val refusal = store.begin(Policy { moves, history, _ ->
             store.refuse = history.isNotEmpty()
             moves.single { it.input == if (history.isEmpty()) manual else secondTimeout }
         }, rng)
+        val failed = refusal.trace
         val zero = store.saved
         store.refuse = false
         val never = Policy<Input> { _, _, _ -> error("No draw before validating the prefix and budget") }
         fun reject(step: Step, journal: List<Input>) {
             assertThrows(IllegalArgumentException::class.java) {
-                store.active.resume(step, journal, failed, never, rng, { error("No timer") }) { _, _, _ ->
+                store.active.resume(step, journal, refusal, never, rng, { error("No timer") }) { _, _, _ ->
                     error("No write")
                 }
             }
@@ -497,13 +535,118 @@ internal class WaitBindingTest {
         reject(zero.step, listOf(timeout))
         reject(zero.step.copy(world = zero.step.world.copy(clock = closes)), zero.journal)
         reject(zero.step.copy(visited = listOf(2)), zero.journal)
-        assertThrows(IllegalArgumentException::class.java) { store.resume(failed, never, rng, 0) }
-        val stopped = store.resume(failed, never, rng, 1)
+        reject(zero.step.copy(visited = emptyList()), zero.journal)
+        reject(zero.step.copy(block = Block.NeedsChoice(0)), zero.journal)
+        reject(zero.step.copy(emits = emptyList()), zero.journal)
+        assertThrows(IllegalArgumentException::class.java) { store.resume(refusal, never, rng, 0) }
+        val stopped = store.resume(refusal, never, rng, 1).trace
         check(stopped.stop == Stop.BUDGET && stopped.journal == listOf(manual) && stopped.picks == failed.picks)
         check(stopped.ops == failed.ops && stopped.counts == failed.counts && store.saved === zero && store.staged == 2)
         val coverage = WaitCoverage(store.active.domain, store.active::expiry)
         coverage.record(failed)
         assertThrows(IllegalStateException::class.java) { coverage.report() }
+    }
+
+    @Test fun rebuiltSecondZeroCanBeRefusedAgainWithoutReplayingItsPrefix() {
+        for (first in listOf(manual, timeout)) for (option in listOf(0, 1, null)) {
+            val episode = twoAsks(option)
+            val rng = Rng(8)
+            val original = VmStore(episode)
+            var refusedDraw: Rng? = null
+            val refusal = original.begin(Policy { moves, history, draw ->
+                original.refuse = history.isNotEmpty()
+                if (original.refuse) refusedDraw = draw
+                moves.single { it.input == if (history.isEmpty()) first else secondTimeout }
+            }, rng)
+            val zero = original.saved
+            check(zero.save.wait == DeadlineState(1, 11_000, 0, secondClose))
+            check(refusal.refused === zero.step && zero.journal == listOf(first) && original.staged == 2)
+            val restored = original.restart()
+            val fresh = restored.saved
+            check(fresh == zero && fresh.step !== zero.step && fresh.step.world !== zero.step.world)
+            check(fresh.journal !== zero.journal && fresh.journal.single() !== first && fresh.save !== zero.save)
+            val old = checkNotNull(DeadlineTimer.restore(fresh.save, restored))
+            val claimed = restored.current
+            check(claimed == fresh.save.copy(revision = fresh.save.revision + 1))
+            check(DeadlineTimer.restore(fresh.save, restored) == null && restored.staged == 0)
+            val retry = Policy<Input> { moves, history, draw ->
+                check(history == listOf(first) && draw == refusedDraw && moves.single().input == secondTimeout)
+                WaitPolicy(0, expiry = restored.active::expiry).choose(moves, history, draw)
+            }
+            restored.refuse = true
+            val again = restored.resume(refusal, retry, rng, 2)
+            check(again.trace.stop == Stop.FAULTED && again.refused === fresh.step)
+            check(restored.current == claimed.copy(revision = claimed.revision + 1))
+            check(restored.saved == fresh.copy(save = restored.current) && restored.staged == 1)
+            check(again.trace.journal == fresh.journal && again.trace.world === fresh.step.world)
+            check(again.trace.ops == refusal.trace.ops && again.trace.ops !== refusal.trace.ops)
+            check(again.trace.picks == refusal.trace.picks && again.trace.counts == refusal.trace.counts)
+            restored.refuse = false
+            old.lifecycle(9_000_000, emptySet())
+            check(DeadlineTimer.restore(claimed, restored) == null && restored.staged == 1)
+            val recoveredStore = restored.restart()
+            check(recoveredStore.saved == restored.saved && recoveredStore.saved.step !== restored.saved.step)
+            val recovered = recoveredStore.resume(again, retry, rng, 2)
+            val trace = recovered.trace
+            val twin = VmStore(episode).play(Policy { moves, history, _ ->
+                moves.single { it.input == if (history.isEmpty()) first else secondTimeout }
+            }, rng)
+            check(recovered.refused == null && trace.stop == Stop.ENDED && trace.world.clock == secondClose)
+            check(trace.journal == listOf(first, secondTimeout) && trace.journal == recoveredStore.saved.journal)
+            check(trace.picks == twin.picks && trace.counts == twin.counts && trace.ops == twin.ops)
+            check(trace.picks[OptionKey(1, 0)] == if (option == 0) 1 else null)
+            checkEnding(trace.world, twin.world)
+            check(recoveredStore.staged == 1 && recoveredStore.current.wait == null)
+            check(!again.trace.ops[2] && !refusal.trace.ops[2])
+            val coverage = WaitCoverage(recoveredStore.active.domain, recoveredStore.active::expiry)
+            coverage.record(trace)
+            check(coverage.report() == mapOf(site to (if (first == timeout) 1 else 0), Expiry.Deadline(1, option) to 1))
+        }
+    }
+
+    @Test fun losingTheOfferedRevisionDuringRetryIsAFaultAndCannotWriteToTheNewVisit() {
+        val store = VmStore(twoAsks(null))
+        val rng = Rng(8)
+        val refusal = store.begin(Policy { moves, history, _ ->
+            store.refuse = history.isNotEmpty()
+            moves.single { it.input == if (history.isEmpty()) manual else secondTimeout }
+        }, rng)
+        val restored = store.restart()
+        val offered = restored.saved
+        val lost = restored.resume(refusal, Policy { moves, _, _ ->
+            checkNotNull(DeadlineTimer.restore(offered.save, restored))
+            moves.single()
+        }, rng, 2)
+        check(lost.trace.stop == Stop.FAULTED && lost.refused == null)
+        check(lost.trace.journal == listOf(manual) && lost.trace.ops == refusal.trace.ops)
+        check(restored.saved == offered.copy(save = offered.save.copy(revision = offered.save.revision + 1)))
+        val never = Policy<Input> { _, _, _ -> error("Stale attempt cannot retry") }
+        assertThrows(IllegalArgumentException::class.java) { restored.resume(lost, never, rng, 2) }
+        check(restored.staged == 0 && restored.saved.journal == listOf(manual))
+    }
+
+    @Test fun invalidMovesRejectedInputsAndUnchangedWorldsNeverAuthorizeResume() {
+        val store = VmStore(twoAsks(0))
+        val active = store.active
+        val rng = Rng(8)
+        val saved = store.saved
+        val wrong = store.begin(Policy { moves, _, _ -> moves.first().copy(input = Input.Send) }, rng)
+        val due = WaitPolicy(100, expiry = active::expiry)
+        val invalid = active.playStored(saved.step, due, rng, { 0 to 0L }) { episode, world, _ ->
+            check(Vm.apply(episode, world, Input.Send) is Outcome.Err)
+            Publication.Fault
+        }
+        val unchanged = active.playStored(saved.step, due, rng, { 0 to 0L }) { _, _, _ ->
+            Publication.Committed(saved.step.copy(world = saved.step.world.copy()))
+        }
+        for (run in listOf(wrong, invalid, unchanged)) {
+            check(run.trace.stop == Stop.FAULTED && run.refused == null && run.trace.journal.isEmpty())
+            assertThrows(IllegalArgumentException::class.java) { store.resume(run, due, rng, 2) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            active.rebuild(clean, listOf(Input.Send)) { _, _ -> error("Not a timeout") }
+        }
+        check(store.saved === saved && store.staged == 0)
     }
 
     private inner class Store : DeadlineStore {

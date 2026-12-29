@@ -57,6 +57,15 @@ private fun EpisodePack.deadlines(): Map<Expiry.Deadline, Int> = buildMap {
     }
 }
 
+/** Only a staged transition whose publication was refused may be retried. */
+internal sealed interface Publication {
+    data class Committed(val step: Step) : Publication
+    data object Refused : Publication
+    data object Fault : Publication
+}
+
+internal class StoredRun(val trace: RunTrace<World, Input>, val refused: Step?)
+
 /** A host can supply independent bindings for a custom Step transition. */
 internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>? = null) {
     private val compiled = pack.deadlines()
@@ -106,7 +115,21 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         vocab: Vocab? = null,
         budget: Int = Bot.DEFAULT_BUDGET,
         advance: (EpisodePack, World, Input) -> Outcome<Step>,
-    ): RunTrace<World, Input> {
+    ): RunTrace<World, Input> =
+        playStored(initial, policy, rng, timer, vocab, budget) { episode, world, input ->
+            advance(episode, world, input).getOrNull()?.let { Publication.Committed(it) } ?: Publication.Fault
+        }.trace
+
+    fun playStored(
+        initial: Step,
+        policy: Policy<Input>,
+        rng: Rng,
+        timer: (Step) -> Pair<Int, Long>?,
+        vocab: Vocab? = null,
+        budget: Int = Bot.DEFAULT_BUDGET,
+        advance: (EpisodePack, World, Input) -> Publication,
+    ): StoredRun {
+        var refused: Step? = null
         val bot = Bot<Step, Input>(
             terminal = { step ->
                 when {
@@ -122,28 +145,48 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
                 else valid(step, seed, active.first, active.second, vocab)
             },
             apply = { step, input, ops ->
-                val next = advance(pack, step.world, input).getOrNull()
-                next?.takeUnless { it.world == step.world }?.also { it.visited.forEach(ops::set) }
+                when (val result = advance(pack, step.world, input)) {
+                    is Publication.Committed -> result.step.takeUnless { it.world == step.world }
+                        ?.also { it.visited.forEach(ops::set) }
+                    Publication.Refused -> {
+                        refused = step
+                        null
+                    }
+                    Publication.Fault -> null
+                }
             },
         )
         val run = bot.play(initial, policy, rng, budget)
         initial.visited.forEach(run.ops::set)
         val execution = ExecutionCounts(run.ops, run.picks, run.counts)
-        return RunTrace(run.journal, run.world.world, execution, run.stop)
+        return StoredRun(RunTrace(run.journal, run.world.world, execution, run.stop), refused)
+    }
+
+    /** Replay only committed inputs in memory. The host reapplies the recorded story clock before each timeout. */
+    fun rebuild(start: World, committed: List<Input>, atTimeout: (World, Input.Timeout) -> World): Step {
+        requireCompiled()
+        var step = Vm.run(pack, start)
+        for (input in committed) {
+            val world = if (input is Input.Timeout) atTimeout(step.world, input) else step.world
+            step = requireNotNull(Vm.apply(pack, world, input).getOrNull()) { "Invalid committed input" }
+        }
+        return step
     }
 
     /** Retry a refused transition from the matching saved Step, using the original episode seed and budget. */
     fun resume(
         initial: Step,
         committed: List<Input>,
-        failed: RunTrace<World, Input>,
+        previous: StoredRun,
         policy: Policy<Input>,
         rng: Rng,
         timer: (Step) -> Pair<Int, Long>?,
         vocab: Vocab? = null,
         budget: Int = Bot.DEFAULT_BUDGET,
-        advance: (EpisodePack, World, Input) -> Outcome<Step>,
-    ): RunTrace<World, Input> {
+        advance: (EpisodePack, World, Input) -> Publication,
+    ): StoredRun {
+        require(initial == previous.refused) { "No matching refused publication" }
+        val failed = previous.trace
         val prefix = failed.journal
         require(failed.stop == Stop.FAULTED && initial.world.status == Status.RUNNING)
         require(initial.world == failed.world && committed == prefix && initial.visited.all(failed.ops::get))
@@ -152,13 +195,14 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         var cursor = rng
         repeat(prefix.size) { cursor = cursor.nextLong().second }
         val continued = Policy<Input> { moves, history, draw -> policy.choose(moves, prefix + history, draw) }
-        val tail = play(initial, continued, cursor, timer, vocab, budget - prefix.size, advance)
+        val retry = playStored(initial, continued, cursor, timer, vocab, budget - prefix.size, advance)
+        val tail = retry.trace
         fun <K> sum(first: Map<K, Int>, second: Map<K, Int>) = first.toMutableMap().apply {
             second.forEach { (key, count) -> merge(key, count, Int::plus) }
         }
         tail.ops.or(failed.ops)
         val execution = ExecutionCounts(tail.ops, sum(failed.picks, tail.picks), sum(failed.counts, tail.counts))
-        return RunTrace(prefix + tail.journal, tail.world, execution, tail.stop)
+        return StoredRun(RunTrace(prefix + tail.journal, tail.world, execution, tail.stop), retry.refused)
     }
 
     /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */

@@ -34,14 +34,23 @@ without recording that input. An accepted timeout with no subsequent legal move 
 A fault or budget stop also fails the campaign. Keep the first failure for its full journals.
 The wait report identifies the first stop, episode, run and seed.
 
-After a refused transition, `VmDeadlines.resume` accepts the saved Step, its committed journal,
-the faulted trace, and the original episode seed and move budget. Use the same pack and policy
-configuration. The host must identify a refused write and claim the saved timer revision.
-Other faults can also produce Stop.FAULTED. Resume checks the running World,
-journal and visited ops before it calls the host. It keeps the prefix in policy history, retries
-with the same draw and subtracts accepted moves from the budget. Record the returned combined trace
-once for a recovered run. Keep the refusal for diagnosis. An already observed failure still fails
-its campaign.
+Use `playStored` for a host that stages inputs before publishing a save. Return
+`Publication.Committed(step)` after the input, clock and resulting Step become visible together.
+Return `Publication.Refused` only when the staged transition could not be published. A stale
+timer claim or VM error returns `Publication.Fault`. Only a refusal retains the Step needed
+to retry. The ordinary `play` overloads still return a RunTrace and treat errors as faults.
+
+To restore, read the saved visit, its committed journal and the last StoredRun. With the same
+compiled pack, `rebuild` runs the original starting World through the committed inputs in memory.
+Its clock callback restores the recorded story time before each Timeout. Replay must have no
+publication or cue side effects. A host that already restored the full Step can use it directly.
+
+Pass that Step, journal, previous StoredRun, policy, original episode seed and total budget to
+`resume`. It compares the complete Step, including block, emits and visits, and checks the
+journal and budget before offering a move. The host claims exactly the revision it offered.
+A second refusal returns a fresh StoredRun with the same committed prefix and policy draw.
+Only committed moves use the budget. Observe the recovered trace once. An already reported
+failure still fails its campaign.
 
 For performed events, call actions.withExpiry(input, remainingMs, expiry) once for the earliest timer.
 Use the saved remaining budget after restore. Pass the same episode-local input classifier to
@@ -121,6 +130,14 @@ both questions cannot change the committed prefix. Restore with zero wait probab
 the journal, World and coverage with an uninterrupted run for marked zero, marked one and legacy
 skip. The ending comparison excludes only the empty synthetic Replay placeholder. Mismatched
 saves and depleted budgets cannot advance the VM.
+
+A second refusal check copies each committed input and replays it through the VM into a new
+store. The synthetic route supplies the closing minute for each timeout. Claim a newer revision
+of the same zero, refuse its expiry again, then reconstruct once more and accept one Timeout.
+Both first-input variants and all three second-question outcomes match uninterrupted runs.
+Losing a revision between offer and submit leaves the newer owner untouched. An illegal move,
+a VM input error or an unchanged World cannot authorize a retry. This is in-memory reconstruction.
+The fixture retains the previous StoredRun and uses no production save codec.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
