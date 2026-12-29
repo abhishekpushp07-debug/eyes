@@ -3,7 +3,6 @@ package studio.script.model.story
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Target
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -160,12 +159,12 @@ internal class WallClockTest {
 
     @Test
     fun theLanesAgreeWithTheCountOfEveryMoment() {
-        val random = Random(7)
+        val dice = Dice(7)
         repeat(200) {
-            val feeds = List(random.nextInt(2, 7)) { random.feed("c$it") }
+            val feeds = List(dice.draw(2, 7)) { dice.feed("c$it") }
             var clock = WallClock(wall(feeds, 60_000), films)
             assertEquals(emptyList(), clock.wall.faults(films))
-            for (feed in feeds) clock = clock.shifted(feed, random.nextLong(-20_000, 20_000))
+            for (feed in feeds) clock = clock.shifted(feed, dice.draw(-20_000, 20_000).toLong())
             val lanes = WallLanes(clock)
             for (place in 0L until 60_000L step 97) {
                 val seen = feeds.map { clock.picture(it, place) }
@@ -224,15 +223,15 @@ internal class WallClockTest {
         feed: WallFeed,
     ) = other.shift(feed)
 
-    private fun Random.feed(id: String): WallFeed {
-        val fast = nextLong(-10_000, 10_000)
+    private fun Dice.feed(id: String): WallFeed {
+        val fast = draw(-10_000, 10_000).toLong()
         var free = -fast
         val shown = mutableListOf<FeedFilm>()
         val dark = mutableListOf<DarkSpan>()
         while (true) {
-            val at = free + nextLong(0, 15_000)
-            val film = if (nextBoolean()) films.films[nextInt(4)] else null
-            free = at + (film?.size?.clock?.durationMs ?: nextLong(1, 20_000))
+            val at = free + draw(0, 15_000)
+            val film = if (coin()) films.films[draw(0, 4)] else null
+            free = at + (film?.size?.clock?.durationMs ?: draw(1, 20_000).toLong())
             if (free > 60_000 - fast) break
             if (film == null) dark += DarkSpan(at, free) else shown += FeedFilm(film.id, at)
         }

@@ -20,6 +20,9 @@ film whose rate changes, that runs longer than 90 seconds (`--kind opening`: 120
 than 540 pixels on its short side. Above 30 frames a second it is thinned. It does not level the sound and does not look for
 flashes.
 
+The compiler reads every film again and trusts nobody: `FilmHeader.kt` in `:script:compiler`. Its test films come from
+`tests/film_fixtures.py`.
+
 ## What was measured
 
 H.264 Main, no B-frames, so that frame 0 stands at time 0 and every frame is decoded in the order it is shown. crf 27 (small)

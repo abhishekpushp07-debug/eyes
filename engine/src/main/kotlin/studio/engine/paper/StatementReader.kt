@@ -19,6 +19,7 @@ public class Writing internal constructor(
     public val page: Composition,
 )
 
+/** What became of the attempt to sign a statement. */
 public enum class Signing {
     SENT,
 
@@ -32,6 +33,7 @@ public enum class Signing {
     STALE,
 }
 
+/** Reads a statement for the player, clause by clause, and signs it for him. */
 public class StatementReader(
     private val owner: TitleSession,
 ) {
