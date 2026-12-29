@@ -20,7 +20,7 @@ private fun stack(phone: AuditPhone, scale: Float, blocks: List<Pair<Block, Bool
                 it.baseline < it.ascent || it.baseline + it.descent > block.height
         }
         val bottom = top + block.height + 24
-        val node = AuditNode("row$index", 24, top, 24 + block.width, bottom, clickable, clipped)
+        val node = LargeTextNode("row$index", 24, top, 24 + block.width, bottom, clickable, clipped)
         top = bottom
         node
     }
@@ -29,9 +29,9 @@ private fun stack(phone: AuditPhone, scale: Float, blocks: List<Pair<Block, Bool
 
 private fun regressions() {
     val phone = AuditPhone(640, 1136, 2f)
-    val first = AuditNode("first", 0, 0, 96, 96, true, false)
+    val first = LargeTextNode("first", 0, 0, 96, 96, true, false)
     val next = first.copy(id = "next", left = 96, right = 192)
-    val photo = AuditNode("photo", 0, 96, 900, 600, horizontal = HorizontalScroll.PicturePan)
+    val photo = LargeTextNode("photo", 0, 96, 900, 600, horizontal = HorizontalScroll.PicturePan)
     val primary = first.copy(id = "primary", top = 1100, bottom = 1196)
     val base = AuditLayout(phone, 2f, 60, primary.id, listOf(first, next, photo, primary))
     fun run(layout: AuditLayout) = auditLargeText(listOf("test"), phone) { _, _, _ -> layout }
@@ -40,10 +40,10 @@ private fun regressions() {
         check(issue in report.violations.getValue("test"))
         check(runCatching { report.assertPassed() }.exceptionOrNull() is IllegalStateException)
     }
-    fun changed(node: AuditNode) = base.copy(nodes = base.nodes.map { if (it.id == node.id) node else it })
+    fun changed(node: LargeTextNode) = base.copy(nodes = base.nodes.map { if (it.id == node.id) node else it })
 
     run(base).assertPassed()
-    val label = AuditNode("label", 0, 96, 100, 1196, visualOverflow = false)
+    val label = LargeTextNode("label", 0, 96, 100, 1196, visualOverflow = false)
     run(base.copy(nodes = base.nodes + label)).assertPassed()
     for (clipped in listOf(label.copy(bottom = 1197), label.copy(top = -1), label.copy(right = 0),
         label.copy(bottom = 96))) {

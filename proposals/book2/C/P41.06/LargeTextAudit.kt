@@ -11,20 +11,20 @@ data class AuditPhone(val width: Int, val height: Int, val density: Float) {
 enum class HorizontalScroll { None, Required, PicturePan }
 
 // Unclipped content coordinates in pixels. A null visualOverflow denotes a non-text node.
-data class AuditNode(
+data class LargeTextNode(
     val id: String, val left: Int, val top: Int, val right: Int, val bottom: Int,
     val clickable: Boolean = false, val visualOverflow: Boolean? = null,
     val horizontal: HorizontalScroll = HorizontalScroll.None
 ) {
     init { require(id.isNotBlank() && right >= left && bottom >= top) }
 
-    fun intersects(other: AuditNode) =
+    fun intersects(other: LargeTextNode) =
         maxOf(left, other.left) < minOf(right, other.right) && maxOf(top, other.top) < minOf(bottom, other.bottom)
 }
 
 data class AuditLayout(
     val phone: AuditPhone, val fontScale: Float, val maxScrollY: Int,
-    val primary: String, val nodes: List<AuditNode>
+    val primary: String, val nodes: List<LargeTextNode>
 )
 
 class LargeTextAudit internal constructor(
@@ -69,7 +69,7 @@ fun auditLargeText(
             if (!ok) violations.getOrPut(scene) { mutableListOf() } += problem
         }
 
-        val controls = mutableListOf<AuditNode>()
+        val controls = mutableListOf<LargeTextNode>()
         val contentBottom = small.height.toLong() + layout.maxScrollY
         for (node in layout.nodes) {
             val id = node.id

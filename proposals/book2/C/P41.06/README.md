@@ -11,6 +11,25 @@ kotlinc *.kt ../P41.02/SettingsV2.kt ../P41.02/SettingsMigration.kt \
 java -Djava.awt.headless=true -cp "/tmp/audit.jar:$COROUTINES" studio.app.audit.LargeTextAuditTestKt
 ```
 
+## Compatibility with the Book 1 audit
+
+Use `LargeTextNode` for the unclipped pixel coordinates in this audit.
+Book 1 P25.12 already declares `studio.ui.testkit.audit.AuditNode` for
+clipped dp bounds. Compiling the C41 draft with that file put two types
+of the same name in the same package. To reproduce the conflict on C41
+or check the fix here, set PIN to the 5318a2bc technical root and run
+
+```sh
+kotlinc "$PIN/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/A11yAudit.kt" \
+  LargeTextAudit.kt -d /tmp/combined-audit.jar
+```
+
+The P41.13 target-size fixture also uses `LargeTextNode`. Keep the
+original viewport and density when comparing measurements. A 95 px
+control at two pixels per dp is below 48 dp. A 96 px control meets it.
+
+## Capture inputs
+
 Pass the combined screenshot registry IDs and the small phone's viewport in pixels
 and density to auditLargeText. Render every requested scene at the supplied scale.
 Return actual capture metadata, all nodes in one unscrolled coordinate space,
