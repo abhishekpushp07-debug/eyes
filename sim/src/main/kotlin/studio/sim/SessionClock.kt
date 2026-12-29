@@ -14,7 +14,6 @@ import studio.engine.world.Carry
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
-import java.util.PriorityQueue
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
 
@@ -46,20 +45,18 @@ internal class SessionClock(
 }
 
 /** Whoever sleeps wakes in the order of his time, and of two at the same time the one who lay down first. */
-private class HandTime :
+internal class HandTime :
     CoroutineDispatcher(),
     WallClock,
     Sleeper {
     private class Asleep(
         val until: Long,
-        val order: Int,
         val wake: CancellableContinuation<Unit>,
     )
 
     private val ready = ArrayDeque<Runnable>()
-    private val asleep = PriorityQueue(compareBy<Asleep>({ it.until }, { it.order }))
+    private val asleep = mutableListOf<Asleep>()
     private var now = NOW
-    private var order = FIRST
 
     override fun monotonicMs() = now
 
@@ -73,14 +70,14 @@ private class HandTime :
     }
 
     override suspend fun sleep(ms: Long) {
-        if (ms > NOW) suspendCancellableCoroutine { asleep += Asleep(now + ms, order++, it) }
+        if (ms > NOW) suspendCancellableCoroutine { asleep += Asleep(now + ms, it) }
     }
 
     fun advance(ms: Long) {
         val end = now + ms
         work()
         while (true) {
-            val next = asleep.peek()?.takeIf { it.until <= end } ?: break
+            val next = asleep.minByOrNull { it.until }?.takeIf { it.until <= end } ?: break
             asleep.remove(next)
             now = next.until
             next.wake.resume(Unit)
@@ -95,4 +92,3 @@ private class HandTime :
 }
 
 private const val NOW = 0L
-private const val FIRST = 0

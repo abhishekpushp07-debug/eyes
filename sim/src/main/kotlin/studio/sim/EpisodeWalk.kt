@@ -1,6 +1,8 @@
 package studio.sim
 
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -28,12 +30,12 @@ internal class EpisodeWalk(
     private var early = START
     private var stood = START
 
-    /** Since a line came or he answered. A hand that opens the same thing again and again gets nowhere either. */
-    private var idle = START
+    /** When the last line came. A hand that opens or answers the same thing again and again gets nowhere either. */
+    private var moved = START
 
     /** Null when the episode breaks or stands still. */
     fun ways(): EpisodeWays? {
-        while (idle < STANDSTILL) {
+        while (clock.now - moved < STANDSTILL) {
             val state = session.state.value
             note(state)
             when (state.status) {
@@ -63,7 +65,7 @@ internal class EpisodeWalk(
             early = START
         }
         revealed = now
-        idle = START
+        moved = clock.now
     }
 
     /** What was waited belongs to what stood there meanwhile: not to the line that came after it, and not to a hand. */
@@ -99,7 +101,7 @@ internal class EpisodeWalk(
                 return true
             }
 
-            notice != null && director.focus != notice.context -> {
+            notice != null && director.canOpen(notice) -> {
                 hand("opening a message") { session.intent(Intent.Focus(notice.context)) }
             }
 
@@ -110,6 +112,10 @@ internal class EpisodeWalk(
         return true
     }
 
+    /** A scene does not make way for a message, unless the story waits for just that. */
+    private fun DirectorState.canOpen(notice: Notice) =
+        focus != notice.context && (scene == null || mode == DirectorMode.WAITING_FOCUS)
+
     /** He is asked something when he could do more than one thing. Sending and keeping are only a tap. */
     private fun answer(): Boolean {
         val moves = hand.moves(random)
@@ -118,7 +124,6 @@ internal class EpisodeWalk(
         if (moves.count { it.kind != MoveKind.SEND && it.kind != MoveKind.CLAIM } > ONE) {
             asked += way()
             hand.play(input)
-            idle = START
             clock.advance(START)
         } else {
             hand("a tap") { hand.play(input) }
@@ -131,7 +136,6 @@ internal class EpisodeWalk(
         act: () -> Unit,
     ) {
         clock.advance(HAND)
-        idle += HAND
         waits += Wait(what, stood = HAND)
         act()
         clock.advance(START)
@@ -145,7 +149,6 @@ internal class EpisodeWalk(
                 .orEmpty()
                 .isNotEmpty() || director.threadBeats != null
         clock.advance(POLL)
-        idle += POLL
         when {
             director.typing.isNotEmpty() -> typed += POLL
             reading -> early += POLL

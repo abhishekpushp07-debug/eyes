@@ -1,6 +1,10 @@
 package studio.sim
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Test
+import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import java.nio.file.Files
@@ -8,6 +12,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What a hand does while it reads along, each thing in a story of a few lines. */
@@ -108,6 +113,53 @@ internal class EpisodeWalkTest {
         assertEquals(600, waits.single { "The rain" in it.what }.ms, "$waits")
     }
 
+    /** Beside a line of his own lies one thing he may do. Both are taps, and only what follows is a question. */
+    @Test
+    fun aLineOfHisOwnIsNoSecondThingToChoose() {
+        val bind = "[[choice]]\nat = \"The drawer\"\nresolve = \"optional\"\n"
+        val drawer = arrayOf("? The drawer", "- [ok] Pull it out. => It is empty.")
+        val ways = walk(BUS, "@ Brae", LISTEN, *drawer, "17:13 ME: I do.", QUESTION, bind = bind)
+        assertEquals(listOf(listOf("opening a message", "a tap", "a tap"), emptyList()), ways.hands())
+    }
+
+    /** As long as a scene stands on the screen no message can be opened, and the time belongs to the scene. */
+    @Test
+    fun aSceneHoldsWhatBuzzes() {
+        val rain = "* " + List(12) { "The rain goes on and nobody looks up." }.joinToString(" · ")
+        val ways = walk(BUS, "$BANNERS Fenn: Where are you?", rain, "@ Brae", LISTEN, QUESTION)
+        assertEquals(listOf(listOf("opening a message", "opening a message"), emptyList()), ways.hands())
+        assertTrue(
+            "The rain" in
+                assertNotNull(ways)
+                    .asked
+                    .single()
+                    .dearest
+                    .first()
+                    .what,
+        )
+    }
+
+    @Test
+    fun whatTheSessionRefusesEndsTheWalk() {
+        assertNull(walk("@ Brae", LISTEN, QUESTION) { it.session.intent(Intent.Play(Input.Send)) })
+    }
+
+    @Test
+    fun ofTwoWhoWakeAtOnceTheFirstToLieDownIsFirst() {
+        val time = HandTime()
+        val awake = mutableListOf<String>()
+        for ((name, ms) in listOf("late" to 20L, "early" to 10L, "late too" to 20L)) {
+            CoroutineScope(time).launch {
+                time.sleep(ms)
+                awake += "$name ${time.monotonicMs()}"
+            }
+        }
+        time.advance(15)
+        assertEquals(listOf("early 10"), awake)
+        time.advance(5)
+        assertEquals(listOf("early 10", "late 20", "late too 20"), awake)
+    }
+
     private fun EpisodeWays?.hands() =
         assertNotNull(this).let { it.asked + it.rest }.map { way ->
             way.waits.map { it.what }.filter { it in listOf("unlocking", "opening a message", "a tap") }
@@ -116,6 +168,7 @@ internal class EpisodeWalkTest {
     private fun walk(
         vararg story: String,
         bind: String = "",
+        before: (SessionClock) -> Unit = {},
     ): EpisodeWays? {
         val root = Files.createTempDirectory("walk")
         try {
@@ -134,7 +187,8 @@ internal class EpisodeWalkTest {
             assertEquals(emptyList(), made.problemsOrEmpty().filter { it.severity.name == "ERROR" }.map { it.message })
             val inputs = assertNotNull(CompiledInputs.read(root.resolve("build/depot")).getOrNull())
             return SessionClock(inputs.title, inputs.episodes.single()).use { clock ->
-                EpisodeWalk(clock).ways().also { assertEquals(clock.now, it?.ms, "every millisecond has its name") }
+                before(clock)
+                EpisodeWalk(clock).ways()?.also { assertEquals(clock.now, it.ms, "every millisecond has its name") }
             }
         } finally {
             root.toFile().deleteRecursively()
