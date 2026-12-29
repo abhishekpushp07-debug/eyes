@@ -8,6 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.PhonePlayback
 import studio.app.asSavedOnThisPhone
+import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -51,10 +52,7 @@ internal class PhoneInHandTest {
             frames.mount { view ->
                 view.setContent { seen += playback.asSavedOnThisPhone().title.nameOfKit() }
                 repeat(TURNS) {
-                    owner.intent(Intent.Unlock())
-                    time.advanceUntilIdle()
-                    val asked = owner.state.value.interaction
-                    if (asked != null) owner.intent(Intent.Play(Input.Choose(asked.index, 0)))
+                    owner.next()
                     time.advanceUntilIdle()
                     frames.advance(FRAME)
                 }
@@ -63,11 +61,25 @@ internal class PhoneInHandTest {
         }
     }
 
+    /** What somebody does who only wants to go on: unlock, go where the story is, take the first reply. */
+    private fun TitleSession.next() {
+        val now = state.value
+        val asked = now.interaction
+        val move =
+            when {
+                now.director.locked -> Intent.Unlock(now.director.notices.lastOrNull())
+                now.director.mode == DirectorMode.WAITING_FOCUS -> Intent.Focus(now.director.notices.last().context)
+                asked != null -> Intent.Play(Input.Choose(asked.index, 0))
+                else -> Intent.Play(Input.Send)
+            }
+        intent(move)
+    }
+
     private fun TitlePack.nameOfKit() = cast.contacts.single { it.id.value == "kit" }.name
 
     private companion object {
         const val FIRST = 1
-        const val TURNS = 4
+        const val TURNS = 12
         const val FRAME = 32L
     }
 }
