@@ -78,6 +78,13 @@ internal class BookRoadsTest {
         assertTrue(told.copy(severity = Severity.ERROR) in released)
         put(root, CLIP, movie())
         assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
+        val asked = FilmTitle(FilmText.STORY, FilmText.bind()).film("yard.large.mp4", "plain.large.mp4").source
+        val words = AssetManifest.collect(asked).problems.map { it.message }
+        assertEquals(
+            1,
+            words.count { it.endsWith("Missing asset: yard") },
+            "a binding asks for it, and it is told once",
+        )
     }
 
     @Test fun aBookFileIsFoundByItsName() {

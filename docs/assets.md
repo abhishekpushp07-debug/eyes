@@ -22,6 +22,7 @@ Replace N with the one-based episode number. A depth map shares the photograph's
 The player finds every file by its name alone, whatever its kind or episode. Two different files with
 one name are refused, so call a photograph and a clip of the same door `door` and `door-clip`.
 A clip, place or bench file whose name is not a lower-case slug is left out of the title.
+The large size of a clip is never installed, and a clip that has only a large one is named as missing.
 
 Story tables that belong to the whole title live beside the assets in `book/<name>.toml`.
 

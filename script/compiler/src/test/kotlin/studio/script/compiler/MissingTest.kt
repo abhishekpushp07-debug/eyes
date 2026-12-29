@@ -99,17 +99,22 @@ internal class MissingTest {
 
     @Test
     fun whoeverSpeaksInAForwardedNoteDoesNotSendIt() {
-        val note = AssetRef("note", "voice", false, op = 0)
-        val shelf = AssetManifest(listOf(file("assets/audio/voice/e1/note.ogg", "voice")), emptySet(), emptyList())
-
-        fun lacks(forwarded: Boolean) =
-            packs(shelf).first().let { pack ->
-                val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
-                val one = EpisodePack(pack.header, listOf(say)).withAssets(false, listOf(note))
-                val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
-                needs.single { it.id == "note" }.lacks
-            }
+        fun lacks(
+            forwarded: Boolean,
+            kind: String = "voice",
+        ) = packs(AssetManifest(emptyList(), emptySet(), emptyList())).first().let { pack ->
+            val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
+            val one =
+                EpisodePack(
+                    pack.header,
+                    listOf(say),
+                ).withAssets(false, listOf(AssetRef("note", kind, false, op = 0)))
+            val shelf = AssetManifest(listOf(file("assets/any/note", kind)), emptySet(), emptyList())
+            val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
+            needs.single { it.id == "note" }.lacks
+        }
         assertTrue(Lack.VOICE in lacks(forwarded = false) && Lack.VOICE !in lacks(forwarded = true))
+        assertTrue(Lack.VOICE !in lacks(forwarded = false, kind = "image"), "in a picture nobody speaks")
     }
 
     @Test
@@ -204,6 +209,7 @@ internal class MissingTest {
             )
         }
         assertEquals(homes.sorted(), TitleWalker.files(dir).map { "${dir.relativize(it)}" }.sorted())
+        assertEquals(Lack.entries.toSet(), MissingPage.short.keys)
         assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
     }
 

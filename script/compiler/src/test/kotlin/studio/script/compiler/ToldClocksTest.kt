@@ -42,6 +42,7 @@ internal class ToldClocksTest {
         val some = season(ASKED + branch(SAID), WALL).single()
         assertContains(some, "Not everybody has read this line of episode 1.")
         assertEquals("Episode 1 and Episode 2 have this line. Copy more of it", season(SAID, SAID + WALL).single())
+        assertContains(season(SAID, SAID + WALL + LATER).single(), "Lengthen the anchor")
         assertContains(season("", WALL, later = SAID).single(), "Anchor not found")
     }
 
