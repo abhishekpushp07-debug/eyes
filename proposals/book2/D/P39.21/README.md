@@ -165,3 +165,22 @@ on a fresh visit, then withhold independent confirmation before and after alarm
 cancellation. A replacement or foreign registration must survive. The harness
 models receipts and platform observations in memory. Process durability,
 real Android effects, screenshots and prior dependencies and holds remain open.
+
+## Conflicting removal reports
+
+During withdrawal or cancellation retain each exact report of absence for
+the current target outside both saves. A missing or foreign report cannot
+confirm removal. A matching absence on either side of a registration and
+installation conflict blocks another alarm cancellation. Keep the wait
+closed and hold play until both agree on absence. Treat withdrawal and
+notification dismissal independently. An old positive report cannot undo
+progress. Never infer readiness from a single report.
+
+To reproduce, run check-hour.sh. In OpeningRecoveryTest remove the shifted
+07:00 alarm, delay clearing its registration and leave the notification up.
+Roll the clock back, deliver the late alarm, enter the foreground and replay
+the old matching alarm reports. Expect no duplicate cancellation or dispatch.
+Confirm registration removal and dismiss only the remaining notification.
+One explicit play succeeds. A second play holds. Repeat with the old budget
+after a lost withdrawal reply and with a dismissed notification reported as
+present. These are serial, in-memory JVM checks. All prior holds remain open.

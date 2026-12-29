@@ -25,17 +25,29 @@ internal class OwnPaceCleanup(
 
     private enum class Step { Scheduled, Withdrawing, Cancelling, Clear }
     private var step = Step.Scheduled
+    private var withdrawn = false
+    private var alarmRemoved = false
+    private var dismissed = false
     private var busy = false
     private val wake = Wake(target.key.title, target.due)
 
     private fun confirmed(): Reading? {
         val actual = observe() ?: return null
+        if (actual.authorized != target.key || target.id <= 0 || target.revision < 0) return null
+        // An exact absence can veto a stale retry even while another owner has yet to confirm removal.
+        val absent = Slot(target, false)
+        if (step == Step.Withdrawing && actual.budget == absent) withdrawn = true
+        if (step == Step.Cancelling && actual.budget == absent) {
+            if (actual.platform == absent || actual.installed == absent) alarmRemoved = true
+            if (actual.posted == absent) dismissed = true
+        }
         val budget = actual.budget ?: return null
         val alarm = actual.platform ?: return null
         val posted = actual.posted ?: return null
-        if (actual.authorized != target.key || target.id <= 0 || target.revision < 0 ||
-            budget.registration != target || alarm.registration != target ||
+        if (budget.registration != target || alarm.registration != target ||
             actual.installed != alarm || posted.registration != target) return null
+        if ((withdrawn && budget.present) || (alarmRemoved && alarm.present) ||
+            (dismissed && posted.present)) return null
         val valid = when (step) {
             Step.Scheduled -> budget.present && alarm.present
             Step.Withdrawing -> alarm.present

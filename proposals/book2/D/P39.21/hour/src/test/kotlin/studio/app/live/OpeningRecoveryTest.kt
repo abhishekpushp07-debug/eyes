@@ -567,6 +567,81 @@ class OpeningRecoveryTest {
         assertEquals(0, releases + sends)
     }
 
+    @Test fun interruptedRemovalCannotRetryFromTwoMatchingOldAlarmReports() {
+        val effects = shiftedWait()
+        val original = assertNotNull(effects.read(authorized))
+        val wake = assertNotNull(visit.owner.record).wake
+        effects.pause = false
+        effects.delayRegistrationClear = true
+        effects.posted = true
+        effects.dropDismissal = true
+        assertFalse(consumer().reconcile())
+        val split = assertNotNull(effects.read(authorized))
+        assertEquals(true, split.platform?.present)
+        assertEquals(false, split.installed?.present)
+        now = start - 60_000
+        visit = fresh()
+        effects.lateAlarm()
+        assertFalse(app.foreground(visit))
+        assertFalse(app.fire(visit, wake))
+        for (report in listOf(split, split.copy(installed = original.installed),
+            split.copy(platform = split.installed, installed = original.installed), original)) {
+            effects.observe = { report }
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        assertEquals(1, effects.cancellationAttempts)
+        assertEquals(0, sends + releases)
+        effects.confirmRegistrationClear()
+        effects.observe = { it }
+        effects.dropDismissal = false
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(2, effects.cancellationAttempts)
+        assertEquals(Result.Released, playOwn(consumer()))
+        visit = fresh()
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertEquals(1, releases)
+    }
+
+    @Test fun staleBudgetCannotAuthorizeAnotherWithdrawalAfterAnUncertainReply() {
+        val effects = shiftedWait()
+        val original = assertNotNull(effects.read(authorized))
+        assertFalse(consumer().reconcile())
+        assertEquals(false, assertNotNull(effects.read(authorized)).budget?.present)
+        effects.observe = { original }
+        visit = fresh()
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        effects.verify(pending = true)
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+    }
+
+    @Test fun staleNotificationCannotReappearWhileRegistrationRemovalIsUnconfirmed() {
+        val effects = shiftedWait()
+        effects.pause = false
+        effects.delayRegistrationClear = true
+        effects.posted = true
+        assertFalse(consumer().reconcile())
+        assertFalse(effects.posted)
+        effects.confirmRegistrationClear()
+        val stale = OwnPaceCleanup.Slot(effects.target, true)
+        val foreign = stale.copy(registration = effects.target.copy(id = 73))
+        for (report in listOf(null, stale, foreign, foreign.copy(present = false))) {
+            effects.observe = { it.copy(posted = report) }
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(1, effects.cancellationAttempts)
+        assertEquals(0, sends + releases)
+    }
+
     @Test fun replacementDuringWithdrawalKeepsTheNewBudgetAlarmAndGate() {
         val effects = shiftedWait()
         val old = consumer()

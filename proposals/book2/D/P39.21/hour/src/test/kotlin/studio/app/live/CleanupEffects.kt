@@ -26,6 +26,9 @@ internal class CleanupEffects(private val key: Key) {
     private var notifications = 0
     var posted = false
     var dropDismissal = false
+    var delayRegistrationClear = false
+    var cancellationAttempts = 0
+        private set
     var pause = true
     var afterWithdrawal: () -> Unit = {}
     var afterCancellation: () -> Unit = {}
@@ -95,13 +98,22 @@ internal class CleanupEffects(private val key: Key) {
         }
     }
 
+    fun lateAlarm() = receiver.receive(shifted)
+
+    fun confirmRegistrationClear() {
+        assertNull(device)
+        assertEquals(shifted, registered)
+        registered = null
+    }
+
     fun cancel(expected: Registration, alarmPresent: Boolean) {
+        cancellationAttempts++
         assertEquals(Slot(expected, false), budgetSlot)
         assertEquals(Slot(expected, alarmPresent), slot(registered))
         assertEquals(registered, device)
         if (alarmPresent) {
             alarms.opened(expected.key.title)
-            registered = null
+            if (!delayRegistrationClear) registered = null
         } else {
             assertTrue(posted)
             notifier.opened(expected.key.title)
