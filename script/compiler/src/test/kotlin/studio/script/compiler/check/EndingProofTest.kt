@@ -69,8 +69,10 @@ internal class EndingProofTest {
             listOf(
                 sound(),
                 bad.getValue("a hole")(),
+                bad.getValue("an overlap")(),
+                bad.getValue("nobody comes here")(),
             ).map { EndingReport(it.source, listOf(it.season())).json(INDEX) }
-        assertEquals(listOf(WHOLE, WITH_A_HOLE).map { "$it\n" }, found)
+        assertEquals(listOf(WHOLE, WITH_A_HOLE, WITH_AN_OVERLAP, WITH_A_NAME_ONLY).map { "$it\n" }, found)
         assertFalse(found.any { ' ' in it })
     }
 
@@ -103,6 +105,14 @@ internal class EndingProofTest {
         const val WITH_A_HOLE =
             """$SEEN,"faults":[{"kind":"ending","id":"endings","episode":4,"what":"hole"}],""" +
                 """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":2}}"""
+
+        /** The gate takes a name only from these signs, so the two of an overlap cannot stand with a plus between them. */
+        const val WITH_AN_OVERLAP =
+            """$SEEN,"faults":[{"kind":"ending","id":"names/museum","episode":4,"what":"overlap"}],""" +
+                """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":4,"roads_stop":3}}"""
+        const val WITH_A_NAME_ONLY =
+            """$SEEN,"faults":[{"kind":"ending","id":"museum","episode":4,"what":"no_road"}],""" +
+                """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":0,"roads_stop":5}}"""
         const val I_KEEP_IT = "For example: e1 line 9 > Say: \"I will keep it.\", then e2 line 9 > Say:"
         val INDEX = "{}".encodeToByteArray()
         val REST = LAST to ""

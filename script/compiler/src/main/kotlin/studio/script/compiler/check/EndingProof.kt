@@ -83,7 +83,7 @@ private class Ends(
             .map { (pair, roads) ->
                 val (one, other) = pair
                 val message = "\"${one.name}\" and \"${other.name}\" both take a road.${words.shortest(roads)}"
-                EndingFault(EndingFault.What.OVERLAP, "${one.id}+${other.id}", other.at(), message)
+                EndingFault(EndingFault.What.OVERLAP, "${one.id}/${other.id}", other.at(), message)
             }
 
     private fun List<Ending>.pairs() = flatMapIndexed { index, one -> drop(index.inc()).map { one to it } }
