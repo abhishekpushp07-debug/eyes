@@ -1,0 +1,27 @@
+# P27.05 · Recorder state and rows
+
+Isolated draft for 5318a2b. One serialized writer supplies only committed speech, speaker changes and
+foreign notices. Use one selector per selected episode. Discard it on restore and replay confirmed
+reveals with increasing sequence numbers across all takes, starting at zero or higher. Retain the
+exact handle returned by start through stop. A stopped or foreign handle cannot publish to a new take.
+The host must retire old writers and reject stale selection before dispatch.
+
+Read recorder and recordingRows(thread) together at the changed callback. The second argument names
+the one changed list, or null for a state change alone. The host queues any new command until delivery
+returns. If delivery throws, reread both selectors. A failed start returns to idle because the caller
+never received its handle. Other changes stay committed. Speaker changes never advance elapsed time.
+A notice preserves the current speaker and takes only a context and offset alongside its sequence.
+A thread with nonempty prior rows cannot reopen until the session defines distinct recording identities.
+
+RecordingRows.kt is the inherited row definition. This check uses it in place of the P27.16 row double,
+and uses only the P27.16 kernel ID double. The selector consumes resolved data without importing the
+inherited director queue. Adapting the real session, earlier episode history, P27.03 offsets, P27.06
+speech and P27.17 search remains open. No Android, title or device checks. P07.03, P09.24, P25.25,
+P26.01, Book 1 GO and all existing holds stand.
+
+Run from the archive root with JDK 21 and LIB set to the absolute directory of existing jars.
+The second compiler invocation builds recorder consumers against engine bytecode.
+
+```bash
+bash proposals/book2/D/P27.05/check.sh
+```
