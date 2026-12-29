@@ -42,7 +42,7 @@ Tool kinds: `exhibit`, `chain`, `objection`, `plea`. Ring: whoever builds never 
 
 ## P70.01 [U] :script:model :engine: The shared types
 
-Files: `script/model/src/main/kotlin/studio/script/model/story/Clauses.kt`, `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt`, `engine/src/main/kotlin/studio/engine/sitting/SittingView.kt`, `engine/src/main/kotlin/studio/engine/sitting/ChainVerdict.kt`, `script/model/src/test/kotlin/studio/script/model/story/SittingsTest.kt`, `script/model/src/test/kotlin/studio/script/model/story/ClausesTest.kt`, `engine/src/test/kotlin/studio/engine/sitting/ChainVerdictTest.kt`
+Files: `script/model/src/main/kotlin/studio/script/model/story/{Clauses,Sittings}.kt`, `engine/src/main/kotlin/studio/engine/{paper/WrittenPaper,sitting/SittingView,sitting/ChainVerdict}.kt`, `script/model/src/test/kotlin/studio/script/model/story/{Clauses,Sittings}Test.kt`, `engine/src/test/kotlin/studio/engine/sitting/ChainVerdictTest.kt`
 
 One table record per sitting: name, kind, first instruction and the one after the last, seats, moves, degrees, floors, custody, voices.
 
