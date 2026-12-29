@@ -39,6 +39,8 @@ internal class CallResolverTest {
         val compiled = fixture.compile(text.trimEnd().replace("= EP 2", "= EP 1") + "\n! Kal.")
         assertEquals(emptyList(), compiled.errors)
         val (first, second) = compiled.calls
+        // The script says whose phone it is, and every conversation belongs to its phone.
+        val line = ThreadId("asha-$line")
         assertEquals(CallDef(line, ravi, FIFTY_TWO), first.call)
         assertEquals(CallDef(line, ravi, FIVE), second.call)
         val ops = compiled.pack.ops

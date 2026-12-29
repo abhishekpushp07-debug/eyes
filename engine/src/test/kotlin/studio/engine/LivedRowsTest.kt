@@ -10,11 +10,13 @@ import studio.engine.ClockStory.stretch
 import studio.engine.director.Pace
 import studio.engine.director.RevealLoop
 import studio.engine.vm.Input
+import studio.kernel.PlaceId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -47,6 +49,76 @@ internal class LivedRowsTest {
             assertEquals(rows.size, v.screen.revealed)
             assertEquals(setOf(Pace.NORMAL), v.history.map { it.state.pace }.toSet())
         }
+    }
+
+    /** Every row of it is known: her lines and his, a place at the end. So it is the story as it is at the fast pace. */
+    private val mine = Op.Say(ClockStory.me, Body.Text("I have told you all of this before."))
+    private val whole =
+        ClockStory.pack(
+            listOf(Op.Enter(chat), rows[0], mine, rows[1], mine, Op.Scene(PlaceId("gate"), emptyList())),
+        )
+    private val all = whole.ops.indices.toSet()
+
+    /** What stands on the screen at each moment, whatever the pace is called, and what a save after the change would hold. */
+    private fun played(
+        lived: Set<Int>,
+        pace: Pace,
+        leg: Int = 0,
+        at: Long = 0,
+        then: Pace = pace,
+    ) = ClockedLoop(whole, lived = lived).use { v ->
+        v.now { setPace(pace) }
+        var saved = 0L
+        repeat(LEGS) { number ->
+            if (number > 0) v.play(Input.Send)
+            if (number == leg) {
+                v.rest(at)
+                v.now { setPace(then) }
+                saved = v.loop.snapshot().elapsedHoldMs
+            }
+            v.rest(if (number == leg) LEG - at else LEG)
+        }
+        v.history.associate { it.atMs to it.state.copy(pace = Pace.FAST) } to saved
+    }
+
+    @Test
+    fun aStoryHeKnowsByHeartIsTheStoryAtTheFastPaceWhateverHeChooses() {
+        val (quick) = played(emptySet(), Pace.FAST)
+        assertEquals(
+            2,
+            quick.values
+                .last()
+                .receipts.size,
+            "Both his lines went out",
+        )
+        for (leg in 0 until LEGS) {
+            val moves = quick.keys.filter { it in LEG * leg..<LEG * leg.inc() }.map { it - LEG * leg }
+            for (at in moves.chunked(moves.size / MOMENTS + ONE) { it.first() }) {
+                val expected = played(emptySet(), Pace.FAST, leg, at)
+                assertEquals(expected, played(all, Pace.NORMAL, leg, at, Pace.FAST), "Faster at $at in $leg")
+                assertEquals(expected, played(all, Pace.FAST, leg, at, Pace.NORMAL), "Slower at $at in $leg")
+            }
+        }
+    }
+
+    /** Which words an answer brings depends on what he picks. Its question alone does not say that he knows them. */
+    @Test
+    fun theLinesOfAnAnswerTakeTheirTime() {
+        val outcome = listOf(line("So you came after all."), mine, line("Good."))
+        val asked = ClockStory.pack(listOf(Op.Enter(chat), line("Tell me."), ask), outcome = outcome)
+        val answered = { lived: Set<Int>, pace: Pace ->
+            ClockedLoop(asked, lived = lived).use { v ->
+                v.now { setPace(pace) }
+                v.rest(LONG)
+                v.play(Input.Choose(QUESTION, 0))
+                v.rest(LONG)
+                val from = v.history.first { it.state.revealed >= 2 }.atMs
+                v.history.filter { it.atMs >= from }.map { it.atMs - from to it.state.revealed }
+            }
+        }
+        val slow = answered(emptySet(), Pace.NORMAL)
+        assertEquals(slow, answered(asked.ops.indices.toSet(), Pace.NORMAL))
+        assertNotEquals(slow, answered(emptySet(), Pace.FAST))
     }
 
     /** A change in the middle of a gap: nothing in a row he knows, everything in a new one. */
@@ -104,7 +176,6 @@ internal class LivedRowsTest {
 
     @Test
     fun hisOwnLineIsWrittenQuicklyWhenHeHasWrittenItBefore() {
-        val mine = Op.Say(ClockStory.me, Body.Text("I have told you all of this before."))
         val pack = ClockStory.pack(listOf(Op.Enter(chat), line("Tell me."), mine))
         val typed = { lived: Set<Int>, pace: Pace ->
             ClockedLoop(pack, lived = lived).use { v ->
@@ -137,6 +208,9 @@ internal class LivedRowsTest {
     private companion object {
         const val ONE = 1
         const val TICK = 1L
+        const val MOMENTS = 20
+        const val LEGS = 3
+        const val LEG = 30_000L
         const val FUSE_S = 8
         const val LONG = 600_000L
         const val CAP_S = 120.0

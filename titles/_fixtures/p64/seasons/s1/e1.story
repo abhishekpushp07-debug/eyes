@@ -43,6 +43,11 @@
 00:58 ME: Orla says you are up with the clocks.
 00:58 Wim: One of them is up with me.
 % END
+# He asks for a proof while we talk. On a voice call it is described, on a video call it is held up.
+00:58 Wim: And how do I know that you live there?
+? Tell Wim what you have.
+- [pin P02] My own key => Wim: "On the hook next to the door. So it is you."
+- [pin P01 x] Wim has a key => Wim: "That is what a thief would say."
 00:59 Wim: The key is under the blue pot. Not the green one. The green one is a trap.
 * Voice call ended · Wim · 1 min 06 sec · a clock strikes one
 # A call of which only the length is told.
@@ -68,6 +73,9 @@
 % IF LETGO | Nobody picks up
 * Missed voice call · Wim · 01.11
 % END
+# She calls me, and only the length is told. The phone still waits for my hand.
 @ Tove
-01:11 Tove: Same time tomorrow, then. Take the key with you.
+* 01:11 · Incoming voice call · Tove
+* Voice call ended · Tove · 0 min 41 sec
+01:12 Tove: Same time tomorrow, then. Take the key with you.
 ! 01:12 · Phone · Missed voice call · Wim
