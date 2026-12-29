@@ -7,12 +7,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.surfaces.hearing.Chain
 import studio.surfaces.hearing.ChainLink
 import studio.surfaces.hearing.NONE
 import studio.surfaces.hearing.ONE
+import studio.ui.kit.tokens.Haptics
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -112,6 +116,68 @@ internal class ChainRowTest {
             assertEquals(before, places())
             screen.advance(OVER)
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
+        }
+
+    /** Three places, and the voice that is heard twice sits in the first and the last. The one between them is not meant. */
+    @Test
+    fun onlyTheTwoThatAreMeantAreNamed() =
+        sit(chainQuestion(setOf(vanLine, slip), voices = ONE + ONE + ONE)) {
+            layVan()
+            layTicket()
+            pull(GATE_BOOK)
+            pick(LOCKED)
+            lay()
+            val said = "Both of these stand in one place: Gate book."
+            assertEquals(listOf(said, null, said), nodes().filter { it.description.startsWith("Proof ") }.map { it.state })
+        }
+
+    /** He has laid it down. Whatever he touches while the room is quiet, it stays laid down. */
+    @Test
+    fun nothingIsTakenOutInTheQuiet() =
+        sit(chain, chain) {
+            layVan()
+            pull(TICKET)
+            pick(WEIGHT)
+            pick(LAY)
+            nodes().single { it.description.startsWith("Proof 1 ") }.activate()
+            assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: still empty."), places())
+            screen.advance(OVER)
+            assertEquals(listOf<Target>(Target.Against(atHome, SetOf(setOf(vanLine, slip)))), laid)
+        }
+
+    /** The room had moved on. The paper is still in his hand, and the place it was meant for is still empty. */
+    @Test
+    fun aProofThatCameTooLateIsNotInTheRow() =
+        sit(chain) {
+            layVan()
+            pull(TICKET)
+            pick(WEIGHT)
+            val lay = nodes().single { it.label == LAY }
+            hearing.session.intent(Intent.SetPace(Pace.FAST))
+            hearing.settle()
+            lay.activate()
+            assertEquals(emptyList(), laid)
+            assertNotNull(nodes().firstOrNull { it.label == LAY })
+            pick(words("hearing.paper.back"))
+            assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: still empty."), places())
+        }
+
+    /** The question was over before he had both. What he laid down for it does not count for the next one. */
+    @Test
+    fun theNextClaimHasARowOfItsOwn() =
+        sit(chain, chain, paperQuestion(vanLine)) {
+            layVan()
+            hearing.play(Target.Against(atHome, SetOf(setOf(vanLine, slip))))
+            assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
+            hearing.play(Target.Against(atHome, SetOf(setOf(vanLine, slip))))
+            assertEquals(emptyList(), places(), "One paper needs no row")
+        }
+
+    @Test
+    fun heFeelsThatAProofLies() =
+        sit(chain) {
+            layVan()
+            assertEquals(listOf(Haptics.tick), felt)
         }
 
     /** The bench says "Go on" and nothing about which of them it was. */

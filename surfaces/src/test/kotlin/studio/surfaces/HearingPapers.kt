@@ -97,11 +97,16 @@ internal fun paperQuestion(
     return HearingQuestion(def, Sitting.MoveKind.EXHIBIT, note)
 }
 
-/** Asks for two proofs that are not of one voice. */
-internal fun chainQuestion(vararg pairs: Set<Target>): HearingQuestion {
-    val asked = paperQuestion(*pairs.map(::SetOf).toTypedArray())
+/** Asks for two proofs, or [voices] of them, that are not of one voice. What is not [RIGHT][result] may be tried [again]. */
+internal fun chainQuestion(
+    vararg pairs: Set<Target>,
+    voices: Int = TWO_VOICES,
+    result: ChoiceResult = ChoiceResult.RIGHT,
+): HearingQuestion {
+    val asked = paperQuestion(*pairs.map(::SetOf).toTypedArray(), result = result)
+    val resolve = if (result == ChoiceResult.RIGHT) Resolution.COMMIT else Resolution.RETRY
     val def = with(asked.def) { InteractionDef(present, "chain", resolve, prompt, null, options) }
-    return HearingQuestion(def, Sitting.MoveKind.CHAIN, asked.note, TWO_VOICES)
+    return HearingQuestion(def, Sitting.MoveKind.CHAIN, asked.note, voices)
 }
 
 private const val FOLDER = "papers"
