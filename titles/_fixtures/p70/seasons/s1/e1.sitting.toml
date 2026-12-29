@@ -1,0 +1,89 @@
+# The hearing itself. Goes to the end of e1.bind.toml as soon as the compiler reads [[sitting]] and chain(..).
+# Then the question "What carries it?" gets its targets, at its [[choice]] in e1.bind.toml:
+#   [[choice.claim]]   id = "open"   from = 'text("the counter was open after nine")'
+#   [[choice.option]]  at = "One of hers"
+#   targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+
+[[sitting]]
+id = "room-four"
+kind = "hearing"
+name = "Parcel 4471, the depot against T. Rusk"
+from = 'event("All rise")'
+until = 'event("The bench rises")'
+
+[[sitting.seat]]
+who = "marsh"
+role = "Chair"
+side = "bench"
+[[sitting.seat]]
+who = "pell"
+role = "For Tobin Rusk"
+side = "ours"
+mark = "R-"
+[[sitting.seat]]
+who = "fenn"
+role = "For the depot"
+side = "theirs"
+mark = "D-"
+[[sitting.seat]]
+who = "odell"
+role = "Clerk, counter two"
+side = "witness"
+
+[[sitting.floor]]
+from = 'event("10:04 · Fenn:")'
+who = "fenn"
+[[sitting.floor]]
+from = 'event("10:11 · Marsh:")'
+who = "pell"
+
+[[sitting.move]]
+at = "She breathes in"
+kind = "objection"
+strikes = ["Object"]
+[[sitting.move]]
+at = "What do you show Miss Odell?"
+kind = "exhibit"
+[[sitting.move.answer]]
+option = "The counter receipt"
+by = "fenn"
+item = "file(repair)"
+[[sitting.move]]
+at = "What do you ask her?"
+kind = "question"
+[[sitting.move]]
+at = "What do you show Miss Odell now?"
+kind = "exhibit"
+[[sitting.move]]
+at = "Anything else for this witness?"
+kind = "question"
+[[sitting.move]]
+at = "What carries it?"
+kind = "chain"
+voices = 2
+[[sitting.move]]
+at = "Which paper do you sign?"
+kind = "plea"
+
+[[sitting.degree]]
+id = "struck"
+words = "The charge is struck."
+when = "ALL+QUIET+TWO-LANE"
+[[sitting.degree]]
+id = "reduced"
+words = "The charge is cut to ninety."
+when = "PART"
+[[sitting.degree]]
+id = "upheld"
+words = "The charge stands."
+when = "-QUIET-TWO"
+[[sitting.degree]]
+id = "put-off"
+words = "Put off to Thursday, 9 March."
+
+[sitting.voices]
+P01 = "odell"
+P02 = "odell"
+P03 = "tobin"
+register = "odell"
+repair = "fenn"

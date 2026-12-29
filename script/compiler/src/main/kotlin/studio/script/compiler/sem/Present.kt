@@ -32,7 +32,7 @@ public sealed interface Present {
             val spoken =
                 choice.options.isNotEmpty() &&
                     choice.options.all {
-                        quotedLine(it.label) != null || looksSpoken(it.label, vocab)
+                        if (vocab.quotedSpeech) speech(it.label) != null else soundsSpoken(it.label, vocab)
                     }
             return if (spoken) Reply else Card
         }
@@ -40,6 +40,16 @@ public sealed interface Present {
 }
 
 private val quotation = Regex(": \"([^\"]+)\"")
+
+private val wholeQuotation = Regex("\"([^\"]+)\"")
+
+/** The words of an answer that stands wholly in double quotes. */
+internal fun speech(label: String): String? = wholeQuotation.matchEntire(label.trim())?.groupValues?.last()
+
+private fun soundsSpoken(
+    label: String,
+    vocab: Vocab,
+): Boolean = quotedLine(label) != null || looksSpoken(label, vocab)
 
 internal fun quotedLine(label: String): String? = quotation.find(label)?.groupValues?.last()
 

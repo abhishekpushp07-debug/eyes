@@ -4,7 +4,7 @@ import studio.kernel.FlagExpr
 import studio.kernel.Fold
 import studio.kernel.Hash
 import studio.script.compiler.check.LedgerLines
-import studio.script.compiler.check.Road
+import studio.script.compiler.check.ReadRoad
 import studio.script.compiler.check.Telling
 import studio.script.compiler.check.sets
 import studio.script.compiler.check.waits
@@ -28,7 +28,7 @@ internal class LedgerLowering(
             chapter.number to (old + new).distinct()
         }
 
-    private fun Pair<Telling, Road>.row(before: Boolean): Told {
+    private fun Pair<Telling, ReadRoad>.row(before: Boolean): Told {
         val (telling, road) = this
         val speech = telling.speech
         return Told(
@@ -52,15 +52,15 @@ internal class LedgerLowering(
             Hash.sha256(Fold.normalize(words.joinToString(" ")).encodeToByteArray()).short
         }
 
-    private fun op(road: Road): Int =
+    private fun op(road: ReadRoad): Int =
         talk.chapters
             .first { it.number == road.episode }
             .ops.first + road.pc
 
-    private fun question(road: Road): InteractionDef? = talk.step(op(road)).question
+    private fun question(road: ReadRoad): InteractionDef? = talk.step(op(road)).question
 
     /** The flags that the answer itself sets. In its own episode the row names the option. */
-    private fun own(road: Road): Set<FlagExpr.Term> =
+    private fun own(road: ReadRoad): Set<FlagExpr.Term> =
         road.option
             ?.let { question(road)?.sets(it) }
             .orEmpty()
@@ -73,7 +73,7 @@ internal class LedgerLowering(
      * A later episode sees flags and not when they were set. A row whose condition can still change after its line, or
      * whose answer leaves no flag of its own, would say something untrue there, so it is left out.
      */
-    private fun lasts(road: Road): Boolean {
+    private fun lasts(road: ReadRoad): Boolean {
         val here = op(road)
         val own = own(road)
         val question = question(road)

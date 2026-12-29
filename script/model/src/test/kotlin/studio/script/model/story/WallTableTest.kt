@@ -28,17 +28,18 @@ internal class WallTableTest {
             ),
         )
     private val films = FilmTable(listOf(film))
-    private val exit = FeedExit("left", "The left edge", listOf(0.0, 0.2, 0.1, 0.8), listOf("gate"))
+    private val exit = FeedExit("left", "The left edge", listOf(0.0, 0.2, 0.1, 0.8), listOf("roof", "gate"))
     private val yard =
         WallFeed(
             "yard",
             "Yard",
-            FeedCamera(AssetId("yard-quiet"), fastMs = 240_000),
+            FeedCamera(AssetId("yard-quiet"), fastMs = 4_000),
             FeedRecord(listOf(FeedFilm(film.id, 10_000)), listOf(DarkSpan(20_000, 30_000))),
-            listOf(exit),
         )
     private val gate = WallFeed("gate", "Gate", FeedCamera(AssetId("gate-quiet")))
-    private val wall = WallSpec("north", 12, WallSpan(StoryInstant(1_000), 60_000), listOf(yard, gate))
+    private val roof = WallFeed("roof", "Roof", FeedCamera(AssetId("roof-quiet"), fastMs = -59_999))
+    private val leaving = yard.copy(exits = listOf(exit))
+    private val wall = WallSpec("north", 12, WallSpan(StoryInstant(1_000), 60_000), listOf(leaving, gate, roof))
 
     @Test
     fun bothTablesSurviveTheTripThroughJson() {
@@ -47,6 +48,9 @@ internal class WallTableTest {
         assertEquals(walls, assertIs<Outcome.Ok<WallTable>>(WallTable.read(walls.encode())).value)
         assertEquals(WallTable(), assertIs<Outcome.Ok<WallTable>>(WallTable.read(null)).value)
         assertIs<Outcome.Err>(WallTable.read(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
+        val later = "later" to JsonPrimitive(true)
+        assertIs<Outcome.Err>(WallTable.read(JsonObject(walls.encode() + later)))
+        assertIs<Outcome.Err>(FilmTable.read(JsonObject(films.encode() + later)))
         assertEquals(emptyList(), films.faults() + walls.faults(films))
     }
 
@@ -98,6 +102,27 @@ internal class WallTableTest {
     }
 
     @Test
+    fun anOpeningFilmIsShortAndHasWords() {
+        fun faults(change: FilmDef.() -> FilmDef) = FilmTable(listOf(film.change()), film.id).faults()
+        assertEquals(emptyList(), faults { this })
+        assertEquals(emptyList(), faults { copy(size = size.copy(frames = 3_000)) })
+        assertEquals(
+            "the opening film runs longer than two minutes",
+            faults {
+                copy(size = size.copy(frames = 3_001))
+            }.single(),
+        )
+        assertEquals(
+            "the opening film has no words for somebody who cannot see it",
+            faults { copy(words = words.copy(seen = emptyList())) }.single(),
+        )
+        assertEquals(
+            "the opening film 'none' is not among the films",
+            FilmTable(listOf(film), AssetId("none")).faults().single(),
+        )
+    }
+
+    @Test
     fun everyFaultOfAWallIsNamed() {
         fun faults(vararg feeds: WallFeed) = wall.copy(feeds = feeds.toList()).faults(films)
         assertEquals("a wall has two to six cameras", faults(gate).single())
@@ -111,15 +136,47 @@ internal class WallTableTest {
         )
         val over = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(13_999, 14_500))))
         assertEquals("camera 'yard': two films, or a film and a dark part, overlap", faults(over, gate).single())
-        val next = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(14_000, 60_000))))
+        val next = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(14_000, 56_000))))
         assertEquals(emptyList(), faults(next, gate))
-        val beyond = yard.copy(record = FeedRecord(dark = listOf(DarkSpan(59_000, 60_001))))
-        assertEquals("camera 'yard': something lies outside the wall", faults(beyond, gate).single())
+        val beyond = yard.copy(record = FeedRecord(dark = listOf(DarkSpan(55_000, 56_001))))
+        assertEquals("camera 'yard': something lies outside what the camera recorded", faults(beyond, gate).single())
+        val told = yard.copy(camera = yard.camera.copy(known = true), record = next.record)
+        assertEquals(emptyList(), faults(told.copy(record = FeedRecord(dark = listOf(DarkSpan(0, 60_000)))), gate))
         val lost = yard.copy(record = FeedRecord(listOf(FeedFilm(AssetId("none"), 0))))
         assertEquals("camera 'yard': there is no film 'none'", faults(lost, gate).single())
-        val home = yard.copy(exits = listOf(exit.copy(to = listOf("yard"))))
-        assertEquals("camera 'yard': the way out 'left' leads to no other camera", faults(home, gate).single())
+        val nowhere = "camera 'yard': the way out 'left' does not lead to two other cameras"
+        for (to in listOf(
+            emptyList(),
+            listOf("gate"),
+            listOf("gate", "gate"),
+            listOf("yard", "gate"),
+            listOf("gate", "x"),
+        )) {
+            assertEquals(nowhere, faults(yard.copy(exits = listOf(exit.copy(to = to))), gate, roof).single(), "$to")
+        }
         val out = yard.copy(exits = listOf(exit.copy(coords = listOf(0.95, 0.2, 0.1, 0.8))))
-        assertEquals("camera 'yard': the way out 'left' lies outside the picture", faults(out, gate).single())
+        assertEquals("camera 'yard': the way out 'left' lies outside the picture", faults(out, gate, roof).single())
+        assertEquals(
+            "camera 'yard': two ways out are called 'left'",
+            faults(yard.copy(exits = listOf(exit, exit)), gate, roof).single(),
+        )
+    }
+
+    /** An answer names the wall as an asset, and a save that holds an impossible id cannot be read again. */
+    @Test
+    fun aWallNobodyCouldAnswerIsNamed() {
+        assertEquals(
+            "its id has to be a short name in small letters",
+            wall.copy(id = "North wall").faults(films).single(),
+        )
+        val far = roof.copy(camera = roof.camera.copy(fastMs = -60_000))
+        assertEquals(
+            "camera 'roof': its clock is further off than the wall is long",
+            wall.copy(feeds = listOf(gate, far)).faults(films).single(),
+        )
+        assertEquals(
+            "camera 'roof': it has no name",
+            wall.copy(feeds = listOf(gate, roof.copy(label = " "))).faults(films).single(),
+        )
     }
 }

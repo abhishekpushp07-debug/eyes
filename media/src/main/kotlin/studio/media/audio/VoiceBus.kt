@@ -2,7 +2,10 @@ package studio.media.audio
 
 import studio.media.image.PackKey
 
-/** Only the current selection can regain focus. Navigating away cancels even a paused selection. */
+/**
+ * Only the current selection can regain focus. Navigating away cancels even a paused selection. A lease lies over the
+ * selection: whichever of the two begins to speak silences the other.
+ */
 internal class VoiceBus(
     private val policy: FocusPolicy,
     private val now: () -> Long,
@@ -11,11 +14,12 @@ internal class VoiceBus(
     private var slot: AudioSlot? = null
     private var output: (Float) -> Unit = {}
     private var interrupted: PackKey? = null
+    private var lease: Lease? = null
     private val ramp = GainRamp()
     private var level = UNITY
 
     val inUse: Boolean
-        get() = interrupted != null || slot?.state?.value?.phase in ACTIVE
+        get() = lease != null || interrupted != null || slot?.state?.value?.phase in ACTIVE
 
     fun attach(
         next: AudioSlot,
@@ -29,6 +33,9 @@ internal class VoiceBus(
 
     fun owns(owner: AudioSlot): Boolean = slot === owner
 
+    /** A note that a lease has silenced reports its pause late. It must not lift the duck of what speaks now. */
+    fun speaks(owner: AudioSlot): Boolean = owns(owner) && lease == null
+
     fun disconnect() {
         val previous = slot
         slot = null
@@ -36,11 +43,33 @@ internal class VoiceBus(
         interrupted = null
         previous?.pause()
         policy.speaking(false)
+        endLease()
+    }
+
+    /** The newest wins, so a page that is gone without closing its lease cannot block the next one. */
+    fun lease(
+        silence: () -> Unit,
+        volume: (Float) -> Unit,
+        freed: () -> Unit,
+    ): AutoCloseable? {
+        pause(false)
+        if (!policy.resumeClip() || !focus()) return null
+        ramp.initialize(UNITY)
+        volume(level)
+        return Lease(silence, volume, freed).also { lease = it }
+    }
+
+    private fun endLease() {
+        val ended = lease ?: return
+        lease = null
+        policy.speaking(false)
+        ended.silence()
     }
 
     fun prepare(owner: AudioSlot): Boolean {
         if (!owns(owner)) return false
         cancel()
+        endLease()
         if (!policy.resumeClip() || !focus()) return false
         ramp.initialize(UNITY)
         tick()
@@ -52,6 +81,7 @@ internal class VoiceBus(
     }
 
     fun pause(transient: Boolean) {
+        endLease()
         val current = slot ?: return
         if (!transient) cancel()
         val state = current.state.value
@@ -80,10 +110,23 @@ internal class VoiceBus(
 
     /** The voice fade has its own clock, independent of shorter background and settings fades. */
     fun tick(): Boolean {
-        if (slot == null) return false
+        if (slot == null && lease == null) return false
         val gain = ramp.at(now())
         output(level * gain)
+        lease?.volume?.invoke(level * gain)
         return gain < UNITY
+    }
+
+    private inner class Lease(
+        val silence: () -> Unit,
+        val volume: (Float) -> Unit,
+        private val freed: () -> Unit,
+    ) : AutoCloseable {
+        override fun close() {
+            if (lease !== this) return
+            lease = null
+            freed()
+        }
     }
 
     private companion object {

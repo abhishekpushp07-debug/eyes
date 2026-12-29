@@ -44,6 +44,7 @@ private fun Target.minor(): Int {
 
             is Phrase, is SetOf, is Nothing, is Details, is ControlTarget, is Moment, is Stretch, is RegionAt,
             is ContactTarget, is SpanTarget, is DetailTarget, is ClauseTarget, is PostTarget, is CommentTarget,
+            is Grounds,
             -> STORY_MINOR
         }
     return maxOf(own, parts().maxOfOrNull(Target::minor) ?: ORIGINAL_MINOR)

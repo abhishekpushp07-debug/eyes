@@ -47,7 +47,7 @@ internal sealed interface Door {
 }
 
 /** From here on a door stands open, or shut. [carried] says that an episode repeats how the one before it ended. */
-internal class Turn(
+internal class DoorTurn(
     val at: Moment,
     val door: Door,
     val opens: Boolean,
@@ -78,7 +78,7 @@ internal class Talk(
     val speeches: List<Speech>,
     /** Everybody who ever sits in a conversation. */
     val seats: Set<Door.Seat>,
-    val turns: Map<Door, List<Turn>>,
+    val turns: Map<Door, List<DoorTurn>>,
     private val steps: List<Step>,
     private val lines: Map<SourceRef, Moment>,
 ) {

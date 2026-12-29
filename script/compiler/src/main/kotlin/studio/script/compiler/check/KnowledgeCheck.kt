@@ -39,8 +39,8 @@ internal class KnowledgeCheck(
         who: ContactId,
     ): String {
         val now = lines.talk.chapter(deed.at.op)
-        val here = compareBy<Road>({ it.episode }, { it.pc })
-        val by = Road(who, now.number, deed.at.op - now.ops.first, null, null, null)
+        val here = compareBy<ReadRoad>({ it.episode }, { it.pc })
+        val by = ReadRoad(who, now.number, deed.at.op - now.ops.first, null, null, null)
         val next =
             words
                 .flatMap { speech -> lines.readable.roads(speech).map { it to speech.ref } }

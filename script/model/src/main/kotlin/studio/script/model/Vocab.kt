@@ -4,7 +4,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
-@OptIn(ExperimentalSerializationApi::class)
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 @ConsistentCopyVisibility
 // Keep the serialized fields flat so writers can edit this table directly.
@@ -27,6 +27,9 @@ public data class Vocab private constructor(
     val appNames: Set<String> = emptySet(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val callPrefix: String = "CALL",
+    /** An answer wholly in double quotes is said and every other one is done. The word lists are not asked. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val quotedSpeech: Boolean = false,
 ) {
     public constructor(
         me: String = "ME",
@@ -40,6 +43,8 @@ public data class Vocab private constructor(
         actionWords: Collection<String> = emptySet(),
         appNames: Collection<String> = emptySet(),
         callPrefix: String = "CALL",
+        @IntroducedAt("1.1")
+        quotedSpeech: Boolean = false,
     ) : this(
         me,
         tools.frozenMap(),
@@ -52,6 +57,7 @@ public data class Vocab private constructor(
         actionWords.frozenSet(),
         appNames.frozenSet(),
         callPrefix,
+        quotedSpeech,
     )
 
     /** A keyword counts only when it begins the prompt and ends at the exact script delimiter. */

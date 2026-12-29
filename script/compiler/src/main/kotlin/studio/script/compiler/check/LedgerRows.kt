@@ -26,7 +26,7 @@ internal class ReadPaper(
 )
 
 /** One row of the truth, and where it was written down. Two people can watch one place, but not hold one [thing]. */
-internal class Hand(
+internal class Holding(
     val held: Held,
     val thing: Boolean,
     val ref: SourceRef,
@@ -35,7 +35,7 @@ internal class Hand(
 /** The truth behind the papers of a season. It is for the checks and never travels. */
 internal class LedgerRows(
     val papers: List<ReadPaper>,
-    val hands: List<Hand>,
+    val hands: List<Holding>,
 ) {
     val held: List<Held> get() = hands.map { it.held }
 }
@@ -78,11 +78,11 @@ internal class LedgerReading(
                 one(path, "thing" to row.thing, "place" to row.place)
                 if (row.until?.let { it <= row.from } == true) fault("$path.until", "It ends before it begins")
                 val held = Held(row.thing ?: row.place.orEmpty(), row.by, row.from, row.until, row.given)
-                Hand(held, row.thing != null, book.at(path))
+                Holding(held, row.thing != null, book.at(path))
             }
         val hands =
             papers.flatMap { read ->
-                read.lines.mapNotNull { it.held }.map { Hand(it, read.paper.thing != null, book.at(read.path)) }
+                read.lines.mapNotNull { it.held }.map { Holding(it, read.paper.thing != null, book.at(read.path)) }
             }
         val rows = LedgerRows(papers, hands + holds)
         return if (problems.isEmpty()) Outcome.Ok(rows) else Outcome.Err(problems.toList())
