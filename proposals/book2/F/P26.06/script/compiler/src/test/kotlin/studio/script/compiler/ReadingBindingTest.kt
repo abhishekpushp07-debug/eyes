@@ -1,8 +1,7 @@
 package studio.script.compiler
 
 import java.nio.file.Files
-import studio.script.compiler.bind.BindingBlock
-import studio.script.compiler.read.TomlSource
+import studio.script.compiler.bind.BindingFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -260,26 +259,61 @@ class ReadingBindingTest {
         }
     }
 
-    private fun decoded(options: String, lines: Map<String, Int> = emptyMap()): List<Override> {
-        val path = Files.createTempFile("reading", ".toml")
+    private fun read(toml: String): studio.kernel.Outcome<BindingFile> {
+        val dir = Files.createTempDirectory("reading")
+        val path = dir.resolve(binding.file)
         return try {
-            Files.writeString(path, options.trimIndent())
-            val data = TomlSource.read(path).getOrNull()!!.data
-            ReadingBinding.decode(BindingBlock(data, binding), 2, lines)
+            Files.writeString(path, toml.trimIndent())
+            BindingFile.read(path)
         } finally {
             Files.deleteIfExists(path)
+            Files.deleteIfExists(dir)
+        }
+    }
+
+    private fun decoded(options: String): List<Override> {
+        val file = read("[[choice]]\n" + options.trimIndent()).getOrNull()!!
+        return ReadingBinding.decode(file).single()
+    }
+
+    @Test fun positionsSurviveFileRemovalAndEmptyChoices() {
+        val file = read("""
+            [[choice]]
+            [[choice.option]]
+            at = "Other"
+            targets = ["nothing()"]
+            [[choice]]
+            [[choice]]
+            [[choice.option]]
+            at = "Last"
+            targets = [
+                "details()"
+            ]
+        """).getOrNull()!!
+        val tables = ReadingBinding.decode(file)
+        assertEquals(listOf(1, 0, 1), tables.map { it.size })
+        assertEquals(binding.copy(line = 4), tables.first().single().binding)
+        assertEquals(binding.copy(line = 8), tables.last().single().atRef)
+        assertEquals(listOf(binding.copy(line = 10)), tables.last().single().targetRefs)
+    }
+
+    @Test fun invalidSiblingPreventsPartialDecoding() {
+        for (bad in listOf("targets = [12]", "target = []", "onTimeout = 1")) {
+            val result = read("[[choice]]\n[[choice.option]]\nat = 'Last'\n[[choice]]\n[[choice.option]]\n$bad")
+            assertTrue(result is studio.kernel.Outcome.Err)
+            assertTrue(result.problems.isNotEmpty() && result.problems.all { it.code == ProblemCode.BIND_INVALID })
         }
     }
 
     @Test fun typedTargetsPreserveFallbackClearAndDeliberateEmptyAtZero() {
         val rows = decoded("""
-            [[option]]
+            [[choice.option]]
             at = "Other"
             say = false
-            [[option]]
+            [[choice.option]]
             at = "Last"
             targets = []
-            [[option]]
+            [[choice.option]]
             at = "Blue."
             targets = ["nothing()"]
         """)
@@ -289,40 +323,40 @@ class ReadingBindingTest {
 
     @Test fun invalidPrefixUsesAtLineEvenWhenTargetsExist() {
         val rows = decoded("""
-            [[option]]
+            [[choice.option]]
             at = "Blue"
             targets = []
-        """, mapOf("choice[2].option[0].at" to 2, "choice[2].option[0].targets" to 3))
+        """)
         val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
-        assertEquals(binding.copy(line = 2), issue.ref)
+        assertEquals(binding.copy(line = 3), issue.ref)
         assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, issue.code)
     }
 
     @Test fun duplicateUsesSecondTargetLineAndPhysicalScriptLine() {
         val rows = decoded("""
-            [[option]]
+            [[choice.option]]
             at = "Last"
             targets = ["nothing()"]
-            [[option]]
+            [[choice.option]]
             at = "Blue."
             targets = ["nothing()"]
-        """, mapOf("choice[2].option[1].targets" to 6))
+        """)
         val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
-        assertEquals(binding.copy(line = 6), issue.ref)
+        assertEquals(binding.copy(line = 7), issue.ref)
         assertEquals("BIND_NOTHING_TWICE at script line 1", issue.message)
     }
 
     @Test fun multilineArrayPointsToFailingExpression() {
         val rows = decoded("""
-            [[option]]
+            [[choice.option]]
             at = "Last"
             targets = [
                 "nothing()",
                 "details()"
             ]
-        """, mapOf("choice[2].option[0].targets" to 3, "choice[2].option[0].targets[1]" to 5))
+        """)
         val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
-        assertEquals(binding.copy(line = 5), issue.ref)
+        assertEquals(binding.copy(line = 6), issue.ref)
         assertEquals("BIND_READING_SYNTAX at script line 4", issue.message)
     }
 }

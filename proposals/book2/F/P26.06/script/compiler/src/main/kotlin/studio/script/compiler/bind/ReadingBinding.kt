@@ -35,8 +35,11 @@ internal class ReadingBinding(
     )
 
     companion object {
-        /** Use the validated BindingFile choice and TomlSource.lines from the same parse. */
-        fun decode(block: BindingBlock, choiceIndex: Int, lines: Map<String, Int>): List<Override> =
+        /** Keep every table, including choices without overrides, in physical binding order. */
+        fun decode(file: BindingFile): List<List<Override>> =
+            file.blocks("choice").mapIndexed { index, block -> decode(block, index, file.lines) }
+
+        private fun decode(block: BindingBlock, choiceIndex: Int, lines: Map<String, Int>): List<Override> =
             block.children("option").mapIndexed { index, child ->
                 val path = "choice[$choiceIndex].option[$index]"
                 val targets = if ("targets" in child.data) child.strings("targets") else null

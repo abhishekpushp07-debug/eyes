@@ -1,0 +1,23 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -34,6 +34,7 @@
+ public class BindingFile private constructor(
+     private val entries: Map<String, List<BindingBlock>>,
+     public val questions: List<String>,
++    internal val lines: Map<String, Int>,
+ ) {
+     public fun blocks(kind: String): List<BindingBlock> = entries[kind].orEmpty()
+ 
+@@ -148,7 +149,11 @@
+                             block
+                         }
+                     }
+-                if (problems.isEmpty()) Outcome.Ok(BindingFile(entries, header(path))) else Outcome.Err(problems)
++                if (problems.isEmpty()) {
++                    Outcome.Ok(BindingFile(entries, header(path), source.lines.toMap()))
++                } else {
++                    Outcome.Err(problems)
++                }
+             }
+ 
+         private fun validate(
