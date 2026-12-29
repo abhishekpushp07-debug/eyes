@@ -94,7 +94,7 @@ private fun SessionState.ringFuse(): RingFuse? {
     return RingFuse.of(deadline.totalMs, deadline.remainingMs).copy(leftMs = left)
 }
 
-private fun TitlePack.caller(contact: Contact): Caller {
+internal fun TitlePack.caller(contact: Contact): Caller {
     if (contact.kind == ContactKind.UNKNOWN_NUMBER) {
         return Caller(Contact(contact.id, maskedNumber(contact.name), kind = contact.kind))
     }

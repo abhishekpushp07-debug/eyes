@@ -18,6 +18,8 @@ public object P64Words {
     public const val RINGS_FOR_A_WHILE: String = "call.a11y.while"
     public const val NOT_NOW: String = "call.a11y.refused"
     public const val MAKE_SMALL: String = "call.a11y.small"
+    public const val KEPT: String = "call.kept"
+    public const val KEPT_LINE: String = "call.kept.line"
 
     internal val words =
         PhaseWords(
@@ -42,6 +44,8 @@ public object P64Words {
             MESSAGE to Line("Message bhejo", "मैसेज भेजो", "Message"),
             RINGS_FOR_A_WHILE to Line("Thodi der bajega", "थोड़ी देर बजेगा", "It rings for a while"),
             NOT_NOW to Line("Abhi nahi", "अभी नहीं", "Not now"),
+            KEPT to Line("Recording", "रिकॉर्डिंग", "Recording"),
+            KEPT_LINE to Line("{who}, {time}. {text}", "{who}, {time}। {text}", "{who}, {time}. {text}"),
             MAKE_SMALL to Line("Chhota karo", "छोटा करो", "Make it small"),
         )
 }

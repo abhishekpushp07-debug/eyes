@@ -6,9 +6,9 @@ import studio.kernel.Severity
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.callProblems
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
-import studio.script.compiler.bind.callProblems
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
