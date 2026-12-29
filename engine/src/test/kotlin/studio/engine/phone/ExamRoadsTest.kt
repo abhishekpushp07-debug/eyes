@@ -14,6 +14,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
+import studio.kernel.Rng
 import studio.kernel.ThreadId
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
@@ -22,7 +23,6 @@ import studio.script.model.ir.Target
 import studio.script.model.story.ExamTable
 import studio.script.model.story.LockTable
 import studio.script.model.story.PhotoTable
-import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -187,7 +187,7 @@ internal class ExamRoadsTest {
         val things = listOf(cars, door, keys, rosa) + chats + codes
         val ends = mutableMapOf<Set<String>, Int>()
         for (seed in 0 until 40) {
-            val random = Random(seed)
+            val dice = Dice(Rng(seed.toLong()))
             play {
                 repeat(60) {
                     val asked = session.state.value.interaction ?: return@repeat
@@ -196,12 +196,12 @@ internal class ExamRoadsTest {
                             over()
                         }
 
-                        left != null && random.nextInt(4) > 0 -> {
-                            look(things.random(random))
+                        left != null && dice.below(4) > 0 -> {
+                            look(dice.of(things))
                         }
 
                         else -> {
-                            give(answer(asked, random))
+                            give(answer(asked, dice))
                         }
                     }
                 }
@@ -257,15 +257,23 @@ internal class ExamRoadsTest {
     /** A reason from the list once it is there, before that the thing itself, right or wrong. */
     private fun answer(
         asked: InteractionView,
-        random: Random,
+        dice: Dice,
     ): Input {
         val reasons = asked.options.filterNot { it.tried }
         val tried = listOf(right[asked.index].target, DetailTarget(AssetId("gate"), "sent"), Target.Text("1111"))
         return if (reasons.isEmpty()) {
-            Input.Submit(asked.index, tried.random(random))
+            Input.Submit(asked.index, dice.of(tried))
         } else {
-            Input.Choose(asked.index, reasons.random(random).index)
+            Input.Choose(asked.index, dice.of(reasons).index)
         }
+    }
+
+    private class Dice(
+        private var rng: Rng,
+    ) {
+        fun below(bound: Int): Int = rng.nextInt(bound).also { rng = it.second }.first
+
+        fun <T> of(things: List<T>): T = things[below(things.size)]
     }
 
     private companion object {

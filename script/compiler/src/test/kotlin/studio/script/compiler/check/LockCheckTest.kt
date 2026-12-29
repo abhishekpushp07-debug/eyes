@@ -60,6 +60,23 @@ class LockCheckTest {
         )
     }
 
+    /** Its name stands in the list with a lock, once something lies in it. What it holds is still nobody's business. */
+    @Test
+    fun `the player has seen the name of what is closed`() {
+        val garage = good.bind(DOOR, "before = { folder = \"garage\" }")
+        ExamTitle.assertGood(garage)
+        val late = "visibleFrom = { episode = 1, anchor = 'message(mine-nell, 11.00, \"Thank you\")' }"
+        val files = garage.files.mapValues { it.value.replace("visibleFrom = \"always\"", late) }
+        val text =
+            "before is in no list yet when the question comes, so nobody looks for its code: " +
+                "let one thing in it come earlier, the lock still hides it"
+        assertRefused(garage.copy(files = files), text)
+        val trips = good.bind(DOOR, "before = { album = \"trips\" }")
+        ExamTitle.assertGood(trips)
+        val row = "album = \"trips\"\n"
+        assertRefused(trips.bind(row, row + "at = 'message(mine-nell, 11.00, \"Thank you\")'\n"), text)
+    }
+
     @Test
     fun `fingers can enter every code of the question`() {
         assertRefused(good.bind("text(\"1407\")", "text(\"14070\")"), "the right answer has 5 keys, pad.length says 4")
