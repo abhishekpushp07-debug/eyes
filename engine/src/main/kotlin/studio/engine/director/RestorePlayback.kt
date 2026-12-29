@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
-import studio.engine.world.World
 import studio.script.model.ir.OpContext
 
 internal class Progress(
@@ -16,7 +15,8 @@ internal class Progress(
 }
 
 /** Rebuild transient state from the visible prefix only. This path runs once per restore. */
-internal fun Playback.rehydrate(world: World) {
+internal fun Playback.rehydrate(step: Step) {
+    val world = step.world
     require(current.revealed <= world.seq)
     val visible = RevealedWorld(world, current.revealed, pack)
     val contexts = world.threads.keys.map { OpContext.InThread(it) } + world.timelines.keys
@@ -25,10 +25,12 @@ internal fun Playback.rehydrate(world: World) {
         contexts.flatMap { ctx ->
             visible.items(ctx).mapNotNull { if (it.seq > START) Emit.ItemAdded(ctx, it) else null }
         }
+    val places = calls.book.Places(step)
     for ((context, item) in events.sortedBy { it.item.seq }) {
         dots.reveal(context, item)
         receipts.reveal(context, item, current.pace)
         presence.reveal(context, item, Pace.INSTANT)
+        calls.reveal(context, item, current.pace) { places.of(item) }
         previous = item
         lastContext = context
     }
@@ -37,7 +39,8 @@ internal fun Playback.rehydrate(world: World) {
         unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
     }
     midLock = current.locked && current.lockText != null && current.ending == null
-    current = current.copy(typing = dots.active, presence = presence.states)
+    current =
+        current.copy(typing = dots.active, presence = presence.states, call = calls.state, callScript = calls.script)
 }
 
 internal fun Playback.scheduleEmits(step: Step) {
@@ -46,7 +49,7 @@ internal fun Playback.scheduleEmits(step: Step) {
     val lockIndex = point?.displayedLockIndex(step.emits)
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
-        rehydrate(step.world)
+        rehydrate(step)
     }
     val reply = step.proofReply(pack)
     val skip = point?.completedEmits ?: START

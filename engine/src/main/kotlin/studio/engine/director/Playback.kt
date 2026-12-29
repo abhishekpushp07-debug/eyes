@@ -63,6 +63,7 @@ internal class Playback(
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
+    val calls = CallTrack(title.cast, pack, pacing)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -183,12 +184,15 @@ internal class Playback(
         dots.reveal(ctx, item)
         receipts.reveal(ctx, item, current.pace)
         presence.reveal(ctx, item, current.pace)
+        calls.reveal(ctx, item, current.pace) { event.pc }
         current =
             current.copy(
                 revealed = item.seq,
                 typing = dots.active,
                 presence = presence.states,
                 receipts = receipts.states,
+                call = calls.state,
+                callScript = calls.script,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
             )

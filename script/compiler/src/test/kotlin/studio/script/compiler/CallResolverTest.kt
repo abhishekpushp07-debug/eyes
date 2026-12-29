@@ -41,7 +41,7 @@ internal class CallResolverTest {
         assertEquals(CallDef(line, ravi, FIFTY_TWO), first.call)
         assertEquals(CallDef(line, ravi, FIVE), second.call)
         val ops = compiled.pack.ops
-        val ring = assertIs<Op.Sys>(ops[first.from.dec()])
+        val ring = assertIs<Op.Sys>(ops[first.opensAt.dec()])
         assertEquals(EventKinds.CALL_INCOMING, ring.event.kind)
         assertEquals(mapOf("kind" to "voice", "who" to "Ravi"), ring.event.fields)
         assertEquals(listOf(ravi, ContactId("asha")), ops.speakers(first.opensAt, first.endsAt))
