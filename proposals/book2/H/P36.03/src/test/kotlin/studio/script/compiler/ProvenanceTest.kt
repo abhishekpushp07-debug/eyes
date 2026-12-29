@@ -107,4 +107,32 @@ class ProvenanceTest {
         check(Provenance.read(root, path.replace("e2", "e3")) == null)
         check(Provenance.read(root, path.replace("e2", "e2/../e2")) == emptyMap<String, String>())
     }
+
+    @Test fun decodedIndexMustMatchEveryMeasuredIdAndDigest() {
+        val files = sequenceOf(path to hash(1), "assets/audio/a.ogg" to hash(2))
+        val packed = mapOf("a-b_2" to hash(1), "a" to hash(2))
+        check(Provenance.matchesPack(files, packed))
+        check(!Provenance.matchesPack(files, packed - "a"))
+        check(!Provenance.matchesPack(files, packed + ("a" to hash(0))))
+        check(!Provenance.matchesPack(files, packed + ("maker" to hash(0))))
+        check(!Provenance.matchesPack(files, packed + ("extra" to hash(0))))
+    }
+
+    @Test fun privateFilesAndReservedKeysCannotEnterThroughTheManifest() {
+        val names = listOf("a.asset.toml", "assets-ledger.csv") +
+            (fields.keys + setOf("tool", "model")).map { "$it.webp" }
+        for (name in names) {
+            val packed = mapOf(name.substringBeforeLast('.') to hash(1))
+            check(!Provenance.matchesPack(sequenceOf("assets/$name" to hash(1)), packed))
+        }
+    }
+
+    @Test fun matchingAliasesAreAllowedButConflictingDigestsFail() {
+        val packed = mapOf("a-b_2" to hash(1))
+        fun matches(other: Byte) = Provenance.matchesPack(
+            sequenceOf(path to hash(1), "assets/img/e3/a-b_2.webp" to hash(other)), packed,
+        )
+        check(matches(1))
+        check(!matches(2))
+    }
 }

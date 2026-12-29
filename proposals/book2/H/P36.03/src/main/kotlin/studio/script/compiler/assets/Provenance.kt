@@ -38,6 +38,23 @@ internal object Provenance {
     // Inspect decoded object keys directly. Ordinary text filters miss short names.
     fun forbiddenKey(decodedKeys: Sequence<String>): Boolean = decodedKeys.any { it in keys }
 
+    // Compare the decoded TitlePack.assets column to the measured AssetManifest, before release.
+    fun matchesPack(manifest: Sequence<Pair<String, String>>, assets: Map<String, String>): Boolean {
+        val expected = mutableMapOf<String, String>()
+        for ((path, digest) in manifest) {
+            if (!path.startsWith("assets/") || !checksum.matches(digest)) return false
+            val name = path.substringAfterLast('/')
+            if (name.endsWith(".asset.toml", ignoreCase = true) ||
+                name.equals("assets-ledger.csv", ignoreCase = true)
+            ) return false
+            val id = name.substringBeforeLast('.')
+            if (id.isBlank() || id in keys) return false
+            val previous = expected.putIfAbsent(id, digest)
+            if (previous != null && previous != digest) return false
+        }
+        return expected == assets
+    }
+
     private fun validDate(text: String): Boolean = try {
         text.length == 10 && LocalDate.parse(text).year in 1..9999
     } catch (_: java.time.format.DateTimeParseException) {

@@ -28,3 +28,11 @@ cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.ja
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest
 ```
+
+After decoding the title pack, require
+`Provenance.matchesPack(manifest.files.asSequence().map { it.path to it.sha256 }, pack.assets)`.
+Use the compiler's measured, normalized manifest paths. The entire ID to digest map
+must agree, including non-image assets. Matching aliases follow the emitter rule.
+This draft reserves the eight sidecar field names as asset IDs. Confirm naming
+compatibility before adoption. This covers only the decoded asset map. Actual
+pack emission, other decoded sections and release bundle inspection remain open.
