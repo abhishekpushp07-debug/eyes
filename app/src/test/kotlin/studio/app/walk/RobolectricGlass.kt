@@ -44,6 +44,18 @@ internal class RobolectricGlass(
         settle()
     }
 
+    /** The way of a screen reader: the thing is asked to do what it does, and no finger comes near it. */
+    fun click(it: Seen) {
+        val press =
+            it
+                .node()
+                .config
+                .getOrNull(SemanticsActions.OnClick)
+                ?.action
+        if (press?.invoke() != true) throw Lost("Does not answer: ${it.words.firstOrNull()}")
+        settle()
+    }
+
     override fun hold(it: Seen) {
         it.needs(Can.HOLD)
         finger(it.bounds.center, LONG_PRESS)
