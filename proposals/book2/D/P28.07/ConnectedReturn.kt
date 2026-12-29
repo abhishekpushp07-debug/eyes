@@ -45,8 +45,8 @@ internal class ConnectedReturn(
     }
 
     fun recover(saved: Save, clock: () -> Long): Visit? {
-        if (!matchesLine(saved)) return null
-        return host.recover(key, saved, journal, clock)
+        if (!matchesLine(saved) || current() != original) return null
+        return host.recover(key, saved, journal, clock)?.takeIf { current() == original }
     }
 
     private fun change(paused: Receipt, next: ConnectedSelection): Change? {
@@ -62,10 +62,12 @@ internal class ConnectedReturn(
     fun advance(visit: Visit, reveal: () -> Unit): ConnectedReturn? {
         val paused = visit.pauseConnected(host, key) ?: return null
         if (paused.revision >= Long.MAX_VALUE - 2 || current() != original || journal.selected() != paused ||
-            selector.call != paused.frame.state || !selector.matches(key.open)) return null
+            current() != original || selector.call != paused.frame.state || !selector.matches(key.open) ||
+            !audio.holdsVoice(original.call)) return null
         reveal()
         val change = change(paused, current() ?: return null) ?: return null
-        if (selector.call != change.before || !selector.matches(key.open)) return null
+        if (selector.call != change.before || !selector.matches(key.open) ||
+            !audio.holdsVoice(original.call)) return null
         val confirmed = try {
             journal.replace(paused, change.expected)
         } catch (cancelled: CancellationException) {
@@ -82,7 +84,7 @@ internal class ConnectedReturn(
     fun reconcile(): ConnectedReturn? {
         val change = pending ?: return null
         pending = null // Both lookups can synchronously call back, even on a same-speaker transition.
-        val writer = publish(change) { true }
+        val writer = publish(change) { audio.holdsVoice(original.call) }
         if (writer == null) pending = change
         return writer
     }
@@ -109,7 +111,9 @@ internal class ConnectedReturn(
                 fence.audio !== writer.audio || fence.grant !== grant) return null
             val change = writer.change(paused, next) ?: return null
             taken = true // Even another writer cannot publish this reveal during a lookup.
-            val resumed = writer.publish(change) { fence.path.current.value === grant }
+            val resumed = writer.publish(change) {
+                fence.path.current.value === grant && writer.audio.holdsVoice(from.call, grant)
+            }
             if (resumed == null) taken = false
             return resumed
         }
@@ -126,20 +130,22 @@ internal class ConnectedReturn(
     private fun selected(frame: Save): Boolean {
         if (current() != original) return false
         val receipt = journal.selected() ?: return false
-        return receipt.status == Status.Active && receipt.key == key && receipt.frame == frame &&
+        return current() == original && receipt.status == Status.Active && receipt.key == key &&
+            receipt.frame == frame &&
             selector.call == frame.state && selector.matches(key.open)
     }
 
     private fun play(frame: Save?): Boolean {
         if (frame == null) return audio.pause(original.call)
         if (!selected(frame) || !audio.resumeConnected(original.call, original.bed, line?.voice)) return false
-        if (selected(frame)) return true
+        if (selected(frame) && audio.holdsVoice(original.call)) return true
         audio.pause(original.call)
         return false
     }
 
     fun screen(visit: Visit): ConnectedCall? {
-        if (!visit.matches(host, key) || !selected(host.save ?: return null) || !visit.matches(host, key)) return null
+        if (!visit.matches(host, key) || !selected(host.save ?: return null) ||
+            !visit.matches(host, key) || current() != original || !audio.holdsVoice(original.call)) return null
         return selector.connected(key.open, listOfNotNull(line?.caption))
     }
 }

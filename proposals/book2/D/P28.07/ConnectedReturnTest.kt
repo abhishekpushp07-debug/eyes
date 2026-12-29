@@ -14,8 +14,10 @@ import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
 import studio.media.call.*
 
-internal class ConnectedReturnTest : Journal {
-    private val open = Open("q", "c", 41, Kind.Outgoing)
+internal class ConnectedReturnTest private constructor(kind: Kind) : Journal {
+    constructor() : this(Kind.Outgoing)
+
+    private val open = Open("q", "c", 41, kind)
     private val key = Key(7, open, null)
     private val caption = Caption(open.id, "s", "  x  ")
     private val line = Line("L2", caption, "voice-2")
@@ -26,7 +28,7 @@ internal class ConnectedReturnTest : Journal {
         mixes += it
         if (it.line != null) onPlay()
     }
-    private val call = CallOccurrence(false).also { assertTrue(audio.select(it)) }
+    private val call = CallOccurrence(kind == Kind.Incoming).also { assertTrue(audio.select(it)) }
     private val original = ConnectedSelection(key, call, "bed", line)
     private var live: ConnectedSelection? = original
     private val initial = Save(open, Connected("c", 59800, "s"), line.id, 300)
@@ -374,6 +376,172 @@ internal class ConnectedReturnTest : Journal {
         assertEquals(moved, record)
         assertEquals(1, moves)
         assertEquals(CallMix(), mixes.last())
+    }
+
+    @Test fun changedDirectorInsideRecoveryCannotPrepareAVisit() {
+        val stale = writer()
+        read = { live = target }
+        assertNull(stale.recover(initial.copy()) { now })
+        assertEquals(Receipt(key, initial), record)
+        assertTrue(mixes.isEmpty())
+    }
+
+    @Test fun changedDirectorInsideGainCannotStartTheFirstMix() {
+        val visit = writer().visit()
+        var claims = 0
+        read = {
+            // The first active read confirms the claim. The second selects the mix.
+            if (record.status == Status.Active && ++claims == 2) live = target
+        }
+        assertFalse(visit.gain())
+        assertEquals(2, claims)
+        assertTrue(mixes.isEmpty())
+        assertNull(path.current.value)
+        assertEquals(Receipt(key, initial, 2), record)
+    }
+
+    @Test fun changedDirectorInTheLastScreenReadCannotRenderTheOldLine() {
+        val first = writer()
+        val visit = first.visit()
+        assertTrue(visit.gain())
+        var reads = 0
+        read = { if (++reads == 3) live = target }
+        assertNull(first.screen(visit))
+        assertEquals(3, reads)
+        visit.loss()
+        assertEquals(CallMix(), mixes.last())
+    }
+
+    @Test fun changedDirectorInTheLastPauseReadCannotRevealOrMoveTheOldLine() {
+        val first = writer()
+        val visit = first.visit()
+        assertTrue(visit.gain())
+        now += 175
+        var reads = 0
+        read = { if (record == pause && ++reads == 2) live = target }
+        assertNull(first.advance(visit) { fail("withdrawn director selection") })
+        assertEquals(2, reads)
+        assertEquals(0, moves)
+        assertEquals(pause, record)
+        assertEquals(CallMix(), mixes.last())
+    }
+
+    @Test fun aDifferentHostsLiveGrantCannotConfirmTheIncomingReveal() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            loseWriter()
+            val selected = selector(previous)
+            val elsewhere = VoicePath()
+            val other = CallAudio(elsewhere) {}
+            val another = CallOccurrence(true)
+            assertTrue(other.select(another))
+            assertTrue(other.resumeConnected(another, "bed", "voice-2"))
+            assertTrue(other.pause(another))
+            val grant = assertNotNull(elsewhere.current.value)
+            val mismatched = Reveal(pause, original, target, grant)
+            val fence = Fence(pause, call, audio, elsewhere, grant)
+            assertNull(mismatched.resume(writer(selected = selected), fence))
+            assertEquals(previous, selected.call)
+            assertSame(grant, elsewhere.current.value)
+            assertEquals(CallMix(), mixes.last())
+        }
+    }
+
+    @Test fun anIncomingWriteReplyCannotPublishAfterLosingItsReservationDuringLookup() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val selected = selector()
+            val first = writer(selected = selected)
+            val visit = first.visit()
+            assertTrue(visit.gain())
+            val grant = assertNotNull(path.current.value)
+            now += 175
+            loseMoveReply = true
+            assertNull(first.advance(visit) { live = target })
+            val moved = record
+            read = {
+                read = {}
+                path.release(grant)
+            }
+            assertNull(first.reconcile())
+            assertNull(path.current.value)
+            val rival = VoiceOwner(VoiceOwner.Kind.CALL)
+            assertTrue(path.acquire(rival))
+            assertNull(first.reconcile())
+            assertEquals(previous, selected.call)
+            assertSame(rival, path.current.value)
+            assertEquals(moved, record)
+            assertEquals(1, moves)
+            assertEquals(CallMix(), mixes.last())
+        }
+    }
+
+    @Test fun incomingReservationLostAtThePauseCannotRevealOrWriteTheNextSpeaker() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val selected = selector()
+            val first = writer(selected = selected)
+            val visit = first.visit()
+            assertTrue(visit.gain())
+            val grant = assertNotNull(path.current.value)
+            now += 175
+            read = { if (record == pause) path.release(grant) }
+            assertNull(first.advance(visit) { fail("lost reservation") })
+            assertEquals(previous, selected.call)
+            assertEquals(pause, record)
+            assertNull(path.current.value)
+            assertEquals(0, moves)
+            assertEquals(CallMix(), mixes.last())
+        }
+    }
+
+    @Test fun lostIncomingWriterAndReservationNeedANewDirectorAndMediaOccurrence() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val reveal = loseWriter()
+            val grant = assertNotNull(path.current.value)
+            val fence = Fence(pause, call, audio, path, grant)
+            val stale = selector(previous)
+            val old = writer(selected = stale)
+            val moved = record
+            assertTrue(audio.select(null))
+            val silent = mixes.toList()
+            assertNull(path.current.value)
+            now += 90000
+            assertFalse(path.acquire(grant))
+            assertFalse(audio.select(call))
+            assertNull(reveal.resume(old, fence))
+            assertNull(writer(target, stale).recover(moved.frame.copy()) { now })
+            assertEquals(previous, stale.call)
+            assertEquals(moved, record)
+            assertEquals(silent, mixes)
+
+            // The director independently authorizes a new occurrence despite equal display saves.
+            val fresh = target.copy(key = key.copy(occurrence = 8), call = CallOccurrence(true))
+            live = fresh
+            assertTrue(audio.select(fresh.call))
+            val selected = selector(Connected("c", 59975, "t"))
+            assertNull(writer(fresh, selected).recover(moved.frame.copy()) { now })
+            record = Receipt(fresh.key, moved.frame.copy())
+            assertNull(writer(target, selected).recover(moved.frame.copy()) { now })
+            val next = writer(fresh, selected)
+            val visit = next.visit()
+            val copy = writer(fresh, selected).visit()
+            assertTrue(visit.gain())
+            assertFalse(copy.gain())
+            val voice = assertNotNull(path.current.value)
+            assertNotSame(grant, voice)
+            val active = record
+            assertNull(reveal.resume(old, fence))
+            assertNull(reveal.resume(old, fence.copy(grant = voice)))
+            assertFalse(audio.pause(call))
+            assertFalse(audio.end(call))
+            assertEquals(active, record)
+            assertEquals(previous, stale.call)
+            assertSame(voice, path.current.value)
+            assertEquals(silent + CallMix(blip = "connect", voiceBed = "bed", line = "voice-3"), mixes)
+            now += 25
+            visit.sample()
+            assertEquals(ConnectedCall("c", "1:00", "t", listOf(third.caption)), next.screen(visit))
+            assertEquals(500L, record.frame.activeMs)
+            assertEquals(1, moves)
+        }
     }
 
     @Test fun missingRepeatedOrUnrelatedRevealLeavesTheOldLineSilent() {

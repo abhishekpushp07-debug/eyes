@@ -90,3 +90,27 @@ records. L3 alone appears. Another 25 active ms and a new reveal show L4 at 1:00
 and 500 active ms, with one connect cue in total. Replacing the grant during a
 lookup must leave the selector on the old speaker. These checks model writer loss
 only. Durable director storage, real host fencing and device recovery remain open.
+
+## When the voice reservation disappears too
+
+A paused incoming call may lose its media host as well as its writer. Keep the
+old selector at the last acknowledged position. Check `holdsVoice` on the
+selected host before revealing and before writing. Both reconciliation paths
+repeat the ownership check after the journal and director reads. Even a real
+grant observed on another voice path cannot stand in for the selected call.
+A missing reservation cannot be reacquired from either screen or from a receipt.
+
+After independent confirmation of silence, retire the old occurrence. Only the
+director can issue a new key, new media occurrence, exact revealed binding and
+matching receipt. Rebuild a separate selector from its ordered facts. Select the
+new media occurrence, then recover and gain through the usual single-writer path.
+This is a new call occurrence with its own connect cue. Never attach a new media
+occurrence to the old key to repair a lost reservation.
+
+Run `bash verify.sh`. Lose the writer after storing incoming L3 at 59,975 ms,
+withdraw the old media occurrence and wait 90 seconds. The old selector stays
+at L2. With a separately issued occurrence, two equal saved frames compete.
+Only one starts L3. Old callbacks cannot stop it. After 25 active ms it shows
+1:00 with 500 active ms. Other cases release the grant during a journal read,
+before reveal or while publishing a pending move. All output and authority in
+this drill are synthetic. No restart or device recovery is implied.
