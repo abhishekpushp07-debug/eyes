@@ -140,6 +140,28 @@ internal class BookWordsTest {
         assertEquals(TWO, later.facts.size)
     }
 
+    /** On a paper of the 28th "0:15" may be the night before or the night after it, a whole day apart. */
+    @Test
+    fun aTimeOfTheSmallHoursNamesItsDay() {
+        fun at(time: String) = LINE.replace("at = \"21:15\"", "at = \"$time\"")
+        for (time in listOf("0:15", "5:59")) {
+            val (told, line) = title.refused(at(time))
+            assertEquals("at = \"$time\"", line)
+            assertContains(told, "Write the day too: at = \"29 Feb 2028 · 0$time\"")
+        }
+        val minutes = listOf("6:00", "28 Feb 2028 · 0:15", "29 Feb 2028 · 0:15")
+        val found =
+            minutes
+                .map {
+                    title
+                        .book(at(it))
+                        .facts
+                        .single()
+                        .fact.at
+                }.map { "${it.date} ${it.clock}" }
+        assertEquals(listOf("28 Feb 2028 06:00", "28 Feb 2028 00:15", "29 Feb 2028 00:15"), found)
+    }
+
     /** Whoever hides behind a number would stand there with a face as soon as a place is on their own line. */
     @Test
     fun aFactOnAnUnknownNumberGivesNobodyAway() {

@@ -183,8 +183,11 @@ internal class TimelineReader(
         val stamp =
             row.text(AT, example)?.let(::stamp)
                 ?: return if (AT in row) row.say(AT, "Write at = \"$example\"") else null
-        val date = stamp.day ?: day ?: return row.say(AT, "Write the day too: at = \"${day(found)} · ${stamp.clock}\"")
-        return StoryInstant(date, stamp.clock)
+        val date = stamp.day ?: day?.takeIf { stamp.clock.minuteOfDay >= MORNING }
+        if (date != null) return StoryInstant(date, stamp.clock)
+        val unsure = if (day == null) "" else "This is the night before the $day or the one after it. "
+        val meant = if (day == null) day(found) else (StoryInstant(day, stamp.clock) + A_DAY).date.toString()
+        return row.say(AT, "${unsure}Write the day too: at = \"$meant · ${stamp.clock}\"")
     }
 
     private fun lasts(
@@ -265,6 +268,10 @@ internal class TimelineReader(
     private fun day(found: Found) = sources.date(found.home.origin)
 
     private companion object {
+        const val A_DAY = 1_440L
+
+        /** Before six a night has not ended, and whoever writes only the hour may mean either day. */
+        const val MORNING = 360
         const val TELLS_OF =
             "Say who it tells of, with who = \"...\". If that is the one who writes, give the number a [[lane]] of its own"
         const val NONE = 0
