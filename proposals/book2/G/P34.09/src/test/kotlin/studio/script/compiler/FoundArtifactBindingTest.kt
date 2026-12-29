@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.kernel.StoryInstant
+import studio.script.model.DateForms
+import studio.script.model.DateRecognizer
 import studio.script.compiler.bind.ClockLanesBinding as Clock
 import studio.script.compiler.bind.FoundArtifactBinding as Found
 
@@ -144,5 +146,40 @@ class FoundArtifactBindingTest {
         val report = timed(Clock.Time(late, early), Clock.Mark(1, late))
         assertNull(report.query)
         assertEquals("BIND_CLOCK_RANGE", report.error)
+    }
+
+    private val dates = DateRecognizer(DateForms(mapOf("Feb" to 2), listOf("/"), listOf("ko")))
+
+    @Test fun foundRowsFollowDisplayedYearThenReverseRevealOrderAndCountAnItemOnce() {
+        val fields = listOf(
+            "bare" to "29 ko", "paper" to "29/2", "recent" to "29/2/2024, 29 ko",
+            "first" to "29 Feb 2016", "second" to "29/02/2016", "paper" to "29/2/2020",
+            "undated" to "29 Feb", "invalid" to "29/2/2019", "other" to "29/3",
+        )
+        assertEquals(
+            listOf("second", "first", "paper", "recent", "undated", "bare"),
+            Found.revealedItems(dates, fields, 29, 2),
+        )
+        assertEquals(emptyList<String>(), Found.revealedItems(dates, fields, 29, 1))
+    }
+
+    @Test fun reconvergingBranchesCannotPoolTextOrBorrowAMonth() {
+        val base = listOf("a" to "29 ko", "b" to "29 ko", "c" to "29", "d" to "Feb")
+        val result = Found.bindReachable(
+            "date(29,2)", 3, listOf(emptyList()), 0, 4,
+            atQuestion = { it > 0 },
+            successors = { listOf(1, 2, 3) },
+            lookup = { branch, day, month ->
+                val visible = when (branch) {
+                    1 -> base + ("c" to "29 Feb 2016")
+                    2 -> base + ("a" to "29/2") + ("a" to "29/2/2020")
+                    else -> base
+                }
+                Found.revealedItems(dates, visible, day, month)
+            },
+        )
+        assertNull(result.query)
+        assertEquals("BIND_FOUND_TOO_FEW", result.error)
+        assertEquals(mapOf("0" to listOf("c", "b", "a"), "1" to listOf("a", "b"), "2" to emptyList()), result.items)
     }
 }

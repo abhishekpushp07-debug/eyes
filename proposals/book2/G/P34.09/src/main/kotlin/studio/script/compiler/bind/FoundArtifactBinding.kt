@@ -1,6 +1,7 @@
 package studio.script.compiler.bind
 
 import java.time.YearMonth
+import studio.script.model.DateRecognizer
 import studio.script.compiler.bind.ClockLanesBinding as Clock
 
 /** The report stays in the compiler. Only the query and answer mode travel to the player. */
@@ -9,6 +10,34 @@ internal object FoundArtifactBinding {
     data class Report<T>(val query: Query?, val items: Map<String, List<T>>, val error: String?)
 
     private val date = Regex("""date\s*\(\s*([0-9]{1,2})\s*,\s*([0-9]{1,2})\s*\)""")
+
+    /** Scan only openable fields at this question, in reveal order. Match DaySearch's first row per item. */
+    fun <T : Any> revealedItems(
+        recognizer: DateRecognizer,
+        fields: List<Pair<T, String>>,
+        day: Int,
+        month: Int,
+    ): List<T> {
+        val years = sortedMapOf<Int, MutableSet<T>>()
+        val yearless = linkedSetOf<T>()
+        val bare = linkedSetOf<T>()
+        for ((item, text) in fields.asReversed()) {
+            recognizer.scan(text) { d, m, y ->
+                if (d == day) when {
+                    m == null -> bare.add(item)
+                    m != month -> Unit
+                    y == null -> yearless.add(item)
+                    else -> years.getOrPut(y) { linkedSetOf() }.add(item)
+                }
+            }
+        }
+        if (years.isEmpty() && yearless.isEmpty()) return emptyList()
+        val ordered = linkedSetOf<T>()
+        for (items in years.values) ordered.addAll(items)
+        ordered.addAll(yearless)
+        ordered.addAll(bare)
+        return ordered.toList()
+    }
 
     /** Supply feasible successors in stable order and immutable reveal snapshots for each branch. */
     fun <S : Any, T : Any> bindReachable(
