@@ -31,7 +31,6 @@ internal class PlaceBindingTest {
     val temporary = TemporaryFolder()
 
     private val asset = requireNotNull(AssetId.of("cell").getOrNull())
-    private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
     private val files = listOfNotNull(AssetId.of("stock-list").getOrNull()).toSet()
     private val shipped = setOf("cell.json", "cell.webp", "cell.glb")
 
@@ -49,7 +48,8 @@ internal class PlaceBindingTest {
         there: Set<String> = shipped,
         room: String = ROOM,
     ): Outcome<BoundPlaces> {
-        val scope = PlaceScope(pins, files) { name -> room.encodeToByteArray().takeIf { name in there } }
+        val contents = mapOf("cell.json" to room.encodeToByteArray(), "cell.glb" to placeBytes())
+        val scope = PlaceScope(pins, files) { name -> (contents[name] ?: byteArrayOf()).takeIf { name in there } }
         return bindPlaces(blocks("place", text), blocks("plan", text), scope)
     }
 
@@ -164,9 +164,7 @@ internal class PlaceBindingTest {
 
     @Test
     fun theStoreRoomBinds() {
-        val title = Fixtures.repoRoot().resolve("titles/_fixtures/p68")
-        val text = title.resolve("seasons/s1/e1.bind.toml")
-        val bound = bindPlaces(text.blocks("place"), emptyList(), PlaceScope(pins, emptySet(), placeFiles(title)))
+        val bound = bindStoreRoom(Fixtures.repoRoot().resolve("titles/_fixtures/p68"))
         val room = requireNotNull(bound.getOrNull()) { bound.problemsOrEmpty().toString() }.places.single().place
         assertTrue(room.things.spots.size >= SPOTS && room.things.tape.size >= TAPE && room.stands.size >= STANDS)
         assertEquals(
@@ -193,6 +191,13 @@ private fun Path.blocks(kind: String): List<BindingBlock> {
     return (source.data[kind] as? JsonArray).orEmpty().mapIndexed { i, block ->
         BindingBlock(block as JsonObject, SourceRef(fileName.toString(), source.line("$kind[$i]")))
     }
+}
+
+private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
+
+internal fun bindStoreRoom(title: Path): Outcome<BoundPlaces> {
+    val written = title.resolve("seasons/s1/e1.bind.toml").blocks("place")
+    return bindPlaces(written, emptyList(), PlaceScope(pins, emptySet(), placeFiles(title)))
 }
 
 /** What `tools/place` made, when it is there. Until then the drawing written by hand and an empty picture for each name. */
