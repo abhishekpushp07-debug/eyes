@@ -28,7 +28,7 @@ public data class PictureFacts(
     /** False is a statement ("untouched"); null means that the file does not say. */
     @EncodeDefault(NEVER) val edited: Boolean? = null,
 ) {
-    /** One line of the details sheet. The serial name is the `field` of a detail answer. */
+    /** One line of the details sheet. A detail in the story names it by its serial name. */
     @Serializable
     public enum class Field {
         @SerialName("made")

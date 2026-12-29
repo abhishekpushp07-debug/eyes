@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compiles files of an Android module that import neither Android nor Compose, against the pure modules, and runs their tests.
 #   tools/book3/k.sh surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt surfaces/src/test/kotlin/studio/surfaces/unlock/PadStateTest.kt
-#   tools/book3/k.sh lint <files>      ktlint and detekt on any files, Compose too (rules that need Android's types stay silent)
+#   tools/book3/k.sh lint <files>      ktlint and detekt on any files, Compose too (rules that need Android's types stay silent); fix = lint, and ktlint repairs what it can
 # Run tools/book3/p.sh :engine:jar :testkit:jar ktlintCheck once before. It proves the logic, not the module: that stays pending-build.
 root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
 c=~/.gradle/caches/modules-2/files-2.1
@@ -18,9 +18,10 @@ lib+=:$(jar org.jetbrains.kotlinx kotlinx-coroutines-core-jvm "$co"):$(jar org.j
 lib+=:$(jar org.jetbrains.kotlinx kotlinx-collections-immutable-jvm "$(v immutable)")
 for n in core json; do lib+=:$(jar org.jetbrains.kotlinx kotlinx-serialization-$n-jvm "$se"); done
 for m in kernel script/model engine testkit; do lib+=:$(ls $m/build/libs/*.jar | head -1); done
-if [ "$1" = lint ]; then
+if [ "$1" = lint ] || [ "$1" = fix ]; then
+  fix=(); [ "$1" = fix ] && fix=(--format)
   shift; files=$(IFS=,; echo "$*")
-  java -cp "$(ls $c/com.pinterest.ktlint/ktlint-cli/*/*/*-all.jar | tail -1)" com.pinterest.ktlint.Main --editorconfig=.editorconfig "$@" 2>&1 | grep -v _OPTIONS; a=${PIPESTATUS[0]}
+  java -cp "$(ls $c/com.pinterest.ktlint/ktlint-cli/*/*/*-all.jar | tail -1)" com.pinterest.ktlint.Main --editorconfig=.editorconfig "${fix[@]}" "$@" 2>&1 | grep -v _OPTIONS | sed "s#$root/##" | head -30; a=${PIPESTATUS[0]}
   d=$(ls $c/io.gitlab.arturbosch.detekt/detekt-cli/*/*/*-all.jar | tail -1)
   java -cp "$d" io.gitlab.arturbosch.detekt.cli.Main --config config/detekt/detekt.yml --plugins tools/book3/pure/logic/build/libs/pure-logic.jar \
     --jvm-target 17 --classpath "$d:$lib" --input "$files" 2>&1 | grep -E '^/.*\[[A-Za-z]+\]$' | sed "s#$root/##" | head -30; b=${PIPESTATUS[0]}
