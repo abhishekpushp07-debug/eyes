@@ -4,6 +4,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import studio.services.core.identity.Identity
 import studio.services.core.identity.IdentityState
+import studio.services.core.identity.PlayerRef
 
 /** Check allowed immediately before submission. Only a platform confirmation returns true. */
 public fun interface Achievements {
@@ -20,17 +21,19 @@ public class AchievementReport(
 
     private var current: Visit? = null
     private var confirmedSession: Any? = null
+    private var confirmedPlayer: PlayerRef? = null
     private val confirmed = mutableSetOf<String>()
 
     /** Call on each transition, including departures. Retire the former owner before replacement. */
     public fun enter(surface: Surface): Visit? {
         current = null
-        if (surface != Surface.TitlePage && surface != Surface.Hub) return null
+        if (surface != Surface.TitlePage) return null
         val player = (identity.state.value as? IdentityState.SignedIn)?.player ?: return null
         val generation = session()
-        if (confirmedSession !== generation) {
+        if (confirmedSession !== generation || confirmedPlayer !== player) {
             confirmed.clear()
             confirmedSession = generation
+            confirmedPlayer = player
         }
         return Visit {
             session() === generation && (identity.state.value as? IdentityState.SignedIn)?.player === player
