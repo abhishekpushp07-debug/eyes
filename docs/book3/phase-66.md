@@ -235,7 +235,7 @@ Over S01's needs: each beat is bound, or left as plain text with a reason that s
 
 ## P66.19 [U] :sim: Three days later
 
-Files: `sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt`, `sim/src/test/kotlin/studio/sim/walk/CarriedOnTest.kt`
+Files: `sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt`, `sim/src/test/kotlin/studio/sim/walk/CarriedOnTest.kt`, `app/src/test/kotlin/studio/app/walk/CarriedOnWalkTest.kt`
 
 An episode begins from every carry that the ones before can really leave: who knows what, open deeds, pins, the case file. The recap says no thing that this player never did.
 
