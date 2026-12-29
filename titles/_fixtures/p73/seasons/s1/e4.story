@@ -22,7 +22,11 @@
 @ Fenn
 23:44 Fenn: I waited two minutes. I thought you might still
 % END
-% IF -KEPT-WROTE | He did neither
+% IF -KEPT-WROTE+BUS | He did neither, and sat in the bus alone
+@ Fenn
+23:44 Fenn: I waited two minutes, and you were the only one. I thought the others might still
+% END
+% IF -KEPT-WROTE-BUS | He did neither, and took the car
 @ Fenn
 23:44 Fenn: I waited two minutes. I thought you might still
 % END
