@@ -115,6 +115,7 @@ internal fun Playback.skipOne() {
     if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
     cancelWait()
     skipping = true
+    readBy = ZERO_MS
 }
 
 private const val FULL = 1.0

@@ -83,6 +83,7 @@ private fun Playback.layDown(
             lockText = null,
             scene = null,
             nudge = null,
+            readMs = ZERO_MS,
             threadBeats = null,
         )
 }

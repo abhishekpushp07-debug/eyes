@@ -103,6 +103,9 @@ public data class DirectorState(
     /** Where the words of [call] stand in the pack. Null when it has none. */
     @IntroducedAt("1.4")
     internal val callScript: CallScript? = null,
+    /** What he still needs at his pace, from this row on, to read what came. Zero after a restore: he has had the time. */
+    @IntroducedAt("1.4")
+    val readMs: Long = 0,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

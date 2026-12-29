@@ -39,6 +39,7 @@ import studio.script.model.PacingProfile
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalToolAside
 import kotlin.math.roundToLong
 
 private const val NO_DURATION = 0L
@@ -180,7 +181,7 @@ private fun pendingStrip(
     state: SessionState,
     sender: LiveSending,
 ) {
-    val interaction = state.interaction ?: return
+    val interaction = state.interaction?.takeUnless { LocalToolAside.current } ?: return
     val kind = interaction.tool ?: interaction.present.name.lowercase()
     storyStrip(interaction.prompt, studioComposerStyle().text) {
         if (sender.canOpen(state)) {
