@@ -18,13 +18,19 @@ and an explicit source. Return the exact page from current while attached and nu
 Remount on a new session frame. mediaOrigin checks the revealed bubble and SessionPhotos.pages
 resolves the current pack's image. A date-only archive has no messageTime and cannot open this panel.
 
-Use PhotoSource.BoundArt only for ordinary art. The selected image's PictureDetails supplies the
-taken clock on the revealed message date and the device. Ignore the optional file sent clock.
-Use PhotoSource.Shutter for every shutter picture, including when no saved record is available.
-Pass the playback that owns the loaded records. Supply a ShutterLink only when the pin was granted
-at the press or fallback. Match the pack, operation, thread, sequence and page to exactly one link.
-Read the instant only from the matching pinArrival row with the saved grant sequence. An absent
-time, stale playback or ambiguous link keeps the panel closed.
+Use PhotoSource.BoundArt only for ordinary art. The pinned model's AssetRef.kt defines the date
+of PictureDetails as the revealed message date. Keep that date even if Taken is later than Sent.
+Ignore the optional file sent clock. Treat an out-of-range taken clock as absent.
+
+For an accepted shutter press or fallback, the grant cursor calls SessionState.shutterCapture
+with the playback, bound pin, accepted story instant and exact newly revealed PinDrop. Save the
+result once before requesting feedback, including when the shutter is covered. The cursor owns
+deduplication. A restored grant can verify a saved capture but cannot create a new one.
+At sharing time link the capture to the revealed photo occurrence. Use PhotoSource.Shutter
+for every shutter picture, even when the record is missing. Pass the playback that owns the
+loaded records and the independently bound pin. Require exactly one link to the pack, operation,
+thread, sequence and page. A changed pin, grant sequence or instant keeps the panel closed.
+
 The model keeps P26.10 row order. Partial art shows only its supplied facts. Absent or blank fields
 place a single notice in the taken slot. Sent remains present. The device and notice are informational.
 
@@ -42,11 +48,13 @@ revealed occurrence, or null if stale. A later selection supersedes the previous
 owns writer validation and submission. Keep whole-panel actions separate. Neither route should
 disclose an offer's expected field.
 
-JVM evidence covers synthetic host doubles, grants and two panel content fixtures. P30.15 at
-ed351938f3e35766da2ccf44942faaa389865f88 projects transient feedback without a story instant.
-A covered grant can skip that feedback. The adapter cannot establish the saved association itself.
+JVM evidence covers synthetic host doubles, grants and two panel content fixtures. The clock test
+checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
+the same photo, pin and sequence with a different grant instant. The prior viewer displayed that
+replacement time. replayWithSamePinAndSequenceCannotRewriteTaken now expects no panel.
+P30.15 at 9c8124617c877fca3cf57ff3628cbf8a97819c92 projects transient feedback without a story
+instant. A covered grant can skip that feedback. Actual writer delivery and storage remain open.
 The pinned Compose footer still needs to bind these rows in place of its single info string.
-The bound clock uses the message date pending the binding owner's confirmation of the date rule.
-Keep writer capture and persistence, real host compilation, shutter check, P32.01, P26.10, P19.05,
+Keep real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
 GO, P25.25, owner GO and approved immutable P26.01 holds.

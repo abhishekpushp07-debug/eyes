@@ -2,6 +2,7 @@ package studio.apps.chat.media
 
 import studio.apps.chat.live.messageTime
 import studio.engine.query.mediaOrigin
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.MediaOrigin
 import studio.engine.world.Item
@@ -15,13 +16,28 @@ import studio.script.model.ir.Body
 /** Stable across restore. Playback and opening identity are checked separately. */
 internal data class PhotoOccurrence(val origin: MediaOrigin, val thread: ThreadId, val seq: Int, val page: Int)
 
-/** Saved association to the pin granted at the press or fallback, never a later reward. */
-internal data class ShutterLink(val photo: PhotoOccurrence, val pin: PinId, val grantSeq: Int, val device: String? = null)
+/** Persist the confirmed press or fallback before any optional shutter feedback. */
+internal data class ShutterCapture(val pin: PinId, val grantSeq: Int, val taken: StoryInstant)
+
+/** The grant cursor supplies the newly revealed row and the writer's accepted act time. */
+internal fun SessionState.shutterCapture(
+    run: Long,
+    boundPin: PinId,
+    at: StoryInstant,
+    grant: Item.PinDrop,
+): ShutterCapture? {
+    if (run != playback || grant.seq <= restoredThrough || grant.pin != boundPin || grant.at != at) return null
+    if (pinArrival(boundPin)?.row !== grant) return null
+    return ShutterCapture(boundPin, grant.seq, at)
+}
+
+/** The message may be shared later. Never replace the saved instant with the sharing time. */
+internal data class ShutterLink(val photo: PhotoOccurrence, val capture: ShutterCapture, val device: String? = null)
 
 /** The writer identifies a shutter even when the saved association cannot be recovered. */
 internal sealed interface PhotoSource {
     data object BoundArt : PhotoSource
-    class Shutter(val playback: Long, val saved: Iterable<ShutterLink>) : PhotoSource
+    class Shutter(val playback: Long, val boundPin: PinId, val saved: Iterable<ShutterLink>) : PhotoSource
 }
 
 /** Supply a fresh PhotoPage per opening. current returns null on departure or loss of attachment. */
@@ -48,15 +64,17 @@ internal fun TitleSession.photoTimes(
     if (asset.kind != "image" || asset.op != origin.operation) return null
     if (source is PhotoSource.BoundArt) {
         val details = asset.details
-        val taken = details?.taken?.let { StoryInstant(sent.date, it) }
+        // PictureDetails clocks use the revealed message date, even when the capture clock is later.
+        val taken = details?.taken?.takeIf { it.minuteOfDay in 0 until 24 * 60 }?.let { StoryInstant(sent.date, it) }
         return PhotoTimes.fromViewer(photo, sent, taken, details?.device, words, ::live, format)
     }
     if (source !is PhotoSource.Shutter || source.playback != frame.playback) return null
     val link = source.saved.singleOrNull { it.photo == photo } ?: return null
-    if (!live()) return null
-    val row = frame.pinArrival(link.pin)?.row ?: return null
-    if (row.pin != link.pin || row.seq != link.grantSeq) return null
-    return PhotoTimes.fromViewer(photo, sent, row.at ?: return null, link.device, words, ::live, format)
+    val capture = link.capture
+    if (capture.pin != source.boundPin || !live()) return null
+    val row = frame.pinArrival(source.boundPin)?.row ?: return null
+    if (row.pin != capture.pin || row.seq != capture.grantSeq || row.at != capture.taken) return null
+    return PhotoTimes.fromViewer(photo, sent, capture.taken, link.device, words, ::live, format)
 }
 
 /** Mount from a resolved viewer panel only. An unavailable source leaves Info closed. */
