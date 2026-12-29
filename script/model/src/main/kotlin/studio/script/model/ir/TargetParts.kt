@@ -2,7 +2,7 @@ package studio.script.model.ir
 
 /**
  * What a target holds inside. A form that holds others is named here once, and every check that asks
- * "is this already revealed" walks into it.
+ * "is this already revealed" is to walk into it from here.
  */
 public fun Target.parts(): List<Target> =
     when (this) {
