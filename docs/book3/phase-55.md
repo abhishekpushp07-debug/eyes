@@ -23,7 +23,9 @@ A rule over everything: these commands print codes, lines and counts. No sentenc
 
 ## P55.01 [U] :script:cli: Taken in untouched
 
-Files: `cli/story/Seal.kt`, `SealTest.kt`
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/SealTest.kt`
 
 Copies bytes, never text. Every chapter gets its sum in `SHA256SUMS`, in the form the practice title uses. The copy goes to a temporary folder beside the target
 and is moved in one step, so a power cut leaves the old state or the new one. Read back and compared before the move.
@@ -38,6 +40,10 @@ Done when:
 
 Depends on: P55.01
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt`
+
 A sealed chapter is replaced only by `--replace e2`. The page says how many lines changed, which bindings point at a line that is gone, and which saves are affected.
 A binding whose line is gone is not repaired: the nearest line is offered as a question.
 
@@ -45,6 +51,10 @@ Done when:
 - [JVM] a moved line keeps its binding, a changed line that is bound gives one question with both line numbers, an unchanged chapter changes nothing
 
 ## P55.03 [S] :script:cli: Which file is which episode
+
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt`
 
 Chapters come as `Chapter 1.txt`, `e01.txt`, `01 - name.txt`. The order is read from the header of the script and not from the file name. Two files for one
 episode, a gap, or a header that says another number are questions, and nothing is copied.
@@ -54,7 +64,10 @@ Done when:
 
 ## P55.04 [U] :script:cli: The title's skeleton
 
-Files: `cli/story/Skeleton.kt`, `titles/_template/`
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt`
+- `titles/_template/title.toml`
+- `script/cli/src/test/kotlin/studio/script/cli/SkeletonTest.kt`
 
 What a title needs beside its chapters, made from what the chapters say: `title.toml` with seasons, episodes, dates, phones and apps, `cast.toml` with every sender,
 empty binding files. What cannot be known (a colour, an avatar, who "me" is when two are possible) stands as `# ?` with a question. Never overwrites a file
@@ -69,6 +82,10 @@ Done when:
 
 Depends on: P55.04, P51.07
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/People.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/PeopleTest.kt`
+
 Two spellings of one sender, a sender who never spoke before, a phone the notes name and nobody owns. `PHONE` lines give `[[phone]]` and its turns.
 
 Done when:
@@ -76,7 +93,10 @@ Done when:
 
 ## P55.06 [U] :script:model :script:cli: A question for the writer
 
-Files: `cli/story/Question.kt`, `docs/questions.md`
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/Question.kt`
+- `docs/questions.md`
+- `script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt`
 
 One type for everything the studio asks: where, what it could not read, two or three answers she can choose, and what happens if she never answers. Sorted by
 what stops the evening. A question answered in `book/answers.toml` is not asked again; one whose line changed is.
@@ -90,7 +110,11 @@ Done when:
 
 Depends on: P51.12
 
-Files: `check/WaitsFor.kt`, `docs/bindings/needs.md`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt`
+- `docs/bindings/needs.md`
+- `script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt`
+- `sim/src/test/kotlin/studio/sim/PlainFormTest.kt`
 
 `book/needs.toml` says how each need is met: by a binding, by a phase that comes later, or by plain text for good. An unmet one plays as text and never stops a road.
 In a release each is a finding with its phase's number.
@@ -102,6 +126,10 @@ Done when:
 
 Depends on: P51.13, P55.06, P55.07
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/IntakeReport.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/IntakePageTest.kt`
+
 The page has three lists: the writer's questions, the pictures and sounds to make, and the phases it waits for. The first line says whether it can be played tonight.
 
 Done when:
@@ -111,6 +139,10 @@ Done when:
 
 Depends on: P55.01 to P55.08
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt`
+
 `studioc story intake <folder> --into <id>`: read, ask, seal, skeleton, compile, map, page. A fault anywhere leaves the tree as it was. `--dry-run` writes nothing.
 
 Done when:
@@ -119,6 +151,10 @@ Done when:
 
 ## P55.10 [S] :script:cli: Playable on the owner's phone tonight
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt`
+
 `--play` packs the title in its plain form and prints the one line that installs it. It uses the writer's road that already exists and adds none.
 
 Done when:
@@ -126,7 +162,9 @@ Done when:
 
 ## P55.11 [U] build-logic: Nothing outside the title moved
 
-Files: `tools/book3/story-gate.sh`, `check/StoryGate.kt`
+Files:
+- `tools/book3/story-gate.sh`
+- `tools/book3/test_story_gate.py`
 
 Compares a branch with its base. A story that moves in may change `titles/<id>/` only. Anything else is a finding that must stand in the phase's report, with its
 reason. The practice title is held by its sums.
@@ -138,6 +176,10 @@ Done when:
 
 Depends on: P55.11
 
+Files:
+- `tools/book3/story-words.py`
+- `tools/book3/test_story_words.py`
+
 The names of people, places and pins of every title are looked for in the code. Ordinary words are allowed once, with a reason, in `config/genericity/allow.txt`.
 
 Done when:
@@ -147,12 +189,20 @@ Done when:
 
 Depends on: P51.22
 
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/ClueLedger.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/ClueLedgerTest.kt`
+
 What each pin claims, where it is found, what it is needed for, with gaps as questions. The writer's truth column stays out of every pack.
 
 Done when:
 - [JVM] on the practice chapters the found places equal the hand-made ledger; a planted pin without a source is a question; the truth column is in no pack
 
 ## P55.14 [S] titles: Two families of made-up chapters
+
+Files:
+- `tools/book3/make_chapters.py`
+- `script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt`
 
 A clean set and a hostile set for this phase: renamed files, a letter from another alphabet that looks the same, tabs, a chapter that ends in the middle, an unknown kind.
 Made by a script, sums printed.
@@ -164,6 +214,10 @@ Done when:
 
 Depends on: P51.14, P51.16
 
+Files:
+- `sim/src/main/kotlin/studio/sim/TitleRoads.kt`
+- `sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt`
+
 Takes any title. Up to 200,000 states it searches fully, above that 10,000 seasons, and says which of the two it did. It prints roads nobody walked by line number.
 
 Done when:
@@ -171,7 +225,9 @@ Done when:
 
 ## P55.16 [U] :app: A twin that plays any title through the screens
 
-Files: `app/src/test/kotlin/studio/app/SeasonTwin.kt`
+Files:
+- `app/src/test/kotlin/studio/app/SeasonTwin.kt`
+- `app/src/test/kotlin/studio/app/SeasonTwinTest.kt`
 
 Today's twin knows the practice story by heart. This one reads the pack: it finds each question on the screen by its semantics, answers it as the engine-only run did, and
 compares the two worlds after every answer.
@@ -183,12 +239,20 @@ Done when:
 
 Depends on: P51.22, P55.15
 
+Files:
+- `sim/src/main/kotlin/studio/sim/ProofInHand.kt`
+- `sim/src/test/kotlin/studio/sim/ProofInHandTest.kt`
+
 For each question: which proof he can hold on every road that reaches it. A question some road reaches without its proof is a finding.
 
 Done when:
 - [SIM] a planted question before its proof is found with one example road
 
 ## P55.18 [S] :script:compiler: The needs of a season, side by side
+
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/SeasonNeeds.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SeasonNeedsTest.kt`
 
 One table over all chapters in: what each asks for, which phase gives it, and the first chapter that waits for it. This is the list the later crews plan with.
 
@@ -197,12 +261,20 @@ Done when:
 
 ## P55.19 [S] :script:cli: The cold reader's sheet
 
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/story/ColdReader.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/ColdReaderTest.kt`
+
 One page a chapter for somebody who does not know the story: what he believes at five points, with room to write. Points are line numbers and times, not hints.
 
 Done when:
 - [JVM] five points a chapter, none after the answer is shown; the sheet names no pin that is not yet found
 
 ## P55.20 [S] docs: The writer's evening, on one page
+
+Files:
+- `docs/writers-evening.md`
+- `script/cli/src/test/kotlin/studio/script/cli/WritersEveningPageTest.kt`
 
 `docs/writers-evening.md`: from "the chapter is final" to "it plays on my phone", each command with what she sees.
 
@@ -230,6 +302,10 @@ Done when:
 
 ## P55.24 [U] all: The evening, walked
 
+Files:
+- `script/cli/src/test/kotlin/studio/script/cli/EveningWalkTest.kt`
+- `docs/book3/phase-55-walk.md`
+
 Somebody who did not build it takes `big` cut into chapters from a folder to a page and a pack, with only `docs/writers-evening.md` in hand. Every place where he had to
 guess is mended.
 
@@ -237,6 +313,10 @@ Done when:
 - [JVM] the walk as a test; [DOC] his list, each line closed
 
 ## P55.25 [S] all: The gate and the report
+
+Files:
+- `tools/book3/gate55.sh`
+- `docs/book3/phase-55-report.md`
 
 Done when:
 - [BUILD] gates 1 to 4 in one command; [DOC] `phase-55-report.md` with the numbers and what waits for the story
