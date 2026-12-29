@@ -67,7 +67,7 @@ internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
 @Stable
 internal class SessionPhotos(
     private val session: TitleSession,
-    private val pack: EpisodePack,
+    val pack: EpisodePack,
     private val cast: Cast,
     private val slot: PhotoSlot,
     private val attached: () -> Boolean = { true },

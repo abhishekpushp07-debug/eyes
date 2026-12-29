@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogFace
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
@@ -39,7 +40,7 @@ internal class WideLogTest {
             view.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(SCALE, LARGE)) {
                     StudioTheme(dark = false) {
-                        logScreen(id, persistentListOf(row), headers)
+                        logScreen(id, persistentListOf(row), LogFace(headers))
                     }
                 }
             }

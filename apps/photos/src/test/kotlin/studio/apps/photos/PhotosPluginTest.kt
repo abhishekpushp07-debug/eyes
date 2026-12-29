@@ -73,6 +73,7 @@ import studio.ui.testkit.ViewHand
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /** The whole app on a phone that lies on the table for two minutes. A first look at a picture takes one of them. */
@@ -198,17 +199,14 @@ internal class PhotosPluginTest {
         ).use { time ->
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
-            // His own phone first, then the one that is handed to him.
-            repeat(2) {
-                session.intent(Intent.Unlock())
+            // He reads the message on his own phone. Then the other one lies there locked, and he takes it up.
+            for (step in listOf(Intent.Unlock(), Intent.Focus(OpContext.InThread(chat)), Intent.Unlock())) {
+                session.intent(step)
                 time.advanceUntilIdle()
             }
-            session.intent(Intent.Focus(OpContext.InThread(chat)))
-            time.advanceUntilIdle()
-            session.intent(Intent.Focus(null))
-            time.advanceUntilIdle()
+            assertFalse(session.state.value.director.locked)
             val background = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
-            val plugin = photosApp(session, title, PaintedPictures, background)
+            val plugin = photosApp(session, title, GalleryMedia(episode, PaintedPictures, null), background)
             val host = SessionPhoneHost(session, title, Nowhere, Unit) {}
             frames.mount { view ->
                 view.setContent {

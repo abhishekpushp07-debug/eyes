@@ -1,8 +1,10 @@
 package studio.apps.photos
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import studio.apps.photos.bin.thrownAway
+import studio.apps.photos.view.Clip
 import studio.engine.query.GalleryView
 import studio.kernel.AssetId
 import studio.kernel.Lexicon
@@ -32,7 +34,7 @@ internal class AlbumShelf(
 /** One phone's pictures at one moment of the story, ready for the screen. */
 internal class Gallery(
     view: GalleryView,
-    seconds: (AssetId) -> Int? = { null },
+    clips: Map<AssetId, Clip> = emptyMap(),
 ) {
     val newest: PhotoRows
     val albums: ImmutableList<AlbumShelf>
@@ -40,7 +42,7 @@ internal class Gallery(
     private val ids: Set<String>
 
     init {
-        fun of(held: List<GalleryView.Picture>) = held.map { Picture(it, seconds(it.cover.asset)) }
+        fun of(held: List<GalleryView.Picture>) = held.map { Picture(it.with(clips), clips[it.cover.asset]) }
         val pictures = of(view.pictures)
         bin = thrownAway(of(view.bin))
         val inside = pictures.groupBy { it.held.album }
@@ -77,4 +79,10 @@ internal class Gallery(
         }
 
     fun admit(visit: Visit): Visit = visit.within(ids, rows(visit.place) ?: newest)
+}
+
+/** The picture of a film is its poster. */
+private fun GalleryView.Picture.with(clips: Map<AssetId, Clip>): GalleryView.Picture {
+    val clip = clips[cover.asset] ?: return this
+    return copy(frames = persistentListOf(cover.copy(art = clip.film.poster)))
 }

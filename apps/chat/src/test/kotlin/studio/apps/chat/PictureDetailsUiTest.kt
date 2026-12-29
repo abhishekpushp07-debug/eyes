@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.IntSize
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.live.FileInfo
 import studio.apps.chat.media.OpenedPage
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.ViewerActions
@@ -13,13 +14,18 @@ import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.photoViewer
 import studio.apps.chat.media.pictureDetails
 import studio.apps.chat.media.pictureInfo
+import studio.engine.query.pictureFacts
 import studio.engine.world.Item
+import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.SayMeta
+import studio.script.model.story.Photo
+import studio.script.model.story.PhotoTable
+import studio.script.model.story.PictureFacts
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import kotlin.test.Test
@@ -76,6 +82,28 @@ class PictureDetailsUiTest {
                 view.layoutChat()
                 assertTrue(view.chatTexts().any { "Rear camera" in it })
             }
+        }
+    }
+
+    @Test
+    fun theTableOfTheEpisodeSpeaksForAPictureInAMessageToo() {
+        val plain = episode.pictureAction("wide", StoryClock(2), details)
+        val made = StoryInstant(plain.header.date, StoryClock(0)) + -90L
+        val said = PictureFacts(made = made, device = "Old camera", place = "The yard", edited = true)
+        val photo = Photo(AssetId("wide"), made = made, device = said.device, place = said.place, edited = true)
+        val table = PhotoTable.TABLE.encode(PhotoTable(emptyList(), listOf(photo)))
+        val pack = plain.withTables(plain.tables + (PhotoTable.TABLE.name to table)).withHashes()
+        episode.playing(pack).use { time ->
+            episode.unlock(time)
+            val graph = InstalledChat(time.director, episode.title, pack)
+            val row =
+                time.director.state.value.view
+                    .items(episode.context)
+                    .single() as Item.Bubble
+            val photos = assertNotNull(graph.services.media(graph.host)).photos
+            val asset = photos.pages(episode.thread, row).single()
+            assertEquals(said.copy(sent = row.at), photos.pack.pictureFacts(asset, row.at))
+            assertEquals(FileInfo(made, row.at, "Old camera"), graph.host.pictureInfo(episode.thread, row))
         }
     }
 

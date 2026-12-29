@@ -7,6 +7,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogFace
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
@@ -24,9 +25,9 @@ internal class LogViewerShotsTest {
                 LogEntry(StoryClock(START + index * STEP), action, persistentListOf("D-${index.inc()}"))
             }
         val header = persistentListOf("Time", "Event", "Desk")
-        fileFrames("log-register") { logScreen(file, rows.toPersistentList(), header) }
+        fileFrames("log-register") { logScreen(file, rows.toPersistentList(), LogFace(header)) }
         fileFrames("log-gap") {
-            logScreen(file, rows.toPersistentList(), header, PAIR, LogAnswers(gap = {}))
+            logScreen(file, rows.toPersistentList(), LogFace(header, initialRow = PAIR), LogAnswers(gap = {}))
         }
     }
 
