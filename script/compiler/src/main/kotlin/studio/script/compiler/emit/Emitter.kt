@@ -29,9 +29,17 @@ internal data class PreparedTitle(
     val files: Map<String, ByteArray>,
     val assets: AssetManifest,
     val seasons: List<CheckedSeason>,
+    val needs: List<Need>,
 )
 
 public object Emitter {
+    /** What the title shows and plays and what each of it still lacks, or why nobody can say. */
+    public fun needs(source: TitleSource): Outcome<List<Need>> {
+        val prepared = prepare(source, CompileOptions())
+        val faults = prepared.compilation.problems.filter { it.severity == Severity.ERROR && it.code !in Missing.told }
+        return if (faults.isEmpty()) Outcome.Ok(prepared.needs) else Outcome.Err(faults)
+    }
+
     public fun emit(
         source: TitleSource,
         out: Path,
@@ -39,7 +47,8 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val diagnostics = prepared.compilation.problems
+            val stops = if (options.release) prepared.needs.stops() else emptyList()
+            val diagnostics = prepared.compilation.problems + stops
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {
@@ -92,7 +101,8 @@ public object Emitter {
         }
         val reports = report(seasons, options)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
-        return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons)
+        val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
+        return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
     }
 
     /** Every season has read the same files of the title. */
