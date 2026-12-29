@@ -9,8 +9,12 @@ import studio.app.walk.Seen
 import studio.app.walk.await
 import studio.app.walk.button
 import studio.app.walk.find
+import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
 /**
@@ -55,7 +59,7 @@ internal object SearchHand : Hand {
         target: Target.Message,
     ) {
         openTool(asked)
-        val phrase = Fold.normalize(target.fragment)
+        val phrase = Fold.normalize(target.fragment.ifEmpty { asked.saidAt(target) })
         words(phrase.split(' ').maxBy(String::length))
         pause(OPENING)
         val chat =
@@ -66,6 +70,14 @@ internal object SearchHand : Hand {
         val use = asked.words.text(LexKeys.EVIDENCE_USE)
         press(await("the button beside the message") { shown.firstOrNull { it.says(use) && it.isBeside(row) } })
         confirm(asked)
+    }
+
+    /** An answer that names only the row is looked for by what stands in it. */
+    private fun Asked.saidAt(target: Target.Message): String {
+        val row = (input as? Input.Submit)?.seq
+        val bubble =
+            frame.view.items(OpContext.InThread(target.thread)).firstOrNull { it.seq == row } as? Item.Bubble
+        return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
     }
 
     private fun Seen.isBeside(row: Seen) = bounds.center.y in row.bounds.top..row.bounds.bottom
