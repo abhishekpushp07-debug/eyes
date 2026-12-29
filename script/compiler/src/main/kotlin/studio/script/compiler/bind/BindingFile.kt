@@ -21,6 +21,7 @@ import java.nio.file.Path
 public class BindingBlock internal constructor(
     internal val data: JsonObject,
     public val ref: SourceRef,
+    private val line: (String) -> Int = { ref.line },
 ) {
     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
 
@@ -28,7 +29,10 @@ public class BindingBlock internal constructor(
         (data[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
 
     public fun children(key: String): List<BindingBlock> =
-        (data[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { BindingBlock(it, ref) }
+        (data[key] as? JsonArray).orEmpty().withIndex().mapNotNull { (index, child) ->
+            val at = "$key[$index]"
+            (child as? JsonObject)?.let { BindingBlock(it, ref.copy(line = line(at))) { inner -> line("$at.$inner") } }
+        }
 }
 
 public class BindingFile private constructor(
@@ -73,7 +77,9 @@ public class BindingFile private constructor(
                             problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
                         }
                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
-                            val block = BindingBlock(data, SourceRef(name, source.line("$kind[$i]")))
+                            val at = "$kind[$i]"
+                            val block =
+                                BindingBlock(data, SourceRef(name, source.line(at))) { source.line("$at.$it") }
                             if (kind !in typed) validate(kind, block, problems)
                             block
                         }

@@ -2,6 +2,7 @@ package studio.script.compiler.report
 
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
@@ -21,8 +22,9 @@ private const val ONE = 1
 public class BranchPage(
     private val episodes: List<LoweredEpisode>,
     private val words: Boolean = false,
+    asked: Map<FlagId, List<SourceRef>> = emptyMap(),
 ) {
-    private val map = BranchMap.of(episodes)
+    private val map = BranchMap.of(episodes, asked)
     private val into = map.roads.filterNot { it.taken }.associateBy { it.at }
     private val past = map.roads.filter { it.taken }.associateBy { it.at }
 
@@ -50,12 +52,14 @@ public class BranchPage(
                 }
             }
         val flags =
-            map.flags.mapNotNull { (flag, use) ->
-                when {
-                    use.read.isEmpty() -> "<li>${flag.html()} is set and never asked for</li>"
-                    use.set.isEmpty() -> "<li>${flag.html()} is asked for and never set</li>"
-                    else -> null
-                }
+            listOf(
+                "Set and never asked for" to map.flags.filterValues { it.read.isEmpty() },
+                "Asked for and never set" to map.flags.filterValues { it.set.isEmpty() },
+            ).mapNotNull { (what, flags) ->
+                flags.keys
+                    .joinToString(" ") { it.html() }
+                    .ifEmpty { null }
+                    ?.let { "<li>$what: $it</li>" }
             }
         if (roads.isEmpty() && flags.isEmpty()) return ""
         return "<section class=look><strong>Worth a look</strong><ul>${(roads + flags).joinToString("")}</ul></section>"
@@ -93,7 +97,8 @@ public class BranchPage(
         private val plain = mutableListOf<Int>()
 
         fun html(): String {
-            out.append("<section><h2>Episode ${header.episode} · ${header.name.escaped()}</h2>")
+            val name = if (words) " · ${header.name.escaped()}" else ""
+            out.append("<section><h2>Episode ${header.episode}$name</h2>")
             val closing = ArrayDeque<Int>()
             for ((pc, op) in episode.pack.ops.withIndex()) {
                 while (closing.lastOrNull() == pc) {

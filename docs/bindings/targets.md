@@ -8,7 +8,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a message | `message(contact, 06:05, "I found it")` | The clock may go when the first words are enough. |
 | words inside one | `phrase(message(contact, "I found"), "found it")` | These words and no more. They must stand in the message. `line(..)` and `row(..)` work too. |
 | words he types | `text("early")` | Capitals, accents and full stops do not count. |
-| a pin, a file, a chat, an app | `pin(P01)` `file(receipt)` `thread(contact)` `app(files)` | |
+| a pin, a file, a chat, an app | `pin(P01)` `file(receipt)` `thread(contact)` `app(files)` | A pin from this episode or an earlier one. |
 | a person | `contact(anna)` | By his id in the cast, whatever a phone calls him. |
 | a line of a paper, a row of a log | `line(receipt, 2)` `row(calls, 2)` | Counted from one. |
 | a row of an info page | `info(contact, notice)` | |

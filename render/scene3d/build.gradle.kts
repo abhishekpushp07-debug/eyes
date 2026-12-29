@@ -8,7 +8,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
-    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("titles/_fixtures/mini/assets/models"))
+    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("titles/_fixtures/box"))
 }
 
 dependencies {
@@ -22,5 +22,5 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.file(rootProject.file("titles/_fixtures/mini/assets/models/box.glb"))
+    inputs.file(rootProject.file("titles/_fixtures/box/box.glb"))
 }

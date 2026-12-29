@@ -9,7 +9,7 @@ state=$(adb get-state)
 emulator=$(adb shell getprop ro.kernel.qemu | tr -d '\r')
 [[ "$emulator" != 1 ]] || { echo "A phone is required" >&2; exit 2; }
 target=${VIEWER_PACKAGE:-$(sed -n 's/^studio.applicationId=//p' gradle.properties)}
-models=titles/_fixtures/mini/assets/models
+models=titles/_fixtures/box
 ./gradlew :app:installBenchmark "-Pstudio.applicationId=$target"
 for model in "$models"/*.glb; do
     id=$(basename "$model" .glb)

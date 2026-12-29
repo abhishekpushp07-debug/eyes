@@ -18,7 +18,7 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.webp") })
+    inputs.files(rootProject.fileTree("titles/_fixtures/box") { include("*.webp") })
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))

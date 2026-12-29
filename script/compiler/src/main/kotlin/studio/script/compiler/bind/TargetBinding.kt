@@ -35,20 +35,21 @@ public class TargetBinding(
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
         for ((index, option) in choice.options) {
+            val ref = option.ref ?: block.ref
             val resolved =
                 option.targets.map { raw ->
                     if (tool == "compare" && block.wrongImage(raw.trim())) {
                         return Outcome.Err(
-                            listOf(invalid(block.ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
+                            listOf(invalid(ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
                         )
                     }
                     val target =
-                        scope.target(raw.trim(), block.ref)
-                            ?: return Outcome.Err(listOf(invalid(block.ref, scope.advice(raw))))
+                        scope.target(raw.trim(), ref)
+                            ?: return Outcome.Err(listOf(invalid(ref, scope.advice(raw))))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
                         val problem =
-                            invalid(block.ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
+                            invalid(ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
                         return Outcome.Err(listOf(problem))
                     }
                     target

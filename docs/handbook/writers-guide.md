@@ -57,6 +57,7 @@ studioc doctor mini
 studioc sim mini --runs 8 --seed 1
 studioc writing-brief mini
 studioc needs mini
+studioc branches mini --words
 studioc explain PARSE_LINE
 ```
 
@@ -95,3 +96,19 @@ Twenty-six contacts need their own brush-off or final patience responses,
 descriptions and six questions about bindings need a decision. Read the
 fresh `build/reports/titles/<id>/writing-brief.md` for exact locations.
 Keep that list private.
+
+## 3 · Hand in chapters before there is a title
+
+Put each chapter in a folder of its own, `book/e01/e01.txt`, `book/e02/e02.txt`, and run:
+
+```sh
+studioc story intake book --report intake.md
+```
+
+`intake.md` starts with what to do: lines nobody can read, places that need a look, things nobody has built, questions
+only you can answer. What waits for a later phase plays as plain text until then. The page names chapters and lines and
+never repeats a word of the story, so it can be sent to anybody. `intake.json` beside it holds the same for a program.
+
+`book/RULES.md` is optional. `Places: Office, Courtyard` names where people meet face to face, and
+`Tools: FIND search, CLOCK clock` names the words your questions use for the tools of the phone. `rules.toml`,
+`clues.toml` and `guards.toml` in the same folder are your own checks. A failed one is listed by its number.
