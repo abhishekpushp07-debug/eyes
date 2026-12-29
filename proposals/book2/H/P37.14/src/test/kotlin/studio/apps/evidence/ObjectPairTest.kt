@@ -13,7 +13,38 @@ internal class ObjectPairTest {
         Still("wrong", pose.copy(state = "x")), Still("b0", pose.copy(yaw = 359f)), Still("b1", pose.copy(yaw = 30f)),
     ), 50L shl 20)
 
-    private fun pair(tier: Tier = Tier.Reference, bytes: Long = 0L) = ObjectPair(upper, lower, tier, bytes)
+    private class Fake(var shared: Long = 0) : Viewer {
+        val bytes = LongArray(2) { 50L shl 20 }
+        val used = LongArray(2)
+        val events = mutableListOf<String>()
+        val allowances = mutableListOf<Long>()
+        var unknown = false
+        var reject: Side? = null
+        var lost: Side? = null
+        var retained = false
+
+        override fun measure() = if (unknown) null else Usage(shared, used[0], used[1])
+
+        override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
+            events.add("open/$asset")
+            allowances.add(maxGrowthBytes)
+            used[side.ordinal] = bytes[side.ordinal]
+            if (side == lost) error("viewer lost")
+            return side != reject
+        }
+
+        override fun release(side: Side) {
+            events.add("drop/$side")
+            if (!retained) used[side.ordinal] = 0
+        }
+
+        override fun close() {
+            events.add("close")
+            used.fill(0)
+        }
+    }
+
+    private fun pair(tier: Tier = Tier.Reference, bytes: Long = 0L) = ObjectPair(upper, lower, tier, Fake(bytes))
     private fun ObjectPair.live() = frames(400.0).map { it.live }
 
     @Test fun linkedOrbitAndSharedPitchStop() {
@@ -60,7 +91,7 @@ internal class ObjectPairTest {
     }
 
     @Test fun noFallbackForDifferentStateAndNoSubmissionOnMiss() {
-        val p = ObjectPair(upper, lower.copy(pose = pose.copy(state = null)), Tier.Floor, 0)
+        val p = ObjectPair(upper, lower.copy(pose = pose.copy(state = null)), Tier.Floor, Fake())
         p.pick(Side.Lower, 400.0, { error("no matching still") }) { _, _ -> fail() }
         p.pick(Side.Upper, 400.0, { null }) { _, _ -> fail() }
     }
@@ -72,7 +103,7 @@ internal class ObjectPairTest {
     }
 
     @Test fun strictBudgetCountsSharedBaselineAndPrefersTouchedSide() {
-        val free = 10L shl 20
+        val free = 110_000_000L - (100L shl 20)
         assertEquals(listOf(true, true), pair(bytes = free - 1).live())
         val p = pair(bytes = free)
         assertEquals(listOf(true, false), p.live())
@@ -83,7 +114,7 @@ internal class ObjectPairTest {
 
     @Test fun invalidSizesNeverWrapIntoAdmission() {
         for (bad in listOf(Long.MIN_VALUE, -1L, 0L, Long.MAX_VALUE, null)) {
-            val p = ObjectPair(upper.copy(liveBytes = bad), lower, Tier.Reference, 0)
+            val p = ObjectPair(upper.copy(liveBytes = bad), lower, Tier.Reference, Fake())
             assertEquals(listOf(false, true), p.live())
         }
         assertEquals(listOf(false, false), pair(bytes = Long.MIN_VALUE).live())
@@ -91,10 +122,132 @@ internal class ObjectPairTest {
 
     @Test fun malformedPosesAndZeroWidthAreNotPickable() {
         val p = ObjectPair(upper.copy(pose = pose.copy(pitch = 100f)),
-            lower.copy(pose = pose.copy(pitch = -100f)), Tier.Reference, 0)
+            lower.copy(pose = pose.copy(pitch = -100f)), Tier.Reference, Fake())
         p.orbit(Side.Lower, 1f, 1f)
         assertEquals(listOf(false, false), p.live())
         p.pick(Side.Lower, 400.0, { error("bad pose") }) { _, _ -> fail() }
         pair().pick(Side.Upper, 0.0, { error("zero span") }) { _, _ -> fail() }
+    }
+
+    @Test fun midReleasesBeforeSwapAndDoesNotReopenEachFrame() {
+        val viewer = Fake(2_000_000)
+        val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+        repeat(3) { pair.frames(400.0) }
+        pair.touch(Side.Lower)
+        repeat(3) { pair.frames(400.0) }
+        assertEquals(listOf("open/a", "drop/Upper", "open/b"), viewer.events)
+        assertEquals(listOf(107_999_999L, 107_999_999L), viewer.allowances)
+        pair.close()
+        pair.close()
+        assertTrue(pair.frames(400.0).isEmpty())
+        pair.pick(Side.Lower, 400.0, { error("closed") }) { _, _ -> fail() }
+        assertEquals(1, viewer.events.count { it == "close" })
+        assertEquals(0L, viewer.used.sum())
+    }
+
+    @Test fun remeasureBeforeSecondOpenAndChargeSharedOnce() {
+        val viewer = Fake(5_000_000)
+        viewer.bytes[0] = 65_000_000
+        viewer.bytes[1] = 40_000_000
+        val pair = ObjectPair(upper, lower.copy(liveBytes = 40_000_000), Tier.Reference, viewer)
+        assertEquals(listOf(true, false), pair.live())
+        assertEquals(listOf("open/a"), viewer.events)
+        viewer.shared--
+        assertEquals(listOf(true, true), pair.live())
+        assertEquals(listOf(104_999_999L, 40_000_000L), viewer.allowances)
+        viewer.shared++
+        assertEquals(listOf(false, false), pair.live())
+        assertEquals(listOf("open/a", "open/b", "close"), viewer.events)
+        assertEquals(0L, viewer.used.sum())
+    }
+
+    @Test fun failedSecondOpenRetiresWholeRigButKeepsTheLowerAnswer() {
+        for (failure in listOf("reject", "lost", "overrun")) {
+            val viewer = Fake()
+            when (failure) {
+                "reject" -> viewer.reject = Side.Lower
+                "lost" -> viewer.lost = Side.Lower
+                "overrun" -> viewer.bytes[1] = 110_000_000L - viewer.bytes[0]
+            }
+            val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+            assertEquals(listOf(false, false), pair.live())
+            assertEquals(0L, viewer.used.sum())
+            val answers = mutableListOf<String>()
+            pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+            assertEquals(listOf("b/b1"), answers)
+            pair.close()
+            assertEquals(listOf("open/a", "open/b", "close"), viewer.events)
+        }
+    }
+
+    @Test fun staleReleaseOrMissingMeasurementNeverOpensReplacement() {
+        for (stale in listOf(true, false)) {
+            val viewer = Fake()
+            val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+            assertEquals(listOf(true, false), pair.live())
+            viewer.retained = stale
+            viewer.unknown = !stale
+            pair.touch(Side.Lower)
+            assertEquals(listOf(false, false), pair.live())
+            assertFalse("open/b" in viewer.events)
+            assertEquals("close", viewer.events.last())
+        }
+    }
+
+    @Test fun trimPreservesLinkedPoseAndNearestStillWithoutRestartingTheRig() {
+        val viewer = Fake()
+        val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+        pair.orbit(Side.Upper, -30f, -10f)
+        val before = pair.frames(400.0)
+        pair.useStills()
+        pair.useStills()
+        val after = pair.frames(400.0)
+        assertEquals(before.map { it.pose }, after.map { it.pose })
+        assertEquals(listOf("a0", "b0"), after.map { it.still })
+        assertEquals(listOf("open/a", "open/b", "close"), viewer.events)
+    }
+
+    @Test fun floorAndMixedBindingsAvoidUnneededOpens() {
+        val viewer = Fake()
+        val floor = ObjectPair(upper, lower, Tier.Floor, viewer)
+        assertEquals(listOf("a0", "b1"), floor.frames(400.0).map { it.still })
+        assertTrue(viewer.events.isEmpty())
+        for (side in Side.entries) {
+            val rig = Fake()
+            val a = if (side == Side.Upper) upper else upper.copy(liveBytes = null)
+            val b = if (side == Side.Lower) lower else lower.copy(liveBytes = null)
+            val pair = ObjectPair(a, b, Tier.Reference, rig)
+            assertEquals(side, Side.entries.single { pair.live()[it.ordinal] })
+            assertEquals(1, rig.events.size)
+        }
+    }
+
+    @Test fun malformedPeerCannotHideOrCorruptTheOtherSide() {
+        val broken = upper.copy(metres = Double.NaN, pose = pose.copy(lightAzimuth = Float.NaN))
+        val pair = ObjectPair(broken, lower, Tier.Reference, Fake())
+        val frames = pair.frames(400.0)
+        assertFalse(frames.first().live)
+        assertEquals(lower.pose, frames.last().pose)
+        assertEquals(400.0, frames.last().spanPx, 0.0)
+        pair.useStills()
+        val picks = mutableListOf<String>()
+        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> picks.add("$asset/$id") }
+        assertEquals(listOf("b/b1"), picks)
+    }
+
+    @Test fun pickingDoesNotReconcileOrReplaceTheDisplayedFrame() {
+        val viewer = Fake()
+        val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+        val displayed = pair.frames(400.0).last()
+        pair.touch(Side.Lower)
+        pair.pick(Side.Lower, 300.0, { error("stale size") }) { _, _ -> fail() }
+        val hits = mutableListOf<Frame>()
+        pair.pick(Side.Lower, 400.0, {
+            hits.add(it)
+            null
+        }) { _, _ -> fail() }
+        assertEquals(listOf(displayed), hits)
+        assertEquals(listOf("open/a"), viewer.events)
+        assertEquals(listOf(false, true), pair.live())
     }
 }

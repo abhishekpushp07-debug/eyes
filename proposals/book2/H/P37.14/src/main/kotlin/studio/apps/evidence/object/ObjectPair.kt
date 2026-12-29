@@ -3,15 +3,29 @@ package studio.apps.evidence.`object`
 import kotlin.math.cos
 import studio.render.scene3d.api.ViewPose
 
-/** One serialized viewer session. Each live estimate is incremental over the two stills and shared rig. */
+private const val MAX_ADDED = 110_000_000L - 1
+
+/** Serialized session. The two stills remain available independently of the live viewer. */
 internal class ObjectPair(
     upper: Item,
     lower: Item,
     private val tier: Tier,
-    private val baselineBytes: Long,
-) {
+    private val viewer: Viewer,
+) : AutoCloseable {
     enum class Tier { Reference, Mid, Floor }
     enum class Side { Upper, Lower }
+
+    /** Added bytes only. Count both stills and the one rig in shared, exclusive allocations by side. */
+    data class Usage(val shared: Long, val upper: Long, val lower: Long) {
+        val free: Long get() = MAX_ADDED - shared - upper - lower
+    }
+
+    /** One rig. Close must release even partially opened views and must not throw. */
+    interface Viewer : AutoCloseable {
+        fun measure(): Usage?
+        fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean
+        fun release(side: Side)
+    }
 
     data class Still(val id: String, val pose: ViewPose)
     data class Item(
@@ -31,18 +45,23 @@ internal class ObjectPair(
     )
 
     private val items = listOf(upper, lower).map { it.copy(stills = it.stills.toList()) }
-    private val poses = arrayOf(upper.pose, lower.pose.copy(
-        lightAzimuth = upper.pose.lightAzimuth,
-        lightElevation = upper.pose.lightElevation,
-    ))
     private val valid = items.map {
         val pose = it.pose
         it.asset.isNotBlank() && it.metres.isFinite() && it.metres > 0 && pose.yaw.isFinite() &&
             pose.pitch in -90f..90f && pose.distance.isFinite() && pose.distance > 0 &&
             pose.lightAzimuth.isFinite() && pose.lightElevation in -90f..90f
     }
-    private val longest = maxOf(upper.metres, lower.metres)
+    private val poses = arrayOf(upper.pose, if (!valid[0]) lower.pose else lower.pose.copy(
+        lightAzimuth = upper.pose.lightAzimuth,
+        lightElevation = upper.pose.lightElevation,
+    ))
+    private val longest = items.indices.maxOf { if (valid[it]) items[it].metres else 0.0 }
+    private val displayed = arrayOfNulls<Frame>(2)
+    private var displayedSpan = 0.0
     private var active = Side.Upper
+    private val live = BooleanArray(2)
+    private var stillsOnly = false
+    private var closed = false
 
     var linked = true
 
@@ -69,22 +88,60 @@ internal class ObjectPair(
         for (i in poses.indices) poses[i] = poses[i].copy(lightAzimuth = azimuth, lightElevation = elevation)
     }
 
+    /** Drop the rig once on loss, trim or failed admission. Keep poses and the open question. */
+    fun useStills() {
+        if (stillsOnly) return
+        stillsOnly = true
+        live.fill(false)
+        displayed.fill(null)
+        viewer.close()
+    }
+
+    override fun close() {
+        closed = true
+        useStills()
+    }
+
+    private fun measured(): Usage? {
+        val bytes = viewer.measure() ?: return null
+        if (bytes.shared !in 0L..MAX_ADDED || bytes.upper !in 0L..(MAX_ADDED - bytes.shared) ||
+            bytes.lower !in 0L..(MAX_ADDED - bytes.shared - bytes.upper)) return null
+        if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
+        return bytes
+    }
+
+    private fun syncLive() {
+        if (stillsOnly || tier == Tier.Floor) return
+        try {
+            var usage = measured() ?: return useStills()
+            for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
+                if (!valid[i]) continue
+                if (!live[i]) {
+                    val estimate = items[i].liveBytes ?: continue
+                    if (estimate !in 1L..(MAX_ADDED - usage.shared)) continue
+                    val other = 1 - i
+                    if (i == active.ordinal && live[other] && (tier == Tier.Mid || estimate > usage.free)) {
+                        viewer.release(Side.entries[other])
+                        live[other] = false
+                        usage = measured() ?: return useStills()
+                    }
+                    if (estimate > usage.free) continue
+                    if (!viewer.open(Side.entries[i], items[i].asset, usage.free)) return useStills()
+                    live[i] = true
+                    usage = measured() ?: return useStills()
+                }
+                if (tier == Tier.Mid) return
+            }
+        } catch (_: Exception) {
+            useStills()
+        }
+    }
+
     /** Upper first. A non-live frame with no matching still is unavailable, never an unrelated state. */
     fun frames(spanPx: Double): List<Frame> {
-        val limit = 110L * 1024 * 1024
-        var remaining = if (baselineBytes in 0L until limit) limit - baselineBytes else 0L
-        var liveCount = 0
-        val live = BooleanArray(2)
-        for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
-            if (tier == Tier.Floor || (tier == Tier.Mid && liveCount == 1)) break
-            if (!valid[i]) continue
-            val bytes = items[i].liveBytes ?: continue
-            if (bytes in 1L until remaining) {
-                live[i] = true
-                remaining -= bytes
-                liveCount++
-            }
-        }
+        if (closed) return emptyList()
+        if (spanPx.isFinite() && spanPx > 0) syncLive()
+        displayedSpan = spanPx
         return items.mapIndexed { i, item ->
             val pose = poses[i]
             val still = if (live[i] || !valid[i]) null else item.stills.asSequence()
@@ -94,13 +151,16 @@ internal class ObjectPair(
             val span = if (valid[i] && longest.isFinite() && spanPx.isFinite() && spanPx > 0) {
                 spanPx * (item.metres / longest)
             } else 0.0
-            Frame(item.asset, pose, span, live[i], still)
+            Frame(item.asset, pose, span, live[i], still).also { displayed[i] = it }
         }
     }
 
     /** Pick the displayed frame before a Mid touch changes its renderer. */
     fun pick(side: Side, spanPx: Double, hit: (Frame) -> String?, submit: (String, String) -> Unit) {
-        val frame = frames(spanPx)[side.ordinal]
+        if (closed || !spanPx.isFinite() || spanPx <= 0) return
+        if (displayed[0] == null) frames(spanPx)
+        if (displayedSpan != spanPx) return
+        val frame = displayed[side.ordinal] ?: return
         if (frame.spanPx <= 0 || (!frame.live && frame.still == null)) return
         val hotspot = hit(frame)
         touch(side)
