@@ -63,8 +63,13 @@ internal class EpisodeSound(
         val benches = rows?.value?.bench.orEmpty()
         val recordings = benches.mapIndexedNotNull(::whole)
         recordings.forEach(::recording)
-        // A recording with a fault of its own is out of the list. Its questions are not to blame.
-        if (recordings.size == benches.size) SoundQuestions(this, recordings).check()
+        val lost = hours.withIndex().filterNot { (_, hour) -> Shown.looksFor(hour.source) }
+        for ((index, hour) in lost) {
+            val how = "Name a message, a picture, a pin, a file, a line or a row in which he reads it"
+            refuse(at("hour[$index].source"), "The hour '${hour.id}' never appears on the phone. $how")
+        }
+        // A recording or an hour with a fault of its own is not the fault of a question.
+        if (recordings.size == benches.size && lost.isEmpty()) SoundQuestions(this, recordings).check()
         return problems
     }
 

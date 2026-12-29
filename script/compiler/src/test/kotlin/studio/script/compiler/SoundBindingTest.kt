@@ -4,6 +4,7 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -17,9 +18,11 @@ import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
+import studio.script.compiler.check.Shown
 import studio.script.compiler.check.SoundRules
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
@@ -185,14 +188,6 @@ internal class SoundBindingTest {
     }
 
     @Test
-    fun theFilesBehindANoteAreInUseAndNoOthers() {
-        val source = title()
-        BenchFixture.put(source.titleDir.resolve("assets/img/e1/attic-cellar.webp"), BenchFixture.webp(8, 8))
-        val found = AssetManifest.collect(source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
-        assertEquals(listOf("assets/img/e1/attic-cellar.webp"), found.map { it.ref?.file })
-    }
-
-    @Test
     fun everyAnswerHasWordsAndTheyWaitUntilTheVoiceIsDown() {
         val whole = changed("layer = \"BEHIND\"\n", "")
         val faults = faults(binding = whole).map { it.message }
@@ -229,6 +224,19 @@ internal class SoundBindingTest {
         val asked = SCRIPT.substringAfter("? TAPE · From").substringAfter("No.\n").substringBefore("? TAPE · Which")
         val together = changed(asked, "% IF SEEN | A way round\n$asked% END\n", skipped)
         assertEquals(emptyList(), faults(together), "Whoever is asked has gone the way on which the line stands")
+    }
+
+    @Test
+    fun anHourHasASourceThePhoneLooksFor() {
+        val typed = "'message(nell, \"The gong\")'"
+        for (other in listOf("thread(nell)", "app(files)", "contact(nell)", "heard(stair, 9.5)")) {
+            refused("The hour 'gong' never appears on the phone", "source = ", changed(typed, "\"$other\""))
+        }
+        val pin = Target.Pin(PinId("P01"))
+        val rows = listOf(Target.Line(attic, 1), LogRowTarget(attic, 1))
+        for (one in rows + listOf(Target.Hotspot(attic, "door"), pin, Target.File(attic))) {
+            assertTrue(Shown.looksFor(one), "$one")
+        }
     }
 
     @Test

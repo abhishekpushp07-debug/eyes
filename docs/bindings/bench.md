@@ -44,7 +44,7 @@ source = 'message(anna, "The ferry leaves")'
 | `hour` | `id` | The `id` of the mark on which it belongs, `"whistle"`, or any other name for an hour that belongs to none. Never shown. |
 | `hour` | `text` | The words on the slip that the player lays on a sound. |
 | `hour` | `clock` | The time of day it stands for, `"16.12"`. |
-| `hour` | `source` | Where he learns it, as an answer: `message(..)`, `pin(..)`, `line(..)`, `row(..)`, `info(..)`. The slip exists for him from then on. |
+| `hour` | `source` | Where he learns it, as an answer: `message(..)`, `hotspot(..)`, `pin(..)`, `file(..)`, `line(..)` or `row(..)`, no other. The slip exists for him from then on. |
 
 ## A question about a recording
 
@@ -81,7 +81,7 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - no mark begins at the moment, lies on the side or describes the rooms that are the answer, or that mark has no layer;
 - the hum of the room breaks and no mark begins within 0.1 s of it;
 - no hour laid on the mark with its `id` gives the minute that is the answer, or half a second off it is another minute;
-- the player has not surely seen the source of that hour when the question comes;
+- the player has not surely seen the source of that hour when the question comes, or the source of any hour is something the phone does not look for;
 - an option of its question has no target, because one such option lays the whole list open;
 - a layer has no mark, or only marks shorter than 0.02 s: its words could never become clear. Without a mark in `VOICE` nothing hides the rest.
 
