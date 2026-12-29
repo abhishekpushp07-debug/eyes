@@ -1,0 +1,192 @@
+base ee87af4e0a1b6294ad1303673dd1e34a0cc29fb8
+P53.24, not green. Last run: 2 tests, 2 failed while opening the session, no walk was made. The mend after it (scheduler from the dispatcher) was never compiled.
+
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index 70c5149f4..9facb8ea9 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -40,6 +40,7 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.World
+ import studio.kernel.ThreadId
++import studio.kernel.WallClock
+ import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
+@@ -61,11 +62,15 @@ import java.lang.reflect.Proxy
+ import java.time.Duration
+ import kotlin.coroutines.ContinuationInterceptor
+ 
+-/** The whole phone of the app around an [Evening], in one language. First the story, then the screen. */
++/**
++ * The whole phone of the app around an [Evening], in one language. First the story, then the screen.
++ * With a session of its [own] nothing moves the story but the buttons on the screen, not even the first unlock.
++ */
+ internal class EveningPhone(
+     language: String,
+     private val evening: Evening = Evening(),
+     change: (EpisodePack) -> EpisodePack = { it },
++    private val own: ((CoroutineScope, WallClock) -> TitleSession)? = null,
+ ) : AutoCloseable {
+     val words = Words.of(language)
+     private val title = evening.title(language)
+@@ -73,7 +78,7 @@ internal class EveningPhone(
+     private var step = Vm.run(pack, World.start(title, pack, evening.carry))
+     private val time =
+         VirtualDirector(
+-            { scope, clock ->
++            own ?: { scope, clock ->
+                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                 TitleSession(scope, title, pack, clock, carry = evening.carry, dispatcher = worker)
+             },
+@@ -92,8 +97,10 @@ internal class EveningPhone(
+ 
+     init {
+         ui.launch { recomposer.runRecomposeAndApplyChanges() }
+-        owner.intent(Intent.SetPace(Pace.INSTANT))
+-        follow()
++        if (own == null) {
++            owner.intent(Intent.SetPace(Pace.INSTANT))
++            follow()
++        }
+     }
+ 
+     /** Answers quietly until the question with this number stands there. */
+@@ -163,7 +170,7 @@ internal class EveningPhone(
+         app: String = "talk",
+     ) {
+         val here = thread?.let(::ThreadId)
+-        read(here)
++        if (own == null) read(here)
+         owner.intent(Intent.View(ViewState(route = "app/$app", openThread = here)))
+         time.advanceUntilIdle()
+         val dispatcher = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+@@ -203,6 +210,9 @@ internal class EveningPhone(
+ 
+     fun said(): List<String> = nodes().map { it.said() }.filter(String::isNotEmpty)
+ 
++    /** What the buttons say that stand there now. */
++    fun buttons(): List<String> = nodes().filter { SemanticsActions.OnClick in it.config }.map { it.said() }
++
+     /** The one button that says [label], and nothing else on top of it. */
+     fun press(label: String) {
+         val buttons = nodes().filter { SemanticsActions.OnClick in it.config && it.said() == label }
+diff --git a/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+new file mode 100644
+index 000000000..8c8db8ecf
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+@@ -0,0 +1,113 @@
++package studio.app.book3
++
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.async
++import kotlinx.coroutines.test.TestDispatcher
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.TestGraph
++import studio.app.TestPacks
++import studio.engine.save.AtomicStore
++import studio.engine.save.CurrentEpisode
++import studio.engine.session.Loader
++import studio.engine.session.SaveHealth
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.engine.vm.ReplayResult
++import studio.engine.vm.Replayer
++import studio.engine.vm.WorldHash
++import studio.engine.world.Status
++import studio.engine.world.World
++import studio.kernel.TitleId
++import studio.kernel.WallClock
++import studio.testkit.TestDispatchers
++import kotlin.coroutines.ContinuationInterceptor
++
++private const val PRESSES = 900
++private const val NOTICE = "New message from "
++private const val SIGN = "Tove, online, and online again"
++private const val HERE = "Send here to Tove"
++private val leftIn = listOf("Leave it as it is")
++private val shutOut = listOf("Log out, SM-T510", "Tap again, SM-T510")
++private val watched = listOf(HERE)
++private val otherWay = listOf("Send another way, 2 more", "Tove, Texts")
++
++/** Exit gate 1: the player's walk. The screen writes the journal, and an engine without any screen comes to the same world. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-xhdpi")
++internal class P53WalkTest {
++    private val id = TitleId("p53")
++    private val packs = TestPacks(listOf(id))
++
++    @Test fun `The watched way and the other end in two worlds, with the tablet left in`() = bothWays(leftIn)
++
++    @Test fun `The watched way and the other end in two worlds, with the tablet shut out`() = bothWays(shutOut)
++
++    private fun bothWays(tablet: List<String>) {
++        val here = walk(tablet + watched)
++        val there = walk(tablet + otherWay)
++        check(here != there) { "Both ways end in the same world" }
++        System.out.appendLine("tablet=${tablet.first()} watched=$here other=$there")
++    }
++
++    /** Presses from the lock screen to the last line, and gives the hash of the world that the player leaves behind. */
++    private fun walk(answers: List<String>): String {
++        val saves = TestGraph(TestDispatchers(), packs).graph.store(id)
++        lateinit var session: TitleSession
++        val open = { scope: CoroutineScope, clock: WallClock -> scope.open(clock, saves).also { session = it } }
++        return EveningPhone("en", own = open).use { phone ->
++            phone.show(null, dark = false)
++            val left = (listOf("That's kind of you", "Not now", "Have you eaten?") + answers).toMutableList()
++            var kept: CurrentEpisode? = null
++            repeat(PRESSES) {
++                if (phone.state.status == SessionStatus.EPISODE_ENDED) return@repeat
++                if (HERE in phone.said()) check(phone.said().any { it.startsWith(SIGN) }) { "No sign at the question" }
++                phone.goOn(left)
++                kept = saves.load().getOrNull()?.current ?: kept
++            }
++            val end = phone.state
++            check(end.status == SessionStatus.EPISODE_ENDED && left.isEmpty()) { "Stands at $left: ${phone.said()}" }
++            check(end.lastRejection == null && end.notice == null && end.saveHealth == SaveHealth.OK) { "$end" }
++            checkNotNull(
++                session.debugHash(),
++            ).also { check(it == alone(checkNotNull(kept))) { "The engine alone differs" } }
++        }
++    }
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    private fun CoroutineScope.open(
++        clock: WallClock,
++        saves: AtomicStore,
++    ): TitleSession {
++        val worker = coroutineContext[ContinuationInterceptor] as TestDispatcher
++        val opened = async { Loader(this@open, packs, { saves }, clock, worker, worker, debug = true).open(id) }
++        worker.scheduler.advanceUntilIdle()
++        return checkNotNull(opened.getCompleted().getOrNull()) { "${opened.getCompleted()}" }
++    }
++
++    /** One look at the screen: an answer that stands there, or the next message to send or to open, or a little patience. */
++    private fun EveningPhone.goOn(left: MutableList<String>) {
++        val there = buttons()
++        val answer = left.firstOrNull(there::contains)
++        val next =
++            answer ?: there.firstOrNull { it == "Send" || it.startsWith(NOTICE) }
++                ?: there.firstOrNull { it == "Unlock" }
++        if (next == null) return settle()
++        left.remove(answer)
++        press(next)
++    }
++
++    /** The same journal in a fresh engine that has never seen a screen. */
++    private fun alone(kept: CurrentEpisode): String {
++        val title = packs.installed(id)
++        val pack = Evening().episode(title)
++        val played = Replayer.replay(pack, World.start(title, pack, kept.carry, kept.seed), kept.journal)
++        check(played is ReplayResult.Finished) { "$played" }
++        val world = played.step.world
++        check(world.status == Status.ENDED) { "The engine alone stands at ${world.status}" }
++        return WorldHash.of(world)
++    }
++}
