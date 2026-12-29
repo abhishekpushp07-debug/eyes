@@ -129,7 +129,7 @@ class StudioGatePlugin
 
             // Keep this strict check last, including the separately requested release check on CI.
             val mounts = tasks.named("mountCheck")
-            mounts.configure { mustRunAfter(":app:checkNativeLibsRelease") }
+            if (findProject(":app") != null) mounts.configure { mustRunAfter(":app:checkNativeLibsRelease") }
             stages["mountCheck"] = listOf(mounts)
             return planChecks(modules, stages)
         }
