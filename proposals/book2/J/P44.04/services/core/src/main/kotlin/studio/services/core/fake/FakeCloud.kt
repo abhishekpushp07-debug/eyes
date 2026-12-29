@@ -104,7 +104,7 @@ public class FakeCloud private constructor(
     private fun observe(title: TitleId): Observation =
         Observation(title, if (refusal() == null) store.saves[title] else null)
 
-    private enum class Operation { Read, Upload, Delete }
+    private enum class Operation { Read, Upload, Delete, GuardedDelete }
 
     private inner class Observation(
         override val title: TitleId,
@@ -128,7 +128,7 @@ public class FakeCloud private constructor(
             if (operation == Operation.Upload && (choice?.allowed != true || changed)) {
                 return Failure.ConsentRequired
             }
-            if (operation == Operation.Read && changed) return Failure.Conflict
+            if (operation != Operation.Delete && changed) return Failure.Conflict
             if (store.saves[title]?.token !== revision) return Failure.Conflict
             return null
         }
@@ -178,7 +178,14 @@ public class FakeCloud private constructor(
             }
         }
 
-        override suspend fun delete(): CloudResult<Unit> = dispatch(Operation.Delete) {
+        override suspend fun delete(): CloudResult<Unit> = remove(Operation.Delete) { true }
+
+        override suspend fun delete(admit: () -> Boolean): CloudResult<Unit> =
+            remove(Operation.GuardedDelete) { meta != null && admit() }
+
+        private suspend fun remove(operation: Operation, admit: () -> Boolean): CloudResult<Unit> = dispatch(operation) {
+            if (!admit()) return@dispatch Failure.Conflict
+            invalid(operation)?.let { return@dispatch it }
             store.saves[title] = Store.Revision(null)
             Success(Unit)
         }

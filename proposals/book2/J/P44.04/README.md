@@ -31,8 +31,10 @@ The test measures this fake's transport boundary. It does not exercise an app sc
 The four original `CloudSaves` calls check one operation at a time. A raw `peek` followed
 by a raw `delete` or `download` can act on a replacement. For any action based on an earlier
 observation, obtain `CloudOffers.offer(title)`. Display the returned `CloudOffer.meta` and
-keep that exact offer with the choice. On confirmation call its `download()`, `delete()` or
-`upload(bytes, meta)`. Discard the offer on dismissal, navigation or a changed selection.
+keep that exact offer with the choice. For a verified read use its `download()`.
+For app writes use only the guarded upload and deletion overloads below.
+Reserve raw operations for serialized fixtures. Discard the offer on dismissal,
+navigation or a changed selection.
 On conflict, present a fresh observation for a new decision. Never silently retry on a newer offer.
 
 An offer captures the original client, profile session, title, permission revision and a
@@ -108,3 +110,17 @@ The offer reports NeverWritten only for an untouched slot. Unknown is the
 default for providers without this history. Never infer first use from a
 null peek. The evidence expires with the offer and carries no authority to
 send. This is fake-store history only. The real provider remains held.
+
+## Deletion coordinated with local sync
+
+Use the guarded offer overload `delete(admit)` for settings. It defaults to
+Conflict. The fake requires a present slot and the original client, player
+session, title, remote revision and setting revision through preparation.
+An off setting allows a fresh explicit deletion. An old offer cannot survive
+an edit, even off then on. The raw deletion API remains independent of consent.
+
+On the serialized writer, the fake invokes admission once immediately before
+removal. Earlier refusals and script failures skip admission. No suspension
+or reentry is allowed between the local decision and the conditional removal.
+False preserves the remote copy. Never fall back to an unguarded operation.
+An unknown outcome after admission still requires the local revision floor.

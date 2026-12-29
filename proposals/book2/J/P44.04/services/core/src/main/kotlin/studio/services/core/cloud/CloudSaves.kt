@@ -60,6 +60,9 @@ public interface CloudOffer {
         CloudResult.Failure.Conflict
 
     public suspend fun delete(): CloudResult<Unit>
+
+    /** Check the exact offer and setting revision, then require admission immediately before removal. */
+    public suspend fun delete(admit: () -> Boolean): CloudResult<Unit> = CloudResult.Failure.Conflict
 }
 
 /** The app requests this local action only after episode one. An answer never starts a transfer. */

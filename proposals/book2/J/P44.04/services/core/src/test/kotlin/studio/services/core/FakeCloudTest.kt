@@ -564,6 +564,30 @@ class FakeCloudTest {
     }
 
     @Test
+    fun guardedDeletionNeedsOneLiveObservationAndImmediateAdmissionEvenWithSyncOff() = runBlocking {
+        b.allow()
+        check(a.present().delete { error("vacant") } == Failure.Conflict)
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val old = a.present()
+        a.enqueue {
+            check(checkNotNull(a.editConsent(title))(false))
+            a.allow()
+            null
+        }
+        check(old.delete { error("retired") } == Failure.Conflict)
+        check(checkNotNull(a.editConsent(title))(false))
+        val live = a.present()
+        a.enqueue { Failure.Offline }
+        check(live.delete { error("offline") } == Failure.Offline)
+        check(live.delete { false } == Failure.Conflict)
+        check(b.peek(title) == Success(meta))
+        var calls = 0
+        check(live.delete { ++calls == 1 } == Success(Unit))
+        check(live.delete { error("expired") } == Failure.Conflict)
+        check(calls == 1 && b.peek(title) == Success(null) && a.consent(title) == false)
+    }
+
+    @Test
     fun onlyAnUnansweredSignedInTitleCanReceiveAFirstAnswer() {
         val prompts: ConsentPrompts = a
         for (state in listOf(SignedOut, Unavailable, second)) {
