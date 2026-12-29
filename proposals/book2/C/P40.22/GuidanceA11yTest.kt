@@ -1,6 +1,7 @@
 package studio.surfaces
 
 import java.nio.file.Files
+import studio.engine.query.GuidanceTable
 import studio.engine.query.StuckFacts
 import studio.script.model.Skill
 import studio.script.model.guidance.Interaction
@@ -194,14 +195,24 @@ private fun settingsReader(book: SkillBook, mark: CoachMark) {
     player.forget(book)
 }
 
-private fun settingsHint(book: SkillBook) {
+private fun settingsHint(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     val question = Interaction(Interaction.Kind.Search, setOf(Interaction.Form.LogRow, Interaction.Form.Message))
     val prompt = player.open(book, question)
     val ladder = HintLadder(8, 3, emptyList(), ShapeHint(KindWord.WrittenLine), true, ToolFallback.Never,
         prompt = prompt)
     val accepted = mutableListOf<HintTaken>()
-    fun visit() = check(prompt.returnFromSettings(checkNotNull(prompt.openSettings()), replay = false))
+    val heard = mutableListOf<String>()
+    var starts = 0
+    var guide = GuidanceA11y(true, CoachPolicy { starts++ }, prompt, heard::add)
+    guide.promptSpoken(0)
+    fun visit() {
+        check(prompt.returnFromSettings(checkNotNull(prompt.openSettings()), replay = false))
+        guide = checkNotNull(guide.restore(heard::add))
+    }
+    fun frame(mode: Guidance, stuck: Int) = guide.visible(6_000, CoachContext(6_000, mode, stuck), mark, "G")
+    fun sheet() = ladder.sheetFor(prompt, { prompt.presentation }, { baseFacts.copy(hintSteps = accepted.size) },
+        GuidanceTable(3), HintWords(), labels, accepted::add)
     fun actions() = ladder.buttons(prompt, { baseFacts.copy(hintSteps = accepted.size) },
         { d, n -> "$d/$n" }, { error("Place") }, {}, "O", {}) {
         check(ladder.restore(prompt, 8, 3) == null)
@@ -209,19 +220,26 @@ private fun settingsHint(book: SkillBook) {
         accepted.add(it)
     }
     val old = checkNotNull(actions().single().activate)
+    val stale = checkNotNull(sheet()?.request)
     visit()
+    check(!frame(Guidance.Off, 3))
     old()
-    check(accepted.isEmpty())
+    stale()
+    check(accepted.isEmpty() && heard.isEmpty() && book.known().isEmpty())
+    val visual = checkNotNull(sheet()?.request)
     val next = actions().single()
     check(next.label == "1/1")
     val press = checkNotNull(next.activate)
     press()
+    visual()
     press()
     old()
+    check(!frame(Guidance.Light, 1) && frame(Guidance.Light, 2))
+    check(!frame(Guidance.Off, 3) && !frame(Guidance.Full, 3))
     val restored = checkNotNull(ladder.restore(prompt, 8, 3))
     check(accepted.single() == HintTaken(8, 3, 0, HintType.Kind))
     check(restored.view(baseFacts.copy(hintSteps = 1))?.line == HintWords().kind(KindWord.WrittenLine))
-    check(book.known().isEmpty())
+    check(starts == 1 && heard == listOf("M\nG") && book.known() == setOf(prompt.primary))
     player.forget(book)
 }
 
@@ -231,7 +249,7 @@ fun main() {
         val book = SkillBook(dir, "T")
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
         settingsReader(book, mark)
-        settingsHint(book)
+        settingsHint(book, mark)
         foreignPlayer(book, SkillBook(dir.resolve("other"), "T"))
         exercise(book, mark)
         resetDuringCallback(book, mark)
