@@ -2,7 +2,9 @@ package studio.surfaces.place
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
@@ -46,7 +48,7 @@ internal class LargeLettersTest {
         spokenScreen({
             val pixels = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(pixels, ShotConfig.ACCESSIBLE_FONT)) {
-                Box(Modifier.size(phone.widthDp.dp, phone.heightDp.dp)) {
+                Box(Modifier.wrapContentSize(Alignment.TopStart).size(phone.widthDp.dp, phone.heightDp.dp)) {
                     InWords { PlaceSheet(open, PlaceMedia(null) { null }, deeds) }
                 }
             }
@@ -58,6 +60,20 @@ internal class LargeLettersTest {
     /** Nothing that scrolls or stands around it cuts a line of it. */
     private fun assertWhole(node: SemanticsNode) =
         assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, "'${node.label}' is cut")
+
+    /** Whoever listens is not told what lies wholly under something that can be pressed. */
+    @Test
+    fun noRowOfTheListLiesUnderTheSlipAndTheChosenOneIsInSight() =
+        page(Ask.TOUCH, listOf("c")) { open ->
+            pick("List")
+            pick(nodes().single { it.label.endsWith("Crate") }.label)
+            assertTrue(open.reads)
+            val slip = node("Nailed").boundsInRoot
+            val rows = nodes().filter { node -> place.things.spots.any { node.label.endsWith(", ${it.label}") } }
+            assertEquals(place.told(open.state, Words.of("en")).size, rows.size)
+            for (row in rows) assertTrue(row.boundsInRoot.bottom <= slip.top, "'${row.label}' lies under the slip")
+            assertWhole(rows.single { it.label.endsWith("Crate") })
+        }
 
     @Test
     fun aSlipOfTwoSentencesStandsThereWhole() = page(Ask.TOUCH, listOf("crate")) { assertWhole(node("Nailed")) }

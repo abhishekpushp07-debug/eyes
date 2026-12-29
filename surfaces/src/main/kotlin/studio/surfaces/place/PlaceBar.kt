@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import studio.engine.place.Places.Ask
@@ -43,7 +47,18 @@ internal fun PlaceSheet(
     media: PlaceMedia,
     deeds: PlaceDeeds,
 ) {
-    PlaceScreen(open.place, media, rememberPlaceHand(open), over = { PlaceOver(open, deeds) }) { PlaceBar(open, deeds) }
+    val listens = listens()
+    var listed by rememberSaveable(open.place.id.value) { mutableStateOf(listens) }
+    PlaceScreen(
+        open.place,
+        media,
+        rememberPlaceHand(open),
+        quiet = listed,
+        more = { page -> PlaceTurns(page, listed) { listed = !listed } },
+        over = {
+            if (listed) PlaceList(open) { PlaceOver(open, deeds) } else PlaceOver(open, deeds)
+        },
+    ) { PlaceBar(open, deeds) }
 }
 
 /** Under the picture: the question, what he chose or what the tape reads, and one button that gives it. */
