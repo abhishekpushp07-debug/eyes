@@ -95,6 +95,7 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
+                FairPlay,
                 // 52
                 // 53
                 // 54

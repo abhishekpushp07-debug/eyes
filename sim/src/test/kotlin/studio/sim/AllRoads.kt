@@ -38,16 +38,17 @@ internal class AllRoads(
             Vm.apply(pack, step.world, move.input).getOrNull()
         }
 
-    /** A second miss changes the count of misses and nothing else. */
-    private fun Move<Input>.repeatsAMiss(step: Step): Boolean {
-        val question = (input as? Input.Submit)?.takeIf { key == null }?.interaction ?: return false
-        return step.world.pending
-            .attempt(question)
-            .misses > NONE
-    }
-
     private companion object {
-        const val NONE = 0
         const val SEED = 1L
     }
+}
+
+private const val NONE = 0
+
+/** A second miss changes the count of misses and nothing else. */
+internal fun Move<Input>.repeatsAMiss(step: Step): Boolean {
+    val question = (input as? Input.Submit)?.takeIf { key == null }?.interaction ?: return false
+    return step.world.pending
+        .attempt(question)
+        .misses != NONE
 }
