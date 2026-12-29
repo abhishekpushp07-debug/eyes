@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { collect, type Objects } from "../src/index.ts"
-import { choiceDocument, foldDay } from "../src/aggregate.ts"
+import { dailySnapshots, foldDay } from "../src/aggregate.ts"
 
 const base = { title: "SampleA", episode: 1 }
 const day = 12
@@ -25,6 +25,15 @@ function batch(i: number) {
 
 const row = <T extends { id: string }>(b: T) => [day + "/" + b.id, JSON.stringify(b)] as const
 const rows = Array.from({ length: 50 }, (_, i) => row(batch(i)))
+
+async function fixtureDay(input = rows) {
+  const staged = await dailySnapshots({
+    async put() { assert.fail("unexpected put") },
+    async remove() { assert.fail("unexpected remove") }
+  }, async () => input).prepare(day)
+  assert.ok(staged)
+  return staged
+}
 
 test("fold a day's actual collector output, preserving only grouped counts", async () => {
   const objects = new Map<string, string>()
@@ -56,25 +65,106 @@ test("fold a day's actual collector output, preserving only grouped counts", asy
   assert.equal(objects.size, 51)
 })
 
-test("49 absent, 50 known distinct fixture players yield only rounded option shares", () => {
-  const [totals] = foldDay(day, rows)!
-  const document = choiceDocument(totals, scope => {
+test("49 absent, 50 known distinct fixture players yield only rounded option shares", async () => {
+  const staged = await fixtureDay()
+  const docs = staged.choiceDocuments(scope => {
     assert.deepEqual(scope, { ...cell, ordinal: 1 })
-    return { distinctAtLeast: 50, optionCount: 3 }
+    return { snapshot: staged.snapshot, distinctAtLeast: 50, optionCount: 3 }
   })
-  assert.deepEqual(document, { ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } })
-  assert.ok(document!.decisions[1].every(p => p % 5 === 0))
+  assert.deepEqual(docs, [{ ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } }])
+  assert.ok(docs![0].decisions[1].every(p => p % 5 === 0))
 })
 
-test("unverified reports, repeat votes and inconsistent option ranges stay private", () => {
-  const [totals] = foldDay(day, rows)!
-  assert.equal(choiceDocument(totals), null)
+test("unverified reports, repeat votes and inconsistent option ranges stay private", async () => {
+  const staged = await fixtureDay()
+  assert.equal(staged.choiceDocuments(), null)
   for (const proof of [undefined, ...[49, 51, NaN].map(distinctAtLeast => ({ distinctAtLeast, optionCount: 2 })),
     ...[0, 1, 2.5, 257].map(optionCount => ({ distinctAtLeast: 50, optionCount }))]) {
-    assert.equal(choiceDocument(totals, () => proof), null)
+    assert.equal(staged.choiceDocuments(() => proof && { ...proof, snapshot: staged.snapshot }), null)
   }
-  const [repeat] = foldDay(day, [...rows, row(batch(50))])!
-  assert.equal(choiceDocument(repeat, () => ({ distinctAtLeast: 50, optionCount: 2 })), null)
+  const repeat = await fixtureDay([...rows, row(batch(50))])
+  assert.equal(repeat.choiceDocuments(() => ({ snapshot: repeat.snapshot, distinctAtLeast: 50, optionCount: 2 })), null)
+})
+
+test("delete during listing, replay 49, then reject stale evidence even after an identical count of 50", async () => {
+  const live = new Map(rows)
+  const listed = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  let pause = false
+  const daily = dailySnapshots({
+    async put(d, i, raw) {
+      live.set(d + "/" + i, raw)
+      return true
+    },
+    async remove(ids) {
+      for (const i of ids) live.delete(day + "/" + i)
+    }
+  }, async d => {
+    assert.equal(d, day)
+    const copy = [...live]
+    if (pause) {
+      listed.resolve()
+      await resume.promise
+    }
+    return copy
+  })
+  const post = async (path: string, body: string) => {
+    const req = new Request("https://collector.invalid/" + path, { method: "POST", body })
+    assert.equal((await collect(req, daily.objects)).status, 204)
+  }
+  const first = (await daily.prepare(day))!
+  const proof = { snapshot: first.snapshot, distinctAtLeast: 50, optionCount: 3 }
+  first.privateCounts()![0].decisions[1][0] = 0
+  const expected = first.choiceDocuments(() => proof)
+  assert.deepEqual(expected![0].decisions[1], [40, 60, 0])
+
+  pause = true
+  const stale = daily.prepare(day)
+  await listed.promise
+  await post("delete", JSON.stringify({ ids: [id(49)] }))
+  resume.resolve()
+  assert.equal(await stale, null)
+  assert.equal(first.privateCounts(), null)
+  assert.equal(first.choiceDocuments(() => proof), null)
+
+  const replay = (await daily.prepare(day))!
+  assert.deepEqual(replay.privateCounts(), foldDay(day, rows.slice(0, 49)))
+  assert.equal(replay.choiceDocuments(() => assert.fail("below threshold")), null)
+  await post("usage", JSON.stringify(batch(50)))
+  assert.equal(replay.privateCounts(), null)
+  const replacement = (await daily.prepare(day))!
+  assert.deepEqual(replacement.privateCounts(), foldDay(day, rows))
+  assert.equal(replacement.choiceDocuments(() => proof), null)
+  const fresh = { snapshot: replacement.snapshot, distinctAtLeast: 50, optionCount: 3 }
+  assert.deepEqual(replacement.choiceDocuments(() => fresh), expected)
+})
+
+test("wait for every mutation to settle, discard failed reads and recheck after attestation", async () => {
+  const removing = Promise.withResolvers<void>()
+  let failed = false
+  const daily = dailySnapshots({
+    async put() { return false },
+    async remove() { await removing.promise }
+  }, async () => {
+    if (failed) throw Error()
+    return rows
+  })
+  const first = (await daily.prepare(day))!
+  let removal: Promise<void> | undefined
+  const docs = first.choiceDocuments(() => {
+    removal = daily.objects.remove([id(500)])
+    return { snapshot: first.snapshot, distinctAtLeast: 50, optionCount: 3 }
+  })
+  assert.equal(docs, null)
+  assert.equal(await daily.objects.put(day, id(1), rows[0][1]), false)
+  assert.equal(await daily.prepare(day), null)
+  removing.reject(Error())
+  await assert.rejects(removal!)
+  failed = true
+  assert.equal(await daily.prepare(day), null)
+  failed = false
+  assert.deepEqual((await daily.prepare(day))!.privateCounts(), foldDay(day, rows))
+  assert.equal(first.privateCounts(), null)
 })
 
 test("separate episodes, titles and versions, replay once and reject conflicting bytes", () => {
@@ -110,13 +200,14 @@ test("malformed storage, duplicate answers, unpaired decisions and mixed episode
   assert.equal(foldDay(day, [["wrong", JSON.stringify(b)]]), null)
 })
 
-test("nearest-five ties round up independently and excessive public documents are withheld", () => {
+test("nearest-five ties round up independently and excessive public documents are withheld", async () => {
   const withChoices = (n: number) => Array.from({ length: 80 }, (_, i) => row({ ...batch(i), events: [
     began, ...Array.from({ length: n }, (_, j) =>
       [{ ...answer, ordinal: j + 1 }, { ...vote, ordinal: j + 1, option: i < 2 ? 0 : 1 }]).flat(), ended
   ] }))
-  const [small] = foldDay(day, withChoices(1))!
-  const [large] = foldDay(day, withChoices(65))!
-  assert.deepEqual(choiceDocument(small, () => ({ distinctAtLeast: 80, optionCount: 2 }))!.decisions[1], [5, 100])
-  assert.equal(choiceDocument(large, () => ({ distinctAtLeast: 80, optionCount: 256 })), null)
+  const small = await fixtureDay(withChoices(1))
+  const large = await fixtureDay(withChoices(65))
+  const docs = small.choiceDocuments(() => ({ snapshot: small.snapshot, distinctAtLeast: 80, optionCount: 2 }))
+  assert.deepEqual(docs![0].decisions[1], [5, 100])
+  assert.equal(large.choiceDocuments(() => ({ snapshot: large.snapshot, distinctAtLeast: 80, optionCount: 256 })), null)
 })

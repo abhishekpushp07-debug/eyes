@@ -23,14 +23,37 @@ whole snapshot. Discard a null result. Replace the same day's totals on a retry.
 The fold reuses the P46.09 admission validator. Incomplete sequences now fail before
 storage. Already stored invalid usage objects still withhold a snapshot until reconciled.
 
-`choiceDocument(totals)` returns null by default. Batch references cannot prove player
-counts. A trusted source outside the reports would need to attest the distinct lower
-bound for each decision in this exact snapshot and supply its full option count. Bind
-the callback to one immutable snapshot. The cell fields alone cannot detect revised
-input on the same day. Only the test provides a synthetic callback. Fewer
-than 50 votes, missing evidence or a lower bound different from the vote count suppress
-the decision. This also withholds shares if repeats could distort their denominator.
-Never derive an attestation from IDs, vote totals or a field in a report.
+## Deletion and replay
+
+To reproduce, run `node --test --test-name-pattern='delete during listing' "$d/test/aggregate.test.ts"`
+after the copy step. Pause a listing after copying 50 rows. Delete one via P46.09
+and resume after the 204. Folding the detached copy alone still gives 50 and the
+old fixture proof could yield shares. The guarded run discards that listing and
+invalidates the earlier prepared day. A fresh read returns 49 private answers and
+no shares. Adding a different report restores identical counts. Replaying the old
+proof still yields no document.
+
+Construct `dailySnapshots(storage, list)` once. Pass its stable `objects` to every
+collector request. Use a complete, consistent list for each requested day. Any put
+or removal invalidates all prepared days on entry, even if it fails. A deletion has
+no day. While any mutation is pending, or if the listing overlaps one, fails or is
+invalid, `prepare(day)` returns null. Retry from storage. A valid empty day replaces
+the previous day with zero rows. A prepared day's `privateCounts()` returns a copy.
+These guards cannot retract copies already handed off or protect a later external
+write. All storage mutations must finish before their promises settle, even on failure.
+Other adapters, restarts, deferred writes and distributed races remain outside this model.
+
+## Synthetic choice documents
+
+Only prepared days expose `choiceDocuments(attest)`. The default is null. A fresh
+opaque symbol scopes evidence to each preparation. A trusted source outside the
+reports would have to supply that snapshot's symbol, a distinct player lower bound
+for each decision and its full option count. A symbol only catches stale evidence.
+It cannot validate the source or establish distinct players. Only the test provides
+synthetic evidence. Fewer than 50 votes, missing or mismatched evidence or a lower
+bound different from the vote count suppress the decision. This also withholds
+shares if repeats could distort their denominator. Never derive an attestation
+from IDs, vote totals or a field in a report.
 
 Shares round independently to the nearest five percentage points, with ties up.
 They may sum to a value other than 100. Include every option, even a zero, so the
@@ -39,7 +62,7 @@ question details. Empty or over-32-KiB documents are withheld. The size check as
 the current ASCII registry. Rounding alone cannot guarantee protection from comparing
 successive results. Publication needs a privacy review and an owner decision.
 
-P46.09 and its dependencies, trusted day and storage, late arrivals and deletion races,
+P46.09 and its dependencies, trusted day and storage, late arrivals and durable deletion ordering,
 a daily scheduler, an approved contribution rule, publication and the 30-day raw-object
 lifecycle remain open. P25.25, the approved P26.01 start, P42.25 GO and owner holds
 still apply. No service, real report, deployment or acceptance is involved.

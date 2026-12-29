@@ -1,5 +1,6 @@
-import { usage } from "./index.ts"
+import { usage, type Objects } from "./index.ts"
 
+type Rows = Iterable<readonly [string, string]>
 type Question = { answered: number, misses: number[], hintSteps: number[], usedOptions: number }
 type Cell = { day: number, title: string, titleVersion: number, episode: number }
 type Episode = Cell & {
@@ -12,7 +13,7 @@ const uint = (n: number) => Number.isInteger(n) && n >= 0 && n <= 2147483647
 const bins = (size: number): number[] => Array(size).fill(0)
 
 // Input is one day's snapshot of P46.09 objects. Never return partial totals for an invalid usage snapshot.
-export function foldDay(day: number, rows: Iterable<readonly [string, string]>): Episode[] | null {
+export function foldDay(day: number, rows: Rows): Episode[] | null {
   if (!uint(day)) return null
   const seen = new Map<string, string>()
   const groups = new Map<string, Episode>()
@@ -67,18 +68,19 @@ export function foldDay(day: number, rows: Iterable<readonly [string, string]>):
 }
 
 // An independent source must establish distinctness for the exact snapshot and supply the full option range.
-type Attest = (cell: Cell & { ordinal: number }) => { distinctAtLeast: number, optionCount: number } | undefined
+type Attest = (cell: Cell & { ordinal: number }) =>
+  { snapshot: symbol, distinctAtLeast: number, optionCount: number } | undefined
 
-export function choiceDocument(totals: Episode, attest?: Attest) {
+function choiceDocument(totals: Episode, snapshot: symbol, attest: Attest) {
   const { day, title, titleVersion, episode } = totals
   const decisions: Record<number, number[]> = {}
   for (const [key, counts] of Object.entries(totals.decisions)) {
     const ordinal = Number(key)
     const votes = Object.values(counts).reduce((a, b) => a + b, 0)
     if (votes < 50) continue
-    const proof = attest?.({ day, title, titleVersion, episode, ordinal })
+    const proof = attest({ day, title, titleVersion, episode, ordinal })
     // Even an eligible population cannot justify player shares if repeat votes might skew the split.
-    if (!proof || proof.distinctAtLeast !== votes || !Number.isInteger(proof.optionCount) ||
+    if (proof?.snapshot !== snapshot || proof.distinctAtLeast !== votes || !Number.isInteger(proof.optionCount) ||
         proof.optionCount < 1 || proof.optionCount > 256 || Object.keys(counts).some(i => +i >= proof.optionCount)) {
       continue
     }
@@ -88,4 +90,47 @@ export function choiceDocument(totals: Episode, attest?: Attest) {
   if (!Object.keys(decisions).length) return null
   const document = { title, titleVersion, episode, decisions }
   return JSON.stringify(document).length <= 32768 ? document : null
+}
+
+// One collector instance. A delete carries no day, so invalidate all snapshots before any mutation.
+export function dailySnapshots(storage: Objects, list: (day: number) => Promise<Rows>) {
+  let revision = Symbol()
+  let pending = 0
+  async function mutate<T>(change: () => Promise<T>) {
+    revision = Symbol()
+    pending++
+    try {
+      return await change()
+    } finally {
+      pending--
+    }
+  }
+  const objects: Objects = {
+    put: (day, id, raw) => mutate(() => storage.put(day, id, raw)),
+    remove: ids => mutate(() => storage.remove(ids))
+  }
+  async function prepare(day: number) {
+    if (pending || !uint(day)) return null
+    const start = revision
+    let totals: Episode[] | null
+    try {
+      const rows = await list(day)
+      if (revision !== start) return null
+      totals = foldDay(day, rows)
+    } catch {
+      return null
+    }
+    if (!totals || revision !== start) return null
+    const snapshot = Symbol()
+    return {
+      snapshot,
+      privateCounts: () => revision === start ? structuredClone(totals) : null,
+      choiceDocuments(attest?: Attest) {
+        if (!attest || revision !== start) return null
+        const docs = totals.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
+        return docs.length && revision === start ? docs : null
+      }
+    }
+  }
+  return { objects, prepare }
 }
