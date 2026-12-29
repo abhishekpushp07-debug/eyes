@@ -10,6 +10,7 @@
 # BARS BarHand.kt (new): the slip with the name goes with the finger. With one bar on the page a touched or dropped name lies on it
 #      at once. With several it goes to the bar under the finger or the nearest within 24 dp. Dropped on nothing it waits and
 #      "Touch a black bar" stays, which is true then; if a bar was touched before, it lies on that one, as with a tap.
+# (The PaperPicture.kt part of this patch is in the tree already and was taken out here.)
 # TEST PaperPicture.kt stands on its own: BarRulerTest.theSecondRowIsTouchedAsWell is red whenever BarDragTest runs before it
 #      in the same program (seen 2 of 2), and green (2 of 2) since the helper sends its own frames (ViewFrames).
 #
@@ -972,70 +973,6 @@ index 000000000..9a73d9dc4
 +        const val COVERED = "Covered, letters:"
 +    }
 +}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPicture.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPicture.kt
-index ba6f7d0b5..88a2da0fd 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPicture.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPicture.kt
-@@ -4,34 +4,33 @@ package studio.surfaces.paper
- 
- import android.graphics.Bitmap
- import android.graphics.Canvas
--import android.os.Looper
- import android.view.View
- import android.view.View.MeasureSpec
--import android.view.ViewGroup.LayoutParams
--import androidx.activity.ComponentActivity
-+import android.widget.FrameLayout.LayoutParams
- import androidx.compose.runtime.Composable
- import androidx.compose.ui.geometry.Offset
--import androidx.compose.ui.platform.ComposeView
- import androidx.compose.ui.unit.IntSize
--import org.robolectric.Robolectric
--import org.robolectric.Shadows.shadowOf
- import studio.ui.kit.StudioTheme
--import java.time.Duration
-+import studio.ui.testkit.ViewFrames
- 
--/** The pixels of [content] after it has come to rest, and after [play] on its view. */
-+/**
-+ * The pixels of [content] after it has come to rest, and after [play] on its view. The frames are sent from here: the
-+ * window's own clock sent no second one when certain other tests had run before in the same program.
-+ */
- internal fun pixels(
-     size: IntSize,
-     play: (View) -> Unit = {},
-     content: @Composable () -> Unit,
--): Bitmap =
--    Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
--        val view = ComposeView(owner.get())
-+): Bitmap {
-+    val picture = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-+    val frames = ViewFrames()
-+    frames.mount { view ->
-         // The window would measure at its own size in between.
--        owner.get().setContentView(view, LayoutParams(size.width, size.height))
-+        view.layoutParams = LayoutParams(size.width, size.height)
-         view.setContent { StudioTheme(dark = false, reduceMotion = true, content = content) }
--        // The second round draws what the first one measured. It is a new frame, and a frame comes only when time goes by.
-+        // The second round draws what the first one measured.
-         repeat(2) {
--            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
-+            frames.advance(FRAME)
-             view.measure(
-                 MeasureSpec.makeMeasureSpec(size.width, MeasureSpec.EXACTLY),
-                 MeasureSpec.makeMeasureSpec(size.height, MeasureSpec.EXACTLY),
-@@ -39,8 +38,10 @@ internal fun pixels(
-             view.layout(0, 0, size.width, size.height)
-         }
-         play(view)
--        Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
-+        view.draw(Canvas(picture))
-     }
-+    return picture
-+}
- 
- /** Every place where this picture is not the [other] one, row by row. */
- internal fun Bitmap.changes(other: Bitmap): List<Offset> =
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
 index 0cdafc314..6702d9452 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
