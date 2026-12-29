@@ -125,6 +125,10 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
+        if (item.silent) {
+            queue.add { passSilently(item) }
+            return
+        }
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.

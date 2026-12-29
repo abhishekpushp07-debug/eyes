@@ -7,12 +7,27 @@ import studio.script.model.AttentionMode
 import studio.script.model.ContactKind
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.StoryEvents
 
 internal data class Attention(
     val waitForFocus: Boolean,
     val notify: Boolean,
     val scene: SceneStarts?,
 )
+
+/** Alerts of the phone itself. They can be dismissed without navigating, and never count as life in the chat. */
+private val passiveKinds = setOf("reminder", "app.notice", "banners")
+
+internal val Item.passive: Boolean get() = this is Item.Pill && event.kind in passiveKinds
+
+/** A story fact or a kind without words. It takes its number in the timeline and nothing else. */
+internal val Item.silent: Boolean get() = this is Item.Pill && StoryEvents.isSilent(event)
+
+/** No gap, focus, scene, cue or change of ambience. The next row is timed against the last one the player saw. */
+internal fun Playback.passSilently(item: Item) {
+    check(item.seq == current.revealed.inc())
+    current = current.copy(mode = DirectorMode.REVEALING, revealed = item.seq)
+}
 
 /** Check the head of the reveal queue. Focus changes never select a different item. */
 internal fun TitlePack.attention(
@@ -21,6 +36,7 @@ internal fun TitlePack.attention(
     focus: Ctx?,
     activeScene: SceneStarts? = null,
 ): Attention {
+    if (item.silent) return Attention(waitForFocus = false, notify = false, scene = null)
     val scene =
         when {
             item is Item.SceneHeader -> SceneStarts(item.place, item.seq)
@@ -34,9 +50,5 @@ internal fun TitlePack.attention(
 private fun TitlePack.alertsFor(item: Item): Boolean =
     when (item) {
         is Item.Bubble -> cast.contacts.none { it.id == item.from && it.kind == ContactKind.ME }
-
-        // Reminders, external alerts and banner batches can be dismissed without navigating.
-        is Item.Pill -> item.event.kind != "banners" && item.event.kind != "reminder" && item.event.kind != "app.notice"
-
-        else -> true
+        else -> !item.passive
     }

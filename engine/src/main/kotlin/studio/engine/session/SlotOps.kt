@@ -86,3 +86,40 @@ internal fun SessionState.canAdvance(n: Int): Boolean =
     status == SessionStatus.EPISODE_ENDED && n ==
         view.raw.episode.episode
             .inc()
+
+internal suspend fun SessionActor.slot(intent: Intent.Slot) {
+    if (intent == Intent.RestartEpisode) {
+        if (!output.current.permitsRestart()) return output.reject("Open the title page first")
+        return restart(episode.header.episode, true)
+    }
+    save()
+    val action = if (storage != null && saving?.flush() == true) storage.perform(intent, title, seed) else denied()
+    when (action) {
+        is Outcome.Err -> {
+            if (intent is Intent.ExportSave) intent.reply.complete(action)
+            output.offer(output.current.copy(lastRejection = action.problems.first()))
+        }
+
+        is Outcome.Ok -> {
+            if (intent is Intent.ResetTitle) closing = true
+            action.value?.let { imported(it) }
+        }
+    }
+}
+
+internal suspend fun SessionActor.restart(
+    n: Int,
+    requested: Boolean = false,
+) {
+    if (!requested && storage != null && !output.current.canAdvance(n)) return output.reject("Cannot rewind")
+    val pack = episodes(n) ?: storage?.source?.episode(world.episode.copy(episode = n))?.getOrNull()
+    if (pack == null || pack.header.episode != n || pack.header.title != title.manifest.id) {
+        output.reject("Episode is unavailable")
+        return
+    }
+    val gate = loop.state.value.gate
+    val nextCarry = if (n == episode.header.episode.inc()) world.result?.carry else null
+    saving?.flush()
+    active?.close()
+    enter(pack, nextCarry, gate)
+}

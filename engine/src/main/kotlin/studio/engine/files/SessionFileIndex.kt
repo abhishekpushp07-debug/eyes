@@ -1,6 +1,8 @@
 package studio.engine.files
 
 import studio.engine.director.DirectorMode
+import studio.engine.session.Restored
+import studio.engine.session.SessionIndex
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Emit
@@ -51,7 +53,7 @@ internal class FileTimeline private constructor(
 /** The session actor publishes immutable schedules before frames. Readers consult the visible cut only. */
 internal class SessionFileIndex(
     private val title: TitlePack,
-) {
+) : SessionIndex {
     private val browser =
         title.manifest.apps
             .singleOrNull { it.kind == "files" }
@@ -75,15 +77,15 @@ internal class SessionFileIndex(
     @Volatile
     private var current: Snapshot? = null
 
-    fun begin(
+    override fun begin(
         playback: Long,
         step: Step,
-        restored: FileTimeline?,
+        boot: Restored?,
     ) {
-        current = Snapshot(playback, restored ?: FileTimeline(title).record(step))
+        current = Snapshot(playback, boot?.files ?: FileTimeline(title).record(step))
     }
 
-    fun append(step: Step) {
+    override fun append(step: Step) {
         val before = current ?: return
         val updated = before.files.record(step)
         if (updated !== before.files) current = Snapshot(before.playback, updated)
@@ -98,7 +100,7 @@ internal class SessionFileIndex(
         return frame.files.at(state.view.revealed)
     }
 
-    fun clear() {
+    override fun clear() {
         current = null
     }
 

@@ -23,7 +23,7 @@ public data class AssetFacts(
     val waveform: VoicePeaks? = null,
 )
 
-@Suppress("MagicNumber") // Offsets, bit masks and clocks from the RIFF, Opus and glTF wire formats.
+@Suppress("MagicNumber") // Offsets, bit masks and clocks from the RIFF, Opus, MP4 and glTF wire formats.
 internal object AssetHeaders {
     fun inspect(
         kind: String,
@@ -31,9 +31,10 @@ internal object AssetHeaders {
     ): AssetFacts {
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return when (kind) {
-            "image", "depth" -> webp(buffer)
-            "voice", "cue" -> ogg(buffer)
-            "model" -> model(buffer)
+            "image", "depth", "view" -> webp(buffer)
+            "voice", "cue", "bench" -> ogg(buffer)
+            "model", "place" -> model(buffer)
+            "clip" -> clip(buffer)
             else -> AssetFacts()
         }
     }
@@ -89,6 +90,28 @@ internal object AssetHeaders {
         }
         require(start == b.limit() && last > skip && channels > 0)
         return AssetFacts(durationMs = (last - skip) / 48, channels = channels)
+    }
+
+    /** Walk the outer MP4 boxes. A cut file or one without its index never ships. No codec is read here. */
+    private fun clip(b: ByteBuffer): AssetFacts {
+        b.order(ByteOrder.BIG_ENDIAN)
+        require(b.tag(4) == "ftyp")
+        val boxes = mutableSetOf<String>()
+        var next = 0L
+        while (next < b.limit()) {
+            val start = next.toInt()
+            boxes.add(b.tag(start + 4))
+            val size =
+                when (val short = b.getInt(start)) {
+                    0 -> b.limit() - next
+                    1 -> b.getLong(start + 8)
+                    else -> short.toUInt().toLong()
+                }
+            require(size >= 8)
+            next += size
+        }
+        require(next == b.limit().toLong() && boxes.containsAll(setOf("moov", "mdat")))
+        return AssetFacts()
     }
 
     private fun model(b: ByteBuffer): AssetFacts {
