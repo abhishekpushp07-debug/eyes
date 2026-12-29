@@ -35,6 +35,12 @@ in memory once, retires old views and requires a fresh phone reading. It
 cannot transfer during a write. Close the sheet when leaving the owner.
 If ownership changes inside a write, only the current host may continue
 from the receipt. Retry cannot revive a retired presenter.
+For hosts that replace controls, pass presentation as a pure read of an
+identity token. Issue a fresh token on every reader or policy switch,
+including a switch back. Return null while hidden. A fresh view keeps
+the edits, even when it compares equal to an obsolete view. Bind actions
+to that exact instance. A switch during Saved leaves startup to the new
+host reading the receipt. Nested receipt reads cannot start play twice.
 The writer must resolve uncertain outcomes before returning. No storage
 work belongs on the render thread.
 

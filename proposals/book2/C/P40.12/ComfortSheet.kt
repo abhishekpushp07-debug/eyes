@@ -39,12 +39,14 @@ internal class ComfortSheet(
     defaultGuidance: GuideChoice,
     note: String?,
     private val isCurrent: () -> Boolean = { true },
+    private val presentation: () -> Any? = { Unit },
     private val commitIfFirst: (ComfortEdits) -> InstallWrite,
 ) {
     private val contentNote = note?.takeUnless { it.isBlank() }
     private var edits = ComfortEdits(defaultGuidance)
     private var closed = false
-    private var saving = false
+    private var busy = false
+    private var shownOn: Any? = null
     private var visible: ComfortView? = null
 
     fun close() {
@@ -53,16 +55,26 @@ internal class ComfortSheet(
     }
 
     private fun available(): Boolean {
-        if (closed || saving) return false
-        if (!isCurrent() || accepted() || !isCurrent()) close()
-        return !closed
+        if (closed || busy) return false
+        busy = true
+        try {
+            if (!isCurrent() || accepted() || !isCurrent()) close()
+            if (closed) return false
+            // Reader and policy replacements may leave every displayed value equal.
+            val current = presentation()
+            if (current !== shownOn) visible = null
+            shownOn = current
+            return !closed && current != null
+        } finally {
+            busy = false
+        }
     }
 
     /** Move the uncommitted draft to one presenter under the same install and player owner. */
     fun restore(): ComfortSheet? {
         if (!available()) return null
         close()
-        return ComfortSheet(accepted, edits.guidance, contentNote, isCurrent, commitIfFirst).also {
+        return ComfortSheet(accepted, edits.guidance, contentNote, isCurrent, presentation, commitIfFirst).also {
             it.edits = edits
         }
     }
@@ -87,15 +99,15 @@ internal class ComfortSheet(
     /** The button and system skip both use this same action. Only a successful caller may start play. */
     fun begin(from: ComfortView): Boolean {
         if (!available() || visible !== from) return false
-        saving = true
+        busy = true
         try {
             val result = commitIfFirst(edits)
             if (!closed && !isCurrent()) close()
             if (closed || result == InstallWrite.Retry) return false
             close()
-            return result == InstallWrite.Saved
+            return result == InstallWrite.Saved && presentation() === shownOn
         } finally {
-            saving = false
+            busy = false
         }
     }
 

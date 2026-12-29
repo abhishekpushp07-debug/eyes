@@ -4,6 +4,68 @@ import kotlin.test.*
 import studio.ui.hub.comfort.*
 
 class ComfortSheetTest {
+    @Test fun readerAndPolicyChangesRetireEqualViewsButKeepTheDraft() {
+        var saved: ComfortEdits? = null
+        var screen: Any? = Any()
+        fun open() = ComfortSheet({ saved != null }, GuideChoice.Full, null, presentation = { screen }) {
+            assertNull(saved)
+            saved = it
+            InstallWrite.Saved
+        }
+        var sheet = open()
+        fun render() = sheet.view(1.3f, true, false)
+        val initial = checkNotNull(render())
+        val draft = ComfortEdits(GuideChoice.Off, 1.25f, lessMotion = true)
+        sheet.edit(initial, draft)
+        val old = checkNotNull(render())
+        screen = Any()
+        sheet.edit(old, initial.edits)
+        assertFalse(sheet.begin(old))
+        val reader = checkNotNull(render())
+        assertEquals(old, reader)
+        assertNotSame(old, reader)
+        assertEquals(draft, reader.edits)
+        sheet = checkNotNull(sheet.restore())
+        val policy = checkNotNull(render())
+        screen = null
+        assertNull(render())
+        assertFalse(sheet.begin(policy))
+        screen = Any()
+        val skip = checkNotNull(render())
+        assertFalse(sheet.begin(policy))
+        assertTrue(sheet.begin(skip))
+        assertEquals(draft, saved)
+        assertNull(open().view(1f, false, false))
+    }
+
+    @Test fun replacementDuringReceiptReadOrSaveCannotStealLaunch() {
+        for (replace in listOf(false, true)) {
+            var screen = Any()
+            var nested = false
+            var saved: ComfortEdits? = null
+            lateinit var sheet: ComfortSheet
+            lateinit var shown: ComfortView
+            sheet = ComfortSheet({
+                if (nested) {
+                    nested = false
+                    assertFalse(sheet.begin(shown))
+                    assertNull(sheet.restore())
+                }
+                saved != null
+            }, GuideChoice.Light, null, presentation = { screen }) {
+                assertNull(saved)
+                saved = it
+                if (replace) screen = Any()
+                InstallWrite.Saved
+            }
+            shown = checkNotNull(sheet.view(1f, false, false))
+            nested = true
+            assertEquals(!replace, sheet.begin(shown))
+            assertEquals(shown.edits, saved)
+            assertNull(sheet.view(1f, false, false))
+        }
+    }
+
     @Test fun restoreKeepsTheDraftAndRetiresEachOldView() {
         var saved: ComfortEdits? = null
         var sheet = ComfortSheet({ saved != null }, GuideChoice.Full, " N ") {
