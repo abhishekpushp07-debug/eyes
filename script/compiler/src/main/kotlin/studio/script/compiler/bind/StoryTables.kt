@@ -5,16 +5,28 @@ import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.bind.story.photoRows
+import studio.script.compiler.check.MadeTables
+import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ir.PackHeader
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
 
-/** A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else. */
+/**
+ * A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else.
+ *
+ * Whoever opens the title's pack reads it before the first evening. A file of the whole title that says anything about a
+ * later one therefore has a [part]: what of it the pack of one episode may hold, or null for nothing. The title gets none.
+ */
 internal class WriterTable<T : Any>(
     val table: StoryTable<T>,
-    val packed: Boolean = true,
+    packed: Boolean = true,
+    private val part: ((all: T, episode: PackHeader) -> T?)? = null,
 ) {
+    val packed: Boolean = packed && part == null
+
     /** A type that is a map of its rows has no names of its own, so it stands under the name of the table. */
     val map: Boolean = table.format.descriptor.kind == StructureKind.MAP
 
@@ -26,6 +38,17 @@ internal class WriterTable<T : Any>(
             table.format.descriptor.elementNames
                 .toSet()
         }
+
+    /** Gives each episode what it may hold of the file. */
+    fun share(
+        input: SeasonInput,
+        into: MadeTables,
+    ) {
+        val all = input.books.of(table)?.value ?: return
+        for (header in input.episodes.map { it.pack.header }) {
+            part?.invoke(all, header)?.let { into.put(header.episode, table, it) }
+        }
+    }
 
     /** The part of a binding file that belongs to this table, and the path to it. Null when the writer wrote none. */
     fun written(data: JsonObject): Pair<JsonElement, String>? {
@@ -89,6 +112,7 @@ internal class StoryTables(
                 // 70
                 // 71
                 // 72
+                WriterTable(SealBook.TABLE, packed = false),
                 // 73
             )
 

@@ -252,14 +252,16 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
-Story time runs on. A change of phone alone may set it back, once for each change, inside the same day, by at most 600 minutes, and only when the note
-says `the same … again`. Without that word an earlier minute means the next day, as before.
+Story time runs on. A change of phone alone may set it back, once for each change, by at most 600 minutes, also over midnight (decision 50), and only when
+the note says `the same … again`. Whoever goes back over midnight goes back a date: on the lock screen, over the day lines of a chat, in "today" and "yesterday".
+Without a word an hour that could lie just before is a doubt and an error; `the next …` and `later the same …` say the other two readings.
 
-Contract: `STORY_PHONE_CLOCK` when a change goes back further, crosses midnight backwards or does not say so.
+Contract: `STORY_PHONE_CLOCK` when a change goes back further or does not say so, and when a road comes back to a line that lies before its own last minute.
 
 Done when:
 - [JVM] 09:00 to 10:00 on one phone, then 09:00 again on the next: both hours lie on the same date
-- [JVM] 601 minutes, a step over midnight and an unannounced step are refused; every existing fixture keeps its minutes
+- [JVM] 601 minutes and an unannounced step are refused, on one date and over midnight; every existing fixture keeps its minutes
+- [JVM] 00:20 on hers, 23:55 on his, 00:30 on hers: the dates go back and forth with the hours, in the engine too
 
 ## P52.12 [U] :script:compiler: What came meanwhile, and the message met twice
 

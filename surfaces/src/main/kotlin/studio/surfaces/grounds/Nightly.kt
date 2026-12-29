@@ -1,0 +1,174 @@
+package studio.surfaces.grounds
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import studio.script.model.Contact
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Text
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.plugin.TitlePictures
+
+/** One of those he may name. Without a [face] it is the way to name nobody. */
+@Immutable
+internal data class NightChoice(
+    val index: Int,
+    val label: String,
+    val face: Contact?,
+)
+
+/**
+ * The last question of an evening: whom does he suspect tonight? The writer's question and names come as an ordinary
+ * question. Its last option names nobody, and it is as large as any face.
+ */
+public class NightPlugin(
+    private val pictures: TitlePictures,
+) : SurfacePlugin {
+    override val kind: String = KIND
+
+    @Composable
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) {
+        val asked = request.interaction
+        val choices =
+            remember(asked) {
+                val last = asked.options.lastOrNull()
+                asked.options
+                    .map { NightChoice(it.index, it.label, pictures.named(it.label).takeIf { _ -> it != last }) }
+                    .toPersistentList()
+            }
+        val night = remember(asked.index) { Animatable(OPEN) }
+        val falls = Studio.moves(DUSK_MS)
+        LaunchedEffect(night) { night.animateTo(CLOSED, falls) }
+        Nightly(asked.prompt, choices, pictures, night::value, host::choose)
+    }
+
+    private companion object {
+        const val KIND = "night"
+        const val DUSK_MS = 900
+    }
+}
+
+/**
+ * The screen is dark in every title and at every hour. All faces are there at once, so nobody stands behind the edge of
+ * the screen. One tap is the whole answer.
+ */
+@Composable
+internal fun Nightly(
+    ask: String,
+    choices: PersistentList<NightChoice>,
+    pictures: TitlePictures,
+    night: () -> Float = { CLOSED },
+    choose: (Int) -> Unit = {},
+) {
+    val dark = ColorTokens.Dark
+    // Large letters need the width more than the faces do.
+    val wide = if (choices.size > FEW && LocalDensity.current.fontScale < LARGE) MANY_WIDE else FEW_WIDE
+    Column(
+        Modifier
+            .fillMaxSize()
+            .drawBehind { drawRect(Color.Black, alpha = night()) }
+            .verticalScroll(rememberScrollState(Int.MAX_VALUE))
+            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space24)
+            .graphicsLayer { alpha = night() },
+        Arrangement.spacedBy(Studio.dimens.space12, Alignment.Bottom),
+    ) {
+        choices.chunked(wide).forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                row.forEach { choice -> key(choice.index) { Suspect(choice, dark, pictures) { choose(choice.index) } } }
+            }
+        }
+        Text(
+            ask,
+            Modifier.fillMaxWidth().semantics {
+                heading()
+                traversalIndex = FIRST
+            },
+            style = Studio.type.header.copy(textAlign = TextAlign.Center),
+            color = dark.onSurfaceHigh,
+        )
+    }
+}
+
+@Composable
+private fun Suspect(
+    choice: NightChoice,
+    dark: ColorTokens,
+    pictures: TitlePictures,
+    choose: () -> Unit,
+) {
+    Column(
+        Modifier
+            .widthIn(min = PLACE.dp)
+            .clip(Studio.shapes.card)
+            .clickable(role = Role.Button, onClick = choose)
+            .padding(vertical = Studio.dimens.space8)
+            .clearAndSetSemantics {
+                contentDescription = choice.label
+                role = Role.Button
+                onClick {
+                    choose()
+                    true
+                }
+            },
+        Arrangement.spacedBy(Studio.dimens.space8),
+        Alignment.CenterHorizontally,
+    ) {
+        if (choice.face == null) {
+            Box(Modifier.size(FACE.dp).border(Studio.dimens.space2, dark.onSurfaceMedium, CircleShape))
+        } else {
+            pictures.Face(choice.face, FACE.dp)
+        }
+        Text(choice.label, style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)
+    }
+}
+
+private const val FIRST = -1f
+private const val FEW = 6
+private const val FEW_WIDE = 3
+private const val MANY_WIDE = 4
+private const val LARGE = 1.3f
+private const val PLACE = 80
+private const val FACE = 72

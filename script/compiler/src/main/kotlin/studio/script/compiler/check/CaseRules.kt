@@ -188,7 +188,7 @@ internal class CaseRules(
                 val line = words.place(way.place)
                 when {
                     way.guard?.failing(road)?.isNotEmpty() == true -> "comes only on the road ${way.guard} ($line)"
-                    way.place.comesAfter(place) -> "comes after this question ($line)"
+                    way.place.isBehind(place) -> "comes after this question ($line)"
                     way.lies -> "is only offered, and the offer can pass ($line)"
                     else -> "is not certain ($line)"
                 }
@@ -197,9 +197,6 @@ internal class CaseRules(
     }
 
     private fun CaseQuestion.from(paper: Target): List<Source> = sources.of(paper, place).orEmpty()
-
-    private fun Fact.Passed.comesAfter(other: Fact.Passed): Boolean =
-        episode > other.episode || (episode == other.episode && op > other.op)
 
     private companion object {
         const val TABLE = 8
