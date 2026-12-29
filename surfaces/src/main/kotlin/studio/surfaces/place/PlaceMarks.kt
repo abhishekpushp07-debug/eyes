@@ -22,6 +22,7 @@ import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.api.ScenePoint
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.ColorTokens
+import kotlin.math.abs
 
 private const val HALF = 0.5f
 private const val NEAR = 0.05
@@ -29,8 +30,10 @@ private const val EDGE = 0f
 private const val ENDS = 2
 private const val LINE = 3
 private const val HALO = 2
+private const val BEAM = 10
 private const val RING = 18
 private const val DOT = 5
+private const val DOT_WIDE = 1f
 
 /** What the player did in a place: the thing he chose, and the tape from point to point with its reading. */
 @Immutable
@@ -50,6 +53,7 @@ internal class MarkPen(
     val line = with(density) { LINE.dp.toPx() }
     val halo = with(density) { HALO.dp.toPx() }
     val under = line + halo + halo
+    val beam = with(density) { BEAM.dp.toPx() }
     val ring = with(density) { RING.dp.toPx() }
     val dot = with(density) { DOT.dp.toPx() }
 }
@@ -72,7 +76,7 @@ internal fun DrawScope.marks(
     val ends = if (marks.tape.size == ENDS) sight.line(marks.tape.first(), marks.tape.last()) else null
     ends?.let { (from, to) -> line(on(from), on(to), pen) }
     marks.tape.mapNotNull(sight::project).forEach { dot(on(it), pen) }
-    ends?.let { (from, to) -> reading(marks.reading, (on(from) + on(to)) * HALF, pen) }
+    ends?.let { (from, to) -> reading(marks.reading, on(from), on(to), pen) }
 }
 
 private fun DrawScope.on(point: PicturePoint) =
@@ -117,16 +121,22 @@ internal fun DrawScope.dot(
     drawCircle(pen.colors.link, pen.dot, at)
 }
 
-/** The number stands on the line and never leaves the picture. */
+/** The number stands beside the middle of the line, never on it, and never leaves the picture. */
 internal fun DrawScope.reading(
     text: String,
-    middle: Offset,
+    from: Offset,
+    to: Offset,
     pen: MarkPen,
 ) {
     if (text.isEmpty()) return
     val word = pen.measurer.measure(text, pen.text)
     val inner = word.size.toSize()
     val box = Size(inner.width + pen.ring, inner.height + pen.dot)
+    val way = to - from
+    val across = Offset(way.y, -way.x) / maxOf(way.getDistance(), DOT_WIDE)
+    val aside = if (across.y > EDGE) -across else across
+    val far = (abs(aside.x) * box.width + abs(aside.y) * box.height) * HALF + pen.ring
+    val middle = (from + to) * HALF + aside * far
     val corner =
         Offset(
             (middle.x - box.width * HALF).coerceIn(EDGE, maxOf(EDGE, size.width - box.width)),
