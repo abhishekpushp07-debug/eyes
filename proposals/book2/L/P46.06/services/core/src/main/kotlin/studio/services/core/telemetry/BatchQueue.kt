@@ -52,6 +52,33 @@ class BatchQueue(
 
     enum class Reservation { First, Retry }
 
+    // One synchronous gate at a time. Neither the selection nor its reservation holds payload bytes.
+    class UsageSelection internal constructor(val id: BatchId)
+    private var selected: UsageSelection? = null
+    private var reserved: UsageSelection? = null
+    private var firstReservation = false
+
+    fun selectUsage(): UsageSelection? {
+        selected = pending(Usage).firstOrNull()?.let(::UsageSelection)
+        return selected
+    }
+
+    fun reserveUsage(selection: UsageSelection): Reservation? {
+        if (selection !== selected) return null
+        val kind = reserveUsage(selection.id) ?: return null
+        reserved = selection
+        firstReservation = kind == Reservation.First
+        return kind
+    }
+
+    fun usageBody(selection: UsageSelection): ByteArray? =
+        if (selection === selected && selection === reserved) body(Usage, selection.id) else null
+
+    // Cancel only a first attempt. A later reservation with the same ID belongs to another request.
+    fun cancelUsage(selection: UsageSelection) {
+        if (selection === reserved && firstReservation) forget(setOf(selection.id))
+    }
+
     // Write the deletion id before handing off bytes. Keep the original body age for retries.
     fun reserveUsage(id: BatchId): Reservation? {
         if (deletionPending()) return null
@@ -133,9 +160,11 @@ class BatchQueue(
             file.reportCorruptSnapshot()
             mutableListOf()
         }
+        val selection = selected?.let { pick -> rows.find { it.purpose == Usage && it.id == pick.id } }
+        val reference = reserved?.let { pick -> rows.find { it.purpose == null && it.id == pick.id } }
         val result = change(rows, now)
-        val reserved = rows.filter { it.purpose == null }.mapTo(mutableSetOf()) { it.id }
-        fun budget(row: Entry) = cost(row) - if (row.purpose == Usage && row.id in reserved) HEADER else 0
+        val covered = rows.filter { it.purpose == null }.mapTo(mutableSetOf()) { it.id }
+        fun budget(row: Entry) = cost(row) - if (row.purpose == Usage && row.id in covered) HEADER else 0
         var bytes = 4 + rows.sumOf(::budget)
         var pending = rows.count { it.purpose != null }
         while (pending > MAX_BATCHES || bytes > MAX_BYTES) {
@@ -153,6 +182,9 @@ class BatchQueue(
         }
         if (rows.isNotEmpty()) output.putInt(0, checksum(output.array()))
         if (!previous.contentEquals(output.array())) file.replace(output.array())
+        // Entry identity survives this edit only while the original row remains in the snapshot.
+        if (selection == null || rows.none { it === selection }) selected = null
+        if (reference == null || rows.none { it === reference }) reserved = null
         return result
     }
 }

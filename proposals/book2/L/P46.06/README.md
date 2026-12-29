@@ -1,14 +1,21 @@
 # P46.06 · Local file queue
 
-Isolated JVM proposal. Run from the directory containing the pockets with KC set to the local Kotlin
-distribution. The test creates and removes a unique directory under build/l3. A child JVM exits with
-code 79 after syncing a staging file and before replacing the old snapshot. The parent verifies restart.
+Isolated JVM proposal. Run in Bash from the archive root with JARS pointing to the installed
+Kotlin 2.5.0 jars. The queue test halts a child JVM with status 79 between sync and atomic
+replacement, then reopens the file. Its temporary directory is under build/l3.
 
 ```sh
-mkdir -p build/l3
-"$KC/bin/kotlinc" P46.02/services/core/src/main P46.04/fixtures P46.04/services/core/src/main \
-  P46.05/services/core/src/main P46.06/services/core/src -d build/l3/06.jar &&
-java -cp "build/l3/06.jar:$KC/lib/kotlin-stdlib.jar" studio.services.core.BatchQueueTest
+set -eu
+p=proposals/book2/L
+out=build/l3
+mkdir -p "$out"
+compiler() {
+  java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -cp "$JARS/*" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror "$@"
+}
+compiler -classpath "$JARS/kotlin-stdlib-2.5.0.jar" "$p"/P46.04/fixtures \
+  "$p"/P46.{02,04,05,06}/services/core/src/main "$p"/P46.06/services/core/src/test -d "$out/core.jar"
+java -cp "$out/core.jar:$JARS/*" studio.services.core.BatchQueueTest
 ```
 
 The snapshot is at most 262,144 bytes including the checksum, framing and deletion references.
@@ -45,3 +52,11 @@ budgets an extra 25 bytes per usage body including its reservation. The referenc
 expired or withdrawn body. Retry refreshes its day without extending the body's lifetime.
 Remembered IDs include uncertain attempts and do not prove receipt. A first rejection may
 retire its reservation. A rejection on retry cannot rule out a previous delivery.
+
+For synchronous admission use selectUsage, reserveUsage(selection) and usageBody(selection)
+on one app-scoped queue. Only the opaque selection and grant cross the gate. Removing a
+selected entry invalidates its selection even if identical bytes and the ID return. A first
+reservation may be cancelled only while that same reference survives. Retries keep their
+reference. Unrelated edits preserve the selection. No generation is serialized.
+Keep IDs unique across writers and restarts. Reopening a queue invalidates this protocol
+unless the old sender is stopped first. Never write through a second instance.
