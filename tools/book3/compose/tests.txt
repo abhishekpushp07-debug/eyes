@@ -4,3 +4,7 @@
 :surfaces studio/surfaces/HearingWords.kt
 :surfaces studio/surfaces/RecordPageShotsTest.kt
 :surfaces studio/surfaces/RecordPageTest.kt
+:surfaces studio/surfaces/field/FieldShots.kt
+:surfaces studio/surfaces/field/StreetSample.kt
+:surfaces studio/surfaces/field/FollowSceneTest.kt
+:surfaces studio/surfaces/field/FollowShotsTest.kt

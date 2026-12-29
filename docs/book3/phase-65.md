@@ -383,7 +383,8 @@ Files:
 
 The plan of the streets, drawn from the title's own data. He is a dot when the player sees him and a fading ring where he was last seen. Under the
 plan one line says what he does. The player taps a way, then close or far, and goes. Far, the picture is wide and he is small; close, it is
-narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back.
+narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back. A way has the same number on
+the plan and in the list below, for its name on the plan would cover the man.
 
 Done when:
 - [JVM] FollowSceneTest: a way and a distance make one move; a step cannot be taken back; the ring replaces the dot when sight is lost
