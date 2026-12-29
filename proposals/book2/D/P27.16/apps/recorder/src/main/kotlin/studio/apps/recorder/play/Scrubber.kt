@@ -8,6 +8,8 @@ internal interface Playback {
     val activeTick: Int?
     val playing: Boolean
     val hasSound: Boolean
+    val isClosed: Boolean get() = false
+    fun attach(rows: List<RecordingView.Entry>) = Unit
     fun play()
     fun pause()
     fun seek(offsetMs: Long)
@@ -18,7 +20,9 @@ internal interface Playback {
 /** A silent recording advances one millisecond per millisecond of host playback time. */
 internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Playback {
     override val hasSound = false
-    private var closed = false
+    override var isClosed = false
+        private set
+    override fun attach(rows: List<RecordingView.Entry>) = check(!isClosed)
     override val ticksMs = buildList { addAll(offsets) }
 
     init {
@@ -48,7 +52,7 @@ internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Play
         }
 
     override fun play() {
-        if (closed) return
+        if (isClosed) return
         if (positionMs == lengthMs) positionMs = 0
         playing = lengthMs > 0
     }
@@ -58,7 +62,7 @@ internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Play
     }
 
     override fun seek(offsetMs: Long) {
-        if (closed) return
+        if (isClosed) return
         positionMs = offsetMs.coerceIn(0L, lengthMs)
         if (positionMs == lengthMs) pause()
     }
@@ -69,7 +73,7 @@ internal class Scrubber(override val lengthMs: Long, offsets: List<Long>) : Play
     }
 
     override fun close() {
-        closed = true
+        isClosed = true
         pause()
     }
 }

@@ -167,4 +167,15 @@ class RecordingViewTest {
         assertNull(departing.longPress(0))
         assertTrue(issued.isEmpty())
     }
+
+    @Test
+    fun retiringTheTransportInvalidatesQueuedActionsBeforeViewDisposal() {
+        question = Question("q")
+        val pending = assertNotNull(view.longPress(0))
+        view.scrubber.close()
+        pending.choose(Action.ANSWER)
+        assertNull(view.longPress(0))
+        assertTrue(issued.isEmpty())
+        view.close()
+    }
 }

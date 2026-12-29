@@ -49,7 +49,8 @@ internal class RecordingView(
     private val offsets = captions.map { it.offsetMs }
     val scrubber: Playback = player ?: Scrubber(writtenLengthMs, offsets)
     val audioNote = if (scrubber.hasSound) null else "no audio kept"
-    private var closed = false
+    private var disposed = false
+    private val closed get() = disposed || scrubber.isClosed
     val highlighted: Entry?
         get() = scrubber.activeTick?.let { captions[it] }
 
@@ -60,6 +61,7 @@ internal class RecordingView(
             require(entry.offsetMs in previous..writtenLengthMs)
             previous = entry.offsetMs
         }
+        scrubber.attach(rows)
     }
 
     fun tap(index: Int) {
@@ -71,8 +73,8 @@ internal class RecordingView(
     private var menu: Menu? = null
 
     fun close() {
-        if (closed) return
-        closed = true
+        if (disposed) return
+        disposed = true
         menu = null
         scrubber.close()
     }
