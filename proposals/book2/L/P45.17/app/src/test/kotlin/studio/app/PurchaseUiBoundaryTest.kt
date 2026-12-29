@@ -40,6 +40,14 @@ class PurchaseUiBoundaryTest {
     private val next = free.copy(file = "b", chapter = 2)
     private val words = OfferSheet.Words("now", "later", "dates", "once", "single", "restore", "buy")
     private var presses = 0
+    private var acknowledgements = 0
+    private val sessions = RestorePurchases.Sessions()
+    private val countedStore = object : Store by store {
+        override suspend fun acknowledge(token: String): StoreResult<Unit> {
+            acknowledgements++
+            return store.acknowledge(token)
+        }
+    }
 
     private inner class Host(dir: Path) {
         private val progress = dir.resolve("completed")
@@ -58,6 +66,16 @@ class PurchaseUiBoundaryTest {
         private lateinit var session: RestorePurchases
         val sheet = OfferSheet(words, coverage, coverage.keys, emptyMap())
         val line = BuyProgress(pass, "waiting") { it.name }
+        private val binding = sessions.replace()
+        private val pending = dir.resolve("pending")
+        private var confirming = Files.exists(pending)
+        val display get() = if (confirming) BuyProgress.Row(Action.None, "waiting") else line.row
+
+        fun pressPassRow(): OfferSheet.Offer? {
+            if (!binding.current() || current != null || display.action !in setOf(Action.Offer, Action.Retry)) return null
+            return sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass)
+        }
+
         var queries = 0
         var fetches = 0
 
@@ -82,15 +100,15 @@ class PurchaseUiBoundaryTest {
             return answer
         }
 
-        private val pending = dir.resolve("pending")
         private val coordinator = PurchaseCoordinator(
-            store, disk,
+            countedStore, disk,
             verify = { it == paid },
             acknowledged = { it.token in store.acknowledgements },
-            current = { true }, // One stable synthetic account per test.
+            current = binding::current,
             pending = { product, waiting ->
                 check(product == pass)
                 if (waiting) Files.writeString(pending, product.value) else Files.deleteIfExists(pending)
+                confirming = waiting
             },
             publish = line::ownership,
         )
@@ -99,7 +117,7 @@ class PurchaseUiBoundaryTest {
 
         suspend fun start() {
             check(owner.commit(client, checkNotNull(owner.prepare(client))))
-            session = RestorePurchases.start({
+            session = RestorePurchases.start(binding::current, {
                 queries++
                 coordinator.refresh()
             }) { reply -> if (reply is Value) check(reply.value.owned() == disk.read().owned()) }
@@ -107,7 +125,7 @@ class PurchaseUiBoundaryTest {
             schedule()
         }
 
-        suspend fun refresh() = session.restore()
+        suspend fun refresh() = session.restore().also { if (it is Value) schedule() }
 
         suspend fun refund() {
             store.revoke(pass)
@@ -159,7 +177,7 @@ class PurchaseUiBoundaryTest {
 
         suspend fun offer(): OfferSheet.Offer {
             check(current == null && row() == NeedsPass(pass) && line.row.action == Action.Offer)
-            val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+            val request = checkNotNull(pressPassRow())
             check(request.price == null && !request.buyEnabled && line.pressBuy(sheet) == null)
             sheet.details(request, store.details(listOf(request.product)))
             return checkNotNull(sheet.visible)
@@ -186,7 +204,7 @@ class PurchaseUiBoundaryTest {
         fun locked() {
             check(disk.read().owned().isEmpty() && row() == NeedsPass(pass))
             check(fetches == 0 && channel.active == null && channel.state(next).value == DeliveryState.NotInstalled(4))
-            check(store.acknowledgements.isEmpty())
+            check(acknowledgements == 0 && store.acknowledgements.isEmpty())
         }
     }
 
@@ -225,6 +243,57 @@ class PurchaseUiBoundaryTest {
         reopened.start()
         check(!reopened.waiting() && presses == 1 && reopened.queries == 1 && reopened.fetches == 1)
         check(reopened.row() == EpisodeAccess.Ready && store.acknowledgements == setOf(paid.token))
+    }
+
+    @Test fun pendingRemainsQuietAcrossRecreationAndRepeatedQueries() = runBlocking {
+        val original = first()
+        check(original.buy(BuyState.Pending) is Value)
+        store.failure = StoreFailure.Unavailable
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        check(original.refresh() == Failure(StoreFailure.Rejected) && original.queries == 1)
+        fun stillPending() {
+            reopened.locked()
+            check(reopened.waiting() && reopened.display == BuyProgress.Row(Action.None, "waiting"))
+            check(reopened.pressPassRow() == null && reopened.sheet.visible == null)
+            check(presses == 1 && reopened.history().contentEquals(byteArrayOf(1)))
+        }
+        stillPending()
+        store.failure = null
+        repeat(2) {
+            check((reopened.refresh() as Value).value.owned().isEmpty())
+            stillPending()
+        }
+        store.settle(paid)
+        store.failure = StoreFailure.Unavailable
+        check(reopened.refresh() == Failure(StoreFailure.Unavailable))
+        stillPending()
+        store.failure = null
+        repeat(3) {
+            check((reopened.refresh() as Value).value.purchased() == setOf(pass))
+            check(!reopened.waiting() && reopened.display == BuyProgress.Row(Action.Delivery))
+            check(reopened.fetches == 1 && reopened.row() == EpisodeAccess.Ready)
+            check(presses == 1 && acknowledgements == 1 && store.acknowledgements == setOf(paid.token))
+        }
+        check(original.refresh() == Failure(StoreFailure.Rejected) && original.fetches == 0)
+        check(original.line.row == BuyProgress.Row(Action.None, "waiting"))
+        check(reopened.queries == 7 && reopened.history().contentEquals(byteArrayOf(1)))
+        reopened.enter(next)
+        reopened.finish()
+        check(reopened.history().contentEquals(byteArrayOf(1, 2)))
+    }
+
+    @Test fun pendingWithInvalidSettlementNeverOpens() = runBlocking {
+        check(first().buy(BuyState.Pending) is Value)
+        store.settle(paid.copy(signature = "invalid"))
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        repeat(2) {
+            check(reopened.refresh() == Failure(StoreFailure.Rejected))
+            reopened.locked()
+            check(reopened.waiting() && reopened.display == BuyProgress.Row(Action.None, "waiting"))
+            check(reopened.pressPassRow() == null && presses == 1)
+        }
     }
 
     @Test fun cancelledReturnsToOffer() = runBlocking {
