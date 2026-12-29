@@ -56,4 +56,24 @@ class PinSourcesBindingTest {
         val row = Binder.bind(listOf(plain.copy(sources = listOf("a"))), wrong).single()
         assertEquals(setOf("BIND_PIN_SOURCE_UNKNOWN"), row.errors)
     }
+
+    @Test fun fileArrayJoinsTheSameBatchAsSingleFilePins() {
+        val stack = requireNotNull(Binder.parseFiles("p", pin.description, null, listOf(" file(a)", "file( b )", "file(c)")))
+        val single = requireNotNull(Binder.parseFiles("q", "red", "file(c)", null))
+        assertEquals(pin, stack)
+        val rows = Binder.bind(listOf(stack, single), files)
+        assertEquals(pin.sources, rows.first().passages.map { it.file })
+        assertEquals(List(2) { setOf("BIND_PIN_SOURCE_SHARED") }, rows.map { it.errors })
+    }
+
+    @Test fun invalidArrayCannotSilentlyLoseAnEntryOrOverrideASingleSource() {
+        for (bad in listOf("", "info(x)", "file()", "file(a)x", "file(A)", "file(a,b)", "file(" + "z".repeat(49) + ")")) {
+            assertEquals(null, Binder.parseFiles("p", "", null, listOf("file(a)", bad)))
+        }
+        assertEquals(null, Binder.parseFiles("p", "", null, emptyList()))
+        assertEquals(null, Binder.parseFiles("p", "", "file(a)", listOf("file(b)")))
+        assertEquals(null, Binder.parseFiles("p", "", null, null))
+        val repeated = requireNotNull(Binder.parseFiles("p", "", null, listOf("file(a)", "file( a )")))
+        assertEquals(setOf("BIND_PIN_SOURCE_TWICE"), report(repeated).errors)
+    }
 }

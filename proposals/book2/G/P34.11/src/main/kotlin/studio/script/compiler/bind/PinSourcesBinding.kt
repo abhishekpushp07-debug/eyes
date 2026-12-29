@@ -1,12 +1,27 @@
 package studio.script.compiler.bind
 
 import java.util.Collections
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.compiler.check.Transcription
 import studio.script.model.ir.Document
 
 internal object PinSourcesBinding {
     data class Pin(val id: String, val description: String, val sources: List<String>)
+
+    /** Pass null for an absent key, preserving an explicitly empty array as invalid. */
+    fun parseFiles(id: String, description: String, source: String?, sources: List<String>?): Pin? {
+        if (source != null && sources != null) return null
+        val entries = sources ?: listOfNotNull(source)
+        if (entries.isEmpty()) return null
+        val ids = entries.map { entry ->
+            val ref = entry.trim()
+            if (!ref.startsWith("file(") || !ref.endsWith(')')) return null
+            val raw = ref.substring(5, ref.lastIndex).trim()
+            AssetId.of(raw).getOrNull()?.value ?: return null
+        }
+        return Pin(id, description, ids)
+    }
     data class Passage(val text: String, val file: String?)
     data class Report(
         val pin: String,
