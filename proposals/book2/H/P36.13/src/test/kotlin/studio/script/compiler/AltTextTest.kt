@@ -1,0 +1,162 @@
+package studio.script.compiler
+
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.script.compiler.check.AltText
+import studio.script.compiler.check.AltText.BriefEntry
+import studio.script.compiler.check.AltText.Code
+import studio.script.compiler.check.AltText.Error
+import studio.script.compiler.check.AltText.Image
+import studio.script.compiler.check.AltText.Kind
+import studio.script.compiler.check.AltText.Region
+
+class AltTextTest {
+    private val validator = AltText(Locale.ENGLISH, "image of", "picture of")
+    private val image = Image("a", Kind.OTHER, description = "  fixture A  ")
+
+    private fun check(vararg images: Image) = validator.check(images.asList(), release = true)
+
+    @Test
+    fun releaseFailsOnOneMissingAltEvenWhenTheScriptHasADescription() {
+        val result = check(image.copy(id = "ok", alt = "A"), image)
+        assertEquals(listOf(Error(Code.ASSET_ALT_MISSING, "a")), result.errors)
+        assertEquals(listOf(BriefEntry("a", "  fixture A  ", required = true)), result.writingBrief)
+    }
+
+    @Test
+    fun draftPreservesAllMissingUsesInSourceOrderWithoutWritingAnyText() {
+        val inputs = listOf(image, image.copy(id = "b", description = null, alt = "\u00a0\t\u200b"))
+        val draft = validator.check(inputs, release = false)
+        assertTrue(draft.errors.isEmpty())
+        assertEquals(
+            listOf(BriefEntry("a", image.description, true), BriefEntry("b", null, true)),
+            draft.writingBrief,
+        )
+        val release = validator.check(inputs, release = true)
+        assertEquals(draft.writingBrief, release.writingBrief)
+        assertEquals(inputs.map { Error(Code.ASSET_ALT_MISSING, it.id) }, release.errors)
+    }
+
+    @Test
+    fun aChatPhotographCannotBeDecorativeEvenWithAlt() {
+        val photo = image.copy(kind = Kind.CHAT_PHOTOGRAPH, decorative = true)
+        for (input in listOf(photo, photo.copy(alt = "B"))) {
+            assertEquals(listOf(Error(Code.ASSET_ALT_NOT_DECORATIVE, "a")), check(input).errors)
+        }
+        assertTrue(check(photo).writingBrief.single().required)
+    }
+
+    @Test
+    fun onlyExplicitlyMarkedEligibleUsesCanOmitAlt() {
+        for (input in listOf(
+            image.copy(kind = Kind.AVATAR),
+            image.copy(kind = Kind.WALLPAPER),
+            image.copy(kind = Kind.BACKDROP, placeName = "P"),
+        )) {
+            assertEquals(Code.ASSET_ALT_MISSING, check(input).errors.single().code)
+            val result = check(input.copy(decorative = true))
+            assertTrue(result.errors.isEmpty())
+            assertEquals(listOf(BriefEntry("a", image.description, required = false)), result.writingBrief)
+        }
+        for (place in listOf(null, "", "\u200b\t")) {
+            val backdrop = image.copy(kind = Kind.BACKDROP, decorative = true, placeName = place)
+            assertEquals(Code.ASSET_ALT_NOT_DECORATIVE, check(backdrop).errors.single().code)
+        }
+        val unknown = image.copy(decorative = true, placeName = "P")
+        assertEquals(Code.ASSET_ALT_NOT_DECORATIVE, check(unknown).errors.single().code)
+    }
+
+    @Test
+    fun aSharedFileHasNoExemptionOutsideItsDecorativeUse() {
+        val wallpaper = image.copy(kind = Kind.WALLPAPER, decorative = true)
+        val photo = image.copy(kind = Kind.CHAT_PHOTOGRAPH, description = "B")
+        val result = check(wallpaper, photo)
+        assertEquals(listOf(Error(Code.ASSET_ALT_MISSING, "a")), result.errors)
+        assertEquals(
+            listOf(BriefEntry("a", image.description, required = false), BriefEntry("a", "B", required = true)),
+            result.writingBrief,
+        )
+    }
+
+    @Test
+    fun invisibleSelectorsCannotStandInForWordsOrBreakOpeningPhrases() {
+        val invisible = "\u034f\ufe0f\udb40\udd00"
+        val backdrop = image.copy(kind = Kind.BACKDROP, decorative = true, placeName = invisible)
+        assertEquals(Code.ASSET_ALT_MISSING, check(image.copy(alt = invisible)).errors.single().code)
+        assertEquals(Code.ASSET_ALT_NOT_DECORATIVE, check(backdrop).errors.single().code)
+        assertEquals(Code.ASSET_ALT_PREFIX, check(image.copy(alt = "Im${invisible}age of A")).errors.single().code)
+    }
+
+    @Test
+    fun hangulFillersAndBrailleSpacesDoNotCountAsDescriptions() {
+        for (blank in listOf("\u115f", "\u1160", "\u3164", "\uffa0", "\u2800")) {
+            assertEquals(listOf(Error(Code.ASSET_ALT_MISSING, "a")), check(image.copy(alt = blank)).errors)
+        }
+        assertTrue(check(image.copy(alt = "\u2801\u2800\u2803")).errors.isEmpty())
+    }
+
+    @Test
+    fun lengthLimitCountsOriginalUnicodeCodePoints() {
+        val text = "A".repeat(239) + "\uD83D\uDFE2"
+        assertTrue(check(image.copy(alt = text)).errors.isEmpty())
+        assertEquals(Code.ASSET_ALT_TOO_LONG, check(image.copy(alt = text + " ")).errors.single().code)
+    }
+
+    @Test
+    fun rejectsOnlyLeadingPhrasesAtWordBoundaries() {
+        for (alt in listOf(" IMAGE\u00a0 OF A", "Picture\tof: A", "image of", "pi\u200bcture of A")) {
+            assertEquals(Code.ASSET_ALT_PREFIX, check(image.copy(alt = alt)).errors.single().code)
+        }
+        for (alt in listOf("A picture of B", "Image office")) {
+            assertTrue(check(image.copy(alt = alt)).errors.isEmpty())
+        }
+    }
+
+    @Test
+    fun acceptsTitleSuppliedLocalizedOpeningsIncludingJoinedText() {
+        val french = AltText(Locale.FRENCH, "image de", "photo de")
+        val japanese = AltText(Locale.JAPANESE, "画像：", "写真：", requiresWordBoundary = false)
+        for ((policy, alt) in listOf(french to "PHOTO DE A", japanese to "画像：A")) {
+            val result = policy.check(listOf(image.copy(alt = alt)), release = true)
+            assertEquals(Code.ASSET_ALT_PREFIX, result.errors.single().code)
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsAnEmptyLanguageRule() {
+        AltText(Locale.ENGLISH, "image of", "\u200b")
+    }
+
+    @Test
+    fun flagsOnlyCopiesOfTheAnsweredOptionIncludingEquivalentUnicode() {
+        val regions = listOf(
+            Region("r1", "A", "A"),
+            Region("r2", "A", "B"),
+            Region("r3", " E\u0301  B", "é b"),
+        )
+        val result = check(image.copy(alt = "C", regions = regions))
+        assertEquals(
+            listOf(Error(Code.BIND_REGION_LABEL_LEAKS, "a", "r1"), Error(Code.BIND_REGION_LABEL_LEAKS, "a", "r3")),
+            result.errors,
+        )
+        assertTrue(result.writingBrief.isEmpty())
+    }
+
+    @Test
+    fun aFormatMarkBetweenTheLetterAndAccentDoesNotHideAnAnswer() {
+        val region = Region("r", "E\u200b\u0301", "é")
+        val result = check(image.copy(alt = "A", regions = listOf(region)))
+        assertEquals(listOf(Error(Code.BIND_REGION_LABEL_LEAKS, "a", "r")), result.errors)
+    }
+
+    @Test
+    fun oneViolationCannotHideAnIndependentRegionLeak() {
+        val input = image.copy(alt = "Picture of " + "B".repeat(240), regions = listOf(Region("r", "A", "A")))
+        assertEquals(
+            listOf(Code.ASSET_ALT_TOO_LONG, Code.ASSET_ALT_PREFIX, Code.BIND_REGION_LABEL_LEAKS),
+            check(input).errors.map { it.code },
+        )
+    }
+}
