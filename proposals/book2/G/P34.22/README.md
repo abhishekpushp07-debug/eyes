@@ -172,5 +172,12 @@ semantics tree. They do not produce CaseShots, drive TalkBack or exercise the mi
   Keep generation stable through ordinary actions. Change it when replacing the layout or
   preview. Only the document radio group chooses a line. Play and pause belong to the note region.
   Use a fresh stagedArrival capture after each reading and send only an actual revealed message.
-  The mounted playback test supplies an immediate sample. Passive redraw from delayed player
-  callbacks, production navigation, renderer, delivery and writer integration remain open.
+  Capture the returned note's sample callback at each read. Deliver player samples on the UI
+  thread to that exact callback. HearingScreen refreshes on play, pause and visible sentence
+  changes, including samples received before the next frame. Ordinary ticks keep the same
+  actions. A transition retires old controls and keeps the selected line and live confirmation.
+  A replacement generation keeps the selection but requires a fresh Send and Confirm. Delayed
+  callbacks from the old page cannot change playback, announce text or submit an answer.
+- The mounted checks use both immediate and delayed synthetic samples. They also reinstall
+  identical exhibits with a completed order and during a return. Production navigation, player,
+  renderer, delivery and writer integration remain open.

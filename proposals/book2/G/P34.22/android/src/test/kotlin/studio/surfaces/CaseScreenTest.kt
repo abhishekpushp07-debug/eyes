@@ -86,6 +86,7 @@ internal class CaseScreenTest : MountedSemantics() {
         val remove = action("1 A", "Return")
         press(remove)
         val pending = requireNotNull(ticket)
+        assertTrue(board.replace(ExhibitTray(listOf("A", "B", "C"))))
         preview = null
         frame()
         preview = Any()
@@ -169,5 +170,96 @@ internal class CaseScreenTest : MountedSemantics() {
             press(click("Confirm"))
             assertEquals(listOf(2), answers)
         }
+    }
+
+    @Test fun passivePlayerRedrawsOnlyTransitionsAndReplacementKeepsTheSelectionWithoutConfirmation() {
+        val question = HeardAgainstRead(listOf(Line("Line", 1)), listOf("First", "Last"), listOf(0L, 10L))
+        val answers = mutableListOf<Int>()
+        val requests = mutableListOf<Boolean>()
+        lateinit var sample: (Boolean, Long) -> Boolean
+        mount({
+            HearingScreen(reader, generation) {
+                case.hearing(question, "Document", "Note", "Play", "Pause", requests::add, answers::add) {
+                    if (it) "Playing" else "Paused"
+                }.also { sample = it.note.sample }
+            }
+        }) {
+            press(click("Line"))
+            val selected = question.answer
+            press(click("Send"))
+            val beforePlay = sample
+            press(click("Play"))
+            assertEquals(listOf(true), requests)
+            assertFalse(beforePlay(true, 0))
+            val play = click("Play")
+            val armed = click("Confirm")
+            val first = sample
+            assertFalse(first(true, -1))
+            assertTrue(first(true, 0))
+            frame()
+            assertTrue(row("First")[Props.Selected])
+            assertFalse(row("Last")[Props.Selected])
+            assertEquals(Role.Button, row("Pause")[Props.Role])
+            assertFalse(first(false, 0))
+            assertFalse(play())
+            assertFalse(armed())
+            val same = sample
+            assertTrue(same(true, 9))
+            frame()
+            assertSame(same, sample)
+            assertTrue(same(true, 10))
+            // Two more samples arrive before Compose attaches the next page.
+            assertTrue(sample(true, 0))
+            assertTrue(sample(true, 10))
+            frame()
+            assertFalse(row("First")[Props.Selected])
+            assertTrue(row("Last")[Props.Selected])
+            val old = sample
+            val confirm = click("Confirm")
+            val pause = click("Pause")
+            generation++
+            frame()
+            assertFalse(old(false, 0))
+            assertFalse(confirm())
+            assertFalse(pause())
+            assertSame(selected, question.answer)
+            assertTrue(row("Line")[Props.Selected])
+            assertTrue(row("Last")[Props.Selected])
+            assertTrue(nodes().none { it.label == "Confirm" })
+            press(click("Send"))
+            assertTrue(sample(false, 10))
+            frame()
+            assertFalse(row("Last")[Props.Selected])
+            assertTrue(answers.isEmpty())
+            val retired = sample
+            press(click("Confirm"))
+            assertFalse(retired(true, 0))
+            assertEquals(listOf(1), answers)
+            assertEquals(listOf(true), requests)
+            assertEquals(listOf("Final", "Playing", "Paused"), speech)
+        }
+    }
+
+    @Test fun equalInventoryReplacementRetiresAllControlsAndRequiresASecondPressOnTheNewOrder() = boardScreen {
+        press(action("C", "Place next"))
+        press(action("A", "Place next"))
+        press(click("Send C, A"))
+        val confirm = click("Confirm C, A")
+        val move = action("2 A", "Move earlier")
+        val remove = action("1 C", "Return")
+        val open = action("B", "Open")
+        assertTrue(board.replace(ExhibitTray(listOf("A", "B", "C"))))
+        assertFalse(confirm())
+        generation++
+        frame()
+        assertFalse(move())
+        assertFalse(remove())
+        assertFalse(open())
+        assertNull(ticket)
+        assertEquals(listOf("1 C", "2 A", "B", "Send C, A"), nodes().mapNotNull { it.label })
+        press(click("Send C, A"))
+        assertTrue(sent.isEmpty())
+        press(click("Confirm C, A"))
+        assertEquals(listOf(listOf("C", "A")), sent)
     }
 }

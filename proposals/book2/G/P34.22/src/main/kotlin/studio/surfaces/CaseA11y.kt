@@ -57,8 +57,27 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         val control: Action?,
         val sentences: List<String>,
         val highlighted: List<Int>,
-        val sample: (playing: Boolean, positionMs: Long) -> Boolean,
-    )
+        private val changed: () -> Boolean,
+        observe: (Boolean, Long) -> Boolean,
+    ) {
+        // A player sample may arrive between reading the page and attaching its view.
+        var redraw: (() -> Unit)? = null
+            set(value) {
+                field = value
+                refresh()
+            }
+
+        private fun refresh() {
+            val draw = redraw ?: return
+            if (changed()) draw()
+        }
+
+        val sample: (playing: Boolean, positionMs: Long) -> Boolean = { active, ms ->
+            observe(active, ms).also { accepted ->
+                if (accepted) refresh()
+            }
+        }
+    }
     class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
 
     private var lastNote: HeardAgainstRead<*>? = null
@@ -91,9 +110,14 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
             question.playing == playing && question.playPause(request)
         }
         val sentences = if (transcript) question.sentences else emptyList()
-        val note = Note(noteTitle, control, sentences, sentences.indices.filter(question::highlighted)) { active, ms ->
-            page.observe { question.playback(active, ms) }
-        }
+        val highlighted = sentences.indices.filter(question::highlighted)
+        val note = Note(noteTitle, control, sentences, highlighted, changed = {
+            // A playing note highlights all sentences, one timed sentence or none before its first mark.
+            page.observe {
+                playing != question.playing ||
+                    highlighted.firstOrNull() != sentences.indices.firstOrNull(question::highlighted)
+            }
+        }) { active, ms -> page.observe { question.playback(active, ms) } }
         val switch = when {
             !document -> page.action(documentTitle) { question.tab(Panel.DOCUMENT) }
             !transcript -> page.action(noteTitle) { question.tab(Panel.TRANSCRIPT) }

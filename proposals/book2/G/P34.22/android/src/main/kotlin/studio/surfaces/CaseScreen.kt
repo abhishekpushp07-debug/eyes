@@ -4,6 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -34,7 +40,14 @@ internal fun HearingScreen(
     generation: Long,
     modifier: Modifier = Modifier,
     read: () -> CaseA11y.Hearing,
-) = MountedReading(reader, generation, modifier, read) { page ->
+) = MountedReading(reader, generation, modifier, read) { opening ->
+    var page by remember(opening) { mutableStateOf(opening) }
+    val latest by rememberUpdatedState(read)
+    val note = page.note
+    DisposableEffect(note) {
+        note.redraw = { page = latest() }
+        onDispose { note.redraw = null }
+    }
     page.switch?.let { ReadingEntry(it.label, it, Role.Button) }
     page.document?.let { group ->
         Column(Modifier.selectableGroup().semantics { isTraversalGroup = true }) {

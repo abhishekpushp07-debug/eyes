@@ -202,6 +202,27 @@ class CaseA11yTest {
         assertEquals(listOf("Paused"), speech)
     }
 
+    @Test fun attachingAfterAPlayerSampleRefreshesOnlyTheCurrentNote() {
+        val host = case(false)
+        val question = HeardAgainstRead(lines, notes, listOf(10L, 20L))
+        var page = host.read(question)
+        val first = page.note
+        assertTrue(first.sample(true, 10L))
+        assertTrue(first.sample(true, 20L))
+        assertTrue(first.highlighted.isEmpty())
+        first.redraw = { page = host.read(question) }
+        assertEquals(listOf(1), page.note.highlighted)
+        first.redraw = null
+        val second = page.note
+        assertTrue(second.sample(false, 20L))
+        page = host.read(question)
+        assertTrue(page.note.highlighted.isEmpty())
+        second.redraw = { fail("retired view redrew") }
+        assertFalse(second.sample(true, 10L))
+        assertFalse(question.playing)
+        assertTrue(speech.isEmpty())
+    }
+
     @Test fun liveSamplesLeaveConfirmationUsableAndAnAcceptedAnswerRetiresPlayback() {
         val note = HeardAgainstRead(lines, notes, listOf(10L, 20L))
         val host = case(true)
