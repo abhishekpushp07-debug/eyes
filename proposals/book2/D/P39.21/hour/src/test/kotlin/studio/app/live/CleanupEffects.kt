@@ -12,12 +12,12 @@ import studio.services.core.access.CadenceMath
 import studio.services.core.notify.*
 
 /** Separate fake owners for the budget, registration and actual device effect. */
-internal class CleanupEffects(private val key: Key) {
+internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) {
     private val budget = RetainedBudget()
     private val candidate = Candidate(
         key.title, Kind.Arrival, QuietHours(LocalTime.of(22, 0), LocalTime.of(7, 0)), true,
     )
-    private val charge = RetainedBudget.Wake(31, key.title, Kind.Arrival, key.initialEnd)
+    private val charge = RetainedBudget.Wake(id, key.title, Kind.Arrival, key.initialEnd)
     private var current = charge
     private var registered: ArrivalAlarm? = null
     private var device: ArrivalAlarm? = null
@@ -30,6 +30,10 @@ internal class CleanupEffects(private val key: Key) {
     var cancellationAttempts = 0
         private set
     var pause = true
+    var dispatch: (() -> Unit) -> Dispatch = { apply ->
+        apply()
+        Dispatch.Completed
+    }
     var afterWithdrawal: () -> Unit = {}
     var afterCancellation: () -> Unit = {}
     var observe: (Reading) -> Reading? = { it }
@@ -82,25 +86,27 @@ internal class CleanupEffects(private val key: Key) {
         return Slot(Registration(budgetSlot.registration.key.copy(title = alarm.title), alarm.id, alarm.due, alarm.revision), true)
     }
 
-    private fun retained(authorized: Key?) =
+    fun retained(authorized: Key?) =
         Reading(authorized, budgetSlot, slot(registered), slot(device), Slot(budgetSlot.registration, posted))
-
-    var authorizedKey: () -> Key? = { key }
-    val owner = Owner { retained(authorizedKey()) }
 
     fun read(authorized: Key?) = observe(retained(authorized))
 
-    fun withdraw(expected: Registration): Boolean {
+    fun withdraw(expected: Registration): Dispatch {
         assertEquals(Slot(expected, true), budgetSlot)
         val mirror = ArrivalAlarm(current.id, current.title, current.due, current.revision)
-        return link.cancel(expected.key.occurrence, registered, mirror) {
+        var status = Dispatch.Rejected
+        link.cancel(expected.key.occurrence, registered, mirror) {
             assertEquals(shifted, it)
-            withdrawals++
-            budget.withdraw(it.id)
-            budgetSlot = Slot(expected, false)
-            afterWithdrawal()
-            !pause
+            status = dispatch {
+                withdrawals++
+                budget.withdraw(it.id)
+                budgetSlot = Slot(expected, false)
+                afterWithdrawal()
+            }
+            if (pause && status == Dispatch.Completed) status = Dispatch.Unconfirmed
+            status == Dispatch.Completed
         }
+        return status
     }
 
     fun lateAlarm(): Boolean {
@@ -117,19 +123,22 @@ internal class CleanupEffects(private val key: Key) {
         registered = null
     }
 
-    fun cancel(expected: Registration, alarmPresent: Boolean) {
+    fun cancel(expected: Registration, alarmPresent: Boolean, cleared: () -> Unit): Dispatch {
         cancellationAttempts++
         assertEquals(Slot(expected, false), budgetSlot)
         assertEquals(Slot(expected, alarmPresent), slot(registered))
         assertEquals(registered, device)
-        if (alarmPresent) {
-            alarms.opened(expected.key.title)
-            if (!delayRegistrationClear) registered = null
-        } else {
-            assertTrue(posted)
-            notifier.opened(expected.key.title)
+        return dispatch {
+            if (alarmPresent) {
+                alarms.opened(expected.key.title)
+                if (!delayRegistrationClear) registered = null
+            } else {
+                assertTrue(posted)
+                notifier.opened(expected.key.title)
+            }
+            afterCancellation()
+            cleared()
         }
-        afterCancellation()
     }
 
     fun verify(pending: Boolean) {

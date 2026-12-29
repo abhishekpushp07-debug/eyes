@@ -9,9 +9,10 @@ internal class OwnPaceCleanup(
     private val edit: OwnEdit,
     private val observe: () -> Reading?,
     private val owner: Owner,
-    private val withdraw: (Registration) -> Boolean,
-    private val cancel: (Registration, alarmPresent: Boolean) -> Unit,
+    private val withdraw: (Registration) -> Dispatch,
+    private val cancel: (Registration, alarmPresent: Boolean) -> Dispatch,
 ) {
+    enum class Dispatch { Rejected, Unconfirmed, Completed }
     data class Registration(val key: Key, val id: Long, val due: Long, val revision: Long)
 
     // Absence is positive evidence for this exact slot. A missing observation is unknown.
@@ -27,15 +28,51 @@ internal class OwnPaceCleanup(
     /** Shared by foreground and receiver. Read the retained slots directly, never through the report cache. */
     class Owner(private val retained: () -> Reading?) {
         private var claimed = false
+        private var pending: Removal? = null
+
+        private data class Removal(val target: Registration, val budget: Boolean, val dismissal: Boolean) {
+            fun confirmedBy(actual: Reading): Boolean {
+                val absent = Slot(target, false)
+                if (actual.budget != absent) return false
+                return budget || (actual.platform == absent && actual.installed == absent &&
+                    (!dismissal || actual.posted == absent))
+            }
+        }
 
         @Synchronized
         fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean {
+            val key = expected.authorized ?: return false
             if (claimed) return false
             claimed = true
             return try {
-                retained() == expected && effect()
+                if (retained() != expected) return false
+                val prior = pending
+                if (prior != null && prior.target.key == key && !prior.confirmedBy(expected)) return false
+                effect()
             } finally {
                 claimed = false
+            }
+        }
+
+        /** Reserve before dispatch. A throw can leave every retained slot looking unchanged. */
+        fun remove(target: Registration, expected: Reading, effect: () -> Dispatch) = applyIfCurrent(expected) {
+            if (target.key != expected.authorized) return@applyIfCurrent false
+            val prior = pending
+            val removal = Removal(target, expected.budget?.present == true, expected.posted?.present == true)
+            pending = removal
+            when (effect()) {
+                Dispatch.Rejected -> {
+                    pending = prior
+                    false
+                }
+                Dispatch.Unconfirmed -> false
+                Dispatch.Completed -> {
+                    // A completed alarm removal can leave a separately confirmed post to dismiss.
+                    if (!removal.budget && expected.installed?.present == true) {
+                        pending = removal.copy(dismissal = false)
+                    }
+                    true
+                }
             }
         }
     }
@@ -103,17 +140,14 @@ internal class OwnPaceCleanup(
             val prior = selected() ?: return
             if (prior.budget?.present == true) {
                 step = Step.Withdrawing
-                if (!owner.applyIfCurrent(prior) { withdraw(target) }) return
+                if (!owner.remove(target, prior) { withdraw(target) }) return
             }
             val remaining = selected() ?: return
             if (remaining.budget?.present != false) return
             val alarmPresent = remaining.installed?.present ?: return
             if (!alarmPresent && remaining.posted?.present != true) return
             step = Step.Cancelling
-            owner.applyIfCurrent(remaining) {
-                cancel(target, alarmPresent)
-                true
-            }
+            owner.remove(target, remaining) { cancel(target, alarmPresent) }
         } finally {
             busy = false
         }

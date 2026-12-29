@@ -185,20 +185,37 @@ One explicit play succeeds. A second play holds. Repeat with the old budget
 after a lost withdrawal reply and with a dismissed notification reported as
 present. These are serial, in-memory JVM checks. All prior holds remain open.
 
-## Lost replies before the first observation
+## Interrupted dispatch
 
-Keep one OwnPaceCleanup.Owner with the serial writer outside both saves.
-Foreground cleanup and receiver dispatch must share it. The retained read
-comes directly from the currently authorized occurrence, grant, registration,
-device and notification owners. Do not feed this read from a cached report.
-A nested claim fails even if the tuple is identical. Hold the claim through
-the synchronous effect and its retained mutation. Return null when the
-owner cannot confirm state. A stale positive cannot repeat a removal and
-a stale negative cannot latch progress or release the episode.
+Retain one OwnPaceCleanup.Owner across foreground, receiver and visit changes.
+Read the authorized occurrence, grant, registration, device and post directly.
+Compare every slot with the report before observing progress and again under
+the shared claim. Nested callbacks hold. A missing key never authorizes work.
 
-Run check-hour.sh to exercise lost withdrawal, alarm and dismissal replies,
-a false absence, nested receiver and foreground callbacks, a distinct
-same-title occurrence and rollback of both copies after a lost play reply.
-The app reads no platform types. This models the comparison under one JVM
-writer. Persisting the owner across process death and obtaining trustworthy
-Android installation observations remain open.
+Reserve the exact removal before calling the host. Return Dispatch.Rejected
+only if nothing was issued. Dispatch.Unconfirmed or a throw can precede any
+retained mutation. Preserve the reservation until the direct read confirms
+the matching withdrawal, both alarm absences or the separate post dismissal.
+An interrupted combined removal also needs proof that its post is gone.
+Dispatch.Completed certifies a finished synchronous operation. After such
+an alarm removal a confirmed residual post can be dismissed separately.
+A false or uncertain response must never count as a definite rejection.
+
+Only a new independently authorized occurrence can supersede that reservation.
+Its key cannot roll back, even when title, episode and deadline match.
+The settings and gate writers remain separate. Check the retained gate before
+play and spend it before revealing. Never issue play from a cleanup callback.
+
+Run check-hour.sh with the inputs above. In OpeningRecoveryTest decline a
+withdrawal before dispatch, then accept it and delay the mutation. Roll back
+the clock and deliver a late alarm. Confirm the original command and expect
+one withdrawal and one cancellation. Also interrupt a combined removal and
+a separate dismissal, lose the play reply and try both old saves against a
+later authorized occurrence. Only the new selection may release again.
+
+The host must atomically recheck the authorized key and exact registration
+at delayed mutation and again before acknowledging the cleared installation.
+Discard an old completion after replacement. The in-memory fixture completes
+the queued command before replacing the occurrence. Delivery across that
+replacement, durable recovery and Android behavior remain unverified.
+All earlier dependencies and holds remain open.

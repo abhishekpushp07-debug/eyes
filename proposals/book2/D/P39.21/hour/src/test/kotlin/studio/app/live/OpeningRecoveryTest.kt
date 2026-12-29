@@ -5,6 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset.UTC
 import kotlin.test.*
 import studio.app.live.ArrivalCoordinator.*
+import studio.app.live.OwnPaceCleanup.Dispatch
 import studio.engine.director.GateControl
 import studio.engine.director.GateControl.Result
 import studio.engine.session.EpisodeHandover
@@ -42,8 +43,11 @@ class OpeningRecoveryTest {
     private var loseArrival = false
     private var loseGate = false
     private var loseRelease = false
+    private var interruptSpend = false
     private var dropAlarm = false
     private var cleanup: OwnPaceCleanup? = null
+    private var activeEffects: CleanupEffects? = null
+    private val cleanupOwner = OwnPaceCleanup.Owner { activeEffects?.retained(authorized) }
     private var alarm: Installation? = Installation(key, null)
     private var releases = 0
     private var sends = 0
@@ -97,6 +101,7 @@ class OpeningRecoveryTest {
         override fun selected() = durable
         override fun replace(previous: GateControl.Receipt, next: GateControl.Receipt): Boolean {
             if (authorized != key || previous != durable) return false
+            if (interruptSpend && next.current == null) error("before release spend")
             durable = next
             return !loseGate
         }
@@ -472,20 +477,155 @@ class OpeningRecoveryTest {
     }
 
     private fun shiftedWait(): CleanupEffects {
-        val effects = CleanupEffects(key)
+        val effects = CleanupEffects(key, cleanupOwner, key.occurrence + 19)
+        activeEffects = effects
         now = effects.shifted.due
         loseEdit = true
         assertFalse(switch())
         val edit = assertNotNull(own)
-        effects.authorizedKey = { authorized }
         cleanup = OwnPaceCleanup(
             effects.target, edit, { effects.read(authorized) }, effects.owner, effects::withdraw,
         ) { target, present ->
-            effects.cancel(target, present)
-            alarm = Installation(target.key, null)
+            effects.cancel(target, present) { alarm = Installation(target.key, null) }
         }
         visit = fresh()
         return effects
+    }
+
+    // Dispatch is accepted once. Its retained mutation arrives independently of the host reply.
+    private fun interrupt(effects: CleanupEffects, throws: Boolean): () -> Unit {
+        val original = effects.dispatch
+        val retained = assertNotNull(effects.retained(authorized))
+        var deferred: (() -> Unit)? = null
+        effects.dispatch = { mutation ->
+            assertNull(deferred)
+            deferred = mutation
+            if (throws) error("dispatch interrupted")
+            Dispatch.Unconfirmed
+        }
+        if (throws) {
+            assertEquals("dispatch interrupted", assertFailsWith<IllegalStateException> {
+                consumer().reconcile()
+            }.message)
+        } else {
+            assertFalse(consumer().reconcile())
+        }
+        assertEquals(retained, effects.retained(authorized))
+        now = start - 60_000
+        visit = fresh()
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        effects.dispatch = original
+        return assertNotNull(deferred)
+    }
+
+    @Test fun rejectedWithdrawalRetriesButAnAcceptedOneBlocksEvenTheLateReceiver() {
+        val effects = shiftedWait()
+        val original = effects.dispatch
+        effects.dispatch = { Dispatch.Rejected }
+        assertFalse(consumer().reconcile())
+        assertEquals(0, effects.withdrawals)
+        effects.dispatch = original
+        val confirm = interrupt(effects, throws = false)
+        assertFalse(effects.lateAlarm())
+        effects.posted = true
+        assertFalse(consumer().reconcile())
+        assertEquals(0, effects.withdrawals + effects.cancellationAttempts)
+        confirm()
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(0, sends + releases)
+    }
+
+    @Test fun interruptedAlarmAndPostCannotBeRetransmittedFromAnUnchangedOwner() {
+        val effects = shiftedWait()
+        effects.posted = true
+        assertFalse(consumer().reconcile())
+        val confirm = interrupt(effects, throws = true)
+        assertEquals(1, effects.cancellationAttempts)
+        effects.observe = { it.copy(installed = it.budget, platform = it.budget, posted = it.budget) }
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        effects.observe = { it }
+        confirm()
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(1, effects.cancellationAttempts)
+    }
+
+    @Test fun onlyAnIndependentlyUnspentGateSurvivesAnInterruptedRelease() {
+        val effects = shiftedWait()
+        effects.pause = false
+        assertTrue(consumer().reconcile())
+        val unspent = durable
+        interruptSpend = true
+        assertEquals("before release spend", assertFailsWith<IllegalStateException> { playOwn(consumer()) }.message)
+        assertEquals(unspent, durable)
+        assertEquals(0, releases)
+        interruptSpend = false
+        visit = fresh()
+        loseGate = true
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertNull(durable.current)
+        assertFalse(gate.replace(unspent, unspent))
+        loseGate = false
+        visit = fresh()
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertEquals(0, releases + sends)
+    }
+
+    @Test fun separateDismissalSurvivesInterruptionAndASecondAuthorizedWaitSurvivesBothOldSaves() {
+        val live = Triple(preference, durable, notice)
+        val effects = shiftedWait()
+        val edited = Triple(preference, durable, notice)
+        val stale = consumer()
+        effects.pause = false
+        effects.posted = true
+        effects.dropDismissal = true
+        assertFalse(stale.reconcile())
+        effects.dropDismissal = false
+        val confirm = interrupt(effects, throws = true)
+        assertEquals(2, effects.cancellationAttempts)
+        confirm()
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        loseRelease = true
+        assertFailsWith<IllegalStateException> { playOwn(consumer()) }
+        assertNull(durable.current)
+        assertEquals(1, releases)
+
+        // A new authorized finish and explicit live preference, independent of both old display copies.
+        key = key.copy(occurrence = key.occurrence + 1)
+        authorized = key
+        selection = Selection(key.title, key.occurrence, preference.selection.revision + 1)
+        preference = Preference(assertNotNull(selection), values)
+        own = null
+        durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
+        notice = Receipt(key)
+        visit = fresh()
+        assertTrue(app.finish(visit, Lines("sender", "next", "public")))
+        val next = shiftedWait()
+        assertSame(effects.owner, next.owner)
+        assertNotEquals(effects.target, next.target)
+        for ((prefs, saved, receipt) in listOf(live, edited)) {
+            assertNull(LiveSettings.Visit.recover(selection, prefs, cadence, false, NotificationPermission.Granted, null))
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            assertFalse(stale.reconcile())
+            assertFalse(effects.lateAlarm())
+            assertEquals(Result.Held, playOwn(stale))
+            assertEquals(first, durable.current?.gate)
+        }
+        next.pause = false
+        assertTrue(consumer().reconcile())
+        next.verify(pending = false)
+        loseRelease = false
+        assertEquals(Result.Released, playOwn(consumer()))
+        visit = fresh()
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertEquals(2, releases)
+        assertEquals(0, sends)
     }
 
     @Test fun confirmedWithdrawalResumesOnlyTheAlarmAndUnknownReadsHoldPlay() {
