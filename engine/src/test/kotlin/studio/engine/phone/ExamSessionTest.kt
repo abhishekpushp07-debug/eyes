@@ -117,8 +117,9 @@ internal class ExamSessionTest {
             session.intent(Intent.Unlock())
             time.advance(A_WHILE)
             // The other phone lies there locked too, until he takes it up.
-            while (session.state.value.director.run { locked || mode == DirectorMode.WAITING_FOCUS }) {
+            while (true) {
                 val screen = session.state.value.director
+                if (!screen.locked && screen.mode != DirectorMode.WAITING_FOCUS) break
                 val next = screen.notices.lastOrNull()
                 session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(checkNotNull(next).context))
                 time.advance(A_WHILE)
