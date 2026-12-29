@@ -156,10 +156,13 @@ public data class Sitting(
     )
 }
 
-/** Table `sittings` of an episode: one [Sitting] by its id. */
+/**
+ * Table `sittings` of an episode: one [Sitting] by its id. A picture table: it only says how the evening is written down,
+ * so another word in an outcome never begins a running episode again.
+ */
 public object Sittings {
     public val TABLE: StoryTable<Map<String, Sitting>> =
-        StoryTable("sittings", MapSerializer(String.serializer(), Sitting.serializer()))
+        StoryTable("sittings", MapSerializer(String.serializer(), Sitting.serializer()), picture = true)
 }
 
 /** The room, and the chats in which the writer has let the sitting begin, given somebody the floor or put a question. */

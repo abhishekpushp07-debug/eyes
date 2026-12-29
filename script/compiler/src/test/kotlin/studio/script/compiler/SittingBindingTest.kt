@@ -15,12 +15,14 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
 import studio.script.model.story.Sitting.Side
+import studio.script.model.story.Sittings
 import studio.script.model.story.StoryLine
 import studio.script.model.story.option
 import studio.script.model.story.question
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -88,10 +90,32 @@ internal class SittingBindingTest {
 
     @Test
     fun aSittingChangesNothingThatIsPlayed() {
-        val bound = room().pack
+        val bound = room()
         val plain = room(sitting = "").pack
-        // Without the table nothing is left of it, not in one byte. Its own hash is part of the header.
-        assertEquals(bytes(plain.withTables(emptyMap())), bytes(bound.withTables(emptyMap())))
+        // The table is all there is of it, to the byte. Its own hash is part of the header.
+        val table = mapOf(Sittings.TABLE.name to Sittings.TABLE.encode(bound.sittings))
+        assertEquals(bytes(plain.withTables(emptyMap(), table)), bytes(bound.pack.withTables(emptyMap())))
+    }
+
+    /** A saved evening begins again only when this hash is another one. The phone still takes the new words. */
+    @Test
+    fun aMendedWordNeverBeginsARunningEveningAgain() {
+        val before = room().pack.withHashes().header
+        val seat = "{ who = \"kit\", role = \"Chair\", side = \"bench\" },"
+        for ((old, new) in listOf(
+            "The claim stands." to "The claim holds.",
+            seat to "$seat { who = \"ash\", role = \"Friend\", side = \"ours\" },",
+            SITTING to "",
+        )) {
+            assertContains(SITTING, old)
+            val mended = room(SITTING.replace(old, new))
+            assertEquals(emptyList(), mended.problems, new)
+            val after = mended.pack.withHashes().header
+            assertEquals(before.structureHash, after.structureHash, new)
+            assertNotEquals(before.contentHash, after.contentHash, new)
+        }
+        val played = room(story = STORY.replace("Kit nods.", "Kit nods. · Nell waits.")).pack.withHashes().header
+        assertNotEquals(before.structureHash, played.structureHash, "another evening")
     }
 
     @Test
