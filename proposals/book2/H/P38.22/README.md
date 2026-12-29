@@ -71,6 +71,12 @@ To reproduce, run `SpokenVoiceTest.zeroVolumeBeforeTheNotificationArrivesReadsTh
 
 The optional `player/src/main` source for `:ui:phone` binds the P38.13 draft directly. Create a fresh `SpokenOutput(show, reader::read, player.voiceFor(line.occurrence, marks, index, owner, ui))` when presenting each voiced line. Pass the director's grant, including a connected call's existing grant, and use the same UI dispatcher for the host and player. The binding snapshots the marks, rejects stale occurrences and directs a cut only to its owner. The host waits for the player's result before allowing another announcement.
 
+Run `SpokenLineOutputTest.failedMuteCanRetryButOnlyThePlayerDrainReleasesTheCaption`. Mute while the
+clip sink throws on cut, restore the sink and call `host.reconcile()`. Previously the host waited without
+retrying. Reconciliation now repeats the pending cut for this request. P38.13 ignores repeats while a fade
+is in progress. The recording keeps its grant until the player confirms silence. A skipped line drops its
+caption, and a later line on the same call grant starts with no pending retry.
+
 For the joint JVM check, add this folder's `src/main` and `player/src` to the P38.13 compilation including its test fixture. Run `studio.ui.phone.SpokenLineOutputTest`. Keep `player/src/test` in that joint check because it uses the internal media constructor and `FakeLineClips`. The UI receives a player instance. Production construction inside `:media` still needs an adapter for the pinned clip player with confirmed completion and drain. Only the synthetic clip supplies those signals here. Measured fade, Android integration and wiring to P38.08, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
@@ -86,4 +92,19 @@ java -cp "$out:$cp" org.junit.runner.JUnitCore studio.ui.phone.SpokenA11yTest \
     studio.ui.phone.SpokenA11yHostTest studio.ui.phone.SpokenOutputTest studio.ui.phone.SpokenSurfaceTest \
     studio.ui.phone.PoliteReaderTest studio.ui.phone.SpokenVoiceTest studio.ui.phone.VoiceTransportTest \
     studio.ui.phone.VoiceSinkTest
+```
+
+For the synthetic joint run, continue in the same shell. Set `CALL_AUDIO` to the P28.12
+`CallAudio.kt` draft. Use the P37.02 ID fixture and a temporary copy of the P38.06 data
+class without serialization annotations or serializer imports. This checks playback only.
+
+```bash
+cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar"
+sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.AssetIdSerializer/d' \
+    ../P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt > "$out/SpokenMarks.kt"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
+    -classpath "$cp" -d "$out/joint" ../P37.02/checks/AssetId.kt "$CALL_AUDIO" "$out/SpokenMarks.kt" \
+    ../P38.13/src src/main player/src
+java -cp "$out/joint:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest \
+    studio.ui.phone.SpokenLineOutputTest
 ```

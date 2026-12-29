@@ -95,6 +95,46 @@ class SpokenLineOutputTest {
         assertEquals(emptyList<String>(), spoken)
     }
 
+    @Test fun failedMuteCanRetryButOnlyThePlayerDrainReleasesTheCaption() {
+        host.present(first)
+        host.reconcile()
+        assertEquals(0, clips.cuts)
+        clips.failCut = true
+        host.output(readerOn = true, soundOn = false)
+        assertEquals(1, clips.cuts)
+        assertNull(clips.cutMs)
+        clips.failCut = false
+        repeat(2) { host.reconcile() }
+        assertEquals(2, clips.cuts)
+        assertEquals(30, clips.cutMs)
+        assertSame(owner, path.current.value)
+        assertEquals(emptyList<String>(), spoken)
+        clips.drain(false)
+        host.reconcile()
+        assertNull(path.current.value)
+        assertEquals(listOf("A"), spoken)
+    }
+
+    @Test fun retryAfterSkipCannotCutTheNextLineOnTheSameCallGrant() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        check(path.acquire(call))
+        host.present(first, surface(1, call))
+        clips.failCut = true
+        host.skip(1)
+        host.present(Line(2, "B", voiced = true), surface(2, call))
+        clips.failCut = false
+        host.reconcile()
+        assertEquals(2, clips.cuts)
+        assertEquals(1, clips.plays)
+        clips.drain(false)
+        host.reconcile()
+        assertEquals(2, clips.plays)
+        assertEquals(2, clips.cuts)
+        clips.drain(true)
+        assertSame(call, path.current.value)
+        assertEquals(emptyList<String>(), spoken)
+    }
+
     @Test fun skipWaitsForTheOldFadeAndCannotInterruptTheNewOwner() {
         host.present(first)
         host.skip(1)

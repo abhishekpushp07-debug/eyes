@@ -18,8 +18,16 @@ internal fun SpokenLinePlayer.voiceFor(
     val captured = marks.copy(startsMs = marks.startsMs.toList())
     return voice@{ id, report ->
         if (id != occurrence) return@voice null
-        // A cut requests the fade. Only the suspended call can confirm its outcome and silence.
-        SpokenOutput.Request { _, _ -> cut(owner) }.start(ui, report) {
+        var stopping = false
+        val request = SpokenOutput.Request(status = {
+            // The player allows a retry after a sink failure and ignores it during a fade.
+            if (stopping) cut(owner)
+            null // Only the suspended call can confirm the outcome and silence.
+        }) { _, _ ->
+            stopping = true
+            cut(owner)
+        }
+        request.start(ui, report) {
             when (speak(captured, index, owner)) {
                 SpokenResult.Shown -> Signal.NOT_STARTED
                 SpokenResult.Played -> Signal.FINISHED
