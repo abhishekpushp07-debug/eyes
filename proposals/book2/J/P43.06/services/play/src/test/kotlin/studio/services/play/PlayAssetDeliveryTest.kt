@@ -23,17 +23,19 @@ class PlayAssetDeliveryTest {
         check(window.settle(first, null, 2, 7))
         check(window.admit(client, file, 3, true) == null)
         val wrong = ForegroundAttempts.Dispatch(client, file, 1, 1, first.transfer)
-        check(!window.verify(wrong, 7, false, 3))
-        check(!window.verify(first, 8, true, 3) && !window.verify(first, 7, false, 1))
+        check(!window.verify(window.authority, wrong, 7, false, 3))
+        check(!window.verify(window.authority, first, 8, true, 3) &&
+            !window.verify(window.authority, first, 7, false, 1))
         val newer = checkNotNull(window.admit(client, file.copy(version = "2"), 3, true))
-        check(window.verify(first, 7, false, 100))
-        check(!window.verify(first, 7, true, 101) && window.active === newer)
-        check(window.settle(newer, null, 101, 8) && window.verify(newer, 8, true, 102))
+        check(window.verify(window.authority, first, 7, false, 100))
+        check(!window.verify(window.authority, first, 7, true, 101) && window.active === newer)
+        check(window.settle(newer, null, 101, 8) && window.verify(window.authority, newer, 8, true, 102))
         check(window.admit(client, file, 1099, true) == null)
         check(window.admit(client, file, 1100, false) == null)
         val second = checkNotNull(window.admit(Any(), file, 1100, true))
         check(second.number == 2 && window.settle(second, null, 1101, 9))
-        check(!window.verify(first, 9, false, 1102) && window.verify(second, 9, true, 1102))
+        check(!window.verify(window.authority, first, 9, false, 1102) &&
+            window.verify(window.authority, second, 9, true, 1102))
         check(window.admit(client, file, 1102, false)?.number == 3)
     }
 
@@ -44,7 +46,7 @@ class PlayAssetDeliveryTest {
         val first = checkNotNull(window.admit(client, file, 0, true))
         check(!window.beginForeground(2) && window.requestStop(first))
         check(!window.beginForeground(2) && window.settle(first, null, 1, 9))
-        check(!window.beginForeground(2) && window.verify(first, 9, true, 1))
+        check(!window.beginForeground(2) && window.verify(window.authority, first, 9, true, 1))
         vacant = false
         check(!window.beginForeground(2))
         vacant = true
@@ -213,18 +215,19 @@ class PlayAssetDeliveryTest {
         check(session.settle(first, null, 1, 7))
         val newer = checkNotNull(session.admit(Any(), file.copy(version = "2"), 2, true))
         val copy = ForegroundAttempts.Dispatch(client, file, 1, 0, first.transfer)
-        check(!session.discard(copy, 7, 2) { _, _ -> error("wrong original") })
-        check(!session.discard(first, 8, 2) { _, _ -> error("wrong generation") })
-        check(!session.discard(first, 7, 0) { _, _ -> error("predates install") })
-        check(!session.discard(first, 7, 2) { issued, gen ->
+        check(!session.discard(session.authority, copy, 7, 2) { _, _ -> error("wrong original") })
+        check(!session.discard(session.authority, first, 8, 2) { _, _ -> error("wrong generation") })
+        check(!session.discard(session.authority, first, 7, 0) { _, _ -> error("predates install") })
+        check(!session.discard(session.authority, first, 7, 2) { issued, gen ->
             check(issued === first && gen == 7L)
-            check(!session.discard(first, 7, 2) { _, _ -> error("reentry") })
+            check(!session.discard(session.authority, first, 7, 2) { _, _ -> error("reentry") })
             false
         })
-        check(!session.verify(first, 7, true, 3) && !session.verify(first, 7, false, 3))
-        check(!session.discard(first, 7, 3) { _, _ -> error("different event") })
-        check(session.discard(first, 7, 2) { issued, gen -> issued === first && gen == 7L })
-        check(!session.discard(first, 7, 2) { _, _ -> error("duplicate") })
+        check(!session.verify(session.authority, first, 7, true, 3) &&
+            !session.verify(session.authority, first, 7, false, 3))
+        check(!session.discard(session.authority, first, 7, 3) { _, _ -> error("different event") })
+        check(session.discard(session.authority, first, 7, 2) { issued, gen -> issued === first && gen == 7L })
+        check(!session.discard(session.authority, first, 7, 2) { _, _ -> error("duplicate") })
         check(session.active === newer && session.settle(newer, null, 5))
         check(session.admit(client, file, 1001, true) == null)
         check(session.admit(client, file, 1002, false) == null)
@@ -234,16 +237,18 @@ class PlayAssetDeliveryTest {
     @Test fun inconclusiveDiscardRetainsChargeAndBlocksRotationAndLateReplay() {
         val first = checkNotNull(session.admit(client, file, 0, true))
         check(session.settle(first, null, 1, 7))
-        check(runCatching { session.discard(first, 7, 2) { _, _ -> throw java.io.IOException() } }.isFailure)
+        check(runCatching {
+            session.discard(session.authority, first, 7, 2) { _, _ -> throw java.io.IOException() }
+        }.isFailure)
         check(!session.beginForeground(1) && session.admit(client, file, 99, true) == null)
-        check(session.discard(first, 7, 2) { _, _ -> true })
+        check(session.discard(session.authority, first, 7, 2) { _, _ -> true })
         check(session.beginForeground(1))
         check(session.admit(client, file, 1001, true) == null && session.admit(client, file, 1002, false) == null)
         val retry = checkNotNull(session.admit(Any(), file, 1002, true))
         check(retry.number == 1 && session.settle(retry, null, 1003, 8))
-        check(!session.discard(first, 7, 2) { _, _ -> error("old generation") })
-        check(!session.discard(first, 8, 1004) { _, _ -> error("old receipt") })
-        check(session.verify(retry, 8, true, 1004) && session.beginForeground(2))
+        check(!session.discard(session.authority, first, 7, 2) { _, _ -> error("old generation") })
+        check(!session.discard(session.authority, first, 8, 1004) { _, _ -> error("old receipt") })
+        check(session.verify(session.authority, retry, 8, true, 1004) && session.beginForeground(2))
     }
 
     @Test fun transportRestoresExactUnresolvedTerminalsWithoutRevivingOldSnapshots() {
@@ -254,13 +259,14 @@ class PlayAssetDeliveryTest {
         check(session.settle(second, null, 3, 8))
         check(!session.pinDiscard(first, 8, 4) && !session.pinDiscard(second, 8, 2))
         check(session.pinDiscard(first, 7, 4) && !session.pinDiscard(first, 7, 5))
-        check(initial.discardedAt == null && !session.verify(first, 7, true, 5))
-        check(session.verify(second, 8, true, 5))
+        check(initial.discardedAt == null && !session.verify(session.authority, first, 7, true, 5))
+        check(session.verify(session.authority, second, 8, true, 5))
         val restored = session.pending().single()
         check(restored.attempt === first && restored.generation == 7L && restored.discardedAt == 4L)
-        check(!session.discard(first, 7, 4) { _, _ -> false })
+        check(!session.discard(session.authority, first, 7, 4) { _, _ -> false })
         check(session.pending().single().attempt === first && !session.beginForeground(1))
-        check(session.discard(first, 7, 4) { original, generation -> original === first && generation == 7L })
+        check(session.discard(session.authority, first, 7, 4) { original, generation -> original === first &&
+            generation == 7L })
         check(session.pending().isEmpty() && !session.pinDiscard(restored.attempt, 7, 4))
         check(session.admit(Any(), file, 1003, true) == null)
         check(session.admit(Any(), file, 1004, true)?.number == 2)
@@ -279,9 +285,9 @@ class PlayAssetDeliveryTest {
         check(!session.matchesPending(prior + ForegroundAttempts.Pending(second, 10, null)))
         check(session.pinDiscard(second, 9, 4))
         check(!session.matchesPending(both) && session.matchesPending(session.pending()))
-        check(session.discard(second, 9, 4) { _, _ -> true })
+        check(session.discard(session.authority, second, 9, 4) { _, _ -> true })
         check(session.matchesPending(prior))
-        check(session.verify(first, 7, true, 5))
+        check(session.verify(session.authority, first, 7, true, 5))
         check(!session.matchesPending(prior) && session.matchesPending(emptyList()))
     }
 
@@ -300,7 +306,8 @@ class PlayAssetDeliveryTest {
         check(session.bindPending(session.pending()) { restored.add(it.attempt) })
         check(restored == listOf(first, next) && next.client !== first.client)
         check(session.admit(client, next.id, 4, true) == null)
-        check(session.verify(next, 8, true, 4) && session.verify(first, 7, true, 4))
+        check(session.verify(session.authority, next, 8, true, 4) &&
+            session.verify(session.authority, first, 7, true, 4))
     }
 
     @Test fun reservationChangesAndPartialBindingsInvalidateTheCandidate() {
@@ -314,7 +321,35 @@ class PlayAssetDeliveryTest {
         check(!session.bindPending(snapshot) { session.settle(next, null, 3) })
         check(session.matchesPending(snapshot) && session.bindPending(snapshot) { it.attempt === first })
         check(!session.bindPending(snapshot) { session.pinDiscard(first, 7, 4) })
-        check(!session.verify(first, 7, true, 5))
+        check(!session.verify(session.authority, first, 7, true, 5))
         check(session.pending().single().discardedAt == 4L)
+    }
+
+    @Test fun identicalInventoryCannotReviveThePreviousWriter() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val entries = session.pending()
+        check(session.bindPending(entries) { true })
+        val old = session.authority
+        check(!session.bindPending(entries) { false } && session.authority === old)
+        check(!session.bindPending(entries) { session.bindPending(entries) { true } })
+        check(session.matchesPending(entries) && session.authority !== old)
+        check(!session.verify(old, first, 7, true, 2) && !session.verify(old, first, 7, false, 2))
+        check(!session.discard(old, first, 7, 2) { _, _ -> error("old writer") })
+        check(!session.beginForeground(1) && session.verify(session.authority, first, 7, true, 3))
+        check(session.beginForeground(1))
+    }
+
+    @Test fun replacementDuringRemovalKeepsTheExactTerminalForTheNewWriter() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val old = session.authority
+        check(!session.discard(old, first, 7, 2) { _, _ -> session.bindPending(session.pending()) { true } })
+        val pinned = session.pending().single()
+        check(pinned.attempt === first && pinned.discardedAt == 2L && !session.beginForeground(1))
+        check(!session.discard(old, first, 7, 2) { _, _ -> error("old writer") })
+        check(session.discard(session.authority, first, 7, 2) { _, _ -> true })
+        check(session.admit(client, file, 1001, true) == null)
+        check(session.admit(client, file, 1002, true)?.number == 2)
     }
 }

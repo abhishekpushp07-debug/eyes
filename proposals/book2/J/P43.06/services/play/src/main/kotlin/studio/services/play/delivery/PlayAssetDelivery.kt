@@ -9,6 +9,8 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     private val failed = mutableMapOf<UnitId, Failure>()
     private val staged = mutableMapOf<UnitId, Installed>()
     private var foreground = 0L
+    var authority: Any = Any()
+        private set
     var active: Dispatch? = null
         private set
     var stopping = false
@@ -36,6 +38,7 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     fun beginForeground(sequence: Long): Boolean {
         if (sequence <= foreground || active != null || staged.isNotEmpty() || !vacant()) return false
         foreground = sequence
+        authority = Any()
         counts.clear()
         return true
     }
@@ -104,7 +107,8 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         staged[attempt.id]?.takeIf { it.attempt === attempt && it.generation == generation && at >= it.at }
 
     /** A verified marker or definitive corruption resolves the original charge at discovery time. */
-    fun verify(attempt: Dispatch, generation: Long, valid: Boolean, nowMs: Long): Boolean {
+    fun verify(writer: Any, attempt: Dispatch, generation: Long, valid: Boolean, nowMs: Long): Boolean {
+        if (writer !== authority) return false
         val installed = installation(attempt, generation, nowMs) ?: return false
         if (installed.discardedAt != null) return false
         resolve(attempt, valid, nowMs)
@@ -127,17 +131,19 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
 
     /** Build detached receipts. Publish them only if this handover still describes the same writer state. */
     fun bindPending(snapshot: List<Pending>, bind: (Pending) -> Boolean): Boolean {
+        val writer = authority
         val reservation = active
         val stop = stopping
         val end = terminal
         val sequence = foreground
         val entries = snapshot.toList()
         fun current() = active === reservation && stopping == stop && terminal === end &&
-            foreground == sequence && matchesPending(entries)
+            writer === authority && foreground == sequence && matchesPending(entries)
         if (!current()) return false
         for (entry in entries) {
             if (!bind(entry) || !current()) return false
         }
+        authority = Any()
         return true
     }
 
@@ -149,13 +155,15 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         return true
     }
 
-    fun discard(attempt: Dispatch, generation: Long, at: Long, removed: (Dispatch, Long) -> Boolean): Boolean {
-        if (!pinDiscard(attempt, generation, at)) return false
+    fun discard(
+        writer: Any, attempt: Dispatch, generation: Long, at: Long, removed: (Dispatch, Long) -> Boolean,
+    ): Boolean {
+        if (writer !== authority || !pinDiscard(attempt, generation, at)) return false
         val installed = staged.getValue(attempt.id)
         if (installed.scanning) return false
         installed.scanning = true
         try {
-            if (!removed(attempt, generation)) return false
+            if (!removed(attempt, generation) || writer !== authority) return false
         } finally {
             installed.scanning = false
         }
