@@ -16,8 +16,8 @@ internal class SpeechProfileTest {
 
     @Test
     fun aBreathIsTakenBetweenSentencesOnly() {
-        assertEquals(TWO_WORDS + BREATH, speech.durationMs("Haan. Bolo."))
-        assertEquals(TWO_WORDS + BREATH, speech.durationMs("“Haan?” Bolo"))
+        assertEquals(TWO_WORDS + BREATH, speech.durationMs("Yes. Speak."))
+        assertEquals(TWO_WORDS + BREATH, speech.durationMs("“Yes?” Speak"))
         assertEquals(TWO_WORDS + BREATH, speech.durationMs("हाँ। बोलो"))
         assertEquals(TWO_WORDS, speech.durationMs("at 21.15"))
     }

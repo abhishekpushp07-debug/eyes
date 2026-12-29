@@ -25,7 +25,8 @@ internal class ClockTrack {
     var policy: TimePolicy = TimePolicy.Standard
     var span: SpanRun? = null
     private var fuse: Fuse? = null
-    private var live = false
+    var live = false
+        private set
     private var asking = false
 
     /** The end of the stretch, while it is one that comes by itself. No question inside can outlive it. */
@@ -52,6 +53,26 @@ internal class ClockTrack {
     ) {
         if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
     }
+
+    /** The phone was put away with this question in front of him. */
+    fun resume(
+        interaction: Int,
+        clock: Countdown,
+        closesAt: StoryInstant?,
+    ) {
+        fuse = Fuse(interaction, clock, closesAt, seen = true)
+    }
+
+    /** What the open question will have left. One he has not seen has all its time and is nothing to keep. */
+    fun left(ms: Long): Pair<Int, Countdown>? {
+        val over = spentAt(ms) != null
+        val open = fuse?.takeIf { it.seen || over } ?: return null
+        val clock = if (asking) open.clock.spend(ms, policy) else open.clock
+        return open.interaction to if (over) clock.endingAfter(NOW) else clock
+    }
+
+    /** Only a save brings back a question whose time is over and that has not called out. */
+    val overdue: Boolean get() = fuse?.let { it.clock.spent && !it.called } == true
 
     /** A clock ends with its question. */
     fun keep(interaction: Int?) {
@@ -131,6 +152,7 @@ internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.
 /** Called whenever the queue rests. Nothing but the question itself may stand in front of the player. */
 internal fun Playback.runClocks(live: Boolean) {
     if (current.mode == DirectorMode.ENDED) clocks.span = null
+    if (live && clocks.overdue) endClocks()
     clocks.closeSpent()
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() else awaitsReturn()
     clocks.run(live && !current.locked, asked)
@@ -152,7 +174,7 @@ internal fun Playback.endClocks() {
 }
 
 /** The screen moves its clocks by itself. It is told only what it cannot know. */
-private fun Playback.showClocks() {
+internal fun Playback.showClocks() {
     val now = clock.monotonicMs()
     val deadline = current.deadline.unless(clocks.deadline(now)) { copy(remainingMs = it.remainingMs) }
     val span = current.span.unless(clocks.stretch(now)) { copy(remainingMs = it.remainingMs) }

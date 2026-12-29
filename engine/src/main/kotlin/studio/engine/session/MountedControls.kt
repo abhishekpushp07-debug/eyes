@@ -25,7 +25,7 @@ internal fun SessionState.viewAfter(
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.EditPage -> withDraft(intent, manifest)
         is Intent.CoachSeen -> withCoachSeen(intent)
-        is Intent.Look -> withLook(intent)
+        is Intent.Look, is Intent.Watch -> withOpened(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
@@ -39,13 +39,27 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
 }
 
-/** The same thing may be opened twice, and each time took its minutes. */
-private fun SessionState.withLook(intent: Intent.Look): ViewState {
-    val looks = viewState.player.looks
-    if (intent.playback != playback || status != SessionStatus.PLAYING || looks.size >= MAX_ENTRIES) return viewState
-    val phone = Phones.inHand(this)?.phone ?: return viewState
-    val look = ViewState.Look(episode.season.value, episode.episode, phone, intent.target)
-    return viewState.copy(player = viewState.player.copy(looks = looks.adding(look)))
+/** The same thing may be looked at twice, and each time took its minutes. A post is opened once and for all. */
+private fun SessionState.withOpened(intent: Intent): ViewState {
+    val player = viewState.player
+    if (status != SessionStatus.PLAYING) return viewState
+    val next =
+        when (intent) {
+            is Intent.Look if intent.playback == playback && player.looks.size < MAX_ENTRIES -> {
+                val phone = Phones.inHand(this)?.phone ?: return viewState
+                val look = ViewState.Look(episode.season.value, episode.episode, phone, intent.target)
+                player.copy(looks = player.looks.adding(look))
+            }
+
+            is Intent.Watch if intent.playback == playback && player.watched.size < MAX_ENTRIES -> {
+                player.copy(watched = player.watched.adding(intent.id))
+            }
+
+            else -> {
+                player
+            }
+        }
+    return if (next == player) viewState else viewState.copy(player = next)
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
@@ -115,6 +129,7 @@ internal fun SessionState.allows(
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
+        is Input.Timeout -> screen.letsPass
         else -> allowsDecision(input)
     }
 }

@@ -203,7 +203,8 @@ internal class Playback(
         // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
         val paid = if (rhythm == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
         // A restored recap can be saved again before fixedWait consumes the offset.
-        return current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
+        val screen = current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
+        return screen.copy(clocks = clocks.snapshot(sinceWake()))
     }
 
     fun cancelWait() {
