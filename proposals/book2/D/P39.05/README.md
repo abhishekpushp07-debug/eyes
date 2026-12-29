@@ -42,3 +42,8 @@ java -XX:-UsePerfData -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx384
   -jvm-target 17 -Werror -cp "${cp%:}" -d "$out" engine/src
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.engine.GateControlTest
 ```
+
+Recovery checks the complete selected receipt before returning Waiting, even when no
+write is needed. Another handle may already have shortened or cleared this same wait.
+On Held, discard stale projections and re-read the independent selection. Never restore
+a longer wait from a display copy. GateControlTest includes two competing-reader cases.

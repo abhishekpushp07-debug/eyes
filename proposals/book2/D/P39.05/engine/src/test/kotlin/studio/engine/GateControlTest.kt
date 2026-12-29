@@ -235,4 +235,26 @@ class GateControlTest {
         assertNull(restore(1))
         assertEquals(0, starts)
     }
+
+    @Test fun clearedWaitCannotReturnAsWaitingFromAnOlderHandle() {
+        val stale = assertNotNull(restore())
+        val fresh = assertNotNull(restore())
+        assertEquals(Result.Held, fresh.resume(copy, OpenNow) { false })
+        repeat(2) {
+            assertEquals(Result.Held, stale.resume(copy.copy()) { error("obsolete") })
+        }
+        assertEquals(Result.Released, fresh.resume(assertNotNull(fresh.saved)) { true })
+        assertEquals(1, starts)
+    }
+
+    @Test fun rollbackCapReplacesTheDeadlineForEveryReaderOfTheOccurrence() {
+        val stale = assertNotNull(restore())
+        val fresh = assertNotNull(restore())
+        now = 2
+        assertEquals(Result.Waiting, fresh.resume(copy) { error("early") })
+        now = 6
+        assertEquals(Result.Held, stale.resume(copy) { error("obsolete") })
+        assertEquals(Result.Released, fresh.resume(assertNotNull(fresh.saved)) { true })
+        assertEquals(1, starts)
+    }
 }

@@ -37,14 +37,17 @@ internal class GateControl(
             if (original != null && receipt.setAt > original.untilEpochMs) return null
             if (gate != null && (original == null || gate.reason != original.reason ||
                     gate.untilEpochMs > original.untilEpochMs)) return null
-            return GateControl(nowEpochMs, { journal.selected()?.current?.occurrence }).apply {
+            // A peer can shorten or clear the gate without changing the occurrence.
+            var prior = receipt
+            return GateControl(nowEpochMs, {
+                prior.current?.occurrence?.takeIf { journal.selected() == prior }
+            }).apply {
                 high = Long.MAX_VALUE
                 saved = current
                 start = reveal
                 if (gate != null && original != null) {
                     capAt = { now -> effectiveEnd(receipt.setAt, original.untilEpochMs, now) }
                 }
-                var prior = receipt
                 advance = { next ->
                     val updated = prior.copy(current = next)
                     journal.replace(prior, updated).also { if (it) prior = updated }
