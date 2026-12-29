@@ -7,6 +7,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -18,9 +19,12 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.Body
 import studio.script.model.ir.Moment
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Edit
 import studio.testkit.Fixtures
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -29,6 +33,7 @@ import kotlin.test.assertTrue
 internal class SocialTitleTest {
     @get:Rule
     val temp = TemporaryFolder()
+    private val page = ThreadId("page")
     private val folder = Fixtures.repoRoot().resolve("titles/_fixtures/p63")
     private val episodes by lazy {
         val read = DevelopmentInputs.read(folder)
@@ -76,9 +81,9 @@ internal class SocialTitleTest {
     }
 
     @Test
-    fun whoeverKeepsNothingAnswersAllThreeAndReachesTheEnd() {
+    fun whoeverKeepsNothingAnswersEveryQuestionAndReachesTheEnd() {
         val played = season { _, _ -> null }
-        assertEquals(setOf("P03", "P04", "P05"), played.last().held(), "The list went with the story")
+        assertEquals(setOf("P03", "P04", "P05", "P08"), played.last().held(), "The list went with the story")
         assertEquals(QUESTIONS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
     }
 
@@ -95,8 +100,51 @@ internal class SocialTitleTest {
         }
     }
 
+    /** Rasmus changed his comment. Each pin of it has the words and the minute of its own line, and only the first ones prove it. */
+    @Test
+    fun onlyWhatHeAskedFirstProvesThatHeDidNotKnow() {
+        val question =
+            episodes
+                .first()
+                .pack.interactions
+                .indexOfFirst { it.prompt == "Show him when he did not know." }
+        val lines =
+            season { _, _ -> null }
+                .first()
+                .world.threads
+                .getValue(page)
+                .items
+        val asked = lines.single { (it as? Item.Bubble)?.body == Body.Text("Which hook?") }
+        val changed = lines.single { (it as? Item.Pill)?.event?.kind == Edit.EDITED }
+        assertEquals("18:31", asked.at?.clock.toString())
+        assertNotEquals(asked.at, changed.at)
+        for ((line, right) in listOf(asked to true, changed to false)) {
+            val shown = Input.Present(question, PlayerPin(page, line.seq, 1))
+            val plan = mutableListOf(Input.SavePin(page, line.seq), shown)
+            val (evening, morning) =
+                season { _, moves ->
+                    val open = moves.any { it is Input.Present && it.interaction == question }
+                    plan.firstOrNull()?.takeIf { it != shown || open }?.also(plan::remove)
+                }
+            assertEquals(right, "P06" in morning.held())
+            assertEquals(if (right) 0 else 1, assertNotNull(evening.world.result).stats.proofsWrong)
+            assertEquals(2, evening.right(), "Who has only the new words shows him the notice on her phone")
+        }
+    }
+
+    /** Whoever took the comment too late still has the notice on her phone. Without it the writer may not ask. */
+    @Test
+    fun theQuestionNeedsAWayForWhoeverCameTooLate() {
+        val copy = temp.newFolder("p63")
+        assertTrue(folder.toFile().copyRecursively(copy, overwrite = true))
+        val script = copy.resolve("seasons/s1/e1.story")
+        script.writeText(script.readLines().filterNot { it.startsWith("- [pin P08]") }.joinToString("\n"))
+        val says = DevelopmentInputs.read(copy.toPath()).problemsOrEmpty().map { it.message }
+        assertContains(says.single(), "\"Show him when he did not know.\" cannot be answered on every road: the comment")
+        assertContains(says.single(), "has other words since e1 line 9")
+    }
+
     private fun World.stopped(frame: Int): Input? {
-        val page = ThreadId("page")
         val reel = threads[page]?.items?.find { (it as? Item.Bubble)?.body == Body.Text("Closing the counter.") }
         if (reel == null || inventory.playerPins.isNotEmpty() || episode.episode > 1) return null
         return Input.SavePin(page, reel.seq, Moment(AssetId("counter"), frame))
@@ -139,6 +187,6 @@ internal class SocialTitleTest {
         const val RUNS = 2000
         const val SEED = 63L
         const val OFTEN = 50
-        const val QUESTIONS = 3
+        const val QUESTIONS = 4
     }
 }
