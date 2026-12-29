@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.delay
@@ -45,6 +44,7 @@ import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
+import kotlin.math.roundToInt
 
 /**
  * The faders of [desk]. Whoever never moved one is shown once that he can: the voice goes a little down and comes back. With still

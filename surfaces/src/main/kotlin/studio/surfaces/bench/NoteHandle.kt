@@ -32,8 +32,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import studio.script.model.words.P62Words
 import studio.surfaces.coach.CoachHint
@@ -42,6 +40,8 @@ import studio.surfaces.coach.Gesture
 import studio.surfaces.coach.showGestureCoach
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Whether something has still to be shown, and what is done once it was: it is shown to a player once, for all titles. */
 @Stable

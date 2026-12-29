@@ -7,8 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -20,6 +18,8 @@ import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundHour
 import studio.ui.kit.tokens.MotionTokens
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** What the sound of a bench is doing. A [BROKEN] one is silent for good; pictures and words go on under the finger. */
 public enum class BenchRun { RESTS, RUNS, BROKEN }

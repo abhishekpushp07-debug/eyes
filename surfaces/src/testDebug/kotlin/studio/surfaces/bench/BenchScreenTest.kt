@@ -13,9 +13,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +29,9 @@ import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The whole bench, moved by its own keys. One recording lies on it, and two hours are known. */
 @Suppress("MagicNumber")
