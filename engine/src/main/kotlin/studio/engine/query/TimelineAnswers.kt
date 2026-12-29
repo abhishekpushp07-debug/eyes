@@ -68,15 +68,9 @@ internal fun TitleSession.standsOnLine(
     }
 }
 
-/** The message of an option as it can be read, in full. */
-internal fun TitleSession.lineMessage(
-    frame: SessionState,
-    message: Target.Message,
-): Target? =
-    nightLine(frame, all = true)
-        .entries
-        .firstOrNull { message.matches(it.source) }
-        ?.source
+/** Every message he could keep for the line, as it can be read, in full. */
+internal fun TitleSession.lineMessages(frame: SessionState): List<Target> =
+    nightLine(frame, all = true).entries.map { it.source }.filterIsInstance<Target.Message>()
 
 private fun TitleSession.nightLine(
     frame: SessionState,

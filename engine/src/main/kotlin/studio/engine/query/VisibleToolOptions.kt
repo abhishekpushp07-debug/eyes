@@ -129,7 +129,9 @@ private fun TitleSession.visibleMessage(
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =
     sequence {
-        val board = frame.interaction?.let { argumentView(frame, it) } ?: return@sequence
+        val prompt = frame.interaction ?: return@sequence
+        if (prompt.tool == TIMELINE) return@sequence yieldAll(lineMessages(frame))
+        val board = argumentView(frame, prompt) ?: return@sequence
         yieldAll(board.evidence.map { it.first })
         for (page in argumentFiles(frame)) yieldAll(page.passages.map { it.first })
     }
