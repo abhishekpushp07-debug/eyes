@@ -331,3 +331,52 @@ async function deletionRace(nested: boolean, wrapped = false) {
   assert.equal(live.size, 49)
   assert.equal((await a.prepare(day))!.choiceDocuments(() => assert.fail("49 votes")), null)
 }
+
+test("lost deletion reply retires a bound listing and a slow upload of vote 50", async () => {
+  const live = new Map(rows)
+  const removing = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const captured = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const store: Objects = {
+    async put(d, key, raw) {
+      live.set(d + "/" + key, raw)
+      return true
+    },
+    async remove(keys) {
+      for (const key of keys) live.delete(day + "/" + key)
+      removing.resolve()
+      await resume.promise
+      throw Error("uncertain replacement")
+    }
+  }
+  const reader = dailySnapshots(store, async () => {
+    const copy = [...live]
+    captured.resolve()
+    await release.promise
+    return copy
+  })
+  const writer = dailySnapshots({ ...store, storageScope: store }, async () => live)
+  const first = (await writer.prepare(day))!
+  const listing = reader.prepare(day)
+  await captured.promise
+  const deletion = collect(new Request("https://collector.invalid/delete", {
+    method: "POST", body: JSON.stringify({ ids: [id(49)] })
+  }), writer.objects)
+  await removing.promise
+  const stream = new TransformStream<Uint8Array, Uint8Array>()
+  const init = { method: "POST", body: stream.readable, duplex: "half" }
+  const upload = collect(new Request("https://collector.invalid/usage", init), reader.objects)
+  resume.resolve()
+  assert.equal((await deletion).status, 503)
+  release.resolve()
+  assert.equal(await listing, null)
+  assert.equal(first.privateCounts(), null)
+  const body = stream.writable.getWriter()
+  await body.write(new TextEncoder().encode(rows[49][1]))
+  await body.close()
+  assert.equal((await upload).status, 503)
+  const reduced = (await reader.prepare(day))!
+  assert.deepEqual(reduced.privateCounts(), foldDay(day, rows.slice(0, 49)))
+  assert.equal(reduced.choiceDocuments(() => assert.fail("49 votes")), null)
+})

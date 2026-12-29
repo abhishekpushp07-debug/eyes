@@ -101,3 +101,9 @@ vote on one adapter. The other cannot prepare or confirm its deletion until the 
 settles. A successful retry through that second adapter must retire the first preview
 and suppress the remaining 49. Unbound aliases, raw storage mutations, late arrivals
 and separate processes remain outside this guard. Require atomic publication at storage.
+
+Use the P46.09 handler that fences unread uploads on uncertain deletion. Pause
+a 50-row listing, remove vote 50 through a second bound adapter and lose the
+reply. Start reading a delayed upload before the failure is reported. Expect
+both requests to return 503, the paused listing to yield null and only 49 rows
+on a fresh read. No shares may be prepared from that reduced set.
