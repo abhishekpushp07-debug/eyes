@@ -138,8 +138,7 @@ internal object PaperSample {
             "machine",
             sheet("first", "Letter", letter, machine = first),
             listOf(sheet("second", "Statement", letter.reversed(), machine = second)),
-            emptyList(),
-            2,
+            owed = listOf("same", "apart").associate { ClaimId(it) to 2 },
         )
 
     /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -76,7 +78,15 @@ internal class DrawnPaper(
                     contentScale = ContentScale.FillBounds,
                 )
             } else {
-                page?.let { it.draw(it.pages) }
+                // A page is drawn in the shape of a whole sheet. On half a sheet it hangs from the top, or its first lines are cut off.
+                page?.let {
+                    val hung =
+                        Modifier.matchParentSize().clipToBounds().wrapContentHeight(
+                            Alignment.Top,
+                            unbounded = true,
+                        )
+                    Box(hung) { it.draw(it.pages) }
+                }
             }
         }
     }
@@ -182,8 +192,9 @@ internal fun PaperDesk.verdict(
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
         for ((claim, word) in listOf(SAME to same, APART to apart)) {
             answerAction(lex.text(word), body) {
-                few = !question.enough(proof.size)
-                if (!few) submit(Target.Against(ClaimId(claim), SetOf(proof.toSet())))
+                val said = ClaimId(claim)
+                few = !question.enough(proof.size, said)
+                if (!few) submit(Target.Against(said, SetOf(proof.toSet())))
             }
         }
     }

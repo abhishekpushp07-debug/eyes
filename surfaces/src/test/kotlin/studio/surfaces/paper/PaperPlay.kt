@@ -22,6 +22,9 @@ internal class PaperPlay(
 ) {
     fun says(text: String): Boolean = screen.nodes().any { text in it.label || text in it.description }
 
+    /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
+    fun shows(text: String): Boolean = screen.nodes().any { text in it.label && !it.boundsInRoot.isEmpty }
+
     /** Everything a reader could be told, one entry for each thing on the screen. */
     fun spoken(): List<String> = screen.nodes().map { "${it.label} ${it.description} ${it.state()}" }
 
