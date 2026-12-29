@@ -86,13 +86,7 @@ public object Emitter {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
             val title = titlePack(source, cast, words, episodes, media, options.release, history)
-            val books =
-                seasons
-                    .firstOrNull()
-                    ?.books
-                    ?.packed
-                    .orEmpty()
-            files["title.pack"] = title.copy(files = directory.getOrNull(), tables = books).encode()
+            files["title.pack"] = title.copy(files = directory.getOrNull(), tables = seasons.tables()).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
         if (files.isNotEmpty()) {

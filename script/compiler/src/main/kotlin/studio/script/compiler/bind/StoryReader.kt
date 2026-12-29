@@ -27,12 +27,6 @@ import studio.script.model.nearestKey
 import studio.script.model.story.StoryLine
 import studio.script.model.story.WriterOnly
 
-/** One table entry as the checks see it, with everything the writer wrote, and as the pack keeps it. */
-internal class StoryEntry<T>(
-    val value: T,
-    val packed: JsonElement,
-)
-
 /** What words of the script stand for. A fault comes back with the line of the file that holds the words. */
 internal interface ScriptWords {
     fun line(
@@ -58,27 +52,18 @@ internal class StoryReader(
 ) {
     val problems = mutableListOf<Problem>()
 
-    fun <T> read(
+    /** Null when anything in it is wrong. */
+    fun <T : Any> read(
         type: KSerializer<T>,
         source: JsonElement,
         path: String,
-    ): StoryEntry<T>? {
+    ): T? {
         val before = problems.size
         val clean = element(path, source, type.descriptor)
         if (problems.size > before) return null
-        return try {
-            val value = format.decodeFromJsonElement(type, clean)
-            StoryEntry(value, format.encodeToJsonElement(type, value).packed(type.descriptor))
-        } catch (error: IllegalArgumentException) {
-            reject(
-                path,
-                error.message
-                    .orEmpty()
-                    .lineSequence()
-                    .first(),
-            )
-            null
-        }
+        val read = decodeAt(type, clean, path)
+        read.fault?.let { (at, message) -> reject(at, message) }
+        return read.value
     }
 
     private fun element(
@@ -123,9 +108,14 @@ internal class StoryReader(
         value: JsonObject,
         type: SerialDescriptor,
     ): JsonObject {
-        value.keys.forEach { scalar(path.key(it), JsonPrimitive(it), type.getElementDescriptor(FIRST)) }
+        val word = type.getElementDescriptor(FIRST)
         val item = type.getElementDescriptor(MAP_VALUE)
-        return JsonObject(value.mapValues { (name, child) -> element(path.key(name), child, item) })
+        return JsonObject(
+            value.entries.associate { (name, child) ->
+                val key = scalar(path.key(name), name.asKey(word), word)
+                (key as? JsonPrimitive)?.content.orEmpty() to element(path.key(name), child, item)
+            },
+        )
     }
 
     private fun fields(
@@ -172,8 +162,8 @@ internal class StoryReader(
         ref: SourceRef,
     ): Outcome<JsonElement>? =
         when (type) {
-            LINE -> words.line(text, ref).map { format.encodeToJsonElement(it) }
-            TARGET -> words.target(text, ref).map { format.encodeToJsonElement<Target>(it) }
+            LINE -> words.line(text.trim(), ref).map { format.encodeToJsonElement(it) }
+            TARGET -> words.target(text.trim(), ref).map { format.encodeToJsonElement<Target>(it) }
             INSTANT -> instant(text, ref).map { JsonPrimitive(it.epochMinute) }
             else -> null
         }
@@ -198,7 +188,7 @@ internal class StoryReader(
     }
 }
 
-private fun instant(
+internal fun instant(
     text: String,
     ref: SourceRef,
 ): Outcome<StoryInstant> {
@@ -210,40 +200,16 @@ private fun instant(
 
 private fun SerialDescriptor.writerOnly(index: Int): Boolean = getElementAnnotations(index).any { it is WriterOnly }
 
-@OptIn(ExperimentalSerializationApi::class)
-private fun JsonElement.packed(type: SerialDescriptor): JsonElement =
-    when {
-        type.isInline -> {
-            packed(type.getElementDescriptor(type.elementsCount.dec()))
-        }
-
-        type.kind is PolymorphicKind -> {
-            this
-        }
-
-        this is JsonArray -> {
-            JsonArray(map { it.packed(type.getElementDescriptor(type.elementsCount.dec())) })
-        }
-
-        this is JsonObject && type.kind == StructureKind.MAP -> {
-            JsonObject(mapValues { it.value.packed(type.getElementDescriptor(type.elementsCount.dec())) })
-        }
-
-        this is JsonObject -> {
-            JsonObject(
-                filterKeys { !type.writerOnly(type.getElementIndex(it)) }.mapValues { (key, child) ->
-                    child.packed(type.getElementDescriptor(type.getElementIndex(key)))
-                },
-            )
-        }
-
-        else -> {
-            this
-        }
+/** TOML writes every key as text. A number among the keys of a map is one all the same. */
+private fun String.asKey(type: SerialDescriptor): JsonPrimitive =
+    if (type.kind == PrimitiveKind.INT || type.kind == PrimitiveKind.LONG) {
+        toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(this)
+    } else {
+        JsonPrimitive(this)
     }
 
 /** The path of a key as `TomlSource` numbers its lines. A file of the whole title starts with an empty one. */
-private fun String.key(name: String) = if (isEmpty()) name else "$this.$name"
+internal fun String.key(name: String) = if (isEmpty()) name else "$this.$name"
 
 /** What the writer should have typed. */
 @OptIn(ExperimentalSerializationApi::class)
