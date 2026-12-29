@@ -1,0 +1,207 @@
+base 383bf7cb27f836213d5dd0b98c8108f0f80615d0 (s13-c, merged into book3/s13). Never compiled. One truth for 'he has been in there': Whereabouts.been
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+index df8f70239..c977c2113 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -15,7 +15,6 @@ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clipToBounds
+@@ -85,12 +84,11 @@ internal fun PlacePicture(
+     val plan = rememberCover(drawn, arrives = ready)
+     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
+     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
+-    val from = rememberFrom(page)
+     Moves(page, model, pictures, shot, waits)
+     Box(modifier.clipToBounds()) {
+         if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
+         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
+-        if (!gone || drawn) PlanView(page, drawn, from, Modifier.graphicsLayer { alpha = plan.value })
++        if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
+     }
+ }
+ 
+@@ -124,15 +122,6 @@ private fun rememberCover(
+     return cover
+ }
+ 
+-/** The stand he took last, or null as long as he has only looked in from outside: the state names one from the start. */
+-@Composable
+-private fun rememberFrom(page: PlacePage): String? {
+-    val at = page.hand.state.at
+-    var stood by rememberSaveable(page.place.id.value) { mutableStateOf(false) }
+-    if (at.showing == Showing.ROOM) SideEffect { stood = true }
+-    return at.stand.takeIf { stood }
+-}
+-
+ /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
+ @Composable
+ internal fun rememberModel(page: PlacePage): OpenModel? {
+@@ -200,11 +189,11 @@ private fun BoxScope.StandView(
+ private fun BoxScope.PlanView(
+     page: PlacePage,
+     drawn: Boolean,
+-    from: String?,
+     modifier: Modifier,
+ ) {
+     val state = page.hand.state
+     val floor = page.place.floors.find { it.id == state.at.level } ?: return
++    val from = state.at.stand.takeIf { state.at.been }
+     val pins =
+         remember(page, floor, state.thing, from) {
+             PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing), from)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
+index c4bc161e0..9a739ed87 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
+@@ -15,6 +15,8 @@ internal data class Whereabouts(
+     val showing: Showing,
+     val stand: String,
+     val level: String,
++    /** False while he has seen the place from outside only. Then [stand] is where he will be put, not where he was. */
++    val been: Boolean = true,
+ )
+ 
+ /** One open place. It is small, holds names only, and is all that has to outlive a turned phone or a dead process. */
+@@ -41,7 +43,8 @@ internal class PlaceSession(
+     fun open(means: PlaceMeans): PlaceState {
+         val first = place.stands.first()
+         val tier = means.tier()
+-        return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
++        val showing = tier.house(Showing.ROOM)
++        return PlaceState(tier, Whereabouts(showing, first.id, first.eye.floor, been = showing == Showing.ROOM))
+     }
+ 
+     /** The same room once more: he is where he was, with an empty hand and in the best tier there is. */
+@@ -127,8 +130,8 @@ internal class PlaceSession(
+ 
+     fun save(state: PlaceState): List<String> =
+         with(state) {
+-            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}", "$stood") +
+-                tape.orEmpty()
++            val names = listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty())
++            names + listOf(tape != null, stood, at.been).map { "$it" } + tape.orEmpty()
+         }
+ 
+     /** What no longer fits is left out. The tier may be lower than before and never higher: nobody is moved while he looks. */
+@@ -146,6 +149,7 @@ internal class PlaceSession(
+                 showing = now.shown(Showing.entries.find { it.name == showing } ?: Showing.ROOM),
+                 stand = stand.takeIf { it in stands } ?: fresh.at.stand,
+                 level = level.takeIf { it in levels } ?: fresh.at.level,
++                been = stand in stands && saved[BEEN].toBoolean(),
+             )
+         val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPING].toBoolean() }
+         val stood = stand in stands && saved[STOOD].toBoolean()
+@@ -157,7 +161,8 @@ internal class PlaceSession(
+         const val ENDS = 2
+         const val TAPING = 5
+         const val STOOD = 6
+-        const val TAPE_FROM = 7
++        const val BEEN = 7
++        const val TAPE_FROM = 8
+ 
+         /** The first touch holds, the second reads, a third starts again. The same point twice is let go. */
+         fun List<String>.with(name: String): List<String> =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
+index 148203b56..51a0f0301 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
+@@ -1,6 +1,8 @@
+ package studio.surfaces.place
+ 
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -10,6 +12,7 @@ import studio.engine.place.Places.Ask
+ import studio.engine.place.evidence
+ import studio.engine.session.Intent
+ import studio.engine.session.ViewState
++import studio.render.scene3d.fake.FakeScene3d
+ import studio.script.model.Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.StoreRoomPlace
+@@ -69,10 +72,7 @@ internal class PlaceMemoryTest {
+             val memory = PlaceMemory.of(phone.session)
+             assertSame(memory, PlaceMemory.of(phone.session))
+             val before = phone.state.playback
+-            // Only the page of the title may play an episode again.
+-            phone.session.intent(Intent.View(ViewState(route = "title")))
+-            phone.session.intent(Intent.RestartEpisode)
+-            phone.time.advance(A_MOMENT)
++            phone.playAgain()
+             assertNotEquals(before, phone.state.playback)
+             assertNotSame(memory, PlaceMemory.of(phone.session))
+         }
+@@ -103,12 +103,37 @@ internal class PlaceMemoryTest {
+         }
+     }
+ 
++    @Test
++    fun thePlanKnowsWhereHeCameFromUntilTheEpisodeIsPlayedAgain() {
++        fun SpokenScreen.came() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
++        ToolSession { measured(it, place) }.use { phone ->
++            val media = PlaceMedia(FakeScene3d()) { null }
++            visit(phone, media) {
++                assertEquals(emptyList(), came(), "from outside he comes from nowhere")
++                pick("b")
++                pick("Plan")
++                assertEquals(listOf("You came from b"), came())
++            }
++            visit(phone, media) { assertEquals(listOf("You came from b"), came()) }
++            phone.playAgain()
++            visit(phone, media) { assertEquals(emptyList(), came()) }
++        }
++    }
++
++    // Only the page of the title may play an episode again.
++    private fun ToolSession.playAgain() {
++        session.intent(Intent.View(ViewState(route = "title")))
++        session.intent(Intent.RestartEpisode)
++        time.advance(A_MOMENT)
++    }
++
+     private fun visit(
+         phone: ToolSession,
++        media: PlaceMedia = PlaceMedia(null) { null },
+         play: SpokenScreen.() -> Unit,
+     ) = spokenScreen({
+         CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+-            PlaceVisit(phone.session, place, PlaceMedia(null) { null })
++            PlaceVisit(phone.session, place, media)
+         }
+     }, play)
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+index f59d62eb4..b4a2e6307 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+@@ -178,7 +178,8 @@ internal class PlaceScreenTest {
+                 press(floor.areas.single().label)
+                 came() to pass()
+             }
+-        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.PLAN))) {
++        val outside = PlaceSession(place).open(PlaceMeans(model = true, rounds = true))
++        PlaceDesk.open(TestHand(place, PlaceSession(place).show(outside, Showing.PLAN))) {
+             val before = floors()
+             firstFrame()
+             press(label)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
+index dd3b83abb..d0eb22103 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
+@@ -60,7 +60,7 @@ internal class PlaceSessionTest {
+     @Test
+     fun aGoodPhoneShowsTheHouseAndAPlainOneTheRoomAndThePlan() {
+         val good = session.open(all)
+-        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.MODEL, "a", "ground")), good)
++        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.MODEL, "a", "ground", been = false)), good)
+         val weak = session.open(plain)
+         assertEquals(PlaceState(PlaceTier.STILL, Whereabouts(Showing.ROOM, "a", "ground")), weak)
+         assertEquals(Showing.PLAN, session.show(weak, Showing.MODEL).at.showing)

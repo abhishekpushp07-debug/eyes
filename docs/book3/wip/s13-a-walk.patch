@@ -1,10 +1,10 @@
-base fd24998a5779cdf884846d72a3b673c56da1500f
+base 43466d2e00327bc3e05ce78100f4451cfa7b7683 (s13-a, merged into book3/s13). P68.24, the walk in three tiers. This state never compiled.
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 new file mode 100644
-index 000000000..bd4b5d274
+index 000000000..4b0cf5abd
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,72 @@
 +package studio.app.book3
 +
 +import org.junit.Rule
@@ -31,16 +31,15 @@ index 000000000..bd4b5d274
 +
 +    private fun walk(play: PlaceWalker.() -> Unit) =
 +        SlicePlayer(frames).use { phone ->
-+            PlaceWalker(phone, WalkTier.ROUND).apply {
-+                start()
-+                play()
-+            }
++            val walker = PlaceWalker(phone, WalkTier.ROUND)
++            walker.start()
++            walker.play()
 +        }
 +
 +    private fun PlaceWalker.upToTheLength() {
 +        enter()
 +        go("A")
-+        phone.finger(SQUARE)
++        phone.finger(Spot.SQUARE)
 +        confirm()
 +        nextQuestion()
 +        enter()
@@ -55,10 +54,10 @@ index 000000000..bd4b5d274
 +            upToTheLength()
 +            enter()
 +            go("A")
-+            for (corner in listOf(LEFT, FRONT, RIGHT)) {
++            for (corner in listOf(Spot.SQUARE_LEFT, Spot.SQUARE_FRONT, Spot.SQUARE_RIGHT)) {
 +                assertFalse(offered(), "too early")
 +                phone.finger(corner)
-+                phone.finger(WINDOW)
++                phone.finger(Spot.WINDOW)
 +                confirm()
 +                rest()
 +            }
@@ -76,19 +75,14 @@ index 000000000..bd4b5d274
 +
 +    private companion object {
 +        const val OFFER = "Show options"
-+        val SQUARE = Touch(0.375f, 0.77f)
-+        val LEFT = Touch(0.236f, 0.7f)
-+        val FRONT = Touch(0.372f, 0.814f)
-+        val RIGHT = Touch(0.522f, 0.71f)
-+        val WINDOW = Touch(0.653f, 0.443f)
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
 new file mode 100644
-index 000000000..352573bd4
+index 000000000..324fcdb05
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,230 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -97,6 +91,7 @@ index 000000000..352573bd4
 +import android.os.SystemClock
 +import android.view.MotionEvent
 +import android.view.View
++import androidx.compose.ui.geometry.Rect
 +import kotlinx.coroutines.CoroutineDispatcher
 +import kotlinx.coroutines.Delay
 +import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,6 +106,7 @@ index 000000000..352573bd4
 +import studio.app.TestGraph
 +import studio.app.action
 +import studio.app.labels
++import studio.app.select
 +import studio.engine.session.PackSource
 +import studio.kernel.AssetId
 +import studio.kernel.Outcome
@@ -131,7 +127,6 @@ index 000000000..352573bd4
 +private const val TITLE = "p68"
 +private const val FRAME_MS = 16L
 +private const val A_LOOK = 20
-+private const val TOP = 0f
 +private const val NO_KEYS = 0
 +
 +/** Runs what [turn] hands out on a thread of its own and waits for it: files are read off the main thread, in order. */
@@ -209,7 +204,8 @@ index 000000000..352573bd4
 +    fun start() {
 +        phone.host.forceTier(tier.phone)
 +        phone.advanceUntil("catalog") { phone.host.startup.value != null }
-+        phone.tap("library", "The Crate")
++        phone.advanceUntil("library") { phone.nodes().any { it.action() != null } }
++        phone.select("library", "The Crate")
 +        phone.tap("title", "Play")
 +        phone.advanceUntil("player") { phone.host.state.value is RootState.InTitle && phone.host.title.value != null }
 +        nextQuestion()
@@ -223,13 +219,20 @@ index 000000000..352573bd4
 +    }
 +
 +    /** Into the room. The model gets its first frame from us, since nothing draws here. */
-+    fun enter(door: String = "LOOK") {
++    fun enter(door: String = LOOK) {
 +        phone.tap("door", door)
 +        rest()
 +        if (tier != WalkTier.FULL) return
-+        DrawnModel.model.attach(phone.root.width, phone.pictureHeight().toInt())
++        with(phone.picture()) { DrawnModel.model.attach(width.toInt(), height.toInt()) }
 +        DrawnModel.model.firstFrame()
 +        rest()
++    }
++
++    /** From another page of the phone: the bar of the open question first, then its door. */
++    fun backToTheQuestion() {
++        phone.press("bar", phone.nodes().first { node -> node.labels().any { it.startsWith("$LOOK · ") } })
++        rest()
++        enter()
 +    }
 +
 +    fun go(stand: String) {
@@ -241,6 +244,7 @@ index 000000000..352573bd4
 +
 +    companion object {
 +        const val CONFIRM = "Confirm"
++        private const val LOOK = "LOOK"
 +        private const val REST = 40
 +    }
 +}
@@ -263,13 +267,12 @@ index 000000000..352573bd4
 +
 +internal fun SlicePlayer.reads(text: String): Boolean = nodes().any { node -> node.labels().any { text in it } }
 +
-+/** How high the picture of the room is. It lies at the top of its page over the whole width. */
-+internal fun SlicePlayer.pictureHeight(): Float =
++/** Where the picture of the room lies. Nothing else on its page takes the whole width and is no button. */
++private fun SlicePlayer.picture(): Rect =
 +    nodes()
 +        .filter { it.action() == null && it.labels().isNotEmpty() }
 +        .map { it.boundsInRoot }
-+        .first { it.top == TOP && it.width.toInt() == root.width }
-+        .height
++        .first { it.width.toInt() == root.width }
 +
 +/** A point of the picture, in shares of its width and its height. */
 +internal data class Touch(
@@ -277,10 +280,30 @@ index 000000000..352573bd4
 +    val down: Float,
 +)
 +
++/** Where things are in the pictures of the store room, read off the screen. */
++@Suppress("MagicNumber")
++internal object Spot {
++    /** From stand A. */
++    val FLOOR = Touch(0.17f, 0.93f)
++    val SQUARE = Touch(0.375f, 0.77f)
++    val SQUARE_LEFT = Touch(0.236f, 0.7f)
++    val SQUARE_FRONT = Touch(0.372f, 0.814f)
++    val SQUARE_RIGHT = Touch(0.522f, 0.71f)
++    val WINDOW = Touch(0.653f, 0.443f)
++
++    /** From stand B. */
++    val CRATE_A = Touch(0.558f, 0.478f)
++    val CRATE_B = Touch(0.744f, 0.487f)
++
++    /** From stand D. */
++    val HATCH_C = Touch(0.425f, 0.661f)
++    val HATCH_B = Touch(0.489f, 0.754f)
++}
++
 +/** A finger on the glass. */
 +internal fun SlicePlayer.finger(touch: Touch) {
 +    val on: View = root
-+    val at = touch.across * on.width to touch.down * pictureHeight()
++    val at = with(picture()) { left + touch.across * width to top + touch.down * height }
 +    val start = SystemClock.uptimeMillis()
 +    for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
 +        val event = MotionEvent.obtain(start, start + type * FRAME_MS, type, at.first, at.second, NO_KEYS)
@@ -292,10 +315,10 @@ index 000000000..352573bd4
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
 new file mode 100644
-index 000000000..1fe314509
+index 000000000..85d5caaae
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,208 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -444,9 +467,9 @@ index 000000000..1fe314509
 +    private fun whereItStood() {
 +        walker.enter()
 +        walker.go("A")
-+        phone.finger(FLOOR)
++        phone.finger(Spot.FLOOR)
 +        assertTrue(phone.reads("Nothing") && phone.reads("Touch it in the picture"))
-+        phone.finger(SQUARE)
++        phone.finger(Spot.SQUARE)
 +        assertTrue(phone.reads("Clean square in the dust"))
 +        assertFalse(phone.reads("Nothing"), "the word lies on what he found")
 +        look()
@@ -465,8 +488,8 @@ index 000000000..1fe314509
 +    private fun theCrateAlone() {
 +        walker.enter()
 +        walker.go("B")
-+        phone.finger(CRATE_A)
-+        phone.finger(CRATE_B)
++        phone.finger(Spot.CRATE_A)
++        phone.finger(Spot.CRATE_B)
 +        assertTrue(phone.reads(CRATE))
 +        phone.tap("shelf", "Keep")
 +        look()
@@ -489,11 +512,11 @@ index 000000000..1fe314509
 +    }
 +
 +    private fun theHatch() {
-+        walker.enter()
++        walker.backToTheQuestion()
 +        assertTrue(phone.reads(CRATE), "what he kept is gone")
 +        walker.go("D")
-+        phone.finger(HATCH_C)
-+        phone.finger(HATCH_B)
++        phone.finger(Spot.HATCH_C)
++        phone.finger(Spot.HATCH_B)
 +        assertTrue(phone.reads("70 cm"))
 +        look()
 +        walker.confirm()
@@ -502,12 +525,6 @@ index 000000000..1fe314509
 +    private companion object {
 +        const val ROOM = "The store room"
 +        const val CRATE = "100 cm, Crate"
-+        val FLOOR = Touch(0.17f, 0.93f)
-+        val SQUARE = Touch(0.375f, 0.77f)
-+        val CRATE_A = Touch(0.558f, 0.478f)
-+        val CRATE_B = Touch(0.744f, 0.487f)
-+        val HATCH_C = Touch(0.425f, 0.661f)
-+        val HATCH_B = Touch(0.489f, 0.754f)
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/WalkSheet.kt b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
@@ -649,70 +666,3 @@ index 000000000..0e7da793f
 +    private val Double.across get() = (this * width).toFloat()
 +    private val Double.down get() = (this * height).toFloat()
 +}
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-index 1009f3bd5..0f8ea5227 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-@@ -177,8 +177,10 @@ private fun TapeRow(
-     }
- }
- 
--/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
-- * and with none the word goes at once. */
-+/**
-+ * One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well, and with none
-+ * the word goes at once.
-+ */
- @Composable
- internal fun NothingThere(
-     misses: Int,
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
-index 3bb63bb7d..c30dc9f93 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
-@@ -8,6 +8,7 @@ import org.robolectric.annotation.Config
- import studio.engine.place.Places
- import studio.engine.place.Places.Ask
- import studio.engine.place.evidence
-+import studio.engine.session.Intent
- import studio.script.model.Words
- import studio.surfaces.SpokenScreen
- import studio.surfaces.StoreRoomPlace
-@@ -17,7 +18,10 @@ import studio.surfaces.spokenScreen
- import studio.ui.kit.LocalStudioLexicon
- import kotlin.test.assertEquals
- import kotlin.test.assertFalse
-+import kotlin.test.assertNotEquals
-+import kotlin.test.assertNotSame
- import kotlin.test.assertNull
-+import kotlin.test.assertSame
- import kotlin.test.assertTrue
- 
- /** The second time in the same room. */
-@@ -58,6 +62,19 @@ internal class PlaceMemoryTest {
-         assertEquals(PlaceTier.STILL, memory.open(place, null, plain).state.tier, "the phone has less now")
-     }
- 
-+    @Test
-+    fun aSessionHasOneMemoryUntilItPlaysAgain() {
-+        ToolSession { measured(it, place) }.use { phone ->
-+            val memory = PlaceMemory.of(phone.session)
-+            assertSame(memory, PlaceMemory.of(phone.session))
-+            val before = phone.state.playback
-+            phone.session.intent(Intent.RestartEpisode)
-+            phone.time.advance(A_MOMENT)
-+            assertNotEquals(before, phone.state.playback)
-+            assertNotSame(memory, PlaceMemory.of(phone.session))
-+        }
-+    }
-+
-     @Test
-     fun whatHeKeptOnThePageOfThePinLiesThereWhenHeComesBack() {
-         ToolSession { measured(it, place) }.use { phone ->
-@@ -96,5 +113,6 @@ internal class PlaceMemoryTest {
- 
-     private companion object {
-         const val FIRST = 0L
-+        const val A_MOMENT = 1_000L
-     }
- }

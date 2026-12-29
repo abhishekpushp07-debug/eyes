@@ -1,3 +1,4 @@
+base bd22cd43b (joined, round nine). For S05 and S11: DoorKeys asks for its folder when it needs it, and a silent event has no row. Proved there.
 diff --git a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt b/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
 index f55622f9c..56dd41a4f 100644
 --- a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt

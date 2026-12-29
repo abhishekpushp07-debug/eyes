@@ -1,0 +1,12 @@
+gradle.afterProject { p ->
+  if (p.path == ':app') p.afterEvaluate {
+    p.tasks.register('printWalkCp') { t ->
+      t.notCompatibleWithConfigurationCache('prints')
+      t.dependsOn('compileDebugUnitTestKotlin'); t.dependsOn { p.tasks.getByName('testDebugUnitTest').classpath }
+      t.doLast {
+        def x = p.tasks.getByName('testDebugUnitTest')
+        new File(System.getenv('WALK_CP') ?: '/tmp/walkcp.txt').text = 'CP ' + x.classpath.files.join(':') + '\nDIR ' + x.testClassesDirs.files.join(':') + '\nARGS ' + x.allJvmArgs.join(' ') + '\nPROPS ' + x.systemProperties.collect{k,v->"-D$k=$v"}.join('\u0001') + '\nJAVA ' + x.javaLauncher.get().executablePath + '\nWD ' + x.workingDir + '\n'
+      }
+    }
+  }
+}
