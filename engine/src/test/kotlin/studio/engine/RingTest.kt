@@ -20,12 +20,14 @@ import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What happens on the phone before anybody speaks. */
 internal class RingTest {
     private val ringing = CallState.Ringing(ravi.id)
     private val pickedUp = CallState.Connected(ravi.id, NONE, null)
+    private val lapse = CallState.Connected(ravi.id, NONE, null, LENGTH, LAPSE)
     private val before = listOf(inChat, event("incoming"), onTheLine)
     private val after = listOf(ended(), atHome, maa.says("Dinner?"))
 
@@ -54,23 +56,59 @@ internal class RingTest {
     }
 
     @Test
-    fun aCallOfWhichOnlyTheLengthIsToldPasses() {
-        val told = listOf(ended(), atHome, maa.says("Dinner?"))
-        val lapse = CallState.Connected(ravi.id, NONE, null, LENGTH, LAPSE)
-        for (kind in listOf("incoming", "dialing")) {
-            CallLoop(CallStory(listOf(inChat, event(kind)) + told + before + ravi.says("Hi"))).use { v ->
-                if (kind == "dialing") v.now { focus(CallLoop.chat) }
-                v.untilRow(RING)
-                assertEquals(TWO_RINGS, v.until { call is CallState.Connected })
-                assertEquals(lapse, v.call)
-                assertEquals(LAPSE, v.until { call is CallState.Ended })
-            }
+    fun nobodyElseTakesACallOfWhichOnlyTheLengthIsTold() {
+        CallLoop(CallStory(listOf(inChat, event("incoming")) + after)).use { v ->
+            v.untilRinging()
+            v.now { hurry() }
+            v.pass(TEN_MINUTES)
+            assertEquals(ringing to RING, v.call to v.screen.revealed)
+            assertEquals<Any?>(CallLoop.line, v.screen.nudge?.context)
+            val notice = v.screen.notices.single()
+            assertEquals(CallLoop.line, notice.context)
+            assertNull(notice.seq, "It says who calls, and no word of what comes")
+            v.answer()
+            assertEquals(pickedUp, v.call)
+            v.until { call == lapse }
+            assertEquals(LAPSE, v.until { call is CallState.Ended })
+            v.until { call == CallState.Idle }
+            assertEquals(CallLoop.home, v.screen.focus, "He is where he was before he took it")
+            v.until { mode == DirectorMode.ENDED }
         }
-        CallLoop(CallStory(listOf(inChat, event("incoming")) + told)).use { v ->
+        // Whoever takes it at the first ring does not hear the second one.
+        CallLoop(CallStory(listOf(inChat, event("incoming")) + after)).use { v ->
             v.untilRow(RING)
             v.answer()
             v.until { call == lapse }
             assertTrue(v.nowMs < TWO_RINGS)
+        }
+    }
+
+    @Test
+    fun aSavedRingOfSuchACallStillWaitsForHim() {
+        val story = CallStory(listOf(inChat, event("incoming")) + after)
+        for (taken in listOf(false, true)) {
+            val (point, step) =
+                CallLoop(story).use { v ->
+                    v.untilRinging()
+                    if (taken) v.answer()
+                    v.loop.snapshot() to v.step
+                }
+            CallLoop(story, point, step).use { v ->
+                v.pass(if (taken) TWO_RINGS else TEN_MINUTES)
+                assertEquals(if (taken) CallState.Idle else ringing, v.call)
+                v.finish()
+            }
+        }
+    }
+
+    @Test
+    fun aCallThatHePlacesPassesByItself() {
+        CallLoop(CallStory(listOf(inChat, event("dialing")) + after + before + ravi.says("Hi"))).use { v ->
+            v.now { focus(CallLoop.chat) }
+            v.untilRow(RING)
+            assertEquals(TWO_RINGS, v.until { call is CallState.Connected })
+            assertEquals(lapse, v.call)
+            assertEquals(LAPSE, v.until { call is CallState.Ended })
         }
         // A note says why there were no words. It was no conversation.
         val rangOut = event("ended", ravi, "dur" to CallStory.LENGTH, "note" to "it rang out")

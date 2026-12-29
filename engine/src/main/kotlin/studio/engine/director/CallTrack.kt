@@ -2,6 +2,7 @@ package studio.engine.director
 
 import studio.engine.session.CallState
 import studio.engine.session.live
+import studio.engine.vm.Emit
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -156,12 +157,24 @@ internal class CallTrack(
         item: Item,
         overMs: Long,
     ): Boolean {
-        val with = other?.takeIf { speech.voice == null } ?: return false
-        val event = callEvent(context, item)?.takeIf { cast.eventContact(it) == with } ?: return false
-        val seconds = event.lengthAlone() ?: return false
+        val with = other ?: return false
+        val seconds = silentSeconds(context, item) ?: return false
         state = CallState.Connected(with, ZERO_MS, null, seconds * SECOND_MS, overMs)
         return true
     }
+
+    /** Whether the story comes to the end of a call that he has not taken yet. */
+    fun asksHim(row: Emit.ItemAdded): Boolean =
+        state is CallState.Ringing && silentSeconds(row.context, row.item) != null
+
+    /** The length of the call on the screen, when it closes without a word. */
+    private fun silentSeconds(
+        context: Ctx,
+        item: Item,
+    ): Int? =
+        callEvent(context, item)
+            ?.takeIf { speech.voice == null && cast.eventContact(it) == other }
+            ?.lengthAlone()
 
     private fun hear(
         event: SysEvent,
