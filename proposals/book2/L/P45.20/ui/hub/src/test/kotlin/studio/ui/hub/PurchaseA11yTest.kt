@@ -1,8 +1,10 @@
 package studio.ui.hub
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.services.core.fake.FakeStore
 import studio.services.core.pay.*
 import studio.ui.hub.pay.*
 import studio.ui.hub.pay.BuyProgress.Action
@@ -32,16 +34,18 @@ internal fun OfferSheet.readingOrder(): List<Node> {
 }
 
 // Keep one observer per product and title session, across rebinds.
-internal class PendingAnnouncements {
-    private var waiting = false
+internal class PendingAnnouncements(private val progress: BuyProgress, private val current: () -> Boolean) {
+    private var waiting: BuyProgress.Row? = null
 
-    fun observe(row: BuyProgress.Row, delivered: String): String? {
-        val wasWaiting = waiting
-        waiting = row.action == Action.None && row.line != null
+    fun observe(delivered: String): String? {
+        if (!current()) return null
+        val row = progress.row
+        val previous = waiting
+        // Cancellation and another press can occur between redraws with identical pending text.
+        waiting = row.takeIf { it.action == Action.None && it.line != null }
         return when {
-            waiting && !wasWaiting -> row.line
-            wasWaiting && row.action == Action.Delivery -> delivered
-            wasWaiting && row.action == Action.Retry -> row.line
+            waiting != null && waiting !== previous -> row.line
+            previous != null && row.action == Action.Delivery -> delivered
             else -> null
         }
     }
@@ -62,6 +66,109 @@ internal fun sheetWith(reply: StoreResult<List<ProductDetails>>): OfferSheet {
 
 class PurchaseA11yTest {
     @get:Rule val temporary = TemporaryFolder()
+    private val sessions = RestorePurchases.Sessions()
+    private val session = sessions.replace()
+
+    private fun PendingAnnouncements.redraw() = List(3) { observe("Ready") }.filterNotNull()
+
+    @Test fun actionFocusFollowsTheRoleWhenPriceAppearsAndExpiresOnDismissal() = runBlocking {
+        val store = FakeStore(listOf(details))
+        val sheet = OfferSheet(words, coverage, setOf(2, 3), mapOf(4 to null))
+        fun open() = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+        fun focus(bound: OfferSheet.Offer, role: Role) =
+            if (sheet.visible === bound) sheet.readingOrder().single { it.role == role } else null
+        val loading = open()
+        val before = sheet.readingOrder()
+        check(focus(loading, Role.Buy) == Node("Buy", Role.Buy, false))
+        sheet.details(loading, store.details(listOf(pass)))
+        val priced = checkNotNull(sheet.visible)
+        val after = sheet.readingOrder()
+        for (action in listOf(Node("Buy ${details.formattedPrice}", Role.Buy), Node("Restore", Role.Restore))) {
+            val index = before.indexOfFirst { it.role == action.role }
+            check(after[index].role != action.role)
+            check(focus(loading, action.role) == null && focus(priced, action.role) == action)
+        }
+        sheet.dismiss()
+        val fresh = open()
+        sheet.details(loading, store.details(listOf(pass)))
+        check(sheet.visible === fresh && focus(priced, Role.Buy) == null)
+        check(sheet.readingOrder().first() == Node("Available"))
+        check(focus(fresh, Role.Buy) == Node("Buy", Role.Buy, false))
+    }
+
+    @Test fun pendingCancellationIsSilentAndOnlyANewPressCanAnnounceAgain() = pendingAgain(redrawAfterCancel = true)
+
+    @Test fun nextPendingAnnouncesEvenWhenCancellationAndNewPressShareOneRedraw() =
+        pendingAgain(redrawAfterCancel = false)
+
+    private fun pendingAgain(redrawAfterCancel: Boolean) = runBlocking {
+        val store = FakeStore(listOf(details))
+        val progress = BuyProgress(pass, "Pending") { "Failed" }
+        val speech = PendingAnnouncements(progress, session::current)
+        suspend fun begin(): OfferSheet.Offer {
+            val attempt = checkNotNull(progress.pressBuy(sheetWith(store.details(listOf(pass)))))
+            store.outcomes += BuyState.Pending
+            store.buy(pass).collect { progress.update(attempt, it) }
+            check(speech.redraw() == listOf("Pending")) { "A new pending attempt must speak exactly once" }
+            return attempt
+        }
+        val first = begin()
+        store.revoke(pass) // Drop the fake pending entry before the explicit cancellation callback.
+        progress.update(first, BuyState.Cancelled)
+        check(progress.row == BuyProgress.Row(Action.Offer))
+        if (redrawAfterCancel) check(speech.redraw().isEmpty())
+        val second = begin()
+        progress.update(first, BuyState.Cancelled)
+        progress.update(second, BuyState.Pending)
+        check(speech.redraw().isEmpty())
+        progress.update(second, BuyState.Failed(StoreFailure.Unavailable))
+        progress.update(second, BuyState.Cancelled)
+        check(progress.row == BuyProgress.Row(Action.None, "Pending") && speech.redraw().isEmpty())
+    }
+
+    @Test fun reopenedCancellationRequiresTheExactMarkerAndRetiresOldSpeech() {
+        fun open() = BuyProgress(pass, "Pending", restoredPending = pass) { "Failed" }
+        val previous = open()
+        val oldSpeech = PendingAnnouncements(previous, session::current)
+        val fresh = sessions.replace()
+        val progress = open()
+        val marker = progress.row
+        val speech = PendingAnnouncements(progress, fresh::current)
+        check(oldSpeech.redraw().isEmpty()) { "A replaced session announced its pending row" }
+        check(speech.redraw() == listOf("Pending"))
+        progress.cancelPending(pass, previous.row)
+        progress.cancelPending(ProductId("other"), marker)
+        check(progress.row === marker && speech.redraw().isEmpty())
+        progress.cancelPending(pass, marker)
+        check(progress.row == BuyProgress.Row(Action.Offer) && speech.redraw().isEmpty())
+        check(progress.pressBuy(sheetWith(StoreResult.Value(listOf(details)))) != null)
+    }
+
+    @Test fun restoredPendingStaysQuietThroughFailedAndEmptyRestoresUntilVerified() = runBlocking {
+        val progress = BuyProgress(pass, "Pending", restoredPending = pass) { "Failed" }
+        val marker = progress.row
+        val speech = PendingAnnouncements(progress, session::current)
+        check(speech.redraw() == listOf("Pending"))
+        val proof = EntitlementSource.Purchase("fixture", "synthetic")
+        val disk = EntitlementStore(temporary.newFile().toPath(), mapOf(TitleId("sample") to coverage)) { id, p ->
+            id == pass && p == proof
+        }
+        var reply: StoreResult<Entitlements> = StoreResult.Failure(StoreFailure.Unavailable)
+        val purchases = RestorePurchases.start(session::current, { reply }) { check(it == reply) }
+        val section = PurchasesSection(mapOf(pass to OwnedPass("Sample", details.name)), disk.read(), session::current)
+        section.restore(purchases) { error("Failed restore published ownership") }
+        check(progress.row === marker && speech.redraw().isEmpty())
+        reply = StoreResult.Value(disk.read())
+        section.restore(purchases, progress::ownership)
+        check(progress.row === marker && speech.redraw().isEmpty())
+        check(disk.record(pass, proof))
+        reply = StoreResult.Value(disk.read())
+        section.restore(purchases, progress::ownership)
+        check(progress.row.action == Action.Delivery && speech.redraw() == listOf("Ready"))
+        progress.cancelPending(pass, marker)
+        section.restore(purchases, progress::ownership)
+        check(progress.row.action == Action.Delivery && speech.redraw().isEmpty())
+    }
 
     @Test fun currentContentAndTermsPrecedeUnchangedPriceAndNamedButton() {
         for (price in listOf(details.formattedPrice, "\u2067SECOND\u00a0FORMAT\u2069")) {
@@ -95,9 +202,9 @@ class PurchaseA11yTest {
             id == pass && p == proof
         }
         val progress = BuyProgress(pass, "Pending") { "Failed" }
-        val speech = PendingAnnouncements()
+        val speech = PendingAnnouncements(progress, session::current)
         val events = mutableListOf<String>()
-        fun rebind() = repeat(3) { speech.observe(progress.row, "Ready")?.let(events::add) }
+        fun rebind() { events += speech.redraw() }
         rebind()
         val attempt = checkNotNull(progress.pressBuy(sheetWith(StoreResult.Value(listOf(details)))))
         rebind()
@@ -112,6 +219,6 @@ class PurchaseA11yTest {
         progress.ownership(disk.read())
         rebind()
         check(events == listOf("Pending", "Ready"))
-        check(PendingAnnouncements().observe(progress.row, "Ready") == null)
+        check(PendingAnnouncements(progress, session::current).redraw().isEmpty())
     }
 }
