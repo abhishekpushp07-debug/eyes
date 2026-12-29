@@ -5,6 +5,7 @@ import org.junit.Test
 import studio.engine.world.Pending
 import studio.engine.world.World
 import studio.script.model.ir.ForeseenIssue
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.ForeseenIssue.Link
 import studio.script.model.ir.ForeseenIssue.Pick
 
@@ -25,7 +26,7 @@ internal class ForeseenChoicesTest {
         return Step(world, listOf(Emit(input.interaction)), block, listOf(input.interaction + 10))
     }
 
-    private val choices = ForeseenChoices(plan, ::apply)
+    private val choices = ForeseenChoices(plan, apply = ::apply)
     private val opened = choices.open(first)
 
     @Test fun chainIsOnePublicationAndReplayDoesNotApplyTwice() {
@@ -86,5 +87,47 @@ internal class ForeseenChoicesTest {
         }
         assertNull(loop.choose(opened, action))
         assertEquals(2, calls)
+    }
+
+    private val mixed = ForeseenChoices(plan, EpisodePack { world, input ->
+        when (input) {
+            action -> Step(World(Pending(null), 1), listOf(Emit(7)), Block.NeedsSend)
+            Input.Send -> Step(World(Pending(2), world.score + 5), listOf(Emit(8)), Block.NeedsChoice(2), listOf(18))
+            is Input.Choose -> apply(world, input)
+            else -> null
+        }
+    })
+
+    @Test fun replayAcrossSendResumesTheSameCauseAndPublishesOneBatch() {
+        val prefix = requireNotNull(mixed.choose(opened, action))
+        assertEquals(Block.NeedsSend, prefix.step.block)
+        val resumed = requireNotNull(mixed.replay(first, prefix.journal))
+        assertNull(mixed.choose(resumed, Input.Choose(2, 1)))
+        val result = requireNotNull(mixed.accept(resumed, Input.Send))
+        assertEquals(listOf(action, Input.Send, Input.Choose(2, 1), Input.Choose(4, 0)), result.journal.inputs)
+        assertEquals(listOf(8, 2, 4), result.emitted.map { it.marker })
+        assertEquals(listOf(18, 12, 14), result.visited)
+        assertEquals(621, result.step.world.score)
+        val restored = requireNotNull(mixed.replay(first, result.journal))
+        assertEquals(result.state.journal, restored.state.journal)
+        assertEquals(result.step.world.score, restored.step.world.score)
+        assertEquals(Block.Ended, restored.step.block)
+        assertNull(mixed.replay(first, prefix.journal.append(Input.Send)))
+        assertNull(mixed.accept(restored, Input.Send))
+    }
+
+    @Test fun rejectedSendCannotConsumeAnAnswerOrAdvanceAnotherIssue() {
+        val prefix = requireNotNull(mixed.choose(opened, action))
+        val foreign = ForeseenChoices(ForeseenPlan(ForeseenIssue("fixture", links)),
+            EpisodePack { _, _ -> error("cross-issue dispatch") })
+        assertNull(foreign.accept(prefix, Input.Send))
+        assertNull(choices.accept(prefix, Input.Send))
+        assertNull(mixed.accept(prefix, Input.Other))
+        for (block in listOf(Block.Faulted, Block.NeedsChoice(3), Block.NeedsSend)) {
+            val broken = ForeseenChoices(plan, EpisodePack { _, _ -> Step(World(Pending(2)), emptyList(), block) })
+            assertNull(broken.accept(prefix, Input.Send))
+        }
+        assertEquals(listOf(action), prefix.journal.inputs)
+        assertEquals(1, prefix.state.journal.size)
     }
 }

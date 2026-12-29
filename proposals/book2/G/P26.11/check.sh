@@ -15,10 +15,16 @@ done
 {
     echo 'package studio.engine.vm'
     echo 'import studio.engine.world.World'
+    echo 'import studio.script.model.ir.EpisodePack'
     sed -n '/^public sealed interface Block/,/^public object Vm/{ /^public object Vm/!p; }' "$vm/Vm.kt"
     sed -n '/^public sealed interface Input/,/^    ) : Input$/{ /@/!p; }' "$vm/Input.kt"
+    echo '    data object Other : Input'
     echo '}'
     sed -n '/^public data class Journal/,/^    public fun append(input: Input)/{ /@/!p; }' "$vm/Journal.kt"
+    echo "}"
+    echo "object Vm {"
+    sed -n "/^    public fun apply(/,/^    ): Outcome<Step> {/p" "$vm/Vm.kt" |
+        sed "s/Outcome<Step> {/Result = Result(pack.reduce(world, input))/"
     echo "}"
 } > "$out/Declarations.kt"
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"

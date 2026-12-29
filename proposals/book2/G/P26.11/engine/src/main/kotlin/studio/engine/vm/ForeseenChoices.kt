@@ -3,13 +3,21 @@ package studio.engine.vm
 import studio.engine.vm.ForeseenPlan.Chosen
 import studio.engine.vm.ForeseenPlan.State
 import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.ForeseenIssue.Pick
 
-/** One contiguous choice segment, using the same pure VM transition for play and replay. */
+/** One segment of sends and choices, using the same pure VM transition for play and replay. */
 internal class ForeseenChoices(
     private val plan: ForeseenPlan,
+    private val send: (World) -> Step? = { null },
     private val apply: (World, Input.Choose) -> Step?,
 ) {
+    constructor(plan: ForeseenPlan, pack: EpisodePack) : this(
+        plan,
+        { world -> Vm.apply(pack, world, Input.Send).getOrNull() },
+        { world, choice -> Vm.apply(pack, world, choice).getOrNull() },
+    )
+
     class Frame internal constructor(
         val state: State<Step>,
         val journal: Journal,
@@ -22,23 +30,36 @@ internal class ForeseenChoices(
     fun open(initial: Step): Frame = Frame(plan.begin(initial), Journal(), initial.emits, initial.visited)
 
     /** Publish only the final boundary, retaining output from every intermediate transition. */
-    fun choose(frame: Frame, input: Input.Choose): Frame? {
+    fun choose(frame: Frame, input: Input.Choose): Frame? = accept(frame, input)
+
+    fun accept(frame: Frame, input: Input): Frame? {
         var state = frame.state
         var journal = frame.journal
         val emitted = mutableListOf<Emit>()
         val visited = mutableListOf<Int>()
         val automaticSites = mutableSetOf<Int>()
-        var entry: ForeseenPlan.Entry = Chosen(Pick(input.interaction, input.option))
+        var entry: ForeseenPlan.Entry? = when (input) {
+            is Input.Choose -> Chosen(Pick(input.interaction, input.option))
+            Input.Send -> null
+            else -> return null
+        }
         while (true) {
             val before = state.world
-            val ask = (before.block as? Block.NeedsChoice)?.interaction ?: return null
-            if (ask != before.world.pending.interaction) return null
-            val choice = Input.Choose(ask, entry.pick.option)
-            state = plan.advance(state, ask, entry) { step, _ ->
-                apply(step.world, choice)?.takeUnless { it.block == Block.Faulted || it.world === step.world }
-            } ?: return null
+            if (entry == null) {
+                if (before.block != Block.NeedsSend || before.world.pending.interaction != null) return null
+                state = plan.continueAfterSend(state) { step -> send(step.world).acceptedAfter(step) } ?: return null
+                journal = journal.append(Input.Send)
+            } else {
+                val ask = (before.block as? Block.NeedsChoice)?.interaction ?: return null
+                if (ask != before.world.pending.interaction) return null
+                val choice = Input.Choose(ask, entry.pick.option)
+                state = plan.advance(state, ask, entry) { step, _ ->
+                    apply(step.world, choice).acceptedAfter(step)
+                } ?: return null
+                journal = journal.append(choice)
+            }
             val after = state.world
-            journal = journal.append(choice)
+            if (after.block == Block.NeedsSend && after.world.pending.interaction != null) return null
             emitted.addAll(after.emits)
             visited.addAll(after.visited)
             val next = (after.block as? Block.NeedsChoice)?.interaction ?: break
@@ -55,13 +76,15 @@ internal class ForeseenChoices(
         )
     }
 
+    private fun Step?.acceptedAfter(before: Step): Step? =
+        this?.takeUnless { it.block == Block.Faulted || it.world === before.world }
+
     /** Saved automatic inputs are evidence, never additional player actions. */
     fun replay(initial: Step, saved: Journal): Frame? {
         var frame = open(initial)
         var index = 0
         while (index < saved.inputs.size) {
-            val input = saved.inputs[index] as? Input.Choose ?: return null
-            frame = choose(frame, input) ?: return null
+            frame = accept(frame, saved.inputs[index]) ?: return null
             while (index < frame.journal.inputs.size) {
                 if (saved.inputs.getOrNull(index) != frame.journal.inputs[index]) return null
                 index++

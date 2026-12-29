@@ -15,9 +15,13 @@ and production performance remain open. No pack or journal tag is reserved.
 
 BASE is the technical checkout at 5318a2bce38e7d2a08aaed51390d89613e977155. The host test extracts
 Block, Step, Send, Choose and the single-input Journal.append path. World, Emit and list storage are fixtures.
-Use ForeseenChoices for contiguous mandatory choices only. Pin the issue to the verified pack and pass
-`{ world, input -> Vm.apply(pack, world, input).getOrNull() }`. Publish the returned frame with its emitted
+Use ForeseenChoices(plan, pack) with the issue pinned to the verified pack. Call accept for sends or choices.
+Publish the returned frame with its emitted
 batch and visited indices once. During replay, suppress external delivery. The ordinary journal stores choice references and
 the in-memory plan records their causes. Replay verifies each implied reference against the same plan.
-A repeated automatic site in one batch fails closed. Mixed inputs, durable cause tags, full pack execution,
+A repeated automatic site in one batch fails closed. Page inputs, durable cause tags, full pack execution,
 real world hashes and release gates remain outside this check.
+
+The harness extracts the Vm.apply signature and substitutes a pure reducer for its body.
+A send can cross a saved boundary without losing the earlier answer. It stays in the VM journal only.
+The plan journal records choices and causes. Always restore mixed segments with ForeseenChoices.replay.

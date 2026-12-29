@@ -44,6 +44,12 @@ internal class ForeseenPlan(private val issue: ForeseenIssue) {
         return State(issue, next, java.util.Collections.unmodifiableList(state.journal + entry))
     }
 
+    /** A send advances the cursor without introducing a new answer. */
+    fun <W : Any> continueAfterSend(state: State<W>, apply: (W) -> W?): State<W>? {
+        if (state.issuer !== issue) return null
+        return State(issue, apply(state.world) ?: return null, state.journal)
+    }
+
     fun <W : Any> restore(
         saved: State<W>,
         initial: W,
