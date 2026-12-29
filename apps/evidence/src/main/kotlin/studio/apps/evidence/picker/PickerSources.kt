@@ -8,8 +8,10 @@ import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.vm.Input
 import studio.engine.world.PlayerPin
+import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.words.P63Words
 import studio.ui.phone.plugin.PhotoSlot
 
 /** One playback owns listing order and recent visits. The selector alone controls membership. */
@@ -90,6 +92,7 @@ public class PickerSources(
     selectors: Selectors,
     inventory: Pins,
     rows: List<ProofPin>,
+    words: Lexicon,
 ) {
     private val grants = inventory.held.associate { it.value to selectors.pinOrigin(it) }
     private val saved = inventory.saved.associateBy { it.handle() }
@@ -105,7 +108,10 @@ public class PickerSources(
     private val newest =
         rows
             .filter { if (it.player) it.key in saved && it.key !in aliases else it.key in grants }
-            .map { pin -> origins[pin.key]?.let { pin.copy(source = it.label) } ?: pin }
+            .map { pin ->
+                val origin = origins[pin.key] ?: return@map pin
+                pin.copy(source = saved[pin.key]?.let { selectors.place(it, origin, words) } ?: origin.label)
+            }
     private val index = newest.associateBy { it.key }
 
     public fun inventory(
@@ -128,6 +134,23 @@ internal fun PlayerPin.covers(
     thread: ThreadId,
     seq: Int,
 ): Boolean = this.thread == thread && this.seq == seq && part == null
+
+/** Where a kept message stands, and the minute of its words when they are not the first ones. */
+internal fun Selectors.place(
+    saved: PlayerPin,
+    origin: Selectors.PinOrigin,
+    words: Lexicon,
+): String {
+    if (origin.seq == saved.seq) return origin.label
+    val minute =
+        kept(saved)
+            ?.at
+            ?.clock
+            ?.format()
+            .orEmpty()
+    val edited = words.text(P63Words.EDITED) + " " + minute
+    return words.text(P63Words.JOIN, "left" to origin.label, "right" to edited.trim())
+}
 
 internal fun PlayerPin.handle(): String = Input.Present(CHOICE, this).pin.value
 

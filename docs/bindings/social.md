@@ -62,5 +62,10 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
 | `account.followers` | `at` | From this moment on. |
 | `account.followers` | `count` | So many people follow. |
 
+- What stands in the feed can be evidence. `[[pin]]` with `grant = "manual"` and the message as its `source` gives the pin to whoever keeps that
+  post, story, reel or comment. `source = 'moment(bus-stop, 288, 4)'` gives it to whoever holds the clip at frame 288, or up to four frames
+  before or after it, and keeps the picture. It counts the same evening and later, also when he finds it in the feed the next day.
+- Write numbers and watchers for later days where the post stands. Each one goes into the game with the episode that reaches its minute, so
+  nobody can read tomorrow out of today's file. What lies after the last minute of the season is never shown.
 - What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
 - A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post, or give it a `route` there.

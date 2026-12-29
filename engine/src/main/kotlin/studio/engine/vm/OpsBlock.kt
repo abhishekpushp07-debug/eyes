@@ -46,7 +46,7 @@ internal fun Execution.lock(op: Op.Lock) {
     if (op.endsEpisode) expire(ending = true)
     emits.add(Emit.Locked(op.text, op.endsEpisode))
     if (!op.endsEpisode) return
-    val result = world.finish()
+    val result = finish()
     world = world.copy(status = Status.ENDED, result = result)
     emits.add(Emit.Ended(result))
     block = Block.Ended

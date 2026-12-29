@@ -160,6 +160,7 @@ internal class SeasonRules(
                 // 62
                 SoundMaker,
                 // 63
+                SocialEvenings,
                 // 64
                 // 65
                 TableMaker(::fieldTables),
