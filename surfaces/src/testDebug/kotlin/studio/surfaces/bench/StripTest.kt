@@ -43,7 +43,13 @@ internal class StripTest {
     fun rowsMeetWithoutAGapWhenTheyAreNoWholeNumberOfPixels() {
         for (density in DENSITIES + 2.5687f) {
             val tape = Tape.strip(density, 600_000L)
-            for (row in 0..tape.lastRow) assertEquals(tape.left(row + 1), tape.left(row) + tape.width(row), "$density: $row")
+            for (row in 0..tape.lastRow) {
+                assertEquals(
+                    tape.left(row + 1),
+                    tape.left(row) + tape.width(row),
+                    "$density: $row",
+                )
+            }
             assertEquals(tape.px(600_000L), (tape.left(tape.lastRow) + tape.width(tape.lastRow)).toFloat(), 0.51f)
         }
     }

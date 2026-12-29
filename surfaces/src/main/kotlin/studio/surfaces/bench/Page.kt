@@ -81,7 +81,7 @@ internal fun Lexicon.spokenPlace(ms: Long): String {
 
 private const val MINUTE_MS = 60_000L
 
-/** Why the sounds stand there in words. One reason is enough, and nobody is asked for his. */
+/** Why the sounds stand there in words. One reason is enough, and nobody is asked for it. */
 internal data class WordReasons(
     val titleSilent: Boolean = false,
     val phoneSilent: Boolean = false,
@@ -92,9 +92,4 @@ internal data class WordReasons(
 
     /** The player has a choice only where a press changes something. */
     val free: Boolean get() = !titleSilent && !phoneSilent && !reader
-}
-
-/** What stays as it was while the title is open. */
-internal class BenchMemory {
-    var wordsAsked: Boolean = false
 }

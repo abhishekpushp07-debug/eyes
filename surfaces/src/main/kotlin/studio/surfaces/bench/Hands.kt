@@ -72,7 +72,7 @@ internal data class Hands(
         private const val STEP = 10f
         private const val COVER = 0.84f
 
-        /** Below this nobody hears a layer. Nobody means such a level when he asks to have it back. */
+        /** Below this nobody hears a layer. Nobody who asks to have it back means such a level. */
         private const val HEARD = 20f
     }
 }
