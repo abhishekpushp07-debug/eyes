@@ -42,7 +42,7 @@ private class LetterPlaces(
 }
 
 /** The strokes through a struck line, one for each row of its text. */
-private class StrikePlaces(
+internal class StrikePlaces(
     layout: TextLayoutResult,
     lift: Float,
 ) {
@@ -68,7 +68,7 @@ internal fun Modifier.inkedBy(
         val letterHeight =
             layout.layoutInput.style.fontSize
                 .toPx()
-        val strike = if (row.struck) StrikePlaces(layout, letterHeight * MIDDLE) else null
+        val strike = if (row.struck) StrikePlaces(layout, letterHeight * WAIST) else null
         val stroke = STROKE.dp.toPx()
         onDrawWithContent {
             val shown = pen.letters(row.number, pace).coerceAtMost(count)
@@ -115,7 +115,7 @@ private fun ContentDrawScope.drawStrike(
 
 internal const val START = 0f
 internal const val END = 1f
-private const val MIDDLE = 0.32f
+internal const val WAIST = 0.32f
 private const val STROKE = 1.5f
 private const val CURSOR = 2
 private const val CURSOR_GAP = 2

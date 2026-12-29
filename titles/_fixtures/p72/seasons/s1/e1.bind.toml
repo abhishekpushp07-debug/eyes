@@ -2,7 +2,7 @@
 at = "CASE"
 present = "tool"
 tool = "case"
-resolve = "retry"
+resolve = "commit"
 [[choice.option]]
 at = "Wick, with the second key"
 targets = ["grounds(pin(P01), pin(P02) | pin(P03))"]

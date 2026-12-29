@@ -5,25 +5,26 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
-import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
-import studio.script.compiler.bind.performed
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.Presentation
+import studio.script.model.CanonicalJson
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
-import studio.script.model.story.Sitting.Kind
 import studio.script.model.story.Sitting.MoveKind
 import studio.script.model.story.Sitting.Side
+import studio.script.model.story.StoryLine
+import studio.script.model.story.option
+import studio.script.model.story.question
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
+/** What the writer types under `[sittings.first]`, and how he hears of every mistake in it. */
 internal class SittingBindingTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -32,7 +33,7 @@ internal class SittingBindingTest {
     private fun room(
         sitting: String = SITTING,
         story: String = STORY,
-    ) = Room.of(temp.newFolder().toPath(), story, sitting, BINDING)
+    ) = Room.of(temp.newFolder().toPath(), story, BINDING + sitting)
 
     private fun day(raw: String) =
         StoryInstant(
@@ -41,32 +42,30 @@ internal class SittingBindingTest {
         )
 
     @Test
-    fun theWrittenBlockBecomesTheRecordTheEngineReads() {
+    fun theWrittenRowsAreTheRecordTheEngineReads() {
         val room = room()
-        val bound = assertNotNull(room.read().getOrNull())
-        val refs = room.episode.sources.refs
-        val lines = STORY.trimIndent().lines()
+        assertEquals(emptyList(), room.problems)
 
-        fun pc(start: String) = refs.indexOfFirst { it.line == lines.indexOfFirst { row -> start in row }.inc() }
+        fun line(words: String) = StoryLine(SeasonId("s1"), EPISODE, room.pc(words))
         val expected =
             Sitting(
                 name = "First sitting",
-                kind = Kind.HEARING,
-                from = pc("All rise"),
-                until = pc("The bench rises"),
+                kind = Sitting.Kind.HEARING,
+                from = line("All rise"),
+                until = line("The bench rises"),
                 seats =
                     listOf(
-                        Sitting.Seat(ContactId("kit"), "Chair", Side.BENCH, names = listOf("Kit")),
-                        Sitting.Seat(nell, "Witness", Side.THEIRS, "P-", listOf("Nell", "Miss N")),
+                        Sitting.Seat(ContactId("kit"), "Chair", Side.BENCH),
+                        Sitting.Seat(nell, "Witness", Side.THEIRS, "P-"),
                     ),
                 moves =
                     listOf(
-                        Sitting.Move(FIRST, MoveKind.CHAIN, voices = PAIR),
+                        Sitting.Move(line("What do you show?"), MoveKind.EXHIBIT),
                         Sitting.Move(
-                            ask = SECOND,
+                            at = line("She breathes in"),
                             kind = MoveKind.OBJECTION,
-                            strikes = listOf(FIRST),
-                            answers = listOf(Sitting.Answer(SECOND, nell, Target.File(AssetId("receipt")))),
+                            strikes = listOf("Two"),
+                            answers = listOf(Sitting.Answer("Let her", nell, Target.File(AssetId("receipt")))),
                         ),
                     ),
                 degrees =
@@ -74,114 +73,108 @@ internal class SittingBindingTest {
                         Sitting.Degree("won", "The claim stands.", FlagExpr.parse("SHOWN-LATE").getOrNull()),
                         Sitting.Degree("open", "Put off."),
                     ),
-                floors = listOf(Sitting.Floor(pc("I closed"), nell)),
+                floors = listOf(Sitting.Floor(line("I closed"), nell)),
                 custody = Sitting.Custody(nell, day("29 Feb 2028"), day("1 Mar 2028")),
                 voices = mapOf("P01" to "kit"),
             )
-        assertEquals("first", bound.id)
-        assertEquals(expected, bound.sitting)
-        assertTrue(room.episode.pack.ops[bound.sitting.from] is Op.Narrate)
+        assertEquals(mapOf("first" to expected), room.sittings)
+        val questions = room.pack.interactions
+        assertEquals(listOf(FIRST, SECOND), expected.moves.map { room.pack.question(it) })
+        assertEquals(listOf(FIRST, SECOND), listOf("Two", "Let her").map(questions[SECOND]::option))
+        assertNull(questions[FIRST].option("The "), "two options begin like this")
+    }
+
+    private fun bytes(pack: EpisodePack) = CanonicalJson.encode(EpisodePack.serializer(), pack).decodeToString()
+
+    @Test
+    fun aSittingChangesNothingThatIsPlayed() {
+        val bound = room().pack
+        val plain = room(sitting = "").pack
+        // Without the table nothing is left of it, not in one byte. Its own hash is part of the header.
+        assertEquals(bytes(plain.withTables(emptyMap())), bytes(bound.withTables(emptyMap())))
     }
 
     @Test
-    fun aSittingOnlyGivesItsQuestionsTheirTool() {
-        val room = room()
-        val pack = room.episode.pack
-        val before = pack.encode().decodeToString()
-        val played = assertNotNull(room.read().getOrNull()).sitting.performed(pack.interactions)
-        assertEquals(before, pack.encode().decodeToString())
-        assertEquals(listOf("chain", "objection", null), played.map { it.tool })
-        val shown = listOf(Presentation.TOOL, Presentation.TOOL, Presentation.CARD)
-        assertEquals(shown, played.map { it.present })
-        for ((question, plain) in played.zip(pack.interactions)) {
-            assertEquals(
-                plain,
-                with(question) {
-                    InteractionDef(plain.present, plain.tool, resolve, prompt, anchor, options, closesAt)
-                },
-            )
-        }
-    }
-
-    @Test
-    fun theWritersOwnToolStays() {
-        val room = room()
-        val sitting = assertNotNull(room.read().getOrNull()).sitting
-        val first =
-            room.episode.pack.interactions
-                .first()
-        val cross =
-            with(first) { InteractionDef(Presentation.TOOL, "cross", resolve, prompt, anchor, options, closesAt) }
-        assertEquals(cross, sitting.performed(listOf(cross)).single())
-    }
-
-    @Test
-    fun aMistakeIsNamedAtTheBlockWithTheWayOut() {
-        val wrong =
-            listOf(
-                Triple("All rise", "All sit", listOf("The sitting, from", "Anchor not found")),
-                Triple(
-                    "who = \"kit\"",
-                    "who = \"kat\"",
-                    listOf("A seat, who", "no", "kat", "Known are ash, nell, kit"),
-                ),
-                Triple("What do you show?", "What else?", listOf("A move", "Anchor not found")),
-                Triple(
-                    "side = \"bench\"",
-                    "side = \"judge\"",
-                    listOf("The seat of kit needs side", "bench, ours, theirs, witness"),
-                ),
-                Triple(
-                    "strikes = [\"Two\"]",
-                    "strikes = [\"Three\"]",
-                    listOf("\"Three\" must begin exactly one option"),
-                ),
-                Triple("SHOWN-LATE", "SHOWN-NEVER", listOf("The degree won", "NEVER", "no option sets")),
-                Triple("file(receipt)", "file(letter)", listOf("Unknown paper file(letter)", "file(receipt)")),
-                Triple("P01 = \"kit\"", "P09 = \"kit\"", listOf("voices: P09 is no pin")),
-                Triple("since = \"29 Feb 2028 06:00\"", "since = \"Tuesday\"", listOf("custody, since", "29 Feb 2028")),
-                Triple(
-                    "The bench rises",
-                    "Kit: \"Sit down",
-                    listOf("until must come after from"),
-                ),
-            )
-        for ((right, mistake, words) in wrong) {
+    fun aMistakeIsNamedAtItsLineWithTheWayOut() {
+        for ((right, mistake, words) in WRONG) {
             assertContains(SITTING, right)
-            val text = SITTING.replace(right, mistake)
-            val problem = room(text).read().problemsOrEmpty().firstOrNull()
-            assertNotNull(problem, mistake)
-            assertEquals(OPENING_LINE, problem.ref?.line, mistake)
-            for (word in words) assertContains(problem.message, word)
+            val text = BINDING + SITTING.replace(right, mistake)
+            val line = text.lines().indexOfFirst { mistake in it }.inc()
+            val problem = room(SITTING.replace(right, mistake)).problems.firstOrNull { words in it.message }
+            assertEquals(
+                line,
+                assertNotNull(problem, "$mistake: ${room(SITTING.replace(right, mistake)).problems}").ref?.line,
+                mistake,
+            )
         }
     }
 
     @Test
-    fun everyMistakeOfOneBlockIsToldAtOnce() {
+    fun aVoiceIsAPersonOrAPaper() {
+        for (voices in listOf("caller = \"P01\"", "hidden = \"kit\"")) {
+            assertEquals(emptyList(), room(SITTING.replace("P01 = \"kit\"", voices)).problems, voices)
+        }
+    }
+
+    @Test
+    fun everyMistakeOfASittingIsToldAtOnce() {
         val text = SITTING.replace("who = \"kit\"", "who = \"kat\"").replace("What do you show?", "What else?")
-        assertEquals(PAIR, room(text).read().problemsOrEmpty().size)
+        assertEquals(TWO, room(text).problems.size)
     }
 
     @Test
     fun aProofIsNoExhibit() {
         val proof =
             STORY
-                .replace(
-                    "- [ok] The receipt",
-                    "- [pin P01] The receipt",
-                ).replace("- [x] The door", "- [ok] The door")
-        val problem = room(story = proof).read().problemsOrEmpty().single()
-        assertEquals(ProblemCode.BIND_SITTING_INVALID, problem.code)
-        assertContains(problem.message, "name the papers as targets")
+                .replace("- [ok] The receipt", "- [pin P01] The receipt")
+                .replace("- [x] The door", "- [ok] The door")
+        val binding = BINDING.replace("tool = \"exhibit\"", "").replace("present = \"tool\"", "")
+        val room = Room.of(temp.newFolder().toPath(), proof, binding + SITTING)
+        assertContains(room.problems.joinToString { it.message }, "[pin] options are a proof in a chat")
     }
 
     private companion object {
         const val FIRST = 0
         const val SECOND = 1
-        const val PAIR = 2
-        const val OPENING_LINE = 3
+        const val TWO = 2
+        const val EPISODE = 1
 
-        const val STORY = """
+        val WRONG =
+            listOf(
+                Triple("All rise", "All sit", "Anchor not found"),
+                Triple("who = \"kit\"", "who = \"kat\"", "This title has no 'kat'. Did you mean 'kit'"),
+                Triple("What do you show?", "What else?", "Anchor not found"),
+                Triple("side = \"bench\"", "side = \"judge\"", "one of bench, ours, theirs, witness"),
+                Triple("\"Two\"", "\"Three\"", "\"Three\" must begin exactly one option of \"She breathes in"),
+                Triple("option = \"Let her\"", "option = \"Leave\"", "\"Leave\" must begin exactly one option"),
+                Triple("SHOWN-LATE", "SHOWN-NEVER", "This title has no 'NEVER'"),
+                Triple("file(receipt)", "file(letter)", "Such an answer looks like file(receipt)"),
+                Triple("P01 = \"kit\"", "P09 = \"kit\"", "P09 is no pin, no file and no unknown number"),
+                Triple(
+                    "P01 = \"kit\"",
+                    "P01 = \"kat\"",
+                    "P01 speaks as kat, which is no contact and no paper. Known are ash, nell",
+                ),
+                Triple("29 Feb 2028, 06:00", "Tuesday", "Expected"),
+                Triple("29 Feb 2028", "2 Mar 2028", "Custody ends before it begins"),
+                Triple("The bench rises", "Kit: \"Sit down", "until is the first line that no longer belongs to it"),
+                Triple(
+                    "until = 'event(\"The bench",
+                    "until = 'event(\"All rise\")' #",
+                    "until is the first line that no longer",
+                ),
+                Triple("at = \"She breathes in\"", "at = 'event(\"Kit: \"Sit\")'", "at is the start of a question"),
+                Triple("kind = \"exhibit\"", "kind = \"plea\"", "opens the table of exhibit. Write kind = \"exhibit\""),
+                Triple(
+                    "kind = \"objection\"",
+                    "kind = \"exhibit\" # no table",
+                    "Write present = \"tool\", tool = \"exhibit\" at its [[choice]]",
+                ),
+                Triple("kind = \"exhibit\"", "kind = \"chain\"", "tool = \"chain\" at its [[choice]]"),
+                Triple("name =", "nmae =", "Did you mean 'name'"),
+            )
+        val STORY =
+            """
             = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
             * 09:58 · You are at Room One · two chairs
             + P01 | Receipt | Stamped at noon.
@@ -202,61 +195,60 @@ internal class SittingBindingTest {
             % END
             * The bench rises
             ! 10:09 · Chats · One new message.
+            """.trimIndent()
+        val BINDING =
             """
-        const val BINDING = """
             [[doc]]
             id = "receipt"
             template = "plain"
             pages = ["Noon"]
+            [[choice]]
+            at = "What do you show?"
+            present = "tool"
+            tool = "exhibit"
+            [[choice.claim]]
+            id = "shut"
+            from = 'message(nell, "I closed")'
+            [[choice.option]]
+            at = "The receipt"
+            targets = ["against(shut, pin(P01))"]
             [[choice]]
             at = "She breathes in"
             deadline = 8
             [[choice.option]]
             at = "Let her"
             onTimeout = true
-            """
-        const val SITTING = """
-            # A comment, so that the block does not begin on the first line.
 
-            [[sitting]]
-            id = "first"
-            kind = "hearing"
+            """.trimIndent()
+        val SITTING =
+            """
+
+            [sittings.first]
             name = "First sitting"
+            kind = "hearing"
             from = 'event("All rise")'
             until = 'event("The bench rises")'
-            custody = { who = "nell", since = "29 Feb 2028 06:00", until = "1 Mar 2028 06:00" }
-            [[sitting.seat]]
-            who = "kit"
-            role = "Chair"
-            side = "bench"
-            [[sitting.seat]]
-            who = "nell"
-            role = "Witness"
-            side = "theirs"
-            mark = "P-"
-            [[sitting.floor]]
-            from = 'message(nell, "I closed")'
-            who = "nell"
-            [[sitting.move]]
+            custody = { who = "nell", since = "29 Feb 2028, 06:00", until = "1 Mar 2028, 06:00" }
+            voices = { P01 = "kit" }
+            seats = [
+              { who = "kit", role = "Chair", side = "bench" },
+              { who = "nell", role = "Witness", side = "theirs", mark = "P-" },
+            ]
+            floors = [{ from = 'message(nell, "I closed")', who = "nell" }]
+            degrees = [
+              { id = "won", words = "The claim stands.", when = "SHOWN-LATE" },
+              { id = "open", words = "Put off." },
+            ]
+
+            [[sittings.first.moves]]
             at = "What do you show?"
-            kind = "chain"
-            [[sitting.move]]
+            kind = "exhibit"
+
+            [[sittings.first.moves]]
             at = "She breathes in"
             kind = "objection"
             strikes = ["Two"]
-            [[sitting.move.answer]]
-            option = "Let her"
-            by = "nell"
-            item = "file(receipt)"
-            [[sitting.degree]]
-            id = "won"
-            words = "The claim stands."
-            when = "SHOWN-LATE"
-            [[sitting.degree]]
-            id = "open"
-            words = "Put off."
-            [sitting.voices]
-            P01 = "kit"
-            """
+            answers = [{ option = "Let her", by = "nell", item = "file(receipt)" }]
+            """.trimIndent()
     }
 }

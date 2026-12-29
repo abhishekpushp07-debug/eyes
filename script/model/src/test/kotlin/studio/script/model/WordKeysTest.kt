@@ -17,13 +17,14 @@ internal class WordKeysTest {
         }
     }
 
-    /** Every constant that the object itself declares. No list to keep by hand. */
+    /** Every constant that the object itself declares, no list to keep by hand. One with a space in it holds words, not a key. */
     private fun keys(phase: Int): List<String> =
         Class
             .forName("studio.script.model.words.P${phase}Words")
             .declaredFields
             .filter { it.type == String::class.java }
             .map { it.get(null) as String }
+            .filter { ' ' !in it }
 
     private companion object {
         const val FIRST = 51

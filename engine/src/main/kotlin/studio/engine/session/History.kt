@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import studio.engine.casefile.Chapter
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
@@ -25,6 +26,7 @@ import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.PinId
+import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -44,7 +46,7 @@ public data class HistoryItem(
 
 /** Only opened threads get row lists. Each completed episode is replayed once, on the first request. */
 internal class History(
-    private val title: TitlePack,
+    val title: TitlePack,
     private val load: suspend (EpisodeKey) -> EpisodePack?,
 ) {
     private val mutex = Mutex()
@@ -124,6 +126,19 @@ internal class History(
         return input.copy(evidence = row.evidenceIn(played?.sources.orEmpty(), pin))
     }
 
+    /** The same episodes as the case file tells them. */
+    suspend fun chapters(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<Chapter> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes.take(key.episode.dec()).mapNotNull { it.chapter }.toPersistentList()
+        }
+
+    /** When the season began, also when that evening tells another story now. Null when its pack is gone. */
+    suspend fun firstDay(): StoryDate? = mutex.withLock { episodes.firstOrNull()?.date }
+
     private suspend fun update(
         key: EpisodeKey,
         season: SeasonState,
@@ -137,7 +152,7 @@ internal class History(
             val number = index.inc()
             val episode = key.copy(episode = number)
             val pack = load(episode)
-            val transcript = pack?.let { replay(it, episode, season) } ?: EMPTY
+            val transcript = (pack?.let { replay(it, episode, season) } ?: EMPTY).copy(date = pack?.header?.date)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
         }
@@ -170,13 +185,16 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages, pack.pinSources())
+        val end = RevealedWorld(world, world.seq, pack.finished(), story.build())
+        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack))
     }
 
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
         val sources: List<Pair<PinId, String>> = emptyList(),
+        val date: StoryDate? = null,
+        val chapter: Chapter? = null,
     )
 
     private companion object {

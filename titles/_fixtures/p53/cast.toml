@@ -1,0 +1,60 @@
+[[contacts]]
+id = "ona"
+name = "Ona"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "tove"
+name = "Tove"
+typing = { cps=24.0, burstGapMs=200 }
+[[contacts]]
+id = "rask"
+name = "Rask"
+typing = { cps=14.0, hesitationChance=0.3 }
+[[contacts]]
+id = "papa"
+name = "Papa"
+typing = { cps=5.0 }
+
+[[threads]]
+id = "chat"
+written = "Tove"
+title = "Tove"
+kind = "CHAT"
+host = "talk"
+members = ["ona", "tove"]
+[[threads]]
+id = "papa"
+written = "Papa"
+title = "Papa"
+kind = "CHAT"
+host = "talk"
+members = ["ona", "papa"]
+[[threads]]
+id = "rask"
+written = "Rask"
+title = "Rask"
+kind = "CHAT"
+host = "talk"
+members = ["ona", "rask"]
+[[threads]]
+id = "sms"
+written = "SMS · Tove"
+title = "Tove"
+kind = "SMS"
+host = "texts"
+members = ["ona", "tove"]
+[[threads]]
+id = "account"
+written = "Talk"
+title = "Talk"
+kind = "APP"
+host = "talk"
+members = ["ona"]
+[[threads]]
+id = "halt"
+written = "Halt"
+title = "Halt"
+kind = "APP"
+host = "halt"
+members = ["ona"]

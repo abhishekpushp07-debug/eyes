@@ -20,6 +20,7 @@ import studio.apps.social.said
 import studio.apps.social.spokenIn
 import studio.apps.social.tree
 import studio.script.model.Words
+import studio.script.model.words.P63Words
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,14 +58,17 @@ internal class SmallPrintTest {
             ),
             labels(HINDI),
         )
+        val words = Words.of(HINGLISH)
+        val edited = words.text(P63Words.A11Y_EDITED, "time" to "23:52")
+        val gone = words.text(P63Words.A11Y_GONE, "time" to "00:14 · Today")
         assertEquals(
             listOf(
                 "Ben, 23:49. $said",
-                "Ben, 23:49. $said 23:52 par badla gaya",
-                "Ben, 23:49. 00:14 · Today par hataya gaya",
+                "Ben, 23:49. $said $edited",
+                "Ben, 23:49. $gone",
                 "Ben, 23:49. $said Rakha hua",
-                "Ben, 23:49. $said 23:52 par badla gaya. Rakha hua",
-                "Ben, 23:49. $said 00:14 · Today par hataya gaya. Rakha hua",
+                "Ben, 23:49. $said $edited. Rakha hua",
+                "Ben, 23:49. $said $gone. Rakha hua",
             ),
             labels(HINGLISH),
         )

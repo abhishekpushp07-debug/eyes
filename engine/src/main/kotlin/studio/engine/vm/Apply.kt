@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import studio.engine.field.give
+import studio.engine.field.takesOrder
 import studio.engine.world.InputResult
 import studio.engine.world.recordInput
 import studio.script.model.ir.ChoiceResult
@@ -12,7 +14,7 @@ internal fun Execution.accept(input: Input): String? {
         when (input) {
             is Input.Choose -> return pick(input)
             is Input.Present -> return present(input)
-            is Input.Submit -> return submit(input)
+            is Input.Submit -> return if (pack.takesOrder(input)) give(input) else submit(input)
             is Input.Act -> return act(input.target)
             Input.Send -> send()
             is Input.PinIt -> acceptPin(input.pin)
