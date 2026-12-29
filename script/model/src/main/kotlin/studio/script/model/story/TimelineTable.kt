@@ -47,7 +47,7 @@ public data class TimelineTable(
         val name: String? = null,
     )
 
-    /** [at] is the time the source shows; [clock] names the clock that printed it. */
+    /** [at] is the time the source shows, give or take [about] minutes; [clock] names the clock that printed it. */
     @Serializable
     @Suppress("LongParameterList")
     public data class Fact(
@@ -60,8 +60,10 @@ public data class TimelineTable(
         val place: PlaceId? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val clock: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val about: Int = NONE,
     ) {
-        public fun laid(offset: Int): LaneFact = LaneFact(source, lane, at, lasts, place, offset)
+        public fun laid(offset: Int): LaneFact = LaneFact(source, lane, at, lasts, place, offset, about)
     }
 
     /** A clock that is wrong by a known amount: minus seven when it runs seven minutes fast. */
@@ -81,7 +83,10 @@ public data class TimelineTable(
             val dials = clocks.map { it.id }
             return names.distinct() == names && dials.distinct() == dials && measured && shortest > NONE &&
                 lanes.all { (it.contact == null) != (it.name == null) } &&
-                facts.all { it.lane in names && it.lasts >= NONE && (it.clock == null || it.clock in dials) }
+                facts.all {
+                    it.lane in names && it.lasts >= NONE && it.about >= NONE &&
+                        (it.clock == null || it.clock in dials)
+                }
         }
 
     /** Every road leads somewhere, and nobody says two things about one road. */
