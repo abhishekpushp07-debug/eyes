@@ -110,6 +110,15 @@ public object Watch {
         return owner.submitAnswer(frame, Input.Submit(asked.question, way)) {}
     }
 
+    /** Words that the player has sent to [thread] and that have not left the composer there yet. */
+    public data class OnTheWay(
+        val thread: ThreadId,
+        val words: String,
+    )
+
+    /** From the chosen way until its message stands in the conversation. Nobody has to press Send twice. */
+    public fun onTheWay(frame: SessionState): OnTheWay? = frame.onTheWay()
+
     private const val NONE = 0
 }
 
