@@ -7,6 +7,32 @@ internal data class ClipInstant(val frame: Int, val name: String)
 internal data class NamedPoint(val name: String, val x: Float, val y: Float)
 internal class ClipButton(val name: String, val activate: () -> Unit)
 
+// One published menu per surface. Consume its callbacks before dispatch, including across reentry.
+internal class ClipActions {
+    private var current: Any? = null
+
+    fun invalidate() {
+        current = null
+    }
+
+    fun bind(describe: (add: (String, () -> Unit) -> Unit) -> Unit): List<ClipButton> {
+        val token = Any()
+        current = token
+        val buttons = mutableListOf<ClipButton>()
+        describe { name, run ->
+            if (name.isNotBlank()) buttons += ClipButton(name) {
+                if (current === token) {
+                    invalidate()
+                    run()
+                }
+            }
+        }
+        if (current !== token) return emptyList()
+        val counts = buttons.groupingBy { it.name }.eachCount()
+        return buttons.filter { counts[it.name] == 1 }
+    }
+}
+
 internal enum class ClipAction {
     DESCRIPTION, PREVIOUS, NEXT, FROM, TO, ZOOM_IN, ZOOM_OUT, LEFT, RIGHT, UP, DOWN, ARM, CONFIRM,
 }
@@ -24,24 +50,18 @@ internal class DescribedClip(
 ) : AutoCloseable {
     private var expanded = false
     private var closed = false
-    private var current: Any? = null
+    private val actions = ClipActions()
 
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
         if (closed) return emptyList()
-        answer.present(displayed, state)
-        val token = Any()
-        current = token
-        val buttons = buildList {
+        return actions.bind { add ->
+            answer.present(displayed, state)
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {
-                if (name.isBlank()) return
-                add(ClipButton(name) {
-                    if (current === token) {
-                        current = null
-                        if (!bar) twins.cancel()
-                        run()
-                    }
-                })
+                add(name) {
+                    if (!bar) twins.cancel()
+                    run()
+                }
             }
             fun move(run: () -> Unit) {
                 answer.leave()
@@ -60,12 +80,12 @@ internal class DescribedClip(
             button(label(ClipAction.RIGHT)) { twins.adjust(x = 1) }
             button(label(ClipAction.UP)) { twins.adjust(y = -1) }
             button(label(ClipAction.DOWN)) { twins.adjust(y = 1) }
-            if (displayed !in 0 until frameCount) return@buildList
+            if (displayed !in 0 until frameCount) return@bind
             when (state) {
-                PlaybackState.Ready -> if (displayed != 0) return@buildList
-                PlaybackState.Ended -> if (displayed != frameCount - 1) return@buildList
-                is PlaybackState.Paused -> if (displayed != state.frame) return@buildList
-                else -> return@buildList
+                PlaybackState.Ready -> if (displayed != 0) return@bind
+                PlaybackState.Ended -> if (displayed != frameCount - 1) return@bind
+                is PlaybackState.Paused -> if (displayed != state.frame) return@bind
+                else -> return@bind
             }
             when (answer.form) {
                 ClipForm.STRETCH -> {
@@ -77,18 +97,16 @@ internal class DescribedClip(
                 }
                 ClipForm.MOMENT -> Unit
             }
-            val shown = answer.preview ?: return@buildList
+            val shown = answer.preview ?: return@bind
             val second = twins.armedFor(shown)
             button(label(if (second) ClipAction.CONFIRM else ClipAction.ARM), bar = true) {
                 if (answer.preview === shown) twins.press(shown, second, confirm)
             }
         }
-        val counts = buttons.groupingBy { it.name }.eachCount()
-        return buttons.filter { counts[it.name] == 1 }
     }
 
     override fun close() {
-        current = null
+        actions.invalidate()
         closed = true
         twins.cancel()
         answer.retire()

@@ -27,6 +27,11 @@ Pass twins::cancel when entering a question. Close the old projection before lea
 The tap tests compare the resulting targets to P48.15, including stills and stale callbacks.
 Named fixture actions model the reader. Neither a Compose semantics tree nor TalkBack was run.
 
+Bind one menu per surface. Activating a button consumes the menu before dispatch. A replacement
+during label lookup leaves only the new menu usable. In the film fixture, invalidate on restore
+and every call or background transition, even between renders. Wait for both blockers to clear,
+then offer Skip first and Resume second. The title can offer Replay only after exit delivery.
+
 Actual film traversal, timed captions, guidance, time policy, host wiring, device and screenshot
 checks remain open. Preserve P48.15/.21, P41.09/.11/.12/.16, P40.05, level 0, CAST-01,
 LOG_ROW, 2D fallback, P25.25, Book 1 owner GO, approved immutable P26.01, P26.25,

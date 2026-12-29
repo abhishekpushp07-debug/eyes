@@ -35,11 +35,15 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
     val answer = ClipQuestion(clip, form).enter(twins::cancel)
     val sent = mutableListOf<Target>()
     val point = RegionId("p")
+    var beforeLabel: () -> Unit = {}
     val described = DescribedClip(
         answer, twins, clip.frameCount,
         listOf(ClipInstant(13, "First change"), ClipInstant(68, if (bad) " " else "Second change")),
         { listOf(NamedPoint(if (bad) "" else "Circle", .3f, .4f), NamedPoint("Square", .7f, .4f)) },
-        ::hit, { if (bad && it == ClipAction.UP) "Square" else it.name },
+        ::hit, {
+            beforeLabel()
+            if (bad && it == ClipAction.UP) "Square" else it.name
+        },
     ) { answer.confirmed(it, sent::add) }
 
     fun hit(frame: Int, x: Float, y: Float): RegionId? = when {
@@ -103,6 +107,18 @@ class DescribedClipTest {
             tap("DESCRIPTION", "First change")
             assertTrue(buttons().none { it.name.isBlank() || it.name == "Square" })
         }
+    }
+
+    @Test fun aReplacementDuringLabelLookupWinsEvenWhenTheFrameMatches() = with(ClipRoute(ClipForm.MOMENT)) {
+        lateinit var next: ClipButton
+        beforeLabel = {
+            beforeLabel = {}
+            next = findButton(buttons(), "NEXT")
+        }
+        assertTrue(buttons().isEmpty())
+        next.activate()
+        next.activate()
+        assertEquals(1, player.frame())
     }
 
     @Test fun mismatchedPresentationAndRetiredControlsCannotSelectOrSeek() = with(ClipRoute(ClipForm.REGION)) {
