@@ -57,6 +57,7 @@ public class MemoryBudget(tier: DeviceTier) {
     private val pools = mutableMapOf<PoolKind, Account>()
     private var pendingFallback = false
     private var pendingQuarters: Int? = null
+    private var pendingSoftReclaim = false
     private var busy = false
     private var trimming = false
 
@@ -83,6 +84,7 @@ public class MemoryBudget(tier: DeviceTier) {
         require(additionalBytes >= 0L) { "Negative growth" }
         if (additionalBytes > hardBytes) return@exclusive false
         pendingQuarters?.let(::trimShares)
+        if (pendingSoftReclaim) reclaimSoft()
         val limit = hardBytes - additionalBytes
         if (reclaim(limit) > limit) return@exclusive false
         val before = account.bytes()
@@ -159,19 +161,24 @@ public class MemoryBudget(tier: DeviceTier) {
 
     public fun onPressure(level: PressureLevel): Unit = exclusive {
         trimShares(level.quarters)
+        if (pendingSoftReclaim) reclaimSoft()
     }
 
     public fun check(): BudgetAction = exclusive {
         pendingQuarters?.let(::trimShares)
         var total = sample()
         if (total > softBytes) {
+            pendingSoftReclaim = true
             trimShares(4)
-            total = reclaim(softBytes)
         }
+        if (pendingSoftReclaim) total = reclaimSoft()
         val fallback = pendingFallback
         pendingFallback = false
         BudgetAction(fallback, fallback, total, (total - hardBytes).coerceAtLeast(0L))
     }
+
+    // Only foreground work survives a failure. An abandoned allocation no longer needs headroom.
+    private fun reclaimSoft(): Long = reclaim(softBytes).also { pendingSoftReclaim = false }
 
     // A pinned pool can borrow another's share. Reclaim that excess in eviction order.
     private fun reclaim(limit: Long): Long {

@@ -26,11 +26,13 @@ class MemoryBudgetTest {
         var size: Long,
         var visible: Long = 0L,
     ) : Pool {
+        var failingTarget: Long? = null
         override fun bytes() = size
 
         override fun trim(toBytes: Long) {
             assertTrue(toBytes in 0L until size)
             targets += name to toBytes
+            check(toBytes != failingTarget) { "Trim unavailable" }
             size = maxOf(visible, toBytes)
         }
     }
@@ -152,6 +154,75 @@ class MemoryBudgetTest {
         assertTrue(action.requestStills && action.dropBackdrops)
         assertEquals(budget.hardBytes + 3L, budget.peakBytes)
         assertFalse(budget.check().requestStills)
+    }
+
+    @Test fun failedAggregateBlocksGrowthUntilRetryAndCountsOnlyOutstandingPins() {
+        for (tier in DeviceTier.entries) {
+            for (charge in listOf(3L, 6L)) {
+                val budget = MemoryBudget(tier)
+                val visible = budget.softBytes - 2L - charge
+                val pictures = Fake("decoded-pictures", visible, visible)
+                val cues = Fake("loaded-cues", 8L, 2L)
+                budget.register(pictures)
+                budget.register(cues)
+                val pin = requireNotNull(budget.tryReserve(cues, charge))
+                cues.failingTarget = 2L
+                assertThrows(IllegalStateException::class.java) { budget.check() }
+                pin.cancel()
+                assertFalse(pin.retain(1L))
+                assertThrows(IllegalStateException::class.java) {
+                    budget.tryGrow(pictures, 1L) { throw AssertionError("Bypassed reclaim") }
+                }
+                assertEquals(charge, pin.bytes)
+                pin.release()
+                val next = requireNotNull(budget.tryReserve(pictures, 1L))
+                assertTrue(next.tryGrow(1L))
+                assertEquals(2L + charge, cues.size)
+                assertEquals(visible, pictures.size)
+                next.release()
+                assertEquals(budget.softBytes, budget.check().remainingBytes)
+            }
+        }
+    }
+
+    @Test fun pressureFinishesInterruptedAggregateWithoutConsumingHardCrossing() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pictures = Fake("decoded-pictures", budget.hardBytes - 2L, budget.softBytes - 2L)
+        val index = Fake("search-index", 3L)
+        budget.register(pictures)
+        budget.register(index)
+        index.failingTarget = 2L
+        assertThrows(IllegalStateException::class.java) { budget.check() }
+        assertEquals(pictures.visible, pictures.size)
+        assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.MODERATE) }
+        index.failingTarget = null
+        budget.onPressure(PressureLevel.LOW)
+        assertEquals(2L, index.size)
+        val action = budget.check()
+        assertEquals(budget.softBytes, action.remainingBytes)
+        assertTrue(action.requestStills && action.dropBackdrops)
+        assertFalse(budget.check().requestStills)
+        assertEquals(budget.hardBytes + 1L, budget.peakBytes)
+    }
+
+    @Test fun failedForegroundShareStillOwesReclaimButAbandonedGrowthDoesNot() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val visible = budget.softBytes - 2L
+        val pictures = Fake("decoded-pictures", visible, visible)
+        val index = Fake("search-index", 3L)
+        budget.register(pictures)
+        budget.register(index)
+        pictures.failingTarget = budget.shareBytes(PoolKind.DECODED_PICTURES)
+        assertThrows(IllegalStateException::class.java) { budget.check() }
+        pictures.failingTarget = null
+        val pin = requireNotNull(budget.tryReserve(pictures, 1L))
+        assertEquals(2L, index.size)
+        index.failingTarget = 0L
+        assertThrows(IllegalStateException::class.java) { pin.tryGrow(budget.hardBytes) }
+        assertTrue(pin.tryGrow(1L))
+        assertEquals(2L, index.size)
+        assertEquals(2L, pin.bytes)
+        pin.release()
     }
 
     @Test fun pinnedOverflowBorrowsOtherSharesAcrossAllTiers() {

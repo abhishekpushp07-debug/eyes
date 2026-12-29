@@ -1,6 +1,6 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 26 memory tests cover pressure, asynchronous
+Isolated Kotlin/JVM draft for `:platform`. The 29 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
@@ -32,11 +32,20 @@ Run `check()` after a change or pressure event. Over soft, trim shares and recla
 the same order. A sampled hard crossing requests backdrop removal and stills at the next safe
 point, even if pressure already trimmed the caches. Keep `peakBytes` for the crash recorder.
 
-If sampling or trimming a share fails, the exception reaches the owner. The next check,
-pressure signal or admission retries the strongest unfinished share target in eviction
-order, using the current pins. A repeat failure prevents growth. Cleanup and refunds
-remain available with valid reporting. A completed pass clears the request even when
-pins keep some pools above target. Admission then resamples against the requested size.
+If a trim or sample fails, the exception reaches the owner. The next check, pressure
+signal or admission retries the strongest unfinished share target. A foreground check
+that found an excess also owes a pass over the total, even if every share succeeded.
+Retry in eviction order using current charges. A repeat failure prevents growth.
+Cleanup and refunds remain available with valid reporting. Finishing the pass clears
+the request even when pins keep pools above target. Each admission then checks its own
+size against hard. An interrupted attempt to make room for a specific allocation
+leaves no claim on future free space.
+
+For example, start six bytes above soft with eight bytes of loaded cues, a separate
+reservation and visible pictures. Fail the attempt to trim cues to two bytes. Even
+one byte of new growth must retry the trim. Cancelling the reservation leaves the
+charge in place. After terminal release of three bytes, five cue bytes can stay.
+Releasing six instead lets all eight stay. The test repeats both cases on every tier.
 
 ## Asynchronous allocations
 

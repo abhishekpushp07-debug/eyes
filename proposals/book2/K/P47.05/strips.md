@@ -43,7 +43,7 @@ bash K/P47.05/strips.sh lib build-strips "$views"
 bash K/P47.05/strips.sh lib build-shared "$views" K
 ```
 
-Both runs compile the H source next to its synthetic caller and run 26 memory
+Both runs compile the H source next to its synthetic caller and run 29 memory
 tests plus the suspended H strip test. The fourth argument adds the P48.03
 fake timeline, P48.04 decoder and its regressions, plus five shared
 tests with temporary Surface and AssetId doubles. These exercise pressure on
