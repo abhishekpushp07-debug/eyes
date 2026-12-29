@@ -2,7 +2,8 @@
 
 ## Transport drain
 
-Create one `VoiceSink(occurrence)` for each recording. Bind `VoiceTransport(play, cut, sink::awaitDrain)::speak`.
+Create one `VoiceSink(occurrence)` for each recording.
+Bind `VoiceTransport(play, cut, sink::awaitDrain, sink::isDrained)::speak`.
 On the UI thread submit every buffer, including the final fade, with `sink.submit { retire -> write(buffer, retire) }`.
 The writer returns false only for a definite rejection. Keep the retirement callback if a write loses its reply.
 Deliver it on the same thread when that buffer's last sample has played or been permanently discarded.
@@ -12,6 +13,12 @@ Send `CLOSED` after the last submission. This seals the sink against future writ
 each accepted buffer has retired, including buffers that finished before close. Each callback counts once.
 Start a fresh sink on replacement so old callbacks cannot release the next recording. A missing retirement
 keeps speech blocked. Physical sink acknowledgements still need a production adapter and device verification.
+
+Run `VoiceSinkTest.cancelledListenerAtHandoffCanRecoverOnlyAfterTheOldFadeRetires`. Replace the playing
+line, report cancellation and close, then drop the outgoing surface's drain callback. Previously the next
+description and caption waited forever. Call `host.reconcile()` after the missed callback. The host checks
+the original sink for closure and retirement of every buffer, including the fade. The producer must still
+supply the result, just as the P38.13 player needs both the outcome and final silence. Late callbacks are harmless.
 
 Run `VoiceSinkTest.emptyQueueBeforeMuteCannotHideAFadeAddedBeforeClose`. Retire the first buffer, mute,
 submit the fade and close. Repeating the first callback leaves the reader silent until the fade retires.

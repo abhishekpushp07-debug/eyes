@@ -459,6 +459,8 @@ internal class VoiceSink(private val occurrence: Long) {
         closed = true
         if (pending == 0) silent() else waiting = silent
     }
+
+    fun isDrained(id: Long): Boolean = id == occurrence && closed && pending == 0
 }
 
 /** The producer closes after its last possible write. Only then can the sink attest to final silence. */
@@ -466,6 +468,7 @@ internal class VoiceTransport(
     private val play: (Long, (Event) -> Unit) -> Boolean,
     private val cut: (occurrence: Long, fadeMs: Int) -> Unit,
     private val awaitDrain: (occurrence: Long, silent: () -> Unit) -> Unit,
+    private val isDrained: (occurrence: Long) -> Boolean = { false },
 ) {
     enum class Event { FINISHED, CANCELLED, FAILED, AUDIO_FOCUS_LOST, CLOSED }
 
@@ -492,9 +495,10 @@ internal class VoiceTransport(
                     }
                 }
             }.also { if (!it) closed = true }
-        }, probe = {
+        }, probe = { id ->
             retry?.invoke()
-            emptySet()
+            // The outgoing surface may have cancelled delivery after successful registration.
+            if (closed && isDrained(id)) setOf(SpeechEvent.DRAINED) else emptySet()
         }, stop = cut)
     }
 }

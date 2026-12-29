@@ -1343,6 +1343,8 @@ class VoiceSinkTest {
     private val buffers = mutableListOf<() -> Unit>()
     private val reads = mutableListOf<String>()
     private lateinit var event: (TransportEvent) -> Unit
+    private var detached = false
+    private lateinit var delayedDrain: () -> Unit
     private val transport = VoiceTransport(
         play = { _, emit ->
             event = emit
@@ -1352,13 +1354,52 @@ class VoiceSinkTest {
             assertEquals(30, fade)
             sink.submit { buffers.add(it) }
         },
-        awaitDrain = sink::awaitDrain,
+        awaitDrain = { id, silent ->
+            sink.awaitDrain(id) {
+                if (detached) delayedDrain = silent else silent()
+            }
+        },
+        isDrained = sink::isDrained,
     )
     private val host = SpokenA11yHost(true, true, SpokenOutput({}, { token, _ ->
         reads.add(token.text)
         null
     }, transport::speak))
     private val line = Line(1, "A", voiced = true)
+
+    @Test fun cancelledListenerAtHandoffCanRecoverOnlyAfterTheOldFadeRetires() {
+        host.present(line)
+        detached = true
+        host.present(Line(2, "B", voiced = false, sounds = listOf("[tone]")))
+        event(TransportEvent.CANCELLED)
+        event(TransportEvent.CLOSED)
+        buffers.first()()
+        host.reconcile()
+        assertTrue(reads.isEmpty())
+        buffers.last()()
+        assertTrue(reads.isEmpty())
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("[tone]", "B"), reads)
+        delayedDrain()
+        event(TransportEvent.FINISHED)
+        assertEquals(listOf("[tone]", "B"), reads)
+    }
+
+    @Test fun recoveredDrainDuringMuteStillNeedsACancellationResult() {
+        host.present(line)
+        host.output(true, false)
+        detached = true
+        buffers.forEach { it() }
+        host.reconcile()
+        event(TransportEvent.CLOSED)
+        host.reconcile()
+        assertTrue(reads.isEmpty())
+        event(TransportEvent.CANCELLED)
+        assertEquals(listOf("A"), reads)
+        delayedDrain()
+        host.reconcile()
+        assertEquals(listOf("A"), reads)
+    }
 
     @Test fun emptyQueueBeforeMuteCannotHideAFadeAddedBeforeClose() {
         host.present(line)
@@ -1395,9 +1436,12 @@ class VoiceSinkTest {
             true
         })
         var acknowledgements = 0
+        assertTrue(!sink.isDrained(1))
         assertThrows(IllegalArgumentException::class.java) { sink.awaitDrain(2) { acknowledgements++ } }
         assertEquals(0, acknowledgements)
         repeat(2) { sink.awaitDrain(1) { acknowledgements++ } }
+        assertTrue(sink.isDrained(1))
+        assertTrue(!sink.isDrained(2))
         assertEquals(1, acknowledgements)
     }
 
