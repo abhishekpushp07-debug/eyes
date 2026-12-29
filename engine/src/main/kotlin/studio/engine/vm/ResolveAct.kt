@@ -37,6 +37,7 @@ internal fun EpisodePack.actTargets(
     return def.options.indices
         .filter { def.acceptsActs() && it !in tried }
         .flatMap { def.options[it].targets }
+        .filterNot(Target::isDeclaration)
         .toPersistentSet()
 }
 

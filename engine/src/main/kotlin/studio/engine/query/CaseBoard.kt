@@ -1,0 +1,183 @@
+package studio.engine.query
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.choiceDirection
+import studio.engine.world.Item
+import studio.script.model.ThreadKind
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+
+/**
+ * A case: one sentence to one person, and the papers that hold it.
+ * Nothing public here tells how many papers it takes, and nothing that the player has not seen can be laid.
+ */
+public object Cases {
+    /** The kind of tool a case is. */
+    public const val KIND: String = "case"
+
+    /** As many papers as fit on the table. It is the same for every case, so it is no hint. */
+    public const val MOST: Int = 8
+
+    /** Exhibits come first, by their numbers. The files of the phone are not here: he fetches those himself. */
+    public data class Board(
+        val listener: String,
+        val asked: String,
+        val sentences: PersistentList<Sentence>,
+        val papers: PersistentList<Paper>,
+        val most: Int = MOST,
+    )
+
+    /** One of the things he may say. Without any the case has a single sentence, which is the question itself. */
+    public data class Sentence(
+        val id: ClaimId,
+        val words: String,
+    )
+
+    public data class Paper(
+        val target: Target,
+        val name: String,
+        val number: Int? = null,
+    )
+
+    public data class Table(
+        val sentence: ClaimId?,
+        val papers: PersistentList<Target>,
+    )
+
+    /** The one thing that the listener takes up. */
+    public sealed interface Weak {
+        /** Something is not held yet. What, and how much, is for the player to find. */
+        public data object Missing : Weak
+
+        /** [paper] has nothing to do with it. */
+        public data class Foreign(
+            val paper: Target,
+        ) : Weak
+    }
+
+    /** The open case of this frame. [exhibits] of the case file lend their numbers to the papers he holds. */
+    public fun board(
+        frame: SessionState,
+        exhibits: PersistentList<CaseFile.Exhibit> = persistentListOf(),
+    ): Board? {
+        val question = frame.openCase() ?: return null
+        val papers = frame.papers(exhibits).toPersistentList()
+        return Board(frame.listener(question), question.prompt, frame.sentences(question.index), papers)
+    }
+
+    /** What lay on the table when the listener last refused it, also after the app was closed. */
+    public fun refused(
+        owner: TitleSession,
+        frame: SessionState,
+    ): Table? = OpenCase.of(owner, frame)?.refused()
+
+    /**
+     * Says the sentence with its papers under it. False means that this table cannot be said, and nothing has happened.
+     * [refused] is called when the listener is not satisfied, perhaps from the thread of the session. Whoever lays the
+     * same table again hears the same, and it costs him nothing.
+     */
+    public fun lay(
+        owner: TitleSession,
+        frame: SessionState,
+        sentence: ClaimId?,
+        papers: List<Target>,
+        refused: (Weak) -> Unit,
+    ): Boolean {
+        val case = OpenCase.of(owner, frame) ?: return false
+        val answer = case.answer(sentence, papers) ?: return false
+        if (case.isKnown(answer)) {
+            refused(case.weakPoint(sentence, papers))
+            return true
+        }
+        val held = case.isHeld(answer)
+        owner.playFrom(frame, Input.Submit(case.index, answer)) { accepted, _ ->
+            if (accepted && !held) refused(case.weakPoint(sentence, papers))
+        }
+        return true
+    }
+
+    /** For a player who cannot lay papers: what he could say with the papers he holds, once he was refused often. */
+    public fun labels(
+        owner: TitleSession,
+        frame: SessionState,
+    ): PersistentList<OptionView> {
+        val case = OpenCase.of(owner, frame) ?: return persistentListOf()
+        return owner.visibleToolRows(frame, case.refusals, NO_TIME)
+    }
+
+    /** Lays the papers that carry [label], as if his hands had done it. */
+    public fun choose(
+        owner: TitleSession,
+        frame: SessionState,
+        label: OptionView,
+    ): Boolean {
+        val case = OpenCase.of(owner, frame) ?: return false
+        return owner.confirmToolRow(frame, label, case.refusals, NO_TIME) {}
+    }
+}
+
+/** The list opens by refusals, never by waiting. */
+private const val NO_TIME = 0L
+
+internal fun SessionState.openCase(): InteractionView? =
+    interaction?.takeIf { it.present == Presentation.TOOL && it.tool == Cases.KIND && decisionContext != null }
+
+/** In a group he speaks to the one who spoke last. */
+private fun SessionState.listener(question: InteractionView): String {
+    val cast = view.raw.cast
+    val id = (question.context as? OpContext.InThread)?.id
+    val thread = cast.threads.firstOrNull { it.id == id }
+    if (thread != null && thread.kind != ThreadKind.GROUP) return sourceLabel(thread.id).orEmpty()
+    val last = view.items(question.context).lastOrNull { it is Item.Bubble && it.from != view.raw.player }
+    return (last as? Item.Bubble)?.let { cast.shownName(it.from) } ?: thread?.title.orEmpty()
+}
+
+internal fun SessionState.sentences(index: Int): PersistentList<Cases.Sentence> =
+    (view.pack?.choiceDirection(index)?.get("claim") as? JsonArray)
+        .orEmpty()
+        .mapNotNull { entry ->
+            val claim = entry as? JsonObject ?: return@mapNotNull null
+            val id = claim.text("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            // The binding keeps the head of its source: text("...").
+            Cases.Sentence(ClaimId(id), claim.text("from").substringAfter('"').substringBeforeLast('"'))
+        }.toPersistentList()
+
+private fun JsonObject.text(key: String): String = (get(key) as? JsonPrimitive)?.content.orEmpty()
+
+internal fun SessionState.papers(exhibits: List<CaseFile.Exhibit> = emptyList()): List<Cases.Paper> =
+    exhibitPapers(exhibits) + savedPapers()
+
+private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<Cases.Paper> {
+    val known = exhibits.associateBy { it.pin }
+    val titles =
+        view.pack
+            ?.pins
+            .orEmpty()
+            .associate { it.id to it.title }
+    return visiblePins()
+        .held
+        .map { id -> Cases.Paper(Target.Pin(id), known[id]?.title ?: titles[id] ?: id.value, known[id]?.number) }
+        .sortedBy { it.number ?: Int.MAX_VALUE }
+}
+
+/** The messages that he saved himself, in his own order. */
+private fun SessionState.savedPapers(): List<Cases.Paper> =
+    visiblePins().saved.mapNotNull { pin ->
+        val rows = view.items(OpContext.InThread(pin.thread))
+        val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
+        val words = row.visibleFragment().takeIf(String::isNotBlank) ?: return@mapNotNull null
+        Cases.Paper(
+            Target.Message(pin.thread, words),
+            listOfNotNull(sourceLabel(pin.thread), words).joinToString(" · "),
+        )
+    }

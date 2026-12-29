@@ -39,7 +39,7 @@ internal class PaperShotsTest {
                 ),
             ).laid()
         shots("paper-torn-tray") { desk.tornSurface(mine) }
-        shots("paper-torn-dropped") { desk.tornSurface(mine, TornOpening("near")) }
+        shots("paper-torn-dropped", large = true) { desk.tornSurface(mine, TornOpening("near")) }
         shots("paper-torn-light") { desk.tornSurface(mine, TornOpening("far", stranger)) }
         shots("paper-torn-closed") { desk.tornSurface(mine, TornOpening("near", sat)) }
     }
@@ -54,7 +54,7 @@ internal class PaperShotsTest {
         shots("paper-fold-one") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.last())))) }
         shots("paper-fold-packet") { desk.foldSurface(folds, FoldOpening("long", packet)) }
         shots("paper-fold-in") { desk.foldSurface(folds, FoldOpening("long", packet, pushed = true)) }
-        shots("paper-fold-out") { desk.foldSurface(folds, FoldOpening("small", packet, pushed = true)) }
+        shots("paper-fold-out", large = true) { desk.foldSurface(folds, FoldOpening("small", packet, pushed = true)) }
     }
 
     @Test
@@ -62,7 +62,7 @@ internal class PaperShotsTest {
         val desk = PaperSample.desk(PaperSample.covered)
         shots("paper-bar") { desk.barSurface(BarChoice(bar = "bar-1")) }
         shots("paper-bar-fits") { desk.barSurface(BarChoice(bar = "bar-1", word = "norton")) }
-        shots("paper-bar-long") { desk.barSurface(BarChoice(bar = "bar-1", word = "weatherby")) }
+        shots("paper-bar-long", large = true) { desk.barSurface(BarChoice(bar = "bar-1", word = "weatherby")) }
         shots("paper-bar-copies") { PaperSample.desk(PaperSample.copies).barSurface(BarChoice(LATER, "bar-2")) }
     }
 
@@ -70,19 +70,22 @@ internal class PaperShotsTest {
     fun oneMachineOrTwo() {
         val desk = PaperSample.desk(PaperSample.machines)
         shots("paper-machine") { desk.machineSurface() }
-        shots("paper-machine-sinks") { desk.machineSurface(listOf(TypeHabits.LEADING, TypeHabits.SINKS)) }
+        shots("paper-machine-sinks", large = true) { desk.machineSurface(listOf(TypeHabits.LEADING, TypeHabits.SINKS)) }
         shots("paper-machine-margin") { desk.machineSurface(listOf(TypeHabits.MARGIN)) }
     }
 
     private companion object {
         const val LATER = 1
+        const val LARGE = 1.5f
     }
 
     private fun shots(
         name: String,
+        large: Boolean = false,
         content: @Composable () -> Unit,
     ) {
-        for (screen in listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))) {
+        val plain = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))
+        for (screen in if (large) plain + ShotConfig.PhoneSmall.copy(fontScale = LARGE) else plain) {
             Shot.capture(name, screen) {
                 CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
                     StudioTheme(dark = screen.dark, reduceMotion = true) { content() }

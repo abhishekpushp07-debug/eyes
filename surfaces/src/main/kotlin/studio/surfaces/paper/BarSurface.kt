@@ -90,9 +90,10 @@ internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
         coveredPages(copies, choice, word)
         if (question.words.isNotEmpty()) wordTray(question.words, choice)
         answerPlace {
-            val copy = copies.getOrNull(choice.copy)
-            val bar = copy?.bars?.firstOrNull { it.id == choice.bar } ?: return@answerPlace
-            BasicText(bar.says(word, lex), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+            val copy = copies.getOrNull(choice.copy) ?: return@answerPlace
+            val bar = copy.bars.firstOrNull { it.id == choice.bar }
+            val told = bar?.says(word, lex) ?: lex.text(P59Words.START_BAR)
+            BasicText(told, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
             val target = question.covered(choice) ?: return@answerPlace
             answerBar(word ?: copy.source.file.details.name, lex.text(P59Words.THIS_BAR), body) { submit(target) }
         }

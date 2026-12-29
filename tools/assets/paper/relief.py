@@ -19,7 +19,7 @@ import hand
 
 SHADER = Path(__file__).parents[3] / "render/fx/src/main/kotlin/studio/render/fx/relief/relief.agsl"
 LAMPS = {"left": (-1.0, 0.0), "top": (0.0, -1.0), "right": (1.0, 0.0)}  # LampSpot.of
-LOW = 0.7  # LampSpot.low: from here on a dent can be touched, so from here on it must show
+LOW = 0.6  # LampSpot.low: from here on a dent can be touched, so from here on it must show
 MAP = 512  # px across the height picture
 MAP_BYTES, STILL_BYTES = 60_000, 110_000
 SHOWS, FLAT = 1.6, 1.2  # how much livelier than bare paper a dent is where it shows, and where it must not
@@ -166,10 +166,10 @@ def block(stem: str, record: dict, boxes: dict, size: tuple) -> str:
     out = [f'[[paper]]\nfile = "{name}"\n', f"[paper.light]\n{pictures}"]
     for dent in record["dent"]:
         x0, y0, x1, y1 = boxes[dent["id"]]
-        place = zip(("x", "y", "width", "height"), (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1]))
+        place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])
         out.append(
             f"[[paper.light.dent]]\nid = {json.dumps(dent['id'])}\ntext = {json.dumps(dent['text'])}\n"
-            f"place = {{ {', '.join(f'{key} = {part:.4f}' for key, part in place)} }}\nsides = {json.dumps(dent['sides'])}\n"
+            f"place = [{', '.join(f'{part:.4f}' for part in place)}]\nsides = {json.dumps(dent['sides'])}\n"
         )
     return "\n".join(out)
 

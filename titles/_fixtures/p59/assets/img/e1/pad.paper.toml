@@ -10,11 +10,11 @@ right = "pad-right"
 [[paper.light.dent]]
 id = "number"
 text = "No 3864"
-place = { x = 0.1475, y = 0.2987, width = 0.5258, height = 0.1500 }
+place = [0.1475, 0.2987, 0.5258, 0.1500]
 sides = ["left", "top", "right"]
 
 [[paper.light.dent]]
 id = "time"
 text = "at 18:30"
-place = { x = 0.3467, y = 0.5213, width = 0.4583, height = 0.1147 }
+place = [0.3467, 0.5213, 0.4583, 0.1147]
 sides = ["left", "right"]

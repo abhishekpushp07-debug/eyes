@@ -12,8 +12,10 @@ import studio.engine.vm.choiceDirection
 import studio.engine.vm.matches
 import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.withParts
 
 internal fun SessionState.delayedToolRows(elapsedMs: Long): PersistentList<OptionView> {
     val delay = toolOptionDelayMs ?: return persistentListOf()
@@ -97,23 +99,9 @@ private fun TitleSession.concrete(
     pattern: Target,
 ): Target? =
     when (pattern) {
-        is Target.Against -> {
-            concrete(frame, pattern.target)?.let { Target.Against(pattern.claim, it) }
-        }
-
-        is Target.Sequence -> {
-            Target
-                .Sequence(pattern.items.mapNotNull { concrete(frame, it) })
-                .takeIf { it.items.size == pattern.items.size }
-        }
-
-        is Target.Message -> {
-            visibleMessage(frame, pattern)
-        }
-
-        else -> {
-            pattern
-        }
+        is Target.Message -> visibleMessage(frame, pattern)
+        is Grounds -> OpenCase.of(this, frame)?.papersFor(pattern)
+        else -> pattern.withParts { concrete(frame, it) }
     }
 
 private fun TitleSession.visibleMessage(
@@ -134,6 +122,7 @@ private fun TitleSession.visibleInput(
     input: Input.Submit,
 ): Boolean =
     when {
+        prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)

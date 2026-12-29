@@ -1,5 +1,7 @@
 package android.graphics
 
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.awt.BasicStroke
 import java.awt.Font
 import java.awt.Graphics2D
@@ -64,6 +66,11 @@ class Bitmap(val image: BufferedImage) {
     companion object {
         @JvmStatic fun createBitmap(width: Int, height: Int, config: Config) = Bitmap(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB))
     }
+}
+
+/** Pictures of a fixture, from their file. */
+object BitmapFactory {
+    @JvmStatic fun decodeFile(path: String) = Bitmap(org.jetbrains.skia.Image.makeFromEncoded(java.io.File(path).readBytes()).toComposeImageBitmap().toAwtImage())
 }
 
 class Paint(flags: Int = 0) {

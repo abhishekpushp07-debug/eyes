@@ -33,9 +33,9 @@ internal fun PaperDesk.foldSurface(
     opened: FoldOpening = FoldOpening(),
 ) {
     val envelopes = question.others.map { drawn(it) }
-    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds), opened) }
     var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
+    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds), opened, envelope?.sheet?.size) }
     val hands = rememberCoroutineScope()
     val time = foldTime()
     val lex = Studio.lexicon
@@ -62,7 +62,7 @@ internal fun PaperDesk.foldSurface(
         }
         answerPlace {
             when {
-                envelope == null -> Unit
+                envelope == null -> BasicText(lex.text(P59Words.START_FOLD), style = body)
                 table.stopped -> met(table, envelope) { submit(Target.File(envelope.sheet.file)) }
                 else -> answerAction(lex.text(P59Words.SLIDE_IN), body) { hands.launch { table.slideIn(time) } }
             }

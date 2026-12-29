@@ -1,9 +1,8 @@
 package studio.surfaces.paper
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -49,8 +48,9 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
                 TypedSheet(page, Modifier.weight(FILL).semantics { contentDescription = name }, shown)
             }
         }
-        LazyColumn(Modifier.weight(FILL), verticalArrangement = Arrangement.spacedBy(GAP.dp)) {
-            items(rows, HabitRow::id) { row ->
+        // Six rows at most, and each of them can be found by a reader without scrolling first.
+        Column(Modifier.weight(FILL).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
+            for (row in rows) {
                 habitRow(row, row.id == shown, row.id in kept, { shown = row.id }) { keep ->
                     shown = row.id
                     kept = if (keep) kept + row.id else kept - row.id
@@ -58,7 +58,7 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
             }
         }
         val proof = kept.map { Target.Hotspot(later.file, it) }
-        verdict(proof, P59Words.ONE_MACHINE, P59Words.TWO_MACHINES)
+        verdict(proof, P59Words.ONE_MACHINE, P59Words.TWO_MACHINES, P59Words.START_MACHINE)
     }
 }
 

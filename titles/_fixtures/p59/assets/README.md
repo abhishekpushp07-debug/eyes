@@ -19,9 +19,18 @@ every letter that shows a trait. It never enters a pack.
 | No 3864 | shows | shows | shows |
 | at 18:30 | shows | stays flat | shows |
 
+`slip` is a receipt. `slip-wheel`, `slip-note` and `slip-line` lie in the paper and come through when a lamp behind it gets stronger.
+
+| Layer | What it is | Can be made out from |
+| --- | --- | --- |
+| wheel | the watermark of the mill | 25 per cent |
+| note | a line in another ink | 58 per cent |
+| line | a line that was rubbed out | 80 per cent |
+
 From the repository root:
 
 ```sh
 python3 tools/assets/paper/hand.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
 python3 tools/assets/paper/relief.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
+python3 tools/assets/paper/layers.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
 ```

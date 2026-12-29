@@ -39,6 +39,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
+import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.ComparisonPaper
 
@@ -109,6 +110,20 @@ internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)
 }
 
+/** The chosen place as the answer, for as long as the light still shows it. Until the lamp moves, [start] says what the hands can do. */
+@Composable
+internal fun PaperDesk.answerWith(
+    id: String?,
+    text: String?,
+    start: String?,
+) = answerPlace {
+    val lex = Studio.lexicon
+    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    if (start != null) BasicText(lex.text(start), style = body)
+    if (id == null || text == null) return@answerPlace
+    answerBar(text, lex.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
+}
+
 /** What can be laid on the table, side by side. No paper looks better than another here. */
 @Composable
 internal fun paperTray(
@@ -127,7 +142,7 @@ internal fun paperTray(
             val here = id == chosen
             Box(
                 Modifier
-                    .background(if (here) Studio.colors.surface3 else Studio.colors.surface1)
+                    .background(if (here) Studio.colors.surface3 else Studio.colors.surface2)
                     .semantics { selected = here }
                     .clickable(role = Role.Button) { choose(id) }
                     .padding(TRAY.dp),
@@ -136,17 +151,22 @@ internal fun paperTray(
     }
 }
 
-/** What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent. */
+/**
+ * What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent.
+ * Before he has any, [start] tells what the hands can do. Its line stays when it is empty, so that nothing jumps.
+ */
 @Composable
 internal fun PaperDesk.verdict(
     proof: List<Target.Hotspot>,
     same: String,
     apart: String,
+    start: String? = null,
 ) {
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     var few by remember(proof) { mutableStateOf(false) }
-    if (few) BasicText(lex.text(P59Words.FEW), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
+    BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
         for ((claim, word) in listOf(SAME to same, APART to apart)) {
             answerAction(lex.text(word), body) {
