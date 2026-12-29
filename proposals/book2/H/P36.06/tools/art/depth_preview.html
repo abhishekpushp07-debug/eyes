@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Depth inspection</title>
+<style>
+body { background:#171a20; color:#fafafa; font:1rem system-ui; text-align:center }
+canvas { display:block; max-width:96vw; max-height:78vh; margin:1rem auto }
+input { width: min(48vw,32rem); vertical-align:middle }
+</style>
+<canvas aria-label="Photo with horizontal depth displacement"></canvas>
+<label>Tilt <input type="range" min="-10" max="10" value="0" disabled></label>
+<button disabled>Reset</button>
+<script>
+const canvas = document.querySelector('canvas')
+const tilt = document.querySelector('input')
+const reset = document.querySelector('button')
+const photo = new Image(), depth = new Image()
+photo.src = 'data:image/png;base64,@PHOTO@'
+depth.src = 'data:image/png;base64,@MAP@'
+Promise.all([photo.decode(), depth.decode()]).then(() => {
+  const w = canvas.width = photo.width, h = canvas.height = photo.height
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(depth, 0, 0, w, h)
+  const weights = ctx.getImageData(0, 0, w, h).data
+  ctx.clearRect(0, 0, w, h)
+  ctx.drawImage(photo, 0, 0)
+  const original = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer)
+  const frame = ctx.createImageData(w, h)
+  const pixels = new Uint32Array(frame.data.buffer)
+  function draw() {
+    const scale = Number(tilt.value) / 255
+    for (let i = 0; i < pixels.length; i++) {
+      const x = i % w
+      const margin = Math.min(x, w - 1 - x, 10)
+      const shift = Math.round(scale * weights[i * 4] * margin / 10)
+      pixels[i] = original[i - shift]
+    }
+    ctx.putImageData(frame, 0, 0)
+  }
+  tilt.oninput = draw
+  reset.onclick = () => { tilt.value = 0; draw() }
+  tilt.disabled = reset.disabled = false
+})
+</script>
+</html>
