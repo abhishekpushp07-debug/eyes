@@ -101,7 +101,21 @@ class BatchQueue(
         edit { rows, _ -> rows.removeAll { it.purpose != null } }
     }
 
-    // Retire only acknowledged references. Never erase a newer send on a late reply.
+    // The selection shrinks on each committed removal, even if the ID is immediately reused.
+    private var deleting: MutableSet<BatchId>? = null
+
+    internal fun withDeletionSelection(send: (Set<BatchId>) -> Boolean): Boolean {
+        check(deleting == null)
+        val ids = remembered().toMutableSet()
+        deleting = ids
+        return try {
+            send(ids)
+        } finally {
+            deleting = null
+        }
+    }
+
+    // Callers handling a delayed acknowledgement must intersect it with the live selection first.
     fun forget(ids: Set<BatchId>) {
         edit { rows, _ -> rows.removeAll { it.purpose == null && it.id in ids } }
     }
@@ -162,6 +176,7 @@ class BatchQueue(
         }
         val selection = selected?.let { pick -> rows.find { it.purpose == Usage && it.id == pick.id } }
         val reference = reserved?.let { pick -> rows.find { it.purpose == null && it.id == pick.id } }
+        val originals = deleting?.let { rows.filter { it.purpose == null }.associateBy { it.id } }
         val result = change(rows, now)
         val covered = rows.filter { it.purpose == null }.mapTo(mutableSetOf()) { it.id }
         fun budget(row: Entry) = cost(row) - if (row.purpose == Usage && row.id in covered) HEADER else 0
@@ -185,6 +200,10 @@ class BatchQueue(
         // Entry identity survives this edit only while the original row remains in the snapshot.
         if (selection == null || rows.none { it === selection }) selected = null
         if (reference == null || rows.none { it === reference }) reserved = null
+        if (originals != null) {
+            val survivors = rows.filter { it === originals[it.id] }.mapTo(mutableSetOf()) { it.id }
+            deleting?.retainAll(survivors)
+        }
         return result
     }
 }

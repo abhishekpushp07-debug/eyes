@@ -60,3 +60,9 @@ reservation may be cancelled only while that same reference survives. Retries ke
 reference. Unrelated edits preserve the selection. No generation is serialized.
 Keep IDs unique across writers and restarts. Reopening a queue invalidates this protocol
 unless the old sender is stopped first. Never write through a second instance.
+
+Use withDeletionSelection on that same queue for synchronous deletion. The selection only
+shrinks. Each successful edit drops expired, removed or replaced references from it.
+Even a same-day reservation retry with identical bytes replaces the original reference.
+Intersect the acknowledgement with the live selection before calling forget. Leave the
+selection on return or failure. A new trigger selects the references still on disk.

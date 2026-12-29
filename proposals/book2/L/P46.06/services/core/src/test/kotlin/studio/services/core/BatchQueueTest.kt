@@ -160,7 +160,25 @@ object BatchQueueTest {
             q.discard(Usage, retry.id)
             q.cancelUsage(retry)
             check(reopen().remembered() == listOf(retry.id))
-            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retry, selection")
+            check(q.append(Diagnostics, id(15), byteArrayOf(5)) && q.sent(id(15)))
+            q.withDeletionSelection { ids ->
+                check(ids == setOf(retry.id, id(15)))
+                q.forget(setOf(retry.id))
+                check(q.append(Usage, retry.id, byteArrayOf(4)) && q.sent(retry.id))
+                check(ids == setOf(id(15)))
+                true
+            }
+            check(q.append(Usage, id(16), byteArrayOf(6)))
+            check(q.reserveUsage(id(16)) == BatchQueue.Reservation.First)
+            q.withDeletionSelection { ids ->
+                check(id(16) in ids)
+                // A same-day retry replaces the reference even when the file bytes are identical.
+                check(q.reserveUsage(id(16)) == BatchQueue.Reservation.Retry)
+                check(ids == setOf(retry.id, id(15)))
+                true
+            }
+            check(reopen().remembered().toSet() == setOf(retry.id, id(15), id(16)))
+            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retry, selections")
         } finally {
             root.toFile().deleteRecursively()
         }
