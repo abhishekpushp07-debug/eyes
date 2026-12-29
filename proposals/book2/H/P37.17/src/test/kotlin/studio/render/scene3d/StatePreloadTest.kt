@@ -204,6 +204,77 @@ internal class StatePreloadTest {
     }
 
     @Test
+    fun returningToNodesCancelsWaitingPartialAndReadyDemandAndCanRetryTheSameAsset() {
+        for (frames in 0..2) {
+            releases = 0
+            calls.clear()
+            quotes[1] = 40
+            val session = start(1)
+            assertEquals(Route.BEHIND_WIPE, session.request(1))
+            repeat(frames) { session.wipeFrame(1, true) }
+            session.cancelDemand()
+            session.cancelDemand()
+            val expected = if (frames == 0) 1 else 2
+            assertEquals(expected, releases)
+            assertEquals(0, objects)
+            assertEquals(base, viewer)
+            assertEquals(Route.STILLS, session.wipeFrame(1, true))
+            assertFalse(session.frame(true))
+            assertEquals(frames, calls.size)
+            quotes[1] = 100
+            assertEquals(Route.BEHIND_WIPE, session.request(1))
+            assertEquals(Route.BEHIND_WIPE, session.wipeFrame(1, true))
+            assertEquals(cap, viewer)
+            assertEquals(Route.STAGED, session.wipeFrame(1, true))
+            assertReleased(session, expected + 1)
+        }
+    }
+
+    @Test
+    fun switchingNodeSetsLeavesSpeculativeWorkIntact() {
+        val session = start(1, 3)
+        repeat(3) { session.frame(true) }
+        session.cancelDemand()
+        assertEquals(Route.STAGED, session.request(1))
+        assertEquals(3, active)
+        assertFalse(session.frame(true))
+        assertEquals(Route.STAGED, session.request(3))
+        assertEquals(0, releases)
+        assertReleased(session)
+    }
+
+    @Test
+    fun cancellationInsideUploadDefersTeardownAndNeverPublishes() {
+        val session = start(1)
+        assertEquals(Route.BEHIND_WIPE, session.request(1))
+        duringLoad = {
+            session.cancelDemand()
+            assertEquals(1, releases)
+            assertEquals(1, active)
+            Step.READY
+        }
+        assertEquals(Route.STILLS, session.wipeFrame(1, true))
+        assertReleased(session, 2)
+    }
+
+    @Test
+    fun failedDemandCancellationOrLostMeasurementForcesStills() {
+        for (ok in listOf(false, true)) {
+            releases = 0
+            measured = true
+            releaseOk = true
+            val session = start(1, 2)
+            assertEquals(Route.BEHIND_WIPE, session.request(1))
+            assertEquals(Route.BEHIND_WIPE, session.wipeFrame(1, true))
+            releaseOk = ok
+            measured = !ok
+            session.cancelDemand()
+            assertEquals(Route.STILLS, session.request(2))
+            assertReleased(session, 2)
+        }
+    }
+
+    @Test
     fun closeFailureAndReservationBreachInsideWipeReturnToBaseline() {
         for (failure in 0..3) {
             releases = 0

@@ -64,7 +64,7 @@ internal class StatePreload<Id : Any>(
         }
     }
 
-    private enum class Mode { WAITING, ACTIVE, AWAITING_WIPE, DEMAND, CLOSED }
+    private enum class Mode { WAITING, ACTIVE, IDLE, AWAITING_WIPE, DEMAND, CLOSED }
 
     private val queue = (listOfNotNull(secondObject) + secondaryAssets).distinct()
     private val staged = BooleanArray(queue.size)
@@ -138,15 +138,21 @@ internal class StatePreload<Id : Any>(
             return if (mode == Mode.CLOSED) Route.STILLS else Route.STAGED
         }
         if (mode == Mode.DEMAND && index == cursor) return Route.BEHIND_WIPE
-        if (mode != Mode.AWAITING_WIPE) {
-            mode = Mode.AWAITING_WIPE
-            release()
-            if (mode == Mode.CLOSED) return Route.STILLS
-            staged.fill(false)
-            ceiling = -1L
-        }
+        val ownsLoads = mode == Mode.ACTIVE || mode == Mode.DEMAND
+        mode = Mode.AWAITING_WIPE
+        if (ownsLoads) release()
+        if (mode == Mode.CLOSED) return Route.STILLS
         cursor = index
         return Route.BEHIND_WIPE
+    }
+
+    /** Return to the primary asset without discarding unrelated speculative loads. */
+    fun cancelDemand() {
+        if (mode != Mode.AWAITING_WIPE && mode != Mode.DEMAND) return
+        if (busy) return close()
+        val ownsLoads = mode == Mode.DEMAND
+        mode = Mode.IDLE
+        if (ownsLoads) release()
     }
 
     /** Advance only the requested asset, once per covered frame. Stale wipe callbacks cannot switch targets. */
@@ -164,16 +170,18 @@ internal class StatePreload<Id : Any>(
     }
 
     override fun close() {
-        val ownsPreloads = mode != Mode.CLOSED && mode != Mode.AWAITING_WIPE
+        val ownsPreloads = mode == Mode.WAITING || mode == Mode.ACTIVE || mode == Mode.DEMAND
         mode = Mode.CLOSED
         if (ownsPreloads && !busy) release()
     }
 
     private fun release() {
+        staged.fill(false)
+        ceiling = -1L
         busy = true
         try {
             if (!facade.releasePreloads()) mode = Mode.CLOSED
-            if (mode == Mode.AWAITING_WIPE && facade.viewerBytes() !in 0..TextureChoice.CAP_BYTES) mode = Mode.CLOSED
+            if (mode != Mode.CLOSED && facade.viewerBytes() !in 0..TextureChoice.CAP_BYTES) mode = Mode.CLOSED
         } catch (_: Exception) {
             mode = Mode.CLOSED
         } catch (_: LinkageError) {
