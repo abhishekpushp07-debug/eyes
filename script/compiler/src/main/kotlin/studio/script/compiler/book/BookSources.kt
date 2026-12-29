@@ -171,3 +171,29 @@ internal class BookSources(
 }
 
 internal fun SeasonTree.origin(episode: SeasonEpisode): FileOrigin = FileOrigin(season.id, episode.number)
+
+/** How many minutes off a time may be. People are not always sure, but the phone shows the very minute of a message. */
+internal fun BookRow.about(
+    key: String,
+    found: Found?,
+): Int? =
+    when {
+        key !in this -> {
+            EXACT
+        }
+
+        found?.by == null -> {
+            minutes(key, A_MINUTE, HALF_A_DAY)
+        }
+
+        else -> {
+            say(
+                key,
+                "The phone shows the very minute of a message. Take this line away, or stand the fact on a clue",
+            )
+        }
+    }
+
+private const val EXACT = 0
+private const val A_MINUTE = 1
+private const val HALF_A_DAY = 720

@@ -93,7 +93,7 @@ internal class TimelineReader(
         val at = found?.let { begin(row, it) }
         val lasts = at?.let { lasts(row, it) }
         val clock = dial(row, found)
-        val about = if (ABOUT in row) row.minutes(ABOUT, LEAST, HALF_A_DAY) else NONE
+        val about = row.about(ABOUT, found)
         if (lane == null || at == null || lasts == null || about == null) return null
         return once(row, BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock, about)))
     }
@@ -278,7 +278,6 @@ internal class TimelineReader(
         const val LEAST = 1
         const val WAY_OUT = "Correct its date, or let a second paper, clue or message tell of that night too"
         const val TWO_DAYS = 2_880
-        const val HALF_A_DAY = 720
         const val A_MONTH = 44_640
         const val DOT = " · "
         const val WHO = "who"

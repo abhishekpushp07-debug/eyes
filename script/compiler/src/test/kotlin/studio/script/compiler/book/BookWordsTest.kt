@@ -33,6 +33,8 @@ internal class BookWordsTest {
                 Triple(CLOCK + CLUE + "clock = \"nobody\"", "clock = \"nobody\"", "Write one of gate"),
                 Triple(CLUE + "clock = \"gate\"", "clock = \"gate\"", "This book has no [[clock]]"),
                 Triple("$CLOCK$DESK\nclock = \"gate\"", "clock = \"gate\"", "the player's own phone"),
+                Triple("$DESK\nabout = 10", "about = 10", "The phone shows the very minute of a message"),
+                Triple("$LINE\nabout = 721", "about = 721", "1 to 720"),
                 Triple(CLOCK.replace("fast = 7", "fast = 1000000"), "fast = 1000000", "1 to 2880"),
                 Triple(CLUE.replace("2028", "2082"), "[[fact]]", "28 Feb 2082, and the player finds it on 28 Feb 2028"),
                 Triple(CLUE.replace("28 Feb", "25 Feb"), "[[fact]]", "25 Feb 2028, and nothing else"),
@@ -53,6 +55,20 @@ internal class BookWordsTest {
             val (said, at) = title.refused(book)
             assertContains(said, words)
             assertContains(at, line)
+        }
+    }
+
+    /** Whoever fills in a register or tells of an evening may be ten minutes off. The phone that brings a message is not. */
+    @Test
+    fun onlyWhatPeopleTellIsAbout() {
+        for (told in listOf(CLUE, LINE, fact("row(register, 1)", "who = \"kit\""))) {
+            val fact =
+                title
+                    .book("$told\nabout = 10")
+                    .facts
+                    .single()
+                    .fact
+            assertEquals(TEN, fact.about)
         }
     }
 
@@ -209,6 +225,7 @@ internal class BookWordsTest {
         const val ONE = 1
         const val TWO = 2
         const val THREE = 3
+        const val TEN = 10
         const val CLOCK = """[[clock]]
 id = "gate"
 name = "Gate register"
