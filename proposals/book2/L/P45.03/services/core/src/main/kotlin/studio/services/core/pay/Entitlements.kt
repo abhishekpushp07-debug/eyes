@@ -25,4 +25,9 @@ class Entitlements internal constructor(
     }
 
     fun owned(): Set<ProductId> = held.keys.toSet()
+
+    // Build grants open episodes but never appear in the store account's purchase history.
+    fun purchased(): Set<ProductId> = held.filterValues { it is EntitlementSource.Purchase }.keys.toSet()
+
+    internal fun productsFor(title: TitleId, episode: Int): Set<ProductId>? = access[title]?.get(episode)?.toSet()
 }

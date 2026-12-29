@@ -11,5 +11,9 @@ java -Djava.io.tmpdir=build/l1 -cp "build/l1/ownership.jar:$KC/lib/kotlin-stdlib
 Use one instance per app-private no-backup file. Load at the service boundary, then query the immutable
 snapshot offline. The verifier must return false on malformed input. On each read it must bind the signed package, product and purchased
 state. Internal and beta grants come from build configuration only. They cannot be loaded from disk.
+Use `owned()` for access and `purchased()` for settings. The latter returns only verified product
+IDs from this snapshot, including a purchase that also has a grant. The host must bind the file to
+the current account. Within services, `productsFor()` distinguishes an unknown episode (null) from
+a free one (empty set) and returns a copy of the pass options for a paid one.
 The fixture compares synthetic proofs. Production ID mapping, verifier wiring, the actual save-schema scan,
 Android storage compatibility, integration and dependency gates remain open. Do not ship this proposal.

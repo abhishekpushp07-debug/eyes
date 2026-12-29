@@ -31,11 +31,16 @@ object EntitlementsTest {
             check(!before.covers(a, 2) && after.covers(a, 2) && after.covers(a, 4))
             check(after.owned() == setOf(x) && !after.covers(b, 2) && !after.covers(a, 3))
             check(store(Build.Beta).read().covers(b, 2) && store(Build.Internal).read().covers(a, 3))
+            val beta = store(Build.Beta).read()
+            check(beta.owned() == setOf(x, y) && beta.purchased() == setOf(x))
+            check(beta.productsFor(a, 1) == emptySet<ProductId>() && beta.productsFor(a, 7) == null)
+            check(beta.productsFor(a, 4) == setOf(x, y))
             rows[3] = emptySet()
             check(!after.covers(a, 3) && !disk.read().covers(a, 3))
             val bytes = Files.readAllBytes(file)
             Files.write(file, bytes.clone().apply { this[lastIndex] = 0x21 })
             check(disk.read().owned().isEmpty())
+            check(store(Build.Beta).read().purchased().isEmpty())
             Files.write(file, bytes.copyOf(12))
             check(disk.read().owned().isEmpty())
             Files.write(file, bytes)
@@ -45,10 +50,15 @@ object EntitlementsTest {
             }
             check(partial.read().owned().isEmpty())
             check(partial.record(y, secondProof) && partial.read().owned() == setOf(y))
+            val both = EntitlementStore(file, catalogue, Build.Internal, mapOf(y to Grant("fixture"))) { id, p ->
+                (id == x && p == proof) || (id == y && p == secondProof)
+            }
+            check(both.read().purchased() == setOf(x, y))
             check(disk.read().owned() == setOf(x))
             check(disk.remove(x, Removal.Refunded) == Removal.Refunded)
             check(disk.read().owned().isEmpty() && disk.remove(x, Removal.Revoked) == null)
-            println("EntitlementsTest 15 checks passed")
+            check(store(Build.Internal).read().purchased().isEmpty() && beta.purchased() == setOf(x))
+            println("EntitlementsTest 21 checks passed")
         } finally {
             dir.toFile().deleteRecursively()
         }
