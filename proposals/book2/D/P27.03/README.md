@@ -17,7 +17,7 @@ for silent playback. Voice needs independently validated, strictly rising marks
 inside the clip. The test bridge uses P27.18 and P27.19.
 
 Run from a clean D root with JDK 21, the pinned source tree and nine existing
-jars. The script keeps both P27.19 compiler outputs until the five checks
+jars. The script keeps both P27.19 compiler outputs until the bridge checks
 finish. For an existing verified build set RECORDER_CLASSES to the absolute
 directory containing engine and app. An optional absolute output directory
 retains the new classes for review.
@@ -32,3 +32,18 @@ serialization, actual episode counts and real title playback remain open.
 Only the never-stopped diagnostic is fixed by this pocket. Retain P27.02,
 P04.13, P05.02, P25.25, Book 1 owner GO, immutable approved P26.01 and later
 chapter holds. No integration, ledger or acceptance change.
+
+## Divergence before recorder-on and recorder-off
+
+The synthetic playback adapter snapshots each supplied route, resolves the
+whole path and selects exactly one take of the requested thread. A missing,
+ambiguous or malformed sibling blocks the group. Every spoken line retains its
+route and reveal order. Notices and speech outside the take consume no marks.
+Send the complete list of paths to P27.18 before choosing the authorized key.
+
+The bridge maps only that exact key to a P27.19 track. Keep the returned track
+while the take is authorized. Its VoicePath identity pairs the clip and the
+track even when two branches have identical words and ticks. P27.19 must
+reject a mismatch before retiring the active clip. The synthetic host uses an
+eight-second recording and matching clip. Handling different media lengths
+and enumerating a real graph still require compiler and title evidence.
