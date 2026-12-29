@@ -28,15 +28,21 @@ internal class FirstWritersTest {
             10:01 Nell: Okay.
             @ Kit
             10:02 Kit: Okay.
+            10:02 Kit: I saw a light.
+            10:03 ME: [forwarded] Okay.
             @ Number withheld
             10:03 ME: [forwarded] Okay.
             """
         val nells = "message(nell, \"Okay\")"
         val kits = "message(kit, \"Okay\")"
-        val passed = "message(hidden, \"Okay\")"
+        val passed = "message(hidden, \"[forwarded] Okay\")"
         assertTrue(twoVoices(chats, nells, kits))
         assertFalse(twoVoices(chats, nells, passed), "Nell was the first")
         assertTrue(twoVoices(chats, kits, passed), "Kit wrote it later, and by himself")
+        val beside = "message(kit, \"[forwarded] Okay\")"
+        for (own in listOf(nells, "message(kit, \"I saw\")")) {
+            assertFalse(twoVoices(chats, beside, own), "in this chat the room finds Kit's own Okay first")
+        }
     }
 
     @Test
@@ -49,8 +55,10 @@ internal class FirstWritersTest {
             @ Kit
             10:03 Kit: [forwarded] the shutter  was open
             """
-        assertFalse(twoVoices(chats, "message(nell, \"The shutter\")", "message(kit, \"the shutter\")"))
-        assertTrue(twoVoices(chats, "message(nell, \"The shutter\")", "message(nell, \"I closed\")"))
+        assertFalse(
+            twoVoices(chats, "message(nell, \"[forwarded] The shutter\")", "message(kit, \"[forwarded] the shutter\")"),
+        )
+        assertTrue(twoVoices(chats, "message(nell, \"[forwarded] The shutter\")", "message(nell, \"I closed\")"))
         assertTrue(twoVoices(chats, "message(kit, \"[forwarded] the shutter\")", "message(nell, \"I closed\")"))
     }
 
@@ -78,9 +86,9 @@ internal class FirstWritersTest {
         val nell = "message(nell, \"I closed\")"
         val kit = "message(kit, \"I saw\")"
         val me = "message(kit, \"I heard\")"
-        val shutter = "message(kit, \"The shutter\")"
-        val label = "message(kit, 10:07, \"A blue\")"
-        val bell = "message(kit, \"The bell\")"
+        val shutter = "message(kit, \"[forwarded] The shutter\")"
+        val label = "message(kit, 10:07, \"[forwarded] A blue\")"
+        val bell = "message(kit, \"[forwarded] The bell\")"
         for ((passed, writer) in mapOf(shutter to nell, label to kit, bell to me)) {
             assertEquals(listOf(writer), listOf(nell, kit, me).filterNot { twoVoices(chats, passed, it) }, passed)
         }
@@ -97,7 +105,7 @@ internal class FirstWritersTest {
             @ Nell
             10:03 Nell: [forwarded] The shutter was open.
             """
-        val passed = "message(nell, \"The shutter\")"
+        val passed = "message(nell, \"[forwarded] The shutter\")"
         assertFalse(twoVoices(chats, passed, "message(hidden, \"Ask her\")"))
         val told = table.room(chats + "@ Kit\n10:04 Kit: I saw a light.", listOf(passed, "message(kit, \"I saw\")"))
         assertEquals(
@@ -128,8 +136,8 @@ internal class FirstWritersTest {
             art("nell, \"[photo]\"", "gate") + art("kit, 10:03, \"[forwarded]\"", "gate") +
                 art("kit, 10:04, \"[forwarded]\"", "door")
         val nell = "message(nell, \"I closed\")"
-        val same = "message(kit, 10:03, \"[photo] Look\")"
-        val other = "message(kit, 10:04, \"[photo] The gate\")"
+        val same = "message(kit, 10:03, \"[forwarded] [photo] Look\")"
+        val other = "message(kit, 10:04, \"[forwarded] [photo] The gate\")"
         assertFalse(twoVoices(chats, same, nell, binding))
         assertTrue(twoVoices(chats, other, nell, binding))
         assertFalse(twoVoices(chats, other, nell), "without the pictures only the words are left")
@@ -150,7 +158,7 @@ internal class FirstWritersTest {
             @ Number withheld
             10:05 ME: [forwarded] The shutter was open.
             """
-        val passed = "message(hidden, \"The shutter\")"
+        val passed = "message(hidden, \"[forwarded] The shutter\")"
         assertFalse(twoVoices(chats, passed, "message(nell, \"I closed\")"))
         assertTrue(twoVoices(chats, passed, "message(kit, \"I saw\")"))
     }
@@ -176,7 +184,7 @@ internal class FirstWritersTest {
                 10:05 ME: [forwarded] The shutter was open.
                 10:06 ME: I heard nothing.
                 """.trimIndent().replace("UNREAD", unread)
-            val passed = "message(hidden, \"The shutter\")"
+            val passed = "message(hidden, \"[forwarded] The shutter\")"
             assertFalse(twoVoices(chats, passed, "message(kit, \"I saw\")"), unread)
             assertFalse(twoVoices(chats, passed, "message(nell, \"I closed\")"), unread)
             assertTrue(twoVoices(chats, passed, "message(hidden, \"I heard\")"), unread)

@@ -3,7 +3,6 @@ package studio.script.compiler.bind
 import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
-import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.StoryDate
 import studio.script.compiler.ast.Item
@@ -35,37 +34,16 @@ public data class PinBinding(
                 GrantMode.entries.find { it.name.lowercase() == (block["grant"] ?: "auto") }
                     ?: return Outcome.Err(listOf(invalid(block.ref, "Expected auto or manual")))
             val binding = PinBinding(pin, mode, block)
-            mistake(anchors, binding)?.let { return Outcome.Err(listOf(it)) }
+            val source = binding.source
+            if (source != null && source.startsWith("file(") && anchors.fileEntry(source) == null) {
+                val code = ProblemCode.BIND_FILE_TARGET_MISSING
+                return Outcome.Err(listOf(invalid(block.ref, "Expected one declared source file", code)))
+            }
             if (mode == GrantMode.MANUAL && !reachable(anchors, binding)) {
                 val code = ProblemCode.BIND_PIN_SOURCE_UNREACHABLE
                 return Outcome.Err(listOf(invalid(block.ref, "Source must precede this grant on every path", code)))
             }
             return Outcome.Ok(binding)
-        }
-
-        private fun mistake(
-            anchors: Anchors,
-            binding: PinBinding,
-        ): Problem? {
-            val source = binding.source ?: return null
-            return when {
-                source.startsWith("file(") && anchors.fileEntry(source) == null -> {
-                    invalid(
-                        binding.block.ref,
-                        "Expected one declared source file",
-                        ProblemCode.BIND_FILE_TARGET_MISSING,
-                    )
-                }
-
-                source.startsWith("message(") && LABEL in source -> {
-                    val text = "The phone shows no $LABEL] in a message, so this pin finds none. Leave it out of source"
-                    invalid(binding.block.ref, text, ProblemCode.BIND_PIN_SOURCE_UNREACHABLE)
-                }
-
-                else -> {
-                    null
-                }
-            }
         }
 
         private fun reachable(
@@ -132,7 +110,6 @@ internal fun List<BranchBlock>.grantReachable(
         }
 
 private const val FIRST_ITEM = 0
-private const val LABEL = "[forwarded"
 
 private fun FileGate.episode(anchors: Anchors): Int? =
     when (this) {

@@ -4,10 +4,11 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.Fold
 import studio.kernel.PinId
+import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
-import studio.script.compiler.resolve.shownText
+import studio.script.compiler.resolve.saysTheSame
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
@@ -50,17 +51,24 @@ internal class ProofVoices(
     private val writers = FirstWriters(scope)
 
     /** What the pins of this file were cut from. A source that is no message and no paper has no voice to lend. */
-    private val sources: Map<PinId, Target> =
+    private val sources: Map<PinId, String> =
         scope.file
             .blocks("pin")
-            .mapNotNull { pin ->
-                pin["source"]?.let { scope.target(it, pin.ref) }?.let { PinId(pin["id"].orEmpty()) to it }
-            }.toMap()
+            .mapNotNull { pin -> pin["source"]?.let { PinId(pin["id"].orEmpty()) to it } }
+            .toMap()
+
+    /** The voice of a proof as the writer has written it. */
+    fun of(written: String): Voice? = read(written, ::laid)
+
+    private fun read(
+        written: String,
+        voice: (Item.Message) -> Voice?,
+    ): Voice? = anchors.quoted(written)?.let(voice) ?: scope.target(written, anchors.top())?.let(::of)
 
     fun of(proof: Target): Voice =
         when (proof) {
             is Phrase -> of(proof.of)
-            is Target.Message -> sender(proof) ?: Voice(proof.thread.value)
+            is Target.Message -> anchors.line(proof)?.let(::laid) ?: Voice(proof.thread.value)
             is Target.Pin -> pin(proof.id)
             else -> proof.paper()?.let { paper(it.value) ?: Voice(it.value) } ?: Voice(proof.toString())
         }
@@ -71,7 +79,8 @@ internal class ProofVoices(
      */
     fun later(): Map<PinId, Voice> =
         sources.mapValues { (id, source) ->
-            val chat = cast.threads.firstOrNull { it.id == (source as? Target.Message)?.thread }
+            val place = anchors.quoted(source)?.let(anchors::chat)
+            val chat = cast.threads.firstOrNull { it.id == place }
             val other =
                 chat?.members?.singleOrNull { member ->
                     cast.contacts.none { it.id == member && it.isPlayer() }
@@ -81,7 +90,7 @@ internal class ProofVoices(
         }
 
     private fun pin(id: PinId): Voice {
-        val origin = sources[id]?.let(::of)
+        val origin = sources[id]?.let { read(it, ::sender) }
         val named = paper(id.value)
         return when {
             origin == null -> {
@@ -111,12 +120,19 @@ internal class ProofVoices(
         return if (PinId(voice) in anchors.tree.pins.pins) Voice(id, declared[voice] ?: id) else speaker(voice)
     }
 
-    private fun sender(message: Target.Message): Voice? {
-        val line = anchors.line(message) ?: return null
+    /** Of two bubbles with the same words in one chat the room takes the first, whichever was meant. */
+    private fun laid(line: Item.Message): Voice? {
+        val chat = anchors.chat(line)
+        val inChat = anchors.items.filterIsInstance<Item.Message>().filter { anchors.chat(it) == chat }
+        val first = sender(inChat.first(line::saysTheSame))
+        return sender(line)?.let { it.copy(names = it.names + first?.names.orEmpty()) }
+    }
+
+    private fun sender(line: Item.Message): Voice? {
         val copy = writers.of(line)
         if (copy == null) {
             return anchors.tree.resolved.speakers[line.ref]
-                ?.let { speaker(it.value, message.thread) }
+                ?.let { speaker(it.value, anchors.chat(line)) }
         }
         val known = copy.writers.map { speaker(it.who.value, it.thread) }
         val nobody = Voice(WORDS + copy.words, "one forwarded message, \"${copy.words}\"").takeIf { copy.unknown }
@@ -147,15 +163,25 @@ internal class ProofVoices(
     }
 }
 
-/** The line of this episode a message target stands for. */
-internal fun Anchors.line(message: Target.Message): Item.Message? {
-    val fitting =
-        items.filterIsInstance<Item.Message>().filter {
-            val thread = tree.resolved.contexts[it.ref] as? Context.InThread
-            thread?.id == message.thread && message.fragment in Fold.normalize(it.shownText())
-        }
-    return fitting.firstOrNull { Fold.normalize(it.shownText()) == message.fragment } ?: fitting.firstOrNull()
+private fun Anchors.chat(line: Item.Message): ThreadId? = (tree.resolved.contexts[line.ref] as? Context.InThread)?.id
+
+private fun Anchors.top() = SourceRef(episode.entry.file, FIRST_LINE)
+
+private const val FIRST_LINE = 1
+
+/** The line of the script that is quoted here. The phone shows no `[forwarded]`, so it may be missing before the words. */
+private fun Anchors.quoted(written: String): Item.Message? {
+    if (!written.startsWith("message(")) return null
+    val ways = listOf("", "[forwarded] ", "[forwarded: ").map { written.replaceFirst("\"", "\"$it") }
+    return ways.firstNotNullOfOrNull { at(it, top()).getOrNull() as? Item.Message }
 }
+
+/** The line of this episode a message target stands for. */
+internal fun Anchors.line(message: Target.Message): Item.Message? =
+    items.filterIsInstance<Item.Message>().firstOrNull {
+        val thread = tree.resolved.contexts[it.ref] as? Context.InThread
+        thread?.id == message.thread && message.fragment in Fold.normalize(it.text)
+    }
 
 /** The file or clip an item lies in. Two lines of one register are one paper. */
 internal fun Target.paper(): AssetId? =

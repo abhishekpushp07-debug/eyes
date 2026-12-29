@@ -29,8 +29,12 @@ internal class ChainTargets(
         val proofs = args.drop(HEAD).map { it to read(it)?.takeIf(::isProof) }
         val unknown = proofs.filter { it.second == null }.map { it.first }
         val groups =
-            groups(proofs.mapNotNull { it.second }.map { Proof(it, voices.of(it)) }, maxOf(count, NONE))
-                .take(MOST + ONE)
+            groups(
+                proofs.mapNotNull { (raw, item) ->
+                    item?.let { proof(raw, it) }
+                },
+                maxOf(count, NONE),
+            ).take(MOST + ONE)
                 .toList()
         val mistake =
             when {
@@ -61,6 +65,11 @@ internal class ChainTargets(
         if (mistake != null) return Outcome.Err(listOf(invalid(block.ref, "$name: $mistake")))
         return Outcome.Ok(groups.map { group -> Target.Against(ClaimId(claim), SetOf(group.map { it.item }.toSet())) })
     }
+
+    private fun proof(
+        raw: String,
+        item: Target,
+    ) = Proof(item, voices.of(raw) ?: voices.of(item))
 
     private fun isProof(item: Target): Boolean = item is Phrase || item.parts().isEmpty()
 

@@ -104,4 +104,4 @@ and a file speak as `voices` says, else with their paper: two lines of one paper
 Whoever passes a sentence on is no witness of it. A `[forwarded]` message speaks with its first writer: the oldest message with the same words, or the
 same picture, that is not forwarded itself. While the player has read none, all copies together are one voice without a name. `chain(..)` leaves a
 pair out when the two could be one voice on some road, so a first writer who stands in a branch, in an answer or in an old chat counts as well.
-Quote such a message without its label, `message(kit, 10:03, "The shutter")`: the phone does not show `[forwarded]` among the words.
+The `source` of a pin that was cut from such a message leaves the label out, `message(kit, 10:03, "The shutter")`: the phone does not show it.
