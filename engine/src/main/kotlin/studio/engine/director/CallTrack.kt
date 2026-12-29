@@ -50,6 +50,9 @@ internal class CallTrack(
     /** The words of the call on the screen. */
     val script: CallScript? get() = call?.takeIf { state != CallState.Idle && book.hasWords(it) }
 
+    /** Where its film is. */
+    val piece: Int? get() = speech.piece?.takeIf { script != null }
+
     /** The person at the other end, while there is one, and the line to them. */
     private val other: ContactId? get() = state.live
     val line: Ctx? get() = other?.let { cast.lineTo(it, phone) }

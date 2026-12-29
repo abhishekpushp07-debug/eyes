@@ -177,6 +177,7 @@ private class CallWalk(
         item: Item.Choice,
         context: Context,
     ) {
+        answers.rings(item, context).forEach { refuse(it, CallProblems.RINGS) }
         val ends = answers.hangUps(item, context)
         if (ends.isEmpty()) return
         val call = open ?: half
