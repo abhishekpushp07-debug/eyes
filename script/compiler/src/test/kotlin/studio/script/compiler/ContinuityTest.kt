@@ -87,10 +87,8 @@ internal class ContinuityTest {
 
     @Test
     fun anOwnerWhoWritesOnAPhoneThatAGuestHasIsFound() {
-        val phones = "[[phone]]\nid = \"nera\"\nowner = \"nera\"\nguests = [\"marlow\"]\n"
-
         fun lent(vararg lines: String) =
-            find(listOf("# PHONE: Marlow, from 10:04") + lines, first = "# PHONE: Nera, from 09:00", phones = phones)
+            find(listOf("# PHONE: Marlow, from 10:04") + lines, first = NERA, phones = PHONES)
         assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:05 Nera: I am on my way."))
         assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone."))
         assertEquals(emptyList(), lent("@ Marlow", "02 Jan 2029 Nera: I am on my way."))
@@ -120,6 +118,23 @@ internal class ContinuityTest {
                     .filter { it.code in CODES }
             assertEquals(emptyList(), found, title)
         }
+    }
+
+    /** Whoever reads a finding goes to both places. Only he knows which of them is right. */
+    @Test
+    fun everyFindingNamesBothLines() {
+        fun other(vararg lines: String) =
+            problems(listOf(listOf(NERA) + OPEN + lines), PHONES)
+                .single { it.code in CODES }
+                .message
+                .substringAfterLast('(')
+                .substringBefore(')')
+        assertEquals("seasons/s1/e1.story:7", other("10:05 ME: Is Marlew in?"))
+        assertEquals("cast.toml:9", other("10:05 ME: Is Neraa in?"))
+        assertEquals("seasons/s1/e1.story:1", other("10:05 ME: Come on Mon 3 Jan."))
+        val call = "* Missed voice call · Marlow · 10.14"
+        assertEquals("seasons/s1/e1.story:6", other(call, "10:50 Marlow: I called you at 10.40."))
+        assertEquals("seasons/s1/e1.story:6", other("# PHONE: Marlow, from 10:04", "@ Marlow", "10:05 Nera: Hello."))
     }
 
     /** [first] stands above the first line of each episode. */
@@ -174,6 +189,8 @@ internal class ContinuityTest {
         val HELD = ProblemCode.STORY_PHONE_NOT_HELD
         val CODES = setOf(NAME, DATE, HELD)
         const val FIRST = "10:04 ME: Morning."
+        const val PHONES = "[[phone]]\nid = \"nera\"\nowner = \"nera\"\nguests = [\"marlow\"]\n"
+        const val NERA = "# PHONE: Nera, from 09:00"
         val OPEN = listOf("@ Marlow", "10:00 Marlow: Hello.", "10:01 ME: Hello.")
         const val END = "! 23:00 · Marlow · See you tomorrow"
         const val TITLE = """id = "desk"

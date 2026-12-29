@@ -7,18 +7,18 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.script.compiler.ast.Item
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.oneSlip
-import studio.script.model.Cast
 import java.time.DayOfWeek
 import java.time.Month
 import kotlin.math.abs
 
 /** A name that stands in the story in two spellings, one letter apart. Marks belong to their letter, so पिता is not पति. */
 internal class Names(
-    cast: Cast,
-    private val lines: List<Said>,
+    private val source: TitleSource,
+    lines: List<Said>,
 ) {
     private val words =
         lines.flatMap { said ->
@@ -26,7 +26,7 @@ internal class Names(
         }
     private val ordinary = words.map { it.text }.filter { it.first().isLowerCase() }.toSet() + calendar
     private val people =
-        cast.contacts
+        source.cast.contacts
             .flatMap { it.aliases + it.name }
             .flatMap { name -> word.findAll(name).map { it.value } }
             .filter { it.lowercase() !in ordinary }
@@ -45,10 +45,16 @@ internal class Names(
         words.filter { it.mayBeName() }.sortedBy { it.opens }.distinctBy { it.text.lowercase() }.mapNotNull { said ->
             val name = names.entries.find { (key) -> said.isLike(key) }
             name?.let { (_, right) ->
-                val message = "'${said.text}' is one letter away from the name '$right'."
-                clash(ProblemCode.STORY_NAME_CLASH, message, said.ref)
+                val message = "'${said.text}' is one letter away from the name '$right'"
+                clash(ProblemCode.STORY_NAME_CLASH, message, said.ref, place(right))
             }
         }
+
+    /** Where the story says the name first, or else the line of the cast. */
+    private fun place(name: String): SourceRef {
+        val person = source.cast.contacts.indexOfFirst { one -> (one.aliases + one.name).any { name in it } }
+        return words.find { it.text.equals(name, ignoreCase = true) }?.ref ?: source.ref("contacts[$person]")
+    }
 
     /** A script without capitals gives no sign of a name, so there every word is compared. */
     private fun Word.mayBeName(): Boolean {
@@ -127,9 +133,8 @@ internal class Calls(
                 val at = clock.findAll(words).singleOrNull()?.let { StoryClock.parse(it.value).getOrNull() }
                 val call = if (at == null || !told.containsMatchIn(words)) null else only(caller(said, words), said.day)
                 if (at == null || call == null || same(at, call.at)) return@mapNotNull null
-                val place = "${call.ref.file}:${call.ref.line}"
-                val message = "This tells of a call at $at, but it came at ${call.at} ($place)."
-                clash(ProblemCode.STORY_DATE_CLASH, message, said.ref)
+                val message = "This tells of a call at $at, but it came at ${call.at}"
+                clash(ProblemCode.STORY_DATE_CLASH, message, said.ref, call.ref)
             }
         }
 
