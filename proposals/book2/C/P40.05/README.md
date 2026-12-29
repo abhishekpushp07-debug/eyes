@@ -9,7 +9,10 @@ for test in CoachPolicyTestKt CoachMarkShotsTestKt; do
 done
 ```
 
-Use one policy per open prompt. Supply elapsed foreground idle time after the prompt was read.
+Retain one policy per open prompt. Supply foreground idle time excluding settings.
+With a reader, apply `context.afterRead(nowMs, spokenAtMs)` on each frame,
+using the same foreground clock. Null means speech is still pending. Both
+the question and the completed read must have six idle seconds.
 Any touch, including the requested gesture, sets touched. The host arbitrates one active mark
 across prompts. Use the primary skill's unseen demonstration flag for firstTime and its presence
 in the tips set for returning. This lets a known skill without a prior demonstration wait for

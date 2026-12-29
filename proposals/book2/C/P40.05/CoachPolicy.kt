@@ -2,7 +2,7 @@ package studio.surfaces.guide
 
 enum class Guidance { Full, Light, Off }
 
-/** Idle time is in foreground director time since the prompt finished being read. */
+/** Idle time belongs to the foreground question, excluding time covered by settings. */
 data class CoachContext(
     val idleMs: Long,
     val guidance: Guidance = Guidance.Full,
@@ -17,6 +17,14 @@ data class CoachContext(
     val promptSpoken: Boolean = true
 ) {
     init { require(idleMs >= 0 && stuck in 0..3) }
+
+    /** Both the question and the completed read need six idle seconds on the same clock. */
+    fun afterRead(nowMs: Long, spokenAtMs: Long?): CoachContext {
+        if (spokenAtMs == null || spokenAtMs < 0 || nowMs < spokenAtMs) {
+            return copy(idleMs = 0, promptSpoken = false)
+        }
+        return copy(idleMs = minOf(idleMs, nowMs - spokenAtMs))
+    }
 }
 
 /** One controller per open prompt. The host persists a demonstration on the first visible frame. */

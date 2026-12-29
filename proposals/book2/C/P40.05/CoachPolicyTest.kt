@@ -2,7 +2,27 @@ package studio.surfaces
 
 import studio.surfaces.guide.*
 
+private fun restoredWait() {
+    for (guidance in listOf(Guidance.Full, Guidance.Light)) {
+        var starts = 0
+        val policy = CoachPolicy { starts++ }
+        val state = CoachContext(60_000, guidance, stuck = 2)
+        val spoken = Long.MAX_VALUE - 6_000
+        fun frame(context: CoachContext) = policy.visible(context, firstTime = true)
+        check(!frame(state.afterRead(Long.MAX_VALUE, null)))
+        check(!frame(state.afterRead(Long.MAX_VALUE, -1)))
+        check(!frame(state.afterRead(spoken - 1, spoken)))
+        check(!frame(state.afterRead(Long.MAX_VALUE - 1, spoken)))
+        check(!frame(state.copy(idleMs = 5_999).afterRead(Long.MAX_VALUE, spoken)))
+        check(!frame(state.copy(promptSpoken = false).afterRead(Long.MAX_VALUE, spoken)))
+        check(!frame(state.copy(guidance = Guidance.Off).afterRead(Long.MAX_VALUE, spoken)))
+        check(starts == 0 && frame(state.copy(idleMs = 6_000).afterRead(Long.MAX_VALUE, spoken)))
+        check(starts == 1)
+    }
+}
+
 fun main() {
+    restoredWait()
     val ready = CoachContext(6_000)
     var marks = 0
     fun policy() = CoachPolicy { marks++ }
@@ -59,5 +79,5 @@ fun main() {
     val failure = runCatching { retry.visible(ready, true) { error("unavailable") } }
     check(failure.exceptionOrNull() is IllegalStateException)
     check(retry.visible(ready, true) && marks == 5)
-    println("P40.05 PASS 5999/6000 ms, 8 exclusions, light, returning, reentrant frames, close, retry")
+    println("P40.05 PASS 5999/6000 ms idle and speech, 8 exclusions, light, returning, reentrant frames, close, retry")
 }
