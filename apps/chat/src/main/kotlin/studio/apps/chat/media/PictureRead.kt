@@ -15,6 +15,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.media.pictureSheetState
 import studio.ui.phone.plugin.AppPluginHost
 

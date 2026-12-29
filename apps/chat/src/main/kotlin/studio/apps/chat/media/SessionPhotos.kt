@@ -41,6 +41,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot

@@ -26,13 +26,13 @@ import studio.apps.chat.composer.announcement
 import studio.apps.chat.composer.rememberIncomingAnnouncements
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.media.Transcript
-import studio.apps.chat.media.mediaSender
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.ui.phone.media.mediaSender
 
 private const val EMPTY = 0
 private const val UNSET = -1

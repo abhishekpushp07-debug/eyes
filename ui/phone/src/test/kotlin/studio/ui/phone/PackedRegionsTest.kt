@@ -1,11 +1,11 @@
-package studio.apps.chat
+package studio.ui.phone
 
-import studio.apps.chat.media.ImagePoint
-import studio.apps.chat.media.Regions
-import studio.apps.chat.media.ZoomGeometry
-import studio.apps.chat.media.activeRegions
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.PictureMetadata
+import studio.ui.phone.media.ImagePoint
+import studio.ui.phone.media.Regions
+import studio.ui.phone.media.ZoomGeometry
+import studio.ui.phone.media.activeRegions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

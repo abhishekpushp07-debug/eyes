@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.live.LocalSenderOrder
 import studio.apps.chat.live.senderColor
 import studio.apps.chat.media.mediaLines
-import studio.apps.chat.media.mediaSender
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.QuotedLine
 import studio.apps.chat.timeline.quoteBlock
@@ -42,6 +41,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.ColorTokens
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 

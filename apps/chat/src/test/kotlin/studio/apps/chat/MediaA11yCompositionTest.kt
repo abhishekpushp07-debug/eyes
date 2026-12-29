@@ -13,9 +13,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.ImagePoint
 import studio.apps.chat.media.PictureRegion
-import studio.apps.chat.media.RegionShape
 import studio.apps.chat.media.photoDescription
 import studio.apps.chat.media.regionChoices
+import studio.ui.phone.media.RegionShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

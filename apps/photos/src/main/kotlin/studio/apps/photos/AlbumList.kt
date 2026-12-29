@@ -1,7 +1,9 @@
 package studio.apps.photos
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +20,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.PhotoSlot
 
 private const val COVER = 72
@@ -37,18 +41,26 @@ internal fun albumList(
     StudioLazyColumn(albums.size, { albums[it].id }, { "album" }, Modifier.fillMaxSize()) { index ->
         val album = albums[index]
         val said = album.spoken(Studio.lexicon)
+        val press = Modifier.clickable(role = Role.Button) { open(Place.Album(album.id)) }
         Row(
-            Modifier
+            (if (album.rows == null) Modifier else press)
                 .fillMaxWidth()
-                .clickable(role = Role.Button) { open(Place.Album(album.id)) }
                 .clearAndSetSemantics { contentDescription = said }
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
             horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            covers.Tile(album.cover, Modifier.size(COVER.dp))
+            if (album.rows == null) shutCover() else covers.Tile(album.cover?.held?.cover, Modifier.size(COVER.dp))
             Text(album.name, Modifier.weight(FILL))
-            Text("${album.count}", style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+            album.count?.let { Text(it, style = Studio.type.label, color = Studio.colors.onSurfaceMedium) }
         }
+    }
+}
+
+/** A closed album shows neither a picture nor how many there are. */
+@Composable
+private fun shutCover() {
+    Box(Modifier.size(COVER.dp).background(Studio.colors.surface1), Alignment.Center) {
+        Icon(Icons.Lock, null, Modifier.size(Studio.dimens.space24), Studio.colors.onSurfaceMedium)
     }
 }

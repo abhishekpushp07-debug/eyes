@@ -43,9 +43,8 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
 /** A post is opened once and for all. */
 private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
     val player = viewState.player
-    if (intent.playback != playback || status != SessionStatus.PLAYING) return viewState
-    if (intent.id in player.watched || player.watched.size >= MAX_ENTRIES) return viewState
-    return viewState.copy(player = player.copy(watched = player.watched.adding(intent.id)))
+    val open = status == SessionStatus.PLAYING && intent.playback == playback && player.watched.size < MAX_ENTRIES
+    return if (open) viewState.copy(player = player.copy(watched = player.watched.adding(intent.id))) else viewState
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {

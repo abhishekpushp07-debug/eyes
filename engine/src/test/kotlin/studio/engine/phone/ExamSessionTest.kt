@@ -79,6 +79,22 @@ internal class ExamSessionTest {
     }
 
     @Test
+    fun aWrongCodeThatTheWriterHasAnAnswerForCostsTheSame() {
+        for (way in listOf(Input.Submit(LOCK, Target.Text(ExamSample.GUESS)), Input.Choose(LOCK, GUESSED))) {
+            sample.open(sample.episode(lock = sample.lock())).use { time ->
+                val session = time.director
+                session.playFrom(session.state.value, way) { taken, _ -> assertTrue(taken) }
+                time.advanceUntilIdle()
+                val tried =
+                    session.state.value.looks
+                        .map { it.target.triedAt(sample.lock()) }
+                assertEquals(listOf<String?>(ExamSample.GUESS), tried, "$way")
+                assertEquals(1, session.journal.inputs.count { it == way })
+            }
+        }
+    }
+
+    @Test
     fun nothingThatTheOwnerCouldNoticeIsTaken() {
         sample.open(sample.episode()).use { time ->
             val session = time.director
@@ -128,5 +144,7 @@ internal class ExamSessionTest {
 
     private companion object {
         const val A_WHILE = 60_000L
+        const val LOCK = 0
+        const val GUESSED = 1
     }
 }

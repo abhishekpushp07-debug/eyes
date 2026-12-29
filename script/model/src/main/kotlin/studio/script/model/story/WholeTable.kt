@@ -41,7 +41,7 @@ internal fun <T, K> List<T>.repeated(
 
 internal fun StoryInstant.spoken(): String = "$date $clock"
 
-/** Story minutes of a visit. A slow player gets three times as many, and a month in a stranger's phone is no visit. */
+/** Story minutes of a visit. Looks spend them, so every player gets the same. A month in a stranger's phone is no visit. */
 internal val VISIT: IntRange = SHORTEST_VISIT..LONGEST_VISIT
 
 private const val SHORTEST_VISIT = 1

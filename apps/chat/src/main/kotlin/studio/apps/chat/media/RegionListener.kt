@@ -18,6 +18,7 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.AppPluginHost
 
 @Composable

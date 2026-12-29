@@ -1,4 +1,4 @@
-package studio.apps.chat.media
+package studio.ui.phone.media
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -16,7 +16,7 @@ import kotlin.math.abs
 private const val NORMAL = 1f
 private const val ONE_FINGER = 1
 
-internal fun Modifier.photoGestures(
+public fun Modifier.photoGestures(
     state: ZoomState,
     close: () -> Unit,
     tap: (Offset) -> Unit,
