@@ -52,6 +52,16 @@ internal class SearchedPaperTest {
         }
 
     @Test
+    fun whoeverCameInInTheMiddleIsNotThrownBackThereByAnEmptyField() =
+        opened(pages(5), opening = DocumentLocation(35, "row 1.4")) { view ->
+            assertTrue(view.stands("row 1.4"), "Where he came in")
+            view.look("lantern")
+            assertTrue(view.stands("row 2.15 lantern"))
+            view.look("")
+            assertTrue(view.stands("row 2.15 lantern"), "Where the search has led")
+        }
+
+    @Test
     fun aSingleSheetHasNoStripAndAnExcerptHasOne() {
         opened(pages(1)) { view -> assertTrue(view.nodes().none { SemanticsActions.SetText in it.config }) }
         opened(pages(1), excerpt = true) { view ->
@@ -74,6 +84,7 @@ internal class SearchedPaperTest {
     private fun opened(
         pages: List<TypedPage>,
         excerpt: Boolean = false,
+        opening: DocumentLocation? = null,
         look: (ComposeView) -> Unit,
     ) {
         val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
@@ -97,7 +108,7 @@ internal class SearchedPaperTest {
                         SearchedPaper(title, file, pages.toPersistentList()),
                         EmptyCoroutineContext,
                         DocumentActions(null),
-                        null,
+                        opening,
                     )
                 }
             }
