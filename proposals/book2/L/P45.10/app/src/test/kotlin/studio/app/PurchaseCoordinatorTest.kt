@@ -38,6 +38,8 @@ class PurchaseCoordinatorTest {
         var stop: Point? = null
         var active = true
         var calls = 0
+        var queries = 0
+        var afterMarker = {}
         var published: Entitlements? = null
 
         fun disk() = EntitlementStore(held, coverage) { product, proof ->
@@ -54,7 +56,10 @@ class PurchaseCoordinatorTest {
         }
 
         val observed = object : Store by store {
-            override suspend fun owned() = store.owned().also { after(Point.Query) }
+            override suspend fun owned(): StoreResult<List<Purchased>> {
+                queries++
+                return store.owned().also { after(Point.Query) }
+            }
 
             override suspend fun acknowledge(token: String): StoreResult<Unit> {
                 check(disk().read().purchased() == setOf(id))
@@ -74,6 +79,7 @@ class PurchaseCoordinatorTest {
             pending = { product, pending ->
                 check(product == id)
                 if (pending) Files.writeString(waiting, product.value) else Files.deleteIfExists(waiting)
+                afterMarker()
             },
             publish = {
                 if (it.covers(title, 2)) check(paid.token in store.acknowledgements)
@@ -136,10 +142,7 @@ class PurchaseCoordinatorTest {
 
     @Test fun cancelledCallerCannotChangePendingOrQueryTheStore() = runBlocking {
         with(Fixture()) {
-            var queries = 0
-            val coordinator = host(object : Store by store {
-                override suspend fun owned() = store.owned().also { queries++ }
-            })
+            val coordinator = host()
             launch {
                 cancel()
                 coordinator.update(id, BuyState.Pending)
@@ -156,6 +159,77 @@ class PurchaseCoordinatorTest {
             store.settle(paid)
             check(coordinator.refresh() is Value && !Files.exists(waiting))
             check(queries == 2 && published?.covers(title, 2) == true)
+        }
+    }
+
+    @Test fun replacementRejectsLateCancellationAndPendingEvenOnTheSameProduct() = runBlocking {
+        with(Fixture()) {
+            val rejected = Failure(StoreFailure.Rejected)
+            val old = host()
+            val stale = checkNotNull(old.begin(id))
+            active = false
+            val next = host(current = { true })
+            check(old.begin(id) == null)
+            check(old.update(stale, BuyState.Pending) == rejected)
+            check(next.update(stale, BuyState.Pending) == rejected)
+            check(!Files.exists(waiting) && queries == 0 && published == null)
+
+            val press = checkNotNull(next.begin(id))
+            buy(BuyState.Pending)
+            check(next.update(press, BuyState.Pending) is Value)
+            published = null
+            check(old.update(stale, BuyState.Cancelled) == rejected)
+            check(next.update(stale, BuyState.Cancelled) == rejected)
+            check(next.update(id, BuyState.Cancelled) == rejected)
+            check(Files.readString(waiting) == id.value && queries == 1 && published == null)
+            check(!Files.exists(held) && calls == 0)
+
+            store.settle(paid)
+            check(next.refresh() is Value && published?.purchased() == setOf(id))
+            check(next.update(press, BuyState.Pending) == rejected)
+            check(!Files.exists(waiting) && queries == 2 && calls == 1)
+        }
+    }
+
+    @Test fun onlyTheCurrentPressCanCancelAndRetirementStopsTheQuery() = runBlocking {
+        with(Fixture()) {
+            val coordinator = host()
+            val stale = checkNotNull(coordinator.begin(id))
+            val current = checkNotNull(coordinator.begin(id))
+            check(coordinator.update(stale, BuyState.Pending) == Failure(StoreFailure.Rejected))
+            check(coordinator.update(current, BuyState.Pending) is Value && Files.exists(waiting))
+            check(coordinator.update(stale, BuyState.Cancelled) == Failure(StoreFailure.Rejected))
+            check(Files.exists(waiting) && queries == 1)
+            check(coordinator.update(current, BuyState.Cancelled) is Value)
+            check(coordinator.update(current, BuyState.Pending) == Failure(StoreFailure.Rejected))
+            check(!Files.exists(waiting) && queries == 2)
+        }
+        for (event in listOf(BuyState.Pending, BuyState.Cancelled)) with(Fixture()) {
+            val coordinator = host()
+            val press = checkNotNull(coordinator.begin(id))
+            if (event == BuyState.Cancelled) Files.writeString(waiting, id.value)
+            afterMarker = { active = false }
+            check(coordinator.update(press, event) == Failure(StoreFailure.Rejected))
+            check(Files.exists(waiting) == (event == BuyState.Pending))
+            check(queries == 0 && published == null && !Files.exists(held) && calls == 0)
+        }
+    }
+
+    @Test fun aFailedPressRetiresItsHandleButAnUnavailableQueryPreservesPending() = runBlocking {
+        with(Fixture()) {
+            val coordinator = host()
+            val failed = checkNotNull(coordinator.begin(id))
+            check(coordinator.update(failed, BuyState.Failed(StoreFailure.Error)) is Value)
+            check(coordinator.update(failed, BuyState.Pending) == Failure(StoreFailure.Rejected))
+            check(queries == 1 && !Files.exists(waiting))
+
+            val retry = checkNotNull(coordinator.begin(id))
+            store.failure = StoreFailure.Unavailable
+            check(coordinator.update(retry, BuyState.Pending) == Failure(StoreFailure.Unavailable))
+            check(queries == 2 && Files.readString(waiting) == id.value)
+            store.failure = null
+            check(coordinator.update(retry, BuyState.Cancelled) is Value)
+            check(queries == 3 && !Files.exists(waiting) && !Files.exists(held) && calls == 0)
         }
     }
 

@@ -18,8 +18,10 @@ java -Djava.io.tmpdir="$OUT" -cp "$OUT/app.jar:$cp" org.junit.runner.JUnitCore s
 ```
 
 Create one coordinator per store session on the service writer. Use refresh at startup,
-foreground and restore. Use update for every purchase event with the original selected
-product. A callback alone cannot grant access. Only a complete store query may do so.
+foreground and restore. Capture `begin(id)` once for a new press, before opening the
+sheet. A null result means the session has retired. Pass that exact handle to
+`update(attempt, state)` on every callback. A callback alone cannot grant access.
+Only a complete store query may do so.
 The host owns a durable, session-scoped pending indicator. Publication replaces a snapshot.
 Retire the coordinator and its account-scoped storage on account change.
 
@@ -30,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Eight tests use synthetic data, isolated fake accounts and five injected stops. An already
+Eleven tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -38,6 +40,21 @@ or replaces the session before delivering success, unavailability or an I/O exce
 In all 12 cases the original pending marker survives and no late response publishes.
 Cancellation propagates and retired sessions return Rejected even for failed replies.
 Two refreshes on a fresh host recover the original account with one acknowledgement.
+
+To reproduce the stale event, start a press, replace its coordinator, and deliver
+the old Pending to the new coordinator. Then mark a new press pending and deliver
+the old Cancelled. Routing by product alone used to set and then erase the marker.
+Both captured events now return Rejected without a query or publication. A newer
+press for the same product, explicit cancellation, a terminal Failed event or
+verified settlement retires the prior handle. A failed ownership query preserves
+the pending marker and its handle. Retirement inside the marker callback also
+stops the next query.
+Use `update(id, state)` only for an inline collector tied to one coordinator.
+Never route delayed events through this overload or mint a handle on delivery.
+Keep P45.12's session binding permanently retired even on returning to the same
+account. Restore the pending marker and refresh on restart. The handle is local
+to the live coordinator and cannot identify a payment across process death.
+
 Every proof is checked before a single atomic replacement. Without a plan the
 coordinator rejects missing purchases before applying any additions. For a complete,
 authoritative query only, pass a pure P45.11 plan bound to this session and the original

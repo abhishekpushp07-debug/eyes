@@ -26,6 +26,8 @@ class PurchaseCoordinator(
     class RemovalPlan(val removals: Map<ProductId, Removal>, val committed: () -> Unit)
 
     private val writer = Mutex()
+    class Attempt internal constructor(internal val product: ProductId)
+    private val attempts = mutableMapOf<ProductId, Attempt>()
 
     private suspend fun isCurrent(): Boolean {
         currentCoroutineContext().ensureActive()
@@ -34,13 +36,32 @@ class PurchaseCoordinator(
 
     suspend fun refresh(): StoreResult<Entitlements> = query(null, null)
 
+    /** Capture once before launching the store sheet. Keep this exact handle for delayed callbacks. */
+    suspend fun begin(id: ProductId): Attempt? = writer.withLock {
+        if (!isCurrent()) return null
+        Attempt(id).also { attempts[id] = it }
+    }
+
+    suspend fun update(attempt: Attempt, state: BuyState): StoreResult<Entitlements> =
+        query(attempt.product, state, attempt)
+
+    /** Only for an inline collector permanently bound to this coordinator. */
     suspend fun update(id: ProductId, state: BuyState): StoreResult<Entitlements> = query(id, state)
 
-    private suspend fun query(id: ProductId?, state: BuyState?): StoreResult<Entitlements> = writer.withLock {
+    private suspend fun query(
+        id: ProductId?,
+        state: BuyState?,
+        attempt: Attempt? = null,
+    ): StoreResult<Entitlements> = writer.withLock {
         try {
             if (!isCurrent()) return Failure(StoreFailure.Rejected)
-            if (id != null && state == BuyState.Pending) pending(id, true)
-            if (id != null && state == BuyState.Cancelled) pending(id, false)
+            if (id != null && attempts[id] !== attempt) return Failure(StoreFailure.Rejected)
+            if (attempt != null && state is BuyState.Failed) attempts.remove(attempt.product)
+            if (id != null && (state == BuyState.Pending || state == BuyState.Cancelled)) {
+                pending(id, state == BuyState.Pending)
+                if (state == BuyState.Cancelled) attempts.remove(id)
+                if (!isCurrent()) return Failure(StoreFailure.Rejected)
+            }
             val query = store.owned()
             if (!isCurrent()) return Failure(StoreFailure.Rejected)
             val rows = when (query) {
@@ -84,6 +105,7 @@ class PurchaseCoordinator(
                 }
             }
             pending(row.product, false)
+            attempts.remove(row.product)
         }
         if (!isCurrent()) return Failure(StoreFailure.Rejected)
         publish(saved)
