@@ -23,6 +23,9 @@ private data class Fuse(
 internal class ClockTrack {
     var policy: TimePolicy = TimePolicy.Standard
     var span: SpanRun? = null
+
+    /** After hours away he reads first what has happened. Nothing runs behind it. */
+    var covered = false
     private var fuse: Fuse? = null
     var live = false
         private set
@@ -151,10 +154,11 @@ internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.
 /** Called whenever the queue rests. Nothing but the question itself may stand in front of the player. */
 internal fun Playback.runClocks(live: Boolean) {
     if (current.mode == DirectorMode.ENDED) clocks.span = null
-    if (live && clocks.overdue) endClocks()
+    val seen = live && !clocks.covered
+    if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() else awaitsReturn()
-    clocks.run(live && !current.locked, asked)
+    clocks.run(seen && !current.locked, asked)
     showClocks()
 }
 

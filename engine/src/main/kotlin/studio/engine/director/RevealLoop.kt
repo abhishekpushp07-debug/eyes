@@ -84,7 +84,10 @@ public class RevealLoop(
     }
 
     internal fun dismissRecap() {
-        mailbox.trySend { waitingForRecap = false }
+        mailbox.trySend {
+            waitingForRecap = false
+            clocks.covered = false
+        }
     }
 
     override fun focus(ctx: Ctx?) {
