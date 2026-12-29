@@ -14,6 +14,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.Cases
 import studio.engine.query.OptionView
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -67,6 +68,8 @@ internal object CaseSample {
             Cases.Sentence(ClaimId("lock"), "Nobody broke the lock."),
         )
 
+    /** The photograph of a contact. */
+    val FACE = AssetId("face")
     val pictures = TitlePictures(title(), Swatch)
 
     fun table(
@@ -109,7 +112,15 @@ internal object CaseSample {
     private fun title(): TitlePack {
         val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
         val cast = Cast(listOf(listener), emptyList())
-        return TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+        return TitlePack(
+            manifest,
+            cast,
+            emptyMap(),
+            CatalogEntry.from(manifest),
+            emptyMap(),
+            mapOf(FACE.value to "face"),
+            false,
+        )
     }
 
     /** A picture without a file: a dark corridor with a lamp at its end. */
