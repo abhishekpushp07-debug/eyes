@@ -1,6 +1,6 @@
 package studio.ui.hub.settings
 
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import studio.platform.a11y.*
 import studio.platform.settings.*
@@ -16,6 +16,12 @@ enum class Section(val label: String) {
 
 data class SettingsView(val section: Section?, val rows: List<SettingRow>, val session: SettingsSample)
 
+fun SettingsStore.settingsSample(phone: ComfortSnapshot, title: TitleId?): SettingsSample {
+    fun on(pref: Preference) = phone.effective(pref, get(pref, title.takeIf { pref.scope == Scope.PerTitle }))
+    return SettingsSample(fontScale(phone.fontScale ?: 1f, get(TextScale)), on(BoldText),
+        on(HighContrast), on(Captions), on(ReduceMotion), on(TwoPress))
+}
+
 class SettingsHome(
     scope: CoroutineScope,
     private val store: SettingsStore,
@@ -24,30 +30,35 @@ class SettingsHome(
     private val opener: Opener,
     linked: StateFlow<Map<Section, List<SettingRow>>>,
     applySession: (SettingsSample) -> Unit,
-    private val leave: (Opener) -> Unit
+    private val leave: (Opener) -> Unit,
+    private val readingRows: SettingsStore.(SettingsSample) -> List<SettingRow> = { emptyList() }
 ) {
-    private val current = MutableStateFlow<Section?>(null)
+    private val owner = CoroutineScope(scope.coroutineContext + Job(scope.coroutineContext[Job]))
+    private class Page(val section: Section?)
+    private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
 
     fun back() {
-        if (current.value == null) leave(opener) else current.value = null
+        if (!owner.isActive) return
+        if (current.value.section != null) current.value = Page(null)
+        else {
+            owner.cancel()
+            leave(opener)
+        }
     }
 
     private fun render(
-        section: Section?, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>
+        page: Page, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>
     ): SettingsView {
+        val section = page.section
+        val sample = store.settingsSample(comfort, title)
         val size = store.get(TextScale)
         fun local(pref: Preference) = title.takeIf { pref.scope == Scope.PerTitle }
         fun choice(pref: Preference) = store.get(pref, local(pref))
-        fun active(pref: Preference) = comfort.effective(pref, choice(pref))
-        val sample = SettingsSample(
-            fontScale(comfort.fontScale ?: 1f, size), active(BoldText), active(HighContrast),
-            active(Captions), active(ReduceMotion), active(TwoPress)
-        )
 
         fun toggle(pref: Preference, label: String, effect: String): SettingRow {
             val selected = choice(pref)
-            val on = active(pref)
+            val on = comfort.effective(pref, selected)
             val source = when {
                 selected == Follow.Off && on -> "Off selected. Your phone requires this"
                 selected == Follow.System -> "Follows your phone"
@@ -61,7 +72,7 @@ class SettingsHome(
 
         val rows = when (section) {
             null -> sections.map { item ->
-                SettingRow(item.label, "Open this section", "Open") { current.value = item }
+                SettingRow(item.label, "Open this section", "Open") { current.value = Page(item) }
             }
             Section.Reading -> listOf(
                 SettingRow("Text size", "Text grows up to twice its usual size.",
@@ -70,7 +81,7 @@ class SettingsHome(
                     store.set(TextScale, listOf(1f, 1.25f, 1.5f, 1.75f, 2f).firstOrNull { it > old } ?: 1f)
                 },
                 toggle(BoldText, "Bold text", "Letters have thicker strokes.")
-            )
+            ) + store.readingRows(sample)
             Section.Sound -> listOf(toggle(Captions, "Captions", "Sounds appear as text."))
             Section.Motion -> listOf(
                 toggle(ReduceMotion, "Reduce motion", "Transitions use less movement."),
@@ -79,14 +90,17 @@ class SettingsHome(
             Section.Touch -> listOf(toggle(TwoPress, "Two presses", "Tap twice instead of holding to confirm."))
             else -> emptyList()
         }
-        return SettingsView(section, rows + extras[section].orEmpty(), sample)
+        val guarded = (rows + extras[section].orEmpty()).map { row ->
+            row.copy(activate = { if (owner.isActive && current.value === page) row.activate() })
+        }
+        return SettingsView(section, guarded, sample)
     }
 
     val view = combine(current, phone.reported, store.changes, linked) { page, comfort, _, extras ->
         render(page, comfort, extras)
-    }.stateIn(scope, SharingStarted.Eagerly, render(null, phone.reported.value, linked.value))
+    }.stateIn(owner, SharingStarted.Eagerly, render(current.value, phone.reported.value, linked.value))
 
     init {
-        view.map { it.session }.distinctUntilChanged().onEach(applySession).launchIn(scope)
+        view.map { it.session }.distinctUntilChanged().onEach(applySession).launchIn(owner)
     }
 }

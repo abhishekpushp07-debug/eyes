@@ -1,5 +1,14 @@
 package studio.ui.hub.settings
 
+import studio.ui.kit.type.Block
+
+interface ReadingPreview {
+    val block: Block
+    val gapMs: Long
+    val solid: Boolean
+    val spoken: String
+}
+
 data class SettingsSample(
     val fontScale: Float,
     val bold: Boolean,
@@ -15,6 +24,7 @@ data class SettingRow(
     val value: String,
     val source: String? = null,
     val sample: SettingsSample? = null,
+    val preview: ReadingPreview? = null,
     val activate: () -> Unit
 ) {
     init { require(label.isNotBlank() && effect.isNotBlank() && value.isNotBlank()) }

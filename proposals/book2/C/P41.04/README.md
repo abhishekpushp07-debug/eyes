@@ -1,5 +1,9 @@
 # P41.04 · Settings in sections
 
+Keep SettingRow.kt in the hub with P41.05 kit types. SettingsHome.kt and its
+tests here are a host proposal requiring both platform and hub. The hub
+module alone cannot import platform. This isolated check adds no dependency.
+
 From this directory with Kotlin 2.x, a JDK with fonts and COROUTINES pointing to
 the existing kotlinx-coroutines-core-jvm JAR, run
 
@@ -11,11 +15,14 @@ for test in SettingsHomeTestKt SettingsHomeShotsTestKt; do
 done
 ```
 
-Pass one settings writer, the active title if any, a lifecycle scope and the opener.
+Pass one settings writer, the active title if any, a display scope and the opener.
 Collect view, expose each row's spoken text and activate action, and use back for navigation.
+Pass readingRows to build the four P41.19 rows from the same writer and session
+sample. Show each preview beside its row. Keep the preview's spoken label separate.
 Pass applySession to update the running presentation. The size control cycles in 25% steps.
 A title caption edit stays local. Phone requirements leave the saved choice intact.
-Cancel the scope on retirement. Production code uses the shared P41.05 scale function.
+Back retires the page and exits once at the root. Cancel the scope before replacing a
+title so an old control cannot write or exit. The shared P41.05 function handles scale.
 The JVM tests also reuse P41.05 test font measurements.
 
 The host supplies linked rows for time, guidance, delivery, language and about. Only time
