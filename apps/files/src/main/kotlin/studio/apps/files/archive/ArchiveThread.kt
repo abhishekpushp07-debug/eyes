@@ -1,10 +1,8 @@
 package studio.apps.files.archive
 
-import androidx.compose.runtime.Immutable
 import java.util.Collections
 
 /** Each date owns its completed batch. The grouping buffer never escapes. */
-@Immutable
 internal class ArchiveDay<D, M>(
     val date: D,
     messages: List<M>,
