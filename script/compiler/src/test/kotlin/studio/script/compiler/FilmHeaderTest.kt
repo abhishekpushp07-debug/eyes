@@ -129,7 +129,7 @@ internal class FilmHeaderTest {
     /** A phone writes where it stood into the film. Each box around the note grows by its length. */
     @Test
     fun aNoteOfWhoeverMadeTheFilmIsRefusedWhereverItStands() {
-        val plain = resource("plain.small.mp4")
+        val plain = resource("plain.mp4")
         val place = "+28.6139+077.2090/"
         for (around in listOf(listOf("moov", "udta"), listOf("moov", "udta", "meta", "ilst"), listOf("moov", "trak"))) {
             val note = ByteBuffer.allocate(8 + place.length).putInt(8 + place.length)
