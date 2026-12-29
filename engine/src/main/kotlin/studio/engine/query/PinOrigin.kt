@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import studio.engine.edit.messageBehind
+import studio.engine.field.keptPicture
 import studio.engine.query.Selectors.PinOrigin
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -44,8 +45,10 @@ private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
     val context = OpContext.InThread(saved.thread)
     val rows = view.items(context)
     val row = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) ?: return null
-    val label = sourceLabel(saved.thread) ?: return null
-    val image = (row as? Item.Bubble)?.let { view.pack?.preview(it.body) }
+    // A picture he took himself says where and when, and not to whom he spoke before.
+    val taken = keptPicture(saved)
+    val label = taken?.label?.ifEmpty { null } ?: sourceLabel(saved.thread) ?: return null
+    val image = (taken?.body ?: (row as? Item.Bubble)?.body)?.let { view.pack?.preview(it) }
     return PinOrigin(saved.thread, label, view.messageBehind(context, saved.seq) ?: saved.seq, image)
 }
 

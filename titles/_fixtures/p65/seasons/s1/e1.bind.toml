@@ -18,6 +18,7 @@ targets = ["order()"]
 [[field]]
 at = "Which pictures do you keep"
 [field.watch]
+place = "Yard gate"
 clip = "yard-gate"
 fps = 24
 shots = 3
@@ -45,6 +46,12 @@ degree = "clean"
 on = "kept.yard-gate"
 sign = "Moss"
 line = "That one is on the roll."
+
+# Every frame in which the lamp shines on his face.
+[[pin]]
+id = "P01"
+source = "moment(yard-gate, 1529, 90)"
+grant = "manual"
 
 # The walk. Each cue says where he goes and how many people are about.
 [[choice]]

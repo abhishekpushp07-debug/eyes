@@ -5,7 +5,9 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.script.model.ir.Op
+import studio.script.model.story.FieldTable
 import studio.script.model.story.Order
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -18,13 +20,18 @@ internal class FieldFixtureTest {
         LocalSimulation.field.episodes
             .single()
 
+    private val scenes = assertNotNull(FieldTable.TABLE.of(pack)).scenes.keys
+
+    /** What everybody has in the end, also without a picture. */
+    private val scrap = PinId("P02")
+
     /** The campaign of `simTitles`, with its runs and its seed. */
     @Test
     fun theRobotsReachNineEndsAndNoneIsStuck() {
         val report = Playtest(title, LocalPacks.field, emptyList()).run(RUNS, SEED).report
         assertEquals(mapOf(Stop.ENDED to RUNS), report.stops.single())
         val ends = pack.interactions.flatMapIndexed { index, it -> it.options.indices.map { OptionKey(index, it) } }
-        assertEquals(NINE, ends.size)
+        assertEquals(NINE, ends.count { it.interaction in scenes })
         assertEquals(ends.toSet(), report.visits.single().keys)
     }
 
@@ -40,7 +47,7 @@ internal class FieldFixtureTest {
     @Test
     fun everyEndSaysALineOfItsOwn() {
         val said =
-            pack.interactions.flatMap { it.options }.map {
+            scenes.flatMap { pack.interactions[it].options }.map {
                 it.outcome
                     .filterIsInstance<Op.Say>()
                     .single()
@@ -56,8 +63,10 @@ internal class FieldFixtureTest {
                 val open = assertIs<Block.NeedsChoice>(step.block)
                 assertNotNull(Vm.apply(pack, step.world, Input.Submit(open.interaction, order.target())).getOrNull())
             }
-        assertEquals(Block.Ended, end.block)
-        return end.world
+        val asked = assertIs<Block.NeedsChoice>(end.block)
+        val last = assertNotNull(Vm.apply(pack, end.world, Input.Present(asked.interaction, scrap)).getOrNull())
+        assertEquals(Block.Ended, last.block)
+        return last.world
     }
 
     /** None of these orders stands in the binding, so the scene itself has to know where each one ends. */

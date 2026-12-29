@@ -3,6 +3,7 @@ package studio.engine.field
 import studio.engine.vm.Execution
 import studio.engine.vm.Input
 import studio.engine.vm.pick
+import studio.engine.world.save
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.FieldScene
@@ -40,7 +41,10 @@ internal fun EpisodePack.takesOrder(input: Input.Submit): Boolean =
 /** The order itself is kept: a later chapter may ask who stood where. A broken one is refused and is no miss. */
 internal fun Execution.give(input: Input.Submit): String? {
     val option = pack.fieldOption(input.interaction, input.target) ?: return "This is no order of the scene"
-    return pick(Input.Choose(input.interaction, option), input.target)
+    val picture = bestPicture(input)
+    val issue = pick(Input.Choose(input.interaction, option), input.target)
+    if (issue == null && picture != null) world = world.copy(inventory = world.inventory.save(picture))
+    return issue
 }
 
 /** The words of an order one after the other, as the compact history of a finished episode keeps them. */

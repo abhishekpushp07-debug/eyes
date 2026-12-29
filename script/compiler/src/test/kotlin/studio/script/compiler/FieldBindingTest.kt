@@ -49,7 +49,7 @@ internal class FieldBindingTest {
         assertEquals(setOf("Which minute do you keep?", "Where does he go?", "Who stands where?"), scenes.keys)
 
         val watch = assertIs<FieldBrief.Watch>(scenes.getValue("Which minute do you keep?").brief)
-        assertEquals(AssetId("lane-view") to FPS, watch.clip to watch.fps)
+        assertEquals(Triple("The lane", AssetId("lane-view"), FPS), Triple(watch.place, watch.clip, watch.fps))
         val frames = watch.sights.map { it.frame }
         assertEquals(frames.sorted(), frames, "in time, however he wrote them")
         val walk = scenes.getValue("Where does he go?")
@@ -206,7 +206,7 @@ internal class FieldBindingTest {
         const val FOURTH = 4
         const val FPS = 24
         const val TENTH = 10
-        const val BARE_WATCH = "[field.watch]\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
+        const val BARE_WATCH = "[field.watch]\nplace = \"x\"\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
         val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")
         val BINDING = "$FIRST_BINDING\n$FIELD_BINDING"
 
@@ -226,6 +226,7 @@ internal class FieldBindingTest {
         val FORM =
             listOf(
                 Mistake("clip = \"lane-view\"", "clip = \"Lane view\"", "Lane view", "small letters"),
+                Mistake("place = \"The lane\"", "place = \" \"", "place = \" \"", NO_WORDS),
                 Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
                 Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),

@@ -41,7 +41,9 @@ internal data class FieldSpec(
 }
 
 @Serializable
+@Suppress("LongParameterList") // One for each key of the block.
 internal data class WatchSpec(
+    val place: String,
     @Shows("clip") val clip: String,
     val fps: Int,
     val shots: Int,
@@ -49,7 +51,7 @@ internal data class WatchSpec(
     val window: List<FieldTruth.Window>,
 ) {
     fun scene(calls: List<RadioCall>): FieldScene {
-        val brief = FieldBrief.Watch(AssetId(clip), shots, sight.sortedBy { it.frame }, fps)
+        val brief = FieldBrief.Watch(AssetId(clip), shots, sight.sortedBy { it.frame }, fps, place)
         return FieldScene(brief, FieldTruth.Watch(window), calls)
     }
 }
@@ -120,6 +122,7 @@ internal fun FieldSpec.faults(): List<FieldFault> {
 private fun WatchSpec.faults(): List<FieldFault> {
     val few =
         listOfNotNull(
+            wordless(place, "watch.place"),
             nameless(clip, "watch.clip"),
             atLeast(ONE, shots, "watch.shots", "The roll holds"),
             atLeast(ONE, fps, "watch.fps", "A second of the clip has"),

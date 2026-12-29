@@ -70,6 +70,7 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field` | `walk` | He follows somebody from corner to corner. |
 | `field` | `raid` | He sends units to doors, and somebody inside runs. |
 | `field` | `call` | What is said over the line while the order plays out. |
+| `field.watch` | `place` | What he watches, in a word or two. It stands with the minute on the picture he brings back. |
 | `field.watch` | `clip` | The clip he watches. |
 | `field.watch` | `fps` | How many frames the clip has in a second. |
 | `field.watch` | `shots` | How many pictures the roll holds. |
@@ -108,6 +109,12 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.call` | `sign` | Who speaks, where no unit does it. Leave it out where one does: then that unit says it. |
 | `field.call` | `line` | What is said. It is always shown, with or without a voice. |
 | `field.call` | `voice` | The recording. |
+
+## The picture he brings back
+
+The best picture of a watch stays with him, with its place and its minute, and he may lay it before somebody later. A pin of the story takes it
+as its proof when its source names the frames: `source = "moment(yard-gate, 1529, 90)"` is frame 1529 and ninety on either side. Bind such a pin
+with `grant = "manual"`, and give the question another answer too, for whoever comes back without that picture.
 
 ## What a call can wait for
 

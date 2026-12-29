@@ -40,6 +40,7 @@ internal val FIELD_BINDING =
     [[field]]
     at = "Which minute do you keep"
     [field.watch]
+    place = "The lane"
     clip = "lane-view"
     fps = 24
     shots = 3
