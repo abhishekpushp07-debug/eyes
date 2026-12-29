@@ -23,21 +23,31 @@ blur, gradients, glass and texture inside the optional decoration pass.
 
 ## Host check
 
-Keep host/ outside the hub module. A host that sees platform and hub can
-collect `store.observeReadingControls(entry, type, width, phone, title)`
-on the display owner, replacing the collection on width, title or entry change.
-Alternatively call `store.readingControls(entry, type, width, sample)` with
-the current session sample. The one store owner saves only the edited key.
+Keep host/ and P41.04 SettingsHome.kt outside the hub module. Attach
+the four controls to SettingsHome with the same store and sample.
+
+```kotlin
+readingRows = { sample -> readingControls(entry, type, width, sample).map { it.row } }
+```
+
+For the active page, collect `store.observeReadingControls(entry, type, width, phone, title)`
+on the display owner. Cancel before switching width, title or committed entry,
+including rollback and reader restart. A cancelled observer cannot save edits.
+Use the guarded rows from home or the observer for actions. The synchronous
+readingControls helper alone does not track the lifetime of a screen.
+One writer saves only the edited key.
 The test uses synthetic metrics and the existing coroutines JVM jar.
 
 ```sh
-kotlinc host/*.kt ReadingComfort.kt ../P41.04/SettingRow.kt ../P41.05/ScaledType.kt \
+kotlinc host/*.kt ReadingComfort.kt ../P41.04/SettingRow.kt ../P41.04/SettingsHome.kt \
+  ../P41.05/ScaledType.kt \
   ../P41.02/SettingsV2.kt ../P41.02/SettingsMigration.kt ../P41.03/SystemComfort.kt \
   -classpath "$COROUTINES" -include-runtime -d /tmp/read-host.jar
 java -cp "/tmp/read-host.jar:$COROUTINES" studio.ui.hub.ReadingBindingsTestKt
 ```
 
 The test reopens four settings, changes phone scale, bold and contrast,
-then restores caption inheritance. Unrelated title edits and updates after
-cancellation produce no extra previews. Live host wiring, Android screenshots
-and device review remain open. The six JVM renders use synthetic messages.
+then restores caption inheritance. Synthetic page replacements check source
+identity, visible and spoken text, and stale actions after cancellation.
+The six JVM renders use synthetic messages. Actual notebook selection,
+live host wiring, Android screenshots and device review remain open.

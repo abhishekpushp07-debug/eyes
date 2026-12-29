@@ -3,11 +3,11 @@ package studio.ui.hub.settings
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import studio.platform.a11y.SystemComfort
-import studio.platform.a11y.effective
 import studio.platform.settings.*
 import studio.ui.kit.type.ScaledType
-import studio.ui.kit.type.fontScale
 
 fun SettingsStore.readingComfort() = ReadingComfort(
     ReadingComfort.Spacing.valueOf(get(LineSpacing).name), get(PlainBubbles), get(AlwaysShowTime),
@@ -23,12 +23,12 @@ fun <T> SettingsStore.readingControls(
 fun <T> SettingsStore.observeReadingControls(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, phone: SystemComfort, title: TitleId? = null,
 ) = combine(phone.reported, changes) { system, _ ->
-    fun on(pref: Preference) = system.effective(pref, get(pref, title.takeIf { pref.scope == Scope.PerTitle }))
-    val sample = SettingsSample(fontScale(system.fontScale ?: 1f, get(TextScale)), on(BoldText),
-        on(HighContrast), on(Captions), on(ReduceMotion), on(TwoPress))
-    readingComfort() to sample
+    readingComfort() to settingsSample(system, title)
 }.distinctUntilChanged().map { (comfort, sample) ->
-    comfort.controls(entry, type, width, sample, ::applyReadingEdit)
+    val owner = currentCoroutineContext().job
+    comfort.controls(entry, type, width, sample) { edit ->
+        if (owner.isActive) applyReadingEdit(edit)
+    }
 }
 
 private fun SettingsStore.applyReadingEdit(edit: (ReadingComfort) -> ReadingComfort) {

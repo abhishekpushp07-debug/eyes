@@ -27,11 +27,11 @@ data class ReadingComfort(
 
     data class Presentation<T>(
         val entry: Entry<T>,
-        val block: Block,
-        val gapMs: Long,
-        val solid: Boolean,
-        val spoken: String,
-    ) {
+        override val block: Block,
+        override val gapMs: Long,
+        override val solid: Boolean,
+        override val spoken: String,
+    ) : ReadingPreview {
         /** The opaque base covers the entire text area. Keep all optical effects in decorate. */
         inline fun background(base: () -> Unit, decorate: () -> Unit) {
             base()
@@ -69,7 +69,7 @@ data class ReadingComfort(
     ): List<Control<T>> {
         val preview = present(excerpt, type, width, sample)
         fun row(label: String, effect: String, value: String, change: (ReadingComfort) -> ReadingComfort) =
-            Control(SettingRow(label, effect, value, sample = sample) { update(change) }, preview)
+            Control(SettingRow(label, effect, value, sample = sample, preview = preview) { update(change) }, preview)
 
         return listOf(
             row("Line spacing", "Leave more space between lines.", spacing.name) {

@@ -7,6 +7,8 @@ import studio.platform.settings.*
 import studio.ui.hub.settings.ReadingComfort
 import studio.ui.hub.settings.ReadingComfort.*
 import studio.ui.hub.settings.SettingsSample
+import studio.ui.hub.settings.SettingsHome
+import studio.ui.hub.settings.Opener
 import studio.ui.hub.settings.readingComfort
 import studio.ui.hub.settings.readingControls
 import kotlinx.coroutines.*
@@ -63,11 +65,12 @@ fun main() {
         check(SettingsV2(file).readingControls(entry, type, 220, reopen()).none { it.preview.solid })
         Files.delete(file)
         liveControls(SettingsV2(file), type)
+        pairedViews(SettingsV2(file), type)
     } finally {
         Files.deleteIfExists(file)
         Files.delete(folder)
     }
-    println("ReadingBindingsTest OK • 7 saved edits, reopened type, contrast and 5 live frames")
+    println("ReadingBindingsTest OK • 7 saved edits, 5 live frames, 6 home controls, page rollback and restart")
 }
 
 private fun liveControls(store: SettingsV2, type: ScaledType) {
@@ -99,6 +102,78 @@ private fun liveControls(store: SettingsV2, type: ScaledType) {
         owner.cancel()
         store.set(ReadingPace, PaceChoice.Normal)
         check(frames.size == 5)
+    } finally {
+        scope.cancel()
+    }
+}
+
+private fun pairedViews(store: SettingsV2, type: ScaledType) {
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val title = TitleId("second")
+        val input = MutableStateFlow(ComfortSnapshot(fontScale = 1.5f, captions = true, boldText = true))
+        val phone = ComfortPort(scope, input)
+        val first = Entry(Any(), "First  line\n\nNext", 21, 7, "12:00")
+        val second = first.copy(source = Any(), text = "Other page")
+        store.set(Captions, Follow.Off, title)
+        store.set(HighContrast, Follow.Off)
+        store.set(TwoPress, Follow.Off)
+        val applied = mutableListOf<SettingsSample>()
+        val home = SettingsHome(scope, store, phone, title, Opener.Shade, MutableStateFlow(emptyMap()),
+            { applied += it }, { error("Replaced") }) { sample ->
+            readingControls(first, type, 110, sample).map { it.row }
+        }
+        fun rows() = home.view.value.rows
+        fun press(label: String) = rows().single { it.label == label }.activate()
+        press("Reading")
+        check(rows().map { it.label } == listOf("Text size", "Bold text", "Line spacing",
+            "Plain bubbles", "Always show time", "Reading pace"))
+        lateinit var observed: List<Control<Any>>
+        fun read(page: Entry<Any>) = scope.launch {
+            store.observeReadingControls(page, type, 110, phone, title).collect { observed = it }
+        }
+        fun agree(page: Entry<Any>) {
+            for ((i, control) in observed.withIndex()) {
+                val preview = control.preview
+                check(preview.entry === page && preview.entry.source === page.source)
+                check(control.row.sample == applied.last() && control.row.preview === preview)
+                check(preview.block.lines.joinToString("") { it.text } == preview.spoken.replace("\n", ""))
+                if (page === first) check(rows()[i + 2].preview == preview)
+            }
+        }
+        val reader = read(first)
+        agree(first)
+        check(applied.last() == SettingsSample(1.5f, true, false, false, false, false))
+        press("Text size")
+        press("Reading pace")
+        press("Always show time")
+        input.value = input.value.copy(contrast = 1f, screenReader = true, fontScale = 1.8f)
+        check(applied.last() == SettingsSample(2f, true, true, false, false, true))
+        agree(first)
+        val stale = observed.last().row
+        reader.cancel()
+        val replacement = read(second)
+        val revision = store.changes.value
+        stale.activate()
+        check(store.changes.value == revision)
+        agree(second)
+        replacement.cancel()
+        val rolledBack = read(first)
+        stale.activate()
+        check(store.changes.value == revision)
+        agree(first)
+        rolledBack.cancel()
+        read(first)
+        observed.last().row.activate()
+        agree(first)
+        check(store.changes.value == revision + 1 && store.get(ReadingPace) == PaceChoice.Slow)
+        check(observed.last().preview.gapMs == 32L)
+        val retired = rows()
+        scope.cancel()
+        retired.forEach { it.activate() }
+        observed.forEach { it.row.activate() }
+        home.back()
+        check(store.changes.value == revision + 1 && rows() === retired)
     } finally {
         scope.cancel()
     }
