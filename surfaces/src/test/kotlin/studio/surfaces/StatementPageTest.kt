@@ -45,7 +45,7 @@ internal class StatementPageTest {
     fun theEmptyPage() = everyWay("statement-empty") { laid(blank) }
 
     @Test
-    fun halfWrittenWithALineTakenBack() = everyWay("statement-struck") { laid(struck) }
+    fun halfWrittenWithALineTakenBack() = everyWay("statement-struck") { laid(struckPage) }
 
     @Test
     fun everyLineWritten() = everyWay("statement-full") { laid(full) }
@@ -56,17 +56,17 @@ internal class StatementPageTest {
             "statement-hindi",
             scales = listOf(NORMAL, ShotConfig.ACCESSIBLE_FONT),
             devices = listOf(ShotConfig.PhoneSmall),
-        ) { hearingDesk(HearingWords.HINDI) { laid(hindi) } }
+        ) { hearingDesk(HearingWords.HINDI) { laid(hindiPage) } }
     }
 
     @Test
     fun writingALineTouchesNoOtherLine() {
-        val page = OpenPage(struck)
+        val page = OpenPage(struckPage)
         page.play {
             nodes()
             val ran =
                 page.traced {
-                    page.sheet = struck.write(LAST, PageLine("I put it back before eight."))
+                    page.sheet = struckPage.write(LAST, PageLine("I put it back before eight."))
                     advance(FRAME)
                 }
             assertEquals(1, ran.count { it.startsWith(PLACE) }, "$ran")
@@ -79,7 +79,7 @@ internal class StatementPageTest {
     /** The rule under the pen draws breath twice. A page he only reads must not keep the phone awake. */
     @Test
     fun aPageThatWaitsAsksForNoFrames() {
-        val page = OpenPage(struck)
+        val page = OpenPage(struckPage)
         page.play {
             nodes()
             page.sheet = page.sheet.copy(open = 4)
@@ -92,7 +92,7 @@ internal class StatementPageTest {
 
     @Test
     fun whatHeStruckIsReadOutAfterWhatStands() {
-        OpenPage(struck).play {
+        OpenPage(struckPage).play {
             val read = nodes().map { it.description }
             val line = "Line 2. I opened the box. Struck out: I never opened it."
             assertEquals(listOf(line), read.filter { it.startsWith("Line 2.") })
@@ -102,7 +102,7 @@ internal class StatementPageTest {
 
     @Test
     fun aTouchOpensTheLineItMeans() {
-        val page = OpenPage(struck)
+        val page = OpenPage(struckPage)
         page.play {
             assertEquals(listOf("Line 4. Empty."), open())
             nodes().first { it.description.startsWith("Line 1.") }.activate()
@@ -199,7 +199,7 @@ private val blank =
         foot = persistentListOf("Read through, true, and signed by my own hand."),
     )
 
-private val struck =
+internal val struckPage =
     blank.copy(
         places =
             places(
@@ -213,15 +213,15 @@ private val struck =
     )
 
 private val full =
-    struck.copy(
+    struckPage.copy(
         places =
-            struck.places
+            struckPage.places
                 .replacingAt(3, persistentListOf(ink("I put it back before eight.")))
                 .replacingAt(4, persistentListOf(ink("Nobody saw me."))),
         open = null,
     )
 
-private val hindi =
+internal val hindiPage =
     StatementSheet(
         "बयान",
         places(

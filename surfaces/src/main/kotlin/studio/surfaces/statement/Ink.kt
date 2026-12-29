@@ -43,7 +43,8 @@ internal class StatementLook(
             color = ink.own,
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         )
-    val struck: TextStyle = hand.copy(color = ink.quiet)
+    val pencil: TextStyle = hand.copy(color = ink.quiet)
+    val struck: TextStyle = pencil
 }
 
 @Composable
@@ -125,5 +126,5 @@ private fun Modifier.writtenOn(
         }
     }
 
-private const val WRITING_MS = 240
+internal const val WRITING_MS = 240
 private const val PEN = 1.5f
