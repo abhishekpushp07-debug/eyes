@@ -21,7 +21,7 @@ internal fun lowerMessage(
         tags
             .filterNot { it == Media.ForwardedLabel }
             .mapIndexed { index, media ->
-                body(media, caption.takeIf { index == tags.indices.first }.orEmpty())
+                tagBody(media, caption.takeIf { index == tags.indices.first }.orEmpty())
             }.filterNotNull()
     val bodies =
         when {
@@ -42,7 +42,7 @@ internal fun lowerMessage(
     }
 }
 
-private fun body(
+internal fun tagBody(
     media: Media,
     caption: String,
 ): Body? =
