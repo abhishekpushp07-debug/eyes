@@ -46,3 +46,9 @@ diagnostics off and request deletion offline. Lose the first confirmation.
 Reopen using only the saved choices, pending flag and queue bytes. Usage stays
 enabled, diagnostics stays disabled and the example stays hidden. The second
 attempt must contain exactly the same two IDs and clear the pending flag on success.
+
+For the interrupted completion case, time out the usage post, confirm deletion,
+then fail only the final pending-flag clear. At the retry deadline and on reopen
+the panel must show deletion pending with no example. Retrying the local clear
+must allow fresh admissions without another upload or deletion. This exercises
+the sender and settings together with a synthetic clock and in-memory storage.

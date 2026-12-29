@@ -13,6 +13,56 @@ import studio.ui.hub.first.AgeAnswer
 import studio.ui.hub.privacy.PrivacySection
 
 class PrivacySectionTest {
+    @Test fun confirmedDeletionSurvivesFailedMarkerClearWithoutReplayingTheUpload() {
+        var saved = ConsentSnapshot()
+        var pending = false
+        var elapsed = 0L
+        var posts = 0
+        fun session(first: Boolean) {
+            val flags = JournaledForgetSettings({ pending }) {
+                if (first && !it) throw java.io.IOException()
+                pending = it
+            }
+            val batches = flags.queue(disk) { 7 }
+            val store = AppConsentStore(ConsentSettings(saved) { saved = it }, { 1 }, { 7 }, batches::clear)
+            val deletion = ForgetRequest(batches, flags, store, { true }) { deleted.addAll(it) }
+            val panel = PrivacySection(store, batches, deletion, { answer }, { id }) {}
+            val sender = BatchSender(batches, store, { SendWindow(elapsed, true, false, true, flags.deletionPending) },
+                UsageGate { it() }, {
+                    assertArrayEquals(wire.encodeToByteArray(), it)
+                    posts++
+                    throw java.net.SocketTimeoutException()
+                }, { 0L })
+            if (first) {
+                panel.setSharing(Usage, true)
+                assertTrue(batches.append(Usage, id, wire.encodeToByteArray()))
+                sender.trigger()
+                assertNotNull(panel.view(true).preview)
+                assertThrows(java.io.IOException::class.java) { panel.deleteReports() }
+                elapsed = 600_000L
+            }
+            val view = panel.view(true)
+            assertTrue(view.switches.single { it.purpose == Usage }.enabled)
+            assertTrue(view.deletionPending)
+            assertNull(view.preview)
+            assertTrue(disk.data.isEmpty())
+            assertFalse(batches.append(Usage, id, wire.encodeToByteArray()))
+            sender.trigger()
+            if (!first) {
+                deletion.trigger()
+                assertFalse(panel.view(true).deletionPending)
+                sender.trigger()
+                assertTrue(batches.append(Usage, id, wire.encodeToByteArray()))
+            }
+            assertEquals(1, posts)
+            assertEquals(listOf(id), deleted)
+        }
+        session(true)
+        assertTrue(pending)
+        session(false)
+        assertFalse(pending)
+    }
+
     @Test fun interruptedWithdrawalSurvivesRestartBeforeAnyNewGrant() {
         var saved = ConsentSnapshot()
         var marker: Withdrawal? = null
