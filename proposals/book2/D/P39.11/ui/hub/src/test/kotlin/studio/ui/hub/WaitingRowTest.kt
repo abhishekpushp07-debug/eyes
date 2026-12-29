@@ -103,6 +103,32 @@ class WaitingRowTest {
         assertTrue(sent.isEmpty())
     }
 
+    @Test fun onlyWaitingFormatsAndAChangedAnswerRetiresItsAction() {
+        var formats = 0
+        val row = WaitingRow({ visit }, {
+            formats++
+            "time"
+        }, { sent += it })
+        val old = assertNotNull(row.observe())
+        val missing = EpisodeAccess.Unavailable(object : NoNextReason {})
+        for (access in listOf(missing, missing.copy(), EpisodeAccess.Ready)) {
+            visit = page(access)
+            val display = assertNotNull(row.observe())
+            assertSame(access, display.access)
+            assertNull(display.arrival)
+            assertFalse(row.openNow(old))
+            assertFalse(row.openNow(display))
+            assertSame(display, row.observe())
+        }
+        assertEquals(1, formats)
+        assertTrue(sent.isEmpty())
+        visit = page()
+        val fresh = assertNotNull(row.observe())
+        assertFalse(row.openNow(old))
+        assertTrue(row.openNow(fresh))
+        assertSame(visit, sent.single())
+    }
+
     @Test fun changedSelectionDuringFormattingNeverPublishesTheOldTime() {
         val row = WaitingRow({ visit }, {
             visit = page(key = "two")

@@ -22,10 +22,7 @@ class WaitingRow(
         if (visit == null || visit.title.isBlank() || visit.surface != Surface.TitlePage) return null
         val access = visit.access ?: return null
         owner = visit // A nested observation during formatting must not mint a second action.
-        val arrival = when (access) {
-            is EpisodeAccess.Waiting -> formatDayAndTime(access.untilEpochMs)
-            EpisodeAccess.Ready, is EpisodeAccess.Unavailable -> null
-        }
+        val arrival = if (access is EpisodeAccess.Waiting) formatDayAndTime(access.untilEpochMs) else null
         if (owner !== visit || current() !== visit) return null
         return Display(access, arrival).also { visible = it }
     }

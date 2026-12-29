@@ -4,7 +4,10 @@ Isolated JVM proposal. The serial title writer supplies a current P39.10 Visit f
 P39.02 query, including on tap. Retain its identity only while the inputs stay unchanged.
 Replace it on navigation, selection, access, pack, format, zone or policy changes and on
 every restore. Retire identities permanently. Return null on uncertainty. Reading current
-must be synchronous and non-reentrant. Preserve the exact Unavailable object for J1.
+must be synchronous and non-reentrant. Only Waiting gets a formatted arrival or OpenNow.
+Pass every other non-null access object unchanged to the renderer, including Unavailable.
+J1's P43.11 must distinguish NeedsDownload, Downloading, WaitingForWifi, NeedsConfirmation,
+StorageFull, NotReleased and NeedsAppUpdate. Preserve the supplied bytes or progress.
 A missing pack, installation, notification or Ready display never starts an episode.
 
 Observe on entry, relevant changes and at the adjusted access deadline. Pass the device's
@@ -25,6 +28,7 @@ SHOTs remain open. No Android, device, ledger, acceptance or release evidence. K
 LOG_ROW, 2D fallback, Book 1 GO, P25.25, immutable approved P26.01 book2-start and P35.25 GO.
 
 Run here with Bash, JDK 21 and LIB pointing to the existing Kotlin 2.5.0 and JUnit 4.13.2 jars.
+The nine isolated methods use P39.02 alone. Check the extended service API separately.
 
 ```bash
 set -eu
