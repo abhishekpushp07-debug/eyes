@@ -9,6 +9,7 @@ import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.WatchCodes
 import studio.script.compiler.check.WatchRow
+import studio.script.compiler.check.opposite
 import studio.script.model.ir.Op
 import studio.script.model.story.BEFORE_EPISODE
 import studio.script.model.story.DeviceNames
@@ -168,8 +169,6 @@ internal class WatchLowering(
             "This window $verb inside a branch, and a later episode cannot see which one was taken. Say it with 'given'"
         problems.add(invalid(row.ref, message, WatchCodes.ROW))
     }
-
-    private fun FlagExpr.Term.opposite() = copy(negated = !negated)
 
     private companion object {
         const val ONE = 1

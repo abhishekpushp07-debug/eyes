@@ -6,7 +6,11 @@ import studio.kernel.FlagId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.DeviceName
 import studio.script.model.story.DeviceNames
@@ -112,6 +116,49 @@ internal class WatchDevicesTest {
                 .devices()
                 .map { it.answer },
         )
+    }
+
+    @Test
+    fun eachNumberShutsItsOwnRowAndNoOther() {
+        fun numbers(
+            rules: List<WatchRule>,
+            vararg options: OptionDef,
+            carried: Set<FlagId> = emptySet(),
+        ): WatchStory {
+            val ask = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "Which?", null, options.toList())
+            return WatchStory(rules, listOf(inThread(ONA_CHAT), Op.Ask(0)), listOf(ask), carried, words)
+        }
+        val shut = { id: String -> pill("watch.closed", "rule" to id) }
+        val opened = pill("watch.opened", "rule" to "laptop")
+        val plain = listOf(rule("laptop", through = PLAYER), own("tablet"))
+        val byLine = numbers(plain, OptionDef("Keep"), OptionDef("Out", outcome = listOf(shut("tablet"))))
+        assertEquals(listOf(null, 1), byLine.at().devices().map { it.answer })
+        val opens =
+            numbers(
+                listOf(own("tablet", "LENT")),
+                OptionDef("Lend", flags = listOf(FlagId("LENT"))),
+                carried = setOf(FlagId("LENT")),
+            )
+        assertEquals(listOf(null), opens.at().devices().map { it.answer }, "what holds it open does not shut it")
+        val again = OptionDef("Try", result = ChoiceResult.WRONG, outcome = listOf(shut("laptop"), opened))
+        val twice = numbers(plain, again, OptionDef("Out", outcome = listOf(shut("laptop"))))
+        assertEquals(listOf(0, null), twice.at().devices().map { it.answer })
+        assertEquals(
+            listOf(1, null),
+            twice
+                .play(Input.Choose(0, 0))
+                .at()
+                .devices()
+                .map { it.answer },
+            "tried and gone",
+        )
+    }
+
+    @Test
+    fun aRowWithoutANameIsNoRow() {
+        val one = deviceNames(mapOf("laptop" to DeviceName("Lamp desk")))
+        val bare = WatchStory(listOf(laptop, tablet), listOf(say(ONA)), direction = one)
+        assertEquals(listOf("Lamp desk"), bare.at().devices().map { it.name })
     }
 
     @Test
