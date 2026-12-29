@@ -39,6 +39,21 @@ index 1b70b650e..75f052d73 100644
  }
  
  tasks.register<JavaExec>("sliceFacts") {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaReport.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaReport.kt
+index 5d6fcfc4a..e11749882 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaReport.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaReport.kt
+@@ -46,7 +46,9 @@ public class MediaReport internal constructor(
+             val lines = title.seasons.flatMap { it.episodes }.associate { it.pack.address to it.sources.refs }
+             val episodes =
+                 title.compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }.map { pack ->
+-                    val open = pack.secondLook().filter { yes.isOpen(pack, it.item) }
++                    // With its earlier answers a question still stands on the log it was asked about, so a yes stays a yes.
++                    val whole = yes.apply(pack).getOrNull() ?: pack
++                    val open = whole.secondLook().filter { yes.isOpen(pack, it.item) }
+                     MediaEpisode(pack, lines[pack.address].orEmpty(), open)
+                 }
+             return of(episodes, MediaWeights(title.assets.files), yes)
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/SecondLook.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/SecondLook.kt
 index 11a6fe18b..96e1cb5ad 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/report/SecondLook.kt
@@ -166,10 +181,10 @@ index 000000000..c5b16b3b1
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
 new file mode 100644
-index 000000000..6b2fd15c5
+index 000000000..1df509be1
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,100 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -186,8 +201,12 @@ index 000000000..6b2fd15c5
 +import studio.script.compiler.report.films
 +import studio.script.compiler.report.secondLook
 +import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Moment
++import studio.script.model.ir.RegionAt
++import studio.script.model.ir.Target
 +import studio.script.model.pack.PackCodec
 +import kotlin.test.assertEquals
++import kotlin.test.assertIs
 +import kotlin.test.assertTrue
 +
 +private const val MOST = 3_000_000L
@@ -217,13 +236,38 @@ index 000000000..6b2fd15c5
 +
 +    @Test
 +    fun theWritersYesStandsInTheRowsOfTheTool() {
-+        val books = CartTitle.build(source(after = true), after = true).seasons.single().books
++        val books =
++            CartTitle
++                .build(source(after = true), after = true)
++                .seasons
++                .single()
++                .books
 +        val words = checkNotNull(books.of(LookRows.TABLE)).value.look
 +        val pack = CartTitle.build(source(after = false), after = false).packs().first()
-+        assertEquals(2, words.size)
++        assertEquals(listOf("s1.e1.q1", "s1.e1.q2"), words.map { it.item })
 +        for (word in words) {
 +            assertEquals(Said.YES, word.said)
 +            assertEquals(pack.ask(word.item), word.copy(answer = "", why = ""))
++        }
++    }
++
++    /** The words of the film carry the times of the log, and whoever only reads them must come to the same answer. */
++    @Test
++    fun theFilmShowsWhatTheAnswersName() {
++        val packs = CartTitle.build(source(after = true), after = true).packs()
++        val film = packs.first().films().films.single()
++        for (option in packs.first().interactions.first().options) {
++            val moment = assertIs<Moment>(option.targets.first())
++            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ')
++            val told = film.words.seen.single { it.text.startsWith(time) }
++            assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
++            assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
++        }
++        val touched = packs.last().interactions.flatMap { it.options }.flatMap { it.targets }.filterIsInstance<RegionAt>()
++        assertEquals(film.things.map { it.id }.toSet(), touched.map { it.region }.toSet())
++        for (answer in touched) {
++            val thing = film.things.single { it.id == answer.region }
++            assertTrue(thing.at(answer.frame) != null && thing.at(answer.through) != null, thing.id)
 +        }
 +    }
 +
@@ -231,17 +275,14 @@ index 000000000..6b2fd15c5
 +    fun nothingIsMissingTooHeavyOrWithoutWords() {
 +        for (after in listOf(false, true)) {
 +            val built = CartTitle.build(source(after), after)
-+            assertEquals(emptyList(), MediaGate(MediaWeights(built.assets.files)).faults(built.packs()))
-+            assertEquals(if (after) 2 else 0, built.packs().sumOf { it.films().films.size })
-+            for (film in built.packs().flatMap { it.films().films }) assertEquals(emptyList(), film.faults())
++            val packs = built.packs()
++            assertEquals(emptyList(), MediaGate(MediaWeights(built.assets.files)).faults(packs))
++            val films = packs.flatMap { it.films().films }
++            assertEquals(packs.map { after }, packs.map { it.films().films.isNotEmpty() })
++            assertEquals(emptyList(), films.flatMap { it.faults() })
++            val size = built.assets.files.sumOf { it.size }
++            assertTrue(size < MOST, "$size bytes")
 +        }
-+        val size =
-+            CartTitle.folder
-+                .toFile()
-+                .walk()
-+                .filter { it.isFile }
-+                .sumOf { it.length() }
-+        assertTrue(size < MOST, "$size bytes")
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SecondLookTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SecondLookTest.kt
@@ -271,28 +312,6 @@ index 7e3d1cd19..02da196f3 100644
      @Test
      fun theSameWordsInAnotherChatAreAnotherMessage() {
          val log = say("21.04 a cart\n21.19 nobody\n21.32 the cart again")
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TmpRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TmpRowsTest.kt
-new file mode 100644
-index 000000000..29e41d06c
---- /dev/null
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/TmpRowsTest.kt
-@@ -0,0 +1,16 @@
-+package studio.script.compiler
-+
-+import org.junit.Test
-+import studio.script.compiler.report.MediaReport
-+import java.nio.file.Files
-+import java.nio.file.Path
-+
-+internal class TmpRowsTest {
-+    @Test
-+    fun rows() {
-+        val desk = Files.createTempDirectory("rows")
-+        val report = checkNotNull(MediaReport.of(CartTitle.lay(desk, false)).getOrNull())
-+        Files.writeString(Path.of("/tmp/claude-0/s/146179328951/scratchpad/w/p69/rows.toml"), report.questions)
-+        Files.writeString(Path.of("/tmp/claude-0/s/146179328951/scratchpad/w/p69/before.html"), report.page)
-+    }
-+}
 diff --git a/sim/build.gradle.kts b/sim/build.gradle.kts
 index 0113e7e40..ea66c197b 100644
 --- a/sim/build.gradle.kts
@@ -319,18 +338,18 @@ index 0113e7e40..ea66c197b 100644
              },
 diff --git a/sim/src/test/kotlin/studio/sim/CartStoryTest.kt b/sim/src/test/kotlin/studio/sim/CartStoryTest.kt
 new file mode 100644
-index 000000000..2e628cec2
+index 000000000..b83d08c83
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/CartStoryTest.kt
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,123 @@
 +package studio.sim
 +
 +import org.junit.Test
 +import studio.engine.vm.Input
 +import studio.engine.vm.Vm
++import studio.engine.vm.WorldHash
 +import studio.engine.world.Carry
 +import studio.engine.world.World
-+import studio.engine.vm.WorldHash
 +import studio.kernel.MeterId
 +import studio.kernel.SourceRef
 +import studio.script.compiler.lower.LoweredEpisode
@@ -341,7 +360,6 @@ index 000000000..2e628cec2
 +import studio.script.model.ir.RegionAt
 +import studio.script.model.ir.Target
 +import studio.testkit.Fixtures
-+import kotlin.test.assertContains
 +import kotlin.test.assertEquals
 +import kotlin.test.assertIs
 +import kotlin.test.assertNotEquals
@@ -412,7 +430,16 @@ index 000000000..2e628cec2
 +        assertIs<Moment>(time.first())
 +        assertIs<Target.Message>(time.last())
 +        assertEquals("storeroom", assertIs<Target.Hotspot>(spot.first()).asset.value)
-+        assertIs<RegionAt>(after.episodes.last().interactions.last().options.first().targets.first())
++        assertIs<RegionAt>(
++            after.episodes
++                .last()
++                .interactions
++                .last()
++                .options
++                .first()
++                .targets
++                .first(),
++        )
 +    }
 +
 +    @Test
@@ -427,10 +454,8 @@ index 000000000..2e628cec2
 +    fun nobodyIsAskedAboutWhatHeWasNeverShown() {
 +        val season = after.sourced()
 +        assertEquals(emptyList(), FairMedia(after.title, season).unfair(200, 1))
-+        val alone = FairMedia(after.title, season.takeLast(1)).unfair(20, 1)
-+        assertEquals(2, alone.size)
-+        assertContains(alone.first(), "asks about place storeroom")
-+        assertContains(alone.last(), "asks about film gate")
++        val alone = FairMedia(after.title, season.takeLast(1)).unfair(20, 1).map { it.substringBefore(',') }
++        assertEquals(setOf("s1.e2:7 asks about place storeroom", "s1.e2:11 asks about film gate"), alone.toSet())
 +    }
 +
 +    @Test
@@ -440,6 +465,25 @@ index 000000000..2e628cec2
 +        assertEquals(emptyList(), Playtest(after.title, season, emptyList()).run(10_000, 1).unfinished(season))
 +    }
 +}
+diff --git a/titles/_fixtures/p69/after/book/second-look.toml b/titles/_fixtures/p69/after/book/second-look.toml
+new file mode 100644
+index 000000000..cc4fb5314
+--- /dev/null
++++ b/titles/_fixtures/p69/after/book/second-look.toml
+@@ -0,0 +1,13 @@
++[[look]]
++item = "s1.e1.q1"
++answer = "yes"
++why = "The log says that a cart left, the film shows what stood on it."
++story = "edd2b87ac73f"
++earlier = "[[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:32 cart out one crate\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:04 cart in no load\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:19 nobody\"}]]"
++
++[[look]]
++item = "s1.e1.q2"
++answer = "yes"
++why = "One stands in the room and finds the spot oneself."
++story = "edd2b87ac73f"
++earlier = "[[{\"type\":\"hotspot\",\"asset\":\"store-room\",\"region\":\"square\"}],[{\"type\":\"hotspot\",\"asset\":\"store-room\",\"region\":\"crate\"}],[{\"type\":\"hotspot\",\"asset\":\"store-room\",\"region\":\"ladder\"}]]"
 diff --git a/titles/_fixtures/p69/after/seasons/s1/e1.bind.toml b/titles/_fixtures/p69/after/seasons/s1/e1.bind.toml
 new file mode 100644
 index 000000000..fb63f7009
@@ -539,7 +583,7 @@ index 000000000..fb63f7009
 +targets = ["spot(storeroom, ladder)"]
 diff --git a/titles/_fixtures/p69/after/seasons/s1/e2.bind.toml b/titles/_fixtures/p69/after/seasons/s1/e2.bind.toml
 new file mode 100644
-index 000000000..13d321a1e
+index 000000000..12f98f6e3
 --- /dev/null
 +++ b/titles/_fixtures/p69/after/seasons/s1/e2.bind.toml
 @@ -0,0 +1,70 @@
@@ -609,7 +653,7 @@ index 000000000..13d321a1e
 +targets = ["thing(gate, lamp, 0, 96)", "thing(gate, cart-in, 0, 102)"]
 +[[choice.option]]
 +at = "On the cart that went out"
-+targets = ["thing(gate, cart-out, 162, 299)"]
++targets = ["thing(gate, cart-out, 168, 299)"]
 +[[choice.option]]
 +at = "Over the gate"
 +targets = ["thing(gate, light, 0, 299)"]

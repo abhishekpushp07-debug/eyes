@@ -410,13 +410,15 @@ index 000000000..d37aaa410
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
 new file mode 100644
-index 000000000..da8c1d75d
+index 000000000..ef97f044d
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,45 @@
 +package studio.surfaces.place
 +
 +import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxScope
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.ColumnScope
 +import androidx.compose.foundation.layout.fillMaxSize
@@ -433,14 +435,15 @@ index 000000000..da8c1d75d
 +private const val WHOLE = 1f
 +
 +/**
-+ * An open place: what he sees, under it the ways he can go, and then [below]. It draws the state of the [hand] and gives
-+ * it every touch. What a touch means is not decided here.
++ * An open place: what he sees with [over] lying on it, under it the ways he can go, and then [below]. It draws the state
++ * of the [hand] and gives it every touch. What a touch means is not decided here.
 + */
 +@Composable
 +internal fun PlaceScreen(
 +    place: PlaceRef,
 +    media: PlaceMedia,
 +    hand: PlaceHand,
++    over: @Composable BoxScope.() -> Unit = {},
 +    below: @Composable ColumnScope.() -> Unit,
 +) {
 +    // A turned phone builds the page again, but he does not come in again.
@@ -448,7 +451,10 @@ index 000000000..da8c1d75d
 +    val page = remember(place, media, hand) { PlacePage(place, media, hand, enters = !inside.value) }
 +    LaunchedEffect(page) { inside.value = true }
 +    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-+        PlacePicture(page, Modifier.fillMaxWidth().weight(WHOLE))
++        Box(Modifier.fillMaxWidth().weight(WHOLE)) {
++            PlacePicture(page, Modifier.matchParentSize())
++            over()
++        }
 +        PlaceWays(page)
 +        below()
 +    }
@@ -671,7 +677,7 @@ index 48f8483b4..ce28b535c 100644
  }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
 new file mode 100644
-index 000000000..bf227724d
+index 000000000..4bbc5d259
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
 @@ -0,0 +1,179 @@
@@ -724,7 +730,7 @@ index 000000000..bf227724d
 +/** The phone gives the words of the title. Here they are English. */
 +@Composable
 +internal fun InWords(page: @Composable () -> Unit) {
-+    page()
++    CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
 +}
 +
 +/** The plainest hand: it lets the session judge, and remembers with which eyes the page has drawn. */
