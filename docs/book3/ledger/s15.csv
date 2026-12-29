@@ -8,10 +8,11 @@ P72.06,built,b3932ee84,2026-12-29,400 robot seasons 0 faults 0 stuck,title half;
 P72.07,built,b274c0e8b,2026-12-29,18 surface tests with 18 pictures on the real Android build,the three tests the faults asked for are in; second run of the faults going
 P72.08,built,f9e078f38,2026-12-29,22 surface tests; CaseWordsTest 2/2,after the third refusal the writer's ways stand under the papers for everybody (decision 28)
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest 6/6 with 13 faults at their lines,batch check: 4 of 5 faults caught; one test missing (widgets) and asked of A
-P72.10,built,433b41e82,2026-12-29,SealSilenceTest 3 and EnvelopesTest green,two real sessions compared frame by frame through every public name; second look pending
+P72.10,built,433b41e82,2026-12-29,seeded faults 4 of 4 caught,second look by the lead; foundation P72.09 waits for its own second run
 P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest,batch check: 1 of 2 faults caught; one test missing (order of the exhibits) and asked of B
 P72.13,built,d73940324,2026-12-29,CaseFilesTest and CaseProofsTest green,batch check: 3 of 6 faults caught; three tests missing and asked of B
-P72.14,built,b656ece13,2026-12-29,ThreadsReaderTest green,report by studio threads <title>; second look pending
+P72.14,built,b656ece13,2026-12-29,seeded faults 6 of 6 caught,second look by the lead; foundation P72.09 waits for its own second run
+P72.15,built,0f68e739b,2026-12-29,OpenThingsTest green,the query; the campaign of 2000 seasons comes from A
 P72.16,built,d2a0c37b4,2026-12-29,see commit,the page of tonight; pictures to be looked at by the lead
 P72.17,built,2ea633aa8,2026-12-29,casefile 20 tests and pictures,200 exhibits on a phone pending-device; second look pending
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
