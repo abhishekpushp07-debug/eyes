@@ -11,9 +11,10 @@ import androidx.compose.ui.Modifier
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.social.SampleWords
+import studio.apps.social.ENGLISH
 import studio.apps.social.SocialSamples
 import studio.apps.social.SocialWords
+import studio.script.model.Words
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
@@ -36,7 +37,7 @@ internal class StoryStripShotsTest {
 
     @Composable
     private fun Ages() {
-        val words = remember { SocialWords(SampleWords.lexicon(SampleWords.english)) }
+        val words = remember { SocialWords(Words.of(ENGLISH)) }
         val size = Studio.dimens
         Column(
             Modifier.fillMaxSize().background(Studio.colors.surface0).padding(vertical = size.space16),

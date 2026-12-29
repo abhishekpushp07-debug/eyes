@@ -24,9 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import studio.apps.social.PictureSlot
-import studio.apps.social.SocialKeys
 import studio.apps.social.SocialWords
 import studio.apps.social.story.StoryStrip
+import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
 import studio.ui.kit.a11y.liveRegion
@@ -101,7 +101,7 @@ private fun Header(
         newer()
         Pressable(
             onSearch,
-            description = words[SocialKeys.SEARCH],
+            description = words[P63Words.SEARCH],
         ) { Icon(Icons.Search, null, tint = Studio.colors.accent) }
     }
 }
@@ -146,7 +146,7 @@ private fun FeedEnd(
     empty: Boolean,
     style: FeedStyle,
 ) {
-    val key = if (empty) SocialKeys.FEED_EMPTY else SocialKeys.FEED_END
+    val key = if (empty) P63Words.FEED_EMPTY else P63Words.FEED_END
     RailRow(style.rail, "", Knot.CHANGE, Modifier.padding(vertical = Studio.dimens.space8)) {
         Text(style.words[key], style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
     }
@@ -167,7 +167,7 @@ private fun Newer(
         ) {
             Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
             Text(
-                words.counted(count.toLong(), SocialKeys.FEED_NEWER_ONE, SocialKeys.FEED_NEWER),
+                words.counted(count.toLong(), P63Words.FEED_NEWER_ONE, P63Words.FEED_NEWER_COUNT),
                 style = Studio.type.label,
                 color = Studio.colors.accent,
             )

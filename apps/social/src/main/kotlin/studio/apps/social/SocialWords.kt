@@ -2,6 +2,7 @@ package studio.apps.social
 
 import androidx.compose.runtime.Stable
 import studio.kernel.Lexicon
+import studio.script.model.words.P63Words
 
 private const val ONE = 1L
 private const val GAP = " "
@@ -27,7 +28,7 @@ internal class SocialWords(
     fun joined(
         left: String,
         right: String,
-    ): String = lexicon.text(SocialKeys.JOIN, "left" to left, "right" to right)
+    ): String = lexicon.text(P63Words.JOIN, "left" to left, "right" to right)
 
     /** Two sentences for the ear. What a person wrote may bring its own full stop. */
     fun spoken(
@@ -35,6 +36,6 @@ internal class SocialWords(
         right: String,
     ): String {
         if (left.last() in STOPS) return left + GAP + right
-        return lexicon.text(SocialKeys.SAY_JOIN, "left" to left, "right" to right)
+        return lexicon.text(P63Words.A11Y_JOIN, "left" to left, "right" to right)
     }
 }

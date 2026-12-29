@@ -21,9 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
-import studio.apps.social.SocialKeys
 import studio.apps.social.SocialWords
 import studio.kernel.AssetId
+import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
 import studio.ui.kit.components.Icon
@@ -111,7 +111,7 @@ internal fun PostCard(
     modifier: Modifier = Modifier,
 ) {
     val spoken = remember(post, style) { style.words.spoken(post) }
-    val page = remember(post, style) { style.words[SocialKeys.SAY_PAGE, "name" to post.from.name] }
+    val page = remember(post, style) { style.words[P63Words.A11Y_PAGE, "name" to post.from.name] }
     val size = Studio.dimens
     Box(modifier.railLine(style.rail).padding(bottom = size.space16)) {
         Pressable(
@@ -184,7 +184,7 @@ private fun PrintRow(
     if (counts.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Small(counts) }
     print.edited?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.edited(it)) } }
     print.gone?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.gone(it)) } }
-    if (print.kept) RailRow(style.rail, "", Knot.NONE) { Marked(words[SocialKeys.KEPT]) { KeptMark() } }
+    if (print.kept) RailRow(style.rail, "", Knot.NONE) { Marked(words[P63Words.KEPT]) { KeptMark() } }
 }
 
 @Composable
