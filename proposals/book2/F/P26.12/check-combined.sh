@@ -14,6 +14,15 @@ patch --batch --fuzz=0 -o "$src/Op.kt" "$model/Op.kt" < "$here/Op.patch"
 patch --batch --fuzz=0 -o "$out/Execution.kt" "$vm/Execution.kt" < "$here/Execution.patch"
 patch --batch --fuzz=0 -o "$src/IrVerifier.kt" "$model/IrVerifier.kt" < "$here/IrVerifier.patch"
 patch --batch --fuzz=0 -o "$out/Timeline.kt" "$vm/Timeline.kt" < "$here/Timeline.patch"
+# Use the actual outcome frame, including late optional replies that resume at the same pc.
+world=engine/src/main/kotlin/studio/engine/world
+cp "$world/Cursor.kt" "$src/"
+{
+    echo 'package studio.engine.world'
+    echo @ConsistentCopyVisibility
+    sed -n '/^public data class Cursor internal constructor(/,/^)/p; /^internal data class OutcomeFrame(/,/^)/p' \
+        "$world/World.kt"
+} > "$src/Frames.kt"
 # Exercise the pinned item and bubble methods with a small world fixture.
 {
     cat "$here/combined-check/Execution.fixture"

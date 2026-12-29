@@ -1,6 +1,14 @@
 --- a/engine/src/main/kotlin/studio/engine/vm/Execution.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
-@@ -52,6 +52,23 @@
+@@ -6,6 +6,7 @@
+ import studio.engine.world.World
+ import studio.engine.world.advance
+ import studio.engine.world.append
++import studio.engine.world.current
+ import studio.kernel.PinId
+ import studio.kernel.StoryInstant
+ import studio.script.model.ir.Body
+@@ -52,6 +53,24 @@
          op: Op.Say,
          consume: Boolean = false,
      ) {
@@ -8,6 +16,7 @@
 +        if (target != null) {
 +            val members = world.threads[target]?.members
 +            if (!consume || world.cursor.frame == null || op.body !is Body.Text ||
++                world.cursor.current(pack) != op ||
 +                op.from == world.player || members == null || op.from !in members
 +            ) return contentFault()
 +            val previous = world.context

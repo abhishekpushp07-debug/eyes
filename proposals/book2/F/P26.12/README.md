@@ -61,7 +61,7 @@ The delivery directive is stripped from the stored message.
 
 The combined command above runs the patched IR verifier on a small pack
 fixture, rejecting nested Enter, main-stream routing and routed media. It extracts item and bubble
-from the patched Execution with a synthetic world, cursor and emission sink.
+from the patched Execution with a synthetic world and emission sink using the engine cursor.
 The 1.3 field is a proposal only. Keep routing disabled until wire version,
 serialization, real history batching, director notices, full replay and
 chapter checks pass. Older consumers must never read a routed pack.
@@ -69,7 +69,8 @@ chapter checks pass. Older consumers must never read a routed pack.
 The combined command also applies Timeline.patch to a temporary copy.
 History must stop batching before a routed line, including an accepted send.
 Only the outcome dispatcher may deliver it. The harness uses the pinned
-historyLines loop, delivery filters and send predicate. A synthetic cursor
-returns from an outcome and resumes a local batch with a hold. The copied
-world is an in-memory fixture only. Persistent storage, real cursor unwinding,
+historyLines loop, delivery filters and send predicate. The engine cursor
+returns from a current or late outcome before a local batch with a hold.
+A missing or replaced instruction cannot authorize an earlier routed line. The copied
+world is an in-memory fixture only. Persistent storage,
 fault reporting, wire compatibility and director presentation remain open.

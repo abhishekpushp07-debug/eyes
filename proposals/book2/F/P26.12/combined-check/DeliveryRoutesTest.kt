@@ -19,6 +19,7 @@ import studio.script.compiler.bind.DeliverBinding
 import studio.script.model.*
 import studio.script.model.ir.*
 import studio.engine.vm.*
+import studio.engine.world.*
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.DeliverBinding.Step
@@ -171,15 +172,23 @@ class DeliveryRoutesTest {
         assertEquals(listOf("outcome-op"), verify(listOf(Op.Enter(away), say(peer, "x"), Op.Enter(home))))
     }
 
+    private fun episode(reply: List<Op>, tail: List<Op> = emptyList()): EpisodePack {
+        val option = OptionDef("A", outcome = reply)
+        val ask = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "?", null, listOf(option))
+        return EpisodePack(listOf(Op.Ask(0)) + tail, listOf(ask))
+    }
+
     @Test fun liveAndReplayAppendOnceWithoutMovingTheForeground() {
         val route = lowerThird("""A · B · Peer: "  x  " """).last() as Op.Say
         val live = Execution(start)
         val replay = Execution(start, publish = false)
         for (vm in listOf(live, replay)) {
+            vm.pack = episode(listOf(route, say(local, "next")))
             vm.bubble(route, consume = true)
+            assertEquals(OutcomeFrame(0, 0, 1), vm.world.cursor.frame)
             assertEquals(home, vm.world.context)
             vm.bubble(say(local, "next"), consume = true)
-            assertEquals(2, vm.world.cursor.frame)
+            assertEquals(Cursor(1), vm.world.cursor)
             assertEquals(listOf(away to studio.engine.vm.Item(say(peer, "  x  "), 0), home to studio.engine.vm.Item(say(local, "next"), 1)), vm.world.rows)
         }
         assertEquals(live.world, replay.world)
@@ -189,7 +198,7 @@ class DeliveryRoutesTest {
 
     @Test fun invalidDestinationCannotFallThroughToTheVisibleConversation() {
         fun rejected(world: World, op: Op.Say, consume: Boolean = true) {
-            val vm = Execution(world)
+            val vm = Execution(world).also { it.pack = episode(listOf(op)) }
             vm.bubble(op, consume)
             assertTrue(vm.failed)
             assertEquals(world, vm.world)
@@ -206,22 +215,42 @@ class DeliveryRoutesTest {
     @Test fun restoredOutcomeBypassesBatchThenGroupsOnlyLocalSuccessors() {
         val route = lowerThird("""A · B · Peer: "  x  " """).last() as Op.Say
         val tail = listOf(say(local, "a"), Op.Hold(2), say(local, "b"))
-        val pack = EpisodePack(tail, emptyList())
-        val live = Execution(start)
+        val pack = episode(listOf(route), tail)
+        val live = Execution(start).also { it.pack = pack }
         live.bubble(route, true)
         live.bubble(tail.first() as Op.Say, true)
+        live.world = live.world.copy(cursor = live.world.cursor.advance(pack)) // Hold
         live.bubble(tail.last() as Op.Say, true)
 
-        val history = Execution(start, false).also { it.pack = pack }
-        assertEquals(0, history.historyLines(3, null))
-        history.bubble(route, true)
-        val restored = Execution(history.world.copy(cursor = Cursor()), false).also { it.pack = pack }
-        assertEquals(3, restored.historyLines(3, null))
-        assertEquals(Cursor(3), restored.world.cursor)
-        assertEquals(home, restored.world.context)
-        assertEquals(live.world.threads, restored.world.threads)
-        assertEquals(live.world.nextSeq, restored.world.nextSeq)
-        assertTrue(history.emits.isEmpty() && restored.emits.isEmpty())
+        for (pc in listOf(0, 1)) {
+            val cursor = Cursor(pc).outcome(pack, 0, 0)
+            val history = Execution(start.copy(cursor = cursor), false).also { it.pack = pack }
+            assertEquals(0, history.historyLines(3, null))
+            history.bubble(cursor.current(pack) as Op.Say, true)
+            assertEquals(Cursor(1), history.world.cursor)
+            val restored = Execution(history.world.copy(), false).also { it.pack = pack }
+            assertEquals(3, restored.historyLines(3, null))
+            assertEquals(Cursor(4), restored.world.cursor)
+            assertEquals(home, restored.world.context)
+            assertEquals(live.world.threads, restored.world.threads)
+            assertEquals(live.world.nextSeq, restored.world.nextSeq)
+            assertTrue(history.emits.isEmpty() && restored.emits.isEmpty())
+        }
+    }
+
+    @Test fun replacedOrMissingOutcomeCannotPublishTheOldDelivery() {
+        val route = routed("old")
+        val before = start.copy(cursor = Cursor().outcome(episode(listOf(route)), 0, 0))
+        for (replacement in listOf(episode(emptyList()), episode(listOf(routed("new"))), episode(listOf(route)))) {
+            val state = if (before.cursor.current(replacement) == route) {
+                before.copy(threads = before.threads - inbox)
+            } else before
+            val vm = Execution(state).also { it.pack = replacement }
+            vm.bubble(route, true)
+            assertTrue(vm.failed)
+            assertEquals(state, vm.world)
+            assertTrue(vm.emits.isEmpty())
+        }
     }
 
     @Test fun invalidMainStreamRouteStopsGroupingEvenAfterAnAcceptedSend() {

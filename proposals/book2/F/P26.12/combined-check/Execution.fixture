@@ -1,5 +1,6 @@
 package studio.engine.vm
 
+import studio.engine.world.*
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ir.*
@@ -15,14 +16,11 @@ object Pending {
     val optional = emptyList<Unit>()
     val offers = emptyList<Unit>()
 }
-data class Cursor(val pc: Int = 0, val frame: Int? = null) {
-    fun advance(pack: EpisodePack) = if (frame == null) Cursor(pc + 1) else copy(frame = frame + 1)
-}
 data class World(
     val context: OpContext,
     val threads: Map<ThreadId, ThreadState>,
     val player: ContactId,
-    val cursor: Cursor = Cursor(frame = 0),
+    val cursor: Cursor = Cursor(1, OutcomeFrame(0, 0)),
     val clock: StoryInstant? = null,
     val seq: Int = -1,
     val rows: List<Pair<OpContext, Item>> = emptyList(),
