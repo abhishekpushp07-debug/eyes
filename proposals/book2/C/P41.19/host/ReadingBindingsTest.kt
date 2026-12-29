@@ -66,6 +66,8 @@ fun main() {
         off.set(HighContrast, Follow.Off)
         check(SettingsV2(file).readingControls(entry, type, 220, reopen()).none { it.preview.solid })
         Files.delete(file)
+        replacedControls(file)
+        Files.delete(file)
         liveControls(SettingsV2(file), type)
         pairedViews(SettingsV2(file), type)
         restoredReading(file)
@@ -74,6 +76,40 @@ fun main() {
         Files.delete(folder)
     }
     println("ReadingBindingsTest OK • 7 saved edits, 5 live frames, 6 home controls, page rollback and restart")
+}
+
+private fun replacedControls(file: java.nio.file.Path) {
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val store = SettingsV2(file)
+        val input = MutableStateFlow(ComfortSnapshot())
+        val phone = ComfortPort(scope, input)
+        val entry = Entry(Any(), "Sample", 21, 7, "12:00")
+        val type = ScaledType { text, _, _, _ ->
+            if (store.changes.value == 0L) store.set(PlainBubbles, true)
+            listOf(Line(text, text.length, 8, 2))
+        }
+        val frames = mutableListOf<List<Control<Any>>>()
+        scope.launch {
+            store.observeReadingControls(entry, type, 110, phone).collect { frames.add(it) }
+        }
+        check(frames.single().all { it.preview.solid })
+        val saved = Files.readAllBytes(file)
+        input.value = ComfortSnapshot(fontScale = 2f)
+        input.value = ComfortSnapshot()
+        check(frames.map { it.first().row.sample!!.fontScale } == listOf(1f, 2f, 1f))
+        for (rows in frames.take(2)) rows.forEach { it.row.activate() }
+        check(store.changes.value == 1L && Files.readAllBytes(file).contentEquals(saved))
+        val visible = frames.last()
+        visible[2].row.activate()
+        check(frames.size == 4 && frames.last().all { it.preview.spoken == "Sample\n12:00" })
+        visible.forEach { it.row.activate() }
+        check(store.changes.value == 2L)
+        check(SettingsV2(file).readingComfort() == ReadingComfort(plain = true, alwaysTime = true))
+        println("Replaced controls OK • 4 frames, 12 stale taps ignored, 1 current edit saved")
+    } finally {
+        scope.cancel()
+    }
 }
 
 private fun liveControls(store: SettingsV2, type: ScaledType) {

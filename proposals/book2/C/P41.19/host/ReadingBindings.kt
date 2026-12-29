@@ -1,9 +1,9 @@
 package studio.ui.hub.settings
 
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.combineTransform
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import studio.platform.a11y.SystemComfort
 import studio.platform.settings.*
@@ -22,13 +22,20 @@ fun <T> SettingsStore.readingControls(
 /** Collect on the display owner. Match SettingsHome's title, size and phone overrides. */
 fun <T> SettingsStore.observeReadingControls(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, phone: SystemComfort, title: TitleId? = null,
-) = combine(phone.reported, changes) { system, _ ->
-    readingComfort() to settingsSample(system, title)
-}.distinctUntilChanged().map { (comfort, sample) ->
-    val owner = currentCoroutineContext().job
-    comfort.controls(entry, type, width, sample) { edit ->
-        if (owner.isActive) applyReadingEdit(edit)
-    }
+) = flow<List<ReadingComfort.Control<T>>> {
+    var visible: Pair<ReadingComfort, SettingsSample>? = null
+    emitAll(combineTransform(phone.reported, changes) { system, revision ->
+        val next = readingComfort() to settingsSample(system, title)
+        if (next == visible) return@combineTransform
+        val owner = currentCoroutineContext().job
+        val controls = next.first.controls(entry, type, width, next.second) { edit ->
+            // Returning to equal settings does not restore an old control's identity.
+            if (owner.isActive && visible === next) applyReadingEdit(edit)
+        }
+        if (revision != changes.value || system != phone.reported.value) return@combineTransform
+        visible = next
+        emit(controls)
+    })
 }
 
 private fun SettingsStore.applyReadingEdit(edit: (ReadingComfort) -> ReadingComfort) {
