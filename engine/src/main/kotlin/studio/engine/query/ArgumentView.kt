@@ -137,7 +137,7 @@ private const val SINGLE = 1
 private val PUBLIC_FIELDS = setOf("form", "earlier", "later", "tapOn", "claim", "reference", "kinds", "missLimit")
 
 /** A hidden transcript is not a label or fragment that the player may collect. */
-private fun Item.Bubble.visibleFragment(): String {
+internal fun Item.Bubble.visibleFragment(): String {
     val transcript = (body as? Body.Media)?.transcript
     val description = searchableText()
     return if (transcript == null) description else description.removeSuffix(" $transcript")
