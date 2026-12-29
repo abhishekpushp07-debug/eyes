@@ -91,7 +91,7 @@ internal val roomFrames: Map<String, @Composable () -> Unit> =
         "rooms-page-miss" to {
             roomsPageFrame {
                 choose(it.last())
-                missed(Target.File(it.last().bench.note))
+                here.missed(Target.File(it.last().bench.note))
             }
         },
         "rooms-page-open" to { roomsPageFrame {} },

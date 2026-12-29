@@ -23,8 +23,6 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
-import studio.ui.kit.components.PrimaryButton
-import studio.ui.kit.components.SecondaryButton
 
 /**
  * Which of his recordings was made in the same place: this one on the left of the line, one after the other on its right. The key
@@ -58,22 +56,11 @@ internal fun roomsPage(
             wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }
         Column(side.padding(bottom = Studio.dimens.space12).heightIn(min = barHeight())) {
-            if (chosen != null) sameRoom(names[chosen]) { answer(Target.File(others[chosen].bench.note)) }
+            if (chosen != null) {
+                val label = Studio.lexicon.text(P62Words.ANSWER, "place" to names[chosen].name)
+                answerKey(label, names[chosen].wrong) { answer(Target.File(others[chosen].bench.note)) }
+            }
         }
-    }
-}
-
-/** After a miss the key steps back like the hollow pin, and still answers. */
-@Composable
-private fun sameRoom(
-    room: RoomChoice,
-    press: () -> Unit,
-) {
-    val label = Studio.lexicon.text(P62Words.ANSWER, "place" to room.name)
-    if (room.wrong) {
-        SecondaryButton(label, press, Modifier.fillMaxWidth())
-    } else {
-        PrimaryButton(label, press, Modifier.fillMaxWidth())
     }
 }
 
