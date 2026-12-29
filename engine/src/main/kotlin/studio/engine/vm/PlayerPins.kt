@@ -2,9 +2,11 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.drop
+import studio.engine.world.grant
 import studio.engine.world.save
 import studio.kernel.AssetId
 import studio.kernel.Fold
@@ -149,6 +151,23 @@ private fun Execution.storyPin(saved: PlayerPin): PinId? {
         if (item.matchesSource(saved.thread, source)) return op.pin
     }
     return null
+}
+
+/**
+ * What goes into the next episode. A line he kept himself is the story's evidence there too, as it was all through this one:
+ * the next pack cannot know any more where it stood. It is counted anew when he still takes or drops one after the last line.
+ */
+internal fun Execution.finish(): EpisodeResult {
+    val own =
+        world.inventory.playerPins
+            .filter { it.part == null && holds(it) }
+            .sortedBy { it.seq }
+    val bag =
+        own.fold(world.inventory) { bag, saved ->
+            val pin = storyPin(saved)?.takeUnless { it in bag } ?: return@fold bag
+            bag.grant(pin, saved.seq, null)
+        }
+    return world.copy(inventory = bag).finish()
 }
 
 private const val SAVED = "saved"
