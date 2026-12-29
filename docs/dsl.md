@@ -143,7 +143,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads 
 
 | Note | Reads | Stands |
 |---|---|---|
-| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. Right after the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
+| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. `Asha, held by Ravi, from 09:00` puts it into another hand. Right after the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
 | `AWAY: 09:00 to 09:20` ... `AWAY END` | what came while this phone lay away | right under its `PHONE`, around those lines; an `% IF` block lies wholly inside or outside |
 | `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
 | `SEEN: 11:06` | when it was read | right **under** the message that was read |

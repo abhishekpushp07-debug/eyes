@@ -40,6 +40,9 @@ internal class StoryNotesTest {
                 "PHONE: Asha, from 09:05, against the wall" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha, 9.05" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha" to StoryNote.Phone("Asha", null, AT),
+                "PHONE: Asha, held by Ravi, from 09:05, the next day" to
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.NEXT, "day"), holder = "Ravi"),
+                "PHONE: Asha, held by Ravi" to StoryNote.Phone("Asha", null, AT, holder = "Ravi"),
                 "AWAY: 09:00 to 09:20" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
                 "AWAY: 09:00–09:20, in a drawer" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
                 "AWAY END" to StoryNote.AwayEnd(AT),

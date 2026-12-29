@@ -7,12 +7,13 @@ import studio.kernel.StoryClock
 public sealed interface StoryNote {
     public val ref: SourceRef
 
-    /** From here the player holds the phone of [who], a name or alias of the cast. */
+    /** From here the player holds the phone of [who], as [holder] where that is somebody else. Both are names of the cast. */
     public data class Phone(
         val who: String,
         val from: StoryClock?,
         override val ref: SourceRef,
         val day: DayPhrase? = null,
+        val holder: String? = null,
     ) : StoryNote
 
     /** What came between two times while this phone lay away. */

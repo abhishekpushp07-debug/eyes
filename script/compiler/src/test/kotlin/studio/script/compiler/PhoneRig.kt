@@ -50,8 +50,9 @@ internal class PhoneRig : TemporaryFolder() {
     /** Warnings too. */
     fun problems(
         script: String,
-        phones: String,
-    ): List<Problem> = Emitter.prepare(source(script, phones), CompileOptions()).compilation.problems
+        phones: String? = null,
+        cast: String? = null,
+    ): List<Problem> = Emitter.prepare(source(script, phones, cast = cast), CompileOptions()).compilation.problems
 
     fun played(
         script: String,

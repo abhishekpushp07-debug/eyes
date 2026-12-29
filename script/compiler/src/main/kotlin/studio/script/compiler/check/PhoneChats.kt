@@ -69,18 +69,27 @@ internal class PhoneChats(
         item: Item.ThreadSwitch,
         name: String,
     ): Problem? {
-        if (item.name !in alone) return null
+        if (item.name !in alone || meant(turn, name)) return null
         val elsewhere = phones.elsewhere(turn.device, name)
         val message =
             if (elsewhere == null) {
                 "Nobody but the owner of the phone '${turn.device.id}' is in '$name'. " +
-                    "Is the PHONE note above it right? Else declare the chat and its members in cast.toml."
+                    "Is the PHONE note above it right? Else declare the chat in cast.toml, with members = ['$player'] for notes."
             } else {
                 "The id '$elsewhere' in cast.toml keeps '$name' on one phone. " +
                     "Rename the id, so that it does not begin with a phone, and the chat is on every phone that opens it."
             }
         return unsure(message, item.ref)
     }
+
+    /** A chat with oneself, which cast.toml has to say: for this phone, or with nobody but ME in it. */
+    private fun meant(
+        turn: Turn,
+        name: String,
+    ): Boolean =
+        written.threads.any { chat ->
+            chat.written == name && (chat.id in phones.conversations(turn.device.id) || chat.members == listOf(player))
+        }
 
     private fun join(
         turn: Turn,

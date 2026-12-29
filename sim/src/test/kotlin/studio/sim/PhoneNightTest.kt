@@ -10,9 +10,11 @@ import studio.engine.director.Pace
 import studio.engine.phone.Phones
 import studio.engine.query.Selectors
 import studio.engine.session.SessionState
+import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import java.nio.file.Files
 import kotlin.test.assertEquals
@@ -63,7 +65,7 @@ internal class PhoneNightTest {
      */
     @Test
     fun aPhoneTakenUpBeforeTheOpeningMinuteHasItsOwnHour() {
-        val frames = play(early = true)
+        val frames = play(NIGHT.replace("23:55", "23:40").replace("23:56", "23:41"))
         val his = frames.filter { Phones.inHand(it)?.phone?.value == "kit" }
         assertTrue(his.any { it.director.locked }, "The player takes his phone up from its lock")
         for (frame in his) {
@@ -84,6 +86,22 @@ internal class PhoneNightTest {
         assertEquals(listOf(null, "23:51", "00:20", "00:30", "00:31"), hers.map { it.stamp("ash-kit") }.distinct())
     }
 
+    /** A message that lies on both phones, in one of two wordings. Whichever he chooses is the one that has come. */
+    @Test
+    fun theOtherPhoneShowsTheWordingHeChose() {
+        val seen =
+            (FIRST..RUNS).map { seed ->
+                val last = play(PLAN, seed).last()
+                val sent = last.words("ash-kit") - "When?"
+                assertEquals(sent, last.words("kit-ash") - setOf("When?", "Good."), "$seed")
+                sent
+            }
+        assertEquals(setOf(listOf("At ten."), listOf("At noon.")), seen.toSet())
+    }
+
+    private fun SessionState.words(chat: String): List<String> =
+        view.items(OpContext.InThread(ThreadId(chat))).mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
+
     /** What stands at the right of a chat in the list: the hour of a message of the same day, else its date. */
     private fun SessionState.stamp(chat: String): String? =
         runBlocking { Selectors(MutableStateFlow(this@stamp)).conversationRows.first() }
@@ -96,24 +114,27 @@ internal class PhoneNightTest {
         return items.indices.mapNotNull { items.dayBreak(it)?.toString() }
     }
 
-    private fun play(early: Boolean = false): List<SessionState> {
-        val title = folder.newFolder("title").toPath()
-        for ((name, text) in FILES) {
+    private fun play(
+        script: String = NIGHT,
+        seed: Long = FIRST,
+    ): List<SessionState> {
+        val title = folder.newFolder().toPath()
+        for ((name, text) in FILES + ("seasons/s1/e1.story" to script)) {
             val file = title.resolve(name)
             Files.createDirectories(file.parent)
-            val script = if (early) text.replace("23:55", "23:40").replace("23:56", "23:41") else text
-            Files.writeString(file, script.trimIndent() + "\n")
+            Files.writeString(file, text.trimIndent() + "\n")
         }
         val source = assertNotNull(ManifestReader.read(title).getOrNull())
-        val out = assertNotNull(Emitter.emit(source, folder.newFolder("out").toPath()).getOrNull())
+        val out = assertNotNull(Emitter.emit(source, folder.newFolder().toPath()).getOrNull())
         val frames = mutableListOf<SessionState>()
         val data = assertNotNull(CompiledInputs.read(out).getOrNull())
-        runLiveSession(data, SEED, Pace.NORMAL, watch = frames::add)
+        runLiveSession(data, seed, Pace.NORMAL, watch = frames::add)
         return frames
     }
 
     private companion object {
-        const val SEED = 1L
+        const val FIRST = 1L
+        const val RUNS = 6L
         val FILES =
             mapOf(
                 "title.toml" to
@@ -134,21 +155,54 @@ internal class PhoneNightTest {
                     ]
                     threads = []
                     """,
-                "seasons/s1/e1.story" to
-                    """
-                    = EP 1 | One Night | 1 Jan 2030 | A night on two phones.
-                    # PHONE: Ash, from 23:50
-                    @ Kit
-                    23:51 Kit: Are you there?
-                    00:20 Kit: Good night.
-                    # PHONE: Kit, from 23:55, the same night again
-                    @ Ash
-                    23:56 ME: I am at the gate.
-                    # PHONE: Ash, from 00:30
-                    @ Kit
-                    00:31 ME: Still awake?
-                    ! 00:40 · Later
-                    """,
             )
+        const val NIGHT =
+            """
+            = EP 1 | One Night | 1 Jan 2030 | A night on two phones.
+            # PHONE: Ash, from 23:50
+            @ Kit
+            23:51 Kit: Are you there?
+            00:20 Kit: Good night.
+            # PHONE: Kit, from 23:55, the same night again
+            @ Ash
+            23:56 ME: I am at the gate.
+            # PHONE: Ash, from 00:30
+            @ Kit
+            00:31 ME: Still awake?
+            ! 00:40 · Later
+            """
+        const val PLAN =
+            """
+            = EP 1 | One Night | 1 Jan 2030 | A plan on two phones.
+            # PHONE: Ash, from 21:00
+            @ Kit
+            21:01 Kit: When?
+            ? When
+            - [ok] At ten => You type. {TEN}
+            - [ok] At noon => You type.
+            % IF TEN | ten
+            # SAME: M0101
+            21:02 ME: At ten.
+            % END
+            % IF -TEN | noon
+            # SAME: M0102
+            21:02 ME: At noon.
+            % END
+            # PHONE: Kit, from 21:05
+            # AWAY: 21:01 to 21:03
+            @ Ash
+            21:01 ME: When?
+            % IF TEN | ten
+            # SAME: M0101
+            21:02 Ash: At ten.
+            % END
+            % IF -TEN | noon
+            # SAME: M0102
+            21:02 Ash: At noon.
+            % END
+            # AWAY END
+            21:06 ME: Good.
+            ! 21:10 · Later
+            """
     }
 }

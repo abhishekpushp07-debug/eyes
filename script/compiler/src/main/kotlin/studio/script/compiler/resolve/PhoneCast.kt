@@ -54,7 +54,8 @@ internal class PhoneCast private constructor(
                 }
             }.mapValues { (_, all) -> all.distinctBy { it.id } }
 
-    val cast: Cast = Cast(written.contacts, threads.values.flatten())
+    /** An app lies on every phone under one heading, so what cast.toml says of it stays as it is. */
+    val cast: Cast = Cast(written.contacts, threads.values.flatten() + written.threads.filter { isApp(it.written) })
 
     /** For the pack: the phones as [written] in their file, with their whole look and the conversations of the script. */
     fun table(written: PhonesTable?): PhonesTable =
@@ -81,12 +82,18 @@ internal class PhoneCast private constructor(
         line: Int,
     ): Turn? = notes.phoneAt(line)?.note?.let(::turn)
 
-    /** By the id of a phone, for somebody who has two, or by a name of the cast. */
     fun turn(note: StoryNote.Phone): Turn? {
-        devices.find { it.id.value == note.who }?.let { return Turn(it, it.owner, note) }
-        val who = written.resolve(note.who)?.id ?: return null
+        val (device, who) = named(note.who) ?: return null
+        val holder = if (note.holder == null) who else written.resolve(note.holder)?.id
+        return holder?.let { Turn(device, it, note) }
+    }
+
+    /** By the id of a phone, for somebody who has two, or by a name of the cast. With whoever holds it if nobody else is named. */
+    private fun named(name: String): Pair<Device, ContactId>? {
+        devices.find { it.id.value == name }?.let { return it to it.owner }
+        val who = written.resolve(name)?.id ?: return null
         val device = devices.find { it.owner == who } ?: devices.find { who in it.guests } ?: return null
-        return Turn(device, who, note)
+        return device to who
     }
 
     /** The same script with one conversation for each heading and phone, and the owner of a phone as the player on it. */
