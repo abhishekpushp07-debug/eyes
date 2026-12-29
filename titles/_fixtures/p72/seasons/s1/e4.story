@@ -31,6 +31,7 @@
 % IF QUIET-SHOP | Quiet, and nobody named
 08:52 Olm: The folder is back. Nobody asks where it was.
 % END
+@ Tarn
 % IF -QUIET | He talked
 08:52 Tarn: So you were asked to look around. You could have said so.
 % END
