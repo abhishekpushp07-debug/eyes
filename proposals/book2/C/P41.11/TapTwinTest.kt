@@ -1,8 +1,11 @@
 package studio.surfaces
 
 import studio.surfaces.compare.CompareState
+import studio.surfaces.compare.ImagePoint
+import studio.surfaces.compare.SharedTransform
 import studio.surfaces.cross.CrossState
 import studio.surfaces.touch.TapTwin
+import studio.surfaces.touch.TapTwin.Picture.*
 
 private fun board(size: Int): CrossState<String, String> {
     val state = CrossState<String, String>(listOf("1"), setOf(2, size))
@@ -90,9 +93,45 @@ private fun divider() {
     check(!TapTwin.Divider.Left.tap(Float.NaN) { error("Invalid fraction reached Wipe") })
 }
 
+private fun picture() {
+    val fit = SharedTransform(1f, ImagePoint(0f, 0f))
+    val centre = ImagePoint(0.5f, 0.5f)
+    var view = fit
+    fun click(button: TapTwin.Picture) {
+        view = button.tap(view, 3f, 0.25f)
+    }
+    for (button in listOf(Left, Right, Up, Down, Out)) {
+        click(button)
+        check(view == fit)
+    }
+    click(In)
+    click(Left)
+    click(Down)
+    val direct = SharedTransform(2f, ImagePoint(-0.25f, 0.25f))
+    check(view == direct && view.image(centre) == ImagePoint(0.625f, 0.375f))
+    click(In)
+    click(In)
+    check(view.scale == 3f && view.image(centre) == direct.image(centre))
+    repeat(10) {
+        click(Right)
+        click(Up)
+    }
+    check(view.pan == ImagePoint(1f, -1f))
+    check(view.image(ImagePoint(0f, 1f)) == ImagePoint(0f, 1f))
+    click(Out)
+    check(view == SharedTransform(1.5f, ImagePoint(0.25f, -0.25f)))
+    click(Out)
+    check(view == fit)
+    for (invalid in listOf(Float.NaN, Float.POSITIVE_INFINITY, -1f, 0f)) {
+        check(In.tap(view, invalid, 0.25f) === view && In.tap(view, 3f, invalid) === view)
+    }
+}
+
 fun main() {
     positions()
     staleActions()
     divider()
+    picture()
+    println("Four picture arrows, zoom buttons, centre and edge image coordinates, clamps and invalid input passed")
     println("29 order comparisons including commits, stale selections, removal, retry, 34 divider comparisons passed")
 }

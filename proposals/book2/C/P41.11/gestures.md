@@ -13,10 +13,10 @@ moving-finger gestures named by P41.11 and removal from the order row.
 | Drag a chip to reorder | Tap the chip, then its position | TapTwinTest positions and staleActions, real submission pending |
 | Drag a chip out of the order row | Tap the chip, then remove | TapTwinTest staleActions, UI comparison pending |
 | Move the loupe | Tap an arrow in the desired direction | Loupe movement and target comparison pending |
-| Pan a magnified picture | Tap an arrow to move one step | Image-bound and target comparison pending |
+| Pan a magnified picture | Tap an arrow to move one step | TapTwinTest picture checks bounds and image coordinates. Viewer submission pending |
 | Drag a range control | Press decrease or increase | Range endpoint and target comparison pending |
 | Swipe a message | Select the same action in its menu | Message menu and swipe comparison pending |
-| Pinch to zoom | Press plus or minus | Shared zoom and target comparison pending |
+| Pinch to zoom | Press plus or minus | TapTwinTest picture checks centre and edge coordinates. Viewer submission pending |
 
 Each row still needs a mini-title click-only run and a comparison with the
 corresponding gesture, including the submitted target where applicable.

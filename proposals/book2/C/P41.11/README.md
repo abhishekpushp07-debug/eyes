@@ -1,4 +1,4 @@
-# P41.11 · Tap controls for ordering and comparison
+# P41.11 · Tap controls for ordering, comparison and magnified pictures
 
 This draft targets the Book 1 surfaces at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 From here, set STUDIO to that checkout and use a JDK and Kotlin 2.x with Bash.
@@ -23,11 +23,20 @@ For comparison, use `TapTwin.Divider.Left.tap(wipe.fraction, wipe::set)` or
 `Right` in the corresponding button callback. The five-percent step follows
 `CompareSurface.kt` keyboard actions. The host owns the observed Wipe.
 
+Expose all six Picture entries as named buttons on focus or in the menu. Use
+localized visible labels as the accessible names. Supply the current SharedTransform,
+the viewer's maximum scale and a positive step up to one fitted frame on each click.
+Arrows move the image. Plus and minus double or halve scale around the centre,
+clamping the pan so no blank edge enters the frame. Use that same transform for
+drawing and image hit testing. Invalid bounds or steps leave it unchanged.
+
 `TapTwinTest` compares 29 source and destination combinations at lengths 2, 3
 and 4 against `OrderRow.move`, including equal evidence and placement identities.
 It compares what `CrossState.commit` emits using the synthetic string builders from
 Book 1 `CrossStateTest`. It also checks removal, edit races, retry and retirement.
 The divider compares 34 changes against `CompareState.move` and checks bounds.
+The picture checks compare inverse image coordinates with direct pan and zoom,
+including a non-power-of-two maximum, overscroll and return to fit.
 
 This is an isolated proposal. Keep the historical overlay separate because its
 generic helper uses the same class name. P41.01, the P32.06 and P34.05 bindings,
