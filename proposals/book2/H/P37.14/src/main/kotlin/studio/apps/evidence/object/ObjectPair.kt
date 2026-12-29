@@ -45,6 +45,8 @@ internal class ObjectPair(
         /** Allocation-free quote against the current slots, including any new shared allocations. */
         fun peakGrowth(side: Side, asset: String): Growth?
         fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean
+        /** Serialize a fresh capacity check and peer release with any concurrent scratch reservations. */
+        fun <T> withStableReservations(action: () -> T): T = action()
         fun release(side: Side)
     }
 
@@ -133,6 +135,8 @@ internal class ObjectPair(
 
         /** Borrow only during the synchronous draw. */
         fun pixels(side: Side): ByteArray? = slots[side.ordinal]
+
+        @Synchronized override fun <T> withStableReservations(action: () -> T): T = action()
 
         @Synchronized override fun release(side: Side) {
             pending = null
@@ -246,7 +250,15 @@ internal class ObjectPair(
                     if (estimate > capacity || !bound.fits(capacity)) continue
                     val other = 1 - i
                     if (side == active && live[other] && (tier == Tier.Mid || !bound.fits(usage.free))) {
-                        viewer.release(Side.entries[other])
+                        // The last usage read can already be stale. Keep the old frame if a worker won the race.
+                        val released = viewer.withStableReservations {
+                            val now = measured() ?: return@withStableReservations null
+                            val room = MAX_ADDED - now.shared - now.reserved
+                            if (estimate > room || !bound.fits(room)) return@withStableReservations false
+                            viewer.release(Side.entries[other])
+                            true
+                        } ?: return useStills()
+                        if (!released) continue
                         live[other] = false
                         if (measured() == null) return useStills()
                         // Avoid reopening the old slot every frame if the new quote disappeared.

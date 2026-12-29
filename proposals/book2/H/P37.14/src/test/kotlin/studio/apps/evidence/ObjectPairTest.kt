@@ -637,6 +637,48 @@ internal class ObjectPairTest {
         }
     }
 
+    @Test fun workerAfterTheLastUsageReadCanBlockEvictionButCannotTakeThePeersBytes() {
+        for (tier in listOf(Tier.Mid, Tier.Reference)) for (bytes in 8L downTo 7L) {
+            val release = CountDownLatch(1)
+            var worker: CompletableFuture<Boolean>? = null
+            var swapping = false
+            var quoted = false
+            val slots = BufferViewer({ 109_999_980L }, { side, _ ->
+                if (side == Side.Lower && swapping) quoted = true
+                Growth(8, 4)
+            }) { _, _, _, _ -> true }
+            val host = object : Viewer by slots {
+                override fun measure(): Usage? {
+                    val measured = slots.measure()
+                    if (quoted && worker == null) worker = borrowUntil(slots, bytes, release)
+                    return measured
+                }
+            }
+            ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), tier, host).use { pair ->
+                assertEquals(listOf(true, false), pair.live())
+                val original = slots.pixels(Side.Upper)
+                swapping = true
+                pair.touch(Side.Lower)
+                try {
+                    val fits = bytes == 7L
+                    assertEquals(listOf(!fits, fits), pair.live())
+                    assertEquals(Usage(109_999_980, if (fits) 0 else 8, if (fits) 8 else 0, bytes), slots.measure())
+                    if (!fits) {
+                        assertSame(original, slots.pixels(Side.Upper))
+                        val answers = mutableListOf<String>()
+                        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+                        assertEquals(listOf("b/b1"), answers)
+                    }
+                } finally {
+                    release.countDown()
+                    assertTrue(checkNotNull(worker).get(5, TimeUnit.SECONDS))
+                }
+                assertEquals(listOf(false, true), pair.live())
+            }
+            assertEquals(Usage(109_999_980, 0, 0), slots.measure())
+        }
+    }
+
     @Test fun pressureDuringMidRequoteRetiresTheRigWithoutRefundingTheWorker() {
         val release = CountDownLatch(1)
         lateinit var worker: CompletableFuture<Boolean>
