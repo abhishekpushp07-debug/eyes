@@ -15,6 +15,8 @@ internal data class Whereabouts(
     val showing: Showing,
     val stand: String,
     val level: String,
+    /** False while he has seen the place from outside only. Then [stand] is where he will be put, not where he was. */
+    val been: Boolean = true,
 )
 
 /** One open place. It is small, holds names only, and is all that has to outlive a turned phone or a dead process. */
@@ -41,7 +43,8 @@ internal class PlaceSession(
     fun open(means: PlaceMeans): PlaceState {
         val first = place.stands.first()
         val tier = means.tier()
-        return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
+        val showing = tier.house(Showing.ROOM)
+        return PlaceState(tier, Whereabouts(showing, first.id, first.eye.floor, been = showing == Showing.ROOM))
     }
 
     /** The same room once more: he is where he was, with an empty hand and in the best tier there is. */
@@ -127,8 +130,8 @@ internal class PlaceSession(
 
     fun save(state: PlaceState): List<String> =
         with(state) {
-            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}", "$stood") +
-                tape.orEmpty()
+            val names = listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty())
+            names + listOf(tape != null, stood, at.been).map { "$it" } + tape.orEmpty()
         }
 
     /** What no longer fits is left out. The tier may be lower than before and never higher: nobody is moved while he looks. */
@@ -137,7 +140,8 @@ internal class PlaceSession(
         means: PlaceMeans,
     ): PlaceState {
         val fresh = open(means)
-        if (saved.size < TAPE_FROM) return fresh
+        // Before there was a BEEN a point of the tape lay there, or nothing. Such a state is not guessed at: he starts fresh.
+        val been = saved.getOrNull(BEEN)?.toBooleanStrictOrNull() ?: return fresh
         val (tier, showing, stand, level, thing) = saved
         val top = PlaceTier.entries.find { it.name == tier } ?: return fresh
         val now = means.tier(top)
@@ -146,6 +150,7 @@ internal class PlaceSession(
                 showing = now.shown(Showing.entries.find { it.name == showing } ?: Showing.ROOM),
                 stand = stand.takeIf { it in stands } ?: fresh.at.stand,
                 level = level.takeIf { it in levels } ?: fresh.at.level,
+                been = stand in stands && been,
             )
         val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPING].toBoolean() }
         val stood = stand in stands && saved[STOOD].toBoolean()
@@ -157,7 +162,8 @@ internal class PlaceSession(
         const val ENDS = 2
         const val TAPING = 5
         const val STOOD = 6
-        const val TAPE_FROM = 7
+        const val BEEN = 7
+        const val TAPE_FROM = 8
 
         /** The first touch holds, the second reads, a third starts again. The same point twice is let go. */
         fun List<String>.with(name: String): List<String> =

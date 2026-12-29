@@ -178,7 +178,8 @@ internal class PlaceScreenTest {
                 press(floor.areas.single().label)
                 came() to pass()
             }
-        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.PLAN))) {
+        val outside = PlaceSession(place).open(PlaceMeans(model = true, rounds = true))
+        PlaceDesk.open(TestHand(place, PlaceSession(place).show(outside, Showing.PLAN))) {
             val before = floors()
             firstFrame()
             press(label)

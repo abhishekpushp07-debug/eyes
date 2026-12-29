@@ -1,6 +1,8 @@
 package studio.surfaces.place
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -10,6 +12,7 @@ import studio.engine.place.Places.Ask
 import studio.engine.place.evidence
 import studio.engine.session.Intent
 import studio.engine.session.ViewState
+import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.StoreRoomPlace
@@ -69,10 +72,7 @@ internal class PlaceMemoryTest {
             val memory = PlaceMemory.of(phone.session)
             assertSame(memory, PlaceMemory.of(phone.session))
             val before = phone.state.playback
-            // Only the page of the title may play an episode again.
-            phone.session.intent(Intent.View(ViewState(route = "title")))
-            phone.session.intent(Intent.RestartEpisode)
-            phone.time.advance(A_MOMENT)
+            phone.playAgain()
             assertNotEquals(before, phone.state.playback)
             assertNotSame(memory, PlaceMemory.of(phone.session))
         }
@@ -103,12 +103,37 @@ internal class PlaceMemoryTest {
         }
     }
 
+    @Test
+    fun thePlanKnowsWhereHeCameFromUntilTheEpisodeIsPlayedAgain() {
+        fun SpokenScreen.came() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+        ToolSession { measured(it, place) }.use { phone ->
+            val media = PlaceMedia(FakeScene3d()) { null }
+            visit(phone, media) {
+                assertEquals(emptyList(), came(), "from outside he comes from nowhere")
+                pick("B")
+                pick("Plan")
+                assertEquals(listOf("You came from b"), came())
+            }
+            visit(phone, media) { assertEquals(listOf("You came from b"), came()) }
+            phone.playAgain()
+            visit(phone, media) { assertEquals(emptyList(), came()) }
+        }
+    }
+
+    // Only the page of the title may play an episode again.
+    private fun ToolSession.playAgain() {
+        session.intent(Intent.View(ViewState(route = "title")))
+        session.intent(Intent.RestartEpisode)
+        time.advance(A_MOMENT)
+    }
+
     private fun visit(
         phone: ToolSession,
+        media: PlaceMedia = PlaceMedia(null) { null },
         play: SpokenScreen.() -> Unit,
     ) = spokenScreen({
         CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-            PlaceVisit(phone.session, place, PlaceMedia(null) { null })
+            PlaceVisit(phone.session, place, media)
         }
     }, play)
 

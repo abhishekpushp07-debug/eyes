@@ -43,6 +43,7 @@ private const val SETTLE_MS = 700L
 private const val ONE_FRAME = 16L
 private const val FIRST = 0
 private const val HALF = 2f
+private const val STEPS = 4
 
 /** The phone gives the words of the title. Here they are English. */
 @Composable
@@ -152,14 +153,31 @@ internal class PlaceDesk(
         on: String,
         from: Offset?,
     ) {
-        val at = nodes().last { !it.clickable && it.description == on }.boundsInRoot.center + checkNotNull(from)
+        val at = middle(on) + checkNotNull(from)
+        finger(MotionEvent.ACTION_DOWN to at, MotionEvent.ACTION_UP to at)
+        pass()
+    }
+
+    /** A finger that goes sideways over the picture that is called [on], [by] so many pixels in each of three frames. */
+    fun flick(
+        on: String,
+        by: Float,
+    ) {
+        val way = List(STEPS) { middle(on) + Offset(by * it, 0f) }
+        val moves = way.drop(1).map { MotionEvent.ACTION_MOVE to it }
+        finger(MotionEvent.ACTION_DOWN to way.first(), *moves.toTypedArray(), MotionEvent.ACTION_UP to way.last())
+    }
+
+    private fun middle(on: String) = nodes().last { !it.clickable && it.description == on }.boundsInRoot.center
+
+    private fun finger(vararg deeds: Pair<Int, Offset>) {
         val start = SystemClock.uptimeMillis()
-        for ((late, type) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).withIndex()) {
+        for ((late, deed) in deeds.withIndex()) {
+            val (type, at) = deed
             val event = MotionEvent.obtain(start, start + late * ONE_FRAME, type, at.x, at.y, FIRST)
             view.dispatchTouchEvent(event)
             event.recycle()
         }
-        pass()
     }
 
     companion object {
