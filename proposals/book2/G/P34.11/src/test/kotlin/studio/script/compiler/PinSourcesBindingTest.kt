@@ -140,4 +140,31 @@ class PinSourcesBindingTest {
         val repeated = mapOf("sources" to listOf("file(a)", "file( a )"))
         assertEquals(Binder.Rejected("BIND_PIN_SOURCE_TWICE", "a"), read(repeated))
     }
+
+    private val first = Binder.Episode("one", listOf(pin), listOf("extra"))
+    private val last = Binder.Episode("three", listOf(Pin("q", "“green”", listOf("b"))), emptyList())
+
+    @Test fun sharedSourceMarksBothEpisodesEvenWithAnEmptyEpisodeBetweenThem() {
+        val middle = Binder.Episode("two", emptyList(), emptyList())
+        for (order in listOf(listOf(first, middle, last), listOf(last, middle, first))) {
+            val tables = Binder.reviewSeason(order, files, release = false)
+            assertEquals(order.map { it.id }, tables.map { it.episode })
+            assertEquals(listOf(true, false, true), tables.map { it.failed })
+            assertEquals(emptyList<Binder.Review>(), tables[1].rows)
+            for (row in tables.flatMap { it.rows }) {
+                assertEquals(setOf("BIND_PIN_SOURCE_SHARED"), row.report.errors)
+            }
+        }
+    }
+
+    @Test fun permissionDoesNotImportVocabularyFromAnotherEpisode() {
+        for (release in listOf(false, true)) {
+            val tables = Binder.reviewSeason(listOf(first, last), files, release, shared = setOf("b"))
+            assertEquals(listOf(false, release), tables.map { it.failed })
+            assertEquals(Level.OK, tables.first().rows.single().level)
+            val row = tables.last().rows.single()
+            assertEquals(listOf("extra"), row.additions["b"])
+            assertEquals(if (release) Level.ERROR else Level.WARNING, row.level)
+        }
+    }
 }

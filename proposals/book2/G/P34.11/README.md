@@ -1,9 +1,10 @@
 With sibling P31.02–04 present, run `bash check.sh LIB CORE FOLD` using the P31.04 arguments.
 Pass single sources as singleton lists and all pins together. Each share exception names one file.
-Run bind over all pins first to catch sharing across episodes. Review vocabulary per episode only.
+Use reviewSeason once with the ordered episodes. It checks sharing across all single and stacked
+pins and returns a table for each episode, including empty ones. Any failed table blocks the build.
+Use reviewEpisode only for a local preview. It cannot diagnose reuse outside its input.
 Quoted passages advance in declared paper order and then token order within each paper.
-Additions are reported per paper against that pin's description. Use reviewEpisode for the P31.04
-policy. Supply every paper pin and only that episode's messages and remaining pin descriptions.
+Additions are reported per paper against that pin's description. Supply every paper pin and only that episode's messages and remaining pin descriptions.
 Review.report retains pin-local differences. Review.additions excludes words elsewhere in the episode.
 Missing quotations and remaining additions warn in development and fail release. Invalid sources always
 fail. Keep diagnostics out of packs. Parser and enforcement in the build remain open.

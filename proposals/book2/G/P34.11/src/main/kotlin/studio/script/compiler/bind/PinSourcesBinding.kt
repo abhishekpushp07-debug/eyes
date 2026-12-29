@@ -67,19 +67,40 @@ internal object PinSourcesBinding {
 
     data class Review(val report: Report, val additions: Map<String, List<String>>, val level: Level)
 
-    /** Supply all paper pins together and all other script text from the same episode. */
+    data class Episode(val id: String, val pins: List<Pin>, val messagesAndOtherPinDescriptions: List<String>)
+    data class Table(val episode: String, val rows: List<Review>) {
+        val failed: Boolean get() = rows.any { it.level == Level.ERROR }
+    }
+
+    /** Sharing spans episodes. Vocabulary never does. */
+    fun reviewSeason(
+        episodes: List<Episode>,
+        files: Map<String, Document>,
+        release: Boolean,
+        shared: Set<String> = emptySet(),
+    ): List<Table> {
+        val uses = sourceCounts(episodes.flatMap { it.pins })
+        return episodes.map { episode ->
+            val reports = bind(episode.pins, files, shared, uses)
+            Table(episode.id, episode.review(reports, release))
+        }
+    }
+
     fun reviewEpisode(
         pins: List<Pin>,
         messagesAndOtherPinDescriptions: List<String>,
         files: Map<String, Document>,
         release: Boolean,
         shared: Set<String> = emptySet(),
-    ): List<Review> {
+    ): List<Review> =
+        Episode("", pins, messagesAndOtherPinDescriptions).review(bind(pins, files, shared), release)
+
+    private fun Episode.review(reports: List<Report>, release: Boolean): List<Review> {
         val vocabulary = buildSet {
             messagesAndOtherPinDescriptions.forEach { addAll(Fold.tokens(it)) }
             pins.forEach { addAll(Fold.tokens(it.description)) }
         }
-        return bind(pins, files, shared).map { report ->
+        return reports.map { report ->
             val additions = report.additions.mapValues { (_, words) -> words.filterNot(vocabulary::contains) }
             val level = when {
                 report.errors.any { it != "BIND_PIN_PASSAGE_MISSING" } -> Level.ERROR
@@ -93,8 +114,18 @@ internal object PinSourcesBinding {
     }
 
     /** Include single-file pins in the same batch so sharing cannot depend on declaration order. */
-    fun bind(pins: List<Pin>, files: Map<String, Document>, shared: Set<String> = emptySet()): List<Report> {
-        val uses = pins.flatMap { it.sources.distinct() }.groupingBy { it }.eachCount()
+    fun bind(pins: List<Pin>, files: Map<String, Document>, shared: Set<String> = emptySet()): List<Report> =
+        bind(pins, files, shared, sourceCounts(pins))
+
+    private fun sourceCounts(pins: List<Pin>) =
+        pins.asSequence().flatMap { it.sources.distinct() }.groupingBy { it }.eachCount()
+
+    private fun bind(
+        pins: List<Pin>,
+        files: Map<String, Document>,
+        shared: Set<String>,
+        uses: Map<String, Int>,
+    ): List<Report> {
         return pins.map { pin ->
             val errors = linkedSetOf<String>()
             val ids = pin.sources.distinct()
