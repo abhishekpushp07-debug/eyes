@@ -86,7 +86,33 @@ internal suspend fun SessionActor.commitSend(): Boolean {
     return true
 }
 
-internal suspend fun SessionActor.play(input: Input) {
+internal suspend fun SessionActor.handle(intent: Intent) {
+    when (intent) {
+        is Intent.Play -> play(intent.input)
+        is Intent.StartEpisode -> restart(intent.n)
+        is Intent.Slot -> slot(intent)
+        Intent.Close -> closeSession()
+        else -> updateOrNavigate(intent)
+    }
+}
+
+private suspend fun SessionActor.closeSession() {
+    saveAndFlush()
+    closing = true
+}
+
+private suspend fun SessionActor.updateOrNavigate(intent: Intent) {
+    val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
+    if (next == null) handleDirectorOrRecovery(intent) else update(next)
+}
+
+internal fun SessionActor.update(view: ViewState) {
+    if (view == output.current.viewState) return
+    output.offer(output.current.copy(viewState = view, readThrough = view.readThrough))
+    save()
+}
+
+private suspend fun SessionActor.play(input: Input) {
     if (output.current.status == SessionStatus.FAULTED) return
     val screen = loop.state.value
     if (input == Input.Send && screen.canTapSend(world.seq)) {
@@ -100,7 +126,7 @@ internal suspend fun SessionActor.play(input: Input) {
     }
 }
 
-internal suspend fun SessionActor.handleDirectorOrRecovery(intent: Intent) {
+private suspend fun SessionActor.handleDirectorOrRecovery(intent: Intent) {
     if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
     if (intent is Intent.DismissRecap) {
         val frame = output.current

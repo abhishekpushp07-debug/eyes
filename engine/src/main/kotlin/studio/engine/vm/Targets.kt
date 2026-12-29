@@ -1,19 +1,17 @@
 package studio.engine.vm
 
 import studio.kernel.Fold
-import studio.script.model.ir.Grounds
 import studio.script.model.ir.Target
 
-/** Matching is directional. A declaration can be less specific than the selected item. */
+/** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
 internal fun Target.matches(submitted: Target): Boolean =
     when (this) {
         is Target.Message -> submitted is Target.Message && contains(submitted)
         is Target.Text -> acceptsText(submitted)
         is Target.Time -> submitted is Target.Time && overlaps(submitted)
         is Target.Against -> acceptsArgument(submitted)
-        is Target.Sequence -> inOrder(submitted)
-        is Grounds -> accepts(submitted)
-        else -> this == submitted
+        is Target.Sequence -> submitted is Target.Sequence && inOrder(submitted)
+        else -> holdingMatch(submitted)
     }
 
 private fun Target.Against.acceptsArgument(submitted: Target): Boolean =
@@ -25,9 +23,8 @@ private fun Target.Text.acceptsText(submitted: Target): Boolean =
 private fun Target.Message.contains(selected: Target.Message): Boolean =
     thread == selected.thread && Fold.normalize(fragment) in Fold.normalize(selected.fragment)
 
-private fun Target.Sequence.inOrder(selected: Target): Boolean =
-    selected is Target.Sequence &&
-        !selected.openTail &&
+private fun Target.Sequence.inOrder(selected: Target.Sequence): Boolean =
+    !selected.openTail &&
         (items.size == selected.items.size || (openTail && items.size < selected.items.size)) &&
         items.indices.all { items[it].matches(selected.items[it]) }
 

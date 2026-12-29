@@ -8,7 +8,7 @@ import studio.script.model.ir.Target
 internal fun Target.papers(): Set<Target>? =
     when (this) {
         is Grounds -> null
-        is SetOf -> items.takeIf { it.isNotEmpty() }
+        is SetOf -> items
         else -> setOf(this)
     }
 
@@ -19,9 +19,9 @@ internal fun Grounds.accepts(submitted: Target): Boolean {
     return if (lacking == null) empty == null && foreign(papers) == null else empty == lacking
 }
 
-/** The first ground, in the writer's order, that none of [papers] holds. */
+/** The first ground, in the writer's order, that too few of [papers] hold. */
 internal fun Grounds.firstEmpty(papers: Set<Target>): Int? =
-    legs.indices.firstOrNull { leg -> papers.none(legs[leg]::isHeldBy) }
+    legs.indices.firstOrNull { index -> legs[index].let { leg -> papers.count(leg::isHeldBy) < leg.enough } }
 
 /** The first of [papers] that holds no ground at all. */
 internal fun Grounds.foreign(papers: Set<Target>): Target? =

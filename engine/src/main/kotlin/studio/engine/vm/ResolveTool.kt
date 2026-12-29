@@ -11,8 +11,9 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.ir.withParts
 
 internal fun Execution.submit(input: Input.Submit): String? {
     val index = input.interaction
@@ -69,7 +70,7 @@ internal fun EpisodePack.offerOptions(
     val delay = (fields?.get("optionDelayMs") as? JsonPrimitive)?.intOrNull
     if (delay != null) return elapsedMs >= delay
     val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
-    val cap = configured ?: defaultMissLimit(kind) ?: return false
+    val cap = configured ?: ToolKinds.missLimit(kind) ?: return false
     return misses >= cap
 }
 
@@ -81,14 +82,6 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
         header.assetRefs.none { it.id == asset && it.kind == "image" && !it.placeholder }
     }
 }
-
-private const val TOOL_MISSES = 3
-
-private fun defaultMissLimit(tool: String?): Int? =
-    when (tool) {
-        "compare", "cross", "search" -> TOOL_MISSES
-        else -> null
-    }
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
@@ -102,14 +95,9 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Against) {
-        return Target.Against(target.claim, selection(target.target, seq) ?: return null)
-    }
-    if (target is Target.Sequence) {
-        if (target.openTail) return null
-        return Target.Sequence(target.items.map { selection(it) ?: return null })
-    }
-    if (target is SetOf) return SetOf(target.items.map { selection(it) ?: return null })
+    if (target is Target.Against) return target.withParts { selection(it, seq) }
+    if (target is Target.Sequence && target.openTail) return null
+    if (target.parts().isNotEmpty()) return target.withParts { selection(it) }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
