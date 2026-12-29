@@ -1,2 +1,3 @@
 id,status,commit,date,checks,notes
 P62.01,pending-check,:/^P62.01:,2026-12-29,"JVM#1=SoundBenchTest 4 of 4; layer and side from the channel; 10 of 10 damaged benches refused; bench and hour survive the pack",Waits for its second reader. API dump changes in :script:model.
+P62.02,pending-check,:/^P62.02:,2026-12-29,"JVM#1=SoundTableTest 3 of 3; round trip; 5 kinds of damage each leave the other two benches; 4 empty shapes","Reads Map<String, JsonObject>, so EpisodePack.tables plugs in without code. Not run: the pack without a table keeps its bytes (needs S02's field)."
