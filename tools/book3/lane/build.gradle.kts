@@ -230,7 +230,7 @@ project(":screens") {
         sourceSets.getByName("test").kotlin.apply {
             srcDir(repo.resolve("ui/settings/src/test/kotlin"))
             include("look/**", "studio/ui/settings/panel/**")
-            exclude("**/*ShotsTest.kt")
+            exclude("**/*ShotsTest.kt", "**/PanelView.kt")
         }
     }
     extensions.configure<JavaPluginExtension> { targetCompatibility = JavaVersion.VERSION_17 }
