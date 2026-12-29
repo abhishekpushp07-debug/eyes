@@ -76,14 +76,42 @@ object PurchasesSectionTest {
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
             restoreQuery(section, y, second, empty, single)
             retirement(y, second, empty, single)
+            historyAndRefunds(y, second, single)
             val shots = PurchasesSectionShots()
             check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
             check(shots.onePassOwned.rows == listOf(OwnedPass("Sample title", "Season pass")))
             check(shots.onePassOwned.status == null)
-            println("PurchasesSectionTest passed restore, missing names, retirement and two shot inputs")
+            println("PurchasesSectionTest passed restore, missing names, history, retirement and two shot inputs")
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    private fun historyAndRefunds(id: ProductId, pass: OwnedPass, owned: Entitlements) {
+        val section = PurchasesSection(mapOf(id to pass), owned)
+        val request = checkNotNull(section.pressRestore())
+        var launches = 0
+        section.openOrderHistoryAndRefunds {
+            launches++
+            false
+        }
+        check(launches == 1 && section.historyError == "Could not open order history and refunds. Try again later.")
+        check(section.rows == listOf(pass) && section.status == null)
+        section.restored(request, owned)
+        check(section.status == "Found one pass on this store account." && section.historyError != null)
+        section.openOrderHistoryAndRefunds {
+            launches++
+            true
+        }
+        check(launches == 2 && section.historyError == null)
+        check(section.status == "Found one pass on this store account.")
+        section.openOrderHistoryAndRefunds { false }
+        section.openOrderHistoryAndRefunds {
+            section.retire()
+            false
+        }
+        check(section.historyError == null && section.status == null && section.rows.isEmpty())
+        section.openOrderHistoryAndRefunds { error("A retired settings visit cannot launch the store") }
     }
 
     private fun retirement(

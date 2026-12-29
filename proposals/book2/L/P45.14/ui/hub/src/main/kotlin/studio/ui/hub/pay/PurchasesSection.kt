@@ -23,6 +23,8 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
         private set
     var status: String? = null
         private set
+    var historyError: String? = null
+        private set
     val actions: List<PurchasesAction> get() = if (retired) emptyList() else PurchasesAction.entries
     val help = listOf(
         "If payment is pending, the episodes will open when the store confirms it.",
@@ -40,6 +42,15 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
         active = null
         rows = emptyList()
         status = null
+        historyError = null
+    }
+
+    /** The host opens the store's fixed destination and reports whether it could launch. */
+    fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
+        if (retired) return
+        val opened = openStorePage()
+        // Leaving for the store may have retired this visit during launch.
+        if (!retired) historyError = if (opened) null else "Could not open order history and refunds. Try again later."
     }
 
     fun ownership(snapshot: Entitlements) = display(snapshot, restored = false)
