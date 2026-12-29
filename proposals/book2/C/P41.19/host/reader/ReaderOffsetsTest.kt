@@ -40,31 +40,30 @@ fun main() {
         for (width in listOf(14, 72, 240)) for ((index, row) in page.lines.withIndex()) {
             check(row.marginNumber == index + 3 && !page.select(other.lines[index]) && page.select(row))
             val words = row.source.words
-            var start = 0
-            for (run in row.runs) {
-                check(words.startsWith(run.text, start))
-                if (run.text.isNotEmpty()) {
-                    val entry = ReadingComfort.Entry(row, run.text, 100, 50, "12:00", sourceStart = start)
-                    val preview = comfort.present(entry, type, width, sample)
-                    check(preview.solid && preview.entry.source === row && preview.spoken == run.text + "\n12:00")
-                    var next = start
-                    var time = false
-                    preview.forEachLine { line, offset ->
-                        if (offset < 0) {
-                            check(offset == -1)
-                            time = true
-                        } else {
-                            check(!time && offset == next && words.startsWith(line.text, offset))
-                            next += line.text.length
-                            if (words.getOrNull(next) == '\n') next++
-                        }
+            val starts = mutableListOf<Int>()
+            row.forEachReadingRun(100, 50, "12:00") { part, entry ->
+                val run = row.runs[part]
+                starts += entry.sourceStart
+                check(words.startsWith(run.text, entry.sourceStart))
+                val preview = comfort.present(entry, type, width, sample)
+                check(preview.solid && preview.entry.source === row && preview.spoken == run.text + "\n12:00")
+                var next = entry.sourceStart
+                var time = false
+                preview.forEachLine { line, offset ->
+                    if (offset < 0) {
+                        check(offset == -1)
+                        time = true
+                    } else {
+                        check(!time && offset == next && words.startsWith(line.text, offset))
+                        next += line.text.length
+                        if (words.getOrNull(next) == '\n') next++
                     }
-                    check(time && next == start + run.text.length)
-                    runs++
                 }
-                start += run.text.length + 1
+                check(time && next == entry.sourceStart + run.text.length)
+                runs++
             }
-            check(start == words.length + 1 && original.perform(LineAction.MARK_WORDS))
+            check(starts == listOf(listOf(0, 3), listOf(0, 5, 9), listOf(0))[index])
+            check(original.perform(LineAction.MARK_WORDS))
             check(targets.last() === row.source.target)
         }
         for (invalid in listOf(-1, Int.MAX_VALUE)) {

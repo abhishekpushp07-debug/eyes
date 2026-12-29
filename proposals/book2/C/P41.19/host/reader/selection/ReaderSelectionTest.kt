@@ -53,7 +53,8 @@ fun main() {
         var plans = 0
         val versions = listOf("echo", "echo", "edited", "echo")
         for ((version, token) in versions.withIndex()) {
-            val cell = "$token e\u0301"
+            val multiline = version >= 2
+            val cell = if (multiline) "$token\n\ne\u0301" else "$token e\u0301"
             val cells = listOf(cell, "", cell, "😀 tail")
             val doc = Document("doc", "table", listOf(Page(listOf(
                 Row(listOf("A", "B", "C", "D")), Row(cells)
@@ -82,37 +83,47 @@ fun main() {
             stale()
             val old = previous
             if (old != null) words.forEachHighlight(old, mark) { _, _ -> error("retired row") }
-            for (width in listOf(16, 72, 240)) {
+            for (width in listOf(240, 16, 72, 240)) {
+                val restored = SettingsV2(path)
+                val settings = restored.settingsSample(ComfortSnapshot(boldText = true), null)
+                val reading = restored.readingComfort()
+                check(settings == sample && reading == comfort)
                 val before = node
                 node = read(width)
                 check(!before.pick() && picker.preview() === mark)
                 check(node.utterances == listOf("A", cell, "B", "blank", "C", cell, "D", "😀 tail"))
-                var start = 0
-                for ((index, run) in row.runs.withIndex()) {
-                    if (run.text.isNotEmpty()) {
-                        val entry = ReadingComfort.Entry(row, run.text, 101, 33, "12:00", sourceStart = start)
-                        val plan = comfort.present(entry, type, width, sample)
-                        check(plan.gapMs == 152L && plan.solid && plan.spoken == run.text + "\n12:00")
-                        val parts = mutableListOf<String>()
-                        words.forEachHighlight(plan, mark) { wrapped, range ->
-                            check(wrapped.width <= width && wrapped.baseline + wrapped.descent <= plan.block.height)
-                            parts.add(wrapped.text.substring(range))
-                        }
-                        val expected = when (index) {
-                            2 -> cell
-                            3 -> "😀"
-                            else -> ""
-                        }
-                        check(parts.joinToString("") == expected)
-                        if (index == 2) {
-                            if (width == 16) check(parts.size > 1)
-                            previousMark?.let { words.forEachHighlight(plan, it) { _, _ -> error("retired mark") } }
-                            previous = plan
-                        }
-                        plans++
+                row.forEachReadingRun(101, 33, "12:00") { index, entry ->
+                    val plan = reading.present(entry, type, width, settings)
+                    check(plan.gapMs == 152L && plan.solid && plan.spoken == cells[index] + "\n12:00")
+                    val parts = mutableListOf<String>()
+                    words.forEachHighlight(plan, mark) { wrapped, range ->
+                        check(wrapped.width <= width && wrapped.baseline + wrapped.descent <= plan.block.height)
+                        check(!range.isEmpty() && wrapped.text.isNotEmpty())
+                        parts.add(wrapped.text.substring(range))
                     }
-                    start += run.text.length + 1
+                    val expected = when (index) {
+                        2 -> cell.replace("\n", "")
+                        3 -> "😀"
+                        else -> ""
+                    }
+                    check(parts.joinToString("") == expected)
+                    if (index == 2) {
+                        if (width == 16) check(parts.size > 2)
+                        if (multiline) {
+                            val gap = mark.offsets.first + token.length + 1
+                            val blank = plan.block.lines.single { it.text.isEmpty() }
+                            plan.forEachLine { wrapped, offset ->
+                                if (wrapped === blank) check(offset == gap)
+                                if (wrapped.text == "e\u0301") check(offset == gap + 1)
+                            }
+                            check(parts.last() == "e\u0301")
+                        }
+                        previousMark?.let { words.forEachHighlight(plan, it) { _, _ -> error("retired mark") } }
+                        previous = plan
+                    }
+                    plans++
                 }
+                check(restored.changes.value == 0L && picker.preview() === mark)
             }
             check(sent.isEmpty() && writer.outstanding == null && picker.preview() === mark)
             previousMark = mark
@@ -122,7 +133,7 @@ fun main() {
             }
             if (version == versions.lastIndex) {
                 check(picker.confirm(mark) && !picker.confirm(mark))
-                check(sent == listOf(Phrase(item, "echo e\u0301\t😀")))
+                check(sent == listOf(Phrase(item, "echo\n\ne\u0301\t😀")))
                 val child = checkNotNull(writer.outstanding)
                 check(writer.terminal(child, true) && writer.acknowledge(child, true))
                 host.close()

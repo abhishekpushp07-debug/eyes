@@ -59,12 +59,13 @@ live host wiring, Android screenshots and device review remain open.
 
 ## Reader run offsets
 
-Use the P31.10 ReaderLine as the entry source. For each nonempty BodyRun
-pass its UTF-16 start in source.words as sourceStart. Count each tab between
-cells or field parts, including empty cells. Keep the divider for an empty
-cell and skip measuring its text. Never search by value because cells can
-repeat. forEachLine now reports offsets relative to the whole source and
-keeps -1 for a timestamp. Other surfaces still start at zero.
+Use the P31.10 ReaderLine as the entry source. In the joint host, call
+`row.forEachReadingRun(normalGapMs, fastGapMs, time) { index, entry -> … }`.
+Measure each entry in its own slot at the original run index. Keep dividers
+from row.runs even for empty cells. The helper omits empty text and counts
+each tab between cells or field parts when computing the UTF-16 sourceStart.
+Repeated text remains at its own position. forEachLine reports offsets in
+the whole source and -1 for a timestamp. Other surfaces still start at zero.
 
 The host/reader test runs against the unmodified G47 reader and scan page.
 Compile it in a joint JVM test module with the host check above, adding
@@ -73,7 +74,7 @@ Keep internal reader types out of hub production.
 
 - P31.02 Document.kt and P31.05 DocTemplates.kt
 - P31.07 ScanLines.kt and ScanPage.kt
-- P31.10 ReaderView.kt and host/reader/ReaderOffsetsTest.kt
+- P31.10 ReaderView.kt and host/reader/*.kt
 
 Run studio.apps.files.doc.ReaderOffsetsTestKt on the same classpath.
 This checks source addressing through mark-word dispatch on a synthetic
@@ -83,9 +84,10 @@ two-page document. Android layout and live selector wiring remain open.
 
 In the joint host, retain the same DocWords picker while remeasuring a
 page. Call words.forEachHighlight(plan, mark) with the exact picker preview
-and each run's new plan. Supply the exact run text and sourceStart as
-above. Source identity alone cannot disambiguate duplicate cells. Draw
-the returned inclusive UTF-16 range within that wrapped line. Keep drawing
+and each run's new plan from forEachReadingRun. Draw the returned inclusive
+UTF-16 range within that wrapped line. An empty line advances the source
+offset without drawing a highlight. The picker keeps the original line
+breaks and tabs when the player confirms the phrase. Keep drawing
 passive on the UI thread. Keep the structured P31.23 row as the single spoken
 node. On republication replace the WordConfirmation.Source even for equal
 text and retire old controls. Only the current picker may confirm a mark.
@@ -94,5 +96,8 @@ For the reader check above, add host/reader/selection/*.kt, all main
 sources from G P31.05, P31.09, P31.15, P31.23 and P31.23/host, and the
 technical, P26.05 and P26.07 inputs listed in G P31.15/check.sh. Run
 studio.apps.files.doc.ReaderSelectionTestKt. The register fixture uses
-whitespace-delimited tokens checked by the real writer. Android rendering,
+whitespace-delimited tokens checked by the real writer. It reopens saved
+2× settings during wide, narrow and wide-again layout, retaining one
+selection across a blank line, a combining mark and the next cell.
+Android rendering,
 the live word measurer and app wiring remain open.
