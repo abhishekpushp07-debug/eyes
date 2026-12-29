@@ -10,7 +10,7 @@ import studio.script.model.Contact
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 
-/** One frame of the table. [offers] is for a player who cannot lay papers, and it is empty until he needs it. */
+/** One frame of the table. [offers] are the writer's own ways to say it, empty until the listener has refused three times. */
 @Immutable
 internal data class CaseSight(
     val listener: Contact,

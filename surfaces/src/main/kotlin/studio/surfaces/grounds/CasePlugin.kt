@@ -1,15 +1,6 @@
 package studio.surfaces.grounds
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,12 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.delay
 import studio.engine.query.Cases
-import studio.engine.query.OptionView
 import studio.engine.query.argumentView
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
@@ -38,10 +27,6 @@ import studio.script.model.ir.Target
 import studio.surfaces.cross.EvidenceRow
 import studio.surfaces.cross.sources
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
-import studio.ui.kit.components.OptionChip
-import studio.ui.kit.components.Pressable
-import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
@@ -73,7 +58,7 @@ public class CasePlugin(
         val rows: PersistentList<EvidenceRow>,
     )
 
-    private enum class Page { TABLE, PAPERS, OFFERS }
+    private enum class Page { TABLE, PAPERS }
 
     override val kind: String = Cases.KIND
     private val written = pack.pins.associate { it.id to it.description.takeIf(String::isNotBlank) }
@@ -132,7 +117,9 @@ public class CasePlugin(
                 val pick = { if (held.isEmpty()) fetch() else page = Page.PAPERS }
                 val hands =
                     remember(table, held.isEmpty()) { CaseHands(table::choose, table::take, pick, fetch, table::say) }
-                CaseTable(sight, hands, phone.pictures, closing::value) { page = Page.OFFERS }
+                CaseTable(sight, hands, phone.pictures, closing::value) { option ->
+                    table.offer { Cases.choose(session, session.state.value, option) }
+                }
             }
 
             Page.PAPERS -> {
@@ -141,10 +128,6 @@ public class CasePlugin(
                     page = Page.TABLE
                 }
                 PaperChoice(held, phone.pictures, lay, fetch) { page = Page.TABLE }
-            }
-
-            Page.OFFERS -> {
-                Offers(sight.offers, { Cases.choose(session, session.state.value, it) }) { page = Page.TABLE }
             }
         }
     }
@@ -258,22 +241,5 @@ public class CasePlugin(
         const val THINK_MS = 600L
         const val ANSWER_MS = 1_500L
         const val CLOSE_MS = 180
-    }
-}
-
-@Composable
-private fun Offers(
-    offers: PersistentList<OptionView>,
-    choose: (OptionView) -> Unit,
-    back: () -> Unit,
-) {
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        Row { Pressable(back, description = Studio.lexicon.text(LexKeys.CHAT_BACK)) { Icon(Icons.Back, null) } }
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Studio.dimens.space16),
-            verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
-        ) {
-            offers.forEach { OptionChip(it.label, { choose(it) }, Modifier.fillMaxWidth(), it.tried) }
-        }
     }
 }

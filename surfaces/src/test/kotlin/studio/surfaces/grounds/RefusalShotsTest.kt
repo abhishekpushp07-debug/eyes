@@ -25,6 +25,13 @@ internal class RefusalShotsTest {
             refused(CaseSample.THREE, Cases.Weak.Missing, line)
         }
 
+    @Test
+    fun theWritersWaysToSayIt() =
+        look("refusal-offers") {
+            val ways = listOf("Wick had the second key", "Nobody signed out", "I cannot say who it was")
+            CaseSample.table(CaseSample.THREE, stage = Stage.Refused(Cases.Weak.Missing), offers = ways)
+        }
+
     private fun strange(papers: Int): CaseSight = refused(papers, Cases.Weak.Foreign(CaseSample.papers[MEANT].target))
 
     private fun refused(

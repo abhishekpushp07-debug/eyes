@@ -13,6 +13,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.Cases
+import studio.engine.query.OptionView
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -73,13 +74,15 @@ internal object CaseSample {
         sentences: PersistentList<Cases.Sentence> = persistentListOf(),
         chosen: ClaimId? = null,
         stage: Stage = Stage.Open,
+        offers: List<String> = emptyList(),
     ): CaseSight {
         val shown = this.papers.take(papers).toPersistentList()
         val words = "Wick opened it with the second key."
         val asked = if (sentences.isEmpty()) words else "So who could open it after six?"
+        val ways = offers.mapIndexed { index, label -> OptionView(index, label, false) }.toPersistentList()
         val strange = ((stage as? Stage.Refused)?.weak as? Cases.Weak.Foreign)?.paper
         val laid = Laid(chosen, shown.map { it.target }.toPersistentList(), stage, strange)
-        return CaseSight(listener, Cases.Board(listener.name, asked, sentences, persistentListOf()), laid, shown)
+        return CaseSight(listener, Cases.Board(listener.name, asked, sentences, persistentListOf()), laid, shown, ways)
     }
 
     @Composable

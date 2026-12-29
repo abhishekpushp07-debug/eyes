@@ -3,6 +3,7 @@ package studio.surfaces.grounds
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.serialization.json.JsonObject
@@ -86,12 +87,30 @@ internal class CasePluginTest {
             val spoken = now.single { SemanticsProperties.LiveRegion in it.config }.description
             assertTrue(spoken.endsWith("$LINE. ${name(STRANGE)}"), spoken)
             assertTrue(now.any { name(RIGHT) in it.label } && now.none { it.label == sentence })
-            val take = lexicon.text(P72Words.TAKE, "paper" to name(STRANGE))
-            now.first { it.description == take }.activate()
+            take(STRANGE)
             screen.pick(sentence)
             pass(THINKS + THINKS)
             assertNull(phone.state.interaction)
         }
+
+    @Test
+    fun afterTheThirdRefusalTheWritersWaysStandUnderThePapersForEverybody() =
+        table {
+            for (paper in listOf(STRANGE, RIGHT, WRONG)) {
+                assertTrue(ways().isEmpty())
+                lay(paper)
+                screen.pick(sentence)
+                pass(THINKS)
+                if (paper == RIGHT) take(RIGHT)
+            }
+            assertEquals(listOf("Way 0", "Way 1"), ways())
+            assertTrue(screen.nodes().any { name(STRANGE) in it.label }, "his table still lies there")
+            screen.pick("Way 0")
+            pass(THINKS)
+            assertNull(phone.state.interaction)
+        }
+
+    private fun Room.ways() = screen.nodes().map { it.label }.filter { it.startsWith("Way") }
 
     @Test
     fun twoQuickTapsSayItOnceAndOnlyAfterHeThought() =
@@ -123,8 +142,13 @@ internal class CasePluginTest {
             val table = TablePhone(TitlePictures(phone.title, null), felt::add) { _, _ -> error("He never left") }
             val host = SpokenTarget()
             val plugin = CasePlugin(phone.session, phone.pack, table, host)
-            val request = SurfaceRequest(plugin.kind, assertNotNull(phone.state.interaction))
+            var asked = assertNotNull(phone.state.interaction)
             val content: @Composable () -> Unit = {
+                phone.session.state
+                    .collectAsState()
+                    .value.interaction
+                    ?.let { asked = it }
+                val request = SurfaceRequest(plugin.kind, asked)
                 CompositionLocalProvider(
                     LocalStudioLexicon provides lexicon,
                     LocalHapticPlayer provides { felt.add(it.toString()) },
@@ -146,6 +170,11 @@ internal class CasePluginTest {
         fun lay(paper: Int) {
             screen.pick(lexicon.text(P72Words.LAY))
             screen.nodes().first { it.clickable && name(paper) in it.label }.activate()
+        }
+
+        fun take(paper: Int) {
+            val label = lexicon.text(P72Words.TAKE, "paper" to name(paper))
+            screen.nodes().first { it.description == label }.activate()
         }
 
         fun pass(ms: Long) {

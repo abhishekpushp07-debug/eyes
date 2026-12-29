@@ -40,12 +40,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import studio.script.model.LexKeys
+import studio.engine.query.OptionView
 import studio.script.model.ir.ClaimId
 import studio.script.model.words.P72Words
 import studio.ui.kit.Studio
+import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.PrimaryButton
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.TitlePictures
 
@@ -59,12 +59,12 @@ internal fun CaseTable(
     hands: CaseHands,
     pictures: TitlePictures,
     closing: () -> Float = { OPEN },
-    offers: () -> Unit = {},
+    offer: (OptionView) -> Unit = {},
 ) {
     var asks by remember { mutableStateOf(false) }
     val words = sight.words?.takeUnless { asks }
     val scroll = key(words == null) { rememberScrollState(if (words == null) FIRST else Int.MAX_VALUE) }
-    FollowTheHand(sight.papers.size, sight.laid.lacks, scroll)
+    FollowTheHand(sight.papers.size, sight.laid.lacks || sight.offers.isNotEmpty(), scroll)
     val edge = Studio.dimens.space16
     Column(Modifier.fillMaxSize().lamp()) {
         Column(
@@ -89,9 +89,7 @@ internal fun CaseTable(
                             Modifier.padding(top = edge).fades(closing),
                         )
                     }
-                    if (sight.offers.isNotEmpty()) {
-                        QuietButton(Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS), offers, Modifier.fades(closing))
-                    }
+                    Offers(sight, Modifier.fades(closing), offer)
                 }
             }
         }
@@ -120,6 +118,19 @@ private fun Foot(
 
 private fun Modifier.fades(closing: () -> Float): Modifier = graphicsLayer { alpha = CLOSED - closing() }
 
+/** The writer's ways to say it. They stand there for everybody after the third refusal, and nothing says why. */
+@Composable
+private fun Offers(
+    sight: CaseSight,
+    modifier: Modifier,
+    offer: (OptionView) -> Unit,
+) {
+    if (sight.offers.isEmpty()) return
+    Column(modifier.padding(top = Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space8)) {
+        sight.offers.forEach { OptionChip(it.label, { offer(it) }, Modifier.fillMaxWidth()) }
+    }
+}
+
 @Composable
 private fun Papers(
     sight: CaseSight,
@@ -137,7 +148,7 @@ private fun Papers(
     PaperStack(closing, { apart[it].value }) {
         sight.papers.forEach { paper ->
             key(paper.target) {
-                val place = Modifier.showWhen(paper.target == sight.laid.strange)
+                val place = Modifier.showWhen(paper.target == sight.laid.strange && sight.offers.isEmpty())
                 LaidPaper(paper, sight.papers.size > LOOSE, place, pictures) { hands.take(paper.target) }
             }
         }
@@ -169,13 +180,13 @@ private fun Modifier.showWhen(meant: Boolean): Modifier {
 @Composable
 private fun FollowTheHand(
     count: Int,
-    lacks: Boolean,
+    below: Boolean,
     scroll: ScrollState,
 ) {
     val before = remember { intArrayOf(count) }
     val still = Studio.reduceMotion
-    LaunchedEffect(count, lacks) {
-        val more = lacks || count > before.single()
+    LaunchedEffect(count, below) {
+        val more = below || count > before.single()
         before[FIRST] = count
         if (!more) return@LaunchedEffect
         if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)

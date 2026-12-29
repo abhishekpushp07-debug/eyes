@@ -109,6 +109,9 @@ internal class CaseTableState(
     /** The second of two quick taps finds the sentence already said. */
     fun say() = change { if (it.papers.isEmpty()) it else it.copy(stage = Stage.Said(), strange = null) }
 
+    /** One of the writer's ways to say it. The papers close over it as over his own. */
+    fun offer(send: () -> Unit) = change { it.copy(stage = Stage.Held(send), strange = null) }
+
     fun answer(
         said: Stage.Said,
         with: Stage,
