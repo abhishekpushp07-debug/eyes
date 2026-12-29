@@ -1,17 +1,18 @@
 package studio.script.compiler.emit
 
+import java.nio.file.Files
+import java.nio.file.Path
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.RoundRelease
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import java.nio.file.Files
-import java.nio.file.Path
 
 /** What the record beside a file, `<name>.asset.toml`, says of it. */
 public data class AssetRecord(
@@ -42,10 +43,18 @@ public data class Need(
         "$place · $kind $id " + if (lacks.isEmpty()) "is ready" else lacks.joinToString(", ") { it.says }
 }
 
-/** What keeps a release from being built, in the order of the story. A size is reported where it is measured. */
-internal fun List<Need>.stops(): List<Problem> =
-    flatMap { need ->
-        (need.lacks - Lack.LIMIT).map { lack ->
+/**
+ * What keeps a release from being built, in the order of the story. A size is reported where it is measured. A yes of the
+ * owner lets one stand-in of the [files] pass, as long as the file is the one he looked at.
+ */
+internal fun List<Need>.stops(
+    round: RoundRelease = RoundRelease(),
+    files: List<AssetFile> = emptyList(),
+): List<Problem> =
+    filter { it.id !in round.later }.flatMap { need ->
+        val seen = files.any { it.kind == need.kind && it.matches(need.id) && it.id to it.sha256 in round.yes }
+        val passed = if (seen) setOf(Lack.LIMIT, Lack.STAND_IN) else setOf(Lack.LIMIT)
+        (need.lacks - passed).map { lack ->
             Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "${lack.says}: ${need.kind} ${need.id}", need.place)
         }
     }
