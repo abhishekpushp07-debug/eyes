@@ -188,7 +188,15 @@ internal object ExamSample {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
             it.followNotices()
+            it.takeUp()
         }
+
+    /** After a change the other phone lies there locked, and the story stands still until he unlocks it. */
+    fun SessionClock.takeUp() {
+        if (!director.state.value.director.locked) return
+        perform(Intent.Unlock())
+        followNotices()
+    }
 
     fun contents(
         frame: SessionState,
