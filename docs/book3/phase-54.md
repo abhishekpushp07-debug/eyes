@@ -344,6 +344,7 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/film/StretchEnds.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt`: a made-up title that asks about films and walls
 
 Builder B.
 

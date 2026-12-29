@@ -4,57 +4,31 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.Pace
 import studio.engine.session.Intent
-import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.kernel.AppId
-import studio.kernel.ContactId
-import studio.kernel.SeasonId
-import studio.kernel.StoryDate
-import studio.kernel.ThreadId
-import studio.kernel.TitleId
+import studio.media.video.api.ClipRole
 import studio.media.video.fake.FakeVideoEngine
-import studio.script.model.Cast
-import studio.script.model.CatalogEntry
-import studio.script.model.Contact
-import studio.script.model.ContactKind
-import studio.script.model.ThreadDef
-import studio.script.model.ThreadKind
-import studio.script.model.TitleManifest
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
-import studio.script.model.ir.PackHeader
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Target
-import studio.script.model.pack.TitlePack
-import studio.script.model.story.FilmTable
 import studio.script.model.story.WallTable
 import studio.surfaces.film.FilmPlugin
-import studio.testkit.VirtualDirector
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A real session asks twice about the wall in the north, and once about one that differs in nothing but its name. */
@@ -63,6 +37,9 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber") // Minutes of an invented wall.
 internal class WallQuestionTest {
     private val north = WallSample.wrong().wall
+    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 1)
+    private val shown = mutableSetOf<String>()
+    private var open by mutableStateOf(true)
     private val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
 
     @Test
@@ -83,6 +60,32 @@ internal class WallQuestionTest {
             assertEquals(NOTHING, clock())
         }
 
+    @Test
+    fun aVisitToTheConversationStopsTheWallAndLeavesItAsItWas() =
+        asked {
+            repeat(4) { act("1 min 00 s back") }
+            tap(lane("Stairs").boundsInRoot.center)
+            press("Play")
+            turn(60)
+            open = false
+            turn(60)
+            open = true
+            turn(60)
+            assertEquals("4 min 00 s back" to "Stairs", clock() to front())
+            assertTrue(nodes().any { it.said == "Play" }, "it stands")
+        }
+
+    @Test
+    fun itsPicturesAreAskedForAndWhereAFilmIsItMoves() =
+        asked {
+            val wanted = north.feeds.flatMap { listOf(it.camera.quiet.value, "${it.id}-strip") }
+            assertTrue(shown.containsAll(wanted), "$shown")
+            assertNull(engine.at(ClipRole.MAIN))
+            press("The next movement")
+            turn(30)
+            assertEquals(0, engine.at(ClipRole.MAIN)?.frame())
+        }
+
     private fun FilmPhone.lane(name: String) =
         nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
 
@@ -98,27 +101,20 @@ internal class WallQuestionTest {
         turn()
     }
 
+    private fun FilmPhone.press(label: String) = tap(nodes().single { it.said == label }.boundsInRoot.center)
+
     private fun asked(play: FilmPhone.((Int) -> Unit) -> Unit) =
-        VirtualDirector(
-            { scope, clock ->
-                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack(), clock, dispatcher = queue)
-            },
-            { it.state },
-        ).use { time ->
+        AskedTitle.session(WallSample.films, asks, walls).use { time ->
             val session = time.director
-            val send = { intent: Intent ->
-                session.intent(intent)
-                time.advanceUntilIdle()
-            }
-            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat)).forEach(send)
-            val plugin = FilmPlugin(session, FakeVideoEngine(SystemClock::uptimeMillis, 0), nobody) { null }
+            val plugin = FilmPlugin(session, engine, nobody) { name -> null.also { shown += name } }
             filmPhone(content = {
                 val frame by session.state.collectAsState()
-                frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
+                frame.interaction?.takeIf { open }?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
             }) {
                 play { question ->
-                    send(Intent.Play(Input.Submit(question, gap.copy(lane = if (question < 2) "north" else "south"))))
+                    val target = gap.copy(lane = if (question < 2) "north" else "south")
+                    session.intent(Intent.Play(Input.Submit(question, target)))
+                    time.advanceUntilIdle()
                     turn(3)
                 }
             }
@@ -144,44 +140,13 @@ internal class WallQuestionTest {
             ) = error(LIST)
         }
 
-    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
-    private val thread =
-        ThreadDef(ThreadId("notes"), "Notes", ThreadKind.CHAT, "Notes", AppId("chat"), listOf(self.id))
-    private val chat = OpContext.InThread(thread.id)
-    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
-    private val title =
-        TitlePack(
-            manifest,
-            Cast(listOf(self), listOf(thread)),
-            emptyMap(),
-            CatalogEntry.from(manifest),
-            emptyMap(),
-            emptyMap(),
-            false,
-        )
-
-    private fun pack(): EpisodePack {
-        val asks =
-            listOf("north" to "What did nobody see?", "north" to "Where does he go?", "south" to "And in the south?")
-        val tables: Map<String, JsonObject> =
-            mapOf(
-                "films" to FilmTable.TABLE.encode(WallSample.films),
-                "walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))),
-            )
-        return EpisodePack(
-            PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2026, 3, 4), ""),
-            listOf(Op.Enter(chat)) + asks.indices.map(Op::Ask) + Op.Lock("", true),
-            asks.map { (wall, prompt) ->
+    private val asks =
+        listOf("north" to "What did nobody see?", "north" to "Where does he go?", "south" to "And in the south?")
+            .map { (wall, prompt) ->
                 val right = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(gap.copy(lane = wall)))
-                InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, prompt, null, listOf(right))
-            },
-            direction =
-                tables +
-                    asks.withIndex().associate { (index, ask) ->
-                        "choice.${index + 1}" to buildJsonObject { put("artifact", "wall(${ask.first})") }
-                    },
-        )
-    }
+                Asked("wall($wall)", prompt, right)
+            }
+    private val walls = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))))
 
     private companion object {
         const val NOTHING = ""

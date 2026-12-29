@@ -1,6 +1,7 @@
 package studio.surfaces
 
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,6 +23,11 @@ import studio.surfaces.film.FilmPlaces
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
 internal class FilmAnswerTest : AnswerHands() {
+    private fun FilmPhone.read(label: String) {
+        checkNotNull(nodes().first { it.said == label }.config[SemanticsActions.OnClick].action)()
+        turn()
+    }
+
     private fun FilmPhone.onlyHeldOrConfirmed(
         label: String,
         target: Target,
@@ -68,6 +74,24 @@ internal class FilmAnswerTest : AnswerHands() {
             onlyHeldOrConfirmed(GIVE, RegionAt(film.id, 72, "cart"))
         }
 
+    /** A screen reader presses without a finger on the glass, so no touch beside the button takes the question back. */
+    @Test
+    fun whoWasAskedAboutOnePartHasNotSaidYesToAnother() =
+        asks(Ask.STRETCH) {
+            mark(20, 60)
+            turn(150)
+            read(GIVE)
+            assertTrue(find(SURE) != null)
+            page.go(30)
+            read(HERE)
+            turn(150)
+            assertNull(find(SURE))
+            read(GIVE)
+            assertEquals(emptyList<Target>(), given)
+            read(SURE)
+            assertEquals(listOf<Target>(Stretch(film.id, 30, 60)), given)
+        }
+
     @Test
     fun theFirstTouchStopsTheFilmAndThatIsTheMoment() =
         asks(Ask.MOMENT) {
@@ -82,6 +106,19 @@ internal class FilmAnswerTest : AnswerHands() {
             page.step(3)
             hold(MOMENT, 60)
             assertEquals(Moment(film.id, page.frame), given.last())
+        }
+
+    @Test
+    fun askedWithoutAFingerTheFilmStandsToo() =
+        asks(Ask.MOMENT) {
+            page.toggle()
+            turn(60)
+            read(MOMENT)
+            turn(2)
+            assertFalse(page.playing)
+            val stood = page.frame
+            read(SURE)
+            assertEquals(listOf<Target>(Moment(film.id, stood)), given)
         }
 
     @Test

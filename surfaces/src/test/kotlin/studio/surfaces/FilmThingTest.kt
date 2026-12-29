@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import android.view.MotionEvent
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
@@ -42,6 +43,18 @@ internal class FilmThingTest : AnswerHands() {
         }
 
     @Test
+    fun aFingerThatMissesByALittleStillMeansIt() =
+        asks(Ask.THING) {
+            page.go(72)
+            for (beside in listOf(point(0.27f, 0.5f), point(0.53f, 0.5f), point(0.4f, 0.25f), point(0.4f, 0.75f))) {
+                tap(point(0.1f, 0.9f))
+                assertNull(answer.marks.thing)
+                tap(beside)
+                assertEquals("cart", answer.marks.thing)
+            }
+        }
+
+    @Test
     fun aTouchStopsAFilmThatRunsAndRingsWhatWasThere() =
         asks(Ask.THING) {
             page.go(72)
@@ -78,6 +91,8 @@ internal class FilmThingTest : AnswerHands() {
             assertEquals("lamp", answer.marks.thing)
             tap(point(0.3f, 0.9f))
             assertNull(answer.marks.thing)
+            tap(point(0.71f, 0.3f))
+            assertNull("a finger covers half as much of it", answer.marks.thing)
         }
 
     @Test
@@ -92,6 +107,52 @@ internal class FilmThingTest : AnswerHands() {
             assertEquals("van", answer.marks.thing)
             tap(point(0.86f, 0.15f))
             assertEquals("the lamp is smaller, but further away", "van", answer.marks.thing)
+        }
+    }
+
+    @Test
+    fun pressedWithoutAFingerThePictureRunsAndTheRingStays() =
+        asks(Ask.THING) {
+            page.go(72)
+            tap(point(0.4f, 0.5f))
+            nodes().first { it.clickable }.activate()
+            turn()
+            assertTrue(page.playing)
+            assertEquals("cart", answer.marks.thing)
+        }
+
+    @Test
+    fun aFilmAloneCanBeHeldAndLiesOverNothing() =
+        asks(Ask.MOMENT) {
+            val at = point(0.4f, 0.5f)
+            val before = draw()
+            touch(MotionEvent.ACTION_DOWN, at.x, at.y)
+            turn(60)
+            assertNull(page.over)
+            assertTrue(before.sameAs(draw()))
+            touch(MotionEvent.ACTION_UP, at.x, at.y)
+        }
+
+    @Test
+    fun whereNobodyAsksForAThingATouchLetsTheFilmRun() =
+        asks(Ask.MOMENT) {
+            page.go(72)
+            tap(point(0.4f, 0.5f))
+            assertTrue(page.playing)
+            assertNull(answer.marks.thing)
+        }
+
+    @Test
+    fun anOutlineIsTouchedAnywhereBetweenItsCorners() {
+        val sail = listOf(0, 239).map { at(it, 0.1, 0.1, 0.8, 0.1, 0.45, 0.9) }
+        film = film.copy(things = listOf(FilmThing("sail", "The sail", sail)))
+        asks(Ask.THING) {
+            for ((x, y) in listOf(0.12f to 0.85f, 0.78f to 0.85f, 0.78f to 0.12f)) {
+                tap(point(0.95f, 0.95f))
+                assertNull(answer.marks.thing)
+                tap(point(x, y))
+                assertEquals("$x, $y", "sail", answer.marks.thing)
+            }
         }
     }
 

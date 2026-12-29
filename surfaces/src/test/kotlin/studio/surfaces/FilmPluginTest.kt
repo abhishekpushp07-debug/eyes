@@ -4,13 +4,13 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,58 +18,36 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.Pace
 import studio.engine.query.filmQuestion
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.kernel.AppId
 import studio.kernel.AssetId
-import studio.kernel.ContactId
-import studio.kernel.SeasonId
-import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
-import studio.kernel.ThreadId
-import studio.kernel.TitleId
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.PlaybackState
 import studio.media.video.api.VideoEngine
 import studio.media.video.fake.FakeVideoEngine
-import studio.script.model.Cast
-import studio.script.model.CatalogEntry
-import studio.script.model.Contact
-import studio.script.model.ContactKind
-import studio.script.model.ThreadDef
-import studio.script.model.ThreadKind
-import studio.script.model.TitleManifest
-import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
-import studio.script.model.ir.PackHeader
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
+import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
-import studio.script.model.pack.TitlePack
 import studio.script.model.story.FilmTable
+import studio.script.model.story.FilmThing
+import studio.script.model.story.ThingPlace
 import studio.surfaces.film.FilmPlugin
 import studio.surfaces.film.KeptLook
 import studio.surfaces.film.kept
-import studio.testkit.VirtualDirector
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
-import kotlin.coroutines.ContinuationInterceptor
 
 /** A real session asks about a film that a message has shown, and the page is what a phone would open for it. */
 @RunWith(RobolectricTestRunner::class)
@@ -114,21 +92,45 @@ internal class FilmPluginTest {
         ) = engine.open(clip, role).also(opened::add)
     }
 
+    private val van =
+        Asked(
+            "film(yard)",
+            "When does the van come?",
+            OptionDef(
+                "As it stands there",
+                result = ChoiceResult.RIGHT,
+                targets = listOf(Moment(Yard.film.id, 70, 10)),
+            ),
+            OptionDef("Later", result = ChoiceResult.WRONG, targets = listOf(Moment(Yard.film.id, 200, 10))),
+        )
+
     private fun asked(
-        artifact: String = "film(yard)",
+        vararg asks: Asked = arrayOf(van),
         table: FilmTable = FilmTable(listOf(Yard.film)),
         play: FilmPhone.(TitleSession) -> Unit,
-    ) = session(pack(artifact, table)).use { time ->
+    ) = AskedTitle.session(table, asks.toList()).use { time ->
         val session = time.director
         settle = time::advanceUntilIdle
         val plugin =
             FilmPlugin(session, Watched(), list) { name -> Yard.pictures.of(AssetId(name)).also { shown += name } }
-        val request = SurfaceRequest(plugin.kind, checkNotNull(session.state.value.interaction))
         filmPhone(content = {
+            val frame by session.state.collectAsState()
+            val question = remember { mutableStateOf(checkNotNull(frame.interaction)) }
+            frame.interaction?.let { question.value = it }
             CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
-                if (open) plugin.Surface(request, host)
+                if (open) plugin.Surface(SurfaceRequest(plugin.kind, question.value), host)
             }
         }) { play(session) }
+    }
+
+    private fun FilmPhone.answer(
+        session: TitleSession,
+        question: Int,
+        target: Target,
+    ) {
+        session.intent(Intent.Play(Input.Submit(question, target)))
+        settle()
+        turn(3)
     }
 
     private fun FilmPhone.hold(label: String) {
@@ -159,9 +161,7 @@ internal class FilmPluginTest {
     @Test
     fun thePageStaysWhileTheAnswerIsOnItsWay() =
         asked { session ->
-            session.intent(Intent.Play(Input.Submit(0, Moment(Yard.film.id, 63))))
-            settle()
-            turn(3)
+            answer(session, 0, Moment(Yard.film.id, 63))
             assertNull(session.filmQuestion(session.state.value))
             assertTrue(says("When does the van come?") && says(MOMENT))
             assertEquals(1, opened.size)
@@ -187,7 +187,7 @@ internal class FilmPluginTest {
 
     @Test
     fun twoTakesAreOpenedTogetherAndClosedTogether() =
-        asked("film(yard,yard-two)", FilmTable(listOf(Yard.film, Yard.second))) {
+        asked(van.about("film(yard,yard-two)"), table = FilmTable(listOf(Yard.film, Yard.second))) {
             assertEquals(2, opened.size)
             assertTrue("$shown", shown.containsAll(listOf("yard-strip", "yard-two-strip")))
             opened.first().seekTo(63)
@@ -199,6 +199,43 @@ internal class FilmPluginTest {
             turn(3)
             assertEquals(listOf(null, null), listOf(ClipRole.MAIN, ClipRole.SECOND).map(engine::at))
         }
+
+    @Test
+    fun aSecondQuestionAboutTheSameFilmBeginsWithoutTheMarksOfTheFirst() {
+        val cart = OptionDef("The cart", result = ChoiceResult.RIGHT, targets = listOf(RegionAt(film.id, 60, "cart")))
+        val asks = listOf("What stands there?", "What is moved?").map { Asked("film(yard)", it, cart) }
+        asked(*asks.toTypedArray(), table = FilmTable(listOf(film))) { session ->
+            opened.single().seekTo(60)
+            turn(3)
+            val picture = nodes().first { it.clickable }.boundsInRoot
+            tap(picture.center)
+            assertTrue(says(GIVE))
+            answer(session, 0, cart.targets.single())
+            assertTrue(says("What is moved?"))
+            assertEquals("the film stays where it is", listOf(60), opened.map { it.frame() })
+            assertFalse("he has not touched anything yet", says(GIVE))
+        }
+    }
+
+    @Test
+    fun aQuestionAboutAnotherFilmClosesThisOneAndShowsThat() {
+        val start = OptionDef("At once", result = ChoiceResult.RIGHT, targets = listOf(Moment(Yard.second.id, 0)))
+        val later = Asked("film(yard-two)", "And here?", start)
+        asked(van, later, table = FilmTable(listOf(Yard.film, Yard.second))) { session ->
+            opened.single().seekTo(63)
+            turn(3)
+            answer(session, 0, Moment(Yard.film.id, 63))
+            assertTrue(says("And here?"))
+            assertEquals(2, opened.size)
+            assertEquals(opened.last(), engine.at(ClipRole.MAIN))
+            hold(MOMENT)
+            assertEquals(Yard.second.id, (given.single() as Moment).clip)
+        }
+    }
+
+    @Test
+    fun allItsStillsAreAskedForTheSharpOnesToo() =
+        asked { assertEquals(setOf("yard-poster", "yard-strip", "yard-close"), shown) }
 
     @Test
     fun whatWasKeptIsDrawnOnlyFromWhatHasCome() =
@@ -223,67 +260,22 @@ internal class FilmPluginTest {
     fun aFilmThatCannotBeShownAsksWithItsList() {
         val broken = Yard.film.copy(size = Yard.film.size.copy(fps = 0))
         asked(table = FilmTable(listOf(broken))) { assertTrue(says(LIST)) }
-        asked(artifact = "film(nobody)") { assertTrue(says(LIST)) }
+        asked(van.about("film(nobody)")) { assertTrue(says(LIST)) }
         assertEquals(emptyList<Target>(), given)
     }
 
-    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
-    private val other = Contact(ContactId("sender"), "Nia")
-    private val thread =
-        ThreadDef(ThreadId("nia"), "Nia", ThreadKind.CHAT, "Nia", AppId("chat"), listOf(self.id, other.id))
-    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
-    private val title =
-        TitlePack(
-            manifest,
-            Cast(listOf(self, other), listOf(thread)),
-            emptyMap(),
-            CatalogEntry.from(manifest),
-            emptyMap(),
-            emptyMap(),
-            false,
-        )
-    private val chat = OpContext.InThread(thread.id)
-
-    private fun pack(
-        artifact: String,
-        films: FilmTable,
-    ): EpisodePack {
-        val right = Moment(Yard.film.id, 70, 10)
-        val options =
-            listOf(
-                OptionDef("As it stands there", result = ChoiceResult.RIGHT, targets = listOf(right)),
-                OptionDef("Later", result = ChoiceResult.WRONG, targets = listOf(right.copy(frame = 200))),
-            )
-        val ask =
-            InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "When does the van come?", null, options)
-        val shown = Op.Say(other.id, Body.Media("video", seconds = 10, assets = films.films.map { it.id }))
-        return EpisodePack(
-            PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
-            listOf(Op.Enter(chat), shown, Op.Ask(0), Op.Lock("", true)),
-            listOf(ask),
-            direction =
-                mapOf(
-                    "choice.2" to buildJsonObject { put("artifact", artifact) },
-                    "films" to FilmTable.TABLE.encode(films),
+    private val film =
+        Yard.film.copy(
+            things =
+                listOf(
+                    FilmThing("cart", "The cart", listOf(0, 239).map { ThingPlace(it, listOf(0.3, 0.3, 0.4, 0.4)) }),
                 ),
         )
-    }
 
-    private fun session(pack: EpisodePack) =
-        VirtualDirector(
-            { scope, clock ->
-                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = queue)
-            },
-            { it.state },
-        ).also { time ->
-            for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
-                time.director.intent(intent)
-                time.advanceUntilIdle()
-            }
-        }
+    private fun Asked.about(artifact: String) = Asked(artifact, prompt, *options)
 
     private companion object {
+        const val GIVE = "This is my answer"
         const val MOMENT = "This moment"
         const val LIST = "the options as a list"
     }
