@@ -33,7 +33,7 @@ internal fun Execution.timeout(index: Int): String? {
     } else {
         val selected = def.options.getOrNull(option) ?: return "Timeout option is out of range"
         attempt(index, option)
-        answer(index, option, retry = false)
+        answer(index, option, retry = false, late = true)
         if (def.present == Presentation.ACTION) offerActionPin(index)
         recordInput(Input.Choose(index, option), selected.result)
     }
