@@ -8,6 +8,7 @@ tools/book3/walk.sh mini                      the whole season, every answer rig
 tools/book3/walk.sh mini 2                    evening 2, on the fewest roads that take everything it has
 tools/book3/walk.sh mini 2 --roads wrong      every wrong answer once and then the right one
 tools/book3/walk.sh mini --roads seed=7       answers drawn by lot; the same number is always the same evening
+tools/book3/walk.sh mini 2 --roads journal=/tmp/run.jsonl    the answers of a run that the robot could not finish, then the right ones
 tools/book3/walk.sh mini 2 --film             with a picture of every stop, in app/build/walk
 ```
 

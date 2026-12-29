@@ -40,7 +40,9 @@ public sealed interface Road {
     /** These answers first, in this order, as they stand in a journal. After them every answer is right the first time. */
     public data class Given(
         val answers: PersistentList<Input>,
-    ) : Road
+    ) : Road {
+        override fun toString(): String = "Given(${answers.size} answers)"
+    }
 
     /** Whatever leads to [goal]. With an even [seed] he answers all else right, with an odd one he draws from it. */
     public data class Toward(
