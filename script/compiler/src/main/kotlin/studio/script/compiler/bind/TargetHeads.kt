@@ -9,6 +9,7 @@ import studio.script.model.nearestKey
 
 private const val TOP = 0
 private const val MAX_DEPTH = 16
+private const val ONE = 1
 
 /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
 internal class TargetHead(
@@ -78,6 +79,8 @@ internal class TargetScope(
         if (later != null) {
             return "${later.key.value} is first found in episode ${later.value.episode}, nobody can show it here"
         }
+        val phones = anchors.threads(raw.removePrefix("thread(").removeSuffix(")"))
+        if (phones.size > ONE) return "Several phones have this conversation. Say which: ${phones.joinToString()}"
         val word = raw.substringBefore('(').trim()
         val head = TargetHeads.all[word]
         if (head != null) return "Unknown or malformed target $raw. Such an answer looks like ${head.example}"

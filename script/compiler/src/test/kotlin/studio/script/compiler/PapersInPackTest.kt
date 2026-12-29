@@ -72,7 +72,7 @@ internal class PapersInPackTest {
     @Test
     fun aProofIsAnsweredByItsPaperAndNotByItsPlaceInTheList() {
         val episodes = season(mini()).episodes.map { it.pack }
-        val proofs = episodes.flatMap { it.interactions }.filter { it.presentation == Presentation.PROOF }
+        val proofs = episodes.flatMap { it.interactions }.filter { it.present == Presentation.PROOF }
         val options = proofs.flatMap { it.options }.filter { it.pins.isNotEmpty() }
         assertTrue(options.isNotEmpty())
         for (option in options) assertEquals(option.pins.map { Target.Pin(it) }, option.targets)

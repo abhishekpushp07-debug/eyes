@@ -7,6 +7,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
@@ -52,10 +53,9 @@ public class Anchors internal constructor(
 
             is AnchorRef.Message -> {
                 find<Item.Message>(anchor.textStart, ref) {
-                    val thread = tree.resolved.contexts[it.ref] as? Context.InThread
                     val clock = anchor.time?.let { time -> StoryClock.parse(time).getOrNull()?.format() }
                     it.text.takeIf { _ ->
-                        thread?.id?.value == anchor.thread &&
+                        isIn(anchor.thread, it.ref) &&
                             (anchor.time == null || clock == it.time)
                     }
                 }
@@ -66,10 +66,22 @@ public class Anchors internal constructor(
         val scope = block["thread"]
         val start = block["at"] ?: return Outcome.Err(listOf(invalid(block.ref, "Missing choice anchor")))
         return find<Item.Choice>(start, block.ref, nth = block["nth"]?.toIntOrNull()) { choice ->
-            val thread = tree.resolved.contexts[choice.ref] as? Context.InThread
-            choice.prompt.takeIf { scope == null || thread?.id?.value == scope }
+            choice.prompt.takeIf { scope == null || isIn(scope, choice.ref) }
         }
     }
+
+    internal fun thread(ref: SourceRef): ThreadId? = (tree.resolved.contexts[ref] as? Context.InThread)?.id
+
+    private fun isIn(
+        name: String,
+        ref: SourceRef,
+    ): Boolean = thread(ref)?.let { it in threads(name) } == true
+
+    /** The writer says `nora` on every phone. In a title of several phones each has a conversation with her, `tess-nora`. */
+    internal fun threads(name: String): List<ThreadId> =
+        tree.resolved.threads.threads.values
+            .filter { it.id.value == name || it.id.value == "${it.written.substringBefore('/', "")}-$name" }
+            .map { it.id }
 
     internal fun at(
         value: String,

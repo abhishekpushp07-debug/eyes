@@ -105,7 +105,10 @@ private class LoweringRun(
                 index++
             }
         }
-        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return if (problems.any { it.severity == Severity.ERROR }) Outcome.Err(problems) else finish()
+    }
+
+    private fun finish(): Outcome<LoweredEpisode> {
         val timeline =
             PackTimeline(
                 branches.resolve(ops),

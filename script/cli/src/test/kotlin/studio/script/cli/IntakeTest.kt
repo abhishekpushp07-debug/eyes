@@ -183,7 +183,7 @@ internal class IntakeTest {
             episode: Int,
             fragment: String,
         ) = "[[clues]]\nepisode = $episode\nfragment = \"$fragment\"\nlabel = \"Okapi\"\n"
-        Files.writeString(folder.resolve("clues.toml"), clue(1, "Gate par ruk") + clue(1, "Quagga") + clue(7, "Zebu"))
+        Files.writeString(folder.resolve("clues.toml"), clue(1, "Gate ruk") + clue(1, "Quagga") + clue(7, "Zebu"))
         Files.writeString(folder.resolve("rules.toml"), "[[rules]]\ntype = \"require-text\"\nliteral = \"Dugong\"\n")
         val rules =
             facts()

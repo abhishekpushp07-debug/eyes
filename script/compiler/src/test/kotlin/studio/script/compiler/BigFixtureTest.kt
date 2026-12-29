@@ -1,13 +1,18 @@
 package studio.script.compiler
 
 import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.Binder
+import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.sem.StoryNote
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 import studio.testkit.Fixtures
 import java.io.File
 import java.nio.file.Files
@@ -15,9 +20,12 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.readBytes
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The made-up episode that is as large as the largest chapter. Its size is the promise other phases measure on. */
@@ -38,6 +46,22 @@ internal class BigFixtureTest {
         assertEquals(ENDINGS, items.count { it is Item.Notif })
         assertTrue(items.any { it is Item.Pin })
         assertEquals(emptyList(), tree.problems.filter { it.severity == Severity.ERROR })
+    }
+
+    /** Three phones, and on each of them a conversation with Nora. The writer calls it by her name. */
+    @Test
+    fun aConversationKeepsItsPlainNameOnEveryPhone() {
+        val scope = TargetScope(Anchors(tree, episode), bindingFile(""), tree.apps)
+
+        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", FIRST))
+        val words = "\"List 8 was finished before the van came.\""
+        val answer = assertIs<Target.Message>(read("message(nora, 06:46, $words)"))
+        assertEquals("tess-nora", answer.thread.value)
+        assertEquals(answer, read("message(tess-nora, 06:46, $words)"))
+        assertNull(read("message(olin-nora, 06:46, $words)"))
+        assertNull(read("thread(nora)"))
+        assertContains(scope.advice("thread(nora)"), "tess-nora")
+        assertEquals(Target.Thread(ThreadId("tess-nora")), read("thread(tess-nora)"))
     }
 
     @Test
@@ -86,6 +110,7 @@ internal class BigFixtureTest {
         const val FIRST_PHONE = 1
         const val ENDINGS = 1
         const val GOOD = 0
+        const val FIRST = 1
         const val CHANGES = 14
     }
 }

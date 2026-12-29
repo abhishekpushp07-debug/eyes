@@ -5,7 +5,6 @@ import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.StoryClock
-import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.messageBodies
 import studio.script.model.ir.ClaimId
@@ -45,7 +44,9 @@ internal object PhoneTargets {
         val bubbles = call.scope.bubbles(message).map(Fold::normalize)
         // A mark such as [2 photos] or [forwarded] is no word of the bubble, so an answer that held it could never be given.
         val words = if (bubbles.any { typed in it }) typed else bubbles.last()
-        return Target.Message(ThreadId(call.arg.substringBefore(',').trim()), words)
+        return call.scope.anchors
+            .thread(message.ref)
+            ?.let { Target.Message(it, words) }
     }
 
     /** The words the player can mark in the message that [raw] names. */
@@ -93,10 +94,11 @@ internal object PhoneTargets {
 
     fun info(call: TargetCall): Target? = infoTarget(call.scope.file, call.arg)
 
-    fun thread(call: TargetCall): Target? {
-        val known = call.scope.anchors.tree.resolved.threads.threads
-        return ThreadId(call.arg).takeIf { it in known }?.let(Target::Thread)
-    }
+    fun thread(call: TargetCall): Target? =
+        call.scope.anchors
+            .threads(call.arg)
+            .singleOrNull()
+            ?.let(Target::Thread)
 
     fun app(call: TargetCall): Target? = AppId(call.arg).takeIf { it in call.scope.apps }?.let(Target::App)
 

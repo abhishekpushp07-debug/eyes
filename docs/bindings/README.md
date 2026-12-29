@@ -51,6 +51,7 @@ Unknown keys with the nearest right one, missing keys, wrong kinds of value; eve
 | For | He types |
 |---|---|
 | a line of the script | `'message(anna, 14.05, "Where")'`, `"pin(P07)"`, `'event("Call")'`, or the first words of a question |
+| one of several phones | nothing: `anna` is her conversation on the phone the line stands on. `ravi-anna` names one phone, and is needed only where two could be meant |
 | the same in `book/<name>.toml` | the episode in front, `"e2 pin(P07)"`; with several seasons `"s2 e1 pin(P07)"` |
 | an answer | as in a question's options: `'message(anna, 14.05, "Where")'`, `"hotspot(yard, gate)"` |
 | a moment | `"28 Feb 2028, 23.49"` |
