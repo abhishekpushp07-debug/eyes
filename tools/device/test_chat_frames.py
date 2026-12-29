@@ -18,6 +18,15 @@ class FrameReportTest(unittest.TestCase):
         data = report([[8] * 18, [9, 30]], [[-1] * 18, [0, 3]])
         self.assertEqual((9, 5.0), measure(data))
 
+    def test_another_scenario_is_read_only_by_its_own_name(self):
+        data = report([[8, 9]], [[-1, 1]])
+        with self.assertRaises(ValueError):
+            measure(data, "TimelineBenchmark")
+        data["benchmarks"][0]["className"] = "studio.benchmark.TimelineBenchmark"
+        self.assertEqual((9, 50.0), measure(data, "TimelineBenchmark"))
+        with self.assertRaises(ValueError):
+            measure(data)
+
     def test_missing_unpaired_or_nonfinite_frames_are_not_a_pass(self):
         for values in ([], [[2, 3]], [[float("nan")]], [[-1]]):
             with self.assertRaises(ValueError):
