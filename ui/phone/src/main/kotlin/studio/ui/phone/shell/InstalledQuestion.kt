@@ -28,10 +28,17 @@ import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 private val PhoneUiState<*>.showsPhoneStatus: Boolean
     get() = !locked && scene == null
+
+/** The glass of a shut phone has a clock of its own, like every lock. */
+@Composable
+private fun PhoneUiState<*>.ifOpen(status: @Composable () -> Unit) {
+    if (showsPhoneStatus && LocalShutPhone.current == null) status()
+}
 
 /** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
 @Composable
@@ -46,6 +53,7 @@ internal fun installedQuestion(
     val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+    val shut = LocalShutPhone.current != null
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
     val tool = installation.toolLabel(kind, options)
     val dismiss = { if (prompt != null) seen.value += prompt.index }
@@ -57,7 +65,7 @@ internal fun installedQuestion(
     }
     val intro =
         prompt
-            ?.takeIf { it.index !in seen.value && state.modal == null }
+            ?.takeIf { !shut && it.index !in seen.value && state.modal == null }
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -65,7 +73,7 @@ internal fun installedQuestion(
     PhoneOverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
-                if (state.showsPhoneStatus) status()
+                state.ifOpen(status)
             }
             val actions: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
