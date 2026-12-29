@@ -90,11 +90,7 @@ private fun FeedAt(
     way: Way,
     returned: () -> Unit,
 ) {
-    val name =
-        desk.host.title.manifest.apps
-            .first { it.id == desk.route.app }
-            .label
-    val face = remember(desk) { desk.faces.feed(name, desk.feed) }
+    val face = remember(desk) { desk.faces.feed(desk.host.appName(desk.route.app), desk.feed) }
     val acts =
         remember(way) {
             FeedActs(

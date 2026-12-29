@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import studio.apps.social.PictureSlot
@@ -67,8 +68,10 @@ internal fun CardContent(
 }
 
 @Composable
-internal fun Hole(words: String) {
-    val type = Studio.type.bodySmall
+internal fun Hole(
+    words: String,
+    type: TextStyle = Studio.type.bodySmall,
+) {
     Text(
         words,
         style = remember(type) { type.copy(textAlign = TextAlign.Center) },

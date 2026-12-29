@@ -3,6 +3,8 @@ package studio.apps.social
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.vector.ImageVector
+import studio.apps.social.live.StreamDesk
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
@@ -18,15 +20,27 @@ import studio.ui.phone.plugin.SessionPhoneHost
 public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
-): AppPlugin = SocialPlugin(title, session)
+): AppPlugin =
+    PagesPlugin("social", title, session, Icons.Image) { route, host, owner -> SocialDesk(route, host, owner) }
 
-private class SocialPlugin(
+/** The apps of a title in which somebody goes live. */
+public fun streamApp(
+    title: TitlePack?,
+    session: TitleSession? = null,
+): AppPlugin =
+    PagesPlugin("stream", title, session, Icons.Video) { route, host, owner -> StreamDesk(route, host, owner) }
+
+private typealias DeskSlot = @Composable (AppRoute, SessionPhoneHost<*, *, *>, TitleSession) -> Unit
+
+/** Apps whose pages are conversations of the story, drawn by a desk of their own. */
+private class PagesPlugin(
+    override val kind: String,
     title: TitlePack?,
     private val session: TitleSession?,
+    override val defaultIcon: ImageVector,
+    private val desk: DeskSlot,
 ) : AppPlugin {
-    override val kind = "social"
-    override val labelKey = "app.social"
-    override val defaultIcon get() = Icons.Image
+    override val labelKey = "app.$kind"
     private val apps =
         title
             ?.manifest
@@ -46,7 +60,7 @@ private class SocialPlugin(
         if (session == null || route.app !in apps) return
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(route.app, session) { SocialDesk(route, host, session) }
+            key(route.app, session) { desk(route, host, session) }
         }
     }
 }

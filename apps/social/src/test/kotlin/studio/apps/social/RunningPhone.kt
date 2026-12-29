@@ -22,6 +22,7 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.StreamTable
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -52,12 +53,19 @@ private val day = StoryDate(YEAR, MARCH, EPISODE)
 /** One social app with one page and one chat: a title as small as it can be. */
 internal val square = AppId("square")
 internal val pond = ThreadId("pond")
+internal val beam = AppId("beam")
+internal val booth = ThreadId("booth")
 internal val talk = ThreadId("talk")
 internal val ann = Contact(ContactId("ann"), "Ann")
 internal val ben = Contact(ContactId("ben"), "Ben")
 internal val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
 private val people = listOf(ann, ben, me)
-private val apps = listOf(AppDef(square, "social", "Square"), AppDef(AppId("chat"), "chat", "Chat"))
+private val apps =
+    listOf(
+        AppDef(square, "social", "Square"),
+        AppDef(beam, "stream", "Beam"),
+        AppDef(AppId("chat"), "chat", "Chat"),
+    )
 private val manifest = TitleManifest(TitleId("sample"), "A", EPISODE, EPISODE, seasons = emptyList(), apps = apps)
 internal val sampleTitle =
     TitlePack(
@@ -67,6 +75,7 @@ internal val sampleTitle =
                 people,
                 listOf(
                     ThreadDef(pond, "Ann", ThreadKind.APP, "Ann", square, people.map { it.id }),
+                    ThreadDef(booth, "Ann", ThreadKind.APP, "Ann", beam, people.map { it.id }),
                     ThreadDef(talk, "Ann", ThreadKind.CHAT, "Ann", AppId("chat"), listOf(ann.id, me.id)),
                 ),
             ),
@@ -82,7 +91,12 @@ internal fun say(
     text: String,
     hour: Int,
     minute: Int = 0,
-) = Op.Say(from.id, Body.Text(text), StoryInstant(day, StoryClock(hour * HOUR + minute)))
+) = Op.Say(from.id, Body.Text(text), at(hour, minute))
+
+internal fun at(
+    hour: Int,
+    minute: Int,
+) = StoryInstant(day, StoryClock(hour * HOUR + minute))
 
 /** [row] is the place of a line in the list of operations. */
 internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
@@ -90,9 +104,13 @@ internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
 internal fun evening(
     vararg ops: Op,
     social: SocialTable = SocialTable(),
+    streams: StreamTable = StreamTable(),
 ): EpisodePack {
     val pack = EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, ""), ops.toList())
-    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)))
+    return pack.withTables(
+        mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)),
+        mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(streams)),
+    )
 }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
@@ -144,6 +162,8 @@ internal fun Social.Thing.words() = (line.body as? Body.Text)?.text
 
 internal fun played(
     pack: EpisodePack,
+    app: AppId = square,
+    pace: Pace = Pace.FAST,
     check: RunningPhone.() -> Unit,
 ) {
     val time =
@@ -156,12 +176,12 @@ internal fun played(
         )
     time.use {
         val session = it.director
-        session.intent(Intent.SetPace(Pace.FAST))
+        session.intent(Intent.SetPace(pace))
         session.intent(Intent.Unlock())
         it.advanceUntilIdle()
         val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-        val plugin = socialApp(sampleTitle, session)
-        var route by mutableStateOf(AppRoute(square))
+        val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session)
+        var route by mutableStateOf(AppRoute(app))
         onScreen({ StudioTheme { plugin.Screen(route, host) } }) { RunningPhone(it, this) { to -> route = to }.check() }
     }
 }
