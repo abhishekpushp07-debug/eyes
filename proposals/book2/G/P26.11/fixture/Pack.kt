@@ -4,4 +4,5 @@ import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.world.World
 
-class EpisodePack(val reduce: (World, Input) -> Step?)
+class PackHeader(val contentHash: String)
+class EpisodePack(val header: PackHeader = PackHeader("fixture"), val reduce: (World, Input) -> Step?)

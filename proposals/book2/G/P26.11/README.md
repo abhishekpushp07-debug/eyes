@@ -15,7 +15,7 @@ and production performance remain open. No pack or journal tag is reserved.
 
 BASE is the technical checkout at 5318a2bce38e7d2a08aaed51390d89613e977155. The host test extracts
 Block, Step, Send, Choose and the single-input Journal.append path. World, Emit and list storage are fixtures.
-Use ForeseenChoices(plan, pack) with the issue pinned to the verified pack. Call accept for sends or choices.
+Use ForeseenChoices.bind(plan, pack) with the issue pinned to the verified pack. Call accept for sends or choices.
 Publish the returned frame with its emitted
 batch and visited indices once. During replay, suppress external delivery. The ordinary journal stores choice references and
 the in-memory plan records their causes. Replay verifies each implied reference against the same plan.
@@ -25,3 +25,10 @@ real world hashes and release gates remain outside this check.
 The harness extracts the Vm.apply signature and substitutes a pure reducer for its body.
 A send can cross a saved boundary without losing the earlier answer. It stays in the VM journal only.
 The plan journal records choices and causes. Always restore mixed segments with ForeseenChoices.replay.
+
+Bind once per live session after verifying the pack. A blank or mismatched contentHash refuses
+binding before VM dispatch. A frame belongs to that binding, even if another session uses
+the identical plan and pack. To resume on a new binding, validate the save against the trusted
+pack and issue first, then replay the journal from the correct initial step. A raw Journal
+does not identify its source. The JVM pack fixture models header.contentHash and the reducer.
+It cannot validate authenticity, saved provenance or the actual pack codec.

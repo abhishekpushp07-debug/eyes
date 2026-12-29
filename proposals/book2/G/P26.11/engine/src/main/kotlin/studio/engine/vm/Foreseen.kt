@@ -9,6 +9,8 @@ internal class ForeseenPlan(private val issue: ForeseenIssue) {
     data class Chosen(override val pick: Pick) : Entry
     data class Foreseen(val cause: Pick, override val pick: Pick) : Entry
 
+    fun matches(contentHash: String): Boolean = contentHash.isNotBlank() && issue.contentHash == contentHash
+
     private val rules = issue.links.associateBy { it.implied.interaction }
 
     init {

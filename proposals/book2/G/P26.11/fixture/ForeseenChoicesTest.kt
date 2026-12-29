@@ -6,6 +6,7 @@ import studio.engine.world.Pending
 import studio.engine.world.World
 import studio.script.model.ir.ForeseenIssue
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.PackHeader
 import studio.script.model.ir.ForeseenIssue.Link
 import studio.script.model.ir.ForeseenIssue.Pick
 
@@ -63,7 +64,7 @@ internal class ForeseenChoicesTest {
 
     @Test fun staleOrInconsistentCursorsNeverDispatch() {
         val guard = ForeseenChoices(plan) { _, _ -> error("unexpected dispatch") }
-        assertNull(guard.choose(opened, action.copy(interaction = 1)))
+        assertNull(guard.choose(guard.open(first), action.copy(interaction = 1)))
         assertNull(guard.choose(guard.open(first.copy(block = Block.NeedsChoice(1))), Input.Choose(1, 0)))
         assertNull(guard.choose(guard.open(first.copy(block = Block.NeedsSend)), action))
     }
@@ -73,9 +74,10 @@ internal class ForeseenChoicesTest {
             val broken = ForeseenChoices(plan) { world, input ->
                 if (input == action) apply(world, input) else bad?.let { Step(world, emptyList(), it) }
             }
-            assertNull(broken.choose(opened, action))
-            assertTrue(opened.journal.inputs.isEmpty())
-            assertTrue(opened.state.journal.isEmpty())
+            val start = broken.open(first)
+            assertNull(broken.choose(start, action))
+            assertTrue(start.journal.inputs.isEmpty())
+            assertTrue(start.state.journal.isEmpty())
         }
     }
 
@@ -85,21 +87,42 @@ internal class ForeseenChoicesTest {
             calls++
             Step(World(Pending(2)), emptyList(), Block.NeedsChoice(2))
         }
-        assertNull(loop.choose(opened, action))
+        assertNull(loop.choose(loop.open(first), action))
         assertEquals(2, calls)
     }
 
-    private val mixed = ForeseenChoices(plan, EpisodePack { world, input ->
+    private val pack = EpisodePack { world, input ->
         when (input) {
             action -> Step(World(Pending(null), 1), listOf(Emit(7)), Block.NeedsSend)
             Input.Send -> Step(World(Pending(2), world.score + 5), listOf(Emit(8)), Block.NeedsChoice(2), listOf(18))
             is Input.Choose -> apply(world, input)
             else -> null
         }
-    })
+    }
+    private val mixed = requireNotNull(ForeseenChoices.bind(plan, pack))
+
+    @Test fun onlyVerifiedMatchingDeclarationsCanBind() {
+        for (hash in listOf("", " ", "other")) {
+            val wrong = EpisodePack(PackHeader(hash)) { _, _ -> error("unexpected dispatch") }
+            assertNull(ForeseenChoices.bind(plan, wrong))
+            if (hash.isBlank()) {
+                assertNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue(hash, links)), wrong))
+            }
+        }
+    }
+
+    @Test fun rebindingEvenTheSamePackRequiresReplayBeforeContinuing() {
+        val other = requireNotNull(ForeseenChoices.bind(plan, pack))
+        val start = mixed.open(first)
+        assertNull(other.choose(start, action))
+        val prefix = requireNotNull(mixed.choose(start, action))
+        assertNull(other.accept(prefix, Input.Send))
+        val restored = requireNotNull(other.replay(first, prefix.journal))
+        assertNotNull(other.accept(restored, Input.Send))
+    }
 
     @Test fun replayAcrossSendResumesTheSameCauseAndPublishesOneBatch() {
-        val prefix = requireNotNull(mixed.choose(opened, action))
+        val prefix = requireNotNull(mixed.choose(mixed.open(first), action))
         assertEquals(Block.NeedsSend, prefix.step.block)
         val resumed = requireNotNull(mixed.replay(first, prefix.journal))
         assertNull(mixed.choose(resumed, Input.Choose(2, 1)))
@@ -117,15 +140,18 @@ internal class ForeseenChoicesTest {
     }
 
     @Test fun rejectedSendCannotConsumeAnAnswerOrAdvanceAnotherIssue() {
-        val prefix = requireNotNull(mixed.choose(opened, action))
-        val foreign = ForeseenChoices(ForeseenPlan(ForeseenIssue("fixture", links)),
-            EpisodePack { _, _ -> error("cross-issue dispatch") })
+        val prefix = requireNotNull(mixed.choose(mixed.open(first), action))
+        val foreign = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue("fixture", links)),
+            EpisodePack { _, _ -> error("cross-issue dispatch") }))
         assertNull(foreign.accept(prefix, Input.Send))
         assertNull(choices.accept(prefix, Input.Send))
         assertNull(mixed.accept(prefix, Input.Other))
         for (block in listOf(Block.Faulted, Block.NeedsChoice(3), Block.NeedsSend)) {
-            val broken = ForeseenChoices(plan, EpisodePack { _, _ -> Step(World(Pending(2)), emptyList(), block) })
-            assertNull(broken.accept(prefix, Input.Send))
+            val broken = requireNotNull(ForeseenChoices.bind(plan, EpisodePack { world, input ->
+                if (input == Input.Send) Step(World(Pending(2)), emptyList(), block) else pack.reduce(world, input)
+            }))
+            val local = requireNotNull(broken.replay(first, prefix.journal))
+            assertNull(broken.accept(local, Input.Send))
         }
         assertEquals(listOf(action), prefix.journal.inputs)
         assertEquals(1, prefix.state.journal.size)

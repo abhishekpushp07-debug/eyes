@@ -12,13 +12,22 @@ internal class ForeseenChoices(
     private val send: (World) -> Step? = { null },
     private val apply: (World, Input.Choose) -> Step?,
 ) {
-    constructor(plan: ForeseenPlan, pack: EpisodePack) : this(
-        plan,
-        { world -> Vm.apply(pack, world, Input.Send).getOrNull() },
-        { world, choice -> Vm.apply(pack, world, choice).getOrNull() },
-    )
+    companion object {
+        /** The caller supplies a verified pack and the trusted issue from that lowering. */
+        fun bind(plan: ForeseenPlan, pack: EpisodePack): ForeseenChoices? {
+            if (!plan.matches(pack.header.contentHash)) return null
+            return ForeseenChoices(
+                plan,
+                { world -> Vm.apply(pack, world, Input.Send).getOrNull() },
+                { world, choice -> Vm.apply(pack, world, choice).getOrNull() },
+            )
+        }
+    }
+
+    private val binding = Any()
 
     class Frame internal constructor(
+        internal val binding: Any,
         val state: State<Step>,
         val journal: Journal,
         val emitted: List<Emit>,
@@ -27,12 +36,13 @@ internal class ForeseenChoices(
         val step: Step get() = state.world
     }
 
-    fun open(initial: Step): Frame = Frame(plan.begin(initial), Journal(), initial.emits, initial.visited)
+    fun open(initial: Step): Frame = Frame(binding, plan.begin(initial), Journal(), initial.emits, initial.visited)
 
     /** Publish only the final boundary, retaining output from every intermediate transition. */
     fun choose(frame: Frame, input: Input.Choose): Frame? = accept(frame, input)
 
     fun accept(frame: Frame, input: Input): Frame? {
+        if (frame.binding !== binding) return null
         var state = frame.state
         var journal = frame.journal
         val emitted = mutableListOf<Emit>()
@@ -69,6 +79,7 @@ internal class ForeseenChoices(
             if (!automaticSites.add(next)) return null
         }
         return Frame(
+            binding,
             state,
             journal,
             java.util.Collections.unmodifiableList(emitted),
