@@ -26,7 +26,12 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.TitleId
 import studio.kernel.WallClock
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Resolution
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
@@ -38,6 +43,7 @@ private const val DAY_MS = 24 * HOUR_MS
 private const val EVENING = 21 * HOUR_MS
 private const val NUMBER_SIGNS = 2
 private const val MOST_STEPS = 200
+private const val RIGHT_ONE = 0
 
 /** The compiled practice title, exactly as the compiler wrote it. */
 internal object MiniTitle : PackSource {
@@ -103,11 +109,33 @@ internal class Kept {
     var hour: Long = EVENING
 }
 
+/** The same episode, but one question now stays open after a wrong answer, and only its first answer is right. */
+internal fun EpisodePack.asksAgain(question: Int): EpisodePack {
+    val old = interactions[question]
+    val options =
+        old.options.mapIndexed { at, it ->
+            val result = if (at == RIGHT_ONE) ChoiceResult.RIGHT else ChoiceResult.WRONG
+            OptionDef(it.label, it.say, result, it.pins, it.targets, it.flags, it.meters, it.outcome, it.glyph)
+        }
+    val new = InteractionDef(old.present, old.tool, Resolution.RETRY, old.prompt, old.anchor, options, old.closesAt)
+    return with(interactions = interactions.mapIndexed { at, it -> if (at == question) new else it })
+}
+
+internal fun EpisodePack.with(
+    ops: List<Op> = this.ops,
+    interactions: List<InteractionDef> = this.interactions,
+) = EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages)
+
 /** One start of the app: the real engine with its save, a virtual clock, and the watch beside it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class MiniPhone(
     private val kept: Kept,
+    private val change: (EpisodePack) -> EpisodePack = { it },
 ) : AutoCloseable {
+    private val title =
+        object : PackSource by MiniTitle {
+            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = Outcome.Ok(script(key))
+        }
     private val scheduler = TestCoroutineScheduler()
     private val dispatcher = StandardTestDispatcher(scheduler)
     private val scope = CoroutineScope(dispatcher)
@@ -124,13 +152,13 @@ internal class MiniPhone(
     val watch: PanelWatch =
         PanelWatch(
             kept.records.toList(),
-            ShownLine(MiniTitle::script),
+            ShownLine(::script),
             { PanelNow(PanelDay((epochMs / DAY_MS).toInt()), epochMs) },
             kept.records::add,
         )
 
     init {
-        val loader = Loader(scope, MiniTitle, { AtomicStore(kept.save) }, clock, dispatcher, dispatcher)
+        val loader = Loader(scope, title, { AtomicStore(kept.save) }, clock, dispatcher, dispatcher)
         val opened = scope.async { loader.open(MiniTitle.id) }
         settle()
         session = checkNotNull(opened.getCompleted().getOrNull())
@@ -179,6 +207,8 @@ internal class MiniPhone(
         kept.hour = epochMs + hours * HOUR_MS
         close()
     }
+
+    private fun script(at: EpisodeKey) = change(MiniTitle.script(at))
 
     private fun settle() = scheduler.advanceUntilIdle()
 

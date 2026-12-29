@@ -1,7 +1,9 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.phone.cameAway
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.engine.world.storyTime
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
@@ -13,9 +15,9 @@ internal data class StoryClockView(
     val nextTimed: StoryInstant?,
 )
 
-/** Inspect only the two sides of each reveal boundary. Seed and archive dates are excluded from phone time. */
+/** Inspect only the two sides of each reveal boundary. Seeds, archives and what came meanwhile never set phone time. */
 internal fun RevealedWorld.clockView(): StoryClockView {
-    val bounds = TimedBoundary(revealed)
+    val bounds = TimedBoundary(raw, revealed)
     for ((id, thread) in raw.threads) {
         if (raw.cast.threads.any { it.id == id && it.kind == ThreadKind.ARCHIVE }) continue
         bounds.include(thread.items)
@@ -25,6 +27,7 @@ internal fun RevealedWorld.clockView(): StoryClockView {
 }
 
 private class TimedBoundary(
+    private val world: World,
     private val revealed: Int,
 ) {
     var previous: Item? = null
@@ -43,7 +46,7 @@ private class TimedBoundary(
         for (index in items.indices.reversed()) {
             val item = items[index]
             if (item.seq < FIRST_LIVE) break
-            if (item.storyTime != null) return item
+            if (item.setsClock) return item
         }
         return null
     }
@@ -54,8 +57,10 @@ private class TimedBoundary(
     ): Item? {
         for (index in start until items.size) {
             val item = items[index]
-            if (item.storyTime != null) return item
+            if (item.setsClock) return item
         }
         return null
     }
+
+    private val Item.setsClock: Boolean get() = storyTime != null && !world.cameAway(seq)
 }

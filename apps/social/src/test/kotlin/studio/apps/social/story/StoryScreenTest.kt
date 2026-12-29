@@ -17,6 +17,7 @@ import studio.apps.social.ENGLISH
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialHost
 import studio.apps.social.SocialSamples
+import studio.apps.social.feed.FeedActs
 import studio.apps.social.onScreen
 import studio.apps.social.places
 import studio.apps.social.press
@@ -137,7 +138,7 @@ internal class StoryScreenTest {
         val acts = StoryActs({ looked += it }, ::keep) { open = null }
         if (shown == null) {
             val cards = stories.map { it.card() }.toPersistentList()
-            StoryStrip(StripFace(cards, looked.lastOrNull()), rememberWords(), painted, { open = it })
+            StoryStrip(StripFace(cards, looked.lastOrNull()), rememberWords(), painted, FeedActs({}, {}, { open = it }))
         } else {
             StoryScreen(stories, shown, acts, painted)
         }

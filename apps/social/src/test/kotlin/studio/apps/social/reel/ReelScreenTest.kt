@@ -1,0 +1,145 @@
+package studio.apps.social.reel
+
+import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.social.ENGLISH
+import studio.apps.social.SocialHost
+import studio.apps.social.onScreen
+import studio.apps.social.press
+import studio.apps.social.said
+import studio.apps.social.spokenIn
+import studio.media.video.api.ClipRole
+import studio.media.video.api.PlaybackState
+import studio.media.video.fake.FakeVideoEngine
+import studio.ui.kit.StudioTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+@Suppress("MagicNumber")
+internal class ReelScreenTest {
+    private var now = 0L
+    private val video = FakeVideoEngine({ now }, 2)
+    private val kept = mutableListOf<Pair<String, Int>>()
+    private var left = false
+
+    @Test
+    fun itPlaysAndATouchHoldsItStillAndTheHandsCome() =
+        watching {
+            assertEquals(PlaybackState.Playing, state())
+            assertFalse(KEEP in said(), "nothing lies in the way while it plays")
+            now += 1_640
+            advance(64)
+            clip("Hold still")
+            advance(64)
+            assertTrue(listOf(KEEP, "0:01.64").all { it in said() }, said().toString())
+            heard(ReelSamples.SEEN)
+            press("One frame on")
+            press(KEEP)
+            assertEquals(listOf("one" to 42), kept)
+        }
+
+    @Test
+    fun theNextOneTakesOverWithItsNameAndNothingStaysBehind() =
+        watching {
+            now += 400
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            advance(1_000)
+            assertEquals(PlaybackState.Playing, state())
+            assertNull(video.at(ClipRole.NEXT), "there is no third")
+            key(KeyEvent.KEYCODE_DPAD_UP)
+            advance(1_000)
+            press("Back")
+            assertTrue(left)
+        }
+
+    @Test
+    fun withoutMotionNothingStartsByItself() =
+        watching(reduceMotion = true) {
+            assertEquals(PlaybackState.Ready, state())
+            clip("Play")
+            advance(64)
+            assertEquals(PlaybackState.Playing, state())
+        }
+
+    @Test
+    fun withoutAPlayerTheHandsAreThereAndTheWordsAreOnThePage() =
+        watching(player = false) {
+            repeat(41) { press("One frame on") }
+            advance(64)
+            heard(ReelSamples.SEEN)
+            press(KEEP)
+            assertEquals(listOf("one" to 41), kept)
+            assertTrue("The clip does not play. Its words are below." in said())
+        }
+
+    @Test
+    fun aKeptPictureOpensAtItsFrameAndStandsStill() {
+        for (player in listOf(true, false)) {
+            watching(player = player, first = ReelPlace("two", 42)) {
+                now += 2_000
+                advance(320)
+                assertTrue("0:01.68" in said(), said().toString())
+                heard(ReelSamples.SEEN)
+            }
+        }
+    }
+
+    @Test
+    fun whoLeavesClosesTheClips() {
+        watching {}
+        assertTrue(ClipRole.entries.all { video.at(it) == null })
+    }
+
+    /** What stands on this picture is told to the ear and never printed: print would show everybody where to look. */
+    private fun SocialHost.heard(words: String) {
+        assertEquals(listOf(words), nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) })
+        assertFalse(words in said())
+    }
+
+    /** The clip answers a touch, and the touch has a name. */
+    private fun SocialHost.clip(label: String) {
+        val touch = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick) }.first { it.label == label }
+        assertTrue(touch.action?.invoke() == true)
+    }
+
+    private fun state() = assertNotNull(video.at(ClipRole.MAIN)).state.value
+
+    private fun watching(
+        reduceMotion: Boolean = false,
+        player: Boolean = true,
+        first: ReelPlace = ReelPlace("one"),
+        block: SocialHost.() -> Unit,
+    ) = onScreen({
+        StudioTheme(reduceMotion = reduceMotion) {
+            spokenIn(ENGLISH) {
+                val reels = persistentListOf(ReelSamples.reel("one"), ReelSamples.reel("two"))
+                val acts = ReelActs({ _, _ -> }, { id, frame -> kept += id to frame }) { left = true }
+                ReelScreen(
+                    reels,
+                    first,
+                    acts,
+                    video.takeIf { player },
+                ) { asset, modifier -> ReelSamples.Painted(asset, modifier) }
+            }
+        }
+    }) {
+        advance(320)
+        block()
+    }
+
+    private companion object {
+        const val KEEP = "Keep this frame"
+    }
+}

@@ -1,0 +1,21 @@
+[[folder]]
+id = "harbour"
+name = "From Harm"
+
+[[file]]
+id = "bag-31"
+folder = "harbour"
+name = "Bag 31"
+kind = "log"
+log = "bag-31"
+date = "14 Nov 2029"
+visibleFrom = { episode = 2, anchor = 'event("Harm sent a document")' }
+
+[[file]]
+id = "gate-book"
+folder = "harbour"
+name = "Gate book"
+kind = "log"
+log = "gate-book"
+date = "14 Nov 2029"
+visibleFrom = { episode = 3, anchor = 'event("Harm sent a document")' }

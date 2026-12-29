@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.edit.messageBehind
 import studio.engine.query.Selectors.PinOrigin
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -40,11 +41,12 @@ private fun SessionState.grantedOrigin(id: PinId): PinOrigin? {
 private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
     if (saved.episode != episode.episode) return null
     if (saved !in view.raw.inventory.playerPins || saved.seq > view.revealed) return null
-    val rows = view.items(OpContext.InThread(saved.thread))
+    val context = OpContext.InThread(saved.thread)
+    val rows = view.items(context)
     val row = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) ?: return null
     val label = sourceLabel(saved.thread) ?: return null
     val image = (row as? Item.Bubble)?.let { view.pack?.preview(it.body) }
-    return PinOrigin(saved.thread, label, saved.seq, image)
+    return PinOrigin(saved.thread, label, view.messageBehind(context, saved.seq) ?: saved.seq, image)
 }
 
 /** Never pass a private contact label to the board, its filter, or the picker. */

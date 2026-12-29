@@ -18,7 +18,7 @@ internal fun Execution.grantPin(
     pc: Int = world.cursor.pc,
 ) {
     val pin = op.pin
-    if (pin in world.inventory || pin in world.pending.offers) return
+    if (pin in world.inventory || (op.mode == GrantMode.MANUAL && pin in world.pending.offers)) return
     if (pack.pins.none { it.id == pin }) return fault(ProblemCode.ENGINE_OP_INVALID, "Unknown grant pin")
     val fields = pack.direction["pin.$pc"]
     val source = (fields?.get("source") as? JsonPrimitive)?.content
@@ -50,24 +50,25 @@ internal fun Execution.offerActionPin(index: Int) {
 }
 
 internal fun Execution.acceptPin(pin: PinId): String? {
-    val pending = world.pending
-    val offer = pending.offers[pin] ?: return "No open offer for pin $pin"
+    val offer = world.pending.offers[pin] ?: return "No open offer for pin $pin"
     if (offer.until != null && world.cursor.pc >= offer.until) return "The pin offer has expired"
     val waiting = world.context
-    val remaining = pending.copy(offers = pending.offers.removing(pin))
-    world = world.copy(context = offer.context, pending = remaining)
+    world = world.copy(context = offer.context)
     receive(pin, offer.source, GrantMode.MANUAL)
     if (world.context != waiting) world = world.copy(context = waiting)
     return null
 }
 
+/** What he holds lies nowhere any more, whoever put it into his hand. */
 private fun Execution.receive(
     pin: PinId,
     source: String?,
     how: GrantMode,
 ) {
     val inventory = world.inventory.grant(pin, world.nextSeq, source)
-    world = world.copy(inventory = inventory, stats = world.stats.copy(pinsHeld = inventory.pins.size))
+    val pending = world.pending.copy(offers = world.pending.offers.removing(pin))
+    world =
+        world.copy(inventory = inventory, pending = pending, stats = world.stats.copy(pinsHeld = inventory.pins.size))
     item(Item.PinDrop(world.nextSeq, world.clock, pin))
     emits.add(Emit.PinGranted(pin, how))
 }

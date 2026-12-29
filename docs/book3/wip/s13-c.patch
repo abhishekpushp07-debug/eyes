@@ -1,0 +1,472 @@
+base 3741a99f27a8e198d09237cd3dfd95bb865f27ea
+record again: surfaces/src/test/snapshots/place-laid-long-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-long-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-short-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-short-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-round-chosen-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-round-chosen-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-round-seam-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-round-seam-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-still-chosen-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-still-chosen-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-notnight-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-night-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-night-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-notnight-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-notnight-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-night-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-night-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-notnight-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-notnight-1.5.png
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
+index 6b6154a56..2a546dc0f 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
+@@ -21,6 +21,7 @@ public object P68Words {
+     public const val MODEL: String = "place.show.model"
+     public const val PLAN: String = "place.show.plan"
+     public const val LEVEL: String = "place.show.level"
++    public const val CAME: String = "place.show.came"
+ 
+     internal val words =
+         PhaseWords(
+@@ -59,5 +60,6 @@ public object P68Words {
+             MODEL to Line("Model", "मॉडल", "Model"),
+             PLAN to Line("Naksha", "नक्शा", "Plan"),
+             LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
++            CAME to Line("Pichhli jagah: {name}", "पिछली जगह: {name}", "You came from {name}"),
+         )
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+index 1ffa222b5..df8f70239 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -15,11 +15,14 @@ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.repeatOnLifecycle
+@@ -31,6 +34,7 @@ import studio.render.scene3d.camera.PlacePictures
+ import studio.render.scene3d.host.SceneSurface
+ import studio.render.scene3d.host.placeGestures
+ import studio.script.model.scene.StandingPoint
++import studio.script.model.words.P68Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.say
+ import studio.ui.phone.plan.PlanDrawing
+@@ -81,11 +85,12 @@ internal fun PlacePicture(
+     val plan = rememberCover(drawn, arrives = ready)
+     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
+     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
++    val from = rememberFrom(page)
+     Moves(page, model, pictures, shot, waits)
+     Box(modifier.clipToBounds()) {
+         if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
+         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
+-        if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
++        if (!gone || drawn) PlanView(page, drawn, from, Modifier.graphicsLayer { alpha = plan.value })
+     }
+ }
+ 
+@@ -119,6 +124,15 @@ private fun rememberCover(
+     return cover
+ }
+ 
++/** The stand he took last, or null as long as he has only looked in from outside: the state names one from the start. */
++@Composable
++private fun rememberFrom(page: PlacePage): String? {
++    val at = page.hand.state.at
++    var stood by rememberSaveable(page.place.id.value) { mutableStateOf(false) }
++    if (at.showing == Showing.ROOM) SideEffect { stood = true }
++    return at.stand.takeIf { stood }
++}
++
+ /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
+ @Composable
+ internal fun rememberModel(page: PlacePage): OpenModel? {
+@@ -186,18 +200,22 @@ private fun BoxScope.StandView(
+ private fun BoxScope.PlanView(
+     page: PlacePage,
+     drawn: Boolean,
++    from: String?,
+     modifier: Modifier,
+ ) {
+     val state = page.hand.state
+     val floor = page.place.floors.find { it.id == state.at.level } ?: return
+     val pins =
+-        remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
++        remember(page, floor, state.thing, from) {
++            PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing), from)
++        }
++    val came = pins.all.find { it.id == from }?.let { Studio.lexicon.text(P68Words.CAME, "name" to it.label) }
+     val under = remember(page, floor) { page.place.floors.filter { it.frame.base < floor.frame.base } }
+     Box(modifier.matchParentSize().background(Studio.colors.surface0)) {
+         PlanShadow(floor, under, Modifier.matchParentSize())
+         PlanDrawing(
+             floor,
+-            Modifier.matchParentSize().say(page.place.label),
++            Modifier.matchParentSize().say(page.place.label).semantics { if (came != null) stateDescription = came },
+             pins,
+             onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
+         ) { layout -> with(page.hand) { over(layout) } }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
+index 27fd144ce..2a080559f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
+@@ -2,31 +2,26 @@ package studio.surfaces.place
+ 
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
+-import android.os.Looper
+ import android.os.SystemClock
+ import android.view.MotionEvent
+ import android.view.View.MeasureSpec
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+-import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
+-import androidx.compose.runtime.snapshots.Snapshot
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+-import androidx.compose.ui.platform.LocalView
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+-import org.robolectric.Shadows.shadowOf
+ import studio.engine.place.Places.Ask
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.fake.FakePlace
+@@ -41,13 +36,11 @@ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plan.PlanLayout
+ import studio.ui.testkit.ViewFrames
+-import java.time.Duration
+ 
+ private const val WIDTH = 360
+ private const val HEIGHT = 640
+ private const val SETTLE_MS = 700L
+ private const val ONE_FRAME = 16L
+-private const val FRAMES = 5
+ private const val FIRST = 0
+ private const val HALF = 2f
+ 
+@@ -57,24 +50,6 @@ internal fun InWords(page: @Composable () -> Unit) {
+     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
+ }
+ 
+-/**
+- * A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first.
+- * A looper that was cleared after another test has lost the message by which Compose hears of a change: it is told here.
+- */
+-@Composable
+-internal fun Settled(page: @Composable () -> Unit) {
+-    val view = LocalView.current
+-    page()
+-    LaunchedEffect(view) {
+-        view.post {
+-            repeat(FRAMES) {
+-                Snapshot.sendApplyNotifications()
+-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ONE_FRAME))
+-            }
+-        }
+-    }
+-}
+-
+ /** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
+ internal class TestHand(
+     private val place: PlaceRef,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
+index f49db8b6a..f726fbf85 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
+@@ -1,11 +1,15 @@
+ package studio.surfaces.place
+ 
++import android.graphics.Bitmap
++import androidx.compose.foundation.Image
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.asImageBitmap
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+-import studio.render.scene3d.fake.FakeScene3d
+ import studio.surfaces.StoreRoomPlace
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.Shot
+@@ -13,7 +17,7 @@ import studio.ui.testkit.ShotConfig
+ 
+ /** What the renderer draws is not here: of the model only the page is seen that stands there until its first frame. */
+ @RunWith(RobolectricTestRunner::class)
+-@Config(sdk = [Config.NEWEST_SDK])
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+ internal class PlaceScreenShotsTest {
+     private val small = ShotConfig.PhoneSmall
+     private val screens = listOf(small, small.copy(dark = true), small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
+@@ -25,18 +29,37 @@ internal class PlaceScreenShotsTest {
+     ) {
+         for (screen in screens) {
+             val hand = TestHand(StoreRoomPlace.named, PlaceState(tier, at, thing = "crate"))
+-            val media = PlaceMedia(FakeScene3d()) { StoreRoomPlace.image(it.value) }
+-            Shot.capture(name, screen) {
+-                InWords {
+-                    StudioTheme(dark = screen.dark, reduceMotion = true) {
+-                        Settled { PlaceScreen(StoreRoomPlace.named, media, hand) {} }
+-                    }
+-                }
+-            }
++            val seen = settled(screen, hand)
+             assertTrue("$name has no picture", hand.sight != null || at.showing != Showing.ROOM)
++            Shot.capture(name, screen) { Image(seen.asImageBitmap(), null) }
+         }
+     }
+ 
++    /**
++     * A shot looks once, and a page reads its picture only when it is there. So the page is played by our own clock until it
++     * is at rest: the clock of the phone stands still when a test before this one has cleared the looper.
++     */
++    private fun settled(
++        screen: ShotConfig,
++        hand: TestHand,
++    ): Bitmap {
++        var seen: Bitmap? = null
++        RuntimeEnvironment.setFontScale(screen.fontScale)
++        try {
++            PlaceDesk.open(hand, page = { Page(screen.dark, it, hand) }) { seen = pass() }
++        } finally {
++            RuntimeEnvironment.setFontScale(1f)
++        }
++        return checkNotNull(seen)
++    }
++
++    @Composable
++    private fun Page(
++        dark: Boolean,
++        media: PlaceMedia,
++        hand: TestHand,
++    ) = StudioTheme(dark = dark, reduceMotion = true) { PlaceScreen(StoreRoomPlace.named, media, hand) {} }
++
+     @Test
+     fun theDrawingUntilTheModelIsReady() {
+         shoot("place-page-waiting", PlaceTier.FULL, Whereabouts(Showing.MODEL, "b", "ground"))
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+index 025e3869d..f59d62eb4 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt
+@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertNotEquals
+ import org.junit.Assert.assertTrue
+@@ -139,11 +141,11 @@ internal class PlaceScreenTest {
+ 
+     @Test
+     fun everyButtonLeadsSomewhereAndExactlyOneWayIsChosen() {
++        val floors = place.floors.map { it.areas.single().label }
+         PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+             firstFrame()
+             // A word that the title does not know reads as its key in brackets.
+             assertEquals(emptyList<String>(), nodes().flatMap { listOf(it.label, it.description) }.filter { "<" in it })
+-            val floors = place.floors.map { it.areas.single().label }
+             for (way in place.stands.map { it.label } + listOf("Model", "Plan", label)) {
+                 press(way)
+                 assertEquals(listOf(way), chosen() - floors.toSet())
+@@ -153,13 +155,7 @@ internal class PlaceScreenTest {
+             assertEquals("loft", model.level)
+         }
+         PlaceDesk.open(TestHand(place, state(PlaceTier.STILL))) {
+-            press(
+-                place.floors
+-                    .last()
+-                    .areas
+-                    .single()
+-                    .label,
+-            )
++            press(floors.last())
+             assertEquals(Whereabouts(Showing.PLAN, STAND, "loft"), hand.state.at)
+         }
+     }
+@@ -173,6 +169,28 @@ internal class PlaceScreenTest {
+         }
+     }
+ 
++    @Test
++    fun thePlanTellsWhereHeCameFromOnThatFloorAndNotBeforeHeStoodThere() {
++        fun PlaceDesk.came() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
++
++        fun PlaceDesk.floors() =
++            place.floors.map { floor ->
++                press(floor.areas.single().label)
++                came() to pass()
++            }
++        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.PLAN))) {
++            val before = floors()
++            firstFrame()
++            press(label)
++            press("Plan")
++            val after = floors()
++            assertEquals(listOf(emptyList(), emptyList<String>()), before.map { (said) -> said })
++            assertEquals(listOf(listOf("You came from $label"), emptyList()), after.map { (said) -> said })
++            val same = before.zip(after) { (_, was), (_, now) -> was.sameAs(now) }
++            assertEquals("lit below, as before above", listOf(false, true), same)
++        }
++    }
++
+     @Test
+     fun nothingFlashesBesideAPictureInTheDark() {
+         val ground = ColorTokens.Dark.surface0.toArgb()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
+index 71ed46621..9759c310d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt
+@@ -53,7 +53,12 @@ public fun PlanDrawing(
+             Modifier.matchParentSize().graphicsLayer(clip = true).drawWithCache {
+                 val signs = sheet.at(size)
+                 val paths = PlanPaths(plan, signs.layout, sheet.pen.pane)
+-                onDrawBehind { plan(plan, signs, paths, sheet.pen) }
++                val from = signs.pins.find { it.pin.id == pins.from }
++                onDrawBehind {
++                    drawPath(paths.floor, sheet.pen.colors.surface1)
++                    if (from != null) light(from, paths, sheet.pen)
++                    plan(plan, signs, paths, sheet.pen)
++                }
+             },
+         )
+         Spacer(
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPen.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPen.kt
+index 395fb7475..51d69e548 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPen.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPen.kt
+@@ -2,11 +2,13 @@ package studio.ui.phone.plan
+ 
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.Path
+ import androidx.compose.ui.graphics.StrokeCap
+ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.clipPath
+ import androidx.compose.ui.graphics.drawscope.rotate
+ import androidx.compose.ui.text.TextLayoutResult
+ import androidx.compose.ui.text.TextMeasurer
+@@ -27,6 +29,8 @@ import kotlin.math.ceil
+ 
+ private const val METRE = 100
+ private const val FAINT = 0.16f
++private const val LIGHT = 3f
++private const val GLOW = 0.6f
+ private const val NORTH = "N"
+ private const val UPWARD = 0
+ private const val WALL = 3
+@@ -77,7 +81,7 @@ internal class PlanPen(
+     }
+ }
+ 
+-/** Draw the whole plan. Everything it needs was built beforehand. */
++/** Draw the whole plan on its floor. Everything it needs was built beforehand. */
+ internal fun DrawScope.plan(
+     plan: FloorPlan,
+     signs: PlanSigns,
+@@ -85,7 +89,6 @@ internal fun DrawScope.plan(
+     pen: PlanPen,
+ ) {
+     val colors = pen.colors
+-    drawPath(paths.floor, colors.surface1)
+     drawPath(paths.sights, colors.link, alpha = FAINT)
+     drawPath(paths.things, colors.surface3)
+     drawPath(paths.things, colors.outline, style = Stroke(pen.fine))
+@@ -98,6 +101,22 @@ internal fun DrawScope.plan(
+     ruler(signs, pen)
+ }
+ 
++/** The floor around the stand he came from. A light has no edge, a ring has one: nobody takes this for his choice. */
++internal fun DrawScope.light(
++    from: PlacedPin,
++    paths: PlanPaths,
++    pen: PlanPen,
++) {
++    val reach = pen.sizes.disc * LIGHT
++    val fading =
++        Brush.radialGradient(
++            listOf(pen.colors.accent.copy(alpha = GLOW), Color.Transparent),
++            from.centre,
++            reach,
++        )
++    clipPath(paths.floor) { drawCircle(fading, reach, from.centre) }
++}
++
+ /** A thing without an outline. A camera is a beak, a lamp a crossed circle, a person a dot, all others a square. */
+ private fun DrawScope.point(
+     mark: PlanMark,
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPins.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPins.kt
+index 3d78a8452..15fb6108d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPins.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPins.kt
+@@ -32,10 +32,12 @@ public data class PlanPin(
+     val sign: PlanSign,
+ )
+ 
++/** All signs of a plan. What is [chosen] has a ring, and the floor is lit around the stand he came [from]. */
+ @Immutable
+ public data class PlanPins(
+     val all: List<PlanPin>,
+     val chosen: Set<String> = emptySet(),
++    val from: String? = null,
+ ) {
+     public companion object {
+         public val None: PlanPins = PlanPins(emptyList())
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanShotsTest.kt
+index 7d4324d83..d13f88cdf 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PlanShotsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PlanShotsTest.kt
+@@ -26,7 +26,7 @@ internal class PlanShotsTest {
+     @Test
+     fun theStoreRoom() {
+         val floor = StoreRoom.place.floors.first()
+-        val pins = PlanPins(StoreRoom.place.pins(floor.id), chosen = setOf("crate"))
++        val pins = PlanPins(StoreRoom.place.pins(floor.id), chosen = setOf("crate"), from = "b")
+         for (picture in pictures) {
+             Shot.capture("PlanDrawing", picture) {
+                 StudioTheme(dark = picture.dark) {

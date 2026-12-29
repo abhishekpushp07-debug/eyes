@@ -88,6 +88,8 @@ public data class World internal constructor(
     internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
     /** The changes of phone delivered so far, each one also a row of the story. */
     internal val hands: PersistentList<Phones.Hand> = persistentListOf(),
+    /** The rows that came while their phone lay away. They keep their own minutes and never move the clock. */
+    internal val away: PersistentList<Int> = persistentListOf(),
     internal val stats: Stats = Stats(pinsHeld = inventory.pins.size),
     val status: Status = Status.RUNNING,
     val result: EpisodeResult? = null,
