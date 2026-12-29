@@ -1,0 +1,33 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -132,6 +132,9 @@
+ 
+         internal fun readWithLists(path: Path): Outcome<BindingFile> = read(path, false, lanes = true, lists = true)
+ 
++        internal fun readWithViewing(path: Path): Outcome<BindingFile> =
++            read(path, false, lanes = true, lists = true, viewing = true)
++
+         /** The standalone page reader accepts files that contain unrelated tables. */
+         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+ 
+@@ -140,6 +143,7 @@
+             infoOnly: Boolean,
+             lanes: Boolean = false,
+             lists: Boolean = false,
++            viewing: Boolean = false,
+         ): Outcome<BindingFile> =
+             TomlSource.read(path).flatMap { source ->
+                 val name = path.fileName.toString()
+@@ -153,7 +157,11 @@
+                         }
+                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+                             val at = SourceRef(name, source.line("$kind[$i]"))
+-                            if (kind == "doc" && "kind" in data) {
++                            if (viewing && kind == "stage" && data.keys.any { it in viewingKeys }) {
++                                val rest = JsonObject(data.filterKeys { it !in viewingKeys })
++                                validate(kind, BindingBlock(rest, at), problems)
++                                BindingBlock(data, at)
++                            } else if (kind == "doc" && "kind" in data) {
+                                 val scan = readScan(data, at) { source.line("doc[$i].line[$it]") }
+                                 problems.addAll(scan.problemsOrEmpty())
+                                 BindingBlock(data, at, scan = scan.getOrNull())
