@@ -19,7 +19,8 @@ internal data class BindingEdit(
 /** Writes into a binding file as a person would, and leaves every other byte alone. */
 internal object BindingWriter {
     private const val FILE = "bind.toml"
-    private val STEP = Regex("""[^.\[\]]+|\[\d+]""")
+    private val NUMBER = Regex("""\[(\d+)]""")
+    private val NAME = Regex("""[^.\[\]]+""")
 
     /** Refused with words when the row does not exist, or when a note or a line of the writer would have to go. */
     fun put(
@@ -27,8 +28,7 @@ internal object BindingWriter {
         edit: BindingEdit,
     ): Outcome<String> =
         TomlSource.parse(FILE, text).flatMap { source ->
-            val steps = STEP.findAll(edit.row).map { it.value }.toList()
-            val wanted = source.data.with(steps, edit.cells)
+            val wanted = source.data.with(if (edit.row.isEmpty()) "" else DOT + edit.row, edit.cells)
             val pen = BindingPen(text)
             val written = if (wanted == null) text else pen.write(source.data, wanted)
             val fault =
@@ -42,24 +42,42 @@ internal object BindingWriter {
             Outcome.Err(listOf(invalid(SourceRef(FILE, source.line(edit.row)), "$fault. Write it by hand")))
         }
 
-    /** What the file has to say afterwards. Null when nothing leads to the row. */
+    /** What the file has to say afterwards. [way] leads from here to the row, `[2].option[0]`. Null when it leads nowhere. */
     private fun JsonElement?.with(
-        steps: List<String>,
+        way: String,
+        cells: Map<String, JsonElement>,
+    ): JsonElement? =
+        when {
+            way.isEmpty() -> table()?.let { JsonObject(it + cells) }
+            way.startsWith(DOT) -> named(way.substring(ONE), cells)
+            else -> numbered(way, cells)
+        }
+
+    private fun JsonElement?.table() = (this ?: JsonObject(emptyMap())) as? JsonObject
+
+    /** A name that stands in the file counts whole, with the dots and brackets in it, unless the way fits another one too. */
+    private fun JsonElement?.named(
+        way: String,
         cells: Map<String, JsonElement>,
     ): JsonElement? {
-        val step = steps.firstOrNull()
-        val rest = steps.drop(ONE)
-        if (step?.startsWith('[') == true) {
-            val rows = (this ?: JsonArray(emptyList())) as? JsonArray ?: return null
-            val index = step.trim('[', ']').toIntOrNull()?.takeIf { it <= rows.size } ?: return null
-            return rows.getOrNull(index).with(rest, cells)?.let {
-                JsonArray(rows.take(index) + it + rows.drop(index.inc()))
-            }
-        }
-        val table = (this ?: JsonObject(emptyMap())) as? JsonObject ?: return null
-        if (step == null) return JsonObject(table + cells)
-        return table[step].with(rest, cells)?.let { JsonObject(table + (step to it)) }
+        val table = table() ?: return null
+        val known = table.keys.filter { way.startsWith(it) && (way.length == it.length || way[it.length] in ".[") }
+        val name = (if (known.isEmpty()) NAME.matchAt(way, START)?.value else known.singleOrNull()) ?: return null
+        return table[name].with(way.substring(name.length), cells)?.let { JsonObject(table + (name to it)) }
     }
 
+    private fun JsonElement?.numbered(
+        way: String,
+        cells: Map<String, JsonElement>,
+    ): JsonElement? {
+        val number = NUMBER.matchAt(way, START) ?: return null
+        val rows = (this ?: JsonArray(emptyList())) as? JsonArray ?: return null
+        val index = number.groupValues[ONE].toIntOrNull()?.takeIf { it <= rows.size } ?: return null
+        val row = rows.getOrNull(index).with(way.substring(number.value.length), cells) ?: return null
+        return JsonArray(rows.take(index) + row + rows.drop(index.inc()))
+    }
+
+    private const val START = 0
     private const val ONE = 1
+    private const val DOT = '.'
 }
