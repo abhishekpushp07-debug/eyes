@@ -29,16 +29,17 @@ public class WallLanes(
     public val holes: List<LanePart> =
         clock.wall.feeds
             .map { feed -> joined(this[feed].filter { it.film == null }) }
-            .reduce { all, own -> all.flatMap { hole -> own.mapNotNull { hole.and(it) } } }
+            .reduceOrNull { all, own -> all.flatMap { hole -> own.mapNotNull { hole.and(it) } } }
+            .orEmpty()
+
+    private val films = lanes.values.flatten().filter { it.film != null }
 
     /** Somebody moves somewhere. In between, the clock may hurry. */
-    public fun busy(place: Long): Boolean = films().any { place >= it.from && place < it.until }
+    public fun busy(place: Long): Boolean = films.any { place >= it.from && place < it.until }
 
-    public fun next(place: Long): Long? = films().map { it.from }.filter { it > place }.minOrNull()
+    public fun next(place: Long): Long? = films.map { it.from }.filter { it > place }.minOrNull()
 
-    public fun before(place: Long): Long? = films().map { it.from }.filter { it < place }.maxOrNull()
-
-    private fun films() = lanes.values.flatten().filter { it.film != null }
+    public fun before(place: Long): Long? = films.map { it.from }.filter { it < place }.maxOrNull()
 
     private fun parts(feed: WallFeed): List<LanePart> {
         val moved = feed.camera.fastMs - clock.shift(feed)
@@ -55,15 +56,7 @@ public class WallLanes(
         val line = LanePart(clock.places.first, clock.places.last.inc())
         return (films + dark)
             .mapNotNull { part ->
-                part.and(line)?.let {
-                    if (it.film ==
-                        null
-                    ) {
-                        it
-                    } else {
-                        it.copy(cut = it.from - part.from)
-                    }
-                }
+                part.and(line)?.run { copy(cut = if (film == null) NONE else from - part.from) }
             }.sortedBy { it.from }
     }
 
