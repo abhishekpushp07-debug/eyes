@@ -11,10 +11,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Suppress("MagicNumber") // Minutes of one invented day.
 class PictureFactsTest {
     private val day = StoryDate(2031, 5, 9)
 
     private fun at(minute: Int) = StoryInstant(day, StoryClock(minute))
+
+    private fun PictureFacts.wait() = checkNotNull(sent) - checkNotNull(made)
 
     @Test
     fun `a sheet survives the wire and leaves out what the file does not say`() {
@@ -47,9 +50,9 @@ class PictureFactsTest {
     fun `older details take the day of the message and a later clock is the evening before`() {
         val near = PictureFacts.of(PictureDetails(StoryClock(1_438), StoryClock(1), "Rear camera"), day)
         assertEquals(at(1), near.sent)
-        assertEquals(3L, near.sent!! - near.made!!)
+        assertEquals(3L, near.wait())
         val same = PictureFacts.of(PictureDetails(StoryClock(600), StoryClock(660)), day)
-        assertEquals(60L, same.sent!! - same.made!!)
+        assertEquals(60L, same.wait())
         assertNull(PictureFacts.of(PictureDetails(device = "Rear camera"), day).made)
     }
 }

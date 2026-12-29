@@ -110,10 +110,11 @@ Contract:
 ```kotlin
 public data class LookEntry(val phone: PhoneId, val target: Target, val at: StoryInstant)
 public data class LookCost(val chat: Int = 3, val paper: Int = 2, val picture: Int = 1)
-internal fun looks(phone, from: StoryInstant, seen: List<Target>, tries: Int, rule): PersistentList<LookEntry>
+internal fun looks(phone, from: StoryInstant, seen: List<Target>, rule): PersistentList<LookEntry>
 ```
 A look has no stored minute: it follows from the order. First look at a chat 3 minutes, a paper or record 2, a picture 1; its details, rows and lines are
-free. The same thing again is no new entry and costs nothing. Apps and lists cost nothing: the way in is free.
+free. The same thing again is no new entry and costs nothing. Apps and lists cost nothing: the way in is free. **A wrong try is a look too**
+(`Target.Text` of the code, sent as `Intent.Look`): it costs what the lock says, the same code again is free, and it survives a restart.
 
 Done when:
 - [JVM] LookLogTest: order gives the minutes; a repeat changes nothing; restoring a save gives the same log; a look at a thing that is not on the phone is refused
@@ -139,7 +140,8 @@ Files: `engine/.../phone/Examination.kt`, `ExaminationTest.kt`
 
 A projection of the frame: which phone, since when, minutes given and spent, its clock now, note, looks, `locked` and `over`. Extended is three times the
 minutes, Untimed never ends. It begins and ends with S02's hand-over pill. Spending the last minute ends it: `over` is true, new things stay shut,
-what is open may be read to its end. Then the waiting question gets `Input.Timeout`, exactly once.
+what is open may be read to its end. Then the waiting question gets `Input.Timeout`, exactly once. That journaled input is the only way in which
+looks touch the story (DECISIONS 7): no flag, condition or right answer reads them.
 
 Contract: `public fun Selectors.examination(frame: SessionState, pace: Pace): Examination?`
 
@@ -168,8 +170,8 @@ Depends on: P58.06, S02 `ToolKinds`, S01 `MoveSource`
 Files: `engine/.../query/LockView.kt`, `sim/.../ExamMoves.kt`, tests
 
 Kind `unlock`. The player submits `Target.Text` with the digits; the journal keeps the option, never the code. `LockView` gives length, keys, marks,
-minutes a try costs, misses, never the answer. After three misses the options appear by their labels, which are reasons. The robot looks at things in random
-order, opens or fails, and lets the time run out in one run of five.
+minutes a try costs, misses, never the answer. After three misses the options appear by their labels, which are reasons. The robot does not look at
+things (DECISIONS 7): it opens the lock, fails until the reasons appear, or lets the time run out in one run of five.
 
 Done when:
 - [JVM] LockViewTest: neither view nor `toString` holds the answer; a wrong try is counted once; restored saves count the same
@@ -324,7 +326,7 @@ Done when:
 
 Depends on: P58.05, P58.07. Files: `engine/.../phone/CustodyPage.kt`, test
 
-The looks as lines that a paper can quote: minute, thing by the name the player saw, tries at the lock without the digits. From every finished examination of the season, through the journal of
+The looks as lines that a paper can quote: minute, thing by the name the player saw, "wrong try" at the lock without the digits. From every finished examination of the season, through the journal of
 that episode. S03's custody ledger reads this; it never names a thing that was not opened, not even by a count.
 
 Done when:
