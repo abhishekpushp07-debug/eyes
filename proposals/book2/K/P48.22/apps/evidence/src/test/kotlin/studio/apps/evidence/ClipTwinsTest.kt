@@ -71,6 +71,45 @@ class ClipTwinsTest {
         assertEquals(1, sent.size)
     }
 
+    @Test fun navigationDuringTheFirstPressDisarmsEvenWhenThePreviewSurvives() {
+        for (action in listOf("DESCRIPTION", "ZOOM_IN")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change")
+            val first = findButton(buttons(), "ARM")
+            val shown = checkNotNull(answer.preview)
+            clock = {
+                clock = { now }
+                tap(action)
+                now
+            }
+            first.activate()
+            assertTrue(answer.preview === shown)
+            assertTrue(buttons().none { it.name == "CONFIRM" })
+            tap("ARM")
+            assertTrue(sent.isEmpty())
+            tap("CONFIRM")
+            assertEquals(shown.target, sent.single())
+        }
+    }
+
+    @Test fun aStaleFirstPressCannotShortenANestedArm() = with(ClipRoute(ClipForm.MOMENT)) {
+        tap("NEXT")
+        val first = findButton(buttons(), "ARM")
+        val shown = checkNotNull(answer.preview)
+        clock = {
+            clock = { now }
+            val sample = now
+            now += 700
+            tap("ARM")
+            sample
+        }
+        first.activate()
+        assertTrue(answer.preview === shown)
+        assertTrue(sent.isEmpty())
+        now += 699
+        tap("CONFIRM")
+        assertEquals(shown.target, sent.single())
+    }
+
     @Test fun aStaleSecondPressCannotSendOrCancelANestedRearm() {
         for (sampleBefore in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change", "ARM")

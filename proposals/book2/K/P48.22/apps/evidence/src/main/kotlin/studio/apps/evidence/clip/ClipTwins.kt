@@ -13,8 +13,10 @@ internal class ClipTwins(
     private val center = viewport * .5f
     private class Arm(val preview: ClipPreview, val start: Long)
     private var armed: Arm? = null
+    private var revision = 0L
 
     fun cancel() {
+        revision++
         armed = null
     }
 
@@ -33,8 +35,11 @@ internal class ClipTwins(
             cancel()
             confirm(shown)
         } else {
+            // Navigation can cancel a first press without replacing the preview.
+            cancel()
+            val request = revision
             val start = nowMs()
-            armed = if (start >= 0 && timeoutMs > 0) Arm(shown, start) else null
+            if (revision == request && start >= 0 && timeoutMs > 0) armed = Arm(shown, start)
         }
     }
 
