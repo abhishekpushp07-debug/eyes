@@ -16,6 +16,8 @@ Seen: A small title compiled through Emitter: question 'Which door?' with answer
 
 Mend: Give RoadStates the choice.<pc> direction. With a deadline and no onTimeout keep the state from before the question. With onTimeout let that answer settle the question, even when it is a wrong one. Test it against the engine with Input.Timeout.
 
+**Second reader: it stands.** Shown at 027dc974d by playing the same pack with the engine. A card with a deadline and no onTimeout, then a passage for 'neither left nor right': the map calls it closed, the engine plays it after [Timeout(0), Send]. A RETRY question whose onTimeout is the wrong answer, then a passage 'not right': closed in the map, played after [Choose(0,0), Timeout(0), Send]. Cause: RoadStates.after (RoadStates.kt:79-89) never looks at direction 'choice.<pc>'. A writer is told that a passage which players see can be deleted. Mend: with a deadline and no onTimeout keep the state from before; with onTimeout add that option's flags, wrong or not, as a way that settles. A deadline of 0 or less counts for nothing, as in ResolveDialog.kt.
+
 **S01/2 · P51.14 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt:39 and :43
 
 Passages are called closed when the player answers an optional question, or a proof he set aside, only after another answer. Optional questions are dropped without a last fold when they close, and proofs with patience are never kept as open.
@@ -23,6 +25,8 @@ Passages are called closed when the player answers an optional question, or a pr
 Seen: Script A: optional 'Look in the drawer' {F}; % IF -F with a question {X} inside; then a scene line that closes the optional one; then % IF F+X at line 15. Script B: a proof question {F}, PROOF PATIENCE with closesAt 12; % IF -F with a question {X} inside; then % IF F+X at line 15. Both compile. Searching all inputs, the engine plays line 15 in both. The map answers '1 passage can never be reached' both times.
 
 Mend: Fold a loose question into the states also at the moment it closes. Treat every question the player can set aside (InteractionDef.dismissible) like an optional one. Add OPTIONAL with closesAt and PROOF with PATIENCE to the random seasons of BranchRoadsTest.
+
+**Second reader: it stands.** Shown at 027dc974d. An optional question with closesAt=4, a COMMIT question asked in between, and later a passage that needs both flags: the map calls it closed, the engine plays it after [Choose(0,0), Choose(1,0), Send, Send, Send]. The same for a PROOF with patience that is set aside first: closed in the map, played after [Dismiss(0), Present(0,P01), Choose(1,0), ...]. Cause: RoadStates.kt drops a question at closesAt (retainAll) without one last after(), and only Resolution.OPTIONAL is put into loose, though a proof with patience can be set aside too (Dismiss.kt). Mend: before dropping, apply after() once more, and put in everything that is dismissible.
 
 **S01/3 · P51.14 · serious** · sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt:92-108 (Draft.ask makes only CARD questions with COMMIT or RETRY)
 
@@ -32,6 +36,8 @@ Seen: Break 1: RoadStates.kt:43 'loose.add(def)' removed. All three tests of Bra
 
 Mend: Let Draft also make PROOF, OPTIONAL and timed questions, and compare them with the exhaustive search of the engine as now.
 
+**Second reader: it stands.** Shown at 027dc974d. I removed loose.add(def) for optional questions and took `proof ||` out of the return line in RoadStates.kt, both at once. BranchRoadsTest 3 and BranchMapTest 2 stayed green, and so did all of :sim and :script:compiler (521 tests, 0 failed). The random packs of BranchRoadsTest contain only CARD with COMMIT or RETRY. Mend: let the draft also make OPTIONAL with and without closesAt, PROOF with patience, and deadlines, and let the robot also play Dismiss and Timeout; otherwise new questions prove nothing. This test must be red before 26 and 27 are mended.
+
 **S01/4 · P51.06 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/bind/TimeHeads.kt:50 and bind/ReadingHeads.kt:53, :82, :84
 
 A clip, file, post or comment that does not exist is accepted as the right answer without any message, so the player can never give that answer.
@@ -39,6 +45,8 @@ A clip, file, post or comment that does not exist is accepted as the right answe
 Seen: In a copy of mini I changed the target of one answer to FIND to moment(no-such-clip, 310), then stretch(no-such-clip, 3, 9), thing(no-such-clip, door, 3), detail(no-such-file, made), post(nowhere) and comment(nowhere-3). For all six: no problem in the check, the debug build is written, and the release build names none of them. file(nowhere), line(nowhere, 2) and hotspot(nowhere, x) are refused at line 50, as they should be. The same happens in a Target field of a story table, although docs/bindings/README.md promises that a Target is checked. The robot submits the declared target, so it cannot notice.
 
 Mend: Count the clip or file of these heads as a used file with its line, as @Shows does. Then a missing one gives the usual warning in debug and stops a release. Check regions, posts and comments against their tables, or say in targets.md that they are not checked yet.
+
+**Second reader: it stands.** Shown at 027dc974d in a copy of the mini title. moment(no-such-clip, 310), stretch(no-such-clip, 3, 9), thing(no-such-clip, door, 3), detail(no-such-file, made), post(nowhere) and comment(nowhere-3) compile exactly like the untouched title: not one more problem, also as a release. For comparison, file(nowhere) and hotspot(nowhere, x) are refused with BIND_INVALID and a hint. The question can then never be answered rightly. Mend: check clip and file ids against the title's assets and files, posts and comments against the social table. That table is read after the answers and may stand in another episode, so do this check at season level (as SocialRules does), not in the target head. What a drafts-only missing clip gives should stay a warning outside a release, like ASSET_MISSING.
 
 **S01/5 · P51.06 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/bind/ReadingHeads.kt:88 (String.holds)
 
@@ -48,6 +56,8 @@ Seen: The message in mini became '23:49 Nell: Please यह मेरे पि�
 
 Mend: Compare the words as they stand, levelling only capitals and spaces. Target.Message keeps only folded text, so read the words from the script line itself. Test one Devanagari pair and one currency pair.
 
+**Second reader: it stands.** Shown at 027dc974d. The message says 'मेरे पिता का घर ... ₹500'. phrase(message(...), "पति"), "पता" and "$500" all compile without a word; only a word with other consonants (माता) is refused. Cause: ReadingHeads.holds uses Fold.tokens, which drops vowel signs and currency signs, while the engine compares marked words as they stand (decision 42). So a question with no possible right answer passes. Mend: compare with the same asItStands() on both sides, at word boundaries. Note for S02: the message inside the target is itself packed in folded form, decision 54 changes that; the two mends must go in one after the other or right phrases will be refused.
+
 **S01/6 · P51.06 · serious** · script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt:47-65 (theFormsReadAsTheyAreShown)
 
 The values of several new heads are checked by no test, and no test in :script:compiler holds the card's 'its target matches itself'.
@@ -55,6 +65,8 @@ The values of several new heads are checked by no test, and no test in :script:c
 Seen: Four breaks left all other tests green. stretch(.., 4) loses its tolerance. post(..) returns a comment. detail(asset, field) returns the asset name as the field. clauses(came, ~alone) loses the mark of the struck line. The test only asks that detail, clauses, post and comment are not null, and never reads a stretch with a third number.
 
 Mend: For each head compare the whole target that its example gives, the fourth number of stretch included, and submit that target to itself.
+
+**Second reader: it stands.** Shown at 027dc974d. Four breaks at once: the tolerance of stretch dropped, post(...) made into a CommentTarget, the field of detail replaced by the file's name, the struck mark of clauses lost. TargetHeadsTest 4 and TargetBindingTest 1 stayed green, and so did all of :script:compiler and :sim (521 tests, 0 failed). The test only asks that something comes back. Mend: one assertEquals with the whole target for each head.
 
 **S01/7 · P51.02 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt:30 and :65
 
@@ -64,6 +76,8 @@ Seen: With a table named things registered I wrote a broken file at book/Things.
 
 Mend: Report every regular, non-hidden file under book/ and assets/ that fits no road, with its path. Warn once about a folder named books or Book.
 
+**Second reader: it stands.** Shown at 027dc974d. I put nine broken files into a copy of mini: book/Things.toml, book/things_two.toml, book/things.tml, book/s1/things.toml, books/things.toml, Book/thing2.toml, two clips and a picture on roads that do not exist. TitleWalker.files lists none of them and the title compiles as if they were not there. book/thing.toml with a good name is refused ('No phase of the studio reads this file'). So a capital letter loses a whole table in silence. Mend: every file under book/ and assets/ that fits no road is an error with its path. S01 has it under NEXT for assets/ only; book/ and near names of the folder belong to it. Leave out hidden files and README.
+
 **S01/8 · P51.11 · serious** · tools/book3/second/run.sh on 027dc974d; docs/book3/ledger/s01.csv, row P51.11
 
 The second-system compile is red on the published commit, although the ledger row says exit 0.
@@ -72,6 +86,8 @@ Seen: A clean checkout ended with exit 1 and about 60 error lines: StructureHash
 
 Mend: Add the missing types to standin/ or move the seal files out of the shared modules, until the run gives exit 0 again. Run it at every join and set the row back to built until then.
 
+**Second reader: it stands.** Shown at 027dc974d: 'bash tools/book3/second/run.sh' ends with exit 1. Unresolved: toSortedMap and destructuring in StructureHash.kt:29, StrictMath in scene/PlanSight.kt:10-13, Base64, Signature, PublicKey, KeyPair and javax.crypto in seal/PackSignature.kt and beside it. The row P51.11 says 'exit 0', which it names for f01b49754 of 06:11; the join of S13 brought the new files. Mend: add these to standin/ or give them a road of their own. The order of StructureHash and the numbers of PlanSight must stay the same to the byte, because saves depend on them. And the script must run at every join, since no gate does it.
+
 **S01/9 · P51.05 · serious** · docs/book3/ledger/s01.csv, row P51.05; sim/src/main/kotlin/studio/sim/
 
 Not mended, S01.8: the work of P51.05 is still on no published branch and cannot be checked.
@@ -79,6 +95,8 @@ Not mended, S01.8: the work of P51.05 is still on no published branch and cannot
 Seen: git answers 'malformed object name e7a7c03aa'. The server shows only refs/heads/book3/s01 for this crew. MoveSource.kt, MoveSources.kt and MoveSourcesTest.kt do not exist on it. The row still says built.
 
 Mend: Bring the work onto book3/s01, or take the row out until it is there.
+
+**Second reader: it stands.** Stands in weaker form. The row P51.05 names e7a7c03aa; that object is not in the repository, no branch on the server holds it, and no MoveSource file is in the tree of book3/s01 (tip 063f5fd48). All 11 other rows of s01.csv name commits that are on the branch. New since 08:20: the three files MoveSource.kt, MoveSources.kt and MoveSourcesTest.kt lie in docs/book3/wip/1-crew.patch, so the work is no longer in danger of being lost. But `built` is still wrong: nobody can check it out, compile it or run its test. Mend: apply that patch on the branch and name the new commit, or set the row back to open until then.
 
 **S01/10 · P51.14 · small** · script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt:82 and report/RoadStates.kt:43
 
@@ -462,6 +480,8 @@ Seen: Clean checkout, ':engine:test --tests *PapersTest': 7 of 7 red with NoSuch
 
 Mend: Rename one of the two (for example the private class to PaperTable­Desk or the test object to StatementDesk), run PapersTest and the P71 tests together. After that P59.04 deserves done.
 
+**Second reader: it does not stand.** Mended by S07 itself. At 09cd1f375 it was true: `private class Desk` in Papers.kt:118 and the test's `internal object Desk` (Desk.kt:32) both have the full name studio.engine.paper.Desk. ac3cd9f6a renamed one of them. At 03ad23993 I ran PapersTest with the test object present: 7 of 7 green. Nothing left to do.
+
 **S07/2 · P59.19 · serious** · surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt:99 (rest returns -FARTHEST when touch is null)
 
 Pieces overlap as soon as the loose one is shoved more than half its length aside: it can be pushed right over the held piece, and the screen then says 'The edges meet all along' and offers 'Use this piece', also for a stranger.
@@ -469,6 +489,8 @@ Pieces overlap as soon as the loose one is shoved more than half its length asid
 Seen: TornFit.moved(TornPose(slip, 0.2, 0), away = -1): slip 0.49 gives away 0.054; slip 0.51, 0.55 and 0.6 give away -0.6 with lies = true and light = NONE. The same with real touch events on the tool at 412 dp: finger 210 px left, then 330 px up on 'Half from the bin'. The state goes from 'Not touching yet' to 'The edges meet all along', the confirm word appears, and the picture shows the piece lying over the writing of the held one. The done-when says that pieces never overlap; paperNeverPassesThroughPaper only slips by about 0.01.
 
 Mend: Limit slip to the range in which touch() has a value, or let rest() keep the last known rest (at least 0) beside the sheet; lies must be false when touch is null. Add a test that slips to both ends and pushes up.
+
+**Second reader: it stands.** Shown at 03ad23993. TornFit.moved with away -1 leaves the pieces overlapping: slip 0.4 becomes 0.068, and 0.51/0.55/0.6 become away -0.6 with lies=true and light=NONE (TornPose.kt:99, rest() returns -FARTHEST when touch is null). With a real finger on the tool, for the stranger's half and for the coat half, the state goes from 'Not touching yet' to 'The edges meet all along' and confirm appears, while the picture shows the piece lying over the writing of the held one. Mend is right: lies must be false when touch is null, and slip must be limited to where the edges can still touch.
 
 **S07/3 · P59.20 · serious** · surfaces/src/main/kotlin/studio/surfaces/paper/FoldDrawing.kt:131-133
 
@@ -478,6 +500,8 @@ Seen: Probe with PaperFolds(across = [0.5], down = [0.5]) on A4 in the real tool
 
 Mend: Draw the down edges (and the shade rectangle beside them) inside the panels of the across axis, so that they are clipped and turned with the paper. Add a sample creased both ways with one picture folded across and one as a packet.
 
+**Second reader: it stands.** Shown at 03ad23993 with PaperFolds([0.5],[0.5]). Folded across (state 'Folded: 210 by 149 mm'), vertical lines run from the sheet up to the top edge through the heading. With the packet on its side, lines run to the right edge. Cause: in FoldDrawing.kt:131-133 the flap paints edges and shade of the down axis outside the clip of the across axis. Mend is right: draw them inside both clips.
+
 **S07/4 · P59.21 · serious** · surfaces/src/main/kotlin/studio/surfaces/paper/BarRuler.kt:133, BarSurface.kt PaperBar.says, script/model/.../story/PaperEdges.kt:182 (PaperBar.covers)
 
 A Hindi word laid over a bar falls apart: every UTF-16 unit is drawn alone in its own cell, so vowel signs stand alone on dotted circles, and the length counts vowel signs as letters.
@@ -485,6 +509,8 @@ A Hindi word laid over a bar falls apart: every UTF-16 unit is drawn alone in it
 Seen: Word 'पिता' over a bar of 2: the picture shows प, a loose ि, त and a dotted circle on top of each other, and the line says 'पिता 2 अक्षर लंबा है', although a reader sees two letters. Over a bar of 4 it says that it fits exactly. covers('पिता') works with length 4, 'पति' with 3. No test of S07 for bars has a word in Devanagari, which decision 42 asks for.
 
 Mend: Split words into grapheme clusters (BreakIterator) for the ruler, for says and for covers, and say in docs/bindings/papers.md that a bar has one block for each such letter. Test one pair in Devanagari.
+
+**Second reader: it stands.** Shown at 03ad23993 (BarRuler.kt:133, PaperBar.says). पिता over a bar of 2 is drawn as separate units with dotted circles and the text says it is 2 letters too long; over a bar of 4 it says it fits. CORRECT THE MEND: do not put BreakIterator into script/model. That module is also compiled by tools/book3/second, and the count of conjuncts depends on the platform: on Java 21 दफ़्तर counts 4 and क्षमा 3. That newer Android libraries join conjuncts is from knowledge, not tested. Decision 59 names studio.kernel.Graphemes, which uses the pattern \X and gives the same Java numbers (I ran \X itself). Use that one place in ruler, says and covers, and pin one word with a conjunct in a test on Android, or the check and the picture can disagree on the phone.
 
 **S07/5 · P59.15 · serious** · ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt:62-69 (each) and 45-51
 
@@ -494,6 +520,8 @@ Seen: TypedSheet with sinks 'क', worn 'प' and the line 'पिता की 
 
 Mend: Widen each range to the whole grapheme cluster before the style is laid on it, and add a Hindi line with vowel signs and a danda to MachineTextTest and to the picture.
 
+**Second reader: it stands.** Shown at 03ad23993. TypedSheet with a sunk क and a worn प draws dotted circles in पिता, की, किताब, किसी, पीछे and खिड़की; the same page without the fault is correct. Cause: MachineText.kt:62-69 and 45-51 style and shift single Kotlin characters. The pieces cut for the tool show the same. Mend: style whole written letters with studio.kernel.Graphemes, as decision 59 says; a machine fault on a consonant then moves the whole letter with its vowel sign.
+
 **S07/6 · P59.15 · serious** · docs/book3/hand/s07-files.patch (MachinePageShotsTest) and ledger/s07.csv
 
 The [SHOT] check 'four machines on one sheet' does not exist in the branch. It is only text inside a patch for S06, so no build of S07 runs it.
@@ -501,6 +529,8 @@ The [SHOT] check 'four machines on one sheet' does not exist in the branch. It i
 Seen: At 09cd1f375 no test and no golden shows four machines; MachinePageShotsTest and files-four-machines-*.png appear only as added files inside docs/book3/hand/s07-files.patch. The ledger lists the picture as a check of P59.15.
 
 Mend: Put the same picture into the tests of :ui:phone or :surfaces with TypedSheet, where S07 can run it, or keep P59.15 built until S06 has applied the patch and the test is green on joined.
+
+**Second reader: it stands.** Stands as a fact, but the ledger is honest. No picture and no test with four machines exists on s07 (6ac92ded3), s06 (2f017054e) or joined (1c83e8f50): file search gives 0. It exists only inside docs/book3/hand/s07-files.patch (MachinePageShotsTest). The row P59.15 says so itself ('the picture waits for S06') and is `built`, not `done`. Consequence: the row may not become done before S06 applies the patch and the picture is recorded and looked at. Nothing to change in S07's code.
 
 **S07/7 · P59.16 · serious** · surfaces/src/test/kotlin/studio/surfaces/paper/PaperShotsTest.kt (oneMachineOrTwo); ui/phone/src/main/kotlin/studio/ui/phone/paper/CutPair.kt:85
 
@@ -510,6 +540,8 @@ Seen: Clean checkout of 09cd1f375: oneMachineOrTwo fails on paper-machine-w360dp
 
 Mend: Decide which gap is right, look at the seven machine pictures and record them again, then run PaperShotsTest.
 
+**Second reader: it does not stand.** Mended by S07 in 84887e666 and 846465737: the pictures were recorded again for the 4 dp gap. At 03ad23993 I ran PaperShotsTest: 4 of 4 green, oneMachineOrTwo included.
+
 **S07/8 · P59.16 · serious** · ui/phone/src/main/kotlin/studio/ui/phone/paper/TypedCut.kt:59 (and take(SHORT), SENTENCES)
 
 The cut-out word loses its last vowel sign in Hindi, and cuts can end inside a syllable, so the row shows a word that is not on the page.
@@ -517,6 +549,8 @@ The cut-out word loses its last vowel sign in Hindi, and cuts can end inside a s
 Seen: TypedPaper.cut for the line 'पिता की चाबी दफ़्तर में है। ...': sinks 'प' gives 'पित' instead of 'पिता'; the line gap cut ends in 'किसी ने पीछे क' instead of 'की'. The cause is trim { !it.isLetterOrDigit() }, which takes a vowel sign for punctuation.
 
 Mend: Keep combining marks when trimming and cut only between grapheme clusters. One Hindi case in MachineSurfaceTest or MachineTextTest.
+
+**Second reader: it stands.** Shown at 03ad23993 (TypedCut.kt:59 and the cuts with take). For a sunk प the tool offers 'पित' out of पिता; for a worn म 'मेज', the dot of मेज़ is lost; a longer piece ends 'किसी ने पीछे क'; the picture of the tool shows 'खिड़क'. Mend: cut at whole written letters (studio.kernel.Graphemes), and the answer that is compared must be cut by the same rule, otherwise the right piece no longer matches the fault it proves.
 
 **S07/9 · P59.17 · serious** · surfaces/src/test/snapshots/paper-light-*.png; ui/phone/src/main/kotlin/studio/ui/phone/paper/LitSheet.kt:52-54
 
@@ -526,6 +560,8 @@ Seen: The card asks for overhead, left, above and right, as stills and through t
 
 Mend: Add stills-above, stills-right and shader-right and at least one dark still to LightSurfaceTest.
 
+**Second reader: it stands.** Shown at 03ad23993. LightSurfaceTest takes six pictures: overhead, shader from the left, shader from above in the dark, stills from the left, chosen twice. None from the right, none of the stills from above, no dark one of the stills, though the card asks for overhead, left, above and right, as stills and through the shader, dark and light. I replaced RIGHT and TOP by LEFT in stills() (LitSheet.kt): LightSurfaceTest 2 of 2 stayed green (19 tests of the four paper classes, 0 failed). Mend: add the missing pictures; the ones of stills from the right and from above catch this break.
+
 **S07/10 · P59.19 · serious** · surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt:49-63
 
 No test of the real build moves a piece with a finger, and none has an upright tear.
@@ -533,6 +569,8 @@ No test of the real build moves a piece with a finger, and none has an upright t
 Seen: Break 1: drag() with along and side times zero, so a finger moves nothing. Break 2: turnSign() always positive, so an upright tear turns the wrong way. TornPoseTest, PaperReaderTest and PaperShotsTest stay green for both, at 30ab1d06c and at the tip. PaperFingersTest exists only on the desk bench, which by its own rule never counts as the Android build. In my picture of two A6 halves with an upright tear at 360 dp, about a quarter of the right half lies outside the screen even when closed.
 
 Mend: Send touch events in one Android test (as OrderRowInputTest does): shove, push up, turn. Add a sample with an upright tear and centre the closed pair.
+
+**Second reader: it stands.** Shown at 03ad23993. I multiplied both ways of the finger in TornTable.drag by 0, so the piece can only be turned, and let turnSign always return FORWARD, so an upright tear turns the wrong way. TornPoseTest 5, PaperReaderTest 8 and PaperShotsTest 4 all stayed green. No sample with an upright tear exists; my own picture of one shows the right half running out of the screen at 360 dp even when closed. Mend: a test that pulls with a real finger on TornSurface for a level and an upright tear and reads slip, away and lean, plus one upright picture at 360 dp. The size at 360 dp needs a repair too, a test alone is not enough.
 
 **S07/11 · P59.20 · small** · surfaces/src/main/kotlin/studio/surfaces/paper/FoldTable.kt:52, FoldStage.kt:50
 
@@ -634,6 +672,8 @@ Seen: Mounted app, real session. Post by Ann at 20:01 with tallies 4 (20:00) and
 
 Mend: When line.change.gone is true and it is not the player's kept wording, return the PostView without likes, reel and comments, or, if a deleted post shall keep its comments on purpose, freeze likes at the minute of the deletion and change the sentence in the work order. Test: a post with a later tally and a later comment, taken down in between.
 
+**Second reader: it stands.** Shown again at S09's tip 10e4464ad. After a post is taken down at 21:00 the feed says 'Ann, 20:01. 90 likes. 2 comments. Taken down at 21:00'. The page shows both comments, also 'Why did you delete it' from 21:05. Likes still grow from 4 to 90 at 22:00, and a deleted reel keeps the words 'A hand on a door'. Card P63 says: a comment whose post is gone is not shown (SocialFold.kt, Host.post). Mend is right, with one condition: what the player kept must stay in Feed.kept in the words of that moment.
+
 **S09/2 · P63.03 · serious** · engine/src/main/kotlin/studio/engine/social/SocialFold.kt:155-167 (Host.story)
 
 A story that was taken down still counts as up: its ring burns on, the time left is still told, and watchers and comments go on arriving. Nothing says that it is gone.
@@ -641,6 +681,8 @@ A story that was taken down still counts as up: its ring burns on, the time left
 Seen: Fold probe: story of 600 minutes, taken down at 21:00. At 21:06 up=true, left=544, body=null. At 23:00 up=true and a watcher of 22:00, an hour after the deletion, is listed, with both comments. In the mounted app the strip says 'Story by Ann. 8 hours left.' for the empty story at 21:05 and at 22:00.
 
 Mend: Treat a story whose change is gone like an ended one at the minute of the deletion: left 0, no watchers, no comments, endsAt = the minute it was taken down, and a word that says 'Taken down'. Test it in StoryLifeTest and in the strip.
+
+**Second reader: it stands.** Shown again at 10e4464ad (SocialFold.kt, Host.story). A story taken down at 21:00 has body=null, but at 21:05 up=true with 565 minutes left, and at 23:00 up=true with 450 left while its watchers grow from 1 to 2 and its comment stays. The strip still says 'Story by Ann. 9 hours left.' Mend: end a story at the moment of deletion, with no watchers and no comments, unless the player kept it.
 
 **S09/3 · P63.15 · serious** · apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt:86 (StoryDeck.start, coerceAtLeast(FIRST))
 
@@ -650,6 +692,8 @@ Seen: Mounted app: Ann's story was taken down, Ben's is up. Touching 'Story by A
 
 Mend: If the story asked for is not among the opened ones, leave the screen instead of starting at the first. Test: the first one is over, others are up; nothing is shown and nothing is marked as seen.
 
+**Second reader: it stands.** Shown again at 10e4464ad. A touch on 'Story by Ann' (taken down) opens 'Ben, 20:05, Ben lights'. StoryScreen opened alone with first='ann' and no words for ann reports look('ben') although nobody touched Ben, so Ben counts as seen. Cause: StoryDeck.start with coerceAtLeast(FIRST), StoryScreen.kt:86. Smaller than claimed: a ring that ran out normally cannot be touched ('does not answer'). So it concerns only taken-down stories and, from reading the code, the return after a kill. Mend: when the wanted story is not among those opened, show that it is gone or go back, and never call look for another one.
+
 **S09/4 · P63.15 · serious** · engine/src/main/kotlin/studio/engine/social/Attend.kt:42 (touchKeep); StoryScreen.kt:178
 
 What was taken down, or has ended without being kept, can still be kept, and its words come back. The rule 'you learn it by losing something once' can be walked around.
@@ -657,6 +701,8 @@ What was taken down, or has ended without being kept, can still be kept, and its
 Seen: Real session: a post taken down has words = null, Social.keep returns SavePin(pond, 1), and after playing it Feed.kept is ['Home by nine']. A story that ended (up=false, words=null) has the words 'Look at this sleeve' and kept=true after Social.keep. On the screen: a story taken down while it is open, after turning away and back, shows an empty frame 'Up until 08:10', '2 people watched' and still the word 'Keep'. In the app the same touch gave back 'Ann secret'.
 
 Mend: Social.keep returns null when line.body is null and the player does not hold it yet; an existing pin can still be given back where that is wanted. Ask the engine and not only the page. Tests: keep on a deleted post, on an ended story and on a deleted story.
+
+**Second reader: it stands.** Shown again at 10e4464ad. I opened Ann's story, it was taken down while open, I turned to the next and back: the page has no words any more but offers 'Keep'. After the touch the button says 'Let go' and Feed.kept = ['Ann secret']: the deleted words are back. Social.keep also returns SavePin for a deleted post whose body is null, though its page does not offer the button. Cause: Attend.kt:42 touchKeep never looks at the body, and StoryScreen Hands shows Keep for up && take. CORRECT THE MEND: refuse only SavePin when nothing is left to read; DropPin must go on working, or the player could never let go of something he kept before the deletion.
 
 **S09/5 · P63.13 · serious** · apps/social/src/main/kotlin/studio/apps/social/feed/FeedRows.kt:39 (key 'post:' + id); engine SocialFold.kt (named)
 
@@ -666,6 +712,8 @@ Seen: Mounted app with a post 'tea' and a reel 'tea' in one episode: IllegalArgu
 
 Mend: Make the row key from the place (episode/thread/seq), which is unique, as NoteFace already does, and let the compiler refuse an id used twice across kinds and episodes. Test: a post and a reel with one id, and the same id in two episodes.
 
+**Second reader: it does not stand.** True at 81380dc38: the same post id in two episodes makes the feed fail with IllegalArgumentException 'Key "post:tea" was already used', and the screen still does so if given such data (I saw it at 10e4464ad too). But S09's tip refuses such a title: SocialRules.twice (25775ca4e) compares the ids of the whole season and reports 'Two things are called ...' in the second episode's file. SocialRulesTest, which checks exactly this, is green, 8 of 8, at 10e4464ad. No title that compiles can reach the crash. Do not make the keys unique by adding the episode: comments of a later episode name the post by its id.
+
 **S09/6 · P63.13 · serious** · apps/social/src/main/kotlin/studio/apps/social/feed/Faces.kt:100 (person)
 
 The feed shows the full number of somebody whose number is masked in the chats.
@@ -674,6 +722,8 @@ Seen: Contact of kind UNKNOWN_NUMBER named '+91 90000 00000' posts in the feed. 
 
 Mend: In Faces.person use maskedNumber(contact.name) for ContactKind.UNKNOWN_NUMBER and leave the portrait out, as the chat does. Do not fall back to the raw contact id when the contact is missing. Add one test.
 
+**Second reader: it stands.** Shown again at 10e4464ad. For a contact of kind UNKNOWN_NUMBER named '+91 90000 00000', Faces.person (Faces.kt:100) gives the full number, while the chat's maskedNumber gives dots only. The feed therefore shows what the rest of the phone hides. Mend: pass the name through the same maskedNumber in Faces.person, also for the letters in the picture circle and for the spoken text.
+
 **S09/7 · P63.01 · serious** · script/model/src/main/kotlin/studio/script/model/story/Social.kt:122 (StoryTable("social", serializer()) without picture = true)
 
 Mending one letter in a description, or changing a number of likes, makes every player who is in the middle of that episode start it again.
@@ -681,6 +731,8 @@ Mending one letter in a description, or changing a number of likes, makes every 
 Seen: Two packs that differ only in Account.about ('Late trians' and 'Late trains') have different structure hashes, and so do two that differ only in one like count (4 and 5). By reading, not by a restore run: UpdatePolicy.kt answers a different structure hash with RESTART. The tables 'stream' and 'edits' of the same crew are picture tables and do not do this, and StructureHash itself says never to include a caption or a line. The breaks of the types themselves (blank words of a reel, the name of an effect) turned SocialTableTest and StreamsModelTest red.
 
 Mend: Declare the table with picture = true, before any tester build exists, because it moves the data from tables to direction. Test: a changed about text and a changed tally keep the structure hash.
+
+**Second reader: it stands.** Shown again at 10e4464ad. Correcting one word in an account's text changes StructureHash from 0cb0b3b3ab0e to ea157c0a200a, and changing a number of likes from 82509180adb2 to 968ef6a7c466. UpdatePolicy.update restarts the episode when the hash differs. Social.kt:124 is StoryTable("social", serializer()) without picture=true. Mend is right and is now decision 60. Nothing in the engine's rules reads this table; the only reader is FeedLines.kt, for the screen. Look once that this reader finds the table in its new place.
 
 **S09/8 · P63.03 · small** · engine/src/main/kotlin/studio/engine/social/SocialFold.kt:164
 
@@ -750,6 +802,8 @@ Seen: My engine test: a question with 8 s, 3 s spent, Pause, 7 hours away, Resum
 
 Mend: Let thaw() hold the clocks while its recap is open, in the same way as after a restore, and start them when the recap is left. Add the test pause, 7 h, resume, one minute, no Timeout.
 
+**Second reader: it stands.** Shown at 8b135d241. Pause at 3 s, stay away 7 hours, Resume: the recap is on the screen and the deadline runs with 5000 ms left; one minute later inputs=[Timeout(0)], the question is answered while the recap covers it (PlaybackControls.kt:39, thaw). THE MEND MUST BE CORRECTED. I tried 'hold while recap != null': 5 existing tests turn red (DeadlineTest x2, DeadlineLoopTest, PauseResumeTest x2), because the recap is set after far shorter breaks too. And Intent.DismissRecap is ignored when restoredRecap is null (SessionPlayback.kt:131-138), so the story then stands still for ever. Right: hold only after more than RETURN_AFTER_MS (6 hours, the phone's own limit for showing it), and let DismissRecap free a recap held in memory, also when no recap page is shown because the episode has no clock.
+
 **S10/2 · P64.07 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/resolve/ThreadResolver.kt:66 with kernel/src/main/kotlin/studio/kernel/Slug.kt:6
 
 Two callers whose names are written in Hindi cannot both have a call in one title.
@@ -757,6 +811,8 @@ Two callers whose names are written in Hindi cannot both have a call in one titl
 Seen: My compiler test with the made-up contacts मीना and मीनू, each with '@ CALL · <name>': ERROR SEMANTIC_THREAD_COLLISION 'Two thread headings share an identifier. Rename one heading or assign distinct IDs.' and after it 'Somebody else is on the line.' The slug keeps only a-z and 0-9, so both headings become 'call'. Declaring both threads in the cast with ids of their own, which the message advises, gives the same error. One Hindi caller compiles, with the thread id 'call'.
 
 Mend: Build the id of a call thread from the id of the contact (call-<contact id>) and not from the written heading, and let a declared id win before slugs are compared. Test two Devanagari names that differ only in a vowel sign.
+
+**Second reader: it stands.** Shown at 8b135d241. Two contacts मीना and मीनू: SEMANTIC_THREAD_COLLISION at line 9 and 'Somebody else is on the line', the title does not compile. The same with threads declared as call-ravi and call-maa. One Hindi caller alone gets the thread id 'call'. Cause: ThreadResolver.kt:66 makes the id from the written name, and Hindi letters vanish. Mend: use the contact's id. Condition: the id changes only where contact id and written name differ; no title outside _fixtures uses `@ CALL` today, so no save is touched now. Later it would break running saves, so do it before the first title uses calls.
 
 **S10/3 · P64.07 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt:89 (Item.Choice)
 
@@ -766,6 +822,8 @@ Seen: Two scripts in my compiler test: in one every answer hangs up ('- [ok] Bye
 
 Mend: Walk the lines of each answer like the arms of a branch: the call is closed when each road has closed it, and half open when only some have. Test both scripts.
 
+**Second reader: it stands.** Shown at 8b135d241. A call in which every answer hangs up, and a call with the end in only one answer, are both refused with STORY_RULE_FAILED at line 5, 'This call never ends' (CallResolver.kt:89, Item.Choice is not looked into). Playing such a call needs no new code: CallScript already reads an end inside an answer. Mend: look inside the answers. A road counts as ended only if every answer ends the call or the text after the choice does; otherwise a call that really stays open on one road would pass.
+
 **S10/4 · P64.10 · serious** · engine/src/main/kotlin/studio/engine/query/CallLog.kt:149 (connect) and :165 (open is cleared only in end)
 
 The call log can put a call under the wrong person and lose the real one, because an unanswered ring stays open until any call ends.
@@ -773,6 +831,8 @@ The call log can put a call under the wrong person and lose the real one, becaus
 Seen: My engine tests, built from story events. (a) Ravi rings, nobody answers, the story goes on, later an off-screen 'call ended · Maa · 52 s': the log has one row, Ravi, Answered, 52 s, and none for Maa. (b) The same after 'Calling · Ravi': Ravi, Placed, 52 s. (c) Maa rings and is not answered, later a call on Ravi's line without a ring: Maa, Answered, 52 s, Ravi is missing. The order of P64.07 allows an end without its call as something that happened off the screen.
 
 Mend: Connect an end or a spoken line only to an open call of the same contact, otherwise add a new row. Clear open when a missed call, another person's call or an end by somebody else comes. Test the three cases.
+
+**Second reader: it stands.** Shown at 8b135d241 (CallLog.kt:149 connect, :165). Ravi rings and nobody answers, later a call with Maa ends: the list has one row, 'Ravi, answered, 52 s'. Dialling Ravi, then Maa ends: 'Ravi, placed, 52 s'. Maa rings and is missed, later Ravi's line: 'Maa, answered, 52 s', and Ravi is missing. So the list, a piece of evidence, names the wrong person. Mend: an open ring may be continued only by the same contact, otherwise it is closed as missed and a new row starts.
 
 **S10/5 · P64.10 · small** · engine/src/main/kotlin/studio/engine/query/CallLog.kt:100
 
@@ -834,6 +894,8 @@ Seen: On the untouched checkout, g.sh :app:testDebugUnitTest --tests '*PluginWir
 
 Mend: Register the case tool in P72Wiring, or add it to PluginWiring.pendingTools with the pocket that will bring it. Then run the test again on joined.
 
+**Second reader: it does not stand.** Mended. eb92aed27 names the one tool still waiting in PluginWiringTest (waitingTools = setOf("case")). At joined eec2e1626 I ran it: 9 of 9 green. What remains is only the honest note that the tool 'case' is not mounted yet.
+
 **S11/2 · P65.06 · serious** · build-logic/convention/src/main/kotlin/GateScope.kt:27 (readers) and GateScopeTest.aNewTitleIsReadByTheCompilerAndPlayedByTheRobotOnly
 
 After a merge that changes a title, the join gate leaves out modules whose tests read titles. This is how the red PluginWiringTest slipped through.
@@ -841,6 +903,8 @@ After a merge that changes a title, the join gate leaves out modules whose tests
 Seen: I changed titles/_fixtures/p72/title.toml, titles/_fixtures/exprs.txt and docs/bindings/README.md and ran gateFast -Pstudio.gate.base=HEAD --dry-run. It plans only the tests of :script:compiler, :script:cli and :sim. But :app reads every compiled title (PluginWiringTest), :kernel reads exprs.txt (kernel/build.gradle.kts:9), and :engine, :script:model, :render:scene3d, :apps:evidence and :surfaces read titles/_fixtures as well. A change under docs/bindings/ alone plans no test at all, although BindingsReferenceTest reads that folder: the entry docs/bindings.md does not match it. docs/gate.md promises the modules that read titles, and does not list this under what is left to the whole gate.
 
 Mend: Add every module that reads titles or build/titles to readers, and add docs/bindings/. Best: derive the list from the declared test inputs, or let GateScopeTest compare it with them.
+
+**Second reader: it stands.** Stands in part. Dry runs of gateFast with a base at joined 1c83e8f50 and one commit before: a changed titles/_fixtures/mini/seasons/s1/e1.story or p72/title.toml starts only the tests of :sim, :script:cli and :script:compiler. The tests of :engine, :app, :apps:chat, :apps:files, :surfaces, :ui:phone and :panel read build/titles, the compiled titles, and are skipped, though docs/gate.md promises 'the modules that read titles'. A changed docs/bindings/README.md starts no test at all, though BindingsReferenceTest and TargetHeadsTest read docs/bindings: the map (GateScope.kt, readers) has only 'docs/bindings.md'. Not true any more: exprs.txt does start :kernel. Mend: after a title counts as changed, add the modules whose build file depends on compileTitles, and add 'docs/bindings/'. GateScopeTest.aNewTitleIsReadByTheCompilerAndPlayedByTheRobotOnly pins today's behaviour on purpose, so it must change in the same commit, together with the price in minutes.
 
 **S11/3 · P65.04 · serious** · docs/book3/pockets.json (missing on book3/joined and book3/s11); tools/book3/pockets.py run(); LedgerCheckTask.kt:78
 
@@ -850,6 +914,8 @@ Seen: ledgerCheck on the checkout prints 'is not in pockets.json' for all 69 Boo
 
 Mend: Settle the 17 errors with the crews and commit the index at the join, or let the tool write the good phases and report the rest. Read phase-63-forms.md too, or give those pockets regular numbers.
 
+**Second reader: it stands.** Stands with corrections. docs/book3/pockets.json is on no branch: not on joined 1c83e8f50, not on s11. Therefore ledgerCheck reports all 139 rows of the Book 3 ledgers as 'is not in pockets.json' at eec2e1626 and checks nothing else about them. Not true any more: the tool no longer refuses to write; run() writes the clean phases and says that only the keeper writes the file. Two things for the keeper: 18 phases would still be left out (51, 52, 54, 56, 57, 59, 60, 62-64, 66-73; 157 errors in their orders). And pockets.py reads only phase-NN.md, so phase-63-forms.md is never read and the built rows P63.26, 32, 33 and P63.35 would stay unknown even with the file.
+
 **S11/4 · P65.04 · serious** · build-logic/convention/src/main/kotlin/LedgerCheckTask.kt:109 (standing), LedgerCheckTaskTest.aDonePocketStandsOnEveryOpenMarkButNotOnBlockedWaitingOrMissing, docs/gate.md
 
 The guard allows what decision 23 forbids: a done pocket may stand on a built one, and a done pocket needs no test file.
@@ -858,6 +924,8 @@ Seen: With a generated index and the report half switched off, ledgerCheck raise
 
 Mend: For Book 3 rows accept only done as the ground of done, and refuse done when a card with a JVM or SIM check names no test. Turn the test and the paragraph in gate.md round. If pending-device should count as ground, ask the CTO for that exception.
 
+**Second reader: it stands.** Stands for the main point. LedgerCheckTask.kt:106 (joined and s11, same line): standing = laterMarks without blocked and waiting, so `built` is accepted as the ground of `done`; LedgerCheckTaskTest.aDonePocketStandsOnEveryOpenMark... pins it. Decision 23 says a pocket whose foundation is `built` stays `built`. On joined 1c83e8f50 this already hides six done rows on built ground: P57.04 on P57.02, P57.08 on P57.06, P54.02 on P54.01, P70.02 and P70.03 on P70.01, P70.08 on P70.01 and P51.02. The other half is mostly mended: since 2a81954d2 done with a JVM check and no named test is refused; from reading, only a check that is SIM alone still passes. Mend: forbid `built` as ground for phases above 50, change test and docs/gate.md with it, and set those six rows back in the same commit or the gate turns red. The marks pending-device, pending-live and pending-story are for the coordinator to decide; the decision names only `built`.
+
 **S11/5 · P65.01 · serious** · apps/files/src/main/kotlin/studio/apps/files/find/Findable.kt:23
 
 checkGenericity is red on the untouched joined code, so every gate stops there.
@@ -865,6 +933,8 @@ checkGenericity is red on the untouched joined code, so every gate stops there.
 Seen: g.sh checkGenericity on the clean checkout fails with one line: Findable.kt:23 holds a forbidden title word in a comment. The file came with S09's 76fdae2f2, and book3/joined 9cc4732f8 holds the same line. The hand page asks S05 to reword the same word elsewhere, but does not name this file.
 
 Mend: Reword the comment in Findable.kt. Let fresh.sh or the join script run the four source guards on the merged tree before the push.
+
+**Second reader: it does not stand.** It was true at S11's tip c3af4e279: checkGenericity failed at Findable.kt:23 with a listed word. Mended on joined by f20e1e329. At joined eec2e1626 I ran checkGenericity: green, 89 words. S11's present tip d0c42f1c0 has the same mended line. Only S09's own branch still has the old one; joined's version must win when S09 is merged next.
 
 **S11/6 · P65.06 · small** · build-logic/convention/src/main/kotlin/GateScope.kt:64 (leftToTheWholeGate)
 

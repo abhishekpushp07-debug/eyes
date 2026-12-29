@@ -34,7 +34,7 @@ public object P58Words {
     public const val SHUT: String = "photos.shut"
     public const val UNOPENED: String = "photos.unopened"
     public const val FRAME: String = "photos.frame"
-    public const val DRAWN: String = "record.drawn"
+    public const val DRAWN: String = "photos.record.drawn"
     public const val STOP: String = "photos.stop"
     public const val SPOT: String = "photos.spot"
     public const val COUNT_ONE: String = "photos.count.one"

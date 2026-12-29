@@ -26,3 +26,13 @@ internal class Branches {
         }
     }
 }
+
+/** For each op the `JumpUnless` of the branch it stands in. Blocks are flat, so one look back is enough. */
+internal fun List<Op>.blocks(): List<Int?> {
+    var block: Int? = null
+    return mapIndexed { pc, op ->
+        val open = block?.takeIf { pc < (this[it] as Op.JumpUnless).to }
+        block = if (op is Op.JumpUnless) pc else open
+        open
+    }
+}

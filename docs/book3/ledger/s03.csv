@@ -1,0 +1,13 @@
+id,status,commit,date,checks,notes
+P53.01,done,9e8435365,2026-12-29,"JVM#1=tests=4, failed=0, mutations_caught=3 of 3","built by lead, checked by A; who is a member at an op is subtracted by P53.09, the table knows no members"
+P61.01,done,2d329d09e,2026-12-29,"JVM#1=tests=6, failed=0, mutations_caught=4 of 4","built by lead, checked by A; one fault found and mended (a conditional hand hid a gap)"
+P61.02,done,0cc9fab3d,2026-12-29,"JVM#1=tests=6, failed=0, mutations_caught=1 of 1","built by lead, checked by A"
+P53.03,done,c4c5372f9,2026-12-29,"JVM#1=tests=5, failed=0, mutations_caught=2 of 3; mini byte for byte=same, demo-two=same","built by A, checked by B; the packs of both titles were compiled with and without the table of watchers in the compiler and have the same sha256"
+P53.09,pending-build,72485fc8d,2026-12-29,"JVM#1=tests=10, failed=0, mutations_caught=6 of 7","built by B, checked by C; two holes in the tests found and closed; the living mutation changes nothing; SessionState.story() answers null until S02's story index is in the frame, so the app shows nothing yet"
+P53.10,pending-build,d6ffac878,2026-12-29,"JVM#1=tests=12, journals=500, frames_with_sign=582, without=13186, untrue=0, failed=0, mutations_caught=8 of 10","built by B, checked by C; the two that live want a deleted last message and a reminder in the line; waits for S02's story index like P53.09"
+P53.11,pending-build,315ee6e3a,2026-12-29,"JVM#1=tests=4, failed=0, mutations_caught=3 of 3","built by B, checked by C; waits for S02's story index like P53.09"
+P53.02,done,4888f03fc,2026-12-29,"JVM#1=tests=2, bad_files=18, failed=0, mutations_caught=1 of 2","built by A, made a typed table by lead, checked by B and A; the uncaught one (a phone in hand needs no name) wants one good row"
+P53.04,done,4888f03fc,2026-12-29,"SIM#1=seasons=400, episodes=800, stuck=0, faults=0, findings=0, ops=163 of 163","built by lead, checked by A; one fault found and mended (a place without its episode)"
+P61.03,done,896d98735,2026-12-29,"JVM#1=tests=4, bad_files=17, failed=0, mutations_caught=2 of 2","built by lead, checked by A; two silent halves found and mended (who beside by, until beside covers); a typed table since 4888f03fc"
+P61.11,done,4888f03fc,2026-12-29,"JVM#1=tests=2, failed=0, mutations_caught=2 of 3","built by lead, checked by A; the uncaught one: a label in an episode before its paper"
+P53.05,done,c5cbf84d1,2026-12-29,"JVM#1=tests=8, failed=0, mutations_caught=5 of 5","built by A, checked by B; all eight cases of the contract have a test; Unless.flags may be null where no flag tells the worlds apart; above 20000 worlds the answer is Yes, so a check that is not sure accuses nobody"

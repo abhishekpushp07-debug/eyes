@@ -9,6 +9,7 @@ import studio.engine.world.World
 import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.EndingTable
 import studio.sim.FirstRight
 import studio.sim.Move
 import studio.sim.MoveKind
@@ -30,6 +31,12 @@ public sealed interface Road {
 
     /** Answers drawn from [seed]. The same seed is the same road for ever. */
     public data class Seeded(
+        val seed: Long,
+    ) : Road
+
+    /** Whatever leads to [goal]. With an even [seed] he answers all else right, with an odd one he draws from it. */
+    public data class Toward(
+        val goal: Place,
         val seed: Long,
     ) : Road
 }
@@ -98,27 +105,45 @@ internal fun Road.play(
     observe: (Step) -> Unit = {},
 ): RunTrace<World, Input> {
     val play = VmRun(episode, title.manifest.vocab, observe)
-    val run = play.play(World.start(title, episode, before), policy(), Rng(seed()))
+    val player = policy(title, episode, before)
+    val heard = Policy<Input> { moves, history, rng -> player.choose(moves.filterNot { it.isMiss }, history, rng) }
+    val run = play.play(World.start(title, episode, before), heard, Rng(seed()))
     check(run.stop == Stop.ENDED) {
         "Episode ${episode.header.episode} on $this stops at input ${run.journal.size}: ${run.stop}"
     }
     return run
 }
 
-private fun Road.policy(): Policy<Input> {
-    val player: Policy<Input> =
-        when (this) {
-            Road.Best -> FirstRight()
-            Road.WrongFirst -> WrongFirst()
-            is Road.Seeded -> Random()
-        }
-    return Policy { moves, history, rng -> player.choose(moves.filterNot { it.isMiss }, history, rng) }
-}
+private fun Road.policy(
+    title: TitlePack,
+    episode: EpisodePack,
+    before: Carry,
+): Policy<Input> =
+    when (this) {
+        Road.Best -> FirstRight()
+        Road.WrongFirst -> WrongFirst()
+        is Road.Seeded -> Random()
+        is Road.Toward -> steering(title, episode, before)
+    }
+
+internal fun Road.Toward.steering(
+    title: TitlePack,
+    episode: EpisodePack,
+    before: Carry,
+): Steering =
+    Steering(episode, before, careful = seed % HALF == EVEN, Rng(seed)).toward(goal, EndingTable.TABLE.of(title))
 
 /** A wrong thing that no option names is counted by the tool on the screen. The engine never hears of it. */
 private val Move<Input>.isMiss: Boolean get() = kind == MoveKind.TARGET && key == null
 
-private fun Road.seed(): Long = if (this is Road.Seeded) seed else FIXED_SEED
+private fun Road.seed(): Long =
+    when (this) {
+        is Road.Seeded -> seed
+        is Road.Toward -> seed
+        else -> FIXED_SEED
+    }
 
 /** Some answers have many right forms, such as a phrase of a message. A road without a seed always takes the same one. */
 private const val FIXED_SEED = 1L
+private const val HALF = 2L
+private const val EVEN = 0L

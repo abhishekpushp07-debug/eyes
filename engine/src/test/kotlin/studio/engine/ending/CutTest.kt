@@ -69,9 +69,12 @@ internal class CutTest {
             }
     }
 
-    /** Every question he settled, on many roads. */
-    private fun everyTurn(check: Case.() -> Unit) {
-        val roads = seasons.flatMap { season -> (FIRST_SEED..ROADS).map { Triple(season, season.play(it), it) } }
+    /** Every question he settled, on many roads. Where a check plays on to the end of the season, fewer have to do. */
+    private fun everyTurn(
+        last: Long = ROADS,
+        check: Case.() -> Unit,
+    ) {
+        val roads = seasons.flatMap { season -> (FIRST_SEED..last).map { Triple(season, season.play(it), it) } }
         val cases = roads.flatMap { (season, first, seed) -> first.turns().map { Case(season, first, it, seed) } }
         assertTrue(cases.size > roads.size, "the roads have questions")
         cases.forEach(check)
@@ -123,7 +126,7 @@ internal class CutTest {
 
     @Test
     fun theSameAnswersGiveTheSameSeason() =
-        everyTurn {
+        everyTurn(WHOLE_ROADS) {
             val cut = cut()
             val answers = old.drop(checkNotNull(cut.file.current).journal.inputs.size)
             val again =
@@ -140,7 +143,7 @@ internal class CutTest {
     /** Two seasons that part at a question are the same file before it, so the cut cannot hold a word of either. */
     @Test
     fun nothingThatCameLaterIsLeftInTheCut() =
-        everyTurn {
+        everyTurn(WHOLE_ROADS) {
             val cut = cut()
             val answers = randomPlay(pack, open(cut), seed.inv())
             val other =
@@ -191,7 +194,8 @@ internal class CutTest {
     private companion object {
         const val START = 0
         const val FIRST_SEED = 0L
-        const val ROADS = 12L
+        const val ROADS = 66L
+        const val WHOLE_ROADS = 11L
         const val BOTH = 2
         const val NOW = 5_000L
     }

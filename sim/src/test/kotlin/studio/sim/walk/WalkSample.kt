@@ -22,6 +22,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.pack.TitlePack
@@ -56,11 +57,13 @@ internal object WalkSample {
         number: Int,
         questions: List<InteractionDef>,
         vararg ops: Op,
+        pins: List<PinDef> = emptyList(),
     ): EpisodePack =
         EpisodePack(
             PackHeader(manifest.id, SeasonId("s1"), number, "Evening", StoryDate(2024, 5, number), "Evening"),
             listOf(Op.Enter(OpContext.InThread(thread)), says("Hello")) + ops + Op.Lock("End", true),
             questions,
+            pins = pins,
         )
 
     fun says(text: String): Op = Op.Say(caller.id, Body.Text(text))
