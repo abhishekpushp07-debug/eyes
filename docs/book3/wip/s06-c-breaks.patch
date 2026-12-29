@@ -1,0 +1,254 @@
+# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (s06-c). NEVER COMPILED, NEVER RUN. DELIBERATE BREAKS: never merge. For P66.24 and the second readings of P66.03 to .16; goes on top of s06-c-walk.patch.
+# Each break sleeps behind the system property studio.break, so one build runs them all, one walk for each: g.sh :app:testDebugUnitTest --tests 'studio.app.walk.Breaks*', then grep 'BREAK ' in the test results (FOUND, STOPPED or MISSED).
+diff --git a/app/src/test/kotlin/studio/app/walk/BreaksTest.kt b/app/src/test/kotlin/studio/app/walk/BreaksTest.kt
+new file mode 100644
+index 00000000..3e779c08
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/BreaksTest.kt
+@@ -0,0 +1,52 @@
++package studio.app.walk
++
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.kernel.TitleId
++import studio.sim.walk.Road
++
++private fun WalkCase.told(name: String, run: () -> List<String>) {
++    System.setProperty("studio.break", name)
++    val said = try { runCatching { run() } } finally { System.clearProperty("studio.break") }
++    val line = said.fold({ if (it.isEmpty()) "MISSED" else "FOUND ${it.joinToString(" | ")}" }, { "STOPPED ${it.javaClass.simpleName} ${it.message}" })
++    println("BREAK $name: ${line.replace('\n', ' ').take(700)}")
++}
++
++@RunWith(ParameterizedRobolectricTestRunner::class)
++internal class BreaksTest(private val name: String) : WalkCase() {
++    @Test fun run() = told(name) {
++        var found = emptyList<String>()
++        stage(if (name == "spoken-pane") HeldPhone("spoken", spoken = true) else HeldPhone("in the hand")) { stage ->
++            val finding = StopFinding(stage.player, stage.finger, stage.words)
++            val road = if (name in setOf("view", "journal", "restore", "page")) Road.Best else Road.WrongFirst
++            val plans = if (name == "c") stage.season(road) else stage.season(road).take(1)
++            val stops = if (name == "restore") listOf(Interrupted(stage.player)) else listOf(WalkSave(stage.player), finding)
++            stage.play(plans, atStop = stops)
++            found = finding.found()
++        }
++        found
++    }
++    companion object {
++        @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++        fun names() = listOf("none", "a", "b", "c", "d", "e", "page", "compare", "view", "journal", "nameless", "hidden", "pane", "restore", "silent")
++    }
++}
++
++@Config(application = BreaksPadTest.App::class)
++internal class BreaksPadTest : WalkCase() {
++    @Test fun run() = told("pad") { stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }; emptyList() }
++    @Test fun wrong() = told("none58wrong") { stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }; emptyList() }
++    @Test fun wrongSilent() = told("c") { stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }; emptyList() }
++    internal class App : WalkApp(TitleId("p58"))
++}
++
++@Config(application = WatchedApp::class)
++internal class BreaksDiscTest : WalkCase() {
++    @Test fun run() = told("disc") {
++        stage { it.play(it.season().take(1)) }
++        (RuntimeEnvironment.getApplication() as WatchedApp).strayed.toList()
++    }
++}
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
+index d9b4112a..6a54ec55 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
+@@ -51,7 +51,7 @@ internal fun BottomRequest.projectTray(
+     if (pending.kind != PendingKind.REPLY) return ProjectedBottom(request)
+     val options = view.options
+     if (options.isEmpty()) return idle
+-    val labels = options.map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
++    val labels = (if (System.getProperty("studio.break") == "e") options.asReversed() else options).map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
+     return ProjectedBottom(request, createTray(view, labels))
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
+index e8b81e8e..2a48596d 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
+@@ -1,5 +1,6 @@
+ package studio.apps.chat.composer
+ 
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.foundation.ScrollState
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
+@@ -70,11 +71,12 @@ internal fun replyChips(
+                 .padding(SPACE.dp),
+             verticalArrangement = Arrangement.spacedBy(SPACE.dp),
+         ) {
+-            options.forEachIndexed { index, option ->
++            (if (System.getProperty("studio.break") == "hidden") options.dropLast(1) else options).forEachIndexed { index, option ->
+                 key(index, option) { replyChip(index, option, disabledLabel, pick) }
+             }
+         }
+         moreBelow(scroll, style, Modifier.align(Alignment.BottomCenter))
++        if (System.getProperty("studio.break") == "pane") Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+     }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
+index 7f95d3d4..02815c9f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
+@@ -241,7 +241,7 @@ private fun Modifier.headerControl(
+     return target.clearAndSetSemantics {
+         if (title) heading()
+         role = Role.Button
+-        contentDescription = label
++        if (!(System.getProperty("studio.break") == "nameless")) contentDescription = label
+         if (active == null) disabled()
+     }
+ }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
+index 5b2f0b19..47bbc105 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
+@@ -237,7 +237,7 @@ internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
+     BubbleInk(
+         (if (outgoing) bubbleOut else bubbleIn).value.toLong(),
+         accent.value.toLong(),
+-        (if (outgoing) onBubbleOut else onBubbleIn).value.toLong(),
++        (if (outgoing) onBubbleOut else if (System.getProperty("studio.break") == "b") bubbleIn else onBubbleIn).value.toLong(),
+         onSurfaceLow.value.toLong(),
+         accent.value.toLong(),
+     )
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+index e3b7f68e..0ffff96f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+@@ -189,11 +189,13 @@ private class Display(
+     ) {
+         val (index, item, previous, next, date) = row
+         val archived = key < Int.MIN_VALUE
++        if (System.getProperty("studio.break") == "d" && item is Item.Bubble && !row.first) return
+         val width = Modifier.fillMaxWidth().observedRow(key)
+         if (item.endsCall(previous, thread.id)) {
+             if (!archived) quoted.submittedRow(item.seq)
+             return
+         }
++        if (System.getProperty("studio.break") == "silent" && item is Item.Narration) return
+         val outgoing = row.outgoing(graphics.cast.player)
+         val first = row.first
+         val last = row.last
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
+index 8d9617b0..5649b97f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
+@@ -85,7 +85,7 @@ internal data class MessageRow(
+     val first get() = differentSender(previous)
+     val last get() = differentSender(next)
+ 
+-    fun outgoing(player: ContactId): Boolean = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == player
++    fun outgoing(player: ContactId): Boolean = (((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == player) != (System.getProperty("studio.break") == "a")
+ 
+     private fun differentSender(neighbour: Item?): Boolean =
+         item !is Item.Bubble || (neighbour as? Item.Bubble)?.from != item.from
+diff --git a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
+index 810d247d..f24615d5 100644
+--- a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
++++ b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
+@@ -21,7 +21,7 @@ internal fun LedgerPage.openEntry(
+     // The display order may differ from the original, seeded pack order.
+     val commit =
+         CommitPage(draft) { words ->
+-            dispatch(Input.Fill(number, words.map(bank::indexOf)))
++            dispatch(Input.Fill(number, words.map(bank::indexOf).let { if (System.getProperty("studio.break") == "page") it.asReversed() else it }))
+         }
+     return PageEntry(chips, draft, commit)
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+index f36bf0e0..43846495 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+@@ -65,7 +65,7 @@ internal class SessionSave(
+     private val writer =
+         Autosave<Revision>(
+             scope,
+-            storage.io,
++            if (System.getProperty("studio.break") == "disc") kotlinx.coroutines.Dispatchers.Unconfined else storage.io,
+             clock,
+             report = { revision, health ->
+                 reported.value = health
+@@ -96,11 +96,12 @@ internal class SessionSave(
+             latest
+                 .copy(
+                     current = current,
+-                    view = view,
++                    view = if (System.getProperty("studio.break") == "view") latest.view else view,
+                     updatedMs = clock.epochMs(),
+                     playSeconds = latest.playSeconds + current.playSeconds - credited,
+                 ).compact(title, state.pack, state.world)
+         val input = previous?.journal !== current.journal
++        if (System.getProperty("studio.break") == "journal" && input && state.journal.inputs.size == 2) return
+         writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input)
+     }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+index 6801fbe0..077fa122 100644
+--- a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
++++ b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+@@ -1,5 +1,6 @@
+ package studio.engine.session
+ 
++import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.collections.immutable.PersistentMap
+ import kotlinx.collections.immutable.persistentHashMapOf
+ import studio.engine.director.DirectorSnapshot
+@@ -46,7 +47,7 @@ internal fun restoreCurrent(
+         var media: PersistentMap<Int, MediaOrigin> = persistentHashMapOf()
+         val story = StoryRows.Builder()
+         val replay =
+-            current.replay(pack, start) { step ->
++            (if (System.getProperty("studio.break") == "restore") current.copy(journal = Journal(current.journal.inputs.dropLast(1).toPersistentList())) else current).replay(pack, start) { step ->
+                 files = files.record(step)
+                 media = media.recordMediaOrigins(step)
+                 story.record(step)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
+index 3d8de795..1c0792b7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
+@@ -40,7 +40,7 @@ internal class ComparisonFrame(
+             if (elsewhere) {
+                 null
+             } else {
+-                spots.firstOrNull { it.contains(point) }?.let { Target.Hotspot(AssetId(asset), it.id) }
++                spots.firstOrNull { it.contains(point) }?.let { Target.Hotspot(AssetId(asset), if (System.getProperty("studio.break") == "compare") spots.first { other -> other.id != it.id }.id else it.id) }
+             }
+         }
+     val ring = answer.selection
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
+index 02cab819..442e0d28 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
+@@ -32,7 +32,7 @@ internal data class PadState(
+     /** A pattern takes each dot once, and takes the free dot that lies exactly between two others. */
+     fun press(key: Int): PadState =
+         when {
+-            !pattern -> if (full) this else copy(keys = keys.adding(key), slip = null)
++            !pattern -> if (full) this else copy(keys = keys.adding(if (System.getProperty("studio.break") == "pad") key.inc() % 10 else key), slip = null)
+             key in keys -> this
+             else -> copy(keys = keys.addingAll(listOfNotNull(between(key), key)), slip = null)
+         }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+index b7f943a5..9c30866d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+@@ -68,7 +68,7 @@ internal class AnswerMiss(
+         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+         val prompt = frame.interaction ?: return
+         choices?.missed(frame)
+-        pending = Hint(prompt.index, frame.toolMissLine)
++        if (!(System.getProperty("studio.break") == "c")) pending = Hint(prompt.index, frame.toolMissLine)
+     }
+ 
+     @Composable
