@@ -249,19 +249,25 @@ internal class EpisodeWalk(
             }
         val misses = if (again) others.map { End(it, def.options[it].gain()) } else emptyList()
         val fields = pack.direction["choice.$pc"]
-        val hasClock = fields.number("deadline") != null
-        // The engine takes this one when the time is up, and asks no more, be it a miss. An examined phone is
-        // taken away without a deadline, and in a field silence is an order too.
-        val late = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { hasClock }
+        val late = late(question, fields)
         val ends =
             (settling + listOfNotNull(late)).map {
                 val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, it))] ?: NOTHING
                 End(it, def.options[it].gain() or chosen)
             }
-        val runsOut = hasClock && late == null
+        val runsOut = late == null && fields.number("deadline") != null
         val none = listOf(End(null, NOTHING)).takeIf { (patient || runsOut) && pack.openUntil(pc) == null }.orEmpty()
         return Answers(misses.filter { it.gain != NOTHING }, ends + none)
     }
+
+    /**
+     * What the engine takes when the time is up. It asks no more then, be it a miss. An examined phone is taken away
+     * without a deadline, and in a field silence is an order too.
+     */
+    private fun late(
+        question: Int,
+        fields: JsonObject?,
+    ): Int? = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { fields.number("deadline") != null }
 
     private fun OptionDef.gain(): Long =
         flags.fold(NOTHING) { sum, flag -> sum or (bits[Fact.Flagged(flag)] ?: NOTHING) }
