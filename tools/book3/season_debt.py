@@ -68,7 +68,7 @@ def main(argv):
     if len(argv) != 3 or argv[1] != "--out":
         print(__doc__, file=sys.stderr)
         return 2
-    claim = reports.claims(reports.FOLDER, *reports.build_of(argv[0]))["missing"]
+    claim = reports.claims(*reports.build_of(argv[0]))["missing"]
     print(run(claim, Path(argv[2]), datetime.date.today().isoformat()))
     return 0 if claim.report else 2
 

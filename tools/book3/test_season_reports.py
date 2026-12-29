@@ -1,8 +1,11 @@
 import hashlib
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import season_reports as reports
 
@@ -40,20 +43,31 @@ class SeasonReportsTest(unittest.TestCase):
             self.assertNotIn(said, claim.reasons[0])
 
     def test_a_damaged_file_fails_and_is_named(self):
-        for text in ("", "{", "[]", "null", '{"title": "p75"}', json.dumps({**CLEAN, "seen": True}), json.dumps({**CLEAN, "numbers": {"a": float("nan")}})):
+        whole = json.dumps(CLEAN)
+        twice = [whole.replace('"faults": []', f'"faults": {json.dumps([CLIP])}, "faults": []')]
+        twice += [whole.replace('"numbers": {', '"numbers": {"episode_bytes_1": 9, ')]
+        numbers = [json.dumps({**CLEAN, "numbers": {"a": number}}) for number in (float("nan"), float("inf"), -1, 10**400, True)]
+        damaged = ["", "{", "[]", "null", '{"title": "p75"}', whole[:-1], whole.encode()[:-3] + b"\xff}", json.dumps({**CLEAN, "seen": True})]
+        for text in damaged + twice + numbers:
             claim = reports.judge("media", text, "p75", "abc")
             self.assertEqual(reports.FAILED, claim.word, text)
             self.assertTrue(claim.reasons[0].startswith("media: "))
 
-    def test_the_folder_is_read_for_the_build_that_lies_there(self):
-        with tempfile.TemporaryDirectory() as folder:
-            index = b'{"title": "p75", "files": []}'
+    def test_the_command_reads_the_build_that_lies_there_and_passes_only_with_all_three(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(reports, "FOLDER", Path(folder)), redirect_stdout(io.StringIO()) as said:
+            index = b'{"title": "p75", "files": [{"path": "s1/e01.pack"}, {"path": "title.pack"}, {"path": "s1/e02.pack"}]}'
             (Path(folder) / "index.json").write_bytes(index)
-            build = reports.build_of(folder)
-            self.assertEqual(("p75", hashlib.sha256(index).hexdigest()), build)
-            (Path(folder) / "missing.json").write_text(json.dumps({**CLEAN, "hash": build[1]}))
-            found = {name: claim.word for name, claim in reports.claims(folder, *build).items()}
-            self.assertEqual({"missing": reports.PASSED, "media": reports.WAITING, "endings": reports.WAITING}, found)
+            self.assertEqual(("p75", hashlib.sha256(index).hexdigest()), reports.build_of(folder))
+            self.assertEqual(2, reports.episodes_of(folder))
+            clean = json.dumps({**CLEAN, "hash": hashlib.sha256(index).hexdigest(), "seen": 1})
+            for name in reports.OWNERS:
+                self.assertEqual(2, reports.main([folder]))
+                (Path(folder) / f"{name}.json").write_text(clean)
+            self.assertEqual(0, reports.main([folder]))
+            (Path(folder) / "media.json").write_bytes(b"\xff")
+            (Path(folder) / "missing.json").unlink()
+            self.assertEqual(1, reports.main([folder]))
+        self.assertIn("failed  media\n  media: is no JSON\n", said.getvalue())
 
 
 if __name__ == "__main__":
