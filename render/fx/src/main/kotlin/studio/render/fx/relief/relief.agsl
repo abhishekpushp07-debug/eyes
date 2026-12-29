@@ -3,6 +3,7 @@ uniform shader heights; // lighter stands higher; red, green and blue are what a
 uniform float2 size;
 uniform float2 mapSize;
 uniform float2 lamp;    // a point in the unit circle, y down; the middle is overhead, the rim lies flat
+uniform float shows;    // LampSpot.shows there: how much of the dents and the grain, 0 to 1
 
 // Value noise and its slope from one cell: x is the height, yz the slope.
 float3 noise(float2 at) {
@@ -27,7 +28,7 @@ half4 main(float2 p) {
     float2 toLamp = lamp * (2.0 - low) * (float2(1.0, size.y / size.x) + 0.9) - at; // beside the sheet long before it lies flat
     float away = length(toLamp);
     float2 way = toLamp / max(away, 0.001);
-    float flatness = 1.5 * smoothstep(0.35, 0.70, low) * away; // how much a slope counts
+    float flatness = 1.5 * shows * away; // how much a slope counts
 
     // The side the lamp stands on, as PaperLight decides it, with a narrow seam.
     float top = smoothstep(-0.05, 0.05, -lamp.y - abs(lamp.x));

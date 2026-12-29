@@ -37,6 +37,9 @@ public class LampState(
     /** Read it while drawing. */
     public val at: Offset get() = (hand + lean).inRim()
 
+    /** How much of the dents and the grain shows here. Read it while drawing. */
+    internal val shows: Float get() = LampSpot.shows(at.getDistance())
+
     public val spot: LampSpot get() = LampSpot(at.x.toDouble(), at.y.toDouble())
 
     /** The low light the sheet stands in now. Both roads ask this one question: what shows, what can be touched, what is said. */

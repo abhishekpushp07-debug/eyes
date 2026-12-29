@@ -36,13 +36,13 @@ public fun LitSheet(
     }
 }
 
-/** As in relief.agsl: the light grows with the way to the rim, and from one side to the next there is a narrow seam. */
+/** The light grows with the way to the rim, and as in relief.agsl there is a narrow seam from one side to the next. */
 @Composable
 private fun BoxScope.stills(
     relief: PaperRelief,
     lamp: LampState,
     image: @Composable (String) -> ImageBitmap?,
-) = Box(Modifier.matchParentSize().graphicsLayer { alpha = smooth(DARKENS, FLAT, lamp.at.getDistance()) }) {
+) = Box(Modifier.matchParentSize().graphicsLayer { alpha = lamp.shows }) {
     still(image(relief.still(PaperLight.RIGHT).value)) { WHOLE }
     still(image(relief.still(PaperLight.LEFT).value)) { seam(-lamp.at.x) }
     still(image(relief.still(PaperLight.TOP).value)) { lamp.at.let { seam(-it.y - abs(it.x)) } }
@@ -62,23 +62,13 @@ private fun BoxScope.still(
     )
 }
 
-private fun seam(past: Float): Float = smooth(-SEAM, SEAM, past)
-
 /** The shader's own smoothstep. */
-internal fun smooth(
-    from: Float,
-    to: Float,
-    at: Float,
-): Float {
-    val part = ((at - from) / (to - from)).coerceIn(NONE, WHOLE)
+private fun seam(past: Float): Float {
+    val part = ((past + SEAM) / (SEAM + SEAM)).coerceIn(NONE, WHOLE)
     val rest = WHOLE - part
     return part * part * (WHOLE + rest + rest)
 }
 
 private const val NONE = 0f
 private const val WHOLE = 1f
-
-/** Between these two the lamp goes down and the sheet gets dark. */
-internal const val DARKENS = 0.35f
-internal const val FLAT = 0.70f
 private const val SEAM = 0.05f

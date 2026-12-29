@@ -8,7 +8,9 @@ import argparse
 from dataclasses import replace
 import io
 import json
+import math
 from pathlib import Path
+import re
 import tomllib
 
 import numpy as np
@@ -17,14 +19,25 @@ import skia
 
 import hand
 
-SHADER = Path(__file__).parents[3] / "render/fx/src/main/kotlin/studio/render/fx/relief/relief.agsl"
+REPO = Path(__file__).parents[3]
+SHADER = REPO / "render/fx/src/main/kotlin/studio/render/fx/relief/relief.agsl"
+RULE = (REPO / "script/model/src/main/kotlin/studio/script/model/story/PaperLight.kt").read_text("utf-8")
+START, CLEAR, SEEN = (float(re.search(rf"val {name} = ([0-9.]+)f", RULE)[1]) for name in ("START", "CLEAR", "SEEN"))  # LampSpot
 LAMPS = {"left": (-1.0, 0.0), "top": (0.0, -1.0), "right": (1.0, 0.0)}  # LampSpot.of
-LOW = 0.6  # LampSpot.low: from here on a dent can be touched, so from here on it must show
 MAP = 512  # px across the height picture
 MAP_BYTES, STILL_BYTES = 60_000, 110_000
 SHOWS, FLAT = 1.6, 1.2  # how much livelier than bare paper a dent is where it shows, and where it must not
 UNSEEN = 0.012  # nobody sees less contrast than this
 LEVEL = 0.72  # height of the untouched sheet
+
+
+def shows(way: float) -> float:
+    """LampSpot.shows: how much of the dents a sheet shows with the lamp this far on its way to the rim."""
+    rest = 1 - min(max((way - START) / (CLEAR - START), 0), 1)
+    return 1.0 - rest * rest
+
+
+LOW = START + (CLEAR - START) * (1 - math.sqrt(1 - SEEN))  # LampSpot.low: from here on a dent can be touched, so it must be seen
 
 
 def blur(field: np.ndarray, radius: float) -> np.ndarray:
@@ -77,6 +90,7 @@ def light(heights: np.ndarray, size: tuple, lamp: tuple) -> np.ndarray:
     shader.setUniform("size", [float(side) for side in size])
     shader.setUniform("mapSize", [float(side) for side in heights.shape[1::-1]])
     shader.setUniform("lamp", [float(place) for place in lamp])
+    shader.setUniform("shows", shows(math.hypot(*lamp)))
     surface = skia.Surface.MakeRasterN32Premul(*size)
     surface.getCanvas().drawPaint(skia.Paint(Shader=shader.makeShader()))
     return surface.makeImageSnapshot().toarray(colorType=skia.ColorType.kRGBA_8888_ColorType)[..., :3] / 255
@@ -111,9 +125,9 @@ def play(share: np.ndarray, box: tuple, bare: tuple) -> float:
     return (liveliness(share, box) + UNSEEN) / (liveliness(share, bare) + UNSEEN)
 
 
-def judge(name: str, found: float, named: bool) -> None:
+def judge(name: str, found: float, named: bool, least: float = SHOWS) -> None:
     """Refuse a dent that hides where the binding says it shows, or shows where the binding says nothing."""
-    if found < SHOWS if named else found > FLAT:
+    if found < least if named else found > FLAT:
         raise ValueError(f"dent {name}: {found:.2f} times bare paper, but the side is {'' if named else 'not '}named")
     print(f"{name}: {found:.2f}")
 
@@ -153,8 +167,9 @@ def pressed(record: dict, known: dict) -> dict:
         still = opened(files[f"{stem}-{side}.webp"]).mean(axis=2) / np.maximum(clean.mean(axis=2), 1)
         edge = light(heights, size, tuple(LOW * place for place in lamp)).mean(axis=2)
         for dent in record["dent"]:
-            for road, share in (("still", still), ("edge of low", edge)):
-                judge(f"{dent['id']!r}, {side}, {road}", play(share, boxes[dent["id"]], bare[dent["id"]]), side in dent["sides"])
+            for road, share, least in (("still", still, SHOWS), ("edge of low", edge, FLAT)):
+                found = play(share, boxes[dent["id"]], bare[dent["id"]])
+                judge(f"{dent['id']!r}, {side}, {road}", found, side in dent["sides"], least)
     files[f"{stem}.paper.toml"] = block(stem, record, boxes, size).encode()
     return files
 

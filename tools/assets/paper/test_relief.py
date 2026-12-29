@@ -47,6 +47,20 @@ class ReliefTest(unittest.TestCase):
                     found = relief.play(share, box, bare)
                     self.assertGreaterEqual(found, 1.6) if side in sides else self.assertLessEqual(found, 1.2)
 
+    def test_what_the_finger_finds_the_eye_finds_too(self):
+        """On both roads. A touch's slack before that place, 8 dp of a small phone, neither of them finds anything."""
+        slack = 8 / (0.4 * 360)  # LampHands: from overhead to the rim in 0.4 of the width
+        clean = relief.opened(self.files["img/e1/pad.webp"]).mean(axis=2)
+        for side, lamp in relief.LAMPS.items():
+            still = relief.opened(self.files[f"img/e1/pad-{side}.webp"]).mean(axis=2) / clean
+            for way, seen in ((relief.LOW, True), (relief.LOW - slack, False)):
+                shader = relief.light(self.heights, SIZE, tuple(way * place for place in lamp)).mean(axis=2)
+                stills = 1 + relief.shows(way) * (still - 1)
+                for name, (box, bare, sides) in self.dents.items():
+                    for road, share in (("shader", shader), ("stills", stills)):
+                        with self.subTest(name, side=side, road=road, way=way):
+                            self.assertEqual(relief.play(share, box, bare) > relief.FLAT, seen and side in sides)
+
     def test_the_wall_under_the_lamp_is_dark_and_the_far_one_bright(self):
         groove = np.full((512, 512, 3), 180, np.uint8)
         groove[:, 254:259] = 120
