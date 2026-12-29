@@ -127,6 +127,35 @@ class HotReloadTest {
         assertFalse(loaded)
     }
 
+    @Test fun reinstallDuringLoadOrStartCannotRunTheNextCallback() {
+        val initial = pack()
+        var starts = 0
+        val followed = Pack(text, {
+            starts++
+            selected = accepted.copy()
+            initial.start()
+        }, initial.advance, initial.history)
+        assertNull(HotReload.changed(accepted, { selected }, old) {
+            selected = accepted.copy()
+            followed
+        })
+        assertEquals(0, starts)
+        selected = accepted
+        assertNull(apply(followed))
+        assertEquals(1, starts)
+        assertTrue(attempts.isEmpty())
+        assertEquals(0, histories)
+    }
+
+    @Test fun identicalReinstallInterruptsReplayAtTheRetiredInput() {
+        assertNull(apply(pack(replay = { _, trial ->
+            selected = accepted.copy()
+            trial
+        })))
+        assertEquals(listOf(1), attempts)
+        assertEquals(0, histories)
+    }
+
     @Test fun retirementDuringReplayOrHistorySuppressesTheWholeRedraw() {
         assertNull(apply(pack(replay = { _, trial ->
             selected = null

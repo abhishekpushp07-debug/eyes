@@ -30,14 +30,18 @@ internal object HotReload {
     ): Redraw<W, I, H>? {
         if (selected() !== accepted) return null
         val pack = load(accepted) ?: return null
+        if (selected() !== accepted) return null
         val next = pack.edition
         if (next.episodeKey != old.edition.episodeKey || next.contentHash.isBlank()) return null
         val same = next.contentHash == old.edition.contentHash
         val compatible = same || next.structureHash.isNotBlank() && next.structureHash == old.edition.structureHash
         var frame = pack.start() ?: return null
+        if (selected() !== accepted) return null
         var kept = 0
         for (entry in old.journal) {
+            if (selected() !== accepted) return null
             val trial = pack.advance(frame.world, entry.input) ?: break
+            if (selected() !== accepted) return null
             // A still-legal index may now select a different question or give a different result.
             if (trial.site != entry.site || trial.result != entry.result) break
             frame = trial.frame
@@ -70,9 +74,11 @@ internal object HotReload {
             }
         }
         val line = frame.line ?: return null
-        if (line <= 0 || frame.shown !in 0..frame.rows.size || selected() !== accepted) return null
+        if (line <= 0 || frame.shown !in 0..frame.rows.size) return null
+        val active = Active(next, old.journal.take(kept), frame)
+        if (selected() !== accepted) return null
         val history = pack.history() ?: return null
         if (selected() !== accepted) return null
-        return Redraw(Active(next, old.journal.take(kept), frame), history, "$reason at line $line.")
+        return Redraw(active, history, "$reason at line $line.")
     }
 }

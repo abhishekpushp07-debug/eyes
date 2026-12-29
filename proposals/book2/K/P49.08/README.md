@@ -7,11 +7,14 @@ The rehearsal code is in app/src/debug instead of shared main. Wire the test onl
 
 Call changed under one session writer with the exact accepted P49.07 occurrence. Select
 before any reads. Consume only immutable checked bytes, retire the occurrence on any
-change or disappearance and never reuse it. Apply a returned redraw immediately under
+change or disappearance and never reuse it. An identical reinstall needs a fresh selection.
+The loader, start, each replay step and finished history use the same installation.
+Apply a returned redraw immediately under
 that same selection. On null keep the last good display. A marker grants no save or
 dispatch authority. Keep independent recovery and receiver decisions separate.
 
-Use immutable journal entries, worlds and rows. Supply the full title, season and episode key.
+Keep nested inputs, journal entries, worlds and rows immutable throughout the call.
+Supply the full title, season and episode key.
 Start from the saved carry and seed. Each trial is pure, returning null for an input rejection.
 Check the exact prompt occurrence and outcome including attempts. Provide a mapped frame
 at the next input boundary and a unique stable occurrence per row, independent of sequence
