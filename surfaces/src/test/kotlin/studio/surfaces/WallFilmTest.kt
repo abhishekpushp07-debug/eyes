@@ -6,6 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.AssetId
+import studio.media.video.api.ClipPlayback
 import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.PlaybackState
@@ -29,12 +30,18 @@ import kotlin.test.assertTrue
 internal class WallFilmTest {
     private val engine = FakeVideoEngine(SystemClock::uptimeMillis)
     private val opened = mutableListOf<String>()
+    private val sought = mutableListOf<Pair<String, Int>>()
     private val video =
         object : VideoEngine by engine {
             override fun open(
                 clip: ClipRef,
                 role: ClipRole,
-            ) = engine.open(clip, role).also { opened += clip.assetId.value }
+            ): ClipPlayback {
+                val film = engine.open(clip, role).also { opened += clip.assetId.value }
+                return object : ClipPlayback by film {
+                    override fun seekTo(frame: Int) = film.seekTo(frame).also { sought += clip.assetId.value to frame }
+                }
+            }
         }
     private val state = WallState(WallSample.clock(4))
     private val playback get() = engine.at(ClipRole.MAIN)
@@ -68,7 +75,8 @@ internal class WallFilmTest {
                 assertTrue(abs((playback?.frame() ?: 0) - wanted) <= 6, "${playback?.frame()} and $wanted")
             }
             tap("Pause")
-            assertEquals((state.place - 401 * SECOND) / 40, playback?.frame()?.toLong())
+            pass(400)
+            assertEquals((state.place - 401 * SECOND) / 40, playback?.frame()?.toLong(), "it stands with the line")
             tap("Play")
             pass(3_500)
             assertTrue(state.place > 409 * SECOND)
@@ -126,6 +134,7 @@ internal class WallFilmTest {
             assertNull(playback)
             pass(200)
             assertEquals(25, playback?.frame())
+            assertFalse("yard-film" to 25 in sought, "the old one is not sent to a place of the new one: $sought")
             assertEquals(listOf("yard-film", "gate-film"), opened)
         }
 

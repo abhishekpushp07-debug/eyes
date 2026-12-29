@@ -487,7 +487,8 @@ Files:
 
 Builder L.
 
-`VideoSlot`, the tool `film`, the pages. The app opens no player before a film is opened. ADR-3054: H.264 only, two sizes, a texture and not a window of its own, decoder permits.
+`VideoSlot`, the tool `film`, the pages. Beside it `FilmStills.kt` with its test: posters, strips and empty views in the size of their file, read on
+another thread. The app opens no player before a film is opened. ADR-3054: H.264 only, two sizes, a texture and not a window of its own, decoder permits.
 
 Done when:
 - [BUILD] `mountCheck` and the release build

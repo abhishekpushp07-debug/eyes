@@ -11,7 +11,6 @@ engine/src/main/kotlin/studio/engine/query/RoadMap.kt S15 publishes this for the
 engine/src/main/kotlin/studio/engine/sitting/ChainVerdict.kt S14 publishes this for the other crews before Phase 70 uses it; S14 takes the line out with that use.
 engine/src/main/kotlin/studio/engine/sitting/SittingView.kt S14 publishes this for the other crews before Phase 70 uses it; S14 takes the line out with that use.
 media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
-media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
 panel/src/main/kotlin/studio/panel/GroupCounts.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/StreamDef.kt S09 publishes this for the other crews before Phase 63 uses it; S09 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
@@ -31,7 +30,6 @@ ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt S05's button in t
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
 engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
-surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
 engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt S15's case file, read by the screens of Phase 72.
 surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt S15's table with the case, wired in P72Wiring with its pocket.
