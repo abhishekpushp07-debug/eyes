@@ -160,18 +160,13 @@ internal fun pack(
     var asked = START
     val ops = lines.map { line -> if (line.substringBefore(' ') in KINDS) Op.Ask(asked++) else step(line.split(' ')) }
     val limit = JsonObject(mapOf("deadline" to JsonPrimitive(LIMIT)))
+    val timed = lines.indices.filter { lines[it].startsWith("timed") }.associate { "choice.$it" to limit }
+    val asks = lines.filter { it.substringBefore(' ') in KINDS }.map(::question)
     return EpisodePack(
-        PackHeader(
-            TitleId("sample"),
-            SeasonId("s"),
-            episode,
-            "",
-            checkNotNull(StoryDate.parse("1 Jan 2030").getOrNull()),
-            "",
-        ),
+        PackHeader(TitleId("sample"), SeasonId("s"), episode, "", DATE, ""),
         ops,
-        lines.filter { it.substringBefore(' ') in KINDS }.map(::question),
-        direction = timed.associate { "choice.$it" to limit },
+        asks,
+        direction = timed,
     )
 }
 
