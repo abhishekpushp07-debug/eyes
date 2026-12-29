@@ -5,7 +5,6 @@ import studio.kernel.Checked
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.Slug
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
@@ -143,7 +142,7 @@ private class ContextCursor(
         val before = current
         current =
             if (app == null) {
-                Context.InThread(cast.thread(name)?.id ?: ThreadId(Slug.of(name)))
+                Context.InThread(cast.idOf(name, manifest.vocab))
             } else {
                 Context.InApp(app.id)
             }
