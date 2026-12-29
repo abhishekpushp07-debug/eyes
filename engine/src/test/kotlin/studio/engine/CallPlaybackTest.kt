@@ -95,7 +95,7 @@ internal class CallPlaybackTest {
             v.play(Input.Send)
             assertEquals(FIRST_WORD.inc(), v.screen.revealed)
             assertEquals(asha.id, assertIs<CallState.Connected>(v.call).speaking)
-            // He has to say it before anybody can answer.
+            // He has to say it before anybody can speak again.
             assertEquals(TWO * WORD + ANSWER, v.untilRow(FIRST_WORD.inc().inc()))
         }
     }
