@@ -81,7 +81,7 @@ public fun StoryPhone(
             }
         CompositionLocalProvider(LocalHistoryPlace provides history) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
-                phoneInHand(installation, minute, theme.lock.heading.clock) {
+                phoneInHand(installation, minute, { mount.controller.state.locked }, theme.lock.heading.clock) {
                     surfaces.installedPages(slots, notices, theme, overrides, minute)
                 }
             }

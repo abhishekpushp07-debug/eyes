@@ -73,6 +73,12 @@ internal class HandOverMotionTest {
     fun onlyAClockThatGoesBackRuns() {
         val back = change(WHOLE)
         assertEquals(listOf("10:00", "09:30", "09:00"), listOf(0f, 0.5f, 1f).map { back.hour(it)?.clock?.format() })
+        // Twenty minutes after midnight, back to five minutes before it.
+        val midnight = StoryInstant(20_000L * 1_440L)
+        val evening = HandOverState(old.copy(hour = midnight + 20)).follow(other.copy(hour = midnight + -5), WHOLE)
+        val figures = listOf(0f, 0.79f, 0.84f, 1f).map { evening.hour(it) }
+        assertEquals(listOf("00:20", "00:00", "23:59", "23:55"), figures.map { it?.clock?.format() })
+        assertEquals(listOf(true, true, false, false), figures.map { it?.date == midnight.date })
         val on = HandOverState(old).follow(third, WHOLE)
         assertEquals(third.hour, on.hour(0f))
         assertEquals(null, HandOverState(old).follow(third.copy(hour = null), WHOLE).hour(0f))

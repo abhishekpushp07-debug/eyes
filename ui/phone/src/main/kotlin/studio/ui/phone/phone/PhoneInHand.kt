@@ -21,15 +21,17 @@ import studio.ui.phone.shell.PhoneInstallation
 internal fun phoneInHand(
     installation: PhoneInstallation,
     minute: State<StoryInstant?>,
+    locked: () -> Boolean,
     clock: TextStyle,
     page: @Composable () -> Unit,
 ) {
     val session = installation.owner
     val phones = remember(installation) { Phones.all(installation.title).associateBy { it.id } }
     val hands = remember(session) { session.state.map(Phones::inHand).distinctUntilChanged() }
-    val first = remember(session) { Phones.inHand(session.state.value) }
-    if (phones.isEmpty() || first == null) return page()
-    val hand = hands.collectAsState(first).value ?: first
+    // The lock, the hour and the hand have a listener each, and a frame may lie between them. Whichever hears of a change
+    // first, the session says whose phone it is. So the new lock screen never stands bright before the dark.
+    val told = hands.collectAsState(null).value
+    val hand = remember(told, locked(), minute.value) { Phones.inHand(session.state.value) } ?: return page()
     val turn = PhoneTurn(hand.since, phones[hand.phone].look(Studio.colors.accent), minute.value)
     val play = remember(installation) { HandOverPlay(turn) }
     play.follow(turn, Studio.motion.reduced)
