@@ -146,7 +146,7 @@ The last Reference frame holds two eight-byte slots. A real JVM worker borrows t
 seven bytes of viewer capacity. Closing twice empties the slots, blocks picks and rejects
 new work. Only the end of the worker block returns those seven bytes.
 
-The isolated K34 replay also charges the platform budget before each open. An upper draw
+The isolated K35 replay also charges the platform budget before each open. An upper draw
 shares the retained slot's reservation. A separate P37.17 session requests a 36-byte upload
 peak and keeps 32 bytes. The draw and the preload own their handles independently of the pair.
 
@@ -156,12 +156,18 @@ peak and keeps 32 bytes. The draw and the preload own their handles independentl
 | 51 | After scratch returns, before the worker callback | The draw and worker still hold 15 bytes. The 36-byte peak fits exactly. |
 | 50 | Same delay | Stills until the seven-byte callback refund. A new session then peaks at 44 bytes. |
 
-Closing either remaining owner first returns just its charge. Repeated callbacks leave the
-original baseline intact. The host, upload and counters are synthetic. The draw holds a
-budget handle only, never a borrowed pixel array. This makes no device or SHOT claim.
+Two more cases fail the meter read on the worker's final refund after scratch returns.
+The cancelled worker still owes seven bytes and rejects growth, retention and sharing.
+At 51, a fresh upload fits. Its draw keeps 32 bytes through session close and refund retry.
+At 50, the refused session stays on stills. Retrying the refund leaves the original draw's
+eight bytes and a fresh session can upload. In both cases a new worker reserves the returned
+seven bytes before the delayed duplicate arrives. Both draws and the new worker still hold
+47 bytes after that callback. Releasing them in order leaves 39, 32 and zero above baseline.
+The host, upload and counters are synthetic. Draws hold budget handles only, never borrowed
+pixel arrays. This makes no device or SHOT claim.
 
-For the 155-case joint replay, set LIB as above and run in Bash from the H checkout.
-Set K_ROOT to a checkout of book2/work-k at `1af4a2ad1846c4f3f00979d51ba50ef8d5e139f6`
+For the 161-case joint replay, set LIB as above and run in Bash from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `f993c88a4bd0f4c3cae863611e505f2c6f87f43e`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 
@@ -179,11 +185,11 @@ cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.ja
 java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$out/DeviceTier.kt" "$texture" \
-    "$k"/platform/src "$k"/harness/{PairAllocation,PairPressure,ClosingViewer,PreloadRefund,VisiblePin}Test.kt \
+    "$k"/platform/src "$k"/harness/{PairAllocation,PairPressure,ClosingViewer,ClosingPreload,PreloadRefund,VisiblePin}Test.kt \
     "$p"/P37.{04,17}/src "$p"/P37.17/checks "$p"/P37.16/src/main \
     "$p"/P37.13/src/main/kotlin/studio/render/scene3d/api/ViewPose.kt "$p"/P37.14/{src,k34}
 java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
     studio.apps.evidence.{ObjectPair,ReferenceClose}Test studio.platform.MemoryBudgetTest \
     studio.render.scene3d.{ObjectStates,StatePreload,PreloadPressure}Test \
-    PairAllocationTest PairPressureTest ClosingViewerTest PreloadRefundTest VisiblePinTest
+    PairAllocationTest PairPressureTest ClosingViewerTest ClosingPreloadTest PreloadRefundTest VisiblePinTest
 ```

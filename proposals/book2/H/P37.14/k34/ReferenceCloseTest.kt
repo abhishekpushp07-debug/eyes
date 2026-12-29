@@ -23,13 +23,19 @@ class ReferenceCloseTest {
     @Test fun stagedPreloadAndDrawOutliveThePair() = closeWithWorker(59, stageFirst = true)
     @Test fun preloadFitsWhileTheRefundIsPending() = closeWithWorker(51, stageFirst = false)
     @Test fun oneByteShortWaitsForTheRefund() = closeWithWorker(50, stageFirst = false)
+    @Test fun failedRefundAllowsAnExactPreloadAndItsDrawToSurviveRetry() =
+        closeWithWorker(51, stageFirst = false, failRefund = true)
+    @Test fun failedRefundOneByteShortKeepsStillsUntilRetry() =
+        closeWithWorker(50, stageFirst = false, failRefund = true)
 
-    private fun closeWithWorker(room: Long, stageFirst: Boolean) {
+    private fun closeWithWorker(room: Long, stageFirst: Boolean, failRefund: Boolean = false) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
+        val fault = IllegalStateException("Synthetic meter failure")
+        var readable = true
         val pool = object : Pool {
             override val name = "engine-resources"
-            override fun bytes() = baseline
+            override fun bytes() = if (readable) baseline else throw fault
             override fun trim(toBytes: Long) = Unit
         }
         budget.register(pool)
@@ -61,12 +67,14 @@ class ReferenceCloseTest {
         charged(23)
 
         var hidden: MemoryBudget.Reservation? = null
+        var attempts = 0
         fun preload(): StatePreload<Int> {
             val facade = StatePreload.PlannedFacade<Int>(
                 TextureCaps(false, true, 4), true, { hidden?.bytes ?: 0L },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, alpha = false)), 4) },
                 { _, batch, _ ->
                     assertEquals(36L, batch.peakBytes)
+                    attempts++
                     val pin = budget.tryReserve(pool, batch.peakBytes)
                     if (pin == null) Step.FAILED else {
                         check(pin.retain(batch.plan.bytes))
@@ -114,18 +122,62 @@ class ReferenceCloseTest {
 
         // Scratch has returned. The platform charge awaits its owning callback.
         assertEquals(Usage(shared, 0, 0), slots.measure())
+        if (failRefund) {
+            readable = false
+            assertSame(fault, assertThrows(IllegalStateException::class.java) { worker.release() })
+            readable = true
+            assertEquals(7L, worker.bytes)
+            assertFalse(worker.tryGrow(1))
+            assertFalse(worker.retain(1))
+            assertNull(worker.share())
+            budget.onPressure(PressureLevel.CRITICAL)
+            charged(15)
+        }
         var session = staged ?: preload()
         if (room == 50L) {
             assertEquals(Route.STILLS, session.request(1))
+            assertEquals(1, attempts)
             assertNull(hidden)
             charged(15)
             worker.release()
             charged(8)
+            val refused = session
             session = preload()
+            refused.close()
+            assertEquals(Route.STILLS, refused.request(1))
         }
         assertEquals(Route.STAGED, session.request(1))
         assertEquals(32L, hidden?.bytes)
+        assertEquals(if (room == 50L) 2 else 1, attempts)
+        assertEquals(baseline + if (room == 50L) 44 else room, budget.peakBytes)
         pair.close()
+        if (failRefund) {
+            val nextDraw = checkNotNull(hidden?.share())
+            session.close()
+            assertNull(hidden)
+            charged(if (room == 51L) 47 else 40)
+            if (room == 51L) worker.release()
+            assertEquals(0L, worker.bytes)
+            charged(40)
+
+            // Reuse the seven bytes before delivering the old completion a second time.
+            val replacement = checkNotNull(budget.tryReserve(pool, 7))
+            worker.release()
+            budget.onPressure(PressureLevel.CRITICAL)
+            assertEquals(7L, replacement.bytes)
+            assertEquals(32L, nextDraw.bytes)
+            assertEquals(8L, draw.bytes)
+            charged(47)
+            assertNull(budget.tryReserve(pool, room - 47 + 1))
+            draw.release()
+            charged(39)
+            replacement.release()
+            charged(32)
+            nextDraw.release()
+            charged(0)
+            assertEquals(baseline + if (room == 50L) 47 else 51, budget.peakBytes)
+            return
+        }
         worker.release()
         worker.release()
         charged(40)
