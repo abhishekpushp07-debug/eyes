@@ -5,7 +5,6 @@ import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
-import studio.script.compiler.bind.TargetCall
 import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
@@ -71,11 +70,12 @@ internal class PaperRulesTest {
     @Test
     fun theHeadsTakeTheirPlacesFromTheSheets() {
         val habits = "[papers.first.machine]\nsinks = \"e\"\nmargin = 14\n[papers.second.machine]\nmargin = 12\n"
+        val line = SourceRef("e1.bind.toml", 1)
         val scope = scope(bench.title(habits))
-        val apart = PaperHeads.apart(call("apart(first, second, 2)", scope)) as? Target.Against
+        val apart = scope.target("apart(first, second, 2)", line) as? Target.Against
         val places = listOf("margin", "sinks").map { Target.Hotspot(AssetId("second"), it) }.toSet()
         assertEquals(SetOf(places, 2), apart?.target)
-        val same = PaperHeads.same(call("same(first, second, 2)", scope)) as? Target.Against
+        val same = scope.target("same(first, second, 2)", line) as? Target.Against
         assertEquals(
             setOf("leading", "after-stop"),
             (same?.target as? SetOf)
@@ -84,21 +84,16 @@ internal class PaperRulesTest {
                     (it as Target.Hotspot).region
                 }?.toSet(),
         )
-        val few = PaperHeads.same(call("same(first, second, 3)", scope)) as? Target.Against
+        val few = scope.target("same(first, second, 3)", line) as? Target.Against
         assertEquals(Target.File(AssetId("second")), few?.target, "The season rule tells why")
-        assertEquals(Target.Hotspot(AssetId("pad"), "day"), PaperHeads.paper(call("paper(pad, day)", scope)))
+        assertEquals(Target.Hotspot(AssetId("pad"), "day"), scope.target("paper(pad, day)", line))
         for (words in listOf("first, second", "first, third, 2", "first, 2", "First, second, 2", "2", "")) {
-            assertEquals(null, PaperHeads.same(call("same($words)", scope)), words)
+            assertEquals(null, scope.target("same($words)", line), words)
         }
         for (words in listOf("pad", "pad,", "Pad, day", "")) {
-            assertEquals(null, PaperHeads.paper(call("paper($words)", scope)), words)
+            assertEquals(null, scope.target("paper($words)", line), words)
         }
     }
-
-    private fun call(
-        raw: String,
-        scope: TargetScope,
-    ) = TargetCall(raw, SourceRef("e1.bind.toml", 1), scope, 0)
 
     private fun scope(source: TitleSource): TargetScope {
         val tree = SeasonAssembler.assemble(source, source.manifest.seasons.first(), false)

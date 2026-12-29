@@ -27,6 +27,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
 | a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. |
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
+| one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
+| a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
 
 **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
