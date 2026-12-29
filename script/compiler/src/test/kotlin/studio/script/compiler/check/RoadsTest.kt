@@ -191,6 +191,27 @@ internal class RoadsTest {
         assertEquals(listOf(null, branch, null), season.last().let { pack -> pack.ops.indices.map(pack::guard) })
     }
 
+    /** The engine takes the option that the clock names and closes the question, though a miss is asked again otherwise. */
+    @Test
+    fun aMissThatTheClockTakesIsTheLastWord() {
+        val (right, wrong) = question("A", "B").options
+        val miss = OptionDef(wrong.label, flags = wrong.flags, result = ChoiceResult.WRONG)
+        val asked = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "Which?", null, listOf(right, miss))
+
+        fun ends(vararg clock: Pair<String, Int>): Set<String> {
+            val direction = mapOf("choice.0" to JsonObject(clock.associate { (key, at) -> key to JsonPrimitive(at) }))
+            val season = listOf(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), direction))
+            return roads(season, FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
+                road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
+            }
+        }
+        val clock = "deadline" to LIMIT
+        assertEquals(setOf("A", "AB"), ends("onTimeout" to FIRST))
+        assertEquals(setOf("A", "AB"), ends(clock, "onTimeout" to NONE))
+        assertEquals(setOf("A", "AB", "B"), ends(clock, "onTimeout" to FIRST))
+        assertEquals(setOf("A", "AB", "B", ""), ends(clock))
+    }
+
     @Test
     fun tooManyRoadsAreSaidAloud() {
         val free = List(LIMIT) { question("F$it", "") }

@@ -247,13 +247,16 @@ internal class EpisodeWalk(
                 if (patient) result == ChoiceResult.RIGHT else !again || result != ChoiceResult.WRONG
             }
         val misses = if (again) others.map { End(it, def.options[it].gain()) } else emptyList()
+        val fields = pack.direction["choice.$pc"]
+        val hasClock = fields.number("deadline") != null
+        // The engine takes this one when the time is up, and asks no more, be it a miss.
+        val late = fields.number("onTimeout").takeIf { hasClock }
         val ends =
-            settling.map {
+            (settling + listOfNotNull(late)).map {
                 val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, it))] ?: NOTHING
                 End(it, def.options[it].gain() or chosen)
             }
-        val fields = pack.direction["choice.$pc"]
-        val runsOut = fields.number("deadline") != null && fields.number("onTimeout") == null
+        val runsOut = hasClock && late == null
         val none = listOf(End(null, NOTHING)).takeIf { (patient || runsOut) && pack.openUntil(pc) == null }.orEmpty()
         return Answers(misses.filter { it.gain != NOTHING }, ends + none)
     }
