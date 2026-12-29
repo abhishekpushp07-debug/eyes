@@ -41,6 +41,102 @@ internal class DayPanelTest {
     private fun render(sections: List<CaseA11y.DaySection<Pair<String, Long>>>) =
         host.dayPanel(sections, 7, 2, ::actions)
 
+    @Test fun lazyListPutsEachHeadingBeforeItsRowsAndSharesTheActualButtons() {
+        lateinit var panel: NotebookPanel
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        filter.useAnyYear()
+        page.select(7, 2)
+        assertTrue(page.replace {
+            hits + DaySearch.Hit(7, 2, null, first) + DaySearch.Hit(7, 2, 2019, second)
+        })
+        val shown = panel
+        assertEquals(7, shown.size)
+        val headings = listOf(0, 2, 5).map { shown[it] as NotebookPanel.Heading }
+        assertEquals(listOf("Year 2019", "Year 2021", "Day only"), headings.map { it.text })
+        assertTrue(headings.all { it.speak() })
+        assertEquals(headings.map { it.text }, speech)
+        val rows = listOf(1, 3, 4, 6).map { (shown[it] as NotebookPanel.Result).row }
+        page.groups.flatMap { it.rows }.forEachIndexed { i, row -> assertSame(row, rows[i]) }
+        assertTrue(rows[2].actions[1].perform())
+        assertEquals(listOf(first.target), answers)
+        assertEquals(0, panel.size)
+        assertNotSame(shown, panel)
+        assertNull(shown[4])
+        assertFalse(headings.first().speak())
+        assertFalse(rows.first().actions.first().perform())
+        assertTrue(jumps.isEmpty())
+    }
+
+    @Test fun externalMinimizeSilencesACapturedHeadingEvenBeforePreviewReplacement() {
+        lateinit var panel: NotebookPanel
+        val reader = CaseA11y(ForensicsA11y(words, false, speech::add) { preview })
+        val page = NotebookDays(reader, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        filter.useAnyYear()
+        page.select(7, 2)
+        val old = panel
+        val heading = old[0] as NotebookPanel.Heading
+        surface.open("B", 3)
+        assertNull(old[0])
+        assertFalse(heading.speak())
+        assertTrue(speech.isEmpty())
+        preview = Any()
+        page.restore()
+        assertFalse(heading.speak())
+        assertTrue((panel[0] as NotebookPanel.Heading).speak())
+        assertEquals(listOf("Year 2021"), speech)
+        assertEquals(listOf("B" to 3L), jumps)
+    }
+
+    @Test fun liveRollbackPublishesEmptyBeforeReadingAndRetiresDeferredPaints() {
+        lateinit var panel: NotebookPanel
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions) { panel = it }
+        filter.useAnyYear()
+        page.select(7, 2)
+        val old = panel
+        val heading = old[0] as NotebookPanel.Heading
+        val pin = (old[1] as NotebookPanel.Result).row.actions.last()
+        assertTrue(page.replace {
+            assertNotSame(old, panel)
+            assertEquals(0, panel.size)
+            assertNull(old[1])
+            assertFalse(heading.speak())
+            assertFalse(pin.perform())
+            emptyList()
+        })
+        assertNull(panel[0])
+        assertTrue(page.groups.isEmpty())
+        assertTrue(page.replace { hits })
+        assertEquals(3, panel.size)
+        assertNull(old[1])
+        assertFalse(pin.perform())
+        assertTrue(speech.isEmpty() && pins.isEmpty())
+    }
+
+    @Test fun nestedRefreshSurvivesARefusalAndAnOlderRevealRead() {
+        lateinit var panel: NotebookPanel
+        lateinit var page: NotebookDays<Pair<String, Long>>
+        page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, {
+            listOf(DayAction("Pin") {
+                assertFalse(page.replace {
+                    assertTrue(page.replace { listOf(DaySearch.Hit(7, 2, 2024, second)) })
+                    hits
+                })
+                false
+            })
+        }) { panel = it }
+        filter.useAnyYear()
+        page.select(7, 2)
+        val old = panel
+        val pin = (old[1] as NotebookPanel.Result).row.actions.single()
+        assertFalse(pin.perform())
+        assertFalse(pin.perform())
+        assertNull(old[0])
+        assertEquals("Year 2024", (panel[0] as NotebookPanel.Heading).text)
+        filter.useWindow(0)
+        assertNull(panel[0])
+        assertFalse(page.replace { error("window has no notebook refresh") })
+    }
+
     @Test fun restoreRebindsOnlyTheCommittedWheelsToTheNewRevealedRows() {
         val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
         filter.useAnyYear()

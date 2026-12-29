@@ -5,7 +5,7 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For all five host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For all nine host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. Only the Compose Immutable marker is stubbed for the JVM.
@@ -36,17 +36,22 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   the mounted board's Finder and refresh after a result, refusal or visibility change.
 - In any-year mode create one NotebookDays per visit with the live SearchSurface, SearchTimeFilter
   and its DaySearch. Supply localized headings and the ordinary eligible DayAction handlers.
-  Call select on every wheel change, including invalid pairs. Refresh with select after each
-  action or visibility change while visible. While minimized, refresh the revealed fields first.
+  Call select on every wheel change, including invalid pairs. Call replace with a reader of the
+  currently revealed fields on every visibility change, including while minimized. It publishes
+  an empty panel before invoking the reader and reselects the date if visible. A nested replacement
+  takes precedence. Call refresh after an action or refusal if still on the same visible preview.
+  The spent page clears unless a synchronous refresh has already replaced it.
   On return give the reader a fresh preview identity and call NotebookDays.restore. This restores
   SearchSurface and reselects the last displayed date against the current fields. Discard the
   binding on a slot, branch, mode or locale change. Never replay a previous activation.
-  Render NotebookDays.groups for touch and speech. Mark section.heading as a
-  heading before its rows. If the host supplies speech on focus, call section.speakHeading once.
+  Store the latest NotebookPanel supplied to publish in the UI state. Use its size for
+  StudioLazyColumn and capture that exact panel in the item lambda. Read panel[index] there.
+  Skip a null item, even if an earlier layout requested it. Render Heading.text with heading
+  semantics. If the host supplies speech on focus, call Heading.speak once. Render Result.row
+  with its source label, value and existing controls. Keep each row separate even for identical text.
   Use the shared row actions for open, answer and pin. DaySection.action checks the preview and
   routes the original group and row. Keep eligibility and confirmation with the ordinary host.
-  A delayed render must retain its captured sections. Recheck section.current() before a deferred
-  paint and clear both views on an empty result. Replacing the preview retires the old actions
+  Replacing the preview retires the old actions
   even when the same groups remain. Bind only a complete page in display order. Any replacement
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
