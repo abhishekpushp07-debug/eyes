@@ -68,7 +68,7 @@ internal object PhotoCheck : SeasonCheck {
         val number = episode.pack.header.episode
         val device = phones?.device(photo.phone)
         val first = messages.firstOrNull { it.brings(photo.asset) && (device == null || it.thread in device.threads) }
-        if (first == null || first.episode < number || first.from == (device?.owner ?: source.player)) return null
+        if (first == null || first.episode < number || first.from == source.player) return null
         val place = if (first.episode == number) "at" else "the row into episode ${first.episode} with at"
         return "${photo.asset} would lie there before ${first.line} brings it, write $place = that message"
     }

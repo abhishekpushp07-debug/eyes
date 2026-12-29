@@ -146,7 +146,7 @@ private class VisitedLines(
     private fun sent(pc: Int): Problem? {
         val line = story.ops[pc] as? Op.Say ?: return null
         val exam = story.exam(pc)
-        if (exam == null || line.from != player || line.meta.dated) return null
+        if (exam == null || line.from != player || line.meta.dated || line.meta.sendsItself) return null
         val text = "nobody can write on phone ${exam.phone} while it is examined, hand it back before this message"
         return invalid(story.ref(pc), "[[exam]] $text", BIND_TABLE_INVALID)
     }
