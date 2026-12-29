@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -56,3 +56,12 @@ qualified class among the drained producers. Qualify duplicate short names.
 Variants of one module may share a class. For repository checks a class
 provided by multiple modules is ambiguous. Use absolute Gradle task paths
 and reportId for every leaf. The caller still owns full inventory discovery.
+
+Read the private pending-live checklist inside the same readInputs callback
+and supply its text as Inputs.livePlan. Use one plain section per pending
+row with a heading such as `## P26.11 — Counter` followed by instructions.
+Use plain paragraphs or numbered lists without markup blocks or subheadings. Avoid
+less-than signs and lines starting with a square bracket.
+Additional future sections are allowed. The check only matches section IDs
+and requires body text. Reviewers still verify visible steps and proof criteria.
+No checklist or proof is published by this code.

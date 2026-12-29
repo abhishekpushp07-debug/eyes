@@ -20,7 +20,11 @@ internal class ProducerSwitch : AutoCloseable {
     class Producer(val path: String, val task: Any, val cases: List<String>)
 
     data class Leaf(val caseId: String, val passed: Boolean)
-    class Inputs(val books: List<List<LedgerEligibility.Definition>>, val rows: List<LedgerEligibility.Row>)
+    class Inputs(
+        val books: List<List<LedgerEligibility.Definition>>,
+        val rows: List<LedgerEligibility.Row>,
+        val livePlan: String = "",
+    )
 
     private class Slot(val path: String, val expected: Set<String>) {
         val remaining = expected.toMutableSet()
@@ -112,6 +116,7 @@ internal class ProducerSwitch : AutoCloseable {
             val rows = inputs.rows.toList()
             require(rows.isNotEmpty()) { "Missing ledger rows" }
             LedgerEligibility.validate(inputs.books, rows, suites)
+            validateLivePlan(rows, inputs.livePlan)
             localEffect(rows)
             true
         }
