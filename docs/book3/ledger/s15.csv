@@ -20,7 +20,7 @@ P72.18,built,608941160,2026-12-29,PreviouslyTest 9/9,the count over 2000 seasons
 P72.19,built,a633cbfc0,2026-12-29,PreviouslyTest 5 and RoadTest and 14 pictures; 0 failed; the swipe to the side was red first,pictures seen by the lead; only this class ran after the last mend and not the whole lock
 P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed; 9 of 9 faults caught by its own builder,read line by line by the lead; a second agent has not broken it
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
-P72.22,built,c030bf573,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest and SeasonWeightTest and SaveFuzzTest whole (2807 reloads); 0 failed,15 of 16 faults caught by its builder; the sixteenth test is mended and not broken again; nothing fills phones and names yet
+P72.22,built,7aca25c7b,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest 13/13; SeasonWeightTest; SaveFuzzTest whole (2807 reloads); 0 failed,15 of 16 faults caught by its builder; the sixteenth test is mended and not broken again; nothing fills phones and names yet
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their lines,built by the lead; A checks
