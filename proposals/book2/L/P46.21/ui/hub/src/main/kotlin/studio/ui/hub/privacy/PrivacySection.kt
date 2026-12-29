@@ -33,6 +33,7 @@ class PrivacySection(
     private fun age(): AgeAnswer {
         if (consent.minor) return AgeAnswer.Under18
         val answer = ageAnswer()
+        if (consent.minor) return AgeAnswer.Under18
         if (answer == AgeAnswer.Under18) consent.answerMinor()
         return answer
     }

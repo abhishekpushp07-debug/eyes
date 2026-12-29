@@ -13,6 +13,77 @@ import studio.ui.hub.first.AgeAnswer
 import studio.ui.hub.privacy.PrivacySection
 
 class PrivacySectionTest {
+    @Test fun interruptedWithdrawalSurvivesRestartBeforeAnyNewGrant() {
+        var saved = ConsentSnapshot()
+        var marker: Withdrawal? = null
+        val journal = object : ConsentSettings.Journal {
+            override fun read() = marker
+            override fun replace(withdrawal: Withdrawal?) {
+                marker = withdrawal
+            }
+        }
+        var failSettings = false
+        fun open(): PrivacySection {
+            val local = JournaledForgetSettings({ false }, {})
+            val batches = local.queue(disk) { 7 }
+            val choices = ConsentSettings(saved, journal) {
+                if (failSettings) throw java.io.IOException()
+                saved = it
+            }
+            val store = AppConsentStore(choices, { 1 }, { 7 }, batches::clear)
+            val deletion = ForgetRequest(batches, local, store, { false }) { error("offline") }
+            return PrivacySection(store, batches, deletion, { answer }, { id }) {}
+        }
+
+        val before = open()
+        before.setSharing(Usage, true)
+        before.setSharing(Diagnostics, true)
+        val diagnostic = BatchId(1, 1)
+        assertTrue(queue.append(Usage, id, wire.encodeToByteArray()))
+        assertTrue(queue.append(Diagnostics, diagnostic, byteArrayOf(1)))
+        assertNotNull(before.view(true).preview)
+
+        disk.failWrite = true
+        failSettings = true
+        assertThrows(java.io.IOException::class.java) { before.setSharing(Usage, false) }
+        assertNull(before.view(true).preview)
+        assertTrue(saved.usage.state is ConsentState.Granted)
+        assertEquals(ConsentState.Declined, marker?.usage)
+        assertNull(marker?.diagnostics)
+        failSettings = false
+        assertThrows(java.io.IOException::class.java) { open() }
+        assertNotNull(marker)
+
+        disk.failWrite = false
+        val after = open()
+        val view = after.view(true)
+        assertEquals(mapOf(Usage to false, Diagnostics to true), view.switches.associate { it.purpose to it.enabled })
+        assertFalse(view.deletionPending)
+        assertNull(view.preview)
+        assertNull(marker)
+        assertEquals(ConsentState.Declined, saved.usage.state)
+        assertTrue(queue.pending(Usage).isEmpty())
+        assertArrayEquals(byteArrayOf(1), queue.body(Diagnostics, diagnostic))
+        after.setSharing(Usage, true)
+        assertNull(after.view(true).preview)
+    }
+
+    @Test fun minorRecordedDuringAgeReadOverridesTheReturnedAdultAnswer() {
+        prepare()
+        var lookups = 0
+        val reader = PrivacySection(consent, queue, forget, {
+            consent.answerMinor()
+            AgeAnswer.Adult
+        }, { lookups++; id }) {}
+        val view = reader.view(true)
+        assertEquals(AgeAnswer.Under18, view.age)
+        assertTrue(view.switches.isEmpty())
+        assertNotNull(view.restriction)
+        assertNull(view.preview)
+        assertEquals(0, lookups)
+        assertTrue(disk.data.isEmpty())
+    }
+
     private val disk = object : QueueFile {
         var data = byteArrayOf()
         var failWrite = false

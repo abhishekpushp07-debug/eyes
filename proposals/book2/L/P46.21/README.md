@@ -31,3 +31,12 @@ the replacement. In the interrupted deletion case, fail the queue replacement on
 and decline diagnostics offline during lookup. The returned switches must already
 reflect that choice, the example must be hidden, and the reconnect must delete
 only the reserved ID. Neither case needs a second queue or a saved preview.
+
+To exercise a failed opt-out, leave only the withdrawal journal writable. The current
+view loses its preview immediately. Reopening must fail while the queue is unwritable.
+Once storage recovers, reopen before admitting any work. Only diagnostics remains on.
+A fresh usage grant must not bring back the example. This uses in-memory replacements,
+not a device restart. Keep the host paused on exceptions and retain the journal.
+
+If the age reader records a minor answer while returning a stale adult value, the
+stored restriction wins immediately. Neither switch nor the example may appear.
