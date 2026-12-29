@@ -18,19 +18,31 @@ public class FakeCloud private constructor(
     private val identity: FakeIdentity,
     private val profile: Profile,
 ) : CloudSaves {
-    public class Phone(initial: IdentityState = IdentityState.SignedOut) {
+    public class Phone private constructor(
+        initial: IdentityState,
+        private var profiles: MutableMap<PlayerRef, Profile>?,
+    ) {
+        public constructor(initial: IdentityState = IdentityState.SignedOut) : this(initial, mutableMapOf())
+
         public val identity: FakeIdentity = FakeIdentity(initial)
-        private val profiles = mutableMapOf<PlayerRef, Profile>()
+
+        /** Move this install's settings once. A new host starts without a live sign-in or client. */
+        public fun restart(): Phone? {
+            val retained = profiles ?: return null
+            profiles = null
+            retained.values.forEach { it.client = null }
+            return Phone(IdentityState.SignedOut, retained)
+        }
 
         /** Replacing a client retires its outstanding work, even without a sign-out. */
         public fun connect(store: Store): FakeCloud {
-            val profile = profiles.getOrPut(store.player, ::Profile)
+            val profile = checkNotNull(profiles) { "Retired phone" }.getOrPut(store.player, ::Profile)
             return FakeCloud(store, identity, profile)
         }
     }
 
     private class Profile {
-        lateinit var client: Any
+        var client: Any? = null
         val choices = mutableMapOf<TitleId, Choice>()
     }
 
@@ -80,30 +92,34 @@ public class FakeCloud private constructor(
     }
 
     private suspend fun <T> call(
-        upload: TitleId? = null,
-        action: () -> CloudResult<T>,
+        title: TitleId,
+        upload: Boolean = false,
+        action: (Store.Revision?) -> CloudResult<T>,
     ): CloudResult<T> {
         currentCoroutineContext().ensureActive()
         refusal()?.let { return it }
         val session = identity.session
-        val choice = upload?.let(profile.choices::get)
-        if (upload != null) {
+        val previous = store.saves[title]
+        val choice = profile.choices[title]
+        if (upload) {
             if (choice?.allowed != true) return Failure.ConsentRequired
             uploadAttempts++
         }
         val failure = script.removeFirstOrNull()?.invoke()
         currentCoroutineContext().ensureActive()
         refusal(session)?.let { return it }
-        if (upload != null && profile.choices[upload] !== choice) return Failure.ConsentRequired
-        return failure ?: action()
+        if (upload && profile.choices[title] !== choice) return Failure.ConsentRequired
+        if (failure != null) return failure
+        if (store.saves[title] !== previous) return Failure.Conflict
+        return action(previous)
     }
 
-    override suspend fun peek(title: TitleId): CloudResult<CloudMeta?> = call {
-        Success(store.saves[title]?.save?.first)
+    override suspend fun peek(title: TitleId): CloudResult<CloudMeta?> = call(title) {
+        Success(it?.save?.first)
     }
 
-    override suspend fun download(title: TitleId): CloudResult<ByteArray> = call {
-        val bytes = store.saves[title]?.save?.second ?: return@call Failure.Missing
+    override suspend fun download(title: TitleId): CloudResult<ByteArray> = call(title) {
+        val bytes = it?.save?.second ?: return@call Failure.Missing
         downloadedBytes += bytes.size
         Success(bytes.copyOf())
     }
@@ -112,20 +128,14 @@ public class FakeCloud private constructor(
         refusal()?.let { return it }
         if (profile.choices[title]?.allowed != true) return Failure.ConsentRequired
         val snapshot = bytes.copyOf()
-        val previous = store.saves[title]
-        return call(title) {
-            if (store.saves[title] !== previous) return@call Failure.Conflict
+        return call(title, upload = true) {
             store.saves[title] = Store.Revision(meta to snapshot)
             Success(Unit)
         }
     }
 
-    override suspend fun delete(title: TitleId): CloudResult<Unit> {
-        val previous = store.saves[title]
-        return call {
-            if (store.saves[title] !== previous) return@call Failure.Conflict
-            store.saves[title] = Store.Revision(null)
-            Success(Unit)
-        }
+    override suspend fun delete(title: TitleId): CloudResult<Unit> = call(title) {
+        store.saves[title] = Store.Revision(null)
+        Success(Unit)
     }
 }

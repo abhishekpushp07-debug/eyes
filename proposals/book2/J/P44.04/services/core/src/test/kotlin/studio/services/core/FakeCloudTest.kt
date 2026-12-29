@@ -333,4 +333,110 @@ class FakeCloudTest {
         check(current.consent(title) == false)
         check(current.upload(title, bytes, meta) == Failure.ConsentRequired)
     }
+
+    @Test
+    fun restartTransfersOnlyThisInstallsAnswersAndRequiresNewSignIn() = runBlocking {
+        val secondStore = FakeCloud.Store(second.player)
+        val alternate = phone.connect(secondStore)
+        a.allow()
+        check(checkNotNull(a.editConsent(other))(false))
+        identity.publish(second)
+        check(checkNotNull(alternate.editConsent(title))(false))
+        val edit = checkNotNull(alternate.editConsent(other))
+        val next = checkNotNull(phone.restart())
+        check(phone.restart() == null)
+        check(runCatching { phone.connect(store) }.exceptionOrNull() is IllegalStateException)
+        check(!edit(true) && alternate.peek(title) == Failure.Conflict)
+        identity.publish(signed)
+        check(a.upload(title, bytes, meta) == Failure.Conflict && a.uploadAttempts == 0)
+        val current = next.connect(store)
+        check(next.identity.state.value == SignedOut && current.editConsent(title) == null)
+        check(current.upload(title, bytes, meta) == Failure.NotSignedIn)
+        next.identity.publish(signed.copy(displayName = "Renamed"))
+        check(current.consent(title) == true && current.consent(other) == false)
+        check(current.upload(title, bytes, meta) == Success(Unit))
+        check(b.consent(title) == null && b.peek(title) == Success(meta))
+        next.identity.publish(second)
+        val otherClient = next.connect(secondStore)
+        check(otherClient.consent(title) == false && otherClient.consent(other) == null)
+        check(otherClient.upload(title, bytes, meta) == Failure.ConsentRequired)
+        check(otherClient.uploadAttempts == 0)
+    }
+
+    @Test
+    fun coldReplacementRetiresPendingWorkBeforeAnyClientReconnects() = runBlocking {
+        a.allow()
+        check(a.upload(title, bytes, meta) == Success(Unit))
+        val edit = checkNotNull(a.editConsent(title))
+        val resume = CompletableDeferred<Unit>()
+        repeat(4) {
+            a.enqueue {
+                resume.await()
+                Failure.Offline
+            }
+        }
+        val calls = listOf(
+            async(start = CoroutineStart.UNDISPATCHED) { a.peek(title) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.download(title) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.upload(title, bytes, meta) },
+            async(start = CoroutineStart.UNDISPATCHED) { a.delete(title) },
+        )
+        check(calls.none { it.isCompleted })
+        val next = checkNotNull(phone.restart())
+        check(!edit(false))
+        resume.complete(Unit)
+        check(calls.all { it.await() == Failure.Conflict })
+        check(a.downloadedBytes == 0L && b.peek(title) == Success(meta))
+        next.identity.publish(signed)
+        check(next.connect(store).consent(title) == true)
+    }
+
+    @Test
+    fun deletionAndReapprovalAfterProfileSwitchCannotReviveAnOldUpload() = runBlocking {
+        a.allow()
+        check(a.upload(title, bytes, meta) == Success(Unit))
+        val resume = CompletableDeferred<Unit>()
+        a.enqueue {
+            resume.await()
+            null
+        }
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { a.upload(title, bytes, meta) }
+        check(!pending.isCompleted)
+        check(checkNotNull(a.editConsent(title))(false))
+        identity.publish(second)
+        val next = checkNotNull(phone.restart())
+        next.identity.publish(signed)
+        val current = next.connect(store)
+        check(current.consent(title) == false)
+        check(current.delete(title) == Success(Unit))
+        current.allow()
+        identity.publish(signed)
+        resume.complete(Unit)
+        check(pending.await() == Failure.Conflict)
+        check(a.upload(title, bytes, meta) == Failure.Conflict && a.uploadAttempts == 2)
+        check(b.download(title) == Failure.Missing && current.consent(title) == true)
+    }
+
+    @Test
+    fun suspendedReadsCannotReturnAReplacementEvenWithIdenticalMetadata() = runBlocking {
+        b.allow()
+        b.allow(other)
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val replacement = byteArrayOf(9, 8, 7)
+        repeat(2) {
+            a.enqueue {
+                check(b.delete(title) == Success(Unit))
+                check(b.upload(title, replacement, meta) == Success(Unit))
+                null
+            }
+        }
+        check(a.peek(title) == Failure.Conflict)
+        check(a.download(title) == Failure.Conflict && a.downloadedBytes == 0L)
+        a.enqueue {
+            check(b.upload(other, bytes, meta) == Success(Unit))
+            null
+        }
+        check((a.download(title) as Success).value.contentEquals(replacement))
+        check(a.downloadedBytes == 3L)
+    }
 }
