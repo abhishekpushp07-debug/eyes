@@ -23,6 +23,31 @@ class LiveSettings(
     data class Values(val pace: Pace, val opening: LocalTime, val display: Display, val askAboutHours: Boolean)
     data class Selection(val title: String, val occurrence: Long, val revision: Long)
     data class Receipt(val selection: Selection, val values: Values)
+
+    /** Commit the new preference and its exact edit together, before touching the alarm or the gate. */
+    interface HourJournal {
+        fun selected(): Selection?
+        fun receipt(): Receipt?
+        fun edit(): HourEdit?
+        fun pending(): Boolean
+        fun replace(edit: HourEdit): Boolean
+        fun settled(edit: HourEdit): Boolean
+    }
+
+    data class HourEdit(val before: Receipt, val after: Receipt, val at: Long) {
+        internal fun valid(cadence: ChoiceCadence): Boolean {
+            val prior = before.selection
+            val hour = after.values.opening
+            return prior.title.isNotBlank() && prior.occurrence > 0 && prior.revision in 0 until Long.MAX_VALUE - 1 &&
+                after.selection == prior.copy(revision = prior.revision + 1) && before.values.pace == Pace.Live &&
+                hour != before.values.opening && after.values == before.values.copy(opening = hour) &&
+                cadence.offered && cadence.permits(before.values.opening) && cadence.permits(hour)
+        }
+
+        fun current(writer: HourJournal, cadence: ChoiceCadence): Boolean =
+            valid(cadence) && writer.edit() == this && writer.selected() == after.selection && writer.receipt() == after
+    }
+
     enum class Destination { AppNotifications, ArrivalChannel }
     data class Disabled(val line: String, val button: String, val target: Destination)
 
@@ -34,6 +59,18 @@ class LiveSettings(
         val values: Values,
         val disabled: Disabled? = null,
     ) {
+        private var recovered: Receipt? = null
+
+        /** Only a recovered, still selected visit may propose a change to a running live wait. */
+        fun commitOpening(next: Values, at: Long, writer: HourJournal): Boolean {
+            val prior = recovered ?: return false
+            recovered = null
+            if (writer.pending() || writer.selected() != prior.selection || writer.receipt() != prior) return false
+            val selection = prior.selection.copy(revision = prior.selection.revision + 1)
+            val edit = HourEdit(prior, Receipt(selection, next), at)
+            return edit.valid(cadence) && writer.replace(edit) && writer.pending() && edit.current(writer, cadence)
+        }
+
         val delivery: Display
             get() = if (disabled == null && permission == NotificationPermission.Granted && values.pace == Pace.Live) {
                 values.display
@@ -53,6 +90,7 @@ class LiveSettings(
                     selected.title.isBlank() || selected.occurrence <= 0 || selected.revision !in 0 until Long.MAX_VALUE ||
                     !cadence.offered || !cadence.permits(retained.values.opening)) return null
                 return Visit(selected.title, cadence, permitsStoryHours, permission, retained.values, disabled)
+                    .also { it.recovered = retained }
             }
         }
     }

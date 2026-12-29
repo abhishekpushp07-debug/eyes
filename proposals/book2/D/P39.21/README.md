@@ -53,3 +53,51 @@ P39.10, P39.14, P13.12, real lexicon and UI, both SHOT variants, Android permiss
 system screens and device proof remain open. Preserve CAST-01, LOG_ROW, level-zero
 2D fallback, P25.25, Book 1 owner GO, approved immutable P26.01 and P35.25 GO.
 No integration, ledger, acceptance or release evidence.
+
+## Interrupted hour edits
+
+For a running live wait, route the opening control through Visit.commitOpening
+under the serial settings writer. Pass the writer's clock reading. Only the
+visit recovered against that same receipt may propose the single field change.
+HourJournal.replace must atomically check the exact previous receipt, independent
+selection, full authorized occurrence and no pending change. Commit the new
+selection, receipt, edit, pending flag and earliest clock sample from the gate,
+arrival and edit together outside both saves. On a failed or lost response
+retire the visit. Block every subsequent write while pending, including after
+a restart. Recover from the writer even if the control still shows its old value.
+
+The synthetic host in hour/src/test uses P39.05 and P39.14 internals in one JVM
+test module. The UI has no reference to either. Bind the writer's sample to
+the full original key and exact edit. Keep the original finish, time zone and
+day boundary fixed. Preserve the original interval for P39.05 rollback limits.
+For an edited wait expose only the projection returned by reconcileOpening.
+Its actual opening may be earlier or later than the original ceiling. Use it
+before publishing a waiting row, accepting a wake or requesting play. Hold
+on a null result. Do not route edited waits directly to the original deadline
+path. Recheck the actual installation and the current receipt before settling.
+HourJournal.settled compares the entire edit and selection atomically and
+clears only the pending flag. Retain the last edit and its sample for this wait.
+
+An hour already reached at edit time, whether old or new, stays open across
+rollback. A clock reduction after that edit cannot retroactively expire it.
+A closed arrival may still have a stale alarm. Require confirmed removal for
+the exact key. Unknown or foreign mappings hold. Dispatching a notification
+does not authorize an episode. Only an explicit play or current row exit after
+verified cleanup can call P39.14 requestEpisode with a fresh selection. A
+spent release never retries. Reconcile focus, alarm and budget ownership
+separately in a production host.
+
+Run from the packet root with LIB and BASE absolute paths to the existing
+compiler jars and the pinned synthetic fixtures. Alternatively supply KERNEL,
+FACTS, A20, A21 and J as for P39.14/check-deadline.sh.
+
+```bash
+LIB="$PWD/lib" BASE="$PWD/tech" bash proposals/book2/D/P39.21/check-hour.sh
+```
+
+To reproduce, finish at 18:00 UTC, commit 08:30 to 07:15 and lose the edit
+reply before updating the alarm. Restore and attempt 09:30. That edit holds
+until the first change has installed and verified 07:15. Also try 07:15
+at 07:16, then restart with a clock at 07:14. The gate remains open. These
+are in-memory interruption tests. No durable writer, OS alarms, SHOT, device,
+real delivery or integration evidence. The earlier holds still apply.
