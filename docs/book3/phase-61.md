@@ -214,7 +214,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/LedgerSecrets.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/LedgerSecretsTest.kt`
 
-The words of `book/ledger.toml` (what a fact is, the names of watched places, `forged`) are words that must not be found in a release. The test takes the packs of the fixture apart and looks for each of them and for the empty hour, except where the script itself says it.
+What a fact is (`is` in `book/ledger.toml`) must not be found in a release, except where the script itself says it: one line in `SpoilerScan`, which reads every pack and passes over anything shorter than 24 letters. The test takes the packs of the fixture apart and looks for the words and for the keys that only the studio needs: `forged`, `covers`, `against`, `acts`, `held`, `false`.
 
 Done when:
 - [JVM] LedgerSecretsTest: the fixture's packs hold none; a pack into which the words of a fact were put on purpose is refused
