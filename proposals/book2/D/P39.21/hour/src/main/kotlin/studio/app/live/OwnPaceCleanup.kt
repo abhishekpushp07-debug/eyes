@@ -9,8 +9,8 @@ internal class OwnPaceCleanup(
     private val edit: OwnEdit,
     private val observe: () -> Reading?,
     private val owner: Owner,
-    private val withdraw: (Registration) -> Dispatch,
-    private val cancel: (Registration, alarmPresent: Boolean) -> Dispatch,
+    private val withdraw: (Owner.Removal) -> Dispatch,
+    private val cancel: (Owner.Removal, alarmPresent: Boolean) -> Dispatch,
 ) {
     enum class Dispatch { Rejected, Unconfirmed, Completed }
     data class Registration(val key: Key, val id: Long, val due: Long, val revision: Long)
@@ -28,52 +28,93 @@ internal class OwnPaceCleanup(
     /** Shared by foreground and receiver. Read the retained slots directly, never through the report cache. */
     class Owner(private val retained: () -> Reading?) {
         private var claimed = false
-        private var pending: Removal? = null
+        private var pending: Command? = null
 
-        private data class Removal(val target: Registration, val budget: Boolean, val dismissal: Boolean) {
+        /** The command itself is the one-use permit. Neither a title nor a report can recreate it. */
+        sealed interface Removal {
+            val target: Registration
+            fun mutate(effect: () -> Unit): Boolean
+            fun cleared(effect: () -> Unit): Boolean
+        }
+
+        private inner class Command(override val target: Registration, private val expected: Reading) : Removal {
+            private val budget = expected.budget?.present == true
+            private var attempted = false
+            private var acknowledged = false
+            private var dismissal = expected.posted?.present == true
+
             fun confirmedBy(actual: Reading): Boolean {
                 val absent = Slot(target, false)
                 if (actual.budget != absent) return false
                 return budget || (actual.platform == absent && actual.installed == absent &&
                     (!dismissal || actual.posted == absent))
             }
+
+            fun dispatch(effect: (Removal) -> Dispatch): Boolean {
+                val prior = pending
+                pending = this
+                return when (effect(this)) {
+                    Dispatch.Rejected -> {
+                        if (!attempted && pending === this) pending = prior
+                        false
+                    }
+                    Dispatch.Unconfirmed -> false
+                    Dispatch.Completed -> {
+                        // A completed alarm removal can leave a separately confirmed post to dismiss.
+                        if (!budget && expected.installed?.present == true) dismissal = false
+                        attempted
+                    }
+                }
+            }
+
+            override fun mutate(effect: () -> Unit): Boolean = claim { actual ->
+                if (pending !== this || attempted || actual.authorized != target.key ||
+                    actual.posted?.registration != target) return@claim false
+                // A post can arrive during budget withdrawal. It cannot authorize an alarm or post removal.
+                val required = if (budget) expected.copy(posted = actual.posted) else expected
+                if (actual != required) return@claim false
+                attempted = true
+                effect()
+                true
+            }
+
+            override fun cleared(effect: () -> Unit): Boolean = claim { actual ->
+                val absent = Slot(target, false)
+                if (pending !== this || budget || !attempted || acknowledged || actual.authorized != target.key ||
+                    actual.budget != absent || actual.platform != absent || actual.installed != absent ||
+                    actual.posted?.registration != target) return@claim false
+                acknowledged = true
+                effect()
+                true
+            }
         }
 
         @Synchronized
-        fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean {
-            val key = expected.authorized ?: return false
+        private fun claim(action: (Reading) -> Boolean): Boolean {
             if (claimed) return false
             claimed = true
             return try {
-                if (retained() != expected) return false
-                val prior = pending
-                if (prior != null && prior.target.key == key && !prior.confirmedBy(expected)) return false
-                effect()
+                action(retained() ?: return false)
             } finally {
                 claimed = false
             }
         }
 
-        /** Reserve before dispatch. A throw can leave every retained slot looking unchanged. */
-        fun remove(target: Registration, expected: Reading, effect: () -> Dispatch) = applyIfCurrent(expected) {
-            if (target.key != expected.authorized) return@applyIfCurrent false
+        fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean = claim { actual ->
+            val key = expected.authorized ?: return@claim false
+            if (actual != expected) return@claim false
             val prior = pending
-            val removal = Removal(target, expected.budget?.present == true, expected.posted?.present == true)
-            pending = removal
-            when (effect()) {
-                Dispatch.Rejected -> {
-                    pending = prior
-                    false
-                }
-                Dispatch.Unconfirmed -> false
-                Dispatch.Completed -> {
-                    // A completed alarm removal can leave a separately confirmed post to dismiss.
-                    if (!removal.budget && expected.installed?.present == true) {
-                        pending = removal.copy(dismissal = false)
-                    }
-                    true
-                }
-            }
+            if (prior != null && prior.target.key == key && !prior.confirmedBy(expected)) return@claim false
+            effect()
+        }
+
+        /** Reserve before dispatch. A throw can leave every retained slot looking unchanged. */
+        @Synchronized
+        fun remove(target: Registration, expected: Reading, effect: (Removal) -> Dispatch): Boolean {
+            if (target.key != expected.authorized || expected.budget?.registration != target ||
+                expected.platform?.registration != target || expected.installed != expected.platform ||
+                expected.posted?.registration != target || !applyIfCurrent(expected) { true }) return false
+            return Command(target, expected).dispatch(effect)
         }
     }
 
@@ -140,14 +181,14 @@ internal class OwnPaceCleanup(
             val prior = selected() ?: return
             if (prior.budget?.present == true) {
                 step = Step.Withdrawing
-                if (!owner.remove(target, prior) { withdraw(target) }) return
+                if (!owner.remove(target, prior, withdraw)) return
             }
             val remaining = selected() ?: return
             if (remaining.budget?.present != false) return
             val alarmPresent = remaining.installed?.present ?: return
             if (!alarmPresent && remaining.posted?.present != true) return
             step = Step.Cancelling
-            owner.remove(target, remaining) { cancel(target, alarmPresent) }
+            owner.remove(target, remaining) { cancel(it, alarmPresent) }
         } finally {
             busy = false
         }

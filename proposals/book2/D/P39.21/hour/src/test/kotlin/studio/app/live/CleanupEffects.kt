@@ -12,20 +12,55 @@ import studio.services.core.access.CadenceMath
 import studio.services.core.notify.*
 
 /** Separate fake owners for the budget, registration and actual device effect. */
-internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) {
-    private val budget = RetainedBudget()
+internal class CleanupEffects(
+    private val key: Key, val owner: Owner, id: Long, previous: CleanupEffects? = null,
+) {
+    // A replacement reuses the title-indexed OS slots and the same retained budget.
+    private class Host {
+        val budget = RetainedBudget()
+        var registered: ArrivalAlarm? = null
+        var device: ArrivalAlarm? = null
+        val cancellations = mutableListOf<ArrivalAlarm>()
+        var notifications = 0
+        var posted = false
+        var dropDismissal = false
+        val notifier = SystemNotifierImpl({}, { fail("unexpected post") }, {
+            if (!dropDismissal) {
+                notifications++
+                posted = false
+            }
+        })
+        val alarms = ArrivalAlarms(notifier, CadenceMath::effectiveEnd, {
+            registered = it
+            device = it
+        }, {
+            val alarm = assertNotNull(device)
+            assertEquals(alarm.title, it)
+            cancellations += alarm
+            device = null
+        })
+    }
+
+    private val host: Host = previous?.host ?: Host()
+    private val budget = host.budget
+    private val alarms = host.alarms
+    private var registered by host::registered
+    private val device by host::device
+    var posted by host::posted
+    var dropDismissal by host::dropDismissal
+    private val previousAlarms = host.cancellations.size
+    private val previousNotifications = host.notifications
+    private val cancellations get() = host.cancellations.drop(previousAlarms)
+    private val notifications get() = host.notifications - previousNotifications
+    private var deliveries = 0
+    private var liveDelivery = false
     private val candidate = Candidate(
         key.title, Kind.Arrival, QuietHours(LocalTime.of(22, 0), LocalTime.of(7, 0)), true,
     )
     private val charge = RetainedBudget.Wake(id, key.title, Kind.Arrival, key.initialEnd)
     private var current = charge
-    private var registered: ArrivalAlarm? = null
-    private var device: ArrivalAlarm? = null
-    private val cancellations = mutableListOf<ArrivalAlarm>()
     var withdrawals = 0
-    private var notifications = 0
-    var posted = false
-    var dropDismissal = false
+    var acknowledge: (() -> Unit) -> Unit = { it() }
     var delayRegistrationClear = false
     var cancellationAttempts = 0
         private set
@@ -38,21 +73,6 @@ internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) 
     var afterCancellation: () -> Unit = {}
     var observe: (Reading) -> Reading? = { it }
 
-    private val notifier = SystemNotifierImpl({}, { fail("unexpected post") }, {
-        if (!dropDismissal) {
-            notifications++
-            posted = false
-        }
-    })
-    private val alarms = ArrivalAlarms(notifier, CadenceMath::effectiveEnd, {
-        registered = it
-        device = it
-    }, {
-        val alarm = assertNotNull(device)
-        assertEquals(alarm.title, it)
-        cancellations += alarm
-        device = null
-    })
     private val message = ArrivalNotification(key.title, "sample", "line", PublicArrival(key.title, "label"))
     private val initial = ArrivalAlarm(charge.id, key.title, charge.due)
     private val link = ArrivalLink<Wake>(key.occurrence, initial)
@@ -72,7 +92,10 @@ internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) 
 
     init {
         assertTrue(alarms.schedule(charge.id, message, key.setAt, charge.due))
-        assertTrue(budget.scheduleArrival(charge, key.setAt) { fail("withdrawn release") })
+        assertTrue(budget.scheduleArrival(charge, key.setAt) {
+            assertTrue(liveDelivery)
+            deliveries++
+        })
         receiver.receive(initial)
         shifted = assertNotNull(registered)
         assertEquals(initial.copy(due = Instant.parse("2026-01-03T07:00:00Z").toEpochMilli(), revision = 1), shifted)
@@ -91,17 +114,20 @@ internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) 
 
     fun read(authorized: Key?) = observe(retained(authorized))
 
-    fun withdraw(expected: Registration): Dispatch {
+    fun withdraw(command: Owner.Removal): Dispatch {
+        val expected = command.target
         assertEquals(Slot(expected, true), budgetSlot)
         val mirror = ArrivalAlarm(current.id, current.title, current.due, current.revision)
         var status = Dispatch.Rejected
         link.cancel(expected.key.occurrence, registered, mirror) {
             assertEquals(shifted, it)
             status = dispatch {
-                withdrawals++
-                budget.withdraw(it.id)
-                budgetSlot = Slot(expected, false)
-                afterWithdrawal()
+                command.mutate {
+                    withdrawals++
+                    budget.withdraw(it.id)
+                    budgetSlot = Slot(expected, false)
+                    afterWithdrawal()
+                }
             }
             if (pause && status == Dispatch.Completed) status = Dispatch.Unconfirmed
             status == Dispatch.Completed
@@ -123,21 +149,24 @@ internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) 
         registered = null
     }
 
-    fun cancel(expected: Registration, alarmPresent: Boolean, cleared: () -> Unit): Dispatch {
+    fun cancel(command: Owner.Removal, alarmPresent: Boolean, cleared: () -> Unit): Dispatch {
+        val expected = command.target
         cancellationAttempts++
         assertEquals(Slot(expected, false), budgetSlot)
         assertEquals(Slot(expected, alarmPresent), slot(registered))
         assertEquals(registered, device)
         return dispatch {
-            if (alarmPresent) {
-                alarms.opened(expected.key.title)
-                if (!delayRegistrationClear) registered = null
-            } else {
-                assertTrue(posted)
-                notifier.opened(expected.key.title)
+            command.mutate {
+                if (alarmPresent) {
+                    alarms.opened(expected.key.title)
+                    if (!delayRegistrationClear) registered = null
+                } else {
+                    assertTrue(posted)
+                    host.notifier.opened(expected.key.title)
+                }
+                afterCancellation()
             }
-            afterCancellation()
-            cleared()
+            acknowledge { command.cleared(cleared) }
         }
     }
 
@@ -150,6 +179,29 @@ internal class CleanupEffects(private val key: Key, val owner: Owner, id: Long) 
         assertEquals(if (pending) listOf(initial) else listOf(initial, shifted), cancellations)
         assertEquals(if (pending) 0 else 1, notifications)
         assertEquals(if (pending) shifted else null, device)
+    }
+
+    fun supersede(newKey: Key): CleanupEffects {
+        assertEquals(key.copy(occurrence = newKey.occurrence), newKey)
+        assertTrue(newKey.occurrence > key.occurrence)
+        if (budgetSlot.present) budget.withdraw(current.id)
+        budgetSlot = Slot(target, false)
+        assertNull(budget.fire(current, grant, shifted.due, UTC, candidate))
+        return CleanupEffects(newKey, owner, current.id + 1, this)
+    }
+
+    fun verifyLive() {
+        val live = Slot(target, true)
+        assertEquals(Reading(key, live, live, live, live), retained(key))
+        assertEquals(listOf(initial), cancellations)
+        assertEquals(0, notifications + withdrawals + cancellationAttempts + deliveries)
+    }
+
+    fun verifyLiveGrant() {
+        liveDelivery = true
+        assertEquals(BudgetVerdict.Post, budget.fire(current, grant, shifted.due, UTC, candidate))
+        assertNull(budget.fire(current, grant, shifted.due, UTC, candidate))
+        assertEquals(1, deliveries)
     }
 
     fun replace(newKey: Key) {

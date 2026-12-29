@@ -476,8 +476,9 @@ class OpeningRecoveryTest {
         assertEquals(end(early) - 120000, alarm?.wake?.due)
     }
 
-    private fun shiftedWait(): CleanupEffects {
-        val effects = CleanupEffects(key, cleanupOwner, key.occurrence + 19)
+    private fun shiftedWait(
+        effects: CleanupEffects = CleanupEffects(key, cleanupOwner, key.occurrence + 19),
+    ): CleanupEffects {
         activeEffects = effects
         now = effects.shifted.due
         loseEdit = true
@@ -485,8 +486,8 @@ class OpeningRecoveryTest {
         val edit = assertNotNull(own)
         cleanup = OwnPaceCleanup(
             effects.target, edit, { effects.read(authorized) }, effects.owner, effects::withdraw,
-        ) { target, present ->
-            effects.cancel(target, present) { alarm = Installation(target.key, null) }
+        ) { command, present ->
+            effects.cancel(command, present) { alarm = Installation(command.target.key, null) }
         }
         visit = fresh()
         return effects
@@ -574,6 +575,131 @@ class OpeningRecoveryTest {
         assertEquals(0, releases + sends)
     }
 
+    private fun selectNextWait() {
+        // A new authorized finish and explicit live preference, independent of both old display copies.
+        key = key.copy(occurrence = key.occurrence + 1)
+        authorized = key
+        selection = Selection(key.title, key.occurrence, preference.selection.revision + 1)
+        preference = Preference(assertNotNull(selection), values)
+        own = null
+        durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
+        notice = Receipt(key)
+        visit = fresh()
+        assertTrue(app.finish(visit, Lines("sender", "next", "public")))
+    }
+
+    private enum class Delayed { Withdrawal, Alarm, Dismissal, Acknowledgment }
+
+    private fun replaceBeforeCompletion(delay: Delayed): CleanupEffects {
+        val live = Triple(preference, durable, notice)
+        val oldVisit = visit
+        val wake = assertNotNull(visit.owner.record).wake
+        val old = shiftedWait()
+        val edited = Triple(preference, durable, notice)
+        val stale = consumer()
+        old.posted = true
+        if (delay != Delayed.Withdrawal) {
+            old.dropDismissal = delay == Delayed.Dismissal
+            old.pause = !old.dropDismissal
+            assertFalse(stale.reconcile())
+            old.dropDismissal = false
+        }
+        var acknowledgment: (() -> Unit)? = null
+        old.acknowledge = { acknowledgment = it }
+        val mutate = interrupt(old, throws = delay != Delayed.Withdrawal)
+        if (delay == Delayed.Acknowledgment) {
+            mutate()
+            old.verify(pending = false)
+            assertNotNull(acknowledgment)
+        }
+        val withdrawals = old.withdrawals
+        selectNextWait()
+        val next = old.supersede(key)
+        activeEffects = next
+        next.posted = true
+        assertEquals(old.shifted.copy(id = next.shifted.id), next.shifted)
+        assertNotEquals(old.target.id, next.target.id)
+        val installed = assertNotNull(alarm)
+        val selected = Triple(preference, durable, notice)
+        for ((prefs, saved, receipt) in listOf(live, edited)) {
+            assertNull(LiveSettings.Visit.recover(selection, prefs, cadence, false, NotificationPermission.Granted, null))
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            if (delay != Delayed.Acknowledgment) mutate()
+            if (delay != Delayed.Withdrawal) assertNotNull(acknowledgment).invoke()
+            assertFalse(old.lateAlarm())
+            assertFalse(app.fire(visit, wake))
+            assertFalse(app.foreground(oldVisit, openNow = true))
+            assertFalse(stale.reconcile())
+            assertEquals(Result.Held, playOwn(stale))
+            assertEquals(withdrawals, old.withdrawals)
+            assertEquals(selected, Triple(preference, durable, notice))
+            assertEquals(first, durable.current?.gate)
+            assertFalse(notice.closed)
+            assertSame(installed, alarm)
+            next.verifyLive()
+            assertEquals(0, sends + releases)
+        }
+        return next
+    }
+
+    private fun cleanReplacement(delay: Delayed) {
+        val next = shiftedWait(replaceBeforeCompletion(delay))
+        next.pause = false
+        assertTrue(consumer().reconcile())
+        assertEquals(0, releases)
+        assertEquals(Result.Released, playOwn(consumer()))
+        visit = fresh()
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertEquals(1, next.cancellationAttempts)
+        next.verify(pending = false)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
+    }
+
+    @Test fun oldWithdrawalCannotChangeTheReplacement() = cleanReplacement(Delayed.Withdrawal)
+    @Test fun oldAlarmCannotCancelTheReplacement() = cleanReplacement(Delayed.Alarm)
+    @Test fun oldDismissalCannotHideTheReplacement() = cleanReplacement(Delayed.Dismissal)
+    @Test fun oldAcknowledgmentCannotClearTheReplacement() = cleanReplacement(Delayed.Acknowledgment)
+
+    @Test fun liveReplacementStillOwnsItsOriginalGrant() {
+        replaceBeforeCompletion(Delayed.Alarm).verifyLiveGrant()
+        assertEquals(first, durable.current?.gate)
+        assertEquals(0, sends + releases)
+    }
+
+    @Test fun matchingOccurrenceAloneCannotAuthorizeEitherCompletion() {
+        val target = OwnPaceCleanup.Registration(key, 23, key.initialEnd, 1)
+        fun reading(registration: OwnPaceCleanup.Registration, present: Boolean): OwnPaceCleanup.Reading {
+            val alarm = OwnPaceCleanup.Slot(registration, present)
+            return OwnPaceCleanup.Reading(key, alarm.copy(present = false), alarm, alarm, alarm)
+        }
+        var retained = reading(target, true)
+        val owner = OwnPaceCleanup.Owner { retained }
+        lateinit var pending: OwnPaceCleanup.Owner.Removal
+        assertFalse(owner.remove(target, retained) {
+            pending = it
+            Dispatch.Unconfirmed
+        })
+        val others = listOf(target.copy(id = 24), target.copy(due = target.due + 1), target.copy(revision = 2))
+        for (other in others) {
+            retained = reading(other, true)
+            assertFalse(pending.mutate { fail("foreign cancellation") })
+        }
+        retained = reading(target, true)
+        assertTrue(pending.mutate { retained = reading(target, false) })
+        for (other in others) {
+            retained = reading(other, false)
+            assertFalse(pending.cleared { fail("foreign acknowledgment") })
+        }
+        retained = reading(target, false)
+        assertTrue(pending.cleared {})
+        assertFalse(pending.cleared { fail("repeated acknowledgment") })
+        retained = reading(target, true)
+        assertFalse(pending.mutate { fail("repeated cancellation") })
+    }
+
     @Test fun separateDismissalSurvivesInterruptionAndASecondAuthorizedWaitSurvivesBothOldSaves() {
         val live = Triple(preference, durable, notice)
         val effects = shiftedWait()
@@ -594,16 +720,7 @@ class OpeningRecoveryTest {
         assertNull(durable.current)
         assertEquals(1, releases)
 
-        // A new authorized finish and explicit live preference, independent of both old display copies.
-        key = key.copy(occurrence = key.occurrence + 1)
-        authorized = key
-        selection = Selection(key.title, key.occurrence, preference.selection.revision + 1)
-        preference = Preference(assertNotNull(selection), values)
-        own = null
-        durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
-        notice = Receipt(key)
-        visit = fresh()
-        assertTrue(app.finish(visit, Lines("sender", "next", "public")))
+        selectNextWait()
         val next = shiftedWait()
         assertSame(effects.owner, next.owner)
         assertNotEquals(effects.target, next.target)

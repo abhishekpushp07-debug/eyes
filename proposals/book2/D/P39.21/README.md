@@ -213,9 +213,28 @@ one withdrawal and one cancellation. Also interrupt a combined removal and
 a separate dismissal, lose the play reply and try both old saves against a
 later authorized occurrence. Only the new selection may release again.
 
-The host must atomically recheck the authorized key and exact registration
-at delayed mutation and again before acknowledging the cleared installation.
-Discard an old completion after replacement. The in-memory fixture completes
-the queued command before replacing the occurrence. Delivery across that
-replacement, durable recovery and Android behavior remain unverified.
-All earlier dependencies and holds remain open.
+## Delayed removal and acknowledgment
+
+Pass the exact Owner.Removal issued at dispatch to the host. Execute a withdrawal,
+alarm removal or independent dismissal inside its mutate block. To acknowledge
+a cleared installation use its cleared block separately. Both run under the same
+writer claim. Each checks the authorized occurrence and every retained slot,
+including the registration ID, deadline and revision. Neither the dispatch
+reply nor agreement on the title and due time confers fresh authority.
+A withdrawal still allows a changed post flag on that exact registration.
+A callback cannot consume another registration, even on the same occurrence.
+
+Owner.remove holds the monitor through dispatch. Run on that writer synchronously
+or queue the command and return Unconfirmed. Never wait for a callback on a
+different thread from inside dispatch. Serialize selection, replacement and
+retained writes on this owner. The independent issuer must retire the old grant
+and install a new registration on replacement, even if both saves roll back.
+
+Run check-hour.sh. Delay a withdrawal, a title-indexed alarm cancellation or
+a dismissal through a new wait at the same 07:00 UTC deadline. Also complete
+the old mutation before replacement and delay only its acknowledgment. Try
+both older saves. The new installation, post, grant and waiting gate survive.
+The fresh explicit own-pace edit cleans up once. Only explicit play releases
+the new occurrence once. A separate live control spends the fresh grant once.
+The tests share an in-memory budget, alarm and notifier across both waits.
+No durable, multi-process, Android or device verification. Earlier holds remain.
