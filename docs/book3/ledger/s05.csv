@@ -1,0 +1,7 @@
+id,status,commit,date,checks,notes
+P57.01,built,ab27310,2026-12-29,BuildMarkTest 3; GroupCountsTest 3,waits for a second agent
+P57.02,built,f21db97,2026-12-29,SealedPackTest 5,waits for a second agent
+P57.03,built,87802a9,2026-12-29,PackSignatureTest 4,waits for a second agent
+P57.04,built,54b9638,2026-12-29,InvitationTest 5,waits for a second agent
+P57.05,built,1666ba9,2026-12-29,SealedFolderTest 6,waits for a second agent
+P57.11,done,b34583a,2026-12-29,PanelFileTest 6,built by W2; checked by the lead who broke it three ways (the yes for counts / the ticked words / the count of skipped lines) and saw a red test each time

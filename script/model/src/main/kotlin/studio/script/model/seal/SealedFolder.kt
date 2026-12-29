@@ -42,12 +42,14 @@ public class SealedFolder(
     public fun open(key: (Door) -> ByteArray?): SealVerdict {
         if (trusted == null) return SealVerdict.Open(null, load)
         val (statement, fault) = statement(trusted)
+        // The bytes that were checked are the ones that are given out: the file may change behind them.
+        val index = load(INDEX)
         return when {
             statement == null -> SealVerdict.Refused(fault)
             statement.title != title -> SealVerdict.Refused(SealFault.WRONG_TITLE)
-            Hash.sha256(load(INDEX)).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
-            !statement.sealed -> SealVerdict.Open(statement, load)
-            else -> unlock(statement, key)
+            Hash.sha256(index).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
+            !statement.sealed -> SealVerdict.Open(statement) { if (it == INDEX) index else load(it) }
+            else -> unlock(statement, index, key)
         }
     }
 
@@ -70,19 +72,19 @@ public class SealedFolder(
 
     private fun unlock(
         statement: SealStatement,
+        index: ByteArray,
         key: (Door) -> ByteArray?,
     ): SealVerdict {
         val ring = statement.doors.firstNotNullOfOrNull { door -> key(door)?.let { KeyRing.open(door, it, title) } }
-        return if (ring == null) SealVerdict.Locked(statement) else SealVerdict.Open(statement) { unseal(it, ring) }
+        if (ring == null) return SealVerdict.Locked(statement)
+        return SealVerdict.Open(statement) { if (it == INDEX) index else unseal(it, ring) }
     }
 
     private fun unseal(
         path: String,
         ring: KeyRing,
     ): ByteArray? {
-        val bytes = load(path)
-        if (path == INDEX) return bytes
-        val pack = SealedPack.read(bytes) ?: return null
+        val pack = SealedPack.read(load(path)) ?: return null
         return ring[pack.slot]?.let { pack.open(it, title, path) }
     }
 

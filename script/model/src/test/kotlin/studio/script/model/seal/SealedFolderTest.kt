@@ -115,6 +115,17 @@ class SealedFolderTest {
         assertEquals(SealFault.WRONG_TITLE, fault(files, id = TitleId("other")))
     }
 
+    /** Nobody may show one index to the check and another one to the reader. */
+    @Test
+    fun theIndexThatWasCheckedIsTheOneThatIsRead() {
+        for (files in listOf(sealed(), signed(plain, statement(emptyList())))) {
+            val later = files.toMutableMap()
+            val verdict = assertIs<SealVerdict.Open>(open(later))
+            later["index.json"] = bytes(SealedPack.NONCE)
+            assertContentEquals(plain["index.json"], verdict.read("index.json"))
+        }
+    }
+
     @Test
     fun aFileThatIsNotTheSealedOneIsNotRead() {
         val files = sealed()
