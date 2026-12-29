@@ -1,6 +1,10 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.phone.PhoneContents
+import studio.engine.phone.Phones
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -8,6 +12,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PictureFacts
@@ -60,6 +65,20 @@ public data class GalleryView(
     ) {
         public val locked: Boolean get() = count == null
     }
+}
+
+/**
+ * The photos of the phone in the player's hand, or null when [frame] is no longer the current one. It walks through every
+ * photo and conversation of that phone, so a screen asks once for a frame and away from the main thread.
+ */
+public fun TitleSession.gallery(
+    frame: SessionState,
+    title: TitlePack,
+): GalleryView? {
+    val pack = frame.view.pack ?: return null
+    val phone = Phones.inHand(frame)?.phone ?: PhotoTable.ONLY_PHONE
+    val files = fileProjection(frame)?.visible
+    return GalleryPictures(PhoneContents(title, frame, phone, files), pack).view().takeIf { state.value === frame }
 }
 
 /**
