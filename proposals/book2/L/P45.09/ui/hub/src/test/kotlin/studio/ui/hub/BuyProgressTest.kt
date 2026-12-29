@@ -23,6 +23,72 @@ object BuyProgressTest {
         val disk = EntitlementStore(file, mapOf(title to products)) { id, p -> id == pass && p == proof }
         val waiting = Row(Action.None, "waiting")
 
+        suspend fun restoredPending() {
+            val other = ProductId("other")
+            fun open(id: ProductId) = BuyProgress(pass, "waiting", restoredPending = id) { it.name }
+            check(open(other).row == Row(Action.Offer))
+            val store = FakeStore(listOf(ProductDetails(pass, "A", "STORE")))
+            suspend fun offer() {
+                val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+                sheet.details(request, store.details(listOf(pass)))
+                check(sheet.visible?.buyEnabled == true)
+            }
+            val original = BuyProgress(pass, "waiting") { it.name }
+            offer()
+            val attempt = checkNotNull(original.pressBuy(sheet))
+            store.outcomes.add(BuyState.Pending)
+            store.buy(pass).collect { original.update(attempt, it) }
+            val payment = checkNotNull(store.pendingAttempt(pass))
+            val reopened = open(pass)
+            val marker = reopened.row
+            check(marker == waiting)
+            offer()
+            check(reopened.pressBuy(sheet) == null)
+            sheet.dismiss()
+            reopened.update(attempt, BuyState.Cancelled)
+            reopened.cancelPending(other, marker)
+            reopened.cancelPending(pass, open(pass).row)
+            reopened.cancelPending(pass, marker.copy())
+            check(reopened.row === marker)
+            repeat(2) {
+                check(store.owned() == StoreResult.Value(emptyList<BuyState.Purchased>()))
+                reopened.ownership(disk.read())
+                check(reopened.row === marker)
+            }
+            val beta = EntitlementStore(file, mapOf(title to products), Build.Beta,
+                mapOf(pass to EntitlementSource.Grant("fixture"))) { _, _ -> false }
+            reopened.ownership(beta.read())
+            check(!disk.record(pass, proof.copy(signature = "invalid")))
+            reopened.ownership(disk.read())
+            check(reopened.row === marker)
+            check(store.settle(payment, paid))
+            check(store.owned() == StoreResult.Value(listOf(paid)))
+            check(disk.record(pass, proof))
+            reopened.ownership(disk.read())
+            reopened.cancelPending(pass, marker)
+            check(reopened.row == Row(Action.Delivery))
+            disk.remove(pass, Removal.Revoked)
+            reopened.ownership(disk.read())
+            check(reopened.row == Row(Action.Offer))
+        }
+
+        suspend fun explicitCancellation() {
+            val progress = BuyProgress(pass, "waiting", restoredPending = pass) { it.name }
+            val marker = progress.row
+            progress.cancelPending(pass, marker)
+            check(progress.row == Row(Action.Offer))
+            val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+            sheet.details(request, StoreResult.Value(listOf(ProductDetails(pass, "A", "STORE"))))
+            val attempt = checkNotNull(progress.pressBuy(sheet))
+            progress.update(attempt, BuyState.Pending)
+            progress.cancelPending(pass, marker)
+            progress.cancelPending(pass, progress.row)
+            check(progress.row == waiting)
+            progress.update(attempt, BuyState.Cancelled)
+            progress.update(attempt, BuyState.Pending)
+            check(progress.row == Row(Action.Offer))
+        }
+
         suspend fun exercise(outcome: BuyState, expected: Row) {
             val store = FakeStore(listOf(ProductDetails(pass, "A", "STORE")))
             val progress = BuyProgress(pass, "waiting") { "reason-${it.name}" }
@@ -71,6 +137,8 @@ object BuyProgressTest {
             }
         }
         try {
+            restoredPending()
+            explicitCancellation()
             exercise(BuyState.Cancelled, Row(Action.Offer))
             exercise(BuyState.Pending, waiting)
             exercise(paid, waiting)
@@ -78,7 +146,8 @@ object BuyProgressTest {
             for (failure in StoreFailure.entries) {
                 exercise(BuyState.Failed(failure), Row(Action.Retry, "reason-${failure.name}"))
             }
-            println("OK BuyProgressTest: cancelled, pending, paid, mismatched, ${StoreFailure.entries.size} failures")
+            println("OK BuyProgressTest: restored, explicit cancel, cancelled, pending, paid, mismatch, " +
+                "${StoreFailure.entries.size} failures")
         } finally {
             Files.deleteIfExists(file)
         }

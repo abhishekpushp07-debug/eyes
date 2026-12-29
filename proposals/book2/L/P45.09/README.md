@@ -4,12 +4,17 @@ Isolated title-page row. Run from the directory containing P45.03, .04, .08 and 
 Set JARS to the existing Kotlin 2.5.0 compiler and companion jars.
 
 ```sh
-mkdir -p build/l1
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
 cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib \
-  -cp "$cp" P45.03/services/core/src/main P45.04/services/core/src/main \
-  P45.08/ui/hub/src/main P45.09/ui/hub/src -d build/l1/progress.jar &&
-java -Djava.io.tmpdir=build/l1 -cp "build/l1/progress.jar:$cp" studio.ui.hub.BuyProgressTest
+compile() {
+    java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror -cp "$cp" "$@"
+}
+compile P45.03/services/core/src/main P45.04/services/core/src/main -d "$out/services.jar"
+cp="$out/services.jar:$cp"
+compile P45.08/ui/hub/src/main P45.09/ui/hub/src -d "$out/progress.jar"
+java -Djava.io.tmpdir="$out" -cp "$out/progress.jar:$cp" studio.ui.hub.BuyProgressTest
 ```
 
 Resolve the pending line and each failure reason through the lexicon. Use one row per
@@ -17,12 +22,19 @@ product and title session. On an explicit press, forward a non-null attempt to t
 coordinator once. Deliver that attempt's store states on one writer. A retry returns
 to the offer for a fresh lookup. Cancellation clears the line. Only this row changes.
 
-Pending and a matching store purchase both show the confirmation line until verified
-ownership reaches the page. Supply each P45.03 snapshot on the same writer. The test
-substitutes a synthetic proof for the coordinator, settles a fake pending purchase,
-then publishes the disk snapshot with no second press. A late callback cannot replace
-the delivery row. No clock, tracking, receipt persistence in the UI or real store.
+On reopening, pass the product from the host's existing account and title marker as
+`restoredPending` before the first query. Render `row` directly. A matching marker,
+Pending or a matching purchase keeps confirmation visible until the coordinator
+publishes verified purchase ownership. Empty snapshots, build grants and failed
+queries cannot settle payment. Only feed successful publications to `ownership`.
 
-Still open are the actual coordinator, interrupted attempts and restoration, store
+While live, route an explicit cancellation through the original offer and the
+coordinator's captured handle. A failed callback retires that handle. After restart,
+capture the initial row before a cancellation request. Call `cancelPending(id, marker)`
+only on authoritative cancellation for this opening after clearing the host marker.
+Never translate a settlement's marker removal into cancellation. No cross-restart
+cancellation transport is assumed. The tests use synthetic proofs and the fake store.
+
+Still open are production coordination, durable recovery, cancellation transport, store
 account or title changes, lexicon, installed-episode navigation, Android rendering
 and both BuyProgressShots cases. P45.08 is a draft. All holds stand. Unverified.

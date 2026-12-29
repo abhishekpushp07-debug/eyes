@@ -9,15 +9,22 @@ import studio.services.core.pay.StoreFailure
 class BuyProgress(
     private val product: ProductId,
     private val confirming: String,
+    restoredPending: ProductId? = null,
     private val reason: (StoreFailure) -> String,
 ) {
     enum class Action { Offer, Retry, Delivery, None }
 
     data class Row(val action: Action, val line: String? = null)
 
-    var row = Row(Action.Offer)
+    private val restored = if (restoredPending == product) Row(Action.None, confirming) else null
+    var row = restored ?: Row(Action.Offer)
         private set
     private var active: OfferSheet.Offer? = null
+
+    /** Capture this opening's row before requesting authoritative cancellation of a restored payment. */
+    fun cancelPending(id: ProductId, marker: Row) {
+        if (id == product && marker === restored && row === marker) row = Row(Action.Offer)
+    }
 
     fun pressBuy(sheet: OfferSheet): OfferSheet.Offer? {
         if (row.action != Action.Offer && row.action != Action.Retry) return null
@@ -31,6 +38,10 @@ class BuyProgress(
 
     fun update(attempt: OfferSheet.Offer, state: BuyState) {
         if (active !== attempt) return
+        if (row.line != null && state != BuyState.Cancelled) {
+            if (state is BuyState.Failed) active = null
+            return
+        }
         row = when (state) {
             BuyState.Launching -> return
             BuyState.Pending -> Row(Action.None, confirming)
@@ -39,11 +50,12 @@ class BuyProgress(
             BuyState.Cancelled -> Row(Action.Offer)
             is BuyState.Failed -> Row(Action.Retry, reason(state.reason))
         }
-        active = null
+        if (state != BuyState.Pending) active = null
     }
 
     fun ownership(snapshot: Entitlements) {
-        if (product in snapshot.owned()) {
+        val confirmingPayment = row.action == Action.None && row.line != null
+        if (product in (if (confirmingPayment) snapshot.purchased() else snapshot.owned())) {
             active = null
             row = Row(Action.Delivery)
         } else if (row.action == Action.Delivery) {
