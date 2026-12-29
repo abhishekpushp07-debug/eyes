@@ -4,6 +4,7 @@ package studio.engine.social
 
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.EpisodeId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -14,6 +15,8 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -40,7 +43,7 @@ private val manifest =
         "A",
         1,
         1,
-        seasons = emptyList(),
+        seasons = listOf(SeasonDef(SeasonId("winter"), "W", (1..2).map { EpisodeRef(EpisodeId("e$it"), it, "") })),
         apps = listOf(AppDef(chat, "chat", "Chat"), AppDef(square, "social", "Square")),
     )
 

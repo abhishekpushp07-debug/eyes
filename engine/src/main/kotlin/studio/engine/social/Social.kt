@@ -61,6 +61,12 @@ public object Social {
         app: AppId,
     ): Intent? = frame.attendTo(app)
 
+    /** The search in [feed]. */
+    public fun search(
+        frame: SessionState,
+        feed: Feed,
+    ): SocialSearch = SocialSearch(feed, frame.view.raw.cast)
+
     /** The words of a system line, as a chat has them. Null for one that says nothing. */
     public fun words(
         frame: SessionState,

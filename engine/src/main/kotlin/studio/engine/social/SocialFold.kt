@@ -120,6 +120,25 @@ internal fun FeedSource.feed(): Social.Feed {
     )
 }
 
+/** The lines the feed took away by itself: a story that ended and was not kept, and what stood under it and was not kept either. */
+internal fun FeedSource.gone(): Set<PlayerPin> {
+    val over = HashSet<String>()
+    val gone = HashSet<PlayerPin>()
+    for (line in lines) {
+        val shown = shown(line, line.item as? Item.Bubble ?: continue)
+        val row = row(line)
+        val ended = row is Story && row.over(shown, minute)
+        if (ended) over.add(row.id)
+        if (ended || (row is Comment && row.on in over && shown.keep !in kept)) gone.add(line.place)
+    }
+    return gone
+}
+
+private fun Story.over(
+    line: Line,
+    now: StoryInstant?,
+): Boolean = !line.kept && StoryLife(line.at, minutes).left(now) == GONE
+
 internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
@@ -177,7 +196,7 @@ private class Host(
         val row = row as? Story ?: return null
         val life = StoryLife(line.at, row.minutes)
         val left = life.left(now)
-        if (left == GONE && !line.kept) {
+        if (row.over(line, now)) {
             val empty = line.copy(body = null)
             return StoryView(row.id, empty, life.endsAt, left, row.minutes, persistentListOf(), persistentListOf())
         }

@@ -10,9 +10,12 @@ import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.social.Social
+import studio.engine.social.goneLines
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -64,10 +67,12 @@ internal class SessionSearch(
         val scope = files() ?: return null
         if (session.state.value !== frame || !frame.open()) return null
         return sequence {
-            yieldAll(history.times())
-            for (rows in scope.chatRows(frame).values) {
+            val gone = frame.goneLines(history.past)
+            val words = frame.lastWords(gone)
+            yieldAll(history.without(gone).times())
+            for ((context, rows) in scope.chatRows(frame)) {
                 for (row in rows) {
-                    if (row is Item.Bubble) row.at?.let { yield(it) }
+                    if (row is Item.Bubble && !words[context].tookDown(row.seq)) row.at?.let { yield(it) }
                 }
             }
         }
@@ -83,6 +88,7 @@ internal class SessionSearch(
         val files: RevealedFiles,
         val view: WeakReference<RevealedWorld>,
         val transcripts: Map<Int, DisplayedText>,
+        val gone: Set<PlayerPin>,
     )
 
     /** Non-thread surfaces and any extra text need explicit renderer acknowledgement. */
@@ -97,11 +103,13 @@ internal class SessionSearch(
         for (context in otherContexts) {
             if (context !is OpContext.InThread) rows[context] = state.view.items(context)
         }
-        val base = snapshot?.search ?: RevealedSearch.empty(earlier)
+        // The end of a story is rare. Then everything is indexed anew without it.
+        val gone = state.goneLines(earlier?.past ?: Social.Past.None)
+        val base = snapshot?.takeIf { it.gone == gone }?.search ?: RevealedSearch.empty(earlier?.without(gone))
         val transcripts = session.shownTranscripts.snapshot(state)
-        val updated = base.update(rows, displayed + transcripts.values, state.view.lastWords)
+        val updated = base.update(rows, displayed + transcripts.values, state.lastWords(gone))
         if (files() !== scope || session.state.value !== state) return clear()
-        snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts)
+        snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts, gone)
         return true
     }
 
@@ -195,6 +203,17 @@ internal class SessionSearch(
         snapshot = null
         return false
     }
+}
+
+/** The words of now. A line that a feed took away has none, like one that was taken down. */
+private fun SessionState.lastWords(gone: Set<PlayerPin>): Map<Ctx, Map<Int, String?>> {
+    val last = view.lastWords
+    val away = gone.filter { it.episode == episode.episode }.groupBy { it.thread }
+    return last +
+        away.map { (thread, pins) ->
+            val context = OpContext.InThread(thread)
+            context to last[context].orEmpty() + pins.associate { it.seq to null }
+        }
 }
 
 private const val FIRST_LIVE = 0
