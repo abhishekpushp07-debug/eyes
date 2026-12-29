@@ -29,6 +29,42 @@ class GraphemesTest {
         assertEquals(ONE, Graphemes.count("\r\n"))
     }
 
+    /** Counted by eye. The same words were counted by the regular expressions of ICU 74, which Android uses, with one result. */
+    @Test
+    @Suppress("MagicNumber")
+    fun aLetterIsWhatAReaderSeesOnEveryDevice() {
+        val seen =
+            mapOf(
+                "" to 0,
+                "gate" to 4,
+                "e\u0301a" to 2,
+                "पिता" to 2,
+                "पति" to 2,
+                "मीनू" to 2,
+                "क्षमा" to 2,
+                "स्त्री" to 1,
+                "राष्ट्र" to 2,
+                "पंक्ति" to 2,
+                "दफ़्तर" to 3,
+                "भवन् है" to 5,
+                "न्," to 2,
+                "क्a" to 2,
+                "क्\u200Dष" to 1,
+                "क्\u200Cष" to 2,
+                "\u200Dक" to 2,
+                "রক্ষা" to 2,
+                "தமிழ்" to 3,
+                "👩‍👩‍👧 a" to 3,
+            )
+        for ((text, count) in seen) {
+            val letters = Graphemes.split(text)
+            assertEquals(count, letters.size, "$letters")
+            assertEquals(count, Graphemes.count(text), text)
+            assertEquals(text, letters.joinToString(""))
+            for (index in 0..count) assertEquals(letters.take(index).joinToString(""), Graphemes.take(text, index))
+        }
+    }
+
     @Test
     fun largeEmojiRequireOneToThreeAndNoOtherText() {
         assertTrue(Graphemes.isEmojiOnly("🇮🇳👩🏽‍💻🙏"))

@@ -28,11 +28,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.engine.paper.Papers
+import studio.kernel.Graphemes
 import studio.kernel.Lexicon
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBar
-import studio.script.model.story.WrittenLetters
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
@@ -106,7 +106,7 @@ private fun PaperBar.says(
     lex: Lexicon,
 ): String {
     if (word == null) return lex.text(P59Words.COVERED, "count" to "$letters")
-    val over = WrittenLetters.of(word.trim()).size - letters
+    val over = Graphemes.count(word.trim()) - letters
     val key =
         when {
             over > BarChoice.FIRST -> P59Words.WORD_LONG
