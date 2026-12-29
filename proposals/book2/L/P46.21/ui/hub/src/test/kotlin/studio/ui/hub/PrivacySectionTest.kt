@@ -18,9 +18,10 @@ class PrivacySectionTest {
         var pending = false
         var elapsed = 0L
         var posts = 0
-        fun session(first: Boolean) {
+        fun session(attempt: Int) {
+            val first = attempt == 0
             val flags = JournaledForgetSettings({ pending }) {
-                if (first && !it) throw java.io.IOException()
+                if (attempt < 2 && !it) throw java.io.IOException()
                 pending = it
             }
             val batches = flags.queue(disk) { 7 }
@@ -35,31 +36,50 @@ class PrivacySectionTest {
                 }, { 0L })
             if (first) {
                 panel.setSharing(Usage, true)
+                panel.setSharing(Diagnostics, true)
                 assertTrue(batches.append(Usage, id, wire.encodeToByteArray()))
                 sender.trigger()
                 assertNotNull(panel.view(true).preview)
                 assertThrows(java.io.IOException::class.java) { panel.deleteReports() }
                 elapsed = 600_000L
             }
+            if (attempt == 1) {
+                assertTrue(panel.view().switches.single { it.purpose == Diagnostics }.enabled)
+                panel.setSharing(Diagnostics, false)
+                assertThrows(java.io.IOException::class.java) { deletion.trigger() }
+            }
             val view = panel.view(true)
+            assertEquals(first, view.switches.single { it.purpose == Diagnostics }.enabled)
             assertTrue(view.switches.single { it.purpose == Usage }.enabled)
             assertTrue(view.deletionPending)
             assertNull(view.preview)
             assertTrue(disk.data.isEmpty())
             assertFalse(batches.append(Usage, id, wire.encodeToByteArray()))
             sender.trigger()
-            if (!first) {
+            if (attempt == 2) {
+                val held = store.state(Usage) as ConsentState.Granted
                 deletion.trigger()
-                assertFalse(panel.view(true).deletionPending)
+                assertNotSame(held, store.state(Usage))
+                val recovered = panel.view(true)
+                assertFalse(recovered.deletionPending)
+                assertNull(recovered.preview)
+                assertEquals(mapOf(Usage to true, Diagnostics to false),
+                    recovered.switches.associate { it.purpose to it.enabled })
                 sender.trigger()
-                assertTrue(batches.append(Usage, id, wire.encodeToByteArray()))
+                val fresh = BatchId(-1, 2)
+                val body = wire.replace("0001", "0002").encodeToByteArray()
+                assertTrue(batches.append(Usage, fresh, body))
+                assertNull(panel.view(true).preview)
+                assertArrayEquals(body, batches.body(Usage, fresh))
             }
             assertEquals(1, posts)
             assertEquals(listOf(id), deleted)
         }
-        session(true)
+        session(0)
         assertTrue(pending)
-        session(false)
+        session(1)
+        assertTrue(pending)
+        session(2)
         assertFalse(pending)
     }
 
@@ -145,9 +165,15 @@ class PrivacySectionTest {
         override fun reportCorruptSnapshot() = error("corruption")
     }
     private val settings = JournaledForgetSettings({ false }, {})
-    private val queue = settings.queue(disk) { 7 }
+    private var onDayRead: () -> Unit = {}
+    private val queue = settings.queue(disk) {
+        onDayRead()
+        7
+    }
     private var words = 1
-    private val consent = AppConsentStore(ConsentSettings(), { if (it == Usage) words else 1 }, { 7 }, queue::clear)
+    private var diagnosticWords = 1
+    private val consent = AppConsentStore(ConsentSettings(), { if (it == Usage) words else diagnosticWords },
+        { 7 }, queue::clear)
     private var online = false
     private val deleted = mutableListOf<BatchId>()
     private val forget = ForgetRequest(queue, settings, consent, { online }) { deleted.addAll(it) }
@@ -346,6 +372,32 @@ class PrivacySectionTest {
         }) {}
         assertNull(reader.view(true).preview)
         assertNotNull(section.view(true).preview)
+    }
+
+    @Test fun changedUsageTermsDuringQueueReadSuppressTheExampleImmediately() {
+        prepare()
+        onDayRead = {
+            onDayRead = {}
+            words++
+        }
+        val view = section.view(true)
+        assertEquals(2, words)
+        assertNull(view.preview)
+        assertEquals(mapOf(Usage to false, Diagnostics to true), view.switches.associate { it.purpose to it.enabled })
+        assertTrue(queue.pending(Usage).isEmpty())
+        assertEquals(listOf(BatchId(1, 1)), queue.pending(Diagnostics))
+    }
+
+    @Test fun diagnosticPurgeCanAlsoInvalidateTheUsagePreview() {
+        prepare()
+        diagnosticWords++
+        var reads = 0
+        onDayRead = { if (++reads == 2) words++ }
+        val view = section.view(true)
+        assertEquals(2, words)
+        assertNull(view.preview)
+        assertEquals(mapOf(Usage to false, Diagnostics to false), view.switches.associate { it.purpose to it.enabled })
+        assertTrue(disk.data.isEmpty())
     }
 
     @Test fun malformedAndMismatchedBodiesAreNeverDisplayed() {

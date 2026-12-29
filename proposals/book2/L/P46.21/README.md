@@ -52,3 +52,11 @@ then fail only the final pending-flag clear. At the retry deadline and on reopen
 the panel must show deletion pending with no example. Retrying the local clear
 must allow fresh admissions without another upload or deletion. This exercises
 the sender and settings together with a synthetic clock and in-memory storage.
+
+Keep the clear failing on the first restart and turn diagnostics off there. Reopen
+again and complete deletion. Usage stays enabled, the held grant expires and the
+old example stays hidden even with a new batch waiting. In a separate test, change
+the usage terms as the queue reads the day. The same view must hide the example
+and show usage off, with the diagnostic report and switch untouched.
+Also expire the diagnostic terms and change usage terms during the resulting
+queue purge. Both switches must turn off before any preview can appear.

@@ -45,17 +45,23 @@ class PrivacySection(
         } else null
         // Resolving the last episode may retire this grant or start deletion.
         val id = if (grant != null) lastFinished() else null
+        // Reading the queue can cross a terms change. Recheck the grant before rendering its bytes.
+        val body = if (id != null && !forget.pending && consent.state(Usage) === grant) {
+            queue.body(Usage, id)
+        } else null
         val answer = if (grant != null) age() else initial
         if (answer == AgeAnswer.Under18) {
             return View(answer, emptyList(), "Sharing is off because you are under 18.", forget.pending, null)
         }
+        // Checking diagnostics may itself purge an expired grant and touch the queue.
+        val diagnostics = consent.state(Diagnostics) is Granted
         val usage = consent.state(Usage) as? Granted
         val switches = listOf(
             Switch(Usage, usage != null, "Share episode progress and choices by number to improve play."),
-            Switch(Diagnostics, consent.state(Diagnostics) is Granted, "Share technical crash details to help fix errors.")
+            Switch(Diagnostics, diagnostics, "Share technical crash details to help fix errors.")
         )
-        val preview = if (id != null && usage === grant && answer == AgeAnswer.Adult && !forget.pending) {
-            queue.body(Usage, id)?.let { fieldsForDisplay(id, it) }
+        val preview = if (id != null && body != null && usage === grant && answer == AgeAnswer.Adult && !forget.pending) {
+            fieldsForDisplay(id, body)
         } else null
         return View(answer, switches, null, forget.pending, preview)
     }
