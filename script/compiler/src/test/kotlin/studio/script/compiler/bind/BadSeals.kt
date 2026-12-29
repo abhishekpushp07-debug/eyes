@@ -127,6 +127,7 @@ internal fun twoSeasons(vararg changes: Pair<String, String>): WrittenTitle {
     return WrittenTitle()
         .change("title.toml", "\n[vocab]" to "$more$episodes\n[vocab]")
         .copy(FIRST_STORY, "seasons/s2/e1.story")
+        .remove(THREADS)
         .change(
             SEALS,
             "e2 Put" to "s1 e2 Put",

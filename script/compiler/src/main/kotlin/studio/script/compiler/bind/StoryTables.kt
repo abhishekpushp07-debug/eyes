@@ -13,6 +13,7 @@ import studio.script.model.story.PhonesTable
 import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
+import studio.script.model.story.ThreadBook
 
 /**
  * A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else.
@@ -112,6 +113,7 @@ internal class StoryTables(
                 // 71
                 // 72
                 WriterTable(SealBook.TABLE, packed = false),
+                WriterTable(ThreadBook.TABLE, packed = false),
                 // 73
             )
 
