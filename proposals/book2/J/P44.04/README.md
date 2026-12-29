@@ -62,3 +62,14 @@ alone cannot prove a downloaded journal reached its claimed state.
 Use a prepared engine build and a read-only replay result for P44.06, or leave downloads
 untrusted and defer restore. None of these tests decodes or installs a save. The twenty
 damaged-save fixtures, quarantine, cancellation and local-file preservation remain unverified.
+
+## First answer
+
+For the initial question use `ConsentPrompts.firstAnswer(title)` after episode one.
+The local action is absent if the client or sign-in is stale or this title already has
+an answer. Keep the original action with the visible question. Call it with either
+button's answer. A false return means the choice could not be stored. Do not repeat
+the answer against a newer action. Use `editConsent` only for explicit settings changes.
+The first answer shares the same revision check, so another view or a settings edit
+can win only once. Neither asking nor answering starts a transfer. P44.10 covers
+presentation lifetime. This port remains a draft with in-memory settings only.

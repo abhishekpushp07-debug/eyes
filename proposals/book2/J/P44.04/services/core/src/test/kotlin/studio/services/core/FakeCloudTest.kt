@@ -12,6 +12,7 @@ import studio.services.core.cloud.CloudOffer
 import studio.services.core.cloud.CloudOffers
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
+import studio.services.core.cloud.ConsentPrompts
 import studio.services.core.fake.FakeCloud
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.IdentityState.SignedOut
@@ -558,5 +559,43 @@ class FakeCloudTest {
         check(checkNotNull(a.editConsent(title))(false))
         check(shown.delete() == Success(Unit))
         check(b.peek(title) == Success(null) && a.consent(title) == false)
+    }
+
+    @Test
+    fun onlyAnUnansweredSignedInTitleCanReceiveAFirstAnswer() {
+        val prompts: ConsentPrompts = a
+        for (state in listOf(SignedOut, Unavailable, second)) {
+            identity.publish(state)
+            check(prompts.firstAnswer(title) == null)
+        }
+        identity.publish(signed)
+        val first = checkNotNull(prompts.firstAnswer(title))
+        val secondView = checkNotNull(prompts.firstAnswer(title))
+        check(first(false) && !secondView(true) && !first(true))
+        check(a.consent(title) == false && prompts.firstAnswer(title) == null)
+        check(checkNotNull(prompts.firstAnswer(other))(true))
+        check(prompts.firstAnswer(other) == null && a.uploadAttempts == 0)
+        check(b.firstAnswer(title) != null)
+    }
+
+    @Test
+    fun firstAnswerCannotSurviveAProfileRoundTripASettingsEditOrAColdReplacement() = runBlocking {
+        val oldChoice = checkNotNull(a.firstAnswer(title))
+        val oldOffer = a.present()
+        identity.publish(second)
+        identity.publish(signed)
+        check(!oldChoice(true))
+        oldOffer.refusesAll(Failure.NotSignedIn)
+        val stale = checkNotNull(a.firstAnswer(title))
+        check(checkNotNull(a.editConsent(title))(false))
+        check(!stale(true))
+        val delayed = checkNotNull(a.firstAnswer(other))
+        val fresh = checkNotNull(phone.restart())
+        val current = fresh.connect(store)
+        fresh.identity.publish(signed)
+        check(!delayed(true) && a.firstAnswer(other) == null)
+        check(current.firstAnswer(title) == null && current.consent(title) == false)
+        check(checkNotNull(current.firstAnswer(other))(true))
+        check(current.uploadAttempts == 0)
     }
 }

@@ -45,3 +45,9 @@ public interface CloudOffer {
 
     public suspend fun delete(): CloudResult<Unit>
 }
+
+/** The app requests this local action only after episode one. An answer never starts a transfer. */
+public fun interface ConsentPrompts {
+    /** Null unless this title is unanswered on the current signed-in profile and install. */
+    public fun firstAnswer(title: TitleId): ((Boolean) -> Boolean)?
+}

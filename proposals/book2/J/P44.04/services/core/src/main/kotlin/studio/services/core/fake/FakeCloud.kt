@@ -9,6 +9,7 @@ import studio.services.core.cloud.CloudOffers
 import studio.services.core.cloud.CloudResult
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
+import studio.services.core.cloud.ConsentPrompts
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.PlayerRef
@@ -18,7 +19,7 @@ public class FakeCloud private constructor(
     private val store: Store,
     private val identity: FakeIdentity,
     private val profile: Profile,
-) : CloudOffers {
+) : CloudOffers, ConsentPrompts {
     public class Phone private constructor(
         initial: IdentityState,
         private var profiles: MutableMap<PlayerRef, Profile>?,
@@ -76,6 +77,9 @@ public class FakeCloud private constructor(
 
     /** Null means unanswered or no access. A refusal survives sign-out on this simulated phone. */
     public fun consent(title: TitleId): Boolean? = if (refusal() == null) profile.choices[title]?.allowed else null
+
+    override fun firstAnswer(title: TitleId): ((Boolean) -> Boolean)? =
+        if (title in profile.choices) null else editConsent(title)
 
     /** A settings edit applies once to the same profile session, title and previous answer. */
     public fun editConsent(title: TitleId): ((Boolean) -> Boolean)? {
