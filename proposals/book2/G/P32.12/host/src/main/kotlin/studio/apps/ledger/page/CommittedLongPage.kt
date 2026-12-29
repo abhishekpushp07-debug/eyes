@@ -8,7 +8,20 @@ internal class CommittedLongPage(
     private val book: SignedNotebook,
     private val current: () -> Boolean,
 ) {
-    class Cell(val box: PageBox, val text: String)
+    /** A draw or speech callback may have captured this handle before the visit ended. */
+    class Cell(
+        private val measured: PageBox,
+        private val words: List<String>,
+        private val visible: () -> Boolean,
+    ) {
+        val box: PageBox? get() = if (visible()) measured else null
+        val text: String?
+            get() = when (val run = box?.run) {
+                is PageRun.Text -> run.value
+                is PageRun.Blank -> words.getOrNull(run.position)
+                PageRun.LineBreak, null -> null
+            }
+    }
 
     class Sheet(
         private val boxes: List<PageBox>,
@@ -20,12 +33,7 @@ internal class CommittedLongPage(
         operator fun get(index: Int): Cell? {
             if (!visible()) return null
             val box = boxes.getOrNull(index) ?: return null
-            val text = when (val run = box.run) {
-                is PageRun.Text -> run.value
-                is PageRun.Blank -> words.getOrNull(run.position) ?: return null
-                PageRun.LineBreak -> return null
-            }
-            return Cell(box, text)
+            return Cell(box, words, visible)
         }
     }
 
@@ -47,12 +55,27 @@ internal class CommittedLongPage(
         row: Int,
         measureText: (String) -> Int,
         measureEntry: (String) -> Int,
+    ): Sheet? = select({ shown }, width, height, row, measureText, measureEntry)
+
+    fun select(
+        resolve: SignedNotebook.() -> Page?,
+        width: Int,
+        height: Int,
+        row: Int,
+        measureText: (String) -> Int,
+        measureEntry: (String) -> Int,
     ): Sheet? {
-        if (book.pages.none { it === shown }) return null
+        val prior = visit
         val ticket = Any()
         visit = ticket
         fun visible() = visit === ticket && active() && visit === ticket
         if (!visible()) return null
+        val shown = book.resolve()
+        if (!visible()) return null
+        if (shown == null || book.pages.none { it === shown }) {
+            visit = prior
+            return null
+        }
         // Measurement can synchronously replace this view. Stop forwarding text immediately.
         val boxes = book.layout(
             shown, width, height, row,

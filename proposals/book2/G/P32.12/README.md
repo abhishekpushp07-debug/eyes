@@ -34,10 +34,16 @@ stubs the session and omits the Compose marker. No engine state is written.
 
 On the UI thread use one CommittedLongPage per focused SignedNotebook. Supply a current
 predicate tied to the exact publication, selection authority and absence of pending removal.
-Pass the exact page returned by an authorized chip or current result to select. Retain
-the returned Sheet for that visit. Use its size and read sheet[index] at draw or speech time.
-Skip missing cells and use the box run to distinguish handwriting from print. Apply the
-existing viewport scroll and overflow pan. The signed page has no editable bank.
+For a fresh chip press, resolve the exact page inside select with
+`{ fromChip(shown, opening, episode, id) }`. This keeps lookup between authority checks.
+The Page overload accepts an already authorized handle from current results. A missing or
+foreign page keeps the prior visit unless the predicate or lookup replaced or cleared it.
+
+Read Sheet.size and sheet[index] for that visit. Cell.box and Cell.text are nullable and
+check the visit again when a deferred draw or speech callback runs. Skip missing values.
+Use the box run to distinguish handwriting from print. Never cache a returned box, run
+or text in a callback. Apply the existing viewport scroll and overflow pan. The signed
+page has no editable bank.
 
 Call clear before leaving the page or replacing results. Withdraw the book and clear all UI
 references before focus loss, removal or publication change, even with no scheduled draw.

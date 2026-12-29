@@ -26,6 +26,75 @@ internal class CommittedLongPageTest {
 
     private fun CommittedLongPage.open(shown: Page) = select(shown, 320, 640, 48, { 16 }, { it.length * 10 })
 
+    @Test fun blockedPressDoesNotResolveOrReplayWhenFocusReturns() {
+        val live = checkNotNull(view.open(page))
+        for (available in listOf(false, true)) {
+            focused = available
+            assertNull(view.select({ error("lookup") }, 320, 640, 48, { error("text") }, { error("word") }))
+            assertNull(live[1])
+        }
+        assertTrue(book.pages.isEmpty())
+    }
+
+    @Test fun resolveMayMissReplaceOrLoseAuthorityBeforeMeasurement() {
+        val live = checkNotNull(view.open(page))
+        fun press(resolve: SignedNotebook.() -> Page?) =
+            view.select(resolve, 320, 640, 48, { error("late text") }, { error("late word") })
+        assertNull(press { fromChip(page, 6, 5, "missing") })
+        assertEquals("?", live[3]?.text)
+        lateinit var fresh: CommittedLongPage.Sheet
+        assertNull(press {
+            fresh = checkNotNull(view.open(page))
+            previous()
+        })
+        assertNull(live[3])
+        assertEquals("?", fresh[3]?.text)
+        assertNull(press {
+            focused = false
+            page
+        })
+        focused = true
+        assertNull(fresh[3])
+        assertNull(view.open(page))
+    }
+
+    @Test fun retainedCellsRecheckPrintAndHandwritingAtDrawAndSpeechTime() {
+        val sheet = checkNotNull(view.select({ fromChip(page, 6, 5, page.signed.id) }, 320, 640, 48, { 16 }, { 40 }))
+        val print = checkNotNull(sheet[0])
+        val ink = checkNotNull(sheet[1])
+        assertEquals("A ", print.text)
+        assertEquals("Café 5", ink.text)
+        val next = checkNotNull(view.open(page))
+        assertNull(print.box)
+        assertNull(ink.text)
+        val last = checkNotNull(next[3])
+        focused = false
+        assertNull(last.text)
+        focused = true
+        assertNull(last.box)
+        assertEquals(0, next.size)
+    }
+
+    @Test fun lazyAuthorityCanClearOrReplaceBeforeAStoredCellReturnsInkOrPrintedRuns() {
+        var nested: (() -> Unit)? = null
+        val host = CommittedLongPage(book) {
+            val action = nested
+            nested = null
+            action?.invoke()
+            true
+        }
+        val old = checkNotNull(host.open(page)?.get(0))
+        lateinit var fresh: CommittedLongPage.Cell
+        nested = { fresh = checkNotNull(host.open(page)?.get(1)) }
+        assertNull(old.box)
+        nested = { error("retired cell reached authority") }
+        assertNull(old.text)
+        nested = host::clear
+        assertNull(fresh.text)
+        assertNull(fresh.box)
+        assertEquals("?", host.open(page)?.get(3)?.text)
+    }
+
     @Test fun sameDayHasTwoAddressesAndASecondVisitRetiresTheFirst() {
         val pair = checkNotNull(SignedNotebook.from(fixture.key, listOf(
             fixture.archive(5), fixture.archive(5, 1, words = listOf("?", "unit")),
