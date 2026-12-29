@@ -24,6 +24,16 @@ public object P64Words {
     public const val MAKE_SMALL: String = "call.a11y.small"
     public const val KEPT: String = "call.kept"
     public const val KEPT_LINE: String = "call.kept.line"
+    public const val CALLING: String = "call.open.calling"
+    public const val ENDED: String = "call.open.ended"
+    public const val TAP_TO_SAY: String = "call.open.say"
+    public const val EARLIER: String = "call.open.earlier"
+    public const val MUTE: String = "call.key.mute"
+    public const val KEYPAD: String = "call.key.keypad"
+    public const val SPEAKER: String = "call.key.speaker"
+    public const val END: String = "call.key.end"
+    public const val GO_ON: String = "call.a11y.on"
+    public const val YOU: String = "call.a11y.you"
 
     internal val words =
         PhaseWords(
@@ -60,5 +70,15 @@ public object P64Words {
             KEPT to Line("Recording", "रिकॉर्डिंग", "Recording"),
             KEPT_LINE to Line("{who}, {time}. {text}", "{who}, {time}। {text}", "{who}, {time}. {text}"),
             MAKE_SMALL to Line("Chhota karo", "छोटा करो", "Make it small"),
+            CALLING to Line("Call ja rahi hai…", "कॉल जा रही है…", "Calling…"),
+            ENDED to Line("Call khatam · {time}", "कॉल ख़त्म · {time}", "Call ended · {time}"),
+            TAP_TO_SAY to Line("Bolne ke liye chhuo", "बोलने के लिए छुओ", "Tap to say"),
+            EARLIER to Line("Pehle kya kaha", "पहले क्या कहा", "What was said before"),
+            MUTE to Line("Mute", "म्यूट", "Mute"),
+            KEYPAD to Line("Keypad", "कीपैड", "Keypad"),
+            SPEAKER to Line("Speaker", "स्पीकर", "Speaker"),
+            END to Line("Rakh do", "रख दो", "End"),
+            GO_ON to Line("Aage", "आगे", "Go on"),
+            YOU to Line("Tum: {text}", "तुम: {text}", "You: {text}"),
         )
 }

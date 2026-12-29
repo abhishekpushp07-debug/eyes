@@ -14,6 +14,7 @@ import studio.engine.ClockStory.session
 import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.director.Recap
 import studio.engine.director.Receipt
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
@@ -22,9 +23,11 @@ import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -110,6 +113,42 @@ internal class DeadlineTest {
             assertTrue(v.deadlines().all { it.totalMs == FUSE })
             v.advance(TICK)
             assertEquals(expired, v.inputs)
+        }
+    }
+
+    /** After hours away he reads first what has happened, and the question stands behind it. */
+    @Test
+    fun nothingRunsOutBehindTheRecap() {
+        asking().use { v ->
+            v.advance(SPENT)
+            v.now(Intent.Pause)
+            v.advance(Recap.RETURN_AFTER_MS + TICK)
+            v.now(Intent.Resume)
+            assertNotNull(v.screen.recap)
+            v.advance(AWAY)
+            assertEquals(LEFT to null, v.screen.deadline?.run { remainingMs to untilMs })
+            assertEquals(emptyList(), v.inputs)
+            v.now(Intent.DismissRecap(v.director.state.value.playback))
+            v.advance(LEFT - TICK)
+            assertEquals(emptyList(), v.inputs)
+            v.advance(TICK)
+            assertEquals(expired, v.inputs)
+        }
+    }
+
+    @Test
+    fun everyKindOfAnswerIsTooLateInTheSameMillisecond() {
+        val target = Target.Thread(chat.id)
+        val kinds =
+            listOf(choose, Input.Present(QUESTION, PinId("P01")), Input.Submit(QUESTION, target), Input.Act(target))
+        for (input in kinds) {
+            asking().use { v ->
+                v.after(FUSE) { v.director.intent(Intent.Play(input)) }
+                v.advance(FUSE)
+                val said = v.timeline().mapNotNull { it.state.lastRejection?.message }
+                assertEquals(setOf("Time has run out"), said.toSet(), "$input")
+                assertEquals(expired, v.inputs)
+            }
         }
     }
 

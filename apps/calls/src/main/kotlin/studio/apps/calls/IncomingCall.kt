@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,17 +30,16 @@ import studio.ui.phone.shell.PageBackHandler
 private const val DEAF_MS = 400L
 private const val ICON = 20
 
-/** Somebody calls. The picture breathes with the [rounds] of the ring. Back makes the room small and refuses nothing. */
+/** Somebody calls. The picture breathes with the rounds of the ring. Back makes the room small and refuses nothing. */
 @Composable
 internal fun incomingCall(
     ring: Ring,
     hand: RingHand,
-    rounds: IntState,
     look: CallLook,
     leave: () -> Unit,
 ) {
     val face by hand.face.collectAsState()
-    val breath = rememberBreath(rounds, alive = face.taken == null)
+    val breath = rememberBreath(look.rounds, alive = face.taken == null)
     LaunchedEffect(hand) {
         delay(DEAF_MS)
         hand.wake()
@@ -56,7 +54,7 @@ internal fun incomingCall(
             callRoom(
                 CallHeading(ring.caller.contact.name, kind, leave),
                 look.film,
-                picture = { callerPicture(ring.caller, look.images, breath) },
+                picture = { if (look.film == null) callerPicture(ring.caller, look.images, breath) },
                 signs = { ring.fuse?.let { ringDots(it) } },
             ) {
                 ringRail(hand, face, breath)
@@ -74,7 +72,15 @@ private fun messageButton(
 ) {
     val space = Studio.dimens
     val quiet = Studio.colors.onSurfaceMedium
-    Pressable({ hand.press(CallRole.Message) }, Modifier.padding(top = space.space8).refusal(CallRole.Message, face)) {
+    Pressable(
+        { hand.press(CallRole.Message) },
+        Modifier.padding(top = space.space8).refusal(
+            face.refused?.takeIf {
+                it.role ==
+                    CallRole.Message
+            },
+        ),
+    ) {
         Row(
             Modifier.padding(horizontal = space.space16),
             Arrangement.spacedBy(space.space8),

@@ -106,6 +106,13 @@ internal class CallPhone(
         touch(MotionEvent.ACTION_UP, x, toY)
     }
 
+    /** A tap that hits no control. */
+    fun tap(y: Float) {
+        touch(MotionEvent.ACTION_DOWN, screen.width / HALF, y)
+        touch(MotionEvent.ACTION_UP, screen.width / HALF, y)
+        advance(AFTER_MS)
+    }
+
     private fun touch(
         action: Int,
         x: Float,

@@ -2,6 +2,9 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.CALL_DIALING
+import studio.engine.director.CALL_INCOMING
+import studio.engine.director.CALL_MISSED
 import studio.engine.director.RevealedWorld
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
@@ -53,6 +56,27 @@ public fun SessionState.callLog(
     return CallLog(calls.toPersistentList(), (missed - (seen ?: NONE)).coerceAtLeast(NONE))
 }
 
+/** What has been said in the call on the screen, in its order. When the call goes, its words go with it. */
+public fun SessionState.callWords(): List<Item> {
+    val with =
+        when (val now = call) {
+            is CallState.Connected -> now.with
+            is CallState.Ended -> now.with
+            is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return emptyList()
+        }
+    val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
+    val from =
+        view
+            .calls()
+            .lastOrNull { it.contact == with && it.way in spoken }
+            ?.rows
+            ?.first ?: return emptyList()
+    val lines =
+        view.raw.cast.threads
+            .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
+    return lines.flatMap { view.items(OpContext.InThread(it.id)) }.filter { it.seq >= from && it !is Item.Pill }
+}
+
 /** A call that is [live] stands on the screen and not yet in the log. */
 internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
     val lines =
@@ -97,15 +121,15 @@ private class CallFold(
     ) {
         val event = (item as? Item.Pill)?.event
         when (event?.kind) {
-            "call.missed" -> {
-                add(item, event, CallLog.Way.Missed)
+            CALL_MISSED -> {
+                miss(item, event)
             }
 
-            "call.incoming" -> {
+            CALL_INCOMING -> {
                 open = add(item, event, unanswered(event))
             }
 
-            "call.dialing" -> {
+            CALL_DIALING -> {
                 open = add(item, event, CallLog.Way.NoAnswer)
             }
 
@@ -114,39 +138,74 @@ private class CallFold(
             }
 
             else -> {
-                if (item is Item.Bubble &&
-                    line != null
-                ) {
-                    open = connect(item, SysEvent("", mapOf("who" to line.title)))
+                if (item is Item.Bubble && line != null) {
+                    open = connect(item, SysEvent("", mapOf("who" to line.title)), line.members.singleOrNull())
                 }
             }
         }
     }
 
+    private fun contact(event: SysEvent): ContactId? =
+        view.raw.cast
+            .resolve(who(event))
+            ?.id
+
+    /** The call that this row goes on with. Whoever else was on the phone before is gone: his call is over as it stands. */
+    private fun openWith(
+        contact: ContactId?,
+        event: SysEvent,
+    ): Int? {
+        val index = open ?: return null
+        val call = calls[index]
+        return index.takeIf {
+            if (contact ==
+                null
+            ) {
+                call.contact == null && call.who == who(event)
+            } else {
+                call.contact == contact
+            }
+        }
+    }
+
+    private fun who(event: SysEvent): String = event.fields["who"] ?: event.fields["who2"].orEmpty()
+
     private fun add(
         item: Item,
         event: SysEvent,
         way: CallLog.Way,
+        contact: ContactId? = contact(event),
     ): Int {
-        val fields = event.fields
-        val who = fields["who"] ?: fields["who2"].orEmpty()
-        val times = fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
-        val contact =
-            view.raw.cast
-                .resolve(who)
-                ?.id
         val rows = item.seq..item.seq
-        val video = fields["kind"] == "video"
-        calls.add(CallLog.Entry(view.raw.episode.episode, rows, who, contact, item.at, way, times, video = video))
+        val video = event.fields["kind"] == "video"
+        val (episode, who, times) = Triple(view.raw.episode.episode, who(event), times(event))
+        calls.add(CallLog.Entry(episode, rows, who, contact, item.at, way, times, video = video))
         return calls.lastIndex
+    }
+
+    private fun times(event: SysEvent): Int = event.fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
+
+    /** The ring that he has just heard and the line which says that he missed it are one call. */
+    private fun miss(
+        item: Item,
+        event: SysEvent,
+    ) {
+        val rang = openWith(contact(event), event)?.takeIf { calls[it].way == CallLog.Way.Missed }
+        if (rang == null) {
+            add(item, event, CallLog.Way.Missed)
+        } else {
+            calls[rang] = calls[rang].let { it.copy(rows = it.rows.first..item.seq, times = times(event)) }
+        }
+        open = null
     }
 
     /** Somebody speaks, or it is over: then somebody took it. */
     private fun connect(
         item: Item,
         event: SysEvent,
+        contact: ContactId? = contact(event),
     ): Int {
-        val index = open ?: add(item, event, CallLog.Way.Answered)
+        val index = openWith(contact, event) ?: add(item, event, CallLog.Way.Answered, contact)
         val call = calls[index]
         val placed = call.way == CallLog.Way.NoAnswer || call.way == CallLog.Way.Placed
         val way = if (placed) CallLog.Way.Placed else CallLog.Way.Answered
