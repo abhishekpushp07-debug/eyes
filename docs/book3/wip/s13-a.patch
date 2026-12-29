@@ -1,10 +1,94 @@
-base dca718a3eb6eda70376579535df01b366cd85f5b
+base fd24998a5779cdf884846d72a3b673c56da1500f
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+new file mode 100644
+index 000000000..bd4b5d274
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -0,0 +1,78 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Ways beside the straight one, through the real screens. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = WalkApp::class,
++    shadows = [DrawnModel::class],
++    qualifiers = "w360dp-h640dp-mdpi",
++)
++internal class PlaceRoadsTest {
++    @get:Rule
++    val frames = ActivityFrames()
++
++    private fun walk(play: PlaceWalker.() -> Unit) =
++        SlicePlayer(frames).use { phone ->
++            PlaceWalker(phone, WalkTier.ROUND).apply {
++                start()
++                play()
++            }
++        }
++
++    private fun PlaceWalker.upToTheLength() {
++        enter()
++        go("A")
++        phone.finger(SQUARE)
++        confirm()
++        nextQuestion()
++        enter()
++        go("C")
++        confirm()
++        nextQuestion()
++    }
++
++    @Test
++    fun whoNeverFindsTheLengthTakesAWrittenAnswer() =
++        walk {
++            upToTheLength()
++            enter()
++            go("A")
++            for (corner in listOf(LEFT, FRONT, RIGHT)) {
++                assertFalse(offered(), "too early")
++                phone.finger(corner)
++                phone.finger(WINDOW)
++                confirm()
++                rest()
++            }
++            phone.tap("out", "Back")
++            rest()
++            assertTrue(offered(), "three lengths and he is still alone")
++            phone.tap("offer", OFFER)
++            rest()
++            phone.tap("written answer", "The hatch, side to side")
++            nextQuestion()
++            assertTrue(phone.reads("And the crate is bigger than that"))
++        }
++
++    private fun PlaceWalker.offered(): Boolean = phone.reads(OFFER)
++
++    private companion object {
++        const val OFFER = "Show options"
++        val SQUARE = Touch(0.375f, 0.77f)
++        val LEFT = Touch(0.236f, 0.7f)
++        val FRONT = Touch(0.372f, 0.814f)
++        val RIGHT = Touch(0.522f, 0.71f)
++        val WINDOW = Touch(0.653f, 0.443f)
++    }
++}
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
 new file mode 100644
-index 000000000..4c2a9de58
+index 000000000..352573bd4
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,201 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -22,6 +106,7 @@ index 000000000..4c2a9de58
 +import org.robolectric.annotation.Implements
 +import studio.app.AppGraph
 +import studio.app.FrameApp
++import studio.app.RootState
 +import studio.app.SlicePlayer
 +import studio.app.TestGraph
 +import studio.app.action
@@ -106,6 +191,60 @@ index 000000000..4c2a9de58
 +    }
 +}
 +
++/** How a phone shows the room. */
++internal enum class WalkTier(
++    val phone: String,
++) {
++    FULL("HIGH"),
++    ROUND("LOW"),
++    STILL("LOW"),
++}
++
++/** The steps that every way through the episode is made of. */
++internal class PlaceWalker(
++    val phone: SlicePlayer,
++    private val tier: WalkTier,
++) {
++    /** From the library to the first question. */
++    fun start() {
++        phone.host.forceTier(tier.phone)
++        phone.advanceUntil("catalog") { phone.host.startup.value != null }
++        phone.tap("library", "The Crate")
++        phone.tap("title", "Play")
++        phone.advanceUntil("player") { phone.host.state.value is RootState.InTitle && phone.host.title.value != null }
++        nextQuestion()
++    }
++
++    fun rest() = phone.settle(REST)
++
++    fun nextQuestion() {
++        phone.reachDecision()
++        rest()
++    }
++
++    /** Into the room. The model gets its first frame from us, since nothing draws here. */
++    fun enter(door: String = "LOOK") {
++        phone.tap("door", door)
++        rest()
++        if (tier != WalkTier.FULL) return
++        DrawnModel.model.attach(phone.root.width, phone.pictureHeight().toInt())
++        DrawnModel.model.firstFrame()
++        rest()
++    }
++
++    fun go(stand: String) {
++        phone.tap("stand", stand)
++        rest()
++    }
++
++    fun confirm() = phone.tap("answer", CONFIRM)
++
++    companion object {
++        const val CONFIRM = "Confirm"
++        private const val REST = 40
++    }
++}
++
 +/** What stands on the screen now. A dialog counts, because it lies on top. */
 +internal fun SlicePlayer.photograph(): Bitmap {
 +    val seen = root
@@ -132,13 +271,16 @@ index 000000000..4c2a9de58
 +        .first { it.top == TOP && it.width.toInt() == root.width }
 +        .height
 +
-+/** A finger on the glass, [across] and [down] as shares of the picture. */
-+internal fun SlicePlayer.finger(
-+    across: Float,
-+    down: Float,
-+) {
++/** A point of the picture, in shares of its width and its height. */
++internal data class Touch(
++    val across: Float,
++    val down: Float,
++)
++
++/** A finger on the glass. */
++internal fun SlicePlayer.finger(touch: Touch) {
 +    val on: View = root
-+    val at = across * on.width to down * pictureHeight()
++    val at = touch.across * on.width to touch.down * pictureHeight()
 +    val start = SystemClock.uptimeMillis()
 +    for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
 +        val event = MotionEvent.obtain(start, start + type * FRAME_MS, type, at.first, at.second, NO_KEYS)
@@ -150,10 +292,10 @@ index 000000000..4c2a9de58
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
 new file mode 100644
-index 000000000..1fee92e31
+index 000000000..1fe314509
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,214 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -166,7 +308,6 @@ index 000000000..1fee92e31
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
 +import studio.app.ActivityFrames
-+import studio.app.RootState
 +import studio.app.SlicePlayer
 +import studio.app.SliceTwin
 +import studio.engine.place.Places
@@ -183,15 +324,6 @@ index 000000000..1fee92e31
 +import kotlin.test.assertFalse
 +import kotlin.test.assertNotNull
 +import kotlin.test.assertTrue
-+
-+/** How a phone shows the room. */
-+internal enum class WalkTier(
-+    val phone: String,
-+) {
-+    FULL("HIGH"),
-+    ROUND("LOW"),
-+    STILL("LOW"),
-+}
 +
 +/**
 + * The player's walk: from the first message to the last through the screens that a player has, with a finger that finds
@@ -242,7 +374,16 @@ index 000000000..1fee92e31
 +    private fun walk(tier: WalkTier) =
 +        SlicePlayer(frames).use { phone ->
 +            val stations = mutableListOf<Bitmap>()
-+            PlaceWalk(phone, tier) { stations += if (tier == WalkTier.FULL) it.withLines(place) else it }.run()
++            PlaceWalk(PlaceWalker(phone, tier)) {
++                stations +=
++                    if (tier ==
++                        WalkTier.FULL
++                    ) {
++                        it.withLines(place)
++                    } else {
++                        it
++                    }
++            }.run()
 +            assertEquals(alone(), assertNotNull(phone.session.debugHash()), "another world in $tier")
 +            rows[tier] = stations
 +        }
@@ -270,136 +411,103 @@ index 000000000..1fee92e31
 +    }
 +}
 +
-+/** One way through the episode. [station] gets a picture wherever a player stops and looks. */
++/** The way through all of it. [station] gets a picture wherever a player stops and looks. */
 +private class PlaceWalk(
-+    private val phone: SlicePlayer,
-+    private val tier: WalkTier,
++    private val walker: PlaceWalker,
 +    private val station: (Bitmap) -> Unit,
 +) {
++    private val phone get() = walker.phone
++
 +    fun run() {
-+        phone.host.forceTier(tier.phone)
-+        phone.advanceUntil("catalog") { phone.host.startup.value != null }
-+        phone.tap("library", "The Crate")
-+        phone.tap("title", "Play")
-+        phone.advanceUntil("player") { phone.host.state.value is RootState.InTitle && phone.host.title.value != null }
-+        nextQuestion()
++        walker.start()
++        look()
 +        whereItStood()
-+        nextQuestion()
++        walker.nextQuestion()
++        look()
 +        whereOneMustStand()
-+        nextQuestion()
++        walker.nextQuestion()
++        look()
 +        theCrateAlone()
-+        phone.reachDecision()
++        walker.nextQuestion()
 +        thePin()
 +        theHatch()
-+        phone.reachDecision()
-+        phone.settle(REST)
++        walker.nextQuestion()
 +        look()
 +        phone.tap("last words", "Send")
 +        phone.advanceUntil("end") { phone.state.status == SessionStatus.EPISODE_ENDED }
-+        phone.settle(REST)
++        walker.rest()
 +        look()
 +    }
 +
 +    private fun look() = station(phone.photograph())
 +
-+    private fun nextQuestion() {
-+        phone.reachDecision()
-+        phone.settle(REST)
-+        look()
-+    }
-+
-+    /** The model gets its first frame from us, since nothing draws here. */
-+    private fun enter(door: String) {
-+        phone.tap("door", door)
-+        phone.settle(REST)
-+        if (tier == WalkTier.FULL) {
-+            DrawnModel.model.attach(phone.root.width, phone.pictureHeight().toInt())
-+            DrawnModel.model.firstFrame()
-+            phone.settle(REST)
-+        }
-+    }
-+
-+    private fun go(stand: String) {
-+        phone.tap("stand", stand)
-+        phone.settle(REST)
-+    }
-+
 +    private fun whereItStood() {
-+        enter(TOOL)
-+        go("A")
-+        phone.finger(FLOOR_X, FLOOR_Y)
++        walker.enter()
++        walker.go("A")
++        phone.finger(FLOOR)
 +        assertTrue(phone.reads("Nothing") && phone.reads("Touch it in the picture"))
-+        phone.finger(SQUARE_X, SQUARE_Y)
++        phone.finger(SQUARE)
 +        assertTrue(phone.reads("Clean square in the dust"))
 +        assertFalse(phone.reads("Nothing"), "the word lies on what he found")
 +        look()
-+        phone.tap("first answer", CONFIRM)
++        walker.confirm()
 +    }
 +
 +    private fun whereOneMustStand() {
-+        enter(TOOL)
-+        go("C")
++        walker.enter()
++        assertTrue(phone.reads("Choose where to stand"))
++        walker.go("C")
 +        assertTrue(phone.reads("C, under the window"))
 +        look()
-+        phone.tap("second answer", CONFIRM)
++        walker.confirm()
 +    }
 +
 +    private fun theCrateAlone() {
-+        enter(TOOL)
-+        go("B")
-+        phone.finger(CRATE_A_X, CRATE_A_Y)
-+        phone.finger(CRATE_B_X, CRATE_B_Y)
++        walker.enter()
++        walker.go("B")
++        phone.finger(CRATE_A)
++        phone.finger(CRATE_B)
 +        assertTrue(phone.reads(CRATE))
 +        phone.tap("shelf", "Keep")
 +        look()
-+        phone.tap("third answer", CONFIRM)
++        walker.confirm()
 +    }
 +
 +    /** From the chat to the pin, into its room and all the way back. */
 +    private fun thePin() {
-+        phone.settle(REST)
 +        phone.tap("pins", "Evidence items: 2")
-+        phone.settle(REST)
++        walker.rest()
 +        phone.tap("card", ROOM)
-+        phone.settle(REST)
++        walker.rest()
 +        assertTrue(phone.reads("Open"), "nobody takes a drawing for a door")
 +        look()
-+        enter(ROOM)
-+        assertTrue(phone.reads("Back") && !phone.reads(CONFIRM))
++        walker.enter(ROOM)
++        assertTrue(phone.reads("Back") && !phone.reads(PlaceWalker.CONFIRM))
 +        phone.tap("way back", "Back")
-+        phone.settle(REST)
++        walker.rest()
 +        assertTrue(phone.reads("The whole room as a scan"))
 +    }
 +
 +    private fun theHatch() {
-+        enter(TOOL)
++        walker.enter()
 +        assertTrue(phone.reads(CRATE), "what he kept is gone")
-+        go("D")
-+        phone.finger(HATCH_C_X, HATCH_C_Y)
-+        phone.finger(HATCH_B_X, HATCH_B_Y)
++        walker.go("D")
++        phone.finger(HATCH_C)
++        phone.finger(HATCH_B)
 +        assertTrue(phone.reads("70 cm"))
 +        look()
-+        phone.tap("last answer", CONFIRM)
++        walker.confirm()
 +    }
 +
 +    private companion object {
-+        const val REST = 40
-+        const val TOOL = "LOOK"
-+        const val CONFIRM = "Confirm"
 +        const val ROOM = "The store room"
 +        const val CRATE = "100 cm, Crate"
-+        const val FLOOR_X = 0.17f
-+        const val FLOOR_Y = 0.93f
-+        const val SQUARE_X = 0.375f
-+        const val SQUARE_Y = 0.77f
-+        const val CRATE_A_X = 0.558f
-+        const val CRATE_A_Y = 0.478f
-+        const val CRATE_B_X = 0.744f
-+        const val CRATE_B_Y = 0.487f
-+        const val HATCH_C_X = 0.425f
-+        const val HATCH_C_Y = 0.661f
-+        const val HATCH_B_X = 0.489f
-+        const val HATCH_B_Y = 0.754f
++        val FLOOR = Touch(0.17f, 0.93f)
++        val SQUARE = Touch(0.375f, 0.77f)
++        val CRATE_A = Touch(0.558f, 0.478f)
++        val CRATE_B = Touch(0.744f, 0.487f)
++        val HATCH_C = Touch(0.425f, 0.661f)
++        val HATCH_B = Touch(0.489f, 0.754f)
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/WalkSheet.kt b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
@@ -541,2110 +649,70 @@ index 000000000..0e7da793f
 +    private val Double.across get() = (this * width).toFloat()
 +    private val Double.down get() = (this * height).toFloat()
 +}
-diff --git a/docs/book3/walk-68.md b/docs/book3/walk-68.md
-new file mode 100644
-index 000000000..173a3b3d2
---- /dev/null
-+++ b/docs/book3/walk-68.md
-@@ -0,0 +1,46 @@
-+# The player's walk through the store room (P68.24)
-+
-+Walked on 29 December 2026 by somebody who built none of the pages: the real app, title p68, a phone of 360 by 640, the round pictures, from the
-+first message to the last. The numbers are the pictures in `walk-68.webp`, taken before any mend. Worst first.
-+
-+![Ten seconds in which he is lost](walk-68.webp)
-+
-+| | What he sees, and where he is lost | Whose | Now |
-+|---|---|---|---|
-+| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | the lead mends it |
-+| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | `:apps:chat`, S02 | open |
-+| 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | open |
-+| 4 | He answers wrongly and comes back: he stands at A again and the lengths he kept are gone, just when Rae asks for the second one. | S13 | mended |
-+| 5 | The room of a question has no way out on the screen, only the gesture of the phone. And at question 1 nothing says what to do: an empty line and a pale button. | S13 | mended |
-+| 6 | The pin's page shows a drawing. Nothing says that one can go in. | S13 | mended |
-+| 7 | "That length settles nothing yet" stands at the very top, pushes the picture down and is gone after two seconds. His eyes are at the button at the bottom. | S02 | open |
-+| 8 | The right thing has its ring, and "Nothing" still lies on the picture for a second and a half. It even goes with him to the next stand. | S13 | mended |
-+| 9 | Question 2 begins with a bright button and "A, by the door". One touch too many is an answer, and it is the wrong one. | S13 | mended |
-+| 10 | A third cross throws the length away that he has just read, unless he kept it. | S13 | mended: it stays in the line, and can still be kept, until the next length is there |
-+
-+Smaller, without a picture: "LOOK" stands three times on the sheet and before every question, and cuts the word that matters off the bar
-+(S02). The yellow numbers and the letters are never explained, and the crosses only by "Touch two crosses", when he takes the tape. In the
-+room behind the pin he can touch the right thing, but the open question does not hear it (S13). The tab with the pins lies on the text of
-+the pin's page (`:apps:evidence`, `drop/PlaybackDock.kt`).
-+
-+He is not lost here: lock, notice and chat; the plan, and a touch on a letter of it; the tape; the line at the foot of the chat that leads back in.
-+
-+## Buttons that are new or stand elsewhere
-+
-+- "Back" stands left of "Confirm" in the room of a question, and "Confirm" is narrower by that. The room behind the pin keeps its "Back" at the top.
-+- "Open" lies on the lower right corner of the drawing on the pin's page. The whole drawing is still the button.
-+- The empty line says "Touch it in the picture" or, on the plan and from outside, "Choose where to stand". It goes with his first touch.
-+- "Confirm" at question 2 is pale until he has chosen a stand. A touch on the letter of the stand he is on already is a choice.
-+
-+## By hand, on a phone [DEV]
-+
-+1. Install the app with title p68, open "The Crate", touch the notice on the lock screen.
-+2. Read the first two messages aloud before you touch anything. Did the sheet let you?
-+3. In the room turn with one finger, then zoom with two. It must follow the finger without a stop.
-+4. Touch the floor, then the clean square. "Nothing" must be gone when the ring is there. Confirm.
-+5. Question 2: "Confirm" is pale. Go to C by its letter, then by the plan. Look for the book behind the shelf. Confirm.
-+6. Question 3: stand at B, two corners of the crate, "Keep", Confirm. Come back: B, and the length lies there.
-+7. Go to D, two neighbouring corners of the hatch, "Lay it here": the crate stands out by 30 cm. Confirm.
-+8. Open the pin, "Open", walk around, "Back". Then turn the phone and send the app away and back inside the room.
-+9. The same on a phone without a strong graphics chip and in battery saver: the round pictures, the same answers.
-+10. Write down every second in which you waited or searched, with the name of the phone.
-diff --git a/docs/book3/walk-68.webp b/docs/book3/walk-68.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..c7461cbfcbec5d0ac99015a64c7120602ba0b48c
-GIT binary patch
-literal 67012
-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
-O48#Caf(eA+0001}U6vC7
-
-literal 0
-HcmV?d00001
-
-diff --git a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
-index 6b6154a56..46541fee3 100644
---- a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
-+++ b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
-@@ -14,6 +14,8 @@ public object P68Words {
-     public const val CARRY: String = "place.tape.carry"
-     public const val PUT_DOWN: String = "place.tape.put"
-     public const val NOTHING: String = "place.touch.nothing"
-+    public const val TOUCH_START: String = "place.touch.start"
-+    public const val STAND_START: String = "place.stand.start"
-     public const val MEASURE: String = "place.tape.out"
-     public const val PUT_AWAY: String = "place.tape.away"
-     public const val OPEN: String = "place.thing.open"
-@@ -52,6 +54,8 @@ public object P68Words {
-             CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
-             PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
-             NOTHING to Line("Khaali", "खाली", "Nothing"),
-+            TOUCH_START to Line("Tasveer mein chhuo", "तस्वीर में छुओ", "Touch it in the picture"),
-+            STAND_START to Line("Chuno kahan khade hona hai", "चुनो कहाँ खड़े होना है", "Choose where to stand"),
-             MEASURE to Line("Naapo", "नापो", "Measure"),
-             PUT_AWAY to Line("Naapna band karo", "नापना बंद करो", "Stop measuring"),
-             OPEN to Line("Kholo", "खोलो", "Open"),
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
-index a07160b78..6f469cc4c 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
-@@ -1,6 +1,7 @@
- package studio.surfaces.place
- 
- import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.DisposableEffect
- import androidx.compose.runtime.Stable
- import androidx.compose.runtime.derivedStateOf
- import androidx.compose.runtime.getValue
-@@ -41,7 +42,7 @@ internal class OpenPlace(
-     var state: PlaceState by mutableStateOf(if (ask == Ask.TAPE) session.measure(start, true) else start)
-     var shelf: TapeShelf by mutableStateOf(kept)
- 
--    /** How often a finger found nothing. */
-+    /** How often a finger found nothing since he last found something or went elsewhere. */
-     var misses: Int by mutableIntStateOf(NONE)
-         private set
- 
-@@ -61,12 +62,17 @@ internal class OpenPlace(
-     fun touch(names: List<String>) {
-         val next = session.touch(state, names, ask)
-         reads = next != null
--        if (next == null) misses++ else state = next
-+        if (next == null) misses++ else found(next)
-     }
- 
-     fun change(next: PlaceState) {
-         if (next.at != state.at) reads = false
-+        found(next)
-+    }
-+
-+    private fun found(next: PlaceState) {
-         state = next
-+        misses = NONE
-     }
- 
-     /** The ring is drawn only where the thing is seen. The tape leads also to an end behind a wall. */
-@@ -124,10 +130,15 @@ internal fun rememberOpenPlace(
-     place: PlaceRef,
-     ask: Ask?,
-     means: PlaceMeans,
--): OpenPlace =
--    rememberSaveable(place.id.value, ask, saver = OpenPlace.saver(place, ask, means)) {
--        OpenPlace(place, ask, PlaceSession(place).open(means))
--    }
-+    memory: PlaceMemory,
-+): OpenPlace {
-+    val open =
-+        rememberSaveable(place.id.value, ask, saver = OpenPlace.saver(place, ask, means)) {
-+            memory.open(place, ask, means)
-+        }
-+    DisposableEffect(open, memory) { onDispose { memory.leave(open) } }
-+    return open
-+}
- 
- @Composable
- internal fun rememberPlaceHand(open: OpenPlace): PlaceHand {
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
-index d5ebf295a..2cb795fde 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
-@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
- import studio.engine.place.Places.Ask
- import studio.engine.place.Slip
- import studio.kernel.AssetId
-+import studio.kernel.Lexicon
- import studio.script.model.LexKeys
- import studio.script.model.ir.Target
- import studio.script.model.words.P68Words
-@@ -30,6 +31,8 @@ internal class PlaceDeeds(
-     val slip: (spot: String) -> Slip?,
-     val prompt: String? = null,
-     val onFile: ((AssetId) -> Unit)? = null,
-+    /** The way out of the room, where no page around it has one. */
-+    val onBack: (() -> Unit)? = null,
-     val onAnswer: ((Target) -> Unit)? = null,
- )
- 
-@@ -58,7 +61,11 @@ internal fun PlaceBar(
-         Chosen(open)
-         val answer = open.answer
-         if (deeds.onAnswer != null) {
--            PrimaryButton(words.text(LexKeys.DECISION_CONFIRM), { answer?.let(deeds.onAnswer) }, side(), answer != null)
-+            Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
-+                deeds.onBack?.let { QuietButton(words.text(LexKeys.CHAT_BACK), it) }
-+                val confirm = words.text(LexKeys.DECISION_CONFIRM)
-+                PrimaryButton(confirm, { answer?.let(deeds.onAnswer) }, Modifier.weight(WHOLE), answer != null)
-+            }
-         }
-     }
- }
-@@ -72,7 +79,7 @@ private fun Chosen(open: OpenPlace) {
-     val words = Studio.lexicon
-     if (open.state.tape == null) {
-         Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
--            Steady(open.name(), NAME_LINES, Modifier.weight(WHOLE))
-+            Steady(open.name() ?: open.start(words), NAME_LINES, Modifier.weight(WHOLE))
-             if (open.place.things.tape
-                     .isNotEmpty()
-             ) {
-@@ -87,13 +94,19 @@ private fun Chosen(open: OpenPlace) {
- }
- 
- /** The thing he touched. Who is asked for a stand reads where he stands. */
--private fun OpenPlace.name(): String {
-+private fun OpenPlace.name(): String? {
-     val things = place.things.spots
--    val name =
--        if (ask == Ask.STAND) {
--            place.stands.find { answer != null && it.id == state.at.stand }?.label
--        } else {
--            things.find { it.id == state.thing }?.label
--        }
--    return name.orEmpty()
-+    return if (ask == Ask.STAND) {
-+        place.stands.find { answer != null && it.id == state.at.stand }?.label
-+    } else {
-+        things.find { it.id == state.thing }?.label
-+    }
- }
-+
-+/** Before he has done anything the line says what there is to do. Nothing is asked of somebody who looks around. */
-+private fun OpenPlace.start(words: Lexicon): String =
-+    when (ask) {
-+        Ask.TOUCH -> words.text(P68Words.TOUCH_START)
-+        Ask.STAND -> words.text(P68Words.STAND_START)
-+        Ask.TAPE, null -> ""
-+    }
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
-index 6c94b1500..c3b77d69f 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
-@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.draw.clip
- import androidx.compose.ui.semantics.Role
-+import androidx.compose.ui.semantics.clearAndSetSemantics
- import androidx.compose.ui.semantics.contentDescription
- import androidx.compose.ui.semantics.heading
- import androidx.compose.ui.semantics.semantics
-@@ -27,6 +28,7 @@ import androidx.compose.ui.window.Dialog
- import androidx.compose.ui.window.DialogProperties
- import studio.script.model.LexKeys
- import studio.script.model.scene.PlaceRef
-+import studio.script.model.words.P68Words
- import studio.ui.kit.Studio
- import studio.ui.kit.components.QuietButton
- import studio.ui.kit.components.Text
-@@ -51,19 +53,41 @@ public fun PlaceCover(
-             .first()
-             .eye.floor
-     val floor = place.floors.find { it.id == first } ?: place.floors.first()
--    PlanDrawing(
--        floor,
-+    val enter = Studio.lexicon.text(P68Words.OPEN)
-+    Box(
-         modifier
-             .fillMaxWidth()
-             .height(COVER_DP.dp)
-             .clip(Studio.shapes.card)
-             .background(Studio.colors.surface1)
--            .clickable(role = Role.Button) { open = true }
-+            .clickable(onClickLabel = enter, role = Role.Button) { open = true }
-             .semantics { contentDescription = place.label },
--    )
-+    ) {
-+        PlanDrawing(floor, Modifier.fillMaxSize())
-+        Door(enter, Modifier.align(Alignment.BottomEnd))
-+    }
-     if (open) PlaceDialog(place.label, { open = false }, page)
- }
- 
-+/** Without a word nobody takes a drawing for a door. A screen reader hears it with the click. */
-+@Composable
-+private fun Door(
-+    word: String,
-+    modifier: Modifier,
-+) {
-+    val space = Studio.dimens.space8
-+    Text(
-+        word,
-+        modifier
-+            .clearAndSetSemantics {}
-+            .padding(space)
-+            .background(Studio.colors.accent, Studio.shapes.pill)
-+            .padding(horizontal = Studio.dimens.space16, vertical = space),
-+        Studio.type.label,
-+        Studio.colors.onAccent,
-+    )
-+}
-+
- @Composable
- private fun PlaceDialog(
-     title: String,
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMemory.kt
-new file mode 100644
-index 000000000..c4d2d94df
---- /dev/null
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMemory.kt
-@@ -0,0 +1,48 @@
-+package studio.surfaces.place
-+
-+import studio.engine.place.Places.Ask
-+import studio.engine.session.TitleSession
-+import studio.kernel.AssetId
-+import studio.script.model.scene.PlaceRef
-+import java.util.WeakHashMap
-+
-+/**
-+ * Where the player stood last in each room, and the lengths he kept there. A question and the page of the pin show the
-+ * same room, so he comes back to it as he left it, and only his hand is empty.
-+ */
-+internal class PlaceMemory(
-+    private val playback: Long,
-+) {
-+    private class Left(
-+        val at: Whereabouts,
-+        val shelf: TapeShelf,
-+    )
-+
-+    private val rooms = mutableMapOf<AssetId, Left>()
-+
-+    fun open(
-+        place: PlaceRef,
-+        ask: Ask?,
-+        means: PlaceMeans,
-+    ): OpenPlace {
-+        val session = PlaceSession(place)
-+        val left = rooms[place.id] ?: return OpenPlace(place, ask, session.open(means))
-+        return OpenPlace(place, ask, session.again(left.at, means), left.shelf)
-+    }
-+
-+    fun leave(open: OpenPlace) {
-+        rooms[open.place.id] = Left(open.state.at, open.shelf)
-+    }
-+
-+    companion object {
-+        /** By the session, because the settings take every page away while the story goes on. */
-+        private val memories = WeakHashMap<TitleSession, PlaceMemory>()
-+
-+        /** An episode that is played again begins with rooms nobody has been in. */
-+        fun of(session: TitleSession): PlaceMemory {
-+            val now = session.state.value.playback
-+            val old = memories[session]?.takeIf { it.playback == now }
-+            return old ?: PlaceMemory(now).also { memories[session] = it }
-+        }
-+    }
-+}
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
-index defe842bc..ac38abf88 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
-@@ -64,7 +64,8 @@ internal class PlacePage(
-     }
- 
-     private fun change(next: PlaceState) {
--        if (next == hand.state) moves?.reset() else hand.change(next)
-+        if (next.at == hand.state.at) moves?.reset()
-+        if (next != hand.state) hand.change(next)
-     }
- 
-     fun round(
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
-index 49889a720..ee7468bf5 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
-@@ -49,12 +49,17 @@ public class PlacePlugin(
-         }
-         val (place, ask) = asked
-         val shown = media(place)
--        val open = rememberOpenPlace(place, ask, shown.means(place))
-+        val open = rememberOpenPlace(place, ask, shown.means(place), rememberMemory(session, frame))
-         val miss = LocalAnswerMiss.current
-         val deeds =
-             remember(frame, request, host, miss) {
-                 val delivery = PlaceDelivery(session, frame, host, miss)
--                PlaceDeeds(session.slips(frame, place), request.interaction.prompt, onAnswer = delivery::submit)
-+                PlaceDeeds(
-+                    session.slips(frame, place),
-+                    request.interaction.prompt,
-+                    onBack = host::dismiss,
-+                    onAnswer = delivery::submit,
-+                )
-             }
-         PlaceSheet(open, shown, deeds)
-     }
-@@ -69,11 +74,17 @@ public fun PlaceVisit(
-     onFile: ((AssetId) -> Unit)? = null,
- ) {
-     val frame by session.state.collectAsState()
--    val open = rememberOpenPlace(place, null, media.means(place))
-+    val open = rememberOpenPlace(place, null, media.means(place), rememberMemory(session, frame))
-     val deeds = remember(frame, place, onFile) { PlaceDeeds(session.slips(frame, place), onFile = onFile) }
-     PlaceSheet(open, media, deeds)
- }
- 
-+@Composable
-+private fun rememberMemory(
-+    session: TitleSession,
-+    frame: SessionState,
-+): PlaceMemory = remember(session, frame.playback) { PlaceMemory.of(session) }
-+
- private fun TitleSession.slips(
-     frame: SessionState,
-     place: PlaceRef,
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
-index 1b37e8f23..c4bc161e0 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
-@@ -24,6 +24,8 @@ internal data class PlaceState(
-     val thing: String? = null,
-     /** Null while the tape is put away, else no end, one held, or both read. */
-     val tape: List<String>? = null,
-+    /** He has gone to a stand himself, if only to the one he was put on. An answer that nobody gave is none. */
-+    val stood: Boolean = false,
- )
- 
- /** Every move in a place. A name the place does not have changes nothing, so no tier needs a rule of its own. */
-@@ -42,11 +44,20 @@ internal class PlaceSession(
-         return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
-     }
- 
-+    /** The same room once more: he is where he was, with an empty hand and in the best tier there is. */
-+    fun again(
-+        was: Whereabouts,
-+        means: PlaceMeans,
-+    ): PlaceState = restore(save(PlaceState(PlaceTier.FULL, was)), means)
-+
-     /** Things he has touched and the end of a tape come with him, so that he can measure from one stand to another. */
-     fun go(
-         state: PlaceState,
-         stand: String,
--    ): PlaceState = stands[stand]?.let { state.copy(at = Whereabouts(Showing.ROOM, stand, it.eye.floor)) } ?: state
-+    ): PlaceState {
-+        val level = stands[stand]?.eye?.floor ?: return state
-+        return state.copy(at = Whereabouts(Showing.ROOM, stand, level), stood = true)
-+    }
- 
-     fun show(
-         state: PlaceState,
-@@ -87,7 +98,7 @@ internal class PlaceSession(
-         }
-     }
- 
--    /** What he would answer now. Where he stands is his answer to "from where". */
-+    /** What he would answer now. Where he stands is his answer to "from where", as soon as he has chosen it. */
-     fun answer(
-         state: PlaceState,
-         ask: Ask,
-@@ -95,7 +106,7 @@ internal class PlaceSession(
-         val names =
-             when (ask) {
-                 Ask.TOUCH -> listOfNotNull(state.thing)
--                Ask.STAND -> listOf(state.at.stand)
-+                Ask.STAND -> listOfNotNull(state.at.stand.takeIf { state.stood })
-                 Ask.TAPE -> state.tape.orEmpty()
-             }
-         return Places.answer(place, ask, names)
-@@ -116,7 +127,8 @@ internal class PlaceSession(
- 
-     fun save(state: PlaceState): List<String> =
-         with(state) {
--            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}") + tape.orEmpty()
-+            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}", "$stood") +
-+                tape.orEmpty()
-         }
- 
-     /** What no longer fits is left out. The tier may be lower than before and never higher: nobody is moved while he looks. */
-@@ -135,14 +147,17 @@ internal class PlaceSession(
-                 stand = stand.takeIf { it in stands } ?: fresh.at.stand,
-                 level = level.takeIf { it in levels } ?: fresh.at.level,
-             )
--        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPE_FROM.dec()].toBoolean() }
--        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape)
--        return if (at.showing == Showing.ROOM) go(state, at.stand) else state
-+        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPING].toBoolean() }
-+        val stood = stand in stands && saved[STOOD].toBoolean()
-+        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape, stood)
-+        return if (at.showing == Showing.ROOM) go(state, at.stand).copy(stood = stood) else state
-     }
- 
-     private companion object {
-         const val ENDS = 2
--        const val TAPE_FROM = 6
-+        const val TAPING = 5
-+        const val STOOD = 6
-+        const val TAPE_FROM = 7
- 
-         /** The first touch holds, the second reads, a third starts again. The same point twice is let go. */
-         fun List<String>.with(name: String): List<String> =
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-index f69735766..1009f3bd5 100644
+index 1009f3bd5..0f8ea5227 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
- import androidx.compose.foundation.layout.padding
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.SideEffect
- import androidx.compose.runtime.getValue
- import androidx.compose.runtime.mutableStateOf
- import androidx.compose.runtime.remember
-@@ -118,10 +119,11 @@ internal fun TapeBar(
-         modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
-         verticalArrangement = gap,
-     ) {
--        val name = tape.evidence
-+        val before = before(tape)
-+        val name = (before ?: tape).evidence
-         Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
-             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
--            Steady(tape.said(words), lines, Modifier.weight(WHOLE))
-+            Steady(listOfNotNull(tape, before).joinToString("\n") { it.said(words) }, lines, Modifier.weight(WHOLE))
-             if (name != null && name !in shelf.names) {
-                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
-             }
-@@ -145,6 +147,14 @@ internal fun TapeBar(
+@@ -177,8 +177,10 @@ private fun TapeRow(
      }
  }
  
-+/** A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there. */
-+@Composable
-+private fun before(tape: Tape): Tape? {
-+    var last by remember { mutableStateOf<Tape?>(null) }
-+    SideEffect { if (tape.reading != null) last = tape }
-+    return last.takeIf { tape.reading == null }
-+}
-+
- /** The words are always whole. The buttons go under them when there is no room beside them. */
- @Composable
- private fun TapeRow(
-@@ -167,7 +177,8 @@ private fun TapeRow(
-     }
- }
- 
--/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well. */
-+/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
-+ * and with none the word goes at once. */
+-/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
+- * and with none the word goes at once. */
++/**
++ * One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well, and with none
++ * the word goes at once.
++ */
  @Composable
  internal fun NothingThere(
      misses: Int,
-@@ -177,8 +188,8 @@ internal fun NothingThere(
-     val aside = remember { Animatable(REST) }
-     val calm = Studio.reduceMotion
-     LaunchedEffect(misses) {
--        if (misses == NO_TOUCH) return@LaunchedEffect
--        shown = true
-+        shown = misses != NO_TOUCH
-+        if (!shown) return@LaunchedEffect
-         if (!calm) aside.animateTo(REST, shake)
-         delay(WORD_MS)
-         shown = false
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
-index 5cd6cf8f8..098623ee2 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
-@@ -76,6 +76,11 @@ internal class OpenPlaceTest {
-         aside.forEach(room::touch)
-         assertEquals(aside.size, room.misses)
-         assertEquals(before, room.state)
-+        room.touch(listOf("lamp"))
-+        assertEquals(open(null).misses, room.misses, "he found something")
-+        room.touch(emptyList())
-+        room.change(session.go(room.state, "b"))
-+        assertEquals(open(null).misses, room.misses, "he went on")
-     }
- 
-     @Test
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
-index ad0a6ddfa..a2d6da718 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
-@@ -54,24 +54,43 @@ internal class PlaceBarTest {
-         val (first, second) = place.stands
-         val given =
-             asked(Ask.STAND) {
--                assertTrue(reads(first.label))
-+                assertTrue(waits() && reads("Choose where to stand"))
-+                pick("A")
-+                assertTrue(reads(first.label) && !waits(), "the stand he is on already costs one touch")
-                 pick("B")
-                 assertTrue(reads(second.label) && !reads(first.label))
-                 pick(confirm)
-                 pick("Plan")
-                 assertFalse(reads(second.label), "over the plan he stands nowhere")
-+                assertTrue(reads("Choose where to stand"))
-                 assertTrue(waits())
-             }
-         assertEquals(listOf(Places.answer(place, Ask.STAND, listOf(second.id))), given)
-     }
- 
-+    @Test
-+    fun theLengthHeHasReadStaysInTheLineUntilTheNextOneIsThere() {
-+        fun SpokenScreen.line() = nodes().single { "second corner" in it.label }.label
-+        asked(Ask.TAPE) {
-+            pick("Plan")
-+            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
-+            val read = line()
-+            custom(name("square-a"))
-+            assertEquals("From ${name("square-a")} to where?\n$read", line())
-+            assertTrue(waits() && reads("Keep"))
-+            custom(name("square-b"))
-+            assertFalse(read in line())
-+        }
-+    }
-+
-     @Test
-     fun theButtonWaitsUntilThereIsSomethingToGive() {
-+        val start = "Touch it in the picture"
-         asked(Ask.TOUCH) {
--            assertTrue(waits())
-+            assertTrue(waits() && reads(start))
-             pick("Plan")
-             custom(name("crate"))
--            assertFalse(waits())
-+            assertFalse(waits() || reads(start))
-         }
-         asked(Ask.TAPE) {
-             pick("Plan")
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
-new file mode 100644
-index 000000000..6facee472
---- /dev/null
+index 3bb63bb7d..c30dc9f93 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
-@@ -0,0 +1,113 @@
-+package studio.surfaces.place
-+
-+import androidx.compose.runtime.CompositionLocalProvider
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.annotation.Config
-+import studio.engine.place.Places
-+import studio.engine.place.Places.Ask
-+import studio.engine.place.evidence
-+import studio.script.model.Words
-+import studio.surfaces.SpokenScreen
-+import studio.surfaces.StoreRoomPlace
-+import studio.surfaces.ToolSession
-+import studio.surfaces.label
-+import studio.surfaces.spokenScreen
-+import studio.ui.kit.LocalStudioLexicon
-+import kotlin.test.assertEquals
-+import kotlin.test.assertFalse
+@@ -8,6 +8,7 @@ import org.robolectric.annotation.Config
+ import studio.engine.place.Places
+ import studio.engine.place.Places.Ask
+ import studio.engine.place.evidence
++import studio.engine.session.Intent
+ import studio.script.model.Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.StoreRoomPlace
+@@ -17,7 +18,10 @@ import studio.surfaces.spokenScreen
+ import studio.ui.kit.LocalStudioLexicon
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotEquals
 +import kotlin.test.assertNotSame
-+import kotlin.test.assertNull
+ import kotlin.test.assertNull
 +import kotlin.test.assertSame
-+import kotlin.test.assertTrue
-+
-+/** The second time in the same room. */
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK])
-+internal class PlaceMemoryTest {
-+    private val place = StoreRoomPlace.place
-+    private val plain = PlaceMeans(model = false, rounds = false)
-+    private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
-+
-+    @Test
-+    fun theNextQuestionBeginsWhereHeStoodWithHisLengthsAndAnEmptyHand() {
-+        val memory = PlaceMemory(FIRST)
-+        val before = memory.open(place, Ask.TAPE, plain)
-+        listOf("d", "hatch-a", "hatch-b").forEach { before.touch(listOf(it)) }
-+        before.shelf = TapeShelf().keep(crate).carry(crate)
-+        memory.leave(before)
-+
-+        val length = memory.open(place, Ask.TAPE, plain)
-+        assertEquals(before.state.at, length.state.at)
-+        assertEquals(before.shelf, length.shelf)
-+        assertEquals(emptyList(), length.state.tape, "the answer he gave is not in his hand again")
-+        assertNull(length.answer)
-+        val touch = memory.open(place, Ask.TOUCH, plain)
-+        assertNull(touch.state.tape)
-+        assertEquals("d", touch.state.at.stand)
-+        assertEquals(PlaceSession(place).open(plain).at, memory.open(place.copyAs("yard"), null, plain).state.at)
-+    }
-+
-+    @Test
-+    fun aRoomThatFellOnceTriesItsBestTierAgain() {
-+        val memory = PlaceMemory(FIRST)
-+        val means = PlaceMeans(model = true, rounds = true)
-+        val open = memory.open(place, null, means)
-+        open.change(PlaceSession(place).fall(open.state, means))
-+        memory.leave(open)
-+        assertEquals(PlaceTier.FULL, memory.open(place, null, means).state.tier)
-+        assertEquals(PlaceTier.STILL, memory.open(place, null, plain).state.tier, "the phone has less now")
-+    }
-+
+ import kotlin.test.assertTrue
+ 
+ /** The second time in the same room. */
+@@ -58,6 +62,19 @@ internal class PlaceMemoryTest {
+         assertEquals(PlaceTier.STILL, memory.open(place, null, plain).state.tier, "the phone has less now")
+     }
+ 
 +    @Test
 +    fun aSessionHasOneMemoryUntilItPlaysAgain() {
 +        ToolSession { measured(it, place) }.use { phone ->
 +            val memory = PlaceMemory.of(phone.session)
 +            assertSame(memory, PlaceMemory.of(phone.session))
-+            ToolSession { measured(it, place) }.use { other ->
-+                assertNotSame(memory, PlaceMemory.of(other.session))
-+            }
-+        }
-+    }
-+
-+    @Test
-+    fun whatHeKeptOnThePageOfThePinLiesThereWhenHeComesBack() {
-+        ToolSession { measured(it, place) }.use { phone ->
-+            val kept = "100 cm, "
-+            visit(phone) {
-+                assertFalse(reads(kept))
-+                pick("Measure")
-+                pick("Plan")
-+                listOf("crate-a", "crate-b").forEach { id ->
-+                    custom(
-+                        place.things.tape
-+                            .first { it.id == id }
-+                            .label,
-+                    )
-+                }
-+                pick("Keep")
-+            }
-+            visit(phone) {
-+                assertFalse(reads("Keep"), "the tape is put away")
-+                pick("Measure")
-+                assertTrue(reads(kept) && reads("Remove"))
-+            }
-+        }
-+    }
-+
-+    private fun visit(
-+        phone: ToolSession,
-+        play: SpokenScreen.() -> Unit,
-+    ) = spokenScreen({
-+        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-+            PlaceVisit(phone.session, place, PlaceMedia(null) { null })
-+        }
-+    }, play)
-+
-+    private fun SpokenScreen.reads(text: String): Boolean = nodes().any { text in it.label }
-+
-+    private companion object {
-+        const val FIRST = 0L
-+    }
-+}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
-index f43d9ab2a..177085bff 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
-@@ -52,7 +52,11 @@ internal class PlacePluginTest {
- 
-         override fun choose(optionIndex: Int) = error("Nothing is chosen from a list")
- 
--        override fun dismiss() = error("Nothing is put away")
-+        var left = false
-+
-+        override fun dismiss() {
-+            left = true
-+        }
-     }
- 
-     private object Card : SurfacePlugin {
-@@ -126,6 +130,15 @@ internal class PlacePluginTest {
-         }
-     }
- 
-+    @Test
-+    fun heGoesOutByAButtonAndGivesNothing() {
-+        ToolSession { measured(it, place) }.use { phone ->
-+            val host = Host()
-+            phone.ask(host) { pick(words.text(LexKeys.CHAT_BACK)) }
-+            assertTrue(host.left && host.given.isEmpty())
++            val before = phone.state.playback
++            phone.session.intent(Intent.RestartEpisode)
++            phone.time.advance(A_MOMENT)
++            assertNotEquals(before, phone.state.playback)
++            assertNotSame(memory, PlaceMemory.of(phone.session))
 +        }
 +    }
 +
      @Test
-     fun withoutThePlaceTheCardAsks() {
-         ToolSession { measured(it, place, holds = false) }.use { phone ->
-@@ -210,6 +223,9 @@ internal class PlacePluginTest {
-             assertEquals(quiet, picture(), "a thing without one")
-             open.touch(emptyList())
-             assertEquals(quiet, picture(), "nothing")
-+            assertTrue(nodes().any { it.label == "Nothing" })
-+            custom(name("lamp"))
-+            assertFalse(nodes().any { it.label == "Nothing" }, "it does not lie on what he found")
-             pick("Measure")
-             val measuring = picture()
-             custom(name("crate-a"))
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
-index 4c12e84fb..dd3b83abb 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
-@@ -91,7 +91,7 @@ internal class PlaceSessionTest {
-     fun whereHeStandsIsHisAnswer() {
-         val house = session.open(all)
-         val there = house.touch("b", ask = Ask.STAND)
--        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft")), there)
-+        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft"), stood = true), there)
-         assertEquals(spot("b"), session.answer(there, Ask.STAND))
-         assertEquals(
-             "loft",
-@@ -141,6 +141,20 @@ internal class PlaceSessionTest {
-         assertNotNull(session.reading(still.touch("right", ask = Ask.TAPE)))
+     fun whatHeKeptOnThePageOfThePinLiesThereWhenHeComesBack() {
+         ToolSession { measured(it, place) }.use { phone ->
+@@ -96,5 +113,6 @@ internal class PlaceMemoryTest {
+ 
+     private companion object {
+         const val FIRST = 0L
++        const val A_MOMENT = 1_000L
      }
- 
-+    @Test
-+    fun aStandIsAnAnswerOnlyWhenHeHasChosenIt() {
-+        for (means in listOf(all, plain)) {
-+            val start = session.open(means)
-+            assertNull(session.answer(start, Ask.STAND))
-+            val chosen = session.go(start, start.at.stand)
-+            assertEquals(spot(start.at.stand), session.answer(chosen, Ask.STAND))
-+            assertEquals(chosen, session.restore(session.save(chosen), means))
-+            assertNull(session.answer(session.again(chosen.at, means), Ask.STAND), "he comes back and chooses again")
-+            assertNull(session.answer(session.touch(start, listOf("box"), Ask.STAND) ?: start, Ask.STAND))
-+            assertNull(session.answer(session.fall(start, plain), Ask.STAND))
-+        }
-+    }
-+
-     @Test
-     fun aDeadProcessComesBackToTheSameStandAndNeverToABetterTier() {
-         val left = session.fall(session.open(all).touch("b").touch("box"), all).touch("left", ask = Ask.TAPE)
-@@ -153,13 +167,13 @@ internal class PlaceSessionTest {
- 
-     @Test
-     fun whatANewVersionOfTheTitleNoLongerHasIsLeftOut() {
--        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "ghost", "left", "right")
-+        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "true", "ghost", "left", "right")
-         val state = session.restore(old, all)
-         assertEquals(
-             PlaceState(PlaceTier.ROUND, Whereabouts(Showing.ROOM, "a", "ground"), null, listOf("left", "right")),
-             state,
-         )
--        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false")
-+        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false", "false")
-         assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), session.restore(moved, all).at, "the stand has moved up")
-         for (torn in listOf(emptyList(), listOf("FULL"), listOf("BEST") + old.drop(1))) {
-             assertEquals(session.open(all), session.restore(torn, all))
+ }

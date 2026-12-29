@@ -1,4 +1,10 @@
 base d63908aee4f90c6a0af897624f6916315831209a
+record again: surfaces/src/test/snapshots/place-list-slip-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-list-slip-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-list-slip-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-list-things-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-list-things-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-list-things-w360dp-h640dp-notnight-1.5.png
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
 index 6b6154a56..cd1405e57 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
@@ -684,10 +690,10 @@ index 000000000..6781f9246
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceListShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceListShotsTest.kt
 new file mode 100644
-index 000000000..3a3806fa3
+index 000000000..2e861afb1
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceListShotsTest.kt
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,54 @@
 +package studio.surfaces.place
 +
 +import android.view.accessibility.AccessibilityManager
@@ -704,7 +710,7 @@ index 000000000..3a3806fa3
 +import studio.ui.testkit.Shot
 +import studio.ui.testkit.ShotConfig
 +
-+/** The place in words, and no picture is needed for it; and beside the levels the buttons for everybody who does not turn a picture with a finger. */
++/** The place in words. No picture is needed for it. */
 +@RunWith(RobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK])
 +internal class PlaceListShotsTest {
@@ -716,12 +722,11 @@ index 000000000..3a3806fa3
 +
 +    private fun shoot(
 +        name: String,
-+        listens: Boolean,
 +        ask: Ask,
 +        vararg touched: String,
 +    ) {
 +        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
-+        shadowOf(manager).setTouchExplorationEnabled(listens)
++        shadowOf(manager).setTouchExplorationEnabled(true)
 +        for (screen in screens) {
 +            val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = true)))
 +            touched.forEach { open.touch(listOf(it)) }
@@ -738,13 +743,10 @@ index 000000000..3a3806fa3
 +    }
 +
 +    @Test
-+    fun theThingsRoundHim() = shoot("place-list-things", true, Ask.TOUCH, "c", "crate")
++    fun theThingsRoundHim() = shoot("place-list-things", Ask.TOUCH, "c", "crate")
 +
 +    @Test
-+    fun aSlipBelowTheRows() = shoot("place-list-slip", true, Ask.TOUCH, "c", "lamp")
-+
-+    @Test
-+    fun theButtonsBesideTheLevels() = shoot("place-list-turns", false, Ask.TOUCH, "b", "crate")
++    fun aSlipBelowTheRows() = shoot("place-list-slip", Ask.TOUCH, "c", "lamp")
 +}
 diff --git a/tools/place/test_pictures.py b/tools/place/test_pictures.py
 index 807853c00..ac8c479b5 100644

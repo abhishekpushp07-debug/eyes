@@ -1,4 +1,4 @@
-base 96ef02f7288d7096bf2c828305ea0e263e13c332
+base fd24998a5779cdf884846d72a3b673c56da1500f
 diff --git a/app/src/main/kotlin/studio/app/book3/P68Wiring.kt b/app/src/main/kotlin/studio/app/book3/P68Wiring.kt
 index 74efbb7bd..8a7c1e027 100644
 --- a/app/src/main/kotlin/studio/app/book3/P68Wiring.kt
@@ -154,7 +154,7 @@ index 000000000..eeef64ed0
 +
 +private fun SessionState.asksIn(place: PlaceRef?): Boolean = place != null && Places.question(this, place) != null
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
-index 162bdca94..d8a8b5aba 100644
+index 162bdca94..ad9922d8d 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
 @@ -17,6 +17,7 @@ import org.robolectric.annotation.Config
@@ -183,7 +183,7 @@ index 162bdca94..d8a8b5aba 100644
  
  @RunWith(RobolectricTestRunner::class)
  @Config(sdk = [Config.NEWEST_SDK])
-@@ -78,6 +84,57 @@ internal class PlaceDoorTest {
+@@ -78,6 +84,61 @@ internal class PlaceDoorTest {
              assertEquals(emptyList(), view.words())
          }
  
@@ -195,7 +195,11 @@ index 162bdca94..d8a8b5aba 100644
 +        val shown = mutableListOf<SurfaceRequest>()
 +        frames.mount { view ->
 +            view.setContent {
-+                StudioTheme { P68Wiring.Around(at) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } } }
++                StudioTheme {
++                    P68Wiring.Around(
++                        at,
++                    ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } }
++                }
 +            }
 +            time.untilARoomIsHeld()
 +            frames.advance(A_MOMENT)
@@ -241,7 +245,7 @@ index 162bdca94..d8a8b5aba 100644
      @Test
      fun onlyATitleWithARoomGetsTheTool() {
          for ((title, tools) in mapOf("p68" to listOf("place"), "mini" to emptyList())) {
-@@ -144,5 +201,6 @@ internal class PlaceDoorTest {
+@@ -144,5 +205,6 @@ internal class PlaceDoorTest {
          const val A_MOMENT = 400L
          const val A_SECOND = 1_000L
          const val A_MINUTE = 60
@@ -299,159 +303,99 @@ index 50b56e010..56190173e 100644
          }
      }
 diff --git a/docs/book3/hand/s13.md b/docs/book3/hand/s13.md
-index 318c82bb0..8a7035435 100644
+index 8a7035435..15d49d802 100644
 --- a/docs/book3/hand/s13.md
 +++ b/docs/book3/hand/s13.md
 @@ -1,6 +1,6 @@
  # S13 · hand page
  
--NOW (10:25): a room without eyes and hands, P68.22 (B) · the player's walk, P68.24, mends come out of it (A) · names on the plan, the stand he came from,
-+NOW (10:32): a room without eyes and hands, P68.22 (B) · the player's walk, P68.24, mends come out of it (A) · names on the plan, the stand he came from,
+-NOW (10:32): a room without eyes and hands, P68.22 (B) · the player's walk, P68.24, mends come out of it (A) · names on the plan, the stand he came from,
++NOW (10:50): a room without eyes and hands, P68.22 (B) · the player's walk, P68.24, mends come out of it (A) · names on the plan, the stand he came from,
    pictures once more (C) · our state on round nine, and why `:app` is red there (lead).
  DONE: the check rounds of decision 27: 73 rules broken by somebody who did not write them, all red at last, sixteen only after a new test. The nine points of
    AUDIT-1 are mended and broken again by a second agent. The store room binds from `seasons/s1` like every episode. A moment that is asked for in a film
-@@ -23,8 +23,8 @@ ASK
- - S01: thank you; we put `AssetLimits` on `MediaLimit` and the command `media` into your files ourselves, once `BookCommands.kt` is in `joined`.
+@@ -24,7 +24,9 @@ ASK
  - **S11, round ten: `SocialFrameTest.kt:86` turns red with 4f37f57b1** (films are picture tables): write `pack.withTables(pack.tables, mapOf(film))`. Thank you for
    the phone in hand in `PlayPhone.kt`. **Two things make `:app` red without us:** `DoorKeys(context)` (S05) asks for `noBackupFilesDir` at the start on the main
--  thread, a debug build dies of that; and `DeferredFeaturesTest.kt:162` wants a row for a silent event, which has none since P52.08. Mends are in a run, patch follows.
--  After three misses the tool `place` offered nothing: its line in `TAKES` comes with our next JOIN.
-+  thread, a debug build dies of that; and `DeferredFeaturesTest.kt:162` wants a row for a silent event, which has none since P52.08. **Both mended and proved on `joined` bd22cd43b
-+  (PanelFlowTest, DeferredFeaturesTest, DoorKeysTest green): `docs/book3/wip/s13-for-s05-s11.patch`.** After three misses the tool `place` offered nothing: its line in `TAKES` comes with our next JOIN.
+   thread, a debug build dies of that; and `DeferredFeaturesTest.kt:162` wants a row for a silent event, which has none since P52.08. **Both mended and proved on `joined` bd22cd43b
+-  (PanelFlowTest, DeferredFeaturesTest, DoorKeysTest green): `docs/book3/wip/s13-for-s05-s11.patch`.** After three misses the tool `place` offered nothing: its line in `TAKES` comes with our next JOIN.
++  (PanelFlowTest, DeferredFeaturesTest, DoorKeysTest green): `docs/book3/wip/s13-for-s05-s11.patch`.** The whole `:app` on round nine with ours:
++  230 tests, 19 red, none in our files: 8 by `DoorKeys`; 6 write files themselves under the strict rule another test left on (`SealedMini.kt:94`, `PanelFlowTest.kt:49`);
++  `CueRouterTest.kt:40` (a sound that is not `receive` has no haptic); `A11yAuditTest` 3 (touch targets under 48 dp in notices, library, send, decision).
  - S02, from the player's walk through p68 (P68.24, page `walk-68.md` follows): (1) the sheet of a tool opens 0.3 seconds after the last message and lies on it, at all
    three questions; he reads what it is about only when he has left the room. It should wait until that message can have been read. (2) A refusal such as "That length
    settles nothing yet" stands at the top edge for two seconds, while his eyes are at the button below. (3) "LOOK" stands three times on the sheet and cuts the question's
-@@ -32,7 +32,7 @@ ASK
- - S06: P66.18 and our P69.05 are one rule: every beat is bound, or plain with a written reason and who wrote it. We build it (`report/NeedsClosed.kt`) as soon as
-   S01's `Need.kt` is in `joined`; you add the placeholders. Say so if you have begun.
- - S04: the plain form of a film should jump from line to line of its text, and stand at the first frame of each: our gate holds every question to that.
--- CTO: a touch on the card of a room in the chat does nothing. Whose is `:apps:chat`? We bring the road. `MediaGate` refuses a large film in a release until a road brings one.
-+- S03: with your leave we lay one door around the card of a pin in the chat (`LocalPinDoor` in `EventRow.kt`); only the card of a room has something behind it. `MediaGate` refuses a large film in a release until a road brings one.
- JOIN 4f37f57b1 (43b66a1c7, decision 68, our second title `titles/_fixtures/p69`, saves of a second look). Compiler, sim and engine whole 1,647 tests, model whole before
-   it, 0 failed; Android as at 43b66a1c7: 309 of `:surfaces` with S08's two red, 123 of `:render:scene3d`, the app compiles. `mountCheck` names our two
-   pages until the next JOIN. API as before: `:script:model`, `:engine`, `:render:scene3d`, `:ui:phone`, `:apps:evidence`, `:surfaces`.
-diff --git a/engine/src/main/kotlin/studio/engine/place/Places.kt b/engine/src/main/kotlin/studio/engine/place/Places.kt
-index ed4098fd5..4a91a8f1a 100644
---- a/engine/src/main/kotlin/studio/engine/place/Places.kt
-+++ b/engine/src/main/kotlin/studio/engine/place/Places.kt
-@@ -130,6 +130,12 @@ public object Places {
-             Ask.TAPE -> names.takeIf { it.size == PAIR }?.let { (a, b) -> reading(place, a, b) }?.let(place::ends)
-         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
+index c3b77d69f..4d424db81 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
+@@ -2,12 +2,14 @@ package studio.surfaces.place
  
-+    /** True for what can be answered now in a place he holds. An offered answer is held to the same as his finger. */
-+    internal fun takes(
-+        state: SessionState,
-+        target: Target,
-+    ): Boolean = held(state).any { place -> question(state, place)?.ask?.let { it == asking(place, target) } == true }
-+
-     /** The other way round: what would have to be done in [place] to give this target. */
-     private fun asking(
-         place: PlaceRef,
-diff --git a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
-index bcbb1e3c1..21daef037 100644
---- a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
-+++ b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
-@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
- import studio.engine.bench.BENCH
- import studio.engine.bench.visibleSound
- import studio.engine.phone.UNLOCK
-+import studio.engine.place.Places
- import studio.engine.session.SessionState
- import studio.engine.session.TitleSession
- import studio.engine.vm.Input
-@@ -159,6 +160,7 @@ private val TAKES =
-         "compare" to { frame, input -> frame.pickerRow(this, input.target) },
-         "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
-         "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
-+        "place" to { frame, input -> Places.takes(frame, input.target) },
-         BENCH to { frame, input -> visibleSound(frame, input.target) },
-         TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
-         UNLOCK to { frame, input -> frame.acceptsCode(input.target) },
-diff --git a/engine/src/test/kotlin/studio/engine/place/PlaceOffersTest.kt b/engine/src/test/kotlin/studio/engine/place/PlaceOffersTest.kt
-new file mode 100644
-index 000000000..a8eb01509
---- /dev/null
-+++ b/engine/src/test/kotlin/studio/engine/place/PlaceOffersTest.kt
-@@ -0,0 +1,82 @@
-+package studio.engine.place
-+
-+import studio.engine.SessionClock
-+import studio.engine.director.Pace
-+import studio.engine.perform
-+import studio.engine.query.OptionView
-+import studio.engine.query.confirmLocalToolOption
-+import studio.engine.query.localToolOptions
-+import studio.engine.session.Intent
-+import studio.engine.sessionClock
-+import studio.engine.vm.Input
-+import studio.script.model.ir.SetOf
-+import studio.script.model.ir.Target
-+import kotlin.test.Test
-+import kotlin.test.assertEquals
-+import kotlin.test.assertFalse
-+import kotlin.test.assertNotNull
-+import kotlin.test.assertNull
-+import kotlin.test.assertTrue
-+
-+/** Who does not find the thing, the stand or the length is offered the written answers, and one of them is taken. */
-+internal class PlaceOffersTest {
-+    private val cell = PlaceSample.cell
-+
-+    private fun spot(name: String) = Target.Hotspot(cell.id, name)
-+
-+    private fun length(vararg ends: String): Target = SetOf(ends.map(::spot).toSet())
-+
-+    private val asked =
-+        listOf(
-+            listOf(spot("sack"), spot("box")),
-+            listOf(spot("a"), spot("b")),
-+            listOf(length("gap-left", "gap-right"), length("box-left", "box-right")),
-+        )
-+
-+    private fun play(
-+        options: List<Target?>,
-+        check: SessionClock.() -> Unit,
-+    ) = PlaceSample.episode(PlaceSample.ask(*options.toTypedArray())).sessionClock().use { time ->
-+        time.perform(Intent.SetPace(Pace.INSTANT))
-+        time.perform(Intent.Unlock())
-+        time.check()
-+    }
-+
-+    private fun SessionClock.hold() = perform(Intent.Play(Input.Choose(FIRST, FIRST)))
-+
-+    private fun SessionClock.offers(misses: Int): List<OptionView> =
-+        director.localToolOptions(director.state.value, misses, NO_TIME)
-+
-+    @Test
-+    fun afterThreeMissesEveryWrittenAnswerIsThereAndTheRightOneEndsTheQuestion() {
-+        for (options in asked) {
-+            play(options) {
-+                hold()
-+                assertEquals(emptyList(), offers(MISSES.dec()), "too early for ${options.first()}")
-+                val rows = offers(MISSES)
-+                assertEquals(options.indices.toList(), rows.map { it.index }, "${options.first()}")
-+                assertNotNull(Places.question(director.state.value, cell))
-+                var taken = false
-+                val frame = director.state.value
-+                assertTrue(director.confirmLocalToolOption(frame, rows.first(), MISSES, NO_TIME) { taken = it })
-+                perform(Intent.SetPace(Pace.INSTANT))
-+                assertTrue(taken)
-+                assertNull(Places.question(director.state.value, cell))
-+            }
-+        }
-+    }
-+
-+    @Test
-+    fun whatNoFingerCouldAnswerIsNotOffered() =
-+        play(listOf(spot("sack"), spot("a"), spot("nobody"), length("gap-left", "gap-right"), null)) {
-+            assertFalse(Places.takes(director.state.value, spot("sack")), "he does not hold the room yet")
-+            hold()
-+            assertEquals(listOf(FIRST), offers(MISSES).map { it.index }, "the question asks for a touch")
-+        }
-+
-+    private companion object {
-+        const val FIRST = 0
-+        const val MISSES = 3
-+        const val NO_TIME = 0L
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.safeDrawingPadding
+ import androidx.compose.runtime.Composable
+@@ -64,9 +66,9 @@ public fun PlaceCover(
+             .semantics { contentDescription = place.label },
+     ) {
+         PlanDrawing(floor, Modifier.fillMaxSize())
+-        Door(enter, Modifier.align(Alignment.BottomEnd))
++        Door(enter, Modifier.align(Alignment.BottomEnd).padding(Studio.dimens.space8))
+     }
+-    if (open) PlaceDialog(place.label, { open = false }, page)
++    if (open) PlaceWindow(place.label, { open = false }, page)
+ }
+ 
+ /** Without a word nobody takes a drawing for a door. A screen reader hears it with the click. */
+@@ -80,7 +82,6 @@ private fun Door(
+         word,
+         modifier
+             .clearAndSetSemantics {}
+-            .padding(space)
+             .background(Studio.colors.accent, Studio.shapes.pill)
+             .padding(horizontal = Studio.dimens.space16, vertical = space),
+         Studio.type.label,
+@@ -88,8 +89,33 @@ private fun Door(
+     )
+ }
+ 
++/**
++ * The [card] of a room's pin in the chat, narrower by the word that makes it a door. The whole row is the button, so a
++ * long name never runs under the word.
++ */
++@Composable
++public fun PlaceCard(
++    enter: () -> Unit,
++    card: @Composable () -> Unit,
++) {
++    val word = Studio.lexicon.text(P68Words.OPEN)
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .heightIn(min = Studio.dimens.minTouchTarget)
++            .clip(Studio.shapes.card)
++            .clickable(onClickLabel = word, role = Role.Button, onClick = enter),
++        Arrangement.spacedBy(Studio.dimens.space8),
++        Alignment.CenterVertically,
++    ) {
++        Box(Modifier.weight(WHOLE)) { card() }
++        Door(word, Modifier)
 +    }
 +}
++
++/** A room over the whole phone, with its name and the way back. */
+ @Composable
+-private fun PlaceDialog(
++public fun PlaceWindow(
+     title: String,
+     close: () -> Unit,
+     page: @Composable () -> Unit,
