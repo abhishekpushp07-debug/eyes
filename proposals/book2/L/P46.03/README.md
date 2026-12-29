@@ -18,13 +18,20 @@ Keep the one-question limit when invalidating a prompt during an ongoing visit.
 Call next only when ready to present. On the single non-reentrant settings writer, recordOnce
 must atomically check the asked flag and mark it before returning Recorded. Days uses the
 current title key. Cloud and Improve use the app scope (null). AlreadyAsked advances to
-the next eligible question. Unavailable stops selection until recovery. An interruption
-after the write but before display can skip a prompt. Choices remain in settings.
+the next eligible question. Return Unavailable for a known non-write that can be retried
+after recovery. If recordOnce throws, next retires only the interrupted visit and
+propagates the error. Read the durable flags on the next visit. A committed write before
+display can skip a prompt. Choices remain in settings.
+
+Before profile replacement or P46.20 deletion, call FirstQuestions.leave() and
+CloudConsent.leave(), then AppConsentStore.invalidatePendingWork() on that same writer.
+Leave retires pending UI actions. The store hook retires captured grant references while
+keeping the answers. The host must wire both and keep prompts paused during deletion.
 
 Cloud waits for sign-in. Resolve the local P44.10 action for the selected profile and title
 before recording the app-wide Cloud prompt. Bind the sheet to that action and call
 CloudConsent.leave() on departure or replacement. Prompt history grants no cloud access.
-J38 retains a separate per-profile, per-title answer. Never automatically reshow the
+J46 retains a separate per-profile, per-title answer. Never automatically reshow the
 sheet from that unanswered state once the app-wide prompt has been recorded.
 
 When next returns Improve, capture bindImprove once for both buttons and dismissal.

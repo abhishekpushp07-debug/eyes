@@ -64,6 +64,10 @@ class FirstQuestions {
                 }
             }
             return null
+        } catch (failure: Throwable) {
+            // The flag may already be durable. A replacement visit owns its own prompt.
+            if (current === visit) leave()
+            throw failure
         } finally {
             visit.selecting = false
         }

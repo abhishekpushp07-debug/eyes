@@ -85,6 +85,63 @@ object FirstQuestionsTest {
         expect(!action.answer(ImproveCard(), false))
     }
 
+    private fun retireWithConsent() {
+        var writes = 0
+        val settings = ConsentSettings(ConsentSnapshot()) { writes++ }
+        val store = AppConsentStore(settings, { 1 }, { 12 }) { error("stale purge") }
+        store.recordChoices(true, true, true)
+        val grants = Purpose.entries.associateWith(store::state)
+        val questions = FirstQuestions()
+        questions.showImprove()
+        val old = checkNotNull(questions.bindImprove(store::record))
+        val before = writes
+        questions.leave()
+        store.invalidatePendingWork()
+        for ((purpose, grant) in grants) {
+            expect(grant is Granted && store.state(purpose) == grant && store.state(purpose) !== grant)
+        }
+        for (accept in listOf(false, true)) for (age in AgeAnswer.entries) {
+            expect(!old.answer(ImproveCard(true, true, age), accept))
+        }
+        expect(writes == before && !store.minor)
+        expect(questions.bindImprove(store::record) == null)
+    }
+
+    private fun interruptedRecordOnce() {
+        for (prompt in FirstQuestion.entries) for (committed in listOf(false, true)) {
+            val questions = FirstQuestions()
+            val asked = FirstQuestion.entries.takeWhile { it != prompt }.toMutableSet()
+            val failure = IllegalStateException("record interrupted")
+            val result = runCatching {
+                questions.next(1, true, true, false) { question, _ ->
+                    if (question != prompt) return@next AskResult.AlreadyAsked
+                    if (committed) asked.add(question)
+                    throw failure
+                }
+            }
+            expect(result.exceptionOrNull() === failure)
+            expect(questions.next(1, true, true, false) { _, _ -> error("uncertain write") } == null)
+            expect(questions.bindImprove { error("interrupted") } == null)
+            questions.enter()
+            val expected = FirstQuestion.entries.firstOrNull { it !in asked }
+            expect(questions.next(1, true, true, false) { question, _ ->
+                if (asked.add(question)) AskResult.Recorded else AskResult.AlreadyAsked
+            } == expected)
+        }
+
+        val questions = FirstQuestions()
+        val failure = IllegalStateException("replaced")
+        val result = runCatching {
+            questions.next(1, true, true, false) { _, _ ->
+                questions.enter()
+                questions.showImprove()
+                throw failure
+            }
+        }
+        expect(result.exceptionOrNull() === failure)
+        expect(questions.bindImprove {}?.answer(ImproveCard(), false) == true)
+    }
+
     private fun interruptedAnswer() {
         var disk = ConsentSnapshot()
         var failGrant = false
@@ -165,6 +222,8 @@ object FirstQuestionsTest {
         expect(minor.minor && Purpose.entries.all { minor.state(it) == Declined })
         staleAnswers()
         interruptedSelection()
+        retireWithConsent()
+        interruptedRecordOnce()
         interruptedAnswer()
         println("FirstQuestionsTest passed $checks checks")
     }
