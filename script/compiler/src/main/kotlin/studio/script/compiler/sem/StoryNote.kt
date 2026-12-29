@@ -12,6 +12,7 @@ public sealed interface StoryNote {
         val who: String,
         val from: StoryClock?,
         override val ref: SourceRef,
+        val day: DayWord? = null,
     ) : StoryNote
 
     /** What came between two times while this phone lay away. */
@@ -116,4 +117,13 @@ public sealed interface Way {
 
     /** Free words: somebody has to read them. */
     public data object Other : Way
+}
+
+/** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
+public enum class DayWord(
+    internal val words: Regex,
+) {
+    AGAIN(Regex("""the same \p{L}+ again""")),
+    NEXT(Regex("""the next \p{L}+""")),
+    LATER(Regex("""later the same \p{L}+""")),
 }

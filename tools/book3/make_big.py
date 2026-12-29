@@ -224,13 +224,13 @@ class Episode:
             self.clock += 12
         note = f"# PHONE: {self.holder}, from {at(self.clock)}"
         self.lines.insert(len(self.lines) if turn else 1, note)  # the first one stands above everything that happens
-        self.add(f"* {self.holder} has the phone now.")
         if turn in WAITED:
             self.add(f"# AWAY: {at(start)} to {at(self.clock)}")
             self.enter("Nora")
             for self.clock in range(start + 3, start + 13, 3):
                 self.message("Nora")
             self.add("# AWAY END")
+        self.add(f"* {self.holder} has the phone now.")
         if turn in COPIED:
             self.enter(before)
             self.add(f"# SAME: M01{turn:02}")

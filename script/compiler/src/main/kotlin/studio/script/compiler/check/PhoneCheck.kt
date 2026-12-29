@@ -5,103 +5,105 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonEpisode
-import studio.script.compiler.sem.EventGrammar
-import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.resolve.Turn
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.noteProblem
 import studio.script.model.ContactKind
-import studio.script.model.ThreadDef
-import studio.script.model.ThreadKind
 
 /** At every line it is certain whose phone the player holds, and nothing waits for him on a phone that he does not hold. */
 internal object PhoneCheck : SeasonCheck {
-    private val people = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER, ThreadKind.GROUP)
-
-    /** What only somebody with the phone in the hand can live through. */
-    private val live =
-        setOf(EventKinds.NARRATION, EventKinds.LOCATION, EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST)
-
     override fun check(input: SeasonInput): List<Problem> {
         val phones = input.source.phones ?: return emptyList()
-        val grammar = EventGrammar(input.source.manifest)
-        val player =
-            input.source.written.contacts
-                .find { it.kind == ContactKind.ME }
-                ?.id
-        val alone = phones.cast.threads.filter { it.kind in people && (it.members - setOfNotNull(player)).isEmpty() }
+        val lowered = input.episodes.associateBy { it.pack.header.episode }
+        val chats = PhoneChats(input, phones)
         return input.tree.episodes.flatMap { episode ->
-            strangers(phones, episode) + beginning(phones, episode) + absent(grammar, episode) +
-                headings(episode, alone)
+            val scene = PhoneScene(phones, episode)
+            val pack = lowered.getValue(episode.number)
+            strangers(input, scene) + beginning(scene) + nothing(scene) + AwayCheck.check(input, scene) +
+                chats.check(scene) + PhoneOwner.check(input, scene, pack) + PhoneReach.check(scene, pack)
         }
     }
 
     /** With a file of phones, everybody named in a note has one there or is a guest on one. */
     private fun strangers(
-        phones: PhoneCast,
-        episode: SeasonEpisode,
+        input: SeasonInput,
+        scene: PhoneScene,
     ): List<Problem> =
-        episode.story.notes<StoryNote.Phone>().filter { phones.turn(it.note) == null }.map {
-            val known = phones.names.joinToString()
-            problem(
-                ProblemCode.BIND_PHONE_INVALID,
-                "'${it.note.who}' has no phone in book/phones.toml: $known.",
-                it.note.ref,
-            )
-        }
-
-    private fun beginning(
-        phones: PhoneCast,
-        episode: SeasonEpisode,
-    ): List<Problem> {
-        val first = episode.ast?.items?.firstOrNull { it !is Item.Note } ?: return emptyList()
-        if (phones.turnAt(episode.story, first.ref.line) != null) return emptyList()
-        val message = "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
-        return listOf(problem(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
-    }
-
-    private fun absent(
-        grammar: EventGrammar,
-        episode: SeasonEpisode,
-    ): List<Problem> {
-        val blocks = episode.story.notes<StoryNote.Away>().map { it.lines }
-        val inside =
-            episode.ast
-                ?.items
-                .orEmpty()
-                .filter { item -> blocks.any { item.ref.line in it } }
-        return inside.filter { needsHim(grammar, it) }.map {
-            noteProblem("Nobody sees or answers this while the phone lies away. Move it below '# AWAY END'.", it.ref)
-        }
-    }
-
-    private fun needsHim(
-        grammar: EventGrammar,
-        item: Item,
-    ): Boolean =
-        when (item) {
-            is Item.Choice, is Item.LedgerLine, is Item.Notif -> true
-            is Item.Event -> grammar.classify(item.text).kind in live
-            else -> false
-        }
-
-    /** A chat on a phone with nobody but its owner in it: the note above is missing, or the name is new. */
-    private fun headings(
-        episode: SeasonEpisode,
-        alone: List<ThreadDef>,
-    ): List<Problem> =
-        episode.ast?.items.orEmpty().filterIsInstance<Item.ThreadSwitch>().mapNotNull { item ->
-            val chat = alone.find { it.written == item.name } ?: return@mapNotNull null
+        scene.notes.mapNotNull { note ->
+            val device = scene.phones.turn(note)?.device
+            val owner =
+                input.source.written.contacts
+                    .find { it.id == device?.owner }
+            val known = scene.phones.names
             val message =
-                "Nobody but the owner of the phone '${item.name.substringBefore('/')}' is in '${chat.title}'. " +
-                    "Is the PHONE note above it right? Else declare the chat and its members in cast.toml."
-            problem(ProblemCode.STORY_PHONE_UNSURE, message, item.ref)
+                when {
+                    device == null -> {
+                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}."
+                    }
+
+                    owner?.kind == ContactKind.ME && known.size > ALONE -> {
+                        "ME is whoever holds the phone. Give '${note.who}' a contact beside ME in cast.toml."
+                    }
+
+                    else -> {
+                        return@mapNotNull null
+                    }
+                }
+            fault(ProblemCode.BIND_PHONE_INVALID, message, note.ref)
         }
 
-    private fun problem(
-        code: ProblemCode,
-        message: String,
-        ref: SourceRef,
-    ) = Problem(code, Severity.ERROR, message, ref)
+    private fun beginning(scene: PhoneScene): List<Problem> {
+        val first = scene.items.firstOrNull { it !is Item.Note } ?: return emptyList()
+        if (scene.turn(first.ref) != null) return emptyList()
+        val message = "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
+        return listOf(fault(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
+    }
+
+    /** The player would lay a phone down again that he has just taken up. */
+    private fun nothing(scene: PhoneScene): List<Problem> {
+        val used = scene.items.filter(::happens).mapNotNullTo(mutableSetOf()) { scene.turn(it.ref)?.note }
+        return scene.notes.filter { it !in used && scene.phones.turn(it) != null }.map {
+            noteProblem("Nothing happens on this phone before the next one. Take the note out.", it.ref)
+        }
+    }
+
+    private fun happens(item: Item): Boolean =
+        when (item) {
+            is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose -> false
+            else -> true
+        }
+
+    private const val ALONE = 1
 }
+
+/** One episode with the phone in the hand at every line. */
+internal class PhoneScene(
+    val phones: PhoneCast,
+    val episode: SeasonEpisode,
+) {
+    val items: List<Item> = episode.ast?.items.orEmpty()
+    val notes: List<StoryNote.Phone> = episode.story.notes<StoryNote.Phone>().map { it.note }
+    private val away = episode.story.notes<StoryNote.Away>().map { it.lines }
+
+    fun turn(ref: SourceRef): Turn? = phones.turnAt(episode.story, ref.line)
+
+    fun isAway(ref: SourceRef): Boolean = away.any { ref.line in it }
+
+    /** Every instruction with the turn it belongs to. */
+    fun <T> rows(
+        lowered: LoweredEpisode,
+        read: (Turn, SourceRef, studio.script.model.ir.Op) -> List<T>,
+    ): List<T> =
+        lowered.pack.ops.zip(lowered.sources.refs).flatMap { (op, ref) ->
+            turn(ref)?.let { read(it, ref, op) }.orEmpty()
+        }
+}
+
+internal fun fault(
+    code: ProblemCode,
+    message: String,
+    ref: SourceRef,
+): Problem = Problem(code, Severity.ERROR, message, ref)

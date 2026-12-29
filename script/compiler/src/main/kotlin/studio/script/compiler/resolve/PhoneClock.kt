@@ -6,31 +6,34 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
-import studio.script.compiler.sem.Placed
+import studio.script.compiler.sem.DayWord
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
 
 /**
- * Story time runs on. Only a change of phone may set it back, inside one day and only if its note says so, and what came
- * to a phone meanwhile lies in the time before it was taken up.
+ * Story time runs on. Only a change of phone may set it back, by ten hours at most and only if its note says so, and what
+ * came to a phone meanwhile lies in the time before it was taken up.
  */
 internal class PhoneClock(
     notes: StoryNotes,
 ) {
     val problems: MutableList<Problem> = mutableListOf()
-    private val phones = notes.notes<StoryNote.Phone>().filter { it.note.from != null }.associateBy { it.note.ref }
+    private val turns = notes.notes<StoryNote.Phone>().map { it.note }.associateBy { it.ref }
     private val away = notes.notes<StoryNote.Away>().associateBy { it.note.ref }
     private val ends = notes.notes<StoryNote.AwayEnd>().mapTo(mutableSetOf()) { it.note.ref }
     private var meanwhile: Meanwhile? = null
+    private var told = false
 
-    fun sets(ref: SourceRef): Boolean = ref in phones || ref in away || ref in ends
+    fun sets(ref: SourceRef): Boolean = turns[ref]?.from != null || ref in away || ref in ends
+
+    fun changes(ref: SourceRef): Boolean = ref in turns
 
     /** Where the clock stands at this line, when [latest] is the latest minute of the road before it. */
     fun start(
         ref: SourceRef,
         latest: StoryInstant,
     ): StoryInstant {
-        phones[ref]?.let {
+        turns[ref]?.let {
             meanwhile = null
             return taken(it, latest)
         }
@@ -40,13 +43,18 @@ internal class PhoneClock(
         return back
     }
 
-    /** Whatever stands inside an AWAY block came inside its time. */
+    /** Whatever stands inside an AWAY block came inside its time, and nothing overtakes the road before it. */
     fun check(
         ref: SourceRef,
         time: StoryInstant,
+        floor: Floor?,
     ) {
-        val block = meanwhile ?: return
-        if (time in block.from..block.to) return
+        told = true
+        val block = meanwhile
+        if (floor != null && time < floor.at) {
+            problem("${time.clock} lies before ${floor.at.clock}. ${floor.words}", ref)
+        }
+        if (block == null || time in block.from..block.to) return
         problem(
             "${time.clock} lies outside this AWAY block, which runs from ${block.from.clock} to ${block.to.clock}.",
             ref,
@@ -54,45 +62,50 @@ internal class PhoneClock(
     }
 
     private fun taken(
-        phone: Placed<StoryNote.Phone>,
+        note: StoryNote.Phone,
         latest: StoryInstant,
     ): StoryInstant {
-        val from = checkNotNull(phone.note.from)
+        val from = note.from ?: return latest
         val here = StoryInstant(latest.date, from)
-        val back = latest - here
-        val again = "again" in phone.words
-        val doubt =
-            if (again) {
-                refused(from, latest, back)
-            } else {
-                unsaid(from, latest, back).takeIf {
-                    "next" !in
-                        phone.words
+        val above = latest.clock
+        // The first note of an episode has nothing above it but the date.
+        if (!told) return here.also { told = true }
+        val before = from.lastBefore(latest)
+        val back = latest - before
+        val (start, doubt) =
+            when (note.day) {
+                DayWord.AGAIN -> {
+                    before to
+                        "$from is far before $above. Ten hours are the most to go back.".takeIf { back > MOST_BACK }
+                }
+
+                DayWord.NEXT -> {
+                    here + DAY to null
+                }
+
+                DayWord.LATER -> {
+                    here to "$from is not later than $above above.".takeIf { here <= latest }
+                }
+
+                null -> {
+                    (if (back == NONE) here else before + DAY) to
+                        unsaid(here, latest).takeIf { back in ONE..MOST_BACK }
                 }
             }
-        doubt?.let { problem(it, phone.note.ref) }
-        return if (again || back <= NONE) here else here + DAY
+        doubt?.let { problem(it, note.ref) }
+        return start
     }
-
-    private fun refused(
-        from: StoryClock,
-        latest: StoryInstant,
-        back: Long,
-    ): String? =
-        when {
-            back < NONE -> "$from is later than ${latest.clock} above. The clock can go back inside one day only."
-            back > MOST_BACK -> "The clock goes back from ${latest.clock} to $from. Ten hours are the most."
-            else -> null
-        }
 
     /** Far back can only be the next day. Near back could be either, and the wrong one would show the player a wrong date. */
     private fun unsaid(
-        from: StoryClock,
+        here: StoryInstant,
         latest: StoryInstant,
-        back: Long,
-    ): String? =
-        "$from is earlier than ${latest.clock} above. End the note with 'the same day again' or 'the next day'."
-            .takeIf { back in ONE..MOST_BACK }
+    ): String {
+        val word = if (here > latest) "night" else "day"
+        val later = if (here > latest) "'later the same day' or " else "or "
+        return "${here.clock} lies just before ${latest.clock}. " +
+            "End the note with 'the same $word again', $later'the next day'."
+    }
 
     /** Both ends lie before the minute in which the phone is taken up, the night before if need be. */
     private fun before(
@@ -100,8 +113,9 @@ internal class PhoneClock(
         taken: StoryInstant,
     ): Meanwhile {
         val to = note.to.lastBefore(taken)
-        if (taken - to > DAY - MOST_BACK) {
-            problem("This block ends at ${note.to}, after the phone was taken up at ${taken.clock}.", note.ref)
+        if (to.date != taken.date && taken - to > DAY - MOST_BACK) {
+            val message = "This block ends at ${note.to}, after the phone was taken up at ${taken.clock}"
+            problem("$message or more than 14 hours before it.", note.ref)
         }
         return Meanwhile(note.from.lastBefore(to), to, taken)
     }
@@ -115,6 +129,12 @@ internal class PhoneClock(
     ) {
         problems.add(Problem(ProblemCode.STORY_PHONE_CLOCK, Severity.ERROR, message, ref))
     }
+
+    /** The minute that the next timed line may not overtake, and why. */
+    class Floor(
+        val at: StoryInstant,
+        val words: String,
+    )
 
     private class Meanwhile(
         val from: StoryInstant,

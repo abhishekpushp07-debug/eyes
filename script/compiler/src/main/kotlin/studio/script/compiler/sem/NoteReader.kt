@@ -113,6 +113,7 @@ private const val AT = """[0-9]{1,4}(?:\.[0-5][0-9])?"""
 private const val SECONDS_PER_MINUTE = 60
 private const val MINUTES_PER_DAY = 1440
 private const val NONE = 0
+private const val ONE_CLAUSE = 1
 private val identifier = Regex(ID)
 private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|-|–) ?([0-9:.]+)(?:,.*)?""")
 private val length = Regex("""([0-9]{1,4}) ?(?:(min|minutes?)|s|sec|seconds?)?(?:,.*)?""")
@@ -134,12 +135,17 @@ private fun readPhone(
     words: String,
     ref: SourceRef,
 ): StoryNote? {
-    val who = words.clause()
-    val second = words.substringAfter(',', "").clause()
-    val from = clock(second.removePrefix("from "))
-    if (who.isEmpty() || (from == null && second.startsWith("from "))) return null
-    return StoryNote.Phone(who, from, ref)
+    val clauses = words.split(',').map(String::trim)
+    val said = clauses.drop(ONE_CLAUSE)
+    val hour = said.firstOrNull().orEmpty()
+    val from = clock(hour.removePrefix("from "))
+    // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
+    val astray = said.any { dayWord(it) != null || clock(it.removePrefix("from ")) != null }
+    if (clauses.first().isEmpty() || (from == null && (astray || hour.startsWith("from ")))) return null
+    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(::dayWord))
 }
+
+private fun dayWord(clause: String): DayWord? = DayWord.entries.find { it.words.matches(clause) }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
     val (from, to) = span.matchEntire(words)?.destructured ?: return null
