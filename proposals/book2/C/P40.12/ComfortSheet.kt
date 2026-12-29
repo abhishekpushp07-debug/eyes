@@ -1,0 +1,82 @@
+package studio.ui.hub.comfort
+
+import kotlin.math.roundToInt
+import studio.ui.kit.type.fontScale
+
+internal enum class InstallWrite { Saved, AlreadyAccepted, Retry }
+internal enum class GuideChoice { Full, Light, Off }
+
+/** Null switches follow the phone. The multiplier is relative to the phone's current text size. */
+internal data class ComfortEdits(
+    val guidance: GuideChoice,
+    val size: Float = 1f,
+    val captions: Boolean? = null,
+    val lessMotion: Boolean? = null,
+)
+
+internal data class ComfortView(
+    val edits: ComfortEdits,
+    val sampleScale: Float,
+    val captions: Boolean,
+    val lessMotion: Boolean,
+    val contentNote: String?,
+) {
+    fun lines(sample: String): List<String> = listOfNotNull(
+        "Text size ${(sampleScale * 100).roundToInt()}%",
+        sample,
+        "Captions for sounds " + if (captions) "on" else "off",
+        "Less motion " + if (lessMotion) "on" else "off",
+        "Guidance ${edits.guidance.name.lowercase()}",
+        "You can change these in Settings.",
+        contentNote,
+        "Begin",
+    )
+}
+
+/** One presenter for the first launch. An accepted write must include the install-wide receipt. */
+internal class ComfortSheet(
+    accepted: Boolean,
+    defaultGuidance: GuideChoice,
+    note: String?,
+    private val commitIfFirst: (ComfortEdits) -> InstallWrite,
+) {
+    private val contentNote = note?.takeUnless { it.isBlank() }
+    private var edits = ComfortEdits(defaultGuidance)
+    private var closed = accepted
+    private var saving = false
+    private var visible: ComfortView? = null
+
+    fun view(scale: Float?, captions: Boolean?, animationsOff: Boolean?): ComfortView? {
+        if (closed || saving) return null
+        val system = scale?.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val next = ComfortView(
+            edits, fontScale(system, edits.size), edits.captions ?: (captions == true),
+            edits.lessMotion ?: (animationsOff == true), contentNote,
+        )
+        if (visible != next) visible = next
+        return visible
+    }
+
+    fun edit(from: ComfortView, change: ComfortEdits) {
+        if (saving || closed || visible !== from || change.size !in sizes) return
+        edits = change
+        visible = null
+    }
+
+    /** The button and system skip both use this same action. Only a successful caller may start play. */
+    fun begin(from: ComfortView): Boolean {
+        if (closed || saving || visible !== from) return false
+        saving = true
+        try {
+            val result = commitIfFirst(edits)
+            closed = result != InstallWrite.Retry
+            return result == InstallWrite.Saved
+        } finally {
+            saving = false
+        }
+    }
+
+    companion object {
+        val sizes = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
+    }
+}
