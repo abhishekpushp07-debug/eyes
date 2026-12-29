@@ -316,8 +316,13 @@ Files:
 Lists, badges, notices, the lock screen, search and the clock show the phone in hand. A notice of another phone is never seen or heard. A phone keeps
 the app, the conversation and the place in it where it was laid down.
 
+One question decides it everywhere: does this place lie on the phone in hand? A conversation belongs to the phone of `PhonesTable.deviceOf`, an app row to the
+phone that was in hand at its row, a scene to nobody and so to every phone. Nothing is cleared at a change: a notice that nobody opened is hidden with its phone
+and is there again when the player comes back. For a title with one phone the question is not asked at all, so its lists cost what they cost today.
+
 Contract:
 ```kotlin
+public fun Phones.holds(frame: SessionState, place: Ctx): Boolean
 public fun Phones.unread(frame: SessionState, phone: PhoneId): Int
 public fun Phones.clock(frame: SessionState): StoryInstant?
 ```
