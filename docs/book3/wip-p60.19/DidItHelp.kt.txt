@@ -1,0 +1,152 @@
+package studio.panel.round
+
+import studio.panel.GroupCounts
+import studio.panel.PanelDay
+import studio.panel.PanelFact
+import studio.panel.PanelFile
+import studio.panel.PanelLine
+import studio.panel.PanelRecord
+import studio.panel.Player
+import studio.panel.facts
+
+/** What became of one player at one place, the first time he saw it. */
+public enum class Fate {
+    PASSED,
+    LOST,
+
+    /** He was last seen here, and not long enough ago to say that he does not come back. */
+    STILL_THERE,
+}
+
+public enum class Helped {
+    BETTER,
+    WORSE,
+
+    /** Chance alone could have done it. With twelve players that is the ordinary case. */
+    TOO_FEW_TO_TELL,
+}
+
+/**
+ * One place before and after a correction. Everybody belongs to the build in which he first came to the place, so nobody
+ * stands on both sides, and whoever knew it already does not make the new one look better.
+ *
+ * A page shows either this or the ordinary count of the line, never both: that one counts whoever came a second time as
+ * well, and the difference between the two numbers would be a person.
+ */
+public class DidItHelp private constructor(
+    sides: Map<Boolean, GroupCounts<Fate>>?,
+) {
+    /** Both are there or neither is: five players or more on each side. */
+    public val before: GroupCounts<Fate>? = sides?.get(false)
+    public val now: GroupCounts<Fate>? = sides?.get(true)
+
+    /**
+     * Whoever passes a place is known at once, and whoever does not only after two weeks. So a fresh build always looks
+     * good at first. It is called better only if it still were when nobody who stands there now came back.
+     */
+    public val answer: Helped =
+        when {
+            before == null || now == null -> Helped.TOO_FEW_TO_TELL
+            isFewer(now.lost(atWorst = true), now.players, before.lost(), before.players) -> Helped.BETTER
+            isFewer(before.lost(atWorst = true), before.players, now.lost(), now.players) -> Helped.WORSE
+            else -> Helped.TOO_FEW_TO_TELL
+        }
+
+    private fun GroupCounts<Fate>.lost(atWorst: Boolean = false) =
+        of(Fate.LOST) + if (atWorst) of(Fate.STILL_THERE) else NONE
+
+    public companion object {
+        private const val NONE = 0
+        private const val ONE = 1
+        private const val NO_WAY = 0.0
+        private const val ONE_WAY = 1.0
+        private const val CHANCE = 0.05
+
+        /**
+         * [was] is the place in the build before, [now] the same place in the corrected one, which went out on the day
+         * [since]. That day decides only when nothing but words was changed, because then both builds count alike.
+         *
+         * shortcut: whoever comes there after that day with the old build still on his phone counts as new. That can hide
+         * a correction that helped, and never invents one. It ends when a record knows its build.
+         */
+        public fun of(
+            files: List<PanelFile>,
+            was: RemarkPlace,
+            now: RemarkPlace,
+            since: PanelDay,
+            today: PanelDay,
+        ): DidItHelp {
+            val place = { at: PanelLine -> listOf(was, now).find { at in it }?.at ?: at }
+            val visits =
+                files
+                    .groupBy { it.mark }
+                    .values
+                    .map { Player(it, place) }
+                    .filter { it.yes.counts != null }
+                    .mapNotNull { Visit.first(it, was.at, now.at, since) }
+            val sides = listOf(false, true).associateWith { side -> visits.filter { it.later == side } }
+            return DidItHelp(GroupCounts.split(sides.mapValues { all -> all.value.map { setOf(it.fate(today)) } }))
+        }
+
+        /**
+         * Whether [few] of [ofFew] is less than [many] of [ofMany] by more than chance: Fisher's exact test on one side.
+         * It asks how often so few would fall to the first group if the same people were dealt out blindly.
+         */
+        internal fun isFewer(
+            few: Int,
+            ofFew: Int,
+            many: Int,
+            ofMany: Int,
+        ): Boolean {
+            val lost = few + many
+            val asFew = (NONE..few).sumOf { choose(ofFew, it) * choose(ofMany, lost - it) }
+            return asFew / choose(ofFew + ofMany, lost) < CHANCE
+        }
+
+        private fun choose(
+            from: Int,
+            take: Int,
+        ): Double =
+            if (take > from) NO_WAY else (ONE..take).fold(ONE_WAY) { ways, next -> ways * (from - take + next) / next }
+    }
+}
+
+private operator fun RemarkPlace.contains(line: PanelLine): Boolean =
+    line.copy(line = at.line) == at && line.line in at.line..until
+
+/** The first time [player] came to the place, in the [later] build or in the one before. */
+private class Visit(
+    private val player: Player,
+    private val at: PanelLine,
+    val later: Boolean,
+    private val belongs: (PanelRecord) -> Boolean,
+) {
+    fun fate(today: PanelDay): Fate {
+        val stands = player.lastSeen == at && belongs(player.records.last())
+        return when {
+            player.records.any { it.isLoss() } || (stands && player.isSilent(today)) -> Fate.LOST
+            stands -> Fate.STILL_THERE
+            else -> Fate.PASSED
+        }
+    }
+
+    private fun PanelRecord.isLoss() =
+        player.place(at) == this@Visit.at && belongs(this) && PanelFact.Loss.ANY in facts()
+
+    companion object {
+        fun first(
+            player: Player,
+            was: PanelLine,
+            now: PanelLine,
+            since: PanelDay,
+        ): Visit? {
+            val alike = was.edition == now.edition
+            val isLater = { record: PanelRecord ->
+                if (alike) record.day >= since else record.at.edition == now.edition
+            }
+            val first = with(player) { records.find { it.reaches(was) || it.reaches(now) } } ?: return null
+            val later = isLater(first)
+            return Visit(player, if (later) now else was, later) { isLater(it) == later }
+        }
+    }
+}

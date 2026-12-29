@@ -1,0 +1,61 @@
+package studio.panel.round
+
+/**
+ * Where the lines of an earlier script stand in a later one. A line whose words stand once in both is found wherever it
+ * went. Otherwise the lines round it say where it was, and what stands there now is what it became.
+ */
+public class MovedLines(
+    private val was: List<String>,
+    private val now: List<String>,
+) {
+    /** The lines that are alike, by their places in both, between a pair before the first and one after the last. */
+    private val pairs: List<Pair<Int, Int>> by lazy {
+        val all = alike()
+        listOf(BEFORE to BEFORE) + all + (was.size to now.size)
+    }
+
+    /** One line, several when it was split, and nothing when it was taken out. */
+    public fun of(line: Int): IntRange? {
+        val text = was[line]
+        val only = now.indexOf(text).takeIf { was.isOnce(text) && now.isOnce(text) }
+        val same = only ?: pairs.find { it.first == line }?.second
+        return if (same != null) same..same else became(line)
+    }
+
+    private fun became(line: Int): IntRange? {
+        val (oldLast, newLast) = pairs.last { it.first < line }
+        val (oldNext, newNext) = pairs.first { it.first > line }
+        val moved = newLast + line - oldLast
+        val all = newLast.inc()..newNext.dec()
+        return if (oldNext - oldLast == newNext - newLast) moved..moved else all.takeUnless(IntRange::isEmpty)
+    }
+
+    private fun List<String>.isOnce(text: String) = indexOf(text) == lastIndexOf(text)
+
+    /** The longest row of lines that both have in the same order. */
+    private fun alike(): List<Pair<Int, Int>> {
+        val rest = Array(was.size.inc()) { IntArray(now.size.inc()) }
+        for (old in was.indices.reversed()) {
+            for (new in now.indices.reversed()) {
+                val next = rest[old.inc()]
+                rest[old][new] =
+                    if (was[old] == now[new]) next[new.inc()].inc() else maxOf(next[new], rest[old][new.inc()])
+            }
+        }
+        return buildList {
+            var old = was.indices.first
+            var new = now.indices.first
+            while (old < was.size && new < now.size) {
+                when {
+                    was[old] == now[new] -> add(old++ to new++)
+                    rest[old.inc()][new] >= rest[old][new.inc()] -> old++
+                    else -> new++
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val BEFORE = -1
+    }
+}
