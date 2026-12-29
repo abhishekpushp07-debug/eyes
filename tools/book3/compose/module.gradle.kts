@@ -35,14 +35,14 @@ if (ui) {
         "api"(project(":stand"))
         "testImplementation"(libs.kotlin.test)
     }
-    // Files that need a phone: a file of the same path in instead/ takes its place, one named in without.txt has none.
+    // Files that need a phone: a file of the same path in instead/ takes its place, one named in without.txt has none, nor has any in a folder/ named there.
     val instead = rootDir.resolve("instead/" + path.trim(':').replace(':', '/'))
     val names = { name: String -> rootDir.resolve(name).readLines().filter { it.startsWith("$path ") }.map { it.split(' ')[1] } }
     val without = names("without.txt")
     kotlin.sourceSets.main {
         kotlin.srcDir(instead)
         kotlin.exclude { file ->
-            !file.file.startsWith(instead) && (file.path in without || instead.resolve(file.path).isFile)
+            !file.file.startsWith(instead) && (without.any { file.path == it || (it.endsWith('/') && file.path.startsWith(it)) } || instead.resolve(file.path).isFile)
         }
     }
     if (path != ":ui:testkit") dependencies { listOf(project(":ui:testkit"), libs.kotlin.test).forEach { "testImplementation"(it) } }

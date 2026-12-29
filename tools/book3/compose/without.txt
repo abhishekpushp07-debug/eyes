@@ -10,3 +10,4 @@
 :ui:testkit studio/ui/testkit/audit/TargetWindow.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ContactSheet.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ReviewPage.kt reads Android views
+:surfaces studio/surfaces/place/ drawn by :render, which has no desktop
