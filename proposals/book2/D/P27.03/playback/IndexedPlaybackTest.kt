@@ -320,4 +320,120 @@ class IndexedPlaybackTest {
         assertEquals(1, next.releases)
         assertEquals(1, clip.releases)
     }
+
+    @Test fun throwingAfterSwitchRetiresBothCopiesBeforeStopReentry() =
+        interruptedSample(loseSilence = false)
+
+    @Test fun losingSilenceAfterSwitchKeepsTheReadFailureAndBlocksBothCopies() =
+        interruptedSample(loseSilence = true)
+
+    private fun interruptedSample(loseSilence: Boolean) {
+        val original = History("roomA")
+        val twin = History("twin")
+        val hit = original.hit(5)
+        val other = twin.hit(5)
+        assertEquals(original.voiced.lines, twin.voiced.lines)
+        assertNotSame(hit.rows, other.rows)
+        var current = hit
+        var reads = 0
+        val owner = assertNotNull(audio.searchResult("take", hit, original.written, original.voiced,
+            { current }, {
+                reads++
+                question
+            }, sent::add))
+        val first = assertNotNull(owner.replaceMuted { 0L })
+        first.tap(hit.selectedRow)
+        val saved = assertNotNull(owner.save(first))
+        val copies = List(2) { saved.copy() }
+        val clip = Clip(owner.track.voicePath)
+        val failure = IllegalStateException("position lost")
+        val lost = IllegalStateException("silence lost")
+        val events = mutableListOf<String>()
+        lateinit var stale: () -> Unit
+        val handle = object : Player.VoiceClip by clip {
+            override val positionMs: Long
+                get() {
+                    events += "sample"
+                    current = other
+                    throw failure
+                }
+
+            override fun pause() {
+                events += "pause"
+                current = hit
+                stale()
+                clip.pause()
+            }
+
+            override fun confirmSilence(): Boolean {
+                events += "confirm"
+                stale()
+                if (loseSilence) throw lost
+                return clip.confirmSilence()
+            }
+
+            override fun release() {
+                events += "release"
+                stale()
+                clip.release()
+            }
+        }
+        val old = audio.select(owner.track, handle)
+        val view = assertNotNull(owner.replace(old, saved))
+        view.scrubber.play()
+        clip.sample(5200)
+        val menu = assertNotNull(view.longPress(hit.selectedRow))
+        val before = reads
+        stale = {
+            assertTrue(view.scrubber.isClosed)
+            menu.choose(View.Action.ANSWER)
+            view.tap(0)
+            view.scrubber.play()
+            assertNull(owner.save(view))
+            for (copy in copies) {
+                assertNull(owner.replace(old, copy))
+                assertNull(owner.replaceMuted(copy) { 0L })
+            }
+        }
+        assertSame(failure, assertFailsWith<IllegalStateException> { owner.save(view) })
+        assertEquals(if (loseSilence) listOf(lost) else emptyList(), failure.suppressed.toList())
+        val stops = listOf("sample", "pause", "confirm")
+        assertEquals(if (loseSilence) stops else stops + "release", events)
+        assertSame(hit, current)
+        audio.withdraw()
+        stale()
+        assertEquals(before, reads)
+        assertFalse(question.answered)
+        assertTrue(sent.isEmpty())
+        assertEquals(listOf(5000L), clip.seeks)
+        assertEquals(listOf(5000L to 8000L), clip.intervals)
+        assertEquals(if (loseSilence) 0 else 1, clip.releases)
+        assertEquals(1000L, original.hit(5).writtenLengthMs)
+        val next = Clip(twin.voiced.voicePath)
+        if (loseSilence) {
+            assertFailsWith<IllegalStateException> { audio.select(twin.voiced, next) }
+            return
+        }
+        val samePath = Clip(owner.track.voicePath)
+        val sameGrant = audio.select(owner.track, samePath)
+        for (copy in copies) assertNull(owner.replace(sameGrant, copy))
+        assertTrue(sameGrant.availableFor(owner.track))
+        current = other
+        val grant = audio.select(twin.voiced, next)
+        assertEquals(1, samePath.releases)
+        val fresh = assertNotNull(audio.searchResult("take", other, twin.written, twin.voiced,
+            { current }, { null }, sent::add))
+        for (copy in copies) {
+            assertNull(owner.replace(grant, copy))
+            assertNull(fresh.replace(old, copy))
+            assertNull(fresh.replace(grant, copy))
+        }
+        assertTrue(grant.availableFor(twin.voiced))
+        val replacement = assertNotNull(fresh.replace(grant))
+        assertEquals(0L, replacement.scrubber.positionMs)
+        assertEquals(listOf(0L), next.seeks)
+        assertNull(replacement.selected)
+        audio.withdraw()
+        assertEquals(1, next.releases)
+    }
 }

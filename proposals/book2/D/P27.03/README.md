@@ -99,3 +99,11 @@ at 5000 ms or save while playing there. Let release put the original hit
 back. Neither operation can return a usable old screen or checkpoint.
 The queued-answer case reserves the twin clip inside the final sample.
 Only a fresh lookup may claim it or answer the new opening.
+
+For a failed save, keep two copies at 5000 ms and advance the clip to
+5200 ms. Switch to the equal-looking twin in the final position getter
+and throw. Put the first hit back during pause. Replay the menu and both
+copies during stop and after withdrawal. Neither can publish a position,
+answer or claim a grant. A fresh lookup starts at zero. Repeat with a
+lost silence reply and require no release or replacement. The index
+keeps its one-second written length in both cases.
