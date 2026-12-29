@@ -1,11 +1,11 @@
 # Phase 59 · Paper as an object · report
 
-State on 29 December 2026: every pocket is built, the gate itself (P59.25) is **open**. Numbers below were measured on this computer, which has no phone attached.
+State on 29 December 2026: every pocket up to P59.23 is built. The second walk (P59.24) and the gate itself (P59.25) are **open**. Numbers below were measured on this computer, which has no phone attached.
 What nobody has run stands under "Open".
 
 ## What a player gets
 
-- Every page and every picture in Files can be lifted: turned under a low lamp and held to the light, with or without a question.
+- A paper can be lifted: turned under a low lamp and held to the light, with or without a question. The word "Lift" in the reader of Files comes with S06's patch (see Open).
 - Six questions about paper, all of them forms of the one tool `compare`: same hand, same machine, what is pressed in, what lies inside, which piece fits, what is
   covered. No new tool kind and no new target.
 - One lamp for all phones. `PaperRelief.shown(lamp)` decides what can be read; the shader and the three stills only draw it.
