@@ -24,16 +24,16 @@ internal class MediaVideoEngine(
 
         override fun attach(surface: Surface) {
             if (lease.active !== this || state.value is PlaybackState.Failed) return
-            if (attached) detach()
+            detach()
             player.attach(surface)
             attached = true
         }
 
         override fun detach() {
-            if (lease.active !== this || !attached) return
-            lease.pressure()
-            player.detach()
+            if (lease.active !== this) return
             attached = false
+            player.detach()
+            lease.pressure()
         }
 
         override fun play() {
@@ -63,7 +63,8 @@ internal class MediaVideoEngine(
 
         override fun frame(): Int {
             val at = player.frame()
-            if (watching && state.value == PlaybackState.Ended) {
+            // A failed accounting read leaves the decoder held after silence has already run.
+            if (lease.active === this && (!attached || state.value == PlaybackState.Ended)) {
                 silence()
                 lease.release()
             }

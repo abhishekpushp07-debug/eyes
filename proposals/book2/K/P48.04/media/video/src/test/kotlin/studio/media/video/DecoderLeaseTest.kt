@@ -299,6 +299,101 @@ class DecoderLeaseTest {
     }
 
     @Test
+    fun endPollRetriesTheRefundBeforeReplayOrMovement() {
+        val images = Pictures()
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        val viewer = MediaVideoEngine(owner, clock)
+        val retries = listOf<(ClipPlayback) -> Unit>(
+            { it.frame() }, { it.play() }, { it.seekTo(17) }, { it.step(-1) }, { it.speed(0.5f) },
+        )
+        for (retry in retries) {
+            val p = viewer.open(clip)
+            p.attach(Surface())
+            p.play()
+            val attempts = host.attempts
+            now += 10_000
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> { p.frame() }
+            assertFailsWith<IllegalArgumentException> { retry(p) }
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertFalse(host.voice || host.screen)
+            assertEquals(attempts, host.attempts)
+            assertEquals(1, host.held)
+            images.resident = 0
+            assertEquals(4608L, owner.bytes())
+            retry(p)
+            assertEquals(239, host.picture)
+            if (p.state.value != PlaybackState.Playing) {
+                assertEquals(512L, owner.bytes())
+                p.play()
+            }
+            assertEquals(attempts + 1, host.attempts)
+            assertEquals(p.frame(), host.acquiredAt)
+            assertTrue(host.screen && host.voice)
+            p.close()
+            assertEquals(0L, owner.bytes())
+        }
+    }
+
+    @Test
+    fun replayAfterFailedEndPollNeedsFreshFocusAndAdmission() {
+        val images = Pictures()
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        val p = MediaVideoEngine(owner, clock).open(clip)
+        p.attach(Surface())
+        p.play()
+        now += 10_000
+        images.resident = -1
+        assertFailsWith<IllegalArgumentException> { p.play() }
+        images.resident = 0
+        host.note = true
+        p.play()
+        assertEquals(2, host.attempts)
+        assertEquals(PlaybackState.Ended, p.state.value)
+        assertEquals(512L, owner.bytes())
+        assertFalse(host.voice || host.screen)
+        host.note = false
+        host.available = false
+        p.play()
+        assertEquals(3, host.attempts)
+        assertEquals(0, clock.stillFrame())
+        assertTrue(host.screen && !host.voice)
+        p.close()
+        assertEquals(0L, owner.bytes())
+    }
+
+    @Test
+    fun failedDetachRetiresTheSurfaceBeforeAnyRetry() {
+        val images = Pictures()
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        for (end in listOf(false, true)) {
+            val p = MediaVideoEngine(owner, clock).open(clip)
+            val surface = Surface()
+            p.attach(surface)
+            p.play()
+            val attempts = host.attempts
+            now += if (end) 10_000 else 1125
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> { p.detach() }
+            assertFalse(clock.attached)
+            p.play()
+            assertFalse(host.voice || host.screen)
+            assertFailsWith<IllegalArgumentException> { p.attach(surface) }
+            assertEquals(attempts, host.attempts)
+            assertEquals(1, host.held)
+            images.resident = 0
+            p.attach(surface)
+            assertEquals(if (end) 239 else 27, host.picture)
+            assertEquals(512L, owner.bytes())
+            p.play()
+            assertEquals(attempts + 1, host.attempts)
+            assertEquals(if (end) 0 else 27, host.acquiredAt)
+            p.close()
+            assertEquals(0L, owner.bytes())
+        }
+    }
+
+    @Test
     fun seekAndStepBeforeEndPollReturnTheDecoderAtTheLastFrame() {
         for (step in listOf(false, true)) {
             val p = engine.open(clip)
@@ -353,6 +448,9 @@ class DecoderLeaseTest {
         val fresh = other.open(clip)
         fresh.attach(Surface())
         fresh.play()
+        old.frame()
+        old.seekTo(17)
+        old.speed(0.5f)
         old.pause()
         old.detach()
         old.close()

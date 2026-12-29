@@ -9,6 +9,12 @@ Immediately before returning either charge, sample the registered total through
 P47.05 sampleBeforeRefund(). During a budget-driven trim the pre-trim sample covers
 both. A failed read leaves that charge and host resource intact for a cleanup retry
 after the owner has corrected the pool. No sampling call consumes the pending action.
+At natural completion, silence the clip once, even if accounting fails. The active
+viewer retries the outstanding release on the next poll, move or replay. Only after
+the final frame is returned may replay request a new decoder and voice focus.
+Polling an ended, replaced viewer cannot release the current viewer's decoder.
+Detach retires the surface before accounting. Reattaching, even to the same surface,
+retries an outstanding release before accepting play at the saved frame or replay at zero.
 
 P48.03 supplies the fake timeline. Play needs a foreground viewer and an attached surface.
 Pressure, background and detach pause at the current frame. Returning requires explicit play.
