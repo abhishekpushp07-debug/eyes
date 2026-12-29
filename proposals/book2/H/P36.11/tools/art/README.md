@@ -19,3 +19,11 @@ before trusting an edge. Cropped regions are rejected. Rotated, resized,
 weakly textured or subpixel-aligned pairs need manual registration. Check
 the strongest channel and local detail together. The synthetic thresholds
 in pair_check.py still need calibration on an approved mini pair.
+
+For each ID, inspect `details` alongside the existing `regions` verdict.
+`pixels` counts covered pixel centres. If fewer than `minArea` fit, enlarge
+the region or check the export resolution. A region covering no centre
+remains an input error. Otherwise `largest` locates the biggest connected
+edit inside the region. A null box means no visible change. Separate
+patches do not add up, but touching corners connect. The reported bounds
+use the same earlier-frame coordinates as the outside box.

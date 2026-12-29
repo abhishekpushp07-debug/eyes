@@ -90,3 +90,29 @@ class PairCheck(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["offset"], [0, 0])
         self.assertEqual(report["outside"]["area"], 10)
+
+    def test_tiny_region_is_distinct_from_a_missing_edit(self):
+        tiny = dict(id="tiny", shape="rect", coords=[14/128, 14/64, 2/128, 2/64])
+        blank = dict(id="blank", shape="rect", coords=[.25, 0, .25, .25])
+        report, _ = pair.compare(self.a, self.b, [tiny, blank])
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["minArea"], 9)
+        self.assertEqual(report["details"]["tiny"], dict(
+            pixels=4, largest=dict(area=4, box=[14, 14, 16, 16]), reason="region too small"))
+        self.assertEqual(report["details"]["blank"]["reason"], "no visible change")
+        self.assertIsNone(report["details"]["blank"]["largest"]["box"])
+
+    def test_disconnected_changes_cannot_pool_pixels(self):
+        later = self.a.copy()
+        later.paste("red", (1, 1, 3, 5))
+        later.paste("red", (9, 6, 11, 9))
+        report, _ = pair.compare(self.a, later, self.regions[:1])
+        self.assertFalse(report["passed"])
+        detail = report["details"]["one"]
+        self.assertEqual(detail["reason"], "change below threshold")
+        self.assertEqual(detail["largest"], dict(area=8, box=[1, 1, 3, 5]))
+        later.paste("red", (3, 5, 4, 6))
+        report, _ = pair.compare(self.a, later, self.regions[:1])
+        self.assertTrue(report["passed"])
+        self.assertNotIn("reason", report["details"]["one"])
+        self.assertEqual(report["details"]["one"]["largest"], dict(area=9, box=[1, 1, 4, 6]))

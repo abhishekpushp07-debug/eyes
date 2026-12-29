@@ -143,6 +143,7 @@ def compare(a, b, regions):
     changes = difference(a, Image.composite(aligned, a, common))
     outside = changes.copy()
     hits = {}
+    details = {}
     for region in regions:
         name = region["id"]
         if not isinstance(name, str) or not name.strip() or name in hits:
@@ -150,11 +151,23 @@ def compare(a, b, regions):
         bound = mask(a.size, region)
         if ImageChops.subtract(bound, common).getbbox():
             raise ValueError(f"region cropped by alignment: {name}")
-        hits[name] = largest(ImageChops.darker(changes, bound))["area"] >= MIN_AREA
+        change = largest(ImageChops.darker(changes, bound))
+        hits[name] = change["area"] >= MIN_AREA
+        capacity = bound.histogram()[255]
+        details[name] = dict(pixels=capacity, largest=change)
+        if not hits[name]:
+            if capacity < MIN_AREA:
+                details[name]["reason"] = "region too small"
+            elif not change["area"]:
+                details[name]["reason"] = "no visible change"
+            else:
+                details[name]["reason"] = "change below threshold"
         outside = ImageChops.subtract(outside, bound)
     extra = largest(outside)
     passed = all(hits.values()) and extra["area"] < MIN_AREA
-    return dict(passed=passed, offset=[dx, dy], overlap=common.getbbox(), regions=hits, outside=extra), changes
+    report = dict(passed=passed, offset=[dx, dy], overlap=common.getbbox(), regions=hits, outside=extra)
+    report.update(minArea=MIN_AREA, details=details)
+    return report, changes
 
 
 def main():
