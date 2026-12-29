@@ -44,13 +44,48 @@ class SoundscapeTest(unittest.TestCase):
             for jump in jumps:
                 self.assertLessEqual(min(abs(jump - cut) for cut in cuts), .02)
 
+    def test_two_cuts(self):
+        room = [{"kind": "room", "tones": [[50, -30]], "noise": -90}]
+        score = {"length": 6, "room": room, "behind": [{"kind": "bell", "at": 5, "for": .5}]}
+        layers, places = soundscape.render({**score, "cut": [{"at": 4, "drop": .505}, {"at": 1.5, "drop": .31}]})
+        self.assertEqual([round(5.185 * soundscape.RATE)] * 2, [len(sound) for sound in layers.values()])
+        jumps = np.flatnonzero(turns(layers["room"]) > .3) * TURN / soundscape.RATE
+        for at in (1.5, 3.69):  # the second one moved by what the first one took
+            self.assertTrue((abs(jumps - at) <= .04).any(), jumps)
+        self.assertTrue(all(min(abs(jump - 1.5), abs(jump - 3.69)) <= .04 for jump in jumps), jumps)
+        self.assertEqual(("behind", "bell"), places[1][:2])
+        self.assertAlmostEqual(4.185, places[1][2])
+        struck = np.flatnonzero(layers["behind"])[0] / soundscape.RATE
+        self.assertAlmostEqual(4.185 + .02, struck, delta=.002)
+
+    def test_a_splice_does_not_click(self):
+        score = {"length": 3, "room": [{"kind": "room", "tones": [[50, -20]], "noise": -90}]}
+        for drop in (.505, .51, .515):  # a quarter, a half and three quarters of a turn
+            sound = soundscape.render({**score, "cut": [{"at": 1.5, "drop": drop}]})[0]["room"][:, 0].astype(int)
+            step = np.abs(np.diff(sound))
+            self.assertLess(step.max(), 5 * step[:soundscape.RATE].max(), drop)
+
+    def test_a_sound_is_as_loud_as_the_score_says(self):
+        for level in (-20, -32):
+            sound = soundscape.render({"length": 3, "voice": [{"kind": "babble", "level": level}]})[0]["voice"]
+            self.assertEqual(1, sound.shape[1], "one side: a single channel, as loud as both ears together")
+            self.assertAlmostEqual(level, 10 * np.log10(np.mean((sound / 32768) ** 2)), delta=.3)
+
+    def test_another_seed_is_another_recording(self):
+        for kind in ("babble", "room", "wheels"):
+            one, two, again = (soundscape.render({"length": 2, "seed": seed, "voice": [{"kind": kind}]})[0]["voice"]
+                               for seed in (1, 2, 1))
+            self.assertTrue((one == again).all() and (one != two).any(), kind)
+
     def test_silent_where_the_score_is_silent(self):
         first, last = soundscape.RATE, round(2.6 * soundscape.RATE)
         for kind in soundscape.KINDS:
             for layer in soundscape.LAYERS:
                 sound = soundscape.render({"length": 4, layer: [{"kind": kind, "at": 1, "for": 1.6}]})[0][layer]
                 self.assertFalse(sound[:first].any() or sound[last:].any(), kind)
-                self.assertTrue(np.abs(sound[first:last]).max() > 50, kind)
+                loud = np.abs(sound[first:last].astype(int)).max(1)
+                self.assertTrue(loud.max() > 50, kind)
+                self.assertLess(max(loud[:48].max(), loud[-48:].max()), .12 * loud.max() + 1, f"{kind} comes softly")
 
     def test_sides(self):
         sound = soundscape.render({"length": 2, "voice": [{"kind": "babble", "side": -1}]})[0]["voice"]

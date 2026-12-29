@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 403 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 420 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -22,6 +22,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.bench.HearingKt`
 - `studio.engine.bench.Mix`
 
+### casefile (1)
+
+- `studio.engine.casefile.CaseFilesKt`
+
 ### director (52)
 
 - `studio.engine.director.Ambient`
@@ -32,7 +36,6 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.ClockSnapshot$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
-- `studio.engine.director.DeadlineState`
 - `studio.engine.director.Director`
 - `studio.engine.director.DirectorMode`
 - `studio.engine.director.DirectorSnapshot`
@@ -69,12 +72,13 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.SceneStarts$Companion`
 - `studio.engine.director.Silence`
 - `studio.engine.director.Sleeper`
-- `studio.engine.director.SpanState`
 - `studio.engine.director.Tension`
 - `studio.engine.director.Tension$$serializer`
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.TimePolicy`
 - `studio.engine.director.TimePolicy$Companion`
+- `studio.engine.director.TimePolicy$Deadline`
+- `studio.engine.director.TimePolicy$Span`
 - `studio.engine.director.Typing`
 
 ### ending (2)
@@ -97,24 +101,26 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.paper.Composition$Missing`
 - `studio.engine.paper.Composition$Place`
 - `studio.engine.paper.Composition$Sentence`
-- `studio.engine.paper.Signing`
 - `studio.engine.paper.StatementReader`
-- `studio.engine.paper.Writing`
+- `studio.engine.paper.StatementReader$Signing`
+- `studio.engine.paper.StatementReader$Writing`
 - `studio.engine.paper.WrittenPaper`
 - `studio.engine.paper.WrittenPaper$Kind`
 - `studio.engine.paper.WrittenPaper$Line`
 - `studio.engine.paper.WrittenPaper$Signature`
 - `studio.engine.paper.WrittenPapers`
 
-### phone (5)
+### phone (7)
 
 - `studio.engine.phone.Examination`
 - `studio.engine.phone.Examination$Seen`
 - `studio.engine.phone.ExaminationKt`
+- `studio.engine.phone.Meanwhile`
+- `studio.engine.phone.Meanwhile$Waiting`
 - `studio.engine.phone.Phones`
 - `studio.engine.phone.Phones$Hand`
 
-### query (66)
+### query (78)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.CaseFile`
@@ -136,6 +142,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Cases$Weak$Foreign`
 - `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
+- `studio.engine.query.Field`
+- `studio.engine.query.Field$Moment`
+- `studio.engine.query.Field$Run`
+- `studio.engine.query.Field$View`
 - `studio.engine.query.FilmQueryKt`
 - `studio.engine.query.FilmQuestion`
 - `studio.engine.query.FilmQuestion$Ask`
@@ -154,6 +164,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.InteractionView$DecisionInfo`
 - `studio.engine.query.InteractionView$FileAnswers`
 - `studio.engine.query.InteractionViewKt`
+- `studio.engine.query.Ledgers`
+- `studio.engine.query.Ledgers$Knows`
+- `studio.engine.query.Ledgers$Version`
 - `studio.engine.query.LockView`
 - `studio.engine.query.LockViewKt`
 - `studio.engine.query.MediaPreviewQueryKt`
@@ -182,6 +195,11 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
+- `studio.engine.query.Watch`
+- `studio.engine.query.Watch$Channel`
+- `studio.engine.query.Watch$Device`
+- `studio.engine.query.Watch$Seen`
+- `studio.engine.query.Watch$Sign`
 
 ### save (11)
 
@@ -307,9 +325,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.Tender$Unmoved`
 - `studio.engine.sitting.TenderKt`
 
-### social (13)
+### social (15)
 
 - `studio.engine.social.Social`
+- `studio.engine.social.Social$AccountView`
 - `studio.engine.social.Social$Change`
 - `studio.engine.social.Social$CommentView`
 - `studio.engine.social.Social$Entry`
@@ -319,6 +338,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.social.Social$Past`
 - `studio.engine.social.Social$Past$Companion`
 - `studio.engine.social.Social$PostView`
+- `studio.engine.social.Social$RoomView`
 - `studio.engine.social.Social$StoryView`
 - `studio.engine.social.Social$Thing`
 - `studio.engine.social.Social$Thing$DefaultImpls`

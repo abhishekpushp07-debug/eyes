@@ -64,6 +64,16 @@ internal class WorldEncoding {
         }
         optional(world.fault) { fault -> fields(fault.code.name, fault.opIndex.toString(), fault.message) }
         optional(world.lastGood, ::world)
+        phones(world)
+    }
+
+    /** Written only when a phone changed hands or something came meanwhile. A title that is one phone keeps its hash. */
+    private fun phones(world: World) {
+        if (world.hands.isEmpty() && world.away.isEmpty()) return
+        list(
+            world.hands,
+        ) { fields(it.phone.value, it.holder.value, it.since.toString(), it.at?.epochMinute?.toString()) }
+        list(world.away) { value(it.toString()) }
     }
 
     private fun cursor(world: World) {

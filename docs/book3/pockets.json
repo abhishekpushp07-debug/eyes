@@ -1329,6 +1329,10 @@
    },
    {
     "kind": "JVM",
+    "text": "BenchSidecarTest: layers that no `[[bench]]` opens are named with their size (G33); a question about rooms needs both rooms in words"
+   },
+   {
+    "kind": "JVM",
     "text": "SoundPackTest: a title without a bench compiles to the bytes it had; a better word for a sound restarts no saved game (decision 60)"
    }
   ]
@@ -1642,6 +1646,10 @@
    {
     "kind": "JVM",
     "text": "SoundClockTest: over midnight both ways; the minute is the one in which the beginning lies; a slip on the wrong sound gives a wrong time and no warning"
+   },
+   {
+    "kind": "JVM",
+    "text": "SoundClockTest: the answer of the bench is the true minute, so a recorder that runs fast is put right once, on the line (G48)"
    },
    {
     "kind": "SHOT",
@@ -2114,7 +2122,8 @@
   ],
   "files": [
    "engine/src/main/kotlin/studio/engine/query/Field.kt",
-   "engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt"
+   "engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt"
   ],
   "tests": [
    "FieldQueryTest"
@@ -2122,7 +2131,7 @@
   "checks": [
    {
     "kind": "JVM",
-    "text": "FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every property by reflection; a corner that is not reached hides its cue; the run ends at the same step as the engine's"
+    "text": "FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every field by reflection; a corner that is not reached hides its cue; a step back is refused; the run ends at the same step as the rule's, and comes minute by minute; a call is heard once"
    }
   ]
  },
@@ -2135,13 +2144,14 @@
   "deps": [
    "P65.08",
    "P65.12",
+   "P65.13",
    "P51.01"
   ],
   "files": [
    "script/compiler/src/main/kotlin/studio/script/compiler/bind/FieldSpec.kt",
    "script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt",
    "script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt",
-   "docs/bindings.md"
+   "docs/bindings/field.md"
   ],
   "tests": [
    "FieldBindingTest"
@@ -2149,7 +2159,7 @@
   "checks": [
    {
     "kind": "JVM",
-    "text": "FieldBindingTest: one good scene of each kind compiles; each of the eight mistakes gives its own code at its own line; the message of the missing outcome names an order that reaches it"
+    "text": "FieldBindingTest: one good scene of each kind compiles, and only the pack of its episode holds it; each mistake is refused alone, at its own line, with its own advice; the message of the missing outcome names an order that reaches it; a window of exactly four seconds is long enough"
    }
   ]
  },
@@ -2458,6 +2468,610 @@
    {
     "kind": "DOC",
     "text": "phase-65-report.md"
+   }
+  ]
+ },
+ {
+  "id": "P73.01",
+  "phase": 73,
+  "title": "Endings that read flags and settled choices",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [
+   "P72.01"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/EndingTable.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/EndingTableTest.kt"
+  ],
+  "tests": [
+   "EndingTableTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EndingTableTest: flags alone, a choice alone, both; two that hold give none; an empty row is the only ending; absent fields take no room"
+   }
+  ]
+ },
+ {
+  "id": "P73.02",
+  "phase": 73,
+  "title": "The table a writer can read",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P73.01"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt"
+  ],
+  "tests": [
+   "EndingsReaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EndingsReaderTest: a good table, one with `otherwise`; seven faults with their lines; without the file the pack keeps its bytes"
+   }
+  ]
+ },
+ {
+  "id": "P73.03",
+  "phase": 73,
+  "title": "One ending on every road",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P73.02",
+   "P72.03"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt"
+  ],
+  "tests": [
+   "EndingProofTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EndingProofTest: sound; a hole; an overlap; an ending nobody can reach; two flags that never stand together are not reported as an overlap; the same verdict as counting every road by hand on three small seasons"
+   }
+  ]
+ },
+ {
+  "id": "P73.04",
+  "phase": 73,
+  "title": "Which end is his",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.01"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Endings.kt",
+   "engine/src/test/kotlin/studio/engine/ending/EndingsTest.kt"
+  ],
+  "tests": [
+   "EndingsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EndingsTest: every ending of the fixture; a season cut one answer before its end has none; a corrected table corrects the name of an old save; an unsound table ends quietly"
+   }
+  ]
+ },
+ {
+  "id": "P73.05",
+  "phase": 73,
+  "title": "What comes after the last lock",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.04"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Afterwards.kt",
+   "engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt"
+  ],
+  "tests": [
+   "AfterwardsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "AfterwardsTest: every step forward and none back; killed at each step and opened again; a title without a table is as before; an update that adds an ending changes nothing for a player who is `OVER`"
+   }
+  ]
+ },
+ {
+  "id": "P73.06",
+  "phase": 73,
+  "title": "A small season with four ends",
+  "tier": "U",
+  "module": "titles",
+  "deps": [
+   "P73.03"
+  ],
+  "files": [
+   "titles/_fixtures/p73/**",
+   "script/compiler/src/test/kotlin/studio/script/compiler/check/FourEndsTest.kt"
+  ],
+  "tests": [
+   "FourEndsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FourEndsTest: it compiles, the proof holds, and three spoiled copies fail with the message the writer needs"
+   }
+  ]
+ },
+ {
+  "id": "P73.07",
+  "phase": 73,
+  "title": "Every ending has a last scene",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P73.03"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt"
+  ],
+  "tests": [
+   "LastScenesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "LastScenesTest: four scenes of the fixture; an empty one; one with a tool in it; the report byte for byte"
+   }
+  ]
+ },
+ {
+  "id": "P73.08",
+  "phase": 73,
+  "title": "The last second",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P73.05"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecond.kt",
+   "ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecondState.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt"
+  ],
+  "tests": [
+   "LastSecondShotsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark"
+   },
+   {
+    "kind": "SHOT",
+    "text": "the four last scenes of the fixture, the dark, reduced motion"
+   }
+  ]
+ },
+ {
+  "id": "P73.09",
+  "phase": 73,
+  "title": "Weeks later, on the same phone",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.05"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Epilogue.kt",
+   "engine/src/test/kotlin/studio/engine/ending/EpilogueTest.kt"
+  ],
+  "tests": [
+   "EpilogueTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EpilogueTest: on every ending the history of the season is complete behind the epilogue's first row; a missing pack; a save made in the middle of it opens there"
+   }
+  ]
+ },
+ {
+  "id": "P73.10",
+  "phase": 73,
+  "title": "Who never writes again",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [
+   "P73.03"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Silences.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/check/SilencesTest.kt"
+  ],
+  "tests": [
+   "SilencesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SilencesTest: a message, a call, a post, a reaction and a status line of the silent contact are found on the road that has them and not on the others"
+   }
+  ]
+ },
+ {
+  "id": "P73.11",
+  "phase": 73,
+  "title": "The phone lights up once more",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P73.05",
+   "P73.09"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/lock/OnceMore.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/lock/OnceMoreShotsTest.kt"
+  ],
+  "tests": [
+   "OnceMoreShotsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "it arrives once, also after a restart; the date on the lock is the epilogue's; leaving and coming back keeps it; [SHOT] the lock on two endings, the dot in the library, reduced motion"
+   }
+  ]
+ },
+ {
+  "id": "P73.12",
+  "phase": 73,
+  "title": "Everybody who made it",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/bind/CreditsReaderTest.kt"
+  ],
+  "tests": [
+   "CreditsReaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CreditsReaderTest: a file nobody covers is named; a pattern that covers nothing is named; an empty name in draft and in release; the order of the file is the order of the roll"
+   }
+  ]
+ },
+ {
+  "id": "P73.13",
+  "phase": 73,
+  "title": "A roll that knows how long it is",
+  "tier": "U",
+  "module": ":ui:kit",
+  "deps": [
+   "P73.01"
+  ],
+  "files": [
+   "ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt",
+   "ui/kit/src/test/kotlin/studio/ui/kit/components/CreditRollTest.kt"
+  ],
+  "tests": [
+   "CreditRollTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CreditRollTest: the place at any millisecond; taken, thrown, let go; font 1.5 runs longer and not faster; leaving and coming back goes on; the end is reached exactly once"
+   }
+  ]
+ },
+ {
+  "id": "P73.14",
+  "phase": 73,
+  "title": "The names",
+  "tier": "U",
+  "module": ":ui:phone",
+  "deps": [
+   "P73.13",
+   "P73.08"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/lock/CreditsScreen.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt"
+  ],
+  "tests": [
+   "CreditsShotsTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "first lines, a section change, the very long name, font 1.5 in Hindi, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame"
+   }
+  ]
+ },
+ {
+  "id": "P73.15",
+  "phase": 73,
+  "title": "Where the season really forks",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P73.02",
+   "P73.03"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/TurningPoints.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/check/TurningPointsTest.kt"
+  ],
+  "tests": [
+   "TurningPointsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "TurningPointsTest: three turns of the fixture; two options with one future count as one road; a question that only changes its own reply is no turn; a struck one stays out"
+   }
+  ]
+ },
+ {
+  "id": "P73.16",
+  "phase": 73,
+  "title": "His road",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.15",
+   "P72.13"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/RoadMaps.kt",
+   "engine/src/test/kotlin/studio/engine/ending/RoadMapsTest.kt"
+  ],
+  "tests": [
+   "RoadMapsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoadMapsTest: null at every step before the end; the words are found in the journal; a turn on a road he did not take is absent; no label of another option appears in the whole object, searched as text"
+   }
+  ]
+ },
+ {
+  "id": "P73.17",
+  "phase": 73,
+  "title": "And how many did as he did",
+  "tier": "S",
+  "module": ":engine",
+  "deps": [
+   "P73.16"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Alike.kt",
+   "engine/src/test/kotlin/studio/engine/ending/AlikeTest.kt"
+  ],
+  "tests": [
+   "AlikeTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "AlikeTest: 49 and 50; a road with four; without his yes; rounding never says 0 or 100; without a file nothing is shown"
+   }
+  ]
+ },
+ {
+  "id": "P73.18",
+  "phase": 73,
+  "title": "The map",
+  "tier": "U",
+  "module": ":apps:casefile",
+  "deps": [
+   "P73.16"
+  ],
+  "files": [
+   "apps/casefile/src/main/kotlin/studio/apps/casefile/road/{RoadState,RoadPage}.kt",
+   "apps/casefile/src/test/kotlin/studio/apps/casefile/road/RoadPageTest.kt"
+  ],
+  "tests": [
+   "RoadPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "the place is kept; the reader hears \"Day four. You were asked … You said … Two other ways went on.\"; [SHOT] three and twelve turns, one bend open, font 1.5 in Hindi, dark and light"
+   }
+  ]
+ },
+ {
+  "id": "P73.19",
+  "phase": 73,
+  "title": "The second before the answer",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.05"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Cut.kt",
+   "engine/src/test/kotlin/studio/engine/ending/CutTest.kt",
+   "engine/src/test/kotlin/studio/engine/ending/SecondRoadTest.kt"
+  ],
+  "tests": [
+   "CutTest",
+   "SecondRoadTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CutTest, SecondRoadTest: from every turn of 200 finished seasons (three titles; what plays on to the end of the season does so from 36 of them) the cut opens with the question on the screen and every earlier row in its place; giving the same answers reaches the same results, field by field; a changed pack falls back to the episode's beginning"
+   }
+  ]
+ },
+ {
+  "id": "P73.20",
+  "phase": 73,
+  "title": "In another drawer",
+  "tier": "U",
+  "module": ":engine :app",
+  "deps": [
+   "P73.19"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/ReplayDrawer.kt",
+   "engine/src/test/kotlin/studio/engine/ending/ReplayDrawerTest.kt",
+   "docs/decisions/ADR-3073-a-second-road.md"
+  ],
+  "tests": [
+   "ReplayDrawerTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ReplayDrawerTest: bytes and time of writing of the first save and its backup are the same after a replay was begun, played, killed, finished and deleted; two replays one after the other; a full disk leaves the first road untouched and says so"
+   }
+  ]
+ },
+ {
+  "id": "P73.21",
+  "phase": 73,
+  "title": "What he has lived goes by",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P73.19"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/ending/Lived.kt",
+   "engine/src/test/kotlin/studio/engine/ending/LivedTest.kt"
+  ],
+  "tests": [
+   "LivedTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "LivedTest: known, new, known again; the same road twice takes under a fifth of its time; the first new row is never hurried; no field of the public state tells what he answered before"
+   }
+  ]
+ },
+ {
+  "id": "P73.22",
+  "phase": 73,
+  "title": "Living it again",
+  "tier": "U",
+  "module": ":apps:casefile :ui:hub",
+  "deps": [
+   "P73.18",
+   "P73.20"
+  ],
+  "files": [
+   "apps/casefile/src/main/kotlin/studio/apps/casefile/road/AgainPage.kt",
+   "ui/hub/src/main/kotlin/studio/ui/hub/ReplayCard.kt",
+   "app/src/main/kotlin/studio/app/book3/P73Wiring.kt",
+   "apps/casefile/src/test/kotlin/studio/apps/casefile/road/AgainTest.kt"
+  ],
+  "tests": [
+   "AgainTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "AgainTest: begin, leave, open the first road, come back; begin a second replay over an unfinished one; [SHOT] the sentence, the two entries, the map with two lines"
+   }
+  ]
+ },
+ {
+  "id": "P73.23",
+  "phase": 73,
+  "title": "Every end, every turn",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P73.06",
+   "P73.21"
+  ],
+  "files": [
+   "sim/src/test/kotlin/studio/sim/EndingCampaignTest.kt",
+   "sim/src/main/kotlin/studio/sim/Afterlife.kt"
+  ],
+  "tests": [
+   "EndingCampaignTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "EndingCampaignTest: every ending reached at least 100 times; no season without one; old answers, old season; a rule of the table broken on purpose turns it red; the whole thing under a minute on this computer"
+   }
+  ]
+ },
+ {
+  "id": "P73.24",
+  "phase": 73,
+  "title": "The player's walk",
+  "tier": "U",
+  "module": "",
+  "deps": [
+   "P73.01",
+   "P73.02",
+   "P73.03",
+   "P73.04",
+   "P73.05",
+   "P73.06",
+   "P73.07",
+   "P73.08",
+   "P73.09",
+   "P73.10",
+   "P73.11",
+   "P73.12",
+   "P73.13",
+   "P73.14",
+   "P73.15",
+   "P73.16",
+   "P73.17",
+   "P73.18",
+   "P73.19",
+   "P73.20",
+   "P73.21",
+   "P73.22",
+   "P73.23"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "a strip of the whole way; [DOC] what was wrong, in his words, and what was changed; [DEV] on a phone"
+   }
+  ]
+ },
+ {
+  "id": "P73.25",
+  "phase": 73,
+  "title": "The gate of the phase",
+  "tier": "S",
+  "module": "",
+  "deps": [
+   "P73.24"
+  ],
+  "files": [
+   "docs/book3/phase-73-report.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "every check of the exit gate with its number, or its honest mark; `joined` merged, both sides' tests run; [DOC] the report on one page"
    }
   ]
  },

@@ -74,6 +74,23 @@ internal class TurnTest {
         )
     }
 
+    /** Nobody's thumb finds the middle to the pixel, and a head that is nearly ahead would take a little from one side for ever. */
+    @Test
+    fun aheadAndAllTheWayRoundAreEasyToFind() {
+        val stops =
+            mapOf(
+                -9.9f to 0,
+                9.9f to 0,
+                10f to 10,
+                -10f to -10,
+                90f to 90,
+                90.5f to 100,
+                -90.5f to -100,
+                140f to 100,
+            )
+        stops.forEach { (to, turn) -> assertEquals(turn, Hands().turned(to).turn, "$to") }
+    }
+
     @Test
     fun turnedLessThanHalfNoAnswerIsOffered() {
         val from =
