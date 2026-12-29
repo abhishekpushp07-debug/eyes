@@ -176,7 +176,8 @@ internal class CleanupEffects(
         }
     }
 
-    fun earlyRearm(now: Long) {
+    fun earlyRearm(now: Long): Owner.Rearm? {
+        val previous = target
         val old = shifted
         val prior = current
         val held = grant
@@ -198,7 +199,9 @@ internal class CleanupEffects(
         assertNull(budget.fire(prior, held, old.due, UTC, candidate))
         target = Registration(key, shifted.id, shifted.due, shifted.revision)
         budgetSlot = Slot(target, budgetSlot.present)
+        if (issued == null) return Owner.Rearm(previous, target)
         rearms += retained(key)
+        return null
     }
 
     // The dispatcher keeps the issued object separately from the platform and both display saves.

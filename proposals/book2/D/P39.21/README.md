@@ -278,3 +278,22 @@ grant, installation and post survive until a new edit and explicit play.
 
 The dispatcher and retained slots here are in memory. Process recovery,
 Android effects, device, SHOT and all prior holds remain open.
+
+## Another wake before the next removal
+
+An accepted retirement clears the pending command. Keep its accepted
+registration and budget presence on the same owner outside both saves.
+If the alarm fires early again before the next removal, the dispatcher
+must supply a separate Rearm from that registration to its immediate
+successor. The previous retirement cannot authorize this step. Validate
+the occurrence, ID, deadline, grant presence, both alarm slots and post
+ownership. Read the retained slots again after the dispatcher returns.
+A missing record, gap or changed reading leaves cleanup held.
+
+Run check-hour.sh. In OpeningRecoveryTest roll back the synthetic clock
+once more after consumer.state() accepts retirement. Try the live and
+edited saves, delayed callbacks and a record for another occurrence at
+the same hour. Only the independent matching record resumes cleanup.
+Verify one withdrawal, cancellation, dismissal and explicit release
+despite a lost reply. A later authorized wait at that hour keeps its
+own grant and gate until its own edit and explicit play.
