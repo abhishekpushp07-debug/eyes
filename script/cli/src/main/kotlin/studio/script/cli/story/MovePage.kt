@@ -22,6 +22,8 @@ import studio.script.cli.table
 import studio.script.cli.tell
 import studio.script.cli.waiting
 
+private const val STUCK = "It has moved in and cannot be played to its end. The mistake is the studio's and not yours."
+
 /**
  * Who has to do what before the story can be played, and whether it can be played already. For the writer, the one who makes
  * the pictures and the studio, in this order. It holds codes, places and counts and no word of the story.
@@ -29,6 +31,8 @@ import studio.script.cli.waiting
 internal class MovePage(
     private val moved: Moved,
     private val dry: Boolean = false,
+    /** It has moved in, and still a robot could not play it to its end. */
+    private val stuck: Boolean = false,
 ) {
     private val intake = moved.intake
     private val made = moved.toMake.map { it.kind to it.place.spot() }
@@ -41,6 +45,7 @@ internal class MovePage(
             val first =
                 when {
                     moved.stopped -> "It cannot be played tonight. Nothing has moved in and nothing has changed."
+                    stuck -> STUCK
                     dry -> "It could be played tonight. This was only a try and nothing has changed."
                     else -> "It can be played tonight."
                 }

@@ -156,7 +156,12 @@ class MoveInTest {
         assertEquals(SUCCESS, code, said)
         assertTrue(said.startsWith("It can be played tonight."), said)
         val reports = root.resolve("build/reports/titles/lamp")
-        val written = Files.list(reports).use { it.toList() }.associate { it.name to it.readText() }
+        val written =
+            Files.walk(reports).use { all -> all.toList().filter { it.isRegularFile() } }.associate {
+                it.name to
+                    it.readText()
+            }
+        assertTrue("index.json" in written.keys, "what the robot found is looked at too")
         assertTrue(written.keys.containsAll(listOf("intake.md", "intake.json", "branches-s1.html")), "${written.keys}")
         for ((name, text) in written + ("the screen" to said)) assertFalse("plover" in text, name)
     }
