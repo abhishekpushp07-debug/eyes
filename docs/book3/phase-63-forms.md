@@ -102,8 +102,10 @@ Builder B. Depends on: P63.33. Table `finds` and the head `found("words", file)`
 Done when:
 - [JVM] FindBindingTest: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper
 
-Open, for the lead to decide. The first three are refused. The fourth waits for a way to ask it: the writer would type `targets = ['found("insulin", harbour-report)']`.
-That needs the answer `Target.Found(file, words)` in the model (S02), its head in `TargetHeads.kt` (S01) and a strip that hands it in (P63.35).
+**Decided: an absence is a proof.** `targets = ['found("insulin", harbour-report)']`, the target `FoundTarget(file, words)` beside `LogRowTarget`, on the same road: kept,
+saved, handed in, without a new input. The engine looks again itself and accepts only what the paper says: nowhere, or a stated number. What stands on a page is
+handed in as the line, as before. "Not on these pages" is no result. The fourth refusal: a word that stands in the shown paper, or a paper shown in part without a
+stated number for it. Builder A.
 
 ## P63.35 [U] :apps:files with S06: The strip over the paper
 
