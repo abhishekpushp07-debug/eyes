@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 420 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **123 hand-written top-level types** against a limit of 120. The full JVM inventory has 450 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -12,9 +12,12 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 
 | Public type | Purpose |
 | --- | --- |
-| `studio.engine.bench.Clarity` | What an ear catches of a sound: the sound itself, something without a name, or nothing. |
+| `studio.engine.bench.Bench` | Everything a screen may ask about recordings that can be taken apart. |
+| `studio.engine.bench.Bench$Clarity` | What an ear catches of a sound: the sound itself, something without a name, or nothing. |
+| `studio.engine.bench.Bench$Form` | The kind of answer a question takes: where in the recording, from which side, when it began, or which other recording. |
+| `studio.engine.bench.Bench$Mix` | The faders from 0 to 100 and the turn of the head from -100, left, to 100, right. |
+| `studio.engine.bench.Bench$Sent` | The message that brought a recording: this is how a player tells two of them apart. |
 | `studio.engine.bench.HearingKt` | Holds the public functions of Hearing.kt. |
-| `studio.engine.bench.Mix` | The faders from 0 to 100 and the turn of the head from -100, left, to 100, right. |
 | `studio.engine.casefile.CaseFilesKt` | Holds the public functions of CaseFiles.kt. |
 | `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
 | `studio.engine.director.Ambient$$serializer` | Encodes and restores a Ambient value. |
@@ -68,6 +71,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.TimePolicy$Deadline` | The open question runs out. |
 | `studio.engine.director.TimePolicy$Span` | The phone keeps real time until [endsAt]. |
 | `studio.engine.director.Typing` | Identifies the active speaker and an optional second group speaker in start order. A direct chat has one slot. |
+| `studio.engine.edit.WordedKt` | Holds the public functions of Worded.kt. |
 | `studio.engine.ending.Afterwards` | Where he is when the season closes. |
 | `studio.engine.ending.AfterwardsKt` | Holds the public functions of Afterwards.kt. |
 | `studio.engine.find.Finds` | Searching inside one paper: where a word stands, how often, and that it stands nowhere. |
@@ -80,6 +84,10 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.paper.Composition$Missing` | Why the paper cannot be signed yet, beside the place it means. |
 | `studio.engine.paper.Composition$Place` | One line of the form: the sentences that could stand there, and the clause that does. |
 | `studio.engine.paper.Composition$Sentence` | Belongs to Composition. |
+| `studio.engine.paper.Papers` | What a page in the hand, or a question about paper, may know. |
+| `studio.engine.paper.Papers$Question` | [form] is the word of the binding: hand, machine, light, layers, fit or bars. |
+| `studio.engine.paper.Papers$Sheet` | [machine] is what the page is drawn from, and so it is no more than what can be seen on it. |
+| `studio.engine.paper.Papers$Trait` | Something to look at in a hand. |
 | `studio.engine.paper.StatementReader` | Reads a statement for the player, clause by clause, and signs it for him. |
 | `studio.engine.paper.StatementReader$Signing` | What became of the attempt to sign a statement. |
 | `studio.engine.paper.StatementReader$Writing` | The page the open question asks for, with everything he has written on it. |
@@ -93,9 +101,21 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.phone.ExaminationKt` | Holds the public functions of Examination.kt. |
 | `studio.engine.phone.Meanwhile` | What reached a phone, or was sent from it, before it was taken up. |
 | `studio.engine.phone.Meanwhile$Waiting` | A conversation with messages that nobody has read yet. |
+| `studio.engine.phone.PhoneNamesKt` | Holds the public functions of PhoneNames.kt. |
 | `studio.engine.phone.Phones` | Which phone lies in the player's hand and who the player is there. |
 | `studio.engine.phone.Phones$Hand` | [holder] is the person the player speaks as, the owner or somebody who holds the phone for him. |
+| `studio.engine.place.AnsweredKt` | Holds the public functions of Answered.kt. |
+| `studio.engine.place.Places` | What a place shows to this player, and how a finger answers in it. |
+| `studio.engine.place.Places$Ask` | What the hand does for a question. |
+| `studio.engine.place.Places$Question` | Belongs to Places. |
+| `studio.engine.place.Places$Reading` | What the tape reads. |
+| `studio.engine.place.TapePinsKt` | Holds the public functions of TapePins.kt. |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |
+| `studio.engine.query.CallLog` | Every call of the season in story order. |
+| `studio.engine.query.CallLog$Entry` | Read from what the player saw alone. |
+| `studio.engine.query.CallLog$Way` | Belongs to CallLog. |
+| `studio.engine.query.CallLogKt` | Holds the public functions of CallLog.kt. |
+| `studio.engine.query.CallRolesKt` | Holds the public functions of CallRoles.kt. |
 | `studio.engine.query.CaseFile` | The case as this player holds it tonight: only what his own road has shown him, in words he has already read. |
 | `studio.engine.query.CaseFile$Answer` | He was asked [asked] and he said [said], both in the words that stood on his screen. |
 | `studio.engine.query.CaseFile$Day` | [number] counts from the first day of the story, so "day four" is the same day everywhere. |
@@ -128,6 +148,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.GalleryView$Picture` | One press of the shutter. |
 | `studio.engine.query.GalleryView$Sender` | Belongs to GalleryView. |
 | `studio.engine.query.GalleryViewKt` | Holds the public functions of GalleryView.kt. |
+| `studio.engine.query.HeldThingsKt` | Holds the public functions of HeldThings.kt. |
 | `studio.engine.query.InteractionView` | Names the destination context of an open question without revealing grades. |
 | `studio.engine.query.InteractionView$ArgumentView` | Provides display metadata for the current comparison or interview, without its answer. |
 | `studio.engine.query.InteractionView$ClockInputs` | Names the visible clock controls without exposing the expected times. |
@@ -138,7 +159,10 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.InteractionView$FileAnswers` | Names the file answer formats available to the player without disclosing a correct choice. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.Ledgers` | Who was told what, worked out from the frame. |
+| `studio.engine.query.Ledgers$Came` | The sentence that came back to him, and who said it. |
+| `studio.engine.query.Ledgers$Gaps` | Every stretch between two lines of a paper that stand under each other. |
 | `studio.engine.query.Ledgers$Knows` | [who] learned it with item [seq]; 0 is before this episode. |
+| `studio.engine.query.Ledgers$Leak` | Whose copy was it? |
 | `studio.engine.query.Ledgers$Version` | One message of the player's own that carried the fact. |
 | `studio.engine.query.LockView` | A lock as a stranger sees it. |
 | `studio.engine.query.LockViewKt` | Holds the public functions of LockView.kt. |
@@ -168,9 +192,14 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
 | `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
+| `studio.engine.query.Timelines` | The night as the player can lay it: only what he holds, only at the times he has read. |
+| `studio.engine.query.Timelines$Board` | Exhibits come first, by their numbers. |
+| `studio.engine.query.Timelines$Companion` | Gives access to the serializer. |
+| `studio.engine.query.Timelines$Entry` | Read from what the player saw alone. |
 | `studio.engine.query.Watch` | Who reads along, and what the phone in the player's hand would show of it. |
 | `studio.engine.query.Watch$Channel` | What the player is about to say and where he can say it, in the writer's order. |
 | `studio.engine.query.Watch$Device` | One row on the page of devices. |
+| `studio.engine.query.Watch$OnTheWay` | Words that the player has sent to [thread] and that have not left the composer there yet. |
 | `studio.engine.query.Watch$Seen` | A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. |
 | `studio.engine.query.Watch$Sign` | What stands beside the name: a second "online" while she is there herself, or "online" although she is away. |
 | `studio.engine.save.AtomicFile` | Rotates a synchronized replacement and preserves the previous valid file. |
@@ -227,6 +256,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Write` | A page he is composing, after every touch. |
 | `studio.engine.session.Loader` | Reopens a title from its slot or starts a new game. |
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
+| `studio.engine.session.PackSource$DefaultImpls` | Holds the default bodies of the interface. |
 | `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
 | `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
 | `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |

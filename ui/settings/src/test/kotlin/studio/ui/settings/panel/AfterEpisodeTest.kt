@@ -78,16 +78,16 @@ internal class AfterEpisodeTest {
 
     @Test
     fun hisWordsStayHereUntilHeTicksThem() {
-        val secret = "The letter under the stairs"
+        val hidden = "The letter under the stairs"
         val state = desk().ask()
         state.choose(AfterAnswer.NO)
         state.choose(AfterAnswer.NOTHING)
         assertFalse(state.ticked)
-        state.words.setTextAndPlaceCursorAtEnd(" $secret\n")
+        state.words.setTextAndPlaceCursorAtEnd(" $hidden\n")
         state.finish()
         val page = desk().page.value
-        assertEquals(PanelWords(end, today, secret, ticked = false), page.words.single())
-        assertFalse(secret in page.text())
+        assertEquals(PanelWords(end, today, hidden, ticked = false), page.words.single())
+        assertFalse(hidden in page.text())
         assertEquals(P57AfterWords.WORDS_STAY, wordsFate(ticked = false))
     }
 

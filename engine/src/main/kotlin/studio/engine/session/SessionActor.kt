@@ -1,8 +1,5 @@
 package studio.engine.session
 
-import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,6 +15,7 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.SessionFileIndex
+import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -29,6 +27,9 @@ import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 
 /** One reader serializes all VM changes, including automatic sends from the director. */
 @Suppress("LongParameterList")

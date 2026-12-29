@@ -26,6 +26,7 @@ import studio.engine.world.World
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 /** [seq] is season-wide. The original [item] retains its local sequence for quotes and pin sources. */

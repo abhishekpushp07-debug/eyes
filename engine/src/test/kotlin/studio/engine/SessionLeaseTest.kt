@@ -3,7 +3,6 @@ package studio.engine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import studio.engine.save.AtomicStore
-import studio.engine.save.SaveSlot
 import studio.engine.session.Intent
 import studio.engine.session.Loader
 import studio.engine.session.SessionStatus
@@ -56,7 +55,7 @@ internal class SessionLeaseTest {
             val replay = AtomicStore(MemoryFileSpace())
             val worker = time.scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
             val loader =
-                Loader(time.scope, SamplePacks(), { replay }, time.clock, worker, worker, slot = SaveSlot.Replay)
+                Loader(time.scope, SamplePacks(), { replay }, time.clock, worker, worker, slot = Loader.Slot.Replay)
 
             fun open(from: Loader): Outcome<TitleSession> {
                 var opened: Outcome<TitleSession>? = null

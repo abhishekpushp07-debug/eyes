@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveFile
-import studio.engine.save.SaveSlot
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -20,16 +19,16 @@ import java.io.IOException
 
 /** One live session per slot of an installed title, even when multiple launchers share a file root. */
 private object OpenTitles {
-    private val leases = mutableSetOf<Pair<TitleId, SaveSlot>>()
+    private val leases = mutableSetOf<Pair<TitleId, Loader.Slot>>()
 
     fun take(
         id: TitleId,
-        slot: SaveSlot,
+        slot: Loader.Slot,
     ): Boolean = synchronized(leases) { leases.add(id to slot) }
 
     fun release(
         id: TitleId,
-        slot: SaveSlot,
+        slot: Loader.Slot,
     ) {
         synchronized(leases) { leases.remove(id to slot) }
     }
@@ -49,8 +48,11 @@ public class Loader(
     private val autoSend: Boolean = false,
     private val debug: Boolean = false,
     @IntroducedAt("1.1")
-    private val slot: SaveSlot = SaveSlot.Main,
+    private val slot: Slot = Slot.Main,
 ) {
+    /** The playthrough that a session owns. Each slot has a private folder, so a replay cannot reach the first save. */
+    public enum class Slot { Main, Replay }
+
     public suspend fun open(titleId: TitleId): Outcome<TitleSession> {
         if (!OpenTitles.take(titleId, slot)) {
             return issue(ProblemCode.SAVE_SESSION_OPEN, "This title is already open")

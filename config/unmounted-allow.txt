@@ -37,3 +37,10 @@ engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt S15's case file, read
 surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt S15's table with the case, wired in P72Wiring with its pocket.
 surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt S15's question of the evening, wired in P72Wiring with its pocket.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
+panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
+script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt S03's page of the ledgers for the writer, printed by a command of Phase 53.
+surfaces/src/main/kotlin/studio/surfaces/place/PlaceAnswer.kt S13's place, mounted with P68.23.
+surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mounted with P68.23.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.

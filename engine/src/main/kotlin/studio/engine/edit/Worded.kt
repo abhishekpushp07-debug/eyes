@@ -1,6 +1,9 @@
 package studio.engine.edit
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.director.ItemsPrefix
 import studio.engine.director.RevealedWorld
 import studio.engine.session.HistoryItem
@@ -23,7 +26,8 @@ import studio.script.model.story.StoryLine
 public fun RevealedWorld.worded(ctx: Ctx): ItemsPrefix = changes(ctx)?.rows ?: items(ctx)
 
 /** The messages of [ctx] with new words, by sequence, and the minute of the last change where the story gives one. */
-public fun RevealedWorld.editedAt(ctx: Ctx): Map<Int, StoryInstant?> = changes(ctx)?.editedAt.orEmpty()
+public fun RevealedWorld.editedAt(ctx: Ctx): PersistentMap<Int, StoryInstant?> =
+    changes(ctx)?.editedAt.orEmpty().toPersistentMap()
 
 /**
  * The lines that gave message [seq] its words, its own first. To keep what it says now is to save a pin on the last of
@@ -32,12 +36,13 @@ public fun RevealedWorld.editedAt(ctx: Ctx): Map<Int, StoryInstant?> = changes(c
 public fun RevealedWorld.sources(
     ctx: Ctx,
     seq: Int,
-): List<Int> =
+): PersistentList<Int> =
     changes(ctx)
         ?.wordings
         ?.sources(seq)
         .orEmpty()
         .ifEmpty { listOf(seq) }
+        .toPersistentList()
 
 /**
  * The message to open for line [seq]: itself, or the message it changed, where its words stand now. Null for any other line,
