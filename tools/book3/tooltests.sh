@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every Python test of Book 3 (the [TOOL] checks). S11 runs it at every join.   tools/book3/tooltests.sh [part of a name]
 cd "$(git rev-parse --show-toplevel)" || exit 1
-# One of them takes 6 GB for a moment and killed a build beside it: so it waits its turn like a build.
+# One of them takes 2 GB for a minute: so they wait their turn like a build.
 exec 9>"${BOOK3_LOCK:-/tmp/book3-gradle.lock}"; flock 9
 red=0; count=0
 for file in $(git ls-files --cached --others --exclude-standard 'tools/*test_*.py' | grep -F -- "${1:-}"); do
