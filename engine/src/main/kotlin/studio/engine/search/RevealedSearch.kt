@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.lastWords
 import studio.engine.query.InteractionView
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
@@ -21,6 +22,7 @@ internal class RevealedSearch private constructor(
     private val messages: SearchIndex<Ctx>,
     private val searchable: SearchIndex<Ctx>,
     private val earlier: EarlierMessages?,
+    private val words: Map<Ctx, Map<Int, String?>> = emptyMap(),
 ) {
     /**
      * Both arguments are complete snapshots of what is currently visible. Dropping a context,
@@ -30,25 +32,26 @@ internal class RevealedSearch private constructor(
         view: RevealedWorld,
         contexts: Set<Ctx>,
         displayed: List<DisplayedText> = emptyList(),
-    ): RevealedSearch = update(contexts.associateWith(view::items), displayed)
+    ): RevealedSearch = update(contexts.associateWith(view::items), displayed, view.lastWords)
 
     fun update(
         available: Map<Ctx, List<Item>>,
         displayed: List<DisplayedText>,
+        lastWords: Map<Ctx, Map<Int, String?>> = emptyMap(),
     ): RevealedSearch {
-        val base = if (extendsRows(available)) this else empty(earlier)
+        val base = if (words == lastWords && extendsRows(available)) this else empty(earlier)
         val next = mutableMapOf<Ctx, PersistentList<Item>>()
         var index = base.messages
         for ((ctx, prefix) in available) {
             var items = base.rows[ctx] ?: persistentListOf()
             for (position in items.size until prefix.size) {
                 val item = prefix[position]
-                if (item is Item.Bubble) index = index.message(ctx, item)
+                if (item is Item.Bubble) index = index.message(ctx, item, lastWords[ctx])
                 items = items.adding(item)
             }
             next[ctx] = items
         }
-        return RevealedSearch(next, index, index.withDisplay(next, displayed), earlier)
+        return RevealedSearch(next, index, index.withDisplay(next, displayed), earlier, lastWords)
     }
 
     fun query(request: Query<Ctx>): List<Hit<Ctx>> = searchable.query(request).toPersistentList()
@@ -96,7 +99,10 @@ internal class RevealedSearch private constructor(
 private fun SearchIndex<Ctx>.message(
     context: Ctx,
     row: Item.Bubble,
+    words: Map<Int, String?>?,
 ): SearchIndex<Ctx> {
+    val text = if (words != null && row.seq in words) words[row.seq] else row.body.shownText()
+    if (text == null) return this
     val field =
         when (row.body) {
             is Body.Text, is Body.Forward -> SearchField.MESSAGE
@@ -104,7 +110,7 @@ private fun SearchIndex<Ctx>.message(
             is Body.Media -> SearchField.CAPTION
         }
     val address = Location(context, row.seq.toLong(), field)
-    return plus(SearchEntry(address, row.at, row.from), row.body.shownText())
+    return plus(SearchEntry(address, row.at, row.from), text)
 }
 
 private fun SearchIndex<Ctx>.withDisplay(

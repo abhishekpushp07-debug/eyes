@@ -61,15 +61,18 @@ class SoundprintTest(unittest.TestCase):
         self.refused("not equally long: voice 16.000 s, room 15.980 s", layers)
 
     def test_a_cut_that_is_not_there(self):
-        self.assertEqual(1, len(self.export(self.layers["stair"], cuts=[6.4])[3]))
+        facts, _, _, found = self.export(self.layers["stair"], cuts=[6.4])
+        self.assertEqual([round(at * 1000) for at in found], facts["breaks"])
+        self.assertEqual(1, len(found))
         self.refused("--cut 6.300: the hum does not break there; it breaks at 6.[34]", self.layers["stair"], cuts=[6.3])
         self.refused("it breaks at no place", self.layers["porch"], cuts=[6.4])
 
     def test_another_room(self):
         self.export(self.layers["porch"], "porch")
-        porch = [self.folder / "porch.ogg"]
+        porch = [self.folder / "porch-layers.ogg"]
         self.export(self.layers["stair"], others=porch)
-        self.refused("--same-room .*porch.ogg: only one of them has a tone at 143", self.layers["attic"], others=porch)
+        self.refused("--same-room .*porch-layers.ogg: only one of them has a tone at 143", self.layers["attic"],
+                     others=porch)
         tones = [[50, -40], [100, -36], [150, -49], [300, -54]]
         louder = soundscape.render({"length": 9, "room": [{"kind": "room", "tones": tones}]})[0]
         self.refused("the tone at 100.0 Hz is [5-7]\\.. dB off", louder, others=porch)
@@ -91,18 +94,40 @@ class SoundprintTest(unittest.TestCase):
 
     def test_what_the_files_say(self):
         facts = self.export(self.layers["attic"])[0]
-        self.assertEqual(facts, json.loads((self.folder / "made.bench.json").read_text("utf-8")))
+        self.assertEqual(facts, json.loads((self.folder / "made-layers.bench.json").read_text("utf-8")))
         self.assertEqual([("VOICE", 0, 1), ("ROOM", 2, 2), ("BEHIND", 3, 3)],
                          [(layer["kind"], layer["left"], layer["right"]) for layer in facts["layers"]])
-        raw = (self.folder / "made.ogg").read_bytes()
+        raw = (self.folder / "made-layers.ogg").read_bytes()
         head = raw[raw.index(b"OpusHead"):][:26]
         self.assertEqual((5, 1, 3, 2, [0, 4, 1, 2, 3]), (head[9], head[18], head[19], head[20], [*head[21:26]]))
         end = int.from_bytes(raw[raw.rindex(b"OggS") + 6:][:8], "little") - int.from_bytes(head[10:12], "little")
-        self.assertEqual((14_000, 14_000), (end // 48, facts["lengthMs"]))
+        self.assertEqual((14_000, 14_000, []), (end // 48, facts["lengthMs"], facts["breaks"]))
         self.assertLessEqual(len(raw) * 8 / 14, 96_000)
         before = {path.name: path.read_bytes() for path in self.folder.glob("made*")}
         self.export(self.layers["attic"])
         self.assertEqual(before, {path.name: path.read_bytes() for path in self.folder.glob("made*")})
+
+    def test_the_note_is_the_bench_as_it_opens(self):
+        facts = self.export(self.layers["attic"])[0]
+        note, bench = (soundprint.read(self.folder / f"{name}.ogg").astype(float) for name in ("made", "made-layers"))
+        self.assertEqual((len(bench), 1), note.shape)
+        self.assertEqual(soundprint.digest(self.folder / "made.ogg"), facts["note"])
+        left, right, room, behind = bench[:, :4].T
+        whole = .75 * (left + right) + room + behind
+        for layer in (0 * whole, room, behind, .25 * (left + right)):  # without any one it is another
+            error = ((note[:, 0] - whole + layer) ** 2).mean() / (whole ** 2).mean()
+            (self.assertGreater if layer.any() else self.assertLess)(error, .025)
+        loud = {layer: (sound * 2.5).clip(-32767, 32767).astype("<i2") for layer, sound in self.layers["attic"].items()}
+        self.refused("together the layers are [0-9.]+ dB too loud", loud)
+
+    def test_every_file_goes_where_a_title_keeps_it(self):
+        bench = self.folder / "assets/audio/bench/e12"
+        bench.mkdir(parents=True)
+        self.export({layer: self.layers["stair"][layer] for layer in ("voice", "room")}, "assets/audio/bench/e12/yard")
+        assets = bench.parents[2]
+        self.assertEqual(["audio/bench/e12/yard-layers.bench.json", "audio/bench/e12/yard-layers.ogg",
+                          "audio/voice/e12/yard.ogg", "img/e12/yard-room.webp", "img/e12/yard-voice.webp"],
+                         sorted(path.relative_to(assets).as_posix() for path in assets.rglob("*.*")))
 
     def test_a_voice_on_one_side_only(self):
         voice = self.layers["porch"]["voice"]

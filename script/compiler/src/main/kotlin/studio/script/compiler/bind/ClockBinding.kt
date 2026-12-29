@@ -7,6 +7,7 @@ import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.InfoTarget
@@ -105,11 +106,12 @@ internal class ClockBinding(
         if (entry.link.key != kind) return null
         val doc = documents.singleOrNull { it.kind == kind && it.id == entry.link.value } ?: return null
         if (kind == "doc") return document(asset, doc.block)
-        val times =
-            doc.block.children("rows").map { row ->
-                val time = StoryClock.parse(row["time"].orEmpty()).getOrNull() ?: return null
-                StoryInstant(entry.details.date, time)
-            }
+        val clocks =
+            doc.block
+                .children(
+                    "rows",
+                ).map { StoryClock.parse(it["time"].orEmpty()).getOrNull() ?: return null }
+        val times = clocks.from(entry.details.date)
         return ClockArtifact("log($id)", times) { target ->
             target is LogRowTarget && target.file == asset && target.number in FIRST..times.size
         }
@@ -134,23 +136,30 @@ internal class ClockBinding(
     }
 }
 
+/** A row holds no date. An hour that runs back is the next day, as on the page itself. */
+private fun List<StoryClock>.from(date: StoryDate): List<StoryInstant> =
+    drop(ONE).runningFold(StoryInstant(date, firstOrNull() ?: return emptyList())) { last, clock ->
+        StoryInstant(last.date, clock).let { if (it < last) it + DAY else it }
+    }
+
 private class ClockArtifact(
     val reference: String,
     private val timestamps: List<StoryInstant> = emptyList(),
     private val acceptsRow: (Target) -> Boolean,
 ) {
-    /** Only a span shorter than a day has unambiguous minute-of-day endpoints in Target.Time. */
+    /** Two times under each other and less than a day apart are clear. Any other pair is clear only if the whole page is. */
     fun contains(target: Target): Boolean {
         if (target !is Target.Time) return acceptsRow(target)
         val first = timestamps.minOrNull() ?: return false
         val last = timestamps.maxOrNull() ?: return false
+        val neighbours = timestamps.zipWithNext().filter { (from, to) -> to - from in ONE until DAY }
+        if (neighbours.any { (from, to) -> from.clock == target.from && to.clock == target.to }) return true
         if (last - first >= DAY) return false
         val from = timestamps.firstOrNull { it.clock == target.from } ?: return false
         val to = timestamps.firstOrNull { it.clock == target.to } ?: return false
         return from < to
     }
-
-    private companion object {
-        const val DAY = 1_440L
-    }
 }
+
+private const val ONE = 1
+private const val DAY = 1_440L

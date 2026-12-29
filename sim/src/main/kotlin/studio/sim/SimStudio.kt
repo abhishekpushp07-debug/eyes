@@ -38,21 +38,47 @@ public class SimStudio(
         request: SimRequest,
         directory: Path? = null,
     ): SimSummary {
-        val invalid = SimSummary(ZERO, request.runs, FIRST, ZERO)
-        val inputs = input(request.title) ?: return invalid
+        val played = play(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
+        val report = directory ?: root.resolve("build/reports/sim").resolve(played.id)
+        played.result.write(report, request)
+        val torn = played.episodes.indices.count { !played.inputs.agree(it.inc(), Rng(request.seed)) }
+        val summary = played.result.summary(request)
+        return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
+    }
+
+    /**
+     * Whole seasons up to the episode of [request]: what keeps them from being finished, or null when the title cannot
+     * be read. [closed] are places shut on purpose, as `s1.e4:120`. Those of later episodes wait for their turn.
+     */
+    public fun through(
+        request: SimRequest,
+        closed: Set<String> = emptySet(),
+    ): List<String>? =
+        play(request)?.run {
+            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later }) +
+                FairMedia(inputs.title, episodes).unfair(request.runs, request.seed)
+        }
+
+    private class Played(
+        val inputs: CompiledInputs,
+        val episodes: List<LoweredEpisode>,
+        val result: PlaytestResult,
+    ) {
+        val id: String get() = inputs.title.manifest.id.value
+        val later: List<String> get() = inputs.episodes.drop(episodes.size).map { it.address }
+    }
+
+    private fun play(request: SimRequest): Played? {
+        val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = traced(inputs, author) ?: return invalid
-        val rules = expectations(author, inputs.episodes.size) ?: return invalid
+        val source = traced(inputs, author) ?: return null
+        val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size) return invalid
-        val playtest = Playtest(inputs.title, source.take(end), EndingRules.from(rules.endings), rules.season)
-        val result = playtest.run(request.runs, request.seed)
-        val report = directory ?: root.resolve("build/reports/sim").resolve(id)
-        result.write(report, request)
-        val torn = (FIRST..end).count { !inputs.agree(it, Rng(request.seed)) }
-        val summary = result.summary(request)
-        return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
+        if (end !in FIRST..inputs.episodes.size) return null
+        val selected = source.take(end)
+        val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
+        return Played(inputs, selected, playtest.run(request.runs, request.seed))
     }
 
     public fun step(

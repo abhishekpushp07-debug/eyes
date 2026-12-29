@@ -10,18 +10,31 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+private const val OBJECT_BYTES = 700_000
+
+/** What a file may bring. The default is that of an object in the hand. */
+internal data class FileLimits(
+    val bytes: Int = OBJECT_BYTES,
+    val textures: TextureLimits = TextureLimits(),
+    val extensions: Set<String> = setOf("KHR_texture_basisu", "KHR_mesh_quantization", "EXT_meshopt_compression"),
+)
+
 /** Protect the decoder on the IO thread, before a single native asset or texture is allocated. */
-internal class ModelPreflight(
+internal open class ModelPreflight(
     private val caps: TextureCaps,
     private val reference: Boolean,
+    private val limits: FileLimits = FileLimits(),
 ) {
     @Volatile
     var failure = SceneFault.MODEL
         private set
 
+    /** Throw for a file whose [root] does not hold what its viewer relies on. */
+    protected open fun check(root: JsonObject) = Unit
+
     fun inspect(bytes: ByteArray): TexturePlan {
         val source = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        require(bytes.size in HEADER..LIMIT)
+        require(bytes.size in HEADER..limits.bytes)
         require(source.int == GLB && source.int == VERSION && source.int == bytes.size)
         val length = source.int
         require(length in START..bytes.size - HEADER && source.int == JSON_TAG)
@@ -31,10 +44,11 @@ internal class ModelPreflight(
         require(source.int == bytes.size - HEADER - length && source.int == BIN_TAG)
         val textures = root.array("textures")
         failure = SceneFault.EXTENSION
-        require(root.array("extensionsRequired").all { it.jsonPrimitive.content in supported })
+        require(root.array("extensionsRequired").all { it.jsonPrimitive.content in limits.extensions })
         // gltfio selects WebP before Basis even when only the Basis extension is required.
         require(textures.none { "EXT_texture_webp" in it.jsonObject["extensions"]?.jsonObject.orEmpty() })
         failure = SceneFault.MODEL
+        check(root)
         require(root.array("buffers").none { "uri" in it.jsonObject })
         val views = root.array("bufferViews")
         val binary = source.slice().order(ByteOrder.LITTLE_ENDIAN)
@@ -51,7 +65,10 @@ internal class ModelPreflight(
                 spec(binary, image, view)
             }
         failure = SceneFault.TEXTURE_BUDGET
-        return requireNotNull(TextureChoice.plan(caps, reference, specs)).also { failure = SceneFault.MODEL }
+        return requireNotNull(TextureChoice.plan(caps, reference, specs, limits.textures)).also {
+            failure =
+                SceneFault.MODEL
+        }
     }
 
     // Even unused images must be local. Only selected textures need a Basis header and a budget.
@@ -115,11 +132,11 @@ internal class ModelPreflight(
             else -> false
         }
 
-    private fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
+    protected fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
 
     private fun JsonObject.offset(): Int = if ("byteOffset" in this) number("byteOffset") else START
 
-    private fun JsonObject.number(key: String): Int {
+    protected fun JsonObject.number(key: String): Int {
         val value = requireNotNull(this[key]).jsonPrimitive
         require(!value.isString)
         return value.int
@@ -128,7 +145,6 @@ internal class ModelPreflight(
     private companion object {
         const val START = 0
         const val MAX_PADDING = 3
-        const val LIMIT = 700_000
         const val GLB = 0x46546c67
         const val VERSION = 2
         const val HEADER = 28
@@ -162,6 +178,5 @@ internal class ModelPreflight(
         const val TRANSFER = 14
         const val LINEAR: Byte = 1
         const val SRGB: Byte = 2
-        val supported = setOf("KHR_texture_basisu", "KHR_mesh_quantization", "EXT_meshopt_compression")
     }
 }

@@ -37,7 +37,7 @@ internal class FairLeak(
         ref: SourceRef,
     ): List<Problem> {
         val at = Moment(lines.op(leak.at))
-        val question = talk.step(at.op).question ?: return listOf(fault(ref, "'at' is no question"))
+        if (talk.step(at.op).question == null) return listOf(fault(ref, "'at' is no question"))
         if (leak.came.any { !lines.isHere(it) || it.episode != leak.at.episode }) {
             return listOf(fault(ref, "The words have to come back in the episode of the question"))
         }
@@ -46,38 +46,42 @@ internal class FairLeak(
         if (silent != null) return listOf(fault(ref, "Nobody has said a line of 'came' when this is asked$silent"))
         val told = lines.told.filter { it.fact == leak.fact }.map { it.speech }
         return came.filter { listOf(it).seen(at) != Reach.No }.mapNotNull { line ->
-            unfair(line, told, question)?.let { fault(line.ref, it) }
+            unfair(line, told, at)?.let { fault(line.ref, it) }
         }
     }
 
-    /** Whether the player has one of these lines before his eyes at this moment. */
-    private fun List<Speech>.seen(by: Moment): Reach =
-        talk.player?.let { lines.readable.reaches(this, it, by) } ?: Reach.No
+    /** Whether the player has one of these lines before his eyes [by] this moment, in the worlds in which it is [asked]. */
+    private fun List<Speech>.seen(
+        by: Moment,
+        asked: Moment = by,
+    ): Reach = talk.player?.let { lines.readable.reaches(this, it, by, asked) } ?: Reach.No
 
     private fun unfair(
         came: Speech,
         told: List<Speech>,
-        question: InteractionDef,
+        asked: Moment,
     ): String? {
         val back = came.at ?: return null
-        val mine = told.filter { it.isSentBy(back) }
+        val mine = told.filter { it.isSentBy(back, asked) }
         val (fits, others) = mine.partition { it.givesAway(came, mine) }
         val versions = fits.distinctBy { it.keys }.size
-        val alone = others.seen(back).lack()
+        val alone = others.seen(back, asked).lack()
         val got = fits.map(::readers).distinct()
-        val lack = came.from?.let { lines.readable.reaches(fits + told.passedOn(came), it, back).lack() }
+        val lack = came.from?.let { lines.readable.reaches(fits + told.passedOn(came), it, back, asked).lack() }
         return when {
             versions > ONE -> "What comes back here holds words of $versions versions"
             alone != null -> "The player has written it in one way only$alone, so there is nothing to compare"
             versions < ONE -> "What comes back here holds no words that only one message has"
             got.size > ONE -> "The same words went to ${got.joinToString(" and to ") { it.joinToString() }}"
             lack != null -> "${came.from} has no way to have read these words$lack"
-            else -> answers(fits.first(), question)
+            else -> answers(fits.first(), talk.step(asked.op).question)
         }
     }
 
-    private fun Speech.isSentBy(moment: Moment): Boolean =
-        from == talk.player && thread != null && listOf(this).seen(moment) != Reach.No
+    private fun Speech.isSentBy(
+        moment: Moment,
+        asked: Moment,
+    ): Boolean = from == talk.player && thread != null && listOf(this).seen(moment, asked) != Reach.No
 
     private val Speech.text get() = words.joinToString(" ")
     private val Speech.keys get() = wordsOf(text)
@@ -104,15 +108,25 @@ internal class FairLeak(
             .map { it.person }
             .toSet()
 
-    /** The right option names the one who got that version, or the message itself, and no wrong one does. */
+    /** The right options name everybody who got that version, or the message itself, and no wrong one does. */
     private fun answers(
         copy: Speech,
-        question: InteractionDef,
+        question: InteractionDef?,
     ): String? {
-        val (right, wrong) = question.options.partition { it.result == ChoiceResult.RIGHT }
+        val options = question?.options.orEmpty()
+        val (right, wrong) = options.partition { it.result == ChoiceResult.RIGHT }
         val fair = right.all { it.names(copy) } && wrong.none { it.names(copy) }
-        return "The right option has to be the one who got these words, and no other".takeUnless { fair }
+        val missed = readers(copy).filter { who -> right.none { ContactTarget(who) in it.targets } }
+        return when {
+            !fair -> "The right option has to be the one who got these words, and no other"
+            options.all { it.isAll<Target.Message>() } -> null
+            !options.all { it.isAll<ContactTarget>() } -> MIXED
+            missed.isNotEmpty() -> "${missed.joinToString()} got these words too and is no right option"
+            else -> null
+        }
     }
+
+    private inline fun <reified T : Target> OptionDef.isAll(): Boolean = targets.isNotEmpty() && targets.all { it is T }
 
     private fun OptionDef.names(copy: Speech): Boolean =
         targets.any { target ->
@@ -130,6 +144,7 @@ internal class FairLeak(
 
     private companion object {
         const val ONE = 1
+        const val MIXED = "Every option has to name a person, or every option one of his messages"
 
         /** shortcut: becomes STORY_LEAK_UNFAIR when the kernel has it. */
         val UNFAIR = ProblemCode.STORY_WATCH_UNFAIR

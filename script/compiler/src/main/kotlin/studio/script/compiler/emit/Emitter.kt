@@ -10,13 +10,18 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.bind.PictureCuts
+import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
+import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
+import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.filmReport
+import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
@@ -81,6 +86,7 @@ public object Emitter {
         options: CompileOptions,
         assets: AssetManifest = AssetManifest.collect(source),
         authorRules: Path? = null,
+        secondLook: Boolean = true,
     ): PreparedTitle {
         val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
         val seeds = SeedBinding.compileTitle(source, trees)
@@ -88,10 +94,11 @@ public object Emitter {
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
-        val cast = initialGroupCast(source, seasons, problems)
+        val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
-                val result = Placeholders.resolve(source, season, assets, options.release)
+                val shown = Placeholders.resolve(source, season, assets, options.release)
+                val result = if (secondLook) shown.flatMap(SecondYes.of(season.books)::over) else shown
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }
@@ -113,7 +120,7 @@ public object Emitter {
             val leaks = SpoilerScan.check(source, seasons, files, options.release, authorRules)
             if (problems.addAll(leaks)) files.clear()
         }
-        val reports = report(seasons, options)
+        val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
         val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)

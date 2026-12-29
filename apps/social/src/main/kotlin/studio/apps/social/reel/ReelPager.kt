@@ -49,10 +49,10 @@ internal data class ReelFace(
     val kept: PersistentSet<Int> = persistentSetOf(),
 )
 
-/** [open] goes to what people wrote below it. [keep] takes the picture of one frame, or gives it back. */
+/** [open] goes to what people wrote below it, from the frame he is at. [keep] takes the picture of one frame, or gives it back. */
 @Stable
 internal class ReelActs(
-    val open: (String) -> Unit,
+    val open: (String, Int?) -> Unit,
     val keep: (String, Int) -> Unit,
     val leave: () -> Unit,
 )

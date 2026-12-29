@@ -1,29 +1,19 @@
 package studio.sim
 
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
-import studio.engine.director.Pace
-import studio.engine.director.RevealedWorld
 import studio.engine.query.Watch
-import studio.engine.session.Intent
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
-import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
-import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.Rng
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.testkit.Fixtures
-import studio.testkit.VirtualDirector
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -93,9 +83,10 @@ internal class WatchWorldsTest {
 
         /** Whether the lamp burns. It burns when somebody could read the way that the player took, and never else. */
         fun play(): Boolean {
-            val before = episode(inputs.episodes.first(), Carry())
+            val before = inputs.evening(inputs.episodes.first(), Carry(), seed) { _, frame -> look(frame) }
             val taken = readers.filterKeys { way -> flag(way) in before.flags }.values.single()
-            val burns = LAMP in episode(inputs.episodes.last(), before).flags
+            val night = inputs.evening(inputs.episodes.last(), before, seed) { _, frame -> look(frame) }
+            val burns = LAMP in night.flags
             assertEquals(taken.isNotEmpty(), burns, "Season $seed, ${before.flags}")
             return burns
         }
@@ -109,47 +100,6 @@ internal class WatchWorldsTest {
                 .single { way in it.targets }
                 .flags
                 .single()
-
-        private fun episode(
-            pack: EpisodePack,
-            carry: Carry,
-        ): Carry {
-            val time =
-                VirtualDirector<TitleSession, SessionState>(
-                    { scope, clock ->
-                        val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                        TitleSession(scope, inputs.title, pack, clock, carry = carry, dispatcher = dispatcher)
-                    },
-                    { it.state },
-                )
-            return time.use {
-                val session = time.director
-                time.observe(session.state, ::look)
-                session.intent(Intent.SetPace(Pace.INSTANT))
-                var twin = Vm.run(pack, World.start(inputs.title, pack, carry))
-                val same = {
-                    assertEquals(
-                        rows(RevealedWorld(twin.world, twin.world.seq), twin.world),
-                        rows(session.state.value.view, twin.world),
-                    )
-                }
-                val player =
-                    LiveSession(session, inputs.title, pack, time::advance, carry) { input ->
-                        same()
-                        twin = checkNotNull(Vm.apply(pack, twin.world, input).getOrNull())
-                    }
-                assertEquals(Stop.ENDED, player.run(Random(), Rng(seed)).stop, "Season $seed")
-                same()
-                checkNotNull(twin.world.result).carry
-            }
-        }
-
-        /** Everything a phone can show of a world. */
-        private fun rows(
-            view: RevealedWorld,
-            world: World,
-        ): List<List<Item>> =
-            (world.threads.keys.map(OpContext::InThread) + OpContext.InScene).map { view.items(it).toList() }
 
         private fun look(frame: SessionState) {
             for (thread in threads) {

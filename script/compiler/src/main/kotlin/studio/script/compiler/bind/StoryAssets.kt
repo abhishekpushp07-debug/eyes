@@ -19,6 +19,7 @@ internal data class NamedAsset(
     val ref: SourceRef,
     /** Whether an answer names it. A clip in an answer may also be a recording, since both have frames. */
     val answer: Boolean = false,
+    val alt: String? = null,
 )
 
 /** Every file of `assets/` that a binding file names in its tables and in the answers of its questions. */

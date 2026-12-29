@@ -28,7 +28,7 @@ private val readers =
         "titles/_fixtures/branches.tsv" to setOf(":engine"),
         "titles/_fixtures/exprs.txt" to setOf(":kernel"),
         "titles/_fixtures/golden/" to setOf(":kernel", ":script:model", ":engine", ":surfaces", ":app"),
-        "titles/_fixtures/mini/assets/models/" to setOf(":render:scene3d", ":apps:evidence", ":app"),
+        "titles/_fixtures/box/" to setOf(":render:scene3d", ":apps:evidence", ":app"),
         "titles/_fixtures/split-cases.jsonl" to setOf(":kernel"),
         "titles/_fixtures/valid-thread-id" to setOf(":kernel"),
         "titles/_template/" to setOf(":app"),

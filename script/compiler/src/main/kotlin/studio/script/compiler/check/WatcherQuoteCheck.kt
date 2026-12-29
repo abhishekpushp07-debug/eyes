@@ -47,7 +47,7 @@ internal object WatcherQuoteCheck : SeasonCheck {
     ): Problem? {
         val by = talk.said(at).firstOrNull { it.from != null }
         if (by?.at == null || by.from == null) return null
-        val reach = Worlds(talk, talk.said(of), by.from, by.at).verdict().reach
+        val reach = Worlds(talk, talk.said(of), by.from, Judged(by.at)).verdict().reach
         return if (reach == Reach.Yes) null else stolen(at, by.from.value, of, reach)
     }
 
@@ -174,7 +174,7 @@ private class Trace(
         val person = quotation.by.from
         val line = text.speech
         if (person == null || line == null || lines.size < sources.size) return null
-        val verdict = Worlds(talk, lines, person, quotation.at).verdict()
+        val verdict = Worlds(talk, lines, person, Judged(quotation.at)).verdict()
         if (verdict.reach == Reach.Yes || !verdict.met) return null
         return stolen(quotation.by.ref, person.value, line.ref, verdict.reach)
     }

@@ -121,6 +121,7 @@ tasks.register<JavaExec>("inspectGlb") {
 
 tasks.withType<Test>().configureEach {
     inputs.files(rootProject.fileTree("titles/_fixtures/box") { include("*.glb", "*.webp") })
+    inputs.files(rootProject.fileTree("titles/_fixtures/p68"), rootProject.file("tools/place/budget.json"))
 }
 
 tasks.register<JavaExec>("sliceFacts") {

@@ -12,4 +12,4 @@ P52.10,built,53dbbae16,2026-12-29,PhoneScriptTest 6/6; PhoneFaultsTest 5/5,secon
 P52.11,built,53dbbae16,2026-12-29,PhoneScriptTest 6/6; PhoneFaultsTest 5/5,second reader at work
 P52.12,built,5d81175d0,2026-12-29,SameMessagesTest 4/4; PhoneFaultsTest 5/5,waits for its reader
 P52.13,done,8bf937396,2026-12-29,MeanwhileTest 6/6; HandOverStopTest 10/10,"a second agent broke five rules besides the builder, all seen"
-P52.15,built,1f64d089c,2026-12-29,PhoneOrdersTest 5/5,"waits for its reader; the 10,000 seasons run last"
+P52.15,done,71a7cbce3,2026-12-29,PhoneOrdersTest 6/6,"a second agent broke four rules; two were not seen and got their tests; 10,000 seasons once by hand, 0 stuck"

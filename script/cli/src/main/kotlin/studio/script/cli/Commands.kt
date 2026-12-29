@@ -69,7 +69,22 @@ internal class Commands(
         ) {
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
+        if (args.command == "media") return media(source, "--ask" in args.flags)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
+    }
+
+    private fun media(
+        source: TitleSource,
+        ask: Boolean,
+    ): Int {
+        val fits = PrivatePages(source, reports(source), output).media(ask)
+        return if (fits.getOrNull() ==
+            true
+        ) {
+            SUCCESS
+        } else {
+            diagnostics(fits.problemsOrEmpty()).coerceAtLeast(CONTENT_ERROR)
+        }
     }
 
     private fun execute(
@@ -79,7 +94,9 @@ internal class Commands(
         val options = CompileOptions(strict = "--strict" in args.flags, release = "--release" in args.flags)
         return when (args.command) {
             "check" -> {
-                Compiler.compile(source, options).problems
+                val checked = Compiler.compile(source, options)
+                checked.reports["film"]?.let(output::appendLine)
+                checked.problems
             }
 
             "compile" -> {
@@ -98,6 +115,10 @@ internal class Commands(
 
             "missing" -> {
                 missing(source)
+            }
+
+            "ledger" -> {
+                PrivatePages(source, reports(source), output).ledger()
             }
 
             else -> {

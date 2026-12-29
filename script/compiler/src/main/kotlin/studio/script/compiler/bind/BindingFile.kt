@@ -14,6 +14,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ir.RealtimeSpan
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -125,7 +126,7 @@ public class BindingFile private constructor(
                         problems.add(invalid(block.ref, "Expected tables for $child"))
                     }
                     block.children(key).forEach { validate(child, it, problems) }
-                } else if (!validValue(key, block.data.getValue(key))) {
+                } else if (!clockValue(key, block.data.getValue(key)) { validValue(key, it) }) {
                     problems.add(invalid(block.ref, "Check the TOML value type for $child"))
                 }
             }

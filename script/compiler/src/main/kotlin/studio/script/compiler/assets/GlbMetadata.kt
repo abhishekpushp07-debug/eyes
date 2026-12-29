@@ -38,7 +38,7 @@ internal class GlbMetadata(
         require(triangles > NO_ELEMENTS)
         return Inspection.Model(
             ContainerSize(size, binary.remaining()),
-            MeshStats(triangles, vertices, low.toList(), high.toList()),
+            MeshStats(triangles, vertices, low.toList(), high.toList(), draws(meshes)),
             SurfaceStats(materials, textures()),
             NodeStats(
                 nodeNames(meshes.indices),
@@ -52,6 +52,12 @@ internal class GlbMetadata(
             ),
         )
     }
+
+    /** One draw for each part of each mesh that stands in the scene. */
+    private fun draws(meshes: List<JsonElement>): Int =
+        root.items("nodes").map { it.jsonObject }.filter { "mesh" in it }.sumOf {
+            meshes[it.number("mesh")].jsonObject.items("primitives").size
+        }
 
     private fun nodeNames(meshes: IntRange): List<String?> =
         root.items("nodes").map {

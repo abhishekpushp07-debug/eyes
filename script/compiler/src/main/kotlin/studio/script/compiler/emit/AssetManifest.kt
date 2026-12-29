@@ -1,5 +1,6 @@
 package studio.script.compiler.emit
 
+import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -192,7 +193,6 @@ private fun named(
                         it,
                         tables,
                     ).getOrNull()
-                    ?.story
             }.flatMap { it.assets() }
     val books =
         tables.title.flatMap { table ->
@@ -200,7 +200,18 @@ private fun named(
             val toml = path?.let { TomlSource.read(it).getOrNull() }
             toml?.let { table.assets(path.name, it) }.orEmpty()
         }
-    return episodes + books
+    val benches = BenchFiles(source.titleDir)
+    val behind =
+        episodes.filter { it.kind == "voice" }.flatMap { note ->
+            val files =
+                AssetId
+                    .of(note.id)
+                    .getOrNull()
+                    ?.let(benches::behind)
+                    .orEmpty()
+            files.map { NamedAsset(it.value, "bench", note.ref) }
+        }
+    return episodes + books + behind
 }
 
 /** The file that was asked for. A picture of the same name is none, but an answer that counts frames may mean a recording. */

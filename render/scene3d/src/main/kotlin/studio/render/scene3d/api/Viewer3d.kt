@@ -18,8 +18,8 @@ public sealed interface ViewerState {
     ) : ViewerState
 }
 
-/** Positions and deltas use surface pixels from the top left. Angular velocities use degrees per second. */
-public interface Viewer3d : AutoCloseable {
+/** What one open picture in space has in common, whether it holds an object or a place. All calls run on the UI thread. */
+public interface SceneViewer : AutoCloseable {
     public val state: StateFlow<ViewerState>
     public val width: Int
     public val height: Int
@@ -36,22 +36,14 @@ public interface Viewer3d : AutoCloseable {
 
     public fun visible(visible: Boolean)
 
-    public fun orbit(
-        dx: Float,
-        dy: Float,
-    )
-
+    /** Degrees per second, where one width of the picture is half a turn. */
     public fun release(
         yawSpeed: Float,
         pitchSpeed: Float,
     )
 
+    /** Below one the fingers move apart and the picture comes closer. */
     public fun zoom(factor: Float)
-
-    public fun pan(
-        dx: Float,
-        dy: Float,
-    )
 
     public fun reset()
 
@@ -59,10 +51,23 @@ public interface Viewer3d : AutoCloseable {
 
     public fun allowance(level: Int)
 
+    override fun close()
+}
+
+/** Positions and deltas use surface pixels from the top left. */
+public interface Viewer3d : SceneViewer {
+    public fun orbit(
+        dx: Float,
+        dy: Float,
+    )
+
+    public fun pan(
+        dx: Float,
+        dy: Float,
+    )
+
     public suspend fun pick(
         x: Float,
         y: Float,
     ): RegionId?
-
-    override fun close()
 }

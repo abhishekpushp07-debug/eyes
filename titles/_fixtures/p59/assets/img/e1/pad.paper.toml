@@ -1,0 +1,20 @@
+[[paper]]
+file = "pad"
+
+[paper.light]
+map = "pad-heights"
+left = "pad-left"
+top = "pad-top"
+right = "pad-right"
+
+[[paper.light.dent]]
+id = "number"
+text = "No 3864"
+place = [0.1475, 0.2987, 0.5258, 0.1500]
+sides = ["left", "top", "right"]
+
+[[paper.light.dent]]
+id = "time"
+text = "at 18:30"
+place = [0.3467, 0.5213, 0.4583, 0.1147]
+sides = ["left", "right"]

@@ -8,7 +8,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
-    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("titles/_fixtures/box"))
+    val fixtures = listOf("box", "p68/assets/place").map { rootProject.file("titles/_fixtures/$it") }
+    sourceSets.getByName("androidTest").assets.srcDirs(fixtures)
 }
 
 dependencies {
@@ -23,4 +24,5 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("titles/_fixtures/box/box.glb"))
+    inputs.files(rootProject.fileTree("titles/_fixtures/p68/assets/place"))
 }

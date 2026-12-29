@@ -44,13 +44,14 @@ public data class RadioCall(
 
 @Serializable
 public sealed interface FieldBrief {
-    /** The order holds up to [shots] moves: the clip, and the frame the player kept. */
+    /** The order holds up to [shots] moves: the clip, and the frame the player kept. The clip has [fps] frames in a second. */
     @Serializable
     @SerialName("watch")
     public data class Watch(
         @Shows("clip") val clip: AssetId,
         val shots: Int,
         val sights: List<Sight>,
+        val fps: Int = FPS,
     ) : FieldBrief
 
     /** The same second in three forms: a frame of the clip, a still, and a line for the form without pictures. */
@@ -98,6 +99,7 @@ public sealed interface FieldBrief {
     public companion object {
         public const val NEAR: String = "near"
         public const val FAR: String = "far"
+        private const val FPS = 30
 
         public fun step(
             way: String,

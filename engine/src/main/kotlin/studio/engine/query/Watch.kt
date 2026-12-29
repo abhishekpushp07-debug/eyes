@@ -35,6 +35,13 @@ public object Watch {
         thread: ThreadId,
     ): Sign? = frame.watching()?.sign(thread)
 
+    /** Whether the sign of [message] could still stand when something has come after it. A screen lets it stay a moment. */
+    public fun stays(
+        frame: SessionState,
+        thread: ThreadId,
+        message: Int,
+    ): Boolean = frame.watching()?.stays(thread, message) == true
+
     /** How many of the unread messages another device on the player's own account has opened. Never more than unread. */
     public fun openedElsewhere(
         frame: SessionState,
@@ -109,6 +116,15 @@ public object Watch {
         val asked = channel(frame)?.takeIf { way in it.ways } ?: return false
         return owner.submitAnswer(frame, Input.Submit(asked.question, way)) {}
     }
+
+    /** Words that the player has sent to [thread] and that have not left the composer there yet. */
+    public data class OnTheWay(
+        val thread: ThreadId,
+        val words: String,
+    )
+
+    /** From the chosen way until its message stands in the conversation. Nobody has to press Send twice. */
+    public fun onTheWay(frame: SessionState): OnTheWay? = frame.onTheWay()
 
     private const val NONE = 0
 }
