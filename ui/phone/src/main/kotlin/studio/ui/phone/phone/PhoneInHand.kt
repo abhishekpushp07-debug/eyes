@@ -56,7 +56,7 @@ internal fun phoneInHand(
     val profile = turn?.look?.profile
     if (profile == null) return phone(remember(own.home, own.cues) { HeldPhone(null, own.home, own.cues) })
     val play = remember(installation) { HandOverPlay(turn) }
-    play.follow(turn, Studio.motion.reduced)
+    play.hear(installation, turn)
     val set = LocalPhoneSets.current?.let { it(profile) } ?: own
     val held = remember(play, set.home, set.cues) { HeldPhone(play, set.home, set.cues) }
     installation.hold(turn.look, set.cues)

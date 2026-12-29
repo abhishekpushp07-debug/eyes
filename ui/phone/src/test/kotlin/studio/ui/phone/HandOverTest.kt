@@ -43,7 +43,7 @@ internal class HandOverTest {
     fun neitherBackNorATouchReachesAPhoneThatIsNotInTheHand() {
         withShell({ HandOver(play, TextStyle()) { page() } }) { view ->
             view.expect(reached = true)
-            play.follow(other, reduced = false)
+            play.follow(other, reduced = false) { "" }
             view.settleShell(ONE_FRAME)
             for (moment in HandOverMoment.entries) {
                 while (play.state.moment < moment) view.settleShell(ONE_FRAME)
@@ -56,7 +56,7 @@ internal class HandOverTest {
     @Test
     fun withReducedMotionTheOtherPhoneIsThereAtOnce() {
         withShell({ HandOver(play, TextStyle()) { page() } }) { view ->
-            play.follow(other, reduced = true)
+            play.follow(other, reduced = true) { "" }
             assertFalse(play.moving)
             view.settleShell(ONE_FRAME)
             view.expect(reached = true)

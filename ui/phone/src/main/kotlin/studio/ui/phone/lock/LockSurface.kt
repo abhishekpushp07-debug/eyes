@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -46,7 +47,8 @@ import studio.ui.kit.layout.toEdges
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.lockCard
-import studio.ui.phone.phone.LocalClockPlace
+import studio.ui.phone.phone.LocalLockPlace
+import studio.ui.phone.phone.LockPlace
 import studio.ui.phone.shell.LocalShadePull
 import kotlin.math.abs
 
@@ -56,6 +58,7 @@ private const val SIDE = 18
 internal const val LOCK_TOP = 64
 private const val FOOT = 28
 private const val SPACE = 8
+private const val NO_GAP = 0
 private const val SWIPE_DP = 48
 private const val NO_TRAVEL = 0f
 private const val SINGLE_COLUMN = 1
@@ -122,8 +125,11 @@ internal fun <C : Any> lockSurface(
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
             key(input) { style.heading.show(screen, home) }
             screen.lockText?.let { BasicText(it, style = style.heading.date) }
-            Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // However many cards there are, the head, the widgets and the cards keep their distance.
+            val below = Modifier.weight(EMPTY_WEIGHT).fillMaxWidth().padding(top = SPACE.dp)
+            Box(below, contentAlignment = Alignment.BottomCenter) {
+                val gap = if (screen.rows.isEmpty()) NO_GAP else SPACE
+                Column(Modifier, Arrangement.spacedBy(gap.dp), Alignment.CenterHorizontally) {
                     widgets()
                     lockRows(screen, style, decorate, input) { onUnlock(Unlock.Open(it)) }
                 }
@@ -147,6 +153,14 @@ private fun LockHeading.show(
 ) {
     val clockText = screen.clock
     val action = Modifier.semantics { onClick(unlockLabel, home) }
+    val place = LocalLockPlace.current
+    if (place != null) {
+        DisposableEffect(place, home) {
+            val lock = LockPlace.Lock(unlockLabel, home)
+            place.stands(lock)
+            onDispose { place.leaves(lock) }
+        }
+    }
     if (clockText == null) {
         BasicText(
             unlockLabel,
@@ -156,7 +170,6 @@ private fun LockHeading.show(
             style = date,
         )
     } else {
-        val place = LocalClockPlace.current
         val placed = if (place == null) action else action.onGloballyPositioned(place::clock)
         BasicText(clockText, placed, style = clock)
     }

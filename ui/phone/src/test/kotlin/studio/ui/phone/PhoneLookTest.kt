@@ -57,11 +57,15 @@ internal class PhoneLookTest {
             devices.map { device ->
                 lateinit var pictures: List<ImageBitmap>
                 rig.onPhone(device.id) { time, view ->
+                    val charge = "${device.profile?.battery}%"
                     val lock = view.picture()
+                    assertEquals(listOf("09:00", "4 Oct 2024"), view.figures())
                     time.open(view, FIRST)
                     val talk = view.picture()
+                    assertEquals(listOf("09:00", charge), view.figures().take(2))
                     view.press("Home")
                     view.settleShell(SETTLE)
+                    assertEquals(listOf("09:00", charge), view.figures())
                     pictures = listOf(lock, view.picture(), talk)
                 }
                 pictures

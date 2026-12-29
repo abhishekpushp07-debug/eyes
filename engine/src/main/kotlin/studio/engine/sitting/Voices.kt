@@ -1,5 +1,6 @@
 package studio.engine.sitting
 
+import studio.engine.phone.NAMELESS
 import studio.engine.query.Selectors
 import studio.engine.query.pinOrigin
 import studio.engine.query.shownName
@@ -181,9 +182,6 @@ internal class Voices(
         const val NUMBER = "number:"
         const val PAPER = "paper:"
         const val CHAT = "chat:"
-
-        /** No name of anybody who writes here has been on his screen. A chat of the past waits for its file. */
-        val NAMELESS = setOf(ThreadKind.UNKNOWN_NUMBER, ThreadKind.ARCHIVE)
     }
 }
 
