@@ -19,6 +19,7 @@ import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,10 +101,23 @@ internal class SpokenBenchTest {
                 fun level(level: Int) = words.text(P62Words.LEVEL, "level" to level.toString())
                 val name = P62Words.of(kind)
                 assertEquals(level(100), named(name).state)
+                val stops = nodes().filter { words.text(name) in listOf(it.description, it.label) }
+                assertEquals(1, stops.size, "one fader is one stop")
                 move(name, 28f)
                 assertEquals(level(30), named(name).state, "in steps of ten")
                 assertEquals(30f, desk.hands.level(kind))
             }
+        }
+
+    /** The break lasts four tenths of a second, and a swipe is a second long. */
+    @Test
+    fun aShortSoundIsSaidToWhoeverSwipesOverIt() =
+        bench {
+            move(P62Words.of(LayerKind.VOICE), 0f)
+            desk.reel.jump(14_900L)
+            move(P62Words.PLACE, 15.9f)
+            assertEquals(BenchFixture.CUT, desk.reel.placeMs)
+            assertTrue(nodes().any { "The hum breaks off" in it.description })
         }
 
     @Test

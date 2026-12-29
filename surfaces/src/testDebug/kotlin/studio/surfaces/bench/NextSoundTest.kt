@@ -43,6 +43,42 @@ internal class NextSoundTest {
         }
     }
 
+    /** The way of a swipe, looked at in every millisecond. */
+    @Test
+    fun aSwipeStopsWhereTheWordsChangeAndNowhereElse() {
+        val swipes =
+            (0L until bench.lengthMs - 1_000 step 700).flatMap { here ->
+                listOf(here to here + 1_000, here to (here - 1_000).coerceAtLeast(0))
+            }
+        for (mix in listOf(Mix(), Mix(voice = 0), Mix(voice = 50, room = 50), Mix(turn = 100))) {
+            for ((here, there) in swipes) {
+                val now = bench.page(here, mix)
+                val way = if (there > here) here..there else here downTo there
+                val first = way.firstOrNull { bench.page(it, mix) != now } ?: there
+                assertEquals(first, bench.stop(here, there, mix), "$mix from $here to $there")
+            }
+        }
+    }
+
+    /** Second by second to the end: every sound that can be heard is said, however short, and no other. */
+    @Test
+    fun whoeverSwipesThroughTheRecordingMissesNoSound() {
+        for (mix in mixes) {
+            val steps =
+                generateSequence(0L) { bench.stop(it, (it + 1_000).coerceAtMost(bench.lengthMs), mix) }
+                    .takeWhile { it < bench.lengthMs }
+            val said = steps.flatMap { bench.page(it, mix).plain }.map { it.id }.toSet()
+            assertEquals(
+                bench.marks
+                    .filter { bench.clearFrom(it, mix) != null }
+                    .map { it.id }
+                    .toSet(),
+                said,
+                "$mix",
+            )
+        }
+    }
+
     /** A recording in which the hidden sounds are not there at all gives the reader the very same way. */
     @Test
     fun itNeverTellsWhereSomethingIsHidden() {

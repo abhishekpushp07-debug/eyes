@@ -51,7 +51,7 @@ internal fun shelves(
         val free = room.maxHeight - answers.height - whole.height
         val spare = free - least.roundToPx()
         val said = words.measure(upTo(spare - peek))
-        val moved = tools.measure(upTo(maxOf(spare - said.height, peek)))
+        val moved = tools.measure(wide)
         val high = maxOf(free - said.height - moved.height, least.roundToPx())
         val tape = recording.measure(Constraints.fixed(room.maxWidth, high))
         layout(room.maxWidth, room.maxHeight) {
@@ -60,7 +60,7 @@ internal fun shelves(
                 part.place(FIRST, top)
                 top += part.height
             }
-            answers.place(FIRST, room.maxHeight - answers.height)
+            answers.place(FIRST, top)
         }
     }
 }

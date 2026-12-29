@@ -119,7 +119,7 @@ internal fun strip(
     Spacer(
         modifier
             .clipToBounds()
-            .place(reel, scene.lengthMs, Studio.lexicon)
+            .place(reel, scene.lengthMs, Studio.lexicon) { here, there -> scene.bench.stop(here, there, hands().mix()) }
             .pointerInput(tape, reel) { slide(tape, reel, scope) }
             .drawWithCache {
                 val brush = TapeBrush(scene, tape, density, figures.height)
@@ -225,12 +225,13 @@ private suspend fun PointerInputScope.point(
     reel.rest()
 }
 
-/** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
+/** The reader hears the place while the strip runs or rests, and moves by one second at a time, or less if it has to [stop]. */
 @Composable
 internal fun Modifier.place(
     reel: Reel,
     lengthMs: Long,
     words: Lexicon,
+    stop: (here: Long, there: Long) -> Long,
 ): Modifier {
     val tenths by remember(reel) { derivedStateOf { reel.placeMs / TENTH_MS } }
     return semantics {
@@ -246,7 +247,7 @@ internal fun Modifier.place(
         setProgress { second ->
             if (!second.isFinite()) return@setProgress false
             reel.hold()
-            reel.move((second * SECOND_MS).roundToLong().coerceIn(START, lengthMs))
+            reel.move(stop(reel.placeMs, (second * SECOND_MS).roundToLong().coerceIn(START, lengthMs)))
             reel.rest()
             true
         }

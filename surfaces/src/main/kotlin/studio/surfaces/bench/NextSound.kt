@@ -15,3 +15,23 @@ internal fun SoundBench.nextHeard(
     val heard = marks.filter { layer(it) != null }.mapNotNull { clearFrom(it, mix) }.sorted()
     return heard.firstOrNull { it > atMs } ?: heard.firstOrNull()
 }
+
+/**
+ * Where a swipe of the reader from [here] to [there] stops: where the words change first, or else [there]. In whole seconds a
+ * short sound would never be said. What is hidden stops nobody, for only what the page shows anyway counts.
+ */
+internal fun SoundBench.stop(
+    here: Long,
+    there: Long,
+    mix: Mix,
+): Long {
+    val now = page(here, mix)
+    val edges = marks.flatMap { listOf(it.fromMs, it.toMs, it.fromMs - FREE_MS, it.toMs + FREE_MS) }.sorted()
+    val way =
+        if (there > here) {
+            edges.filter { it in here + NEXT..there }
+        } else {
+            edges.map { it - NEXT }.filter { it in there..<here }.asReversed()
+        }
+    return way.firstOrNull { page(it, mix) != now } ?: there
+}

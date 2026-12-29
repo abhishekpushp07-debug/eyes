@@ -29,7 +29,7 @@ import kotlin.math.floor
 /** What strip and map are drawn from. */
 @Immutable
 internal class StripScene(
-    bench: SoundBench,
+    val bench: SoundBench,
     val inks: List<LayerInk>,
     val ground: Color,
     val tick: Color,

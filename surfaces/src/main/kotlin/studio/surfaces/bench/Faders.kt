@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -107,7 +108,8 @@ private fun fader(
     ) {
         Text(
             Studio.lexicon.text(P62Words.of(kind)),
-            Modifier.padding(horizontal = Studio.dimens.space16),
+            // The fader says its name itself, and is one stop for the reader.
+            Modifier.padding(horizontal = Studio.dimens.space16).clearAndSetSemantics {},
             Studio.type.label,
             if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh,
         )
