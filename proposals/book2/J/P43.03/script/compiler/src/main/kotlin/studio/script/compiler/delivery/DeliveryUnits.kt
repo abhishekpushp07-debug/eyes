@@ -31,6 +31,7 @@ internal fun deliveryUnits(build: List<Season>): Result<List<Folder>> = try {
         val episodes = season.packs.keys.sorted()
         require(episodes.isNotEmpty() && episodes == (1..episodes.size).toList() &&
             episodes == season.budget.rows.map { it.number }) { "DELIVERY_COVERAGE" }
+        require(season.packs.values.all { it.size in 1..60_000 }) { "DELIVERY_PACK_SIZE" }
         require(!season.budget.fails(release = true)) { "DELIVERY_MEDIA_BUDGET" }
         val measured = season.budget.rows.flatMap { row -> row.assets.map { it.path } }.toSet()
         require(measured == season.media.keys.toHashSet()) { "DELIVERY_MEDIA_COVERAGE" }
@@ -75,7 +76,11 @@ private fun emit(season: Season, cut: Cut): Folder {
         }
     }
     val manifest = buildString {
-        for ((path, data) in files) appendLine("$path\t${data.size}\t${hash(data)}")
+        for ((path, data) in files) {
+            val row = "$path\t${data.size}\t${hash(data)}"
+            require(row.length <= 4096) { "DELIVERY_MANIFEST_ROW" }
+            appendLine(row)
+        }
     }
     add("manifest.tsv", manifest.encodeToByteArray())
     return Folder(cut, files, bytes)

@@ -48,8 +48,45 @@ class DeliveryUnitsTest {
     }
 
     @Test fun capIncludesOtherFilesAndManifest() {
-        val big = sample.copy(packs = mapOf(1 to ByteArray(59_999_998), 2 to byteArrayOf(2)))
+        // Eight valid episodes fill the entire unit before its manifest.
+        val episodes = (1..8).toList()
+        val data = ByteArray(7_499_999)
+        val asset = file.copy(size = data.size.toLong(), sha256 = hash(data))
+        val rows = episodes.associateWith { listOf(asset.copy(path = "demo$it.bin")) }
+        val big = sample.copy(packs = episodes.associateWith { byteArrayOf(1) },
+            budget = MediaBudget(rows), media = episodes.associate { "demo$it.bin" to data },
+            cuts = listOf(Cut("full", episodes, true)))
         assertEquals("DELIVERY_UNIT_SIZE", deliveryUnits(listOf(big)).exceptionOrNull()?.message)
+    }
+
+    @Test fun compressedLimitAppliesToEveryPackInDefaultAndCombinedCuts() {
+        for (cuts in listOf(null, listOf(Cut("both", listOf(1, 2), true)))) {
+            for (number in 1..2) {
+                fun build(size: Int) = deliveryUnits(listOf(sample.copy(
+                    packs = sample.packs + (number to ByteArray(size)), cuts = cuts)))
+                for (size in listOf(1, 60_000)) {
+                    val path = "packs/e$number.pack"
+                    assertEquals(size, build(size).getOrThrow().single { path in it.files }.files.getValue(path).size)
+                }
+                for (size in listOf(0, 60_001)) {
+                    assertEquals("DELIVERY_PACK_SIZE", build(size).exceptionOrNull()?.message)
+                }
+            }
+        }
+    }
+
+    @Test fun manifestRowsMustFitTheVerifierIncludingPathSizeAndDigest() {
+        fun build(n: Int): Result<List<Folder>> {
+            val path = "a".repeat(n) + ".bin"
+            return deliveryUnits(listOf(sample.copy(
+                budget = MediaBudget(mapOf(1 to listOf(file.copy(path = path)), 2 to emptyList())),
+                media = mapOf(path to media))))
+        }
+        val count = 4096 - "media/.bin\t2\t".length - 64
+        val folder = build(count).getOrThrow().first()
+        val row = folder.files.getValue("manifest.tsv").decodeToString().lineSequence().first()
+        assertEquals(4096, row.length)
+        assertEquals("DELIVERY_MANIFEST_ROW", build(count + 1).exceptionOrNull()?.message)
     }
 
     @Test fun noSilentAliasLossOrLaterCutMutation() {
