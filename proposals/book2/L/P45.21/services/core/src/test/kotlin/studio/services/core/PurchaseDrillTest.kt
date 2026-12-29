@@ -43,13 +43,14 @@ class PurchaseDrillTest {
 
     private fun key(file: Path) = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
 
-    private enum class AckCut { None, BeforeAcceptance, LostReply }
+    private enum class AckCut { None, BeforeAcceptance, LostReply, BeforeMarkerClear }
 
     @Test fun offerReplacedBeforeDeferredLaunch() = runBlocking { replaceOffer(AckCut.None) }
 
     @Test fun interruptedAfterReplacementSettles() = runBlocking {
         replaceOffer(AckCut.BeforeAcceptance)
         replaceOffer(AckCut.LostReply)
+        replaceOffer(AckCut.BeforeMarkerClear)
     }
 
     private suspend fun replaceOffer(cut: AckCut) {
@@ -68,6 +69,7 @@ class PurchaseDrillTest {
         val line = BuyProgress(id, "waiting") { it.name }
         val markers = mutableListOf<Boolean>()
         val launches = mutableListOf<OfferSheet.Offer>()
+        lateinit var launched: PurchaseCoordinator.Attempt
         var queries = 0
         var acks = 0
         val published = mutableListOf<Set<ProductId>>()
@@ -99,7 +101,10 @@ class PurchaseDrillTest {
                 current = current,
                 pending = { product, waiting ->
                     check(product == id)
-                    if (!waiting) check(paid.token in fake.acknowledgements)
+                    if (!waiting) {
+                        check(paid.token in fake.acknowledgements)
+                        if (cut == AckCut.BeforeMarkerClear && progress === line) throw Stop()
+                    }
                     markers += waiting
                 },
                 publish = {
@@ -139,6 +144,7 @@ class PurchaseDrillTest {
             val attempt = coordinator.begin(product) ?: return@begin null
             fun launch(productId: ProductId) = runBlocking {
                 check(productId == id)
+                launched = attempt
                 launches += offer
                 bound.buy(productId).collect {
                     check(coordinator.update(attempt, it) is Value)
@@ -193,16 +199,26 @@ class PurchaseDrillTest {
                 error("No interruption at $cut")
             } catch (_: Stop) {
                 check(acks == 1 && saved(file) == setOf(id))
-                check(fake.acknowledgements == if (cut == AckCut.LostReply) setOf(paid.token) else emptySet())
+                check(fake.acknowledgements == if (cut == AckCut.BeforeAcceptance) emptySet() else setOf(paid.token))
             }
             val grant = key(file)
+            fake.failure = StoreFailure.Unavailable
+            if (cut == AckCut.BeforeMarkerClear) {
+                // Probe the settled handle while its session is still current.
+                val before = queries
+                for (event in listOf(BuyState.Pending, BuyState.Cancelled, paid)) {
+                    check(coordinator.update(launched, event) == Failure(StoreFailure.Rejected)) {
+                        "Settled press accepted a late callback"
+                    }
+                }
+                check(queries == before && markers == listOf(true) && line.row === quiet)
+            }
             val next = sessions.replace()
             check(markers == listOf(true) && line.row === quiet && published == List(3) { emptySet<ProductId>() })
             progress = BuyProgress(id, "waiting", id) { it.name }
             active = host(next::current, progress)
             gate.replay()
             check(!stale() && !fresh() && coordinator.refresh() == Failure(StoreFailure.Rejected))
-            fake.failure = StoreFailure.Unavailable
             check(active.refresh() == Failure(StoreFailure.Unavailable))
             check(progress.row == quiet && markers == listOf(true) && published.size == 3)
             check(saved(file) == setOf(id) && key(file) == grant && acks == 1)
@@ -220,6 +236,7 @@ class PurchaseDrillTest {
         check((active.refresh() as Value).value.purchased() == setOf(id))
         check(saved(file) == setOf(id) && key(file) == committed && !markers.last())
         check(progress.row.action == BuyProgress.Action.Delivery && fake.acknowledgements == setOf(paid.token))
+        if (interrupted) check(line.row === quiet && sheet.visible == null)
         check(acks == if (cut == AckCut.BeforeAcceptance) 2 else 1)
         check(published.takeLast(2) == listOf(setOf(id), setOf(id)) && published.size == 5)
         check(launches.single() === replacement && gate.admitted == 2 && !pay.consumeBuyPress())
