@@ -30,6 +30,8 @@ public object P72Words {
     public const val NOTHING: String = "case.nothing"
     public const val AWAY: String = "case.away"
     public const val FINGER: String = "case.finger"
+    public const val PREVIOUSLY: String = "case.previously"
+    public const val ON: String = "case.on"
 
     internal val words =
         PhaseWords(
@@ -72,5 +74,7 @@ public object P72Words {
             NOTHING to Line("Kuch nahi mila", "कुछ नहीं मिला", "Nothing found"),
             AWAY to Line("Wapas rakho", "वापस रखो", "Put it away"),
             FINGER to Line("Kholo", "खोलो", "Open it"),
+            PREVIOUSLY to Line("Pichhli baar", "पिछली बार", "Previously"),
+            ON to Line("Aage", "आगे", "Next"),
         )
 }
