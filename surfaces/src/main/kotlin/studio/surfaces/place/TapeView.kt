@@ -112,6 +112,7 @@ internal fun TapeBar(
     shelf: TapeShelf,
     onShelf: (TapeShelf) -> Unit,
     modifier: Modifier = Modifier,
+    start: String = P68Words.TAPE_START,
 ) {
     val words = Studio.lexicon
     val gap = Arrangement.spacedBy(Studio.dimens.space8)
@@ -123,7 +124,11 @@ internal fun TapeBar(
         val name = (before ?: tape).evidence
         Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
-            Steady(listOfNotNull(tape, before).joinToString("\n") { it.said(words) }, lines, Modifier.weight(WHOLE))
+            Steady(
+                listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) },
+                lines,
+                Modifier.weight(WHOLE),
+            )
             if (name != null && name !in shelf.names) {
                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
             }
@@ -147,11 +152,14 @@ internal fun TapeBar(
     }
 }
 
-/** A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there. */
+/**
+ * A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there.
+ * What an old length said about it does not stay: that one can be taken off meanwhile.
+ */
 @Composable
 private fun before(tape: Tape): Tape? {
     var last by remember { mutableStateOf<Tape?>(null) }
-    SideEffect { if (tape.reading != null) last = tape }
+    SideEffect { if (tape.reading != null) last = tape.copy(laid = null) }
     return last.takeIf { tape.reading == null }
 }
 

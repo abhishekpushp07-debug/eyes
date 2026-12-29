@@ -32,9 +32,15 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class LargeLettersTest {
+    private companion object {
+        /** What a finger needs. */
+        const val TARGET = 48
+    }
+
     private val place = StoreRoomPlace.named
     private val phone = ShotConfig.PhoneSmall
     private val confirm = Words.of("en").text(LexKeys.DECISION_CONFIRM)
+    private val asked = "Where did it stand?"
     private val words = "Nailed shut. The nails are new, and the lid has never been lifted since."
 
     private fun page(
@@ -44,7 +50,7 @@ internal class LargeLettersTest {
     ) {
         val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
         touched.forEach { open.touch(listOf(it)) }
-        val deeds = PlaceDeeds({ id -> Slip(null, words).takeIf { id == "crate" } }, "Where did it stand?") {}
+        val deeds = PlaceDeeds({ id -> Slip(null, words).takeIf { id == "crate" } }, asked, onBack = {}) {}
         spokenScreen({
             val pixels = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(pixels, ShotConfig.ACCESSIBLE_FONT)) {
@@ -74,6 +80,48 @@ internal class LargeLettersTest {
             for (row in rows) assertTrue(row.boundsInRoot.bottom <= slip.top, "'${row.label}' lies under the slip")
             assertWhole(rows.single { it.label.endsWith("Crate") })
         }
+
+    /** The third corner of the crate is in no picture of A, so nothing there asks the list to move. */
+    @Test
+    fun atAnotherStandTheListBeginsAtItsTopAgain() =
+        page(Ask.TAPE, listOf("b")) {
+            pick("List")
+            pick(nodes().single { it.label.endsWith("Crate, third corner") }.label)
+            val head = node("You are here: B").boundsInRoot
+            assertTrue(head.height < TARGET, "the list has not moved for the chosen row: $head")
+            pick("A")
+            assertWhole(node("You are here: A"))
+        }
+
+    /** With the fullest page of every question, over the picture and over the list. */
+    @Test
+    fun theWayOutAndTheAnswerStayInSight() {
+        val pages =
+            mapOf(
+                Ask.TOUCH to listOf("c", "crate"),
+                Ask.STAND to listOf("c"),
+                Ask.TAPE to listOf("d", "hatch-b", "hatch-c"),
+            )
+        for ((ask, touched) in pages) {
+            page(ask, touched) { open ->
+                for (first in listOf("crate-a", "square-a", "window-a")) {
+                    val name = checkNotNull(Places.evidence(place, first, first.replace("-a", "-b")))
+                    open.shelf = open.shelf.keep(name).run { if (carried == null) carry(name) else this }
+                }
+                repeat(2) {
+                    val (back, give) = listOf("Back", confirm).map { said -> nodes().single { it.label == said } }
+                    for (button in listOf(back, give)) {
+                        val at = button.boundsInRoot
+                        assertTrue(at.height >= TARGET && at.bottom <= phone.heightDp, "$ask: '${button.label}' at $at")
+                    }
+                    assertEquals(back.boundsInRoot.center.y, give.boundsInRoot.center.y, "$ask: beside each other")
+                    assertTrue(back.boundsInRoot.left >= 0 && back.boundsInRoot.right <= give.boundsInRoot.left)
+                    assertTrue(give.boundsInRoot.right <= phone.widthDp)
+                    pick("List")
+                }
+            }
+        }
+    }
 
     @Test
     fun aSlipOfTwoSentencesStandsThereWhole() = page(Ask.TOUCH, listOf("crate")) { assertWhole(node("Nailed")) }

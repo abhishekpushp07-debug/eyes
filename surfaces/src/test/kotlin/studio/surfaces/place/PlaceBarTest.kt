@@ -84,6 +84,22 @@ internal class PlaceBarTest {
     }
 
     @Test
+    fun whatIsTakenOffSaysNothingAboutTheLengthBefore() {
+        asked(Ask.TAPE) {
+            pick("Plan")
+            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
+            pick("Keep")
+            pick("Lay it here")
+            listOf("square-a", "square-b").forEach { custom(name(it)) }
+            assertTrue(nodes().any { "The old one is 100 cm" in it.label })
+            custom(name("crate-a"))
+            pick("Take it off")
+            assertTrue(nodes().any { "From ${name("crate-a")} to where?" in it.label && name("square-b") in it.label })
+            assertFalse(nodes().any { "The old one" in it.label }, "nothing is laid there any more")
+        }
+    }
+
+    @Test
     fun theButtonWaitsUntilThereIsSomethingToGive() {
         val start = "Touch it in the picture"
         asked(Ask.TOUCH) {

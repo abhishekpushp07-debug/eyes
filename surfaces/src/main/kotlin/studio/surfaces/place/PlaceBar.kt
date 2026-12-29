@@ -58,7 +58,7 @@ internal fun PlaceSheet(
         over = {
             if (listed) PlaceList(open) { PlaceOver(open, deeds) } else PlaceOver(open, deeds)
         },
-    ) { PlaceBar(open, deeds) }
+    ) { PlaceBar(open, deeds, listed) }
 }
 
 /** Under the picture: the question, what he chose or what the tape reads, and one button that gives it. */
@@ -66,6 +66,7 @@ internal fun PlaceSheet(
 internal fun PlaceBar(
     open: OpenPlace,
     deeds: PlaceDeeds,
+    listed: Boolean = false,
 ) {
     val words = Studio.lexicon
     Column(
@@ -73,7 +74,7 @@ internal fun PlaceBar(
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
     ) {
         deeds.prompt?.let { Text(it, side(), style = Studio.type.body) }
-        Chosen(open)
+        Chosen(open, listed)
         val answer = open.answer
         if (deeds.onAnswer != null) {
             Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
@@ -90,11 +91,14 @@ private fun side(): Modifier = Modifier.fillMaxWidth().padding(horizontal = Stud
 
 /** What he has in his hand: the name of a thing, or the tape. Who is asked for a length keeps the tape. */
 @Composable
-private fun Chosen(open: OpenPlace) {
+private fun Chosen(
+    open: OpenPlace,
+    listed: Boolean,
+) {
     val words = Studio.lexicon
     if (open.state.tape == null) {
         Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
-            Steady(open.name() ?: open.start(words), NAME_LINES, Modifier.weight(WHOLE))
+            Steady(open.name() ?: open.start(words, listed), NAME_LINES, Modifier.weight(WHOLE))
             if (open.place.things.tape
                     .isNotEmpty()
             ) {
@@ -103,7 +107,9 @@ private fun Chosen(open: OpenPlace) {
         }
     } else {
         val kept = remember(open.shelf, words) { open.place.kept(open.shelf, words) }
-        TapeBar(open.tape, kept, open.shelf, { open.shelf = it })
+        TapeBar(open.tape, kept, open.shelf, {
+            open.shelf = it
+        }, start = if (listed) P68Words.LIST_ENDS else P68Words.TAPE_START)
         if (open.ask != Ask.TAPE) QuietButton(words.text(P68Words.PUT_AWAY), { open.measure(false) })
     }
 }
@@ -119,9 +125,12 @@ private fun OpenPlace.name(): String? {
 }
 
 /** Before he has done anything the line says what there is to do. Nothing is asked of somebody who looks around. */
-private fun OpenPlace.start(words: Lexicon): String =
+private fun OpenPlace.start(
+    words: Lexicon,
+    listed: Boolean,
+): String =
     when (ask) {
-        Ask.TOUCH -> words.text(P68Words.TOUCH_START)
+        Ask.TOUCH -> words.text(if (listed) P68Words.LIST_THING else P68Words.TOUCH_START)
         Ask.STAND -> words.text(P68Words.STAND_START)
         Ask.TAPE, null -> ""
     }
