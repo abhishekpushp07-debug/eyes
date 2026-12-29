@@ -95,4 +95,53 @@ class DiscoveryTest {
             check(credited == credit)
         }
     }
+
+    @RunWith(Parameterized::class)
+    class Label(private val value: String) {
+        companion object {
+            @JvmStatic @Parameterized.Parameters(name = "{0}")
+            fun inputs() = listOf("left & <right>", "quoted \"item\"")
+        }
+        @Test fun visible() = check(value.isNotBlank())
+    }
+
+    @Test fun runExistingSuiteAndEscapedLabelsThroughTwoIndependentProducers() {
+        val tasks = listOf(":tools:checkFirst", ":tools:checkSecond")
+        val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
+        val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)
+        val inventory = tasks.zip(requests.map { discover(it.runner.description) })
+        check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 7 })
+        val plan = tests.map { TestEvents.Requirement("sample", ":tools", it) to tasks }
+        TestEvents(
+            ProducerSwitch(), temp.root.toPath(), inventory, { it },
+            Description::getClassName, Description::getMethodName, plan,
+        ).use { events ->
+            for ((task, request) in tasks.zip(requests)) check(runJUnitTask(task, events, request))
+            val item = LedgerEligibility.Definition(
+                "sample", setOf("JVM"), module = ":tools", tests = tests,
+                producers = tests.associateWith { tasks.toSet() },
+            )
+            val rows = listOf(LedgerEligibility.Row("sample", "done"))
+            var calls = 0
+            check(events.complete(true, { ProducerSwitch.Inputs(listOf(listOf(item)), rows) }) { calls++ })
+            check(calls == 1)
+        }
+    }
+
+    @Test fun runnerCannotPublishAnAssumedOrPartialRequest() {
+        for (type in listOf(Assumed::class.java, Ignored::class.java, Cases::class.java)) {
+            val task = Any()
+            val request = Request.aClass(type)
+            val root = request.runner.description
+            TestEvents(
+                ProducerSwitch(), temp.root.toPath(), listOf(task to discover(root)), { ":tools:test" },
+                Description::getClassName, Description::getMethodName,
+            ).use { events ->
+                val run = if (type == Cases::class.java) request.filterWith(root.children.first().children.single())
+                    else request
+                check(!runJUnitTask(task, events, run))
+                check(!events.complete(true, { error("inputs") }) { error("credit") })
+            }
+        }
+    }
 }

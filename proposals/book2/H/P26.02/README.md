@@ -143,4 +143,14 @@ before running the request. It retires the invocation on failure, assumption or
 ignore even when JUnit reports overall success. Only the full two-case request
 earns credit. The filtered subset and assumption both have matching synthetic
 XML for finished callbacks. Neither can earn credit. Gradle task discovery,
-listener registration and the actual XML writer remain open.
+listener registration and the Gradle XML writer remain open.
+
+## Run the local JUnit 4 worker
+
+Use the command above to run DiscoveryTest. Its two local producers each run the five
+LivePlanTest cases plus two parameter labels containing XML punctuation. For each
+task, runJUnitTask writes suite XML into its own scratch directory from the completed
+JUnit callbacks. The pre-registered inventory and producer plan must match both runs
+before one local effect can fire. Ignored, assumed and partial requests are rejected.
+This is a host runner for a trusted static request. It cannot replace Gradle's writer
+or prove that a Gradle variant was selected.
