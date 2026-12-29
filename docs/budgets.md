@@ -29,7 +29,7 @@ Asset limits: photograph WebP, longest side 2048 px, 450 KB; depth map half reso
 | One object to turn, its model alone | 700 KB |
 | One place with its rounds and stills | 3,000 KB |
 | One opening film | 12,000 KB |
-| Films of one episode in the small size | 8,389 KB |
-| Films of one episode in the large size, never installed | 25,166 KB |
-| Everything one episode installs | 16,778 KB |
-| Everything installed, for each episode on average | 8,389 KB |
+| Films of one episode in the small size | 8,000 KB |
+| Films of one episode in the large size, never installed | 24,000 KB |
+| Everything else one episode installs | 12,000 KB |
+| The same, for each episode on average | 8,000 KB |

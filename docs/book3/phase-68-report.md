@@ -25,13 +25,14 @@ pictures, one that cannot do that either shows the stills, and the same answers 
 
 ## What the second readers found
 
-AUDIT-1 named nine points in the first four pockets. All are mended, and a second agent broke each rule once more: all red. Over both phases 52 rules were broken by
-somebody who had not written them. All turned red in the end, eight only after a test had been added.
+AUDIT-1 named nine points in the first four pockets. All are mended, and a second agent broke each rule once more: all red. Over both phases 73 rules were broken by
+somebody who had not written them. All turned red in the end, sixteen only after a test had been added: a second room could close the first, a still did not step in
+for a round that cannot be read.
 
 ## Open
 
 - **On a phone, never run:** first frame of the model, ten minutes of turning, memory, the walk by hand (P68.17, P68.24).
-- **Not finished:** the question tool and the visit from a pin (P68.21), the room without eyes and hands (P68.22), the way from a clue to its room in the app (P68.23), the
+- **Not finished:** the room without eyes and hands (P68.22), the way from a clue to its room in the app (P68.23), the
   walk through the real screens in three tiers (P68.24), the gate over everything (P68.25).
 - **A reading of the tape ends with the page.** Keeping one needs a pin of the player's own that holds two names of a place; asked of S02.
 - **A thing in a room names its file but does not open it.** It needs a road to one file; asked of S02.

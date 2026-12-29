@@ -24,7 +24,7 @@ import studio.ui.kit.components.Text
 private const val WHOLE = 1f
 private const val NAME_LINES = 2
 
-/** For what a place was opened. A question brings its words and takes an answer. */
+/** For what a place was opened. A question brings its words and waits for what he gives. */
 internal class PlaceDeeds(
     /** What this player reads when he touches a thing. */
     val slip: (spot: String) -> Slip?,
@@ -43,7 +43,7 @@ internal fun PlaceSheet(
     PlaceScreen(open.place, media, rememberPlaceHand(open), over = { PlaceOver(open, deeds) }) { PlaceBar(open, deeds) }
 }
 
-/** Under the picture: the question, what he chose or what the tape reads, and one button that gives the answer. */
+/** Under the picture: the question, what he chose or what the tape reads, and one button that gives it. */
 @Composable
 internal fun PlaceBar(
     open: OpenPlace,

@@ -68,9 +68,9 @@ internal class PlacePluginTest {
     private fun ToolSession.ask(
         host: Host,
         missed: () -> Unit = {},
+        request: SurfaceRequest = SurfaceRequest("place", checkNotNull(state.interaction)),
         play: SpokenScreen.() -> Unit,
     ) {
-        val request = SurfaceRequest("place", checkNotNull(state.interaction))
         val plugin = PlacePlugin(session, Card) { bare }
         spokenScreen({
             CompositionLocalProvider(LocalStudioLexicon provides words, LocalAnswerMiss provides { missed() }) {
@@ -130,6 +130,15 @@ internal class PlacePluginTest {
     fun withoutThePlaceTheCardAsks() {
         ToolSession { measured(it, place, holds = false) }.use { phone ->
             phone.ask(Host()) { assertTrue(nodes().any { it.label == CARD }) }
+        }
+    }
+
+    @Test
+    fun whatIsNotAskedInThePlaceTheCardAsks() {
+        ToolSession { measured(it, place) }.use { phone ->
+            val asked = checkNotNull(phone.state.interaction)
+            val other = SurfaceRequest("place", asked.copy(index = asked.index.inc()))
+            phone.ask(Host(), request = other) { assertTrue(nodes().any { it.label == CARD }) }
         }
     }
 
