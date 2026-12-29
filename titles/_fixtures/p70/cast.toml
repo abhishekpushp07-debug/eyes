@@ -1,0 +1,43 @@
+[[contacts]]
+id = "pell"
+name = "Pell"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "tobin"
+name = "Tobin"
+aliases = ["Tobin Rusk"]
+[[contacts]]
+id = "odell"
+name = "Miss Odell"
+aliases = ["Ida"]
+[[contacts]]
+id = "bea"
+name = "Bea"
+[[contacts]]
+id = "marsh"
+name = "Marsh"
+[[contacts]]
+id = "fenn"
+name = "Fenn"
+[[contacts]]
+id = "dunne"
+name = "Dunne"
+[[contacts]]
+id = "ollis"
+name = "Ollis"
+
+[[threads]]
+id = "tobin"
+written = "Tobin"
+title = "Tobin"
+kind = "CHAT"
+host = "chat"
+members = ["pell", "tobin"]
+[[threads]]
+id = "bea"
+written = "SMS · Bea"
+title = "Bea"
+kind = "SMS"
+host = "messages"
+members = ["pell", "bea"]

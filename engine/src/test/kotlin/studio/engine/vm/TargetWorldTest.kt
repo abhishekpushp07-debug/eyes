@@ -1,0 +1,207 @@
+package studio.engine.vm
+
+import studio.engine.save.CurrentEpisode
+import studio.engine.session.ReplayCodes
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.SeasonDef
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.Details
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@Suppress("MagicNumber")
+internal class TargetWorldTest {
+    private val room = ThreadId("room")
+    private val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
+    private val ash = Contact(ContactId("ash"), "Ash")
+    private val chat = ThreadDef(room, "Room", ThreadKind.CHAT, "Ash", AppId("messages"), listOf(me.id, ash.id))
+    private val seasons = listOf(SeasonDef(SeasonId("s1"), "", emptyList()))
+    private val manifest = TitleManifest(TitleId("sample"), "Sample", 1, 1, seasons = seasons)
+    private val title =
+        TitlePack(
+            manifest,
+            Cast(listOf(me, ash), listOf(chat)),
+            emptyMap(),
+            CatalogEntry.from(manifest),
+            emptyMap(),
+            emptyMap(),
+            false,
+        )
+
+    private fun said(words: String) = Target.Message(room, words)
+
+    private fun pack(
+        target: Target,
+        vararg lines: String,
+    ): EpisodePack {
+        val question =
+            InteractionDef(
+                Presentation.TOOL,
+                "cross",
+                Resolution.COMMIT,
+                "Show",
+                null,
+                listOf(OptionDef("It", targets = listOf(target))),
+            )
+        val ops =
+            listOf(Op.Enter(OpContext.InThread(room))) + lines.map { Op.Say(ash.id, Body.Text(it)) } +
+                listOf(Op.Ask(0), Op.Lock("", true))
+        val header = PackHeader(manifest.id, SeasonId("s1"), 1, "", StoryDate(2028, 2, 28), "")
+        return EpisodePack(header, ops, listOf(question)).withHashes()
+    }
+
+    private fun accepts(
+        pack: EpisodePack,
+        input: Input,
+    ): Boolean {
+        val waiting = Vm.run(pack, World.start(title, pack)).world
+        return assertNotNull(Vm.apply(pack, waiting, input).getOrNull()).world.result != null
+    }
+
+    /** "lamp" is found first in the line that the second part names. The set then holds one thing, not two. */
+    @Test
+    fun aDeclaredSetWithALoosePartAcceptsItselfInAPlayedWorld() {
+        val declared = SetOf(linkedSetOf(said("lamp"), said("the lamp was off")))
+        assertTrue(declared.matches(declared))
+        assertTrue(accepts(pack(declared, "the lamp was off", "a second lamp"), Input.Submit(0, declared)))
+    }
+
+    @Test
+    fun aSetWhoseLoosePartComesLastAcceptsItself() {
+        val declared = SetOf(linkedSetOf(said("the lamp was off"), said("lamp")))
+        assertTrue(accepts(pack(declared, "a second lamp", "the lamp was off"), Input.Submit(0, declared)))
+    }
+
+    /** The bubble that was marked is seq 2. Its words also stand in seq 1, which is the right one. */
+    @Test
+    fun aPhraseInOneBubbleIsNotTakenFromAnother() {
+        val declared = Phrase(said("was off"), "lamp")
+        val pack = pack(declared, "the lamp was off", "the lamp")
+        assertTrue(accepts(pack, Input.Submit(0, Phrase(said("the lamp was off"), "lamp"), seq = 1)))
+        assertFalse(accepts(pack, Input.Submit(0, Phrase(said("the lamp"), "lamp"), seq = 2)))
+    }
+
+    @Test
+    fun theDetailsOfOneBubbleAreNotTakenFromAnother() {
+        val pack = pack(Details(said("was off")), "the lamp was off", "the lamp")
+        assertFalse(accepts(pack, Input.Submit(0, Details(said("the lamp")), seq = 2)))
+    }
+
+    /** Twenty loose parts fit each other in more ways than could be tried one by one. */
+    @Test
+    fun aLooseSetIsDecidedWithoutTryingEveryOrder() {
+        val words = "abcdefghijklmnopqrst"
+        val declared = SetOf(words.indices.mapTo(linkedSetOf()) { said(words.take(it.inc())) })
+        val held = words.indices.mapTo(linkedSetOf<Target>()) { said("$words $it") }
+        assertTrue(declared.matches(SetOf(held)))
+        assertFalse(declared.matches(SetOf(held.drop(1).toSet() + Target.File(AssetId("clip")))))
+        assertFalse(declared.matches(SetOf(held + said("$words more"))))
+    }
+
+    /** The first row may have to give up what it took, or the last one finds nothing. */
+    @Test
+    fun aRowMovesOnWhenAnotherNeedsItsChoice() {
+        assertEquals(mapOf(0 to 2, 1 to 1, 2 to 0), pairUp(listOf(listOf(0, 1, 2), listOf(0, 1), listOf(0))))
+        assertEquals(2, pairUp(listOf(listOf(0, 1), listOf(0), listOf(1))).size)
+        assertEquals(emptyMap(), pairUp(emptyList()))
+    }
+
+    @Test
+    fun twoLooseMembersInAnyOrder() {
+        val declared = SetOf(linkedSetOf(said("lamp"), said("a")))
+        val one = said("a lamp")
+        val two = said("a door")
+        assertTrue(declared.matches(SetOf(linkedSetOf(one, two))))
+        assertTrue(declared.matches(SetOf(linkedSetOf(two, one))))
+        assertFalse(declared.matches(SetOf(linkedSetOf(two, said("a wall")))))
+        assertFalse(declared.matches(SetOf(setOf(one))))
+        val few = SetOf(linkedSetOf(said("lamp"), said("a")), enough = 1)
+        assertTrue(few.matches(few))
+        assertTrue(few.matches(SetOf(setOf(two))))
+    }
+
+    @Test
+    fun aSpanAtItsEnds() {
+        val at = StoryInstant(10_000)
+        val span = SpanTarget(at, at + 60)
+
+        fun marked(
+            from: Long,
+            to: Long,
+        ) = span.matches(SpanTarget(at + from, at + to))
+        assertTrue(marked(0, 0) && marked(60, 60) && marked(0, 60))
+        assertFalse(marked(-1, -1) || marked(61, 61))
+        assertTrue(marked(-1, 1) && marked(59, 61))
+        assertFalse(marked(-2, 1) || marked(59, 62))
+        assertFalse(marked(60, 61) || marked(-1, 0))
+        assertTrue(marked(-30, 90) && !marked(-31, 90))
+        val point = SpanTarget(at, at)
+        assertTrue(point.matches(point))
+        assertFalse(point.matches(SpanTarget(at, at + 1)))
+    }
+
+    @Test
+    fun allOfTimeIsNotInsideAnHour() {
+        assertFailsWith<IllegalArgumentException> {
+            SpanTarget(
+                StoryInstant(Long.MIN_VALUE),
+                StoryInstant(Long.MAX_VALUE),
+            )
+        }
+    }
+
+    @Test
+    fun aPhraseWithoutAnyWordIsNotAnyOtherPhrase() {
+        val declared = Phrase(said("lamp"), "…")
+        assertFalse(declared.matches(Phrase(said("lamp"), "?!")))
+    }
+
+    /** A clause id is whatever the writer types, and a finished episode gives it back letter by letter. */
+    @Test
+    fun oddClauseIdsAreReadBack() {
+        val odd = listOf("~~x", "a\nb", "\u0000", "नमस्ते", "😀", "x".repeat(300), "-12", " a ", "~ a", "saw")
+        val declared = ClauseTarget(listOf("saw"), ClauseTerms(listOf(listOf("saw"))))
+        val pack = pack(declared, "write")
+        val start = Vm.run(pack, World.start(title, pack)).world
+        val input = Input.Submit(0, ClauseTarget(odd))
+        val step = assertNotNull(Vm.apply(pack, start, input).getOrNull())
+        val journal = Journal().append(input, start, step)
+        val result = assertNotNull(step.world.result)
+        val codes = ReplayCodes(title, pack, result).record(CurrentEpisode(start.episode, "", "", journal = journal))
+        assertEquals(journal, ReplayCodes(title, pack, result.copy(replay = codes)).journal())
+    }
+}

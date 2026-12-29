@@ -9,6 +9,7 @@ import studio.engine.query.Selectors
 import studio.engine.vm.Input
 import studio.engine.world.PlayerPin
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.ui.phone.plugin.PhotoSlot
 
 /** One playback owns listing order and recent visits. The selector alone controls membership. */
@@ -96,7 +97,7 @@ public class PickerSources(
         buildMap {
             for ((key, origin) in grants) {
                 if (origin == null) continue
-                val pin = inventory.saved.singleOrNull { it.thread == origin.thread && it.seq == origin.seq }
+                val pin = inventory.saved.singleOrNull { it.covers(origin.thread, origin.seq) }
                 if (pin != null) put(pin.handle(), key)
             }
         }
@@ -121,6 +122,12 @@ public class PickerSources(
 
     private fun canonical(key: String): String = aliases[key] ?: key
 }
+
+/** Only a pin of the whole row says the same as the story's own pin of that row. */
+internal fun PlayerPin.covers(
+    thread: ThreadId,
+    seq: Int,
+): Boolean = this.thread == thread && this.seq == seq && part == null
 
 internal fun PlayerPin.handle(): String = Input.Present(CHOICE, this).pin.value
 

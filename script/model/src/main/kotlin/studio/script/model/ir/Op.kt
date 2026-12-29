@@ -181,6 +181,12 @@ public data class SayMeta(
     @IntroducedAt("1.2")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val lockKeeps: Boolean = false,
-)
+    /** Set beforehand at this moment. Nobody types or taps when the line goes. */
+    @IntroducedAt("1.3")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val setAt: StoryInstant? = null,
+) {
+    val sendsItself: Boolean get() = setAt != null
+}
 
 @Serializable public enum class GrantMode { AUTO, MANUAL }

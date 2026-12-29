@@ -1,15 +1,19 @@
 id,status,commit,date,checks,notes
 P57.01,done,ab27310,2026-12-29,BuildMarkTest 3; GroupCountsTest 3,confirmed by W3 who broke it four ways and saw a red test each time
-P57.02,done,3b32cde7c,2026-12-29,SealedPackTest 6,confirmed by W3 after the second look; three more breaks all caught
-P57.03,done,3b32cde7c,2026-12-29,PackSignatureTest 5,confirmed by W3 after the second look; a damaged next key now refuses the whole list
-P57.04,built,3b32cde7c,2026-12-29,InvitationTest 6,W2 found that a code behind a word of four letters was not found; fixed and waiting for his second look
-P57.05,built,3b32cde7c,2026-12-29,SealedFolderTest 7,W2 confirmed the walls; the fixes to his findings wait for his second look
-P57.06,built,1a96485f9,2026-12-29,ReleasedTitleTest 10; SealCommandTest 7,built by W1; the lead tried six breaks and one went unnoticed (digest of the input folder); a test is on its way
-P57.07,built,aea520cf0,2026-12-29,KeyRotationTest 5,built by W1; the lead tried two breaks and one went unnoticed (a store with two keys); a test is on its way
+P57.02,built,49f27de59,2026-12-29,SealedPackTest 7; SealedPiecesTest 7,version 2 opens in pieces (decision 32); version 1 was confirmed by W3; version 2 waits for W1
+P57.03,done,3b32cde7c,2026-12-29,PackSignatureTest 6,confirmed by W3 after the second look; a damaged next key now refuses the whole list
+P57.04,done,3b32cde7c,2026-12-29,InvitationTest 6,confirmed by W2 after the second look
+P57.05,built,49f27de59,2026-12-29,SealedFolderTest 7,confirmed by W2 at 3b32cde7c; reads through version 2 since 49f27de59 and waits for W1
+P57.06,built,2585937b5,2026-12-29,ReleasedTitleTest 10; SealCommandTest 8,built by W1; digest test added; one more break by the lead (a seal that does not open again) went unnoticed and a test is on its way
+P57.07,done,473cebc30,2026-12-29,KeyRotationTest 6,built by W1; checked by the lead; the unnoticed break (a store with two keys) now has a test that goes red with it
 P57.08,done,f2077b142,2026-12-29,TamperTest 11; ClearTextTest 4,built by W1; checked by the lead: both breaks caught; no real APK has been scanned yet
 P57.09,built,4456bcb02,2026-12-29,SealedSourceTest 4; AssetPackSourceRoboTest 6,time on a phone is not measured (DEV)
 P57.10,built,3d427b545,2026-12-29,DoorKeysTest 4,the key store of a real phone has not run (DEV)
 P57.11,done,b34583a,2026-12-29,PanelFileTest 6,built by W2; checked by the lead who broke it three ways and saw a red test each time
 P57.12,built,b453421f3,2026-12-29,PanelWatchTest and PanelSessionTest 8,built by W2; W1 is checking
 P57.13,built,3ef44090d,2026-12-29,PanelReportTest,built by W2; waits for a second agent
-P57.16,built,a3d5fc553,2026-12-29,ScreenMarkTest 5,built by W3; W1 is checking; nobody has looked at it on a screen yet (SHOT)
+P57.14,built,5124fbc14,2026-12-29,PanelReplyTest and SealedRepliesTest 5,the replies are built by W1; the page is being built by W2
+P57.15,built,db571a751,2026-12-29,PanelBookTest 7,built by W2; W1 is checking
+P57.16,built,03db989a6,2026-12-29,ScreenMarkTest 5,built by W3; the finder is three times faster with the same values; W1 is checking; nobody has looked at it on a phone yet
+P57.19,built,9599b28b3,2026-12-29,LostMeTest 6; LostMeShotsTest 2,built by W3 who broke it five ways; no second agent yet; that a tap costs no frame is DEV
+P57.23,built,ad348145e,2026-12-29,PanelFlowTest 2,the host of the panel stands; the door and the ring are being mounted

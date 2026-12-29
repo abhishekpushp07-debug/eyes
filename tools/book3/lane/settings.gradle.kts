@@ -21,4 +21,4 @@ project(":script").buildFileName = "lane.gradle.kts"
 include(":rules")
 project(":rules").projectDir = rootDir.resolve("build/rules").apply { mkdirs() }
 include(":stage")
-
+include(":screens")

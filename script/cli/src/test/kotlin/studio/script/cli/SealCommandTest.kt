@@ -43,7 +43,7 @@ internal class SealCommandTest {
         for ((path, plain) in released.files) {
             val sealed = Files.readAllBytes(build.resolve(path))
             val slot = checkNotNull(SealedPack.read(sealed)).slot
-            assertEquals(plain.size + SealedPack.overhead(slot), sealed.size)
+            assertEquals(SealedPack.sealedSize(plain.size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, verdict.read(path), path)
         }
         assertEquals(listOf("s1/e01"), verdict.statement?.episodes)

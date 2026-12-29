@@ -1,8 +1,12 @@
 package studio.script.model.pack
 
+import kotlinx.serialization.json.JsonObject
+import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
+import studio.script.model.ir.filled
+import studio.script.model.ir.parts
 
 /** A journal addresses instructions and options by position. Never include a caption, label or line. */
 public object StructureHash {
@@ -21,6 +25,11 @@ public object StructureHash {
                         instructions(option.outcome)
                     }
                 }
+                // A table is story, not picture. Older packs have none, so their hash stays as it was.
+                for ((name, table) in pack.tables.filled().toSortedMap()) {
+                    val content = CanonicalJson.encode(JsonObject.serializer(), table)
+                    append("table ").append(name).append(' ').appendLine(PackEnvelope.hash(content))
+                }
             }
         return PackEnvelope.hash(shape.encodeToByteArray())
     }
@@ -29,8 +38,11 @@ public object StructureHash {
         for (target in targets) {
             when (target) {
                 is Target.Pin -> append("target ").appendLine(target.id.value)
-                is Target.Sequence -> targetPins(target.items)
-                else -> continue
+
+                // An argument never counted here. Counting it now would restart saved episodes.
+                is Target.Against -> continue
+
+                else -> targetPins(target.parts())
             }
         }
     }
@@ -45,16 +57,28 @@ public object StructureHash {
     private fun kind(op: Op): String =
         when (op) {
             is Op.Enter -> "enter"
-            is Op.Say -> "say"
+
+            // Nobody taps for such a line. An old journal would hand its tap to the next one.
+            is Op.Say -> if (op.meta.sendsItself) "say itself" else "say"
+
             is Op.Sys -> "sys"
+
             is Op.Narrate -> "narrate"
+
             is Op.Scene -> "scene"
+
             is Op.Grant -> "grant ${op.pin.value}"
+
             is Op.Ask -> "ask ${op.interaction}"
+
             is Op.Page -> "page ${op.page}"
+
             is Op.Lock -> "lock"
+
             is Op.Hold -> "hold"
+
             is Op.Jump -> "jump ${op.to}"
+
             is Op.JumpUnless -> "unless ${op.to} ${op.expr}"
         }
 }

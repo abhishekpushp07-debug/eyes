@@ -10,6 +10,7 @@ import studio.platform.seal.TitleSeal
 import studio.platform.seal.files
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.BrokenSeal
 import studio.script.model.seal.Door
 import studio.script.model.seal.SealStatement
 import studio.script.model.seal.SealVerdict
@@ -35,7 +36,7 @@ internal class TitleFolders(
 ) {
     /** The build that waits for its invitation. Nothing when the title opens, is broken or is not here. */
     fun lock(id: TitleId): SealStatement? {
-        val known = TitleId.of(id.value).getOrNull() ?: return null
+        val known = TitleId.of(id.value).getOrNull()?.takeIf { seal.stands } ?: return null
         return if (select(known).getOrNull() == null) waiting(known, null) ?: waiting(known, folder(known)) else null
     }
 
@@ -121,6 +122,8 @@ internal fun <R> checked(read: () -> Outcome<R>): Outcome<R> =
     try {
         read()
     } catch (_: PackIntegrityFailure) {
+        mismatch()
+    } catch (_: BrokenSeal) {
         mismatch()
     } catch (_: IOException) {
         missing()
