@@ -24,10 +24,12 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What was handed in is quoted later, so a restored and a finished episode must both still know it. */
 internal class GivenAnswerTest {
@@ -66,6 +68,22 @@ internal class GivenAnswerTest {
         ask("exhibit", words)
         assertKept(null, Input.Submit(FIRST, whole))
         assertKept(null, Input.Choose(FIRST, FIRST))
+    }
+
+    /** Several crews add a number of their own to the codes of a finished episode. Two of the same would read as each other. */
+    @Test
+    fun noTwoKindsOfInputShareANumber() {
+        val other = setOf("ZERO", "ANY", "FILE")
+        val numbers =
+            ReplayCodes::class.java.declaredFields
+                .filter { it.type == Int::class.java && Modifier.isStatic(it.modifiers) && it.name !in other }
+                .associate { field ->
+                    field.isAccessible = true
+                    field.name to field.getInt(null)
+                }
+        assertTrue("LAID" in numbers && "ANSWER" in numbers)
+        assertEquals(numbers.size, numbers.values.toSet().size, "$numbers")
+        assertTrue(numbers.values.all { it < FIRST })
     }
 
     private fun assertKept(

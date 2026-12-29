@@ -7,8 +7,13 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.sitting.SittingReader
@@ -20,6 +25,7 @@ import studio.script.model.Cast
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -27,11 +33,13 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
 /** A question that is asked in a room. It is answered with a paper, and [fallback] draws it where no sitting is open. */
+@Suppress("LongParameterList")
 public class HearingPlugin(
     private val session: TitleSession,
     private val cast: Cast,
     private val pins: List<PinDef>,
     private val fallback: SurfacePlugin,
+    private val sound: RoomSound = RoomSound,
     override val kind: String = "exhibit",
 ) : SurfacePlugin {
     private val reader = SittingReader(session)
@@ -54,20 +62,51 @@ public class HearingPlugin(
         val papers = remember(state, request) { session.hisPapers(state, request.interaction, pins) }
         LaunchedEffect(here, papers) { papers?.let(here::has) }
         here.fetching(state) { session.fetched(state, request.interaction, it) }
-        val lexicon = Studio.lexicon
-        val missed = LocalAnswerMiss.current
+        val turn = hisTurn(state, view, host)
         val acts =
             HearingActs(
-                lay = { paper, mark ->
-                    val item = here.papers.first { it.paper.id == paper }.tendered(mark)
-                    val line = here.state.held?.minus(ONE)
-                    val tender = reader.tender(state, listOf(item), line) { host.submit(it.target) }
-                    here.state.answered(tender, lexicon, cast)
-                    if (tender == Tender.Unmoved) missed(state)
+                lay = { paper, mark, line ->
+                    here.lay(here.papers.first { it.paper.id == paper }.tendered(mark), line?.minus(ONE), turn)
                 },
                 fetch = here::fetch,
             )
-        hearing(remember(view) { view.sheet(cast) }, remember(view) { view.plan(cast) }, here.state, acts)
+        val shown = here.before ?: view
+        hearing(remember(shown) { shown.sheet(cast) }, remember(shown) { shown.plan(cast) }, here.state, acts)
+    }
+
+    @Composable
+    private fun hisTurn(
+        frame: SessionState,
+        view: SittingView,
+        host: SurfaceHost<Target>,
+    ) = HisTurn(
+        frame,
+        view,
+        host,
+        Around(
+            Studio.lexicon,
+            LocalAnswerMiss.current,
+            HushSenses(sound, LocalHapticPlayer.current),
+            Studio.reduceMotion,
+        ),
+        rememberCoroutineScope(),
+    )
+
+    /** Weighed in the moment he lays it down, answered after the quiet: until then the page shows what it showed before. */
+    private fun HearingPlace.lay(
+        item: Target,
+        line: Int?,
+        turn: HisTurn,
+    ) {
+        if (state.hush.paper != null) return
+        var answer: Target? = null
+        val tender = reader.tender(turn.frame, listOf(item), line) { answer = it.target }
+        turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (tender != Tender.Late && tender !is Tender.OutOfTurn) quiet(turn.view, turn.around)
+            answer?.let(turn.host::submit)
+            state.answered(tender, turn.around.lexicon, cast)
+            if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
+        }
     }
 
     private fun placeIn(
@@ -80,6 +119,21 @@ public class HearingPlugin(
     }
 }
 
+private class HisTurn(
+    val frame: SessionState,
+    val view: SittingView,
+    val host: SurfaceHost<Target>,
+    val around: Around,
+    val scope: CoroutineScope,
+)
+
+internal class Around(
+    val lexicon: Lexicon,
+    val missed: (SessionState) -> Unit,
+    val senses: HushSenses,
+    val still: Boolean,
+)
+
 /** One sitting on this phone, as long as it lasts. */
 @Stable
 internal class HearingPlace(
@@ -90,6 +144,25 @@ internal class HearingPlace(
     private var fetched = emptyList<HisPaper>()
     private var errands by mutableIntStateOf(NONE)
     val papers: List<HisPaper> get() = brought + fetched
+
+    /** What stood on the page when he laid his paper down. */
+    var before: SittingView? by mutableStateOf(null)
+        private set
+
+    suspend fun quiet(
+        view: SittingView,
+        around: Around,
+    ) {
+        val paper = state.table.reading ?: return
+        before = view
+        state.table.give()
+        try {
+            state.hush.fall(paper, around.still, around.senses)
+        } finally {
+            before = null
+            state.table.putBack()
+        }
+    }
 
     fun has(papers: List<HisPaper>) {
         brought = papers

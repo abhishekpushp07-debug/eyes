@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
@@ -41,6 +42,20 @@ internal class SittingSheetTest {
             assertEquals(45L * "We are sitting.".length, rows.first().spokenMs)
             assertEquals(1_800L, rows.maxOf { it.spokenMs })
         }
+
+    @Test
+    fun aPaperHeLaidDownIsStampedAndNobodySpeaksItsLine() {
+        val talk = listOf(spoken("Nell: \"$AT_HOME\"", "10:03"))
+        HearingSession(talk, listOf(paperQuestion(vanLine), paperQuestion(vanLine))).use { hearing ->
+            hearing.play(Target.Against(atHome, vanLine))
+            val sheet = hearing.view.sheet(hearing.cast)
+            val paper = sheet.rows.single { it.stamp.isNotEmpty() }
+            assertEquals(listOf("D-1", "Ada"), listOf(paper.stamp, paper.who))
+            assertTrue(GATE_BOOK in paper.words && paper.ours)
+            assertEquals(0L, paper.spokenMs)
+            assertEquals(AT_HOME, sheet.answered(held = null)?.words)
+        }
+    }
 
     @Test
     fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
