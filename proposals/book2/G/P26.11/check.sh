@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lib=$(realpath "$1")
+base=$(realpath "$2")
+core=$(realpath "$3")
+model="$base/script/model/src/main/kotlin/studio/script/model"
+[[ $(git hash-object "$model/ir/Op.kt") == 2edb0a329c7778589d50d28d3babe2b36f7b0fc3 ]]
+[[ $(git hash-object "$model/ir/Interaction.kt") == a89defb1ef846421693bff78d119d7af08566277 ]]
 vm=$(realpath "$2/engine/src/main/kotlin/studio/engine/vm")
 cd "$(dirname "$0")"
 out=$(mktemp -d)
@@ -27,9 +32,13 @@ done
         sed "s/Outcome<Step> {/Result = Result(pack.reduce(world, input))/"
     echo "}"
 } > "$out/Declarations.kt"
-cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
-java -Xmx320m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
+cp="$core:$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
+java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
+    "$base/kernel/src/main/kotlin/studio/kernel"/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
+    "$model"/{FrozenCollections,IdSerializers}.kt \
+    "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     -classpath "$cp" script/model/src/main/kotlin script/compiler/src/main/kotlin engine/src/main/kotlin \
     "$out/Declarations.kt" fixture engine/src/test/kotlin -d "$out/tests.jar"
-java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.ForeseenTest studio.engine.vm.ForeseenChoicesTest
+java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.ForeseenTest studio.engine.vm.ForeseenChoicesTest \
+    studio.script.compiler.bind.ForeseenPackTest

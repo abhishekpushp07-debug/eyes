@@ -1,6 +1,6 @@
 # Earlier answers
 
-Run `bash check.sh LIB BASE` with the Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB, JDK 21.
+Run `bash check.sh LIB BASE CORE` with the Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB, JDK 21. CORE is the pinned kotlinx-serialization-core-jvm 1.10.0 jar.
 The test compiles the three source roots together for access to internal declarations.
 
 The compiler takes resolved mandatory choice sites and the complete control flow, including bypass and retry edges.
@@ -48,3 +48,10 @@ delivery during restore. Discard a null result without falling back to raw repla
 This comparison cannot authenticate the save or detect a different valid playthrough.
 The host owns trusted key issuance, bounded save storage and atomicity. No production format
 tag has been allocated.
+
+Use ForeseenBinding.lower with the verified pack, a trusted publication and the resolved
+zero-based implied option in each AnsweredBy. Prompt prefixes match exactly one definition.
+A single mandatory COMMIT Ask per linked interaction must dominate the later Ask, including
+both JumpUnless successors. The analysis conservatively ignores flag correlations.
+The host compiles reference Op, InteractionDef and OptionDef with a fixture pack wrapper.
+Binding syntax, full pack verification, the real VM and durable save publication remain open.
