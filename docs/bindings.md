@@ -300,6 +300,28 @@ on = "platform"
   who cannot see or hear the clip.
 - `on` is the id of a post, story or reel further up, or of an earlier episode.
 
+## Broadcast
+
+A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
+them the window shows.
+
+```toml
+[[stream]]
+app = "beam"
+open = 'event("23:10 · Beam · Ines is live")'
+captions = ['event("Ines holds up a key")']
+effects = [{ at = 'event("The lamp goes out")', show = "lights-down" }]
+end = 'event("Beam · The broadcast has ended")'
+```
+
+- `open` is the notice of the app, a line that begins with the app's name: `* 23:10 · Beam · Ines is live · 61,204 watching`.
+- `captions` are lines that tell what the picture shows. They appear as written, beat by beat.
+- What people write in the room are ordinary messages between `open` and `end`. They need no block.
+- `effects` names a line and what happens there: `lights-down`, `white-out` or `cut`.
+- `end` may be left out. The broadcast then ends with the next scene elsewhere or with the episode.
+- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a
+  caption. Symbols become reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -339,7 +361,7 @@ on = "platform"
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
 - `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
-- `BIND_STREAM_CUE` — name a comment, a frame and a clip that exist in this live room.
+- `BIND_STREAM_CUE` — open with a notice of the app and point at lines that tell what the picture shows.
 - `BIND_EDIT_LINE` — name the message that was changed and give its earlier words.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
 - `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
