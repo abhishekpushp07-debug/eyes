@@ -17,3 +17,10 @@ responsible for event sequence validation. Deletion can remain pending offline.
 Isolated JVM presentation contract only. P41.04 binding, approved copy, policy destination,
 production encoding and persistence, Android semantics and both screenshot checks are open.
 The test port captures bytes in memory. No live service, acceptance or release evidence.
+
+Hold both grant objects, then delete without any sent IDs. The action completes immediately.
+Both switches retain their values, but the old objects must fail identity checks even after
+that instant completion. With a sent ID and no connection, the same retirement must already
+hold while the deletion is pending. The tests exercise both paths. Producers must check
+the exact captured grant before admission and stay paused while deletion is pending.
+Other deletion entry points still need the same P46.02 hook before calling ForgetRequest.

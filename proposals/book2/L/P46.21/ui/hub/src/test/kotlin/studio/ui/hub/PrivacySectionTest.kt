@@ -103,10 +103,26 @@ class PrivacySectionTest {
         assertTrue(queue.pending(Usage).isEmpty())
     }
 
+    @Test fun instantDeletionRetiresHeldWorkWithoutChangingEitherChoice() {
+        prepare()
+        val held = Purpose.entries.associateWith { consent.state(it) as ConsentState.Granted }
+        section.deleteReports()
+        assertFalse(forget.pending)
+        assertTrue(deleted.isEmpty())
+        assertTrue(disk.data.isEmpty())
+        for ((purpose, grant) in held) {
+            val current = consent.state(purpose)
+            assertEquals(grant, current)
+            assertNotSame(grant, current)
+        }
+    }
+
     @Test fun deletionShowsPendingWhileOfflineAndRetiresOnlyKnownIds() {
         prepare()
         queue.reserveUsage(id)
+        val held = consent.state(Diagnostics)
         section.deleteReports()
+        assertNotSame(held, consent.state(Diagnostics))
         assertTrue(section.view(true).deletionPending)
         assertNull(section.view(true).preview)
         assertTrue(deleted.isEmpty())

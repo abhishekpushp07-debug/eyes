@@ -59,5 +59,8 @@ class PrivacySection(
         if (enabled) consent.grant(purpose, answer == AgeAnswer.Adult) else consent.decline(purpose)
     }
 
-    fun deleteReports() = forget.request()
+    fun deleteReports() {
+        consent.invalidatePendingWork()
+        forget.request()
+    }
 }
