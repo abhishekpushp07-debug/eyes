@@ -110,10 +110,10 @@ old completion even when the original asset appears again.
 ## Pair pressure during replacement
 
 With the same `h` and `texture`, point `pair` at H P37.14 from
-`bc75547eb87a717ca1554780edb492f2c589bbcb` and run
+`f8efc366edcae0e28d7d420b7975dd7c9fab041a` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and two
-Reference cases. The shared baseline leaves 19 bytes under the pair ceiling
+This also runs H's ObjectPair tests, the ten Mid allocation cases and six
+Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
 returns either just before the eviction lock or after critical pressure during
@@ -125,6 +125,24 @@ different allocations. Count each once even when the preload and viewer
 both hold it. After publication, stop the meter and release both preloads.
 The last upper refund fails. On recovery only 11 bytes fit. Retry the upper
 refund and exactly eight more fit. A duplicate cannot spend the lower slot.
+
+Four closing cases vary each ceiling independently. A seven-byte scratch
+worker returns just before the eviction lock. The previous eight-byte draw
+still counts against the platform even if the viewer drops its buffer.
+
+| Viewer bytes | Platform bytes | Evict upper buffer | Upper and lower after selection |
+| ---: | ---: | --- | --- |
+| 20 | 20 | No | Both live |
+| 19 | 20 | Yes | Matching still, live |
+| 20 | 19 | No | Both matching stills |
+| 19 | 19 | Yes | Both matching stills |
+
+A separate cancelled worker fills the remaining four or eleven bytes.
+Close the viewer, release the staged handles and fail the upper draw refund.
+After meter recovery and critical pressure, even one new byte must fail.
+Retrying that draw pays for exactly eight bytes of replacement. Only terminal
+worker cleanup allows the replacement to grow by the outstanding amount.
+Repeated closure and duplicate refunds create no additional space.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
