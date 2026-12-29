@@ -24,7 +24,7 @@ One app-scoped sender uses the same writer as consent and the queue. At each ope
 it selects a queue entry and the current grant by reference. ConsentStore must return a stable object per grant
 and replace it on re-grant even when both grants have identical values. Only one immediate callback may
 proceed. Nested triggers, repeated callbacks and callbacks after return or failure cannot send. Final
-admission checks conditions and the same grant before resolving the ID. The 14 trials use synthetic
+admission checks conditions and the same grant before resolving the ID. The 24 trials use synthetic
 bytes and a fake port. Nothing connects or schedules work. Supply monotonic milliseconds and the
 current deletion flag. Five minutes separate
 attempts. Temporary failures double that interval up to an hour, plus zero to thirty seconds of jitter.
@@ -37,8 +37,15 @@ The real gate must wrap just the immediate submission, with queue preparation co
 Serialize deletion, writes and submission on one queue instance. A body-free selection and
 grant cross the gate. Check the selection at reservation and at final body lookup. Cancelling
 a row and inserting another under its ID cannot authorize that row. Keep IDs unique across
-restarts and remote operations. The selection guards only synchronous admission, through
-the start of post.
+restarts and remote operations. Pass the original selection to P46.06 `finishUsage` after
+the synchronous post returns. A stale reply cannot retire a replacement under the same ID.
+
+To reproduce, grant Usage, enqueue one body and decline Usage inside the fake post before
+returning 204. Previously the sender required the removed body and threw. The test now
+expects an empty queue and the original deletion reference. For the replacement case,
+clear the body and reference inside post, enqueue a different body with the same ID and
+return 400. The sender counts the rejection but leaves the replacement and its reservation
+intact. The tests also cover 2xx after deletion, cross-purpose reuse, 500 and timeout.
 
 P46.06 is a draft. P46.07, P44.21 and all gates and holds remain open. Integration still needs the real
 outbound gate, cancellable transport with final consent at consumption, validated bodies, durable timing

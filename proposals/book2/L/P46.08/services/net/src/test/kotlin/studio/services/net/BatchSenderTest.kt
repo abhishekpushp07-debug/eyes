@@ -21,6 +21,7 @@ object BatchSenderTest {
         var status: Int? = 204
         var gate = UsageGate { it() }
         var atGate: () -> Unit = {}
+        var duringPost: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
         val queue = BatchQueue(object : QueueFile {
@@ -35,6 +36,7 @@ object BatchSenderTest {
             gate.send(block)
         }, { bytes ->
             bodies += bytes.single().toInt()
+            duringPost()
             day += daysDuringPost
             status
         }, { 1234L })
@@ -231,6 +233,37 @@ object BatchSenderTest {
             check(reads == 3 && queue.pending(Usage).isEmpty())
             check(queue.remembered() == if (retry) listOf(id(1)) else emptyList())
         }
-        println("BatchSenderTest PASS 14 trials including callback lifetime, re-grant, cancellation and ID reuse")
+        for (reply in listOf(204, 400, 500, null)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            status = reply
+            duringPost = { consent.decline(Usage) }
+            sender.trigger()
+            triggerAt(4_000_000)
+            check(bodies == listOf(1) && queue.pending(Usage).isEmpty())
+            check(queue.remembered() == if (reply == 400) emptyList() else listOf(id(1)))
+            check(sender.rejected == if (reply == 400) 1 else 0)
+        }
+        for (reply in listOf(200, 400)) {
+            for (replacement in listOf(null, Usage, Diagnostics)) with(Trial()) {
+                consent.grant(Usage, true)
+                enqueue(1)
+                status = reply
+                duringPost = {
+                    queue.clearPending()
+                    queue.forget(setOf(id(1)))
+                    if (replacement != null) {
+                        check(queue.append(replacement, id(1), byteArrayOf(2)))
+                        if (replacement == Usage) check(queue.reserveUsage(id(1)) == BatchQueue.Reservation.First)
+                    }
+                }
+                sender.trigger()
+                check(bodies == listOf(1) && sender.rejected == if (reply == 400) 1 else 0)
+                check(queue.remembered() == if (replacement == Usage) listOf(id(1)) else emptyList())
+                if (replacement == null) check(queue.pending(Usage).isEmpty())
+                else check(queue.body(replacement, id(1))?.single() == 2.toByte())
+            }
+        }
+        println("BatchSenderTest PASS 24 trials including withdrawal, deletion and replacement during post")
     }
 }

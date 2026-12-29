@@ -67,7 +67,6 @@ class BatchSender(
         // The same day, words and batch ID can recur after withdrawal.
         if (!eligible(window()) || consent.state(Usage) !== grant) return
         queue.reserveUsage(selection) ?: return
-        val id = selection.id
         val ready = window()
         val body = if (eligible(ready) && consent.state(Usage) === grant) queue.usageBody(selection) else null
         if (body == null) {
@@ -76,11 +75,9 @@ class BatchSender(
         }
         lastAttempt = ready.elapsedMillis
         when (post(body) ?: 0) {
-            in 200..299 -> check(queue.accepted(id))
+            in 200..299 -> queue.finishUsage(selection, accepted = true)
             400 -> {
-                queue.discard(Usage, id)
-                // An earlier attempt may already have reached the collector.
-                queue.cancelUsage(selection)
+                queue.finishUsage(selection, accepted = false)
                 rejected++
             }
             else -> {
