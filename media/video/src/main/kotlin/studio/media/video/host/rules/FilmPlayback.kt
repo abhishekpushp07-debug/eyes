@@ -27,6 +27,7 @@ internal class FilmPlayback(
     loop: Boolean,
     private val engine: StudioVideo,
 ) : ClipSequence,
+    Follower,
     DeckEvents {
     private val first = FilmPiece(clip, loop)
     private val timeline = Timeline(listOf(first), engine.host.nowMs)
@@ -46,6 +47,7 @@ internal class FilmPlayback(
     private var main = false
     private var heard = false
     private var rate = NORMAL
+    private var nudge = NORMAL
     var closed: Boolean = false
         private set
 
@@ -125,7 +127,25 @@ internal class FilmPlayback(
         if (!ready() || (times != HALF && times != NORMAL)) return
         rate = times
         timeline.half(times == HALF)
-        reel?.deck?.speed(rate)
+        reel?.deck?.speed(rate * nudge)
+    }
+
+    override fun nudge(times: Float) {
+        if (times == nudge) return
+        nudge = times
+        reel?.deck?.speed(rate * nudge)
+    }
+
+    override fun millis(): Long {
+        frame()
+        return timeline.millis()
+    }
+
+    override fun place(millis: Long): Boolean {
+        frame()
+        if (reel?.leads == true) return false
+        timeline.follow(timeline.passed, millis)
+        return true
     }
 
     override fun next(
@@ -195,7 +215,7 @@ internal class FilmPlayback(
         if (granted && reel == null && usable && !tired && !bereft) {
             val deck = engine.host.decks.open(this, small)
             surface?.let(deck::surface)
-            deck.speed(rate)
+            deck.speed(rate * nudge)
             deck.audible(main)
             Reel(deck, timeline, engine.host.nowMs).also { reel = it }.load()
         } else {
