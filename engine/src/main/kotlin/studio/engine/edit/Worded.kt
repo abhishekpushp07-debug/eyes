@@ -1,0 +1,154 @@
+package studio.engine.edit
+
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.ItemsPrefix
+import studio.engine.director.RevealedWorld
+import studio.engine.session.HistoryItem
+import studio.engine.session.SessionState
+import studio.engine.world.Ctx
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
+import studio.kernel.SeasonId
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.StoryLine
+
+/** The rows of [ctx] as they read now: the last words where they stand, and no row for a line that only brought them. */
+public fun RevealedWorld.worded(ctx: Ctx): ItemsPrefix = changes(ctx)?.rows ?: items(ctx)
+
+/** The messages of [ctx] with new words, by sequence, and the minute of the last change where the story gives one. */
+public fun RevealedWorld.editedAt(ctx: Ctx): Map<Int, StoryInstant?> = changes(ctx)?.editedAt.orEmpty()
+
+/**
+ * The lines that gave message [seq] its words, its own first. To keep what it says now is to save a pin on the last of
+ * them, and the message counts as kept when any of them is saved.
+ */
+public fun RevealedWorld.sources(
+    ctx: Ctx,
+    seq: Int,
+): List<Int> =
+    changes(ctx)
+        ?.wordings
+        ?.sources(seq)
+        .orEmpty()
+        .ifEmpty { listOf(seq) }
+
+/**
+ * What the player holds with [pin]: a message with its first words, or, for the line of an edit, the message with the words
+ * and the minute of that edit. It never changes afterwards.
+ */
+internal fun SessionState.kept(pin: PlayerPin): Item? {
+    if (pin.episode != episode.episode) return null
+    val context = OpContext.InThread(pin.thread)
+    val rows = view.items(context)
+    val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) ?: return null
+    val event = (row as? Item.Pill)?.event?.takeIf { it.kind == Edit.EDITED } ?: return row
+    val writer = view.changes(context)?.wordings?.writer(row.seq, event) ?: return row
+    return Item.Bubble(row.seq, row.at, writer, Body.Text(event.fields[Edit.WORDS] ?: return row))
+}
+
+/** The words of now, by thread and sequence. Null words were taken down. Search indexes them in place of the first ones. */
+internal val RevealedWorld.lastWords: Map<Ctx, Map<Int, String?>>
+    get() =
+        changed.entries.associate { (thread, changes) ->
+            OpContext.InThread(thread) to changes.wordings.run { changed.associateWith { now(it)?.text } }
+        }
+
+/** Changes that found no message in this episode. Theirs may stand in an earlier one. */
+internal val RevealedWorld.strayEdits: Int get() = changed.values.sumOf { it.strays }
+
+/** Only the threads with a line that could change a message. All others cost one walk over their rows. */
+internal fun RevealedWorld.changedThreads(): Map<ThreadId, Changes> =
+    buildMap {
+        for (thread in raw.threads.keys) {
+            val rows = items(OpContext.InThread(thread))
+            if (rows.any(Item::changesAnother)) put(thread, changes(rows))
+        }
+    }
+
+private fun RevealedWorld.changes(ctx: Ctx): Changes? = (ctx as? OpContext.InThread)?.let { changed[it.id] }
+
+private fun RevealedWorld.changes(rows: ItemsPrefix): Changes {
+    val key = raw.episode
+    val edits = pack.edits
+    val lines = rows.map { row -> Line(pcOf(row.seq)?.let { StoryLine(key.season, key.episode, it) }, row) }
+    // What stood there before the story is older than anything said in an earlier episode.
+    val earliest = if (key.episode > FIRST_EPISODE) FIRST else Int.MIN_VALUE
+    val wordings = Wordings(lines, edits, raw.cast, earliest)
+    val away = edits.filter { it.of.episode != it.at.episode }.mapTo(mutableSetOf<StoryLine?>()) { it.at }
+    return Changes(rows, revealed, wordings, lines.filter { it.op in away }.mapTo(mutableSetOf()) { it.seq })
+}
+
+/** A line in [elsewhere] changes a message of an earlier episode. It is no row here either: that message has the change. */
+internal class Changes(
+    lines: ItemsPrefix,
+    revealed: Int,
+    val wordings: Wordings,
+    elsewhere: Set<Int>,
+) {
+    val rows: ItemsPrefix
+    val editedAt =
+        wordings.changed
+            .associateWith { wordings.now(it) }
+            .filterValues { it?.text != null }
+            .mapValues { it.value?.changedAt }
+    val strays = lines.count { it.changesAnother && it.seq !in wordings.spent }
+
+    init {
+        val now = lines.mapNotNull { row -> wordings.row(row.seq, row).takeUnless { row.seq in elsewhere } }
+        rows = ItemsPrefix(now.toPersistentList(), revealed, told = lines)
+    }
+}
+
+/** The rows of a season as they read now. [same] keeps one object for one text. */
+internal fun List<HistoryItem>.worded(
+    edits: List<Edit>,
+    cast: Cast,
+    season: SeasonId,
+    same: (HistoryItem) -> HistoryItem,
+): List<HistoryItem> {
+    val lines =
+        filterNot { it.repeated }.map { row ->
+            Line(row.op?.let { StoryLine(season, row.episode, it) }, row.item, row.seq)
+        }
+    val wordings = Wordings(lines, edits, cast)
+    return mapNotNull { row ->
+        if (row.repeated) return@mapNotNull row
+        val now = wordings.row(row.seq, row.item) ?: return@mapNotNull null
+        if (now === row.item) row else same(row.copy(item = now))
+    }
+}
+
+/** Every episode begins with the same old rows. Only the first ones count. */
+private val HistoryItem.repeated: Boolean get() = item.seq < FIRST && episode > FIRST_EPISODE
+
+internal val Item.changesAnother: Boolean
+    get() = this is Item.Pill && (event.kind == Edit.EDITED || event.kind == Edit.DELETED)
+
+internal val EpisodePack?.edits: List<Edit> get() = this?.let(EditTable.TABLE::of)?.edit.orEmpty()
+
+private fun Wordings.row(
+    seq: Int,
+    item: Item,
+): Item? =
+    when {
+        seq in spent -> null
+        item is Item.Bubble -> item.saying(now(seq))
+        else -> item
+    }
+
+private fun Item.Bubble.saying(words: Wording?): Item =
+    when {
+        words == null || words.before.isEmpty() -> this
+        words.text == null -> Item.Deleted(this)
+        else -> copy(body = Body.Text(words.text))
+    }
+
+private const val FIRST = 0
+private const val FIRST_EPISODE = 1

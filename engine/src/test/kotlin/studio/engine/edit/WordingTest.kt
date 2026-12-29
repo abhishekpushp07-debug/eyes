@@ -142,6 +142,14 @@ internal class WordingTest {
     }
 
     @Test
+    fun newWordsWithoutARowPassAPictureBy() {
+        val photo = Line(at(2), Item.Bubble(2, night + 2, ann.id, Body.Media("photo")))
+        val after = wordings(listOf(said(1, "One"), photo, system(3, "msg.edited", "who" to "Ann", "text" to "Two")))
+        assertEquals("Two", after.now(1)?.text)
+        assertEquals(setOf(3), after.spent)
+    }
+
+    @Test
     fun aChangeThatFindsNoMessageStaysAnOrdinaryLine() {
         val lines =
             listOf(
