@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **112 hand-written top-level types** against a limit of 120. The full JVM inventory has 371 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **114 hand-written top-level types** against a limit of 120. The full JVM inventory has 374 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -12,6 +12,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 
 | Public type | Purpose |
 | --- | --- |
+| `studio.engine.bench.Clarity` | What an ear catches of a sound: the sound itself, something without a name, or nothing. |
+| `studio.engine.bench.HearingKt` | Holds the public functions of Hearing.kt. |
+| `studio.engine.bench.Mix` | The faders from 0 to 100 and the turn of the head from -100, left, to 100, right. |
 | `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
 | `studio.engine.director.Ambient$$serializer` | Encodes and restores a Ambient value. |
 | `studio.engine.director.Ambient$Companion` | Supplies the serializer for Ambient. |
