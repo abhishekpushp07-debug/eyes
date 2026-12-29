@@ -16,7 +16,7 @@ import season_reports as reports
 SHEET = Path(__file__).resolve().parents[2] / "docs/book3/endings.csv"
 HEAD = ["title", "ending", "build", "day", "phone", "note"]
 RUNS = "ending:"
-PHONES = ("floor", "reference")
+PHONES = ("floor", "middle", "reference")
 
 
 def is_day(text):
@@ -54,7 +54,7 @@ def judge(sheet, known, title, build):
         if bad or len(line) != len(HEAD):
             # The field is named and never quoted: it may hold what must not be printed.
             wrong.append(f"endings.csv, line {number}: {', '.join(bad) or 'too many fields'}")
-        elif row["title"] == title and row["ending"] not in known:
+        elif known and row["title"] == title and row["ending"] not in known:
             wrong.append(f"endings.csv, line {number}: {title} has no ending {row['ending']}")
         elif (row["title"], row["build"]) == (title, build[:12]):
             reached.add(row["ending"])

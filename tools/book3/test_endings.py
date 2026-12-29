@@ -47,7 +47,8 @@ class EndingsTest(unittest.TestCase):
         self.assertEqual(FAILED, endings.judge("", KNOWN, "p75", BUILD).word)
 
     def test_no_known_ending_is_no_pass(self):
-        self.assertEqual(WAITING, self.judge(known=[]).word)
+        for lines in ((), (line(),)):
+            self.assertEqual(WAITING, self.judge(*lines, known=[]).word)
         self.assertEqual(KNOWN, endings.ids({"numbers": {"seasons": 9, "ending:home": 4, "ending:away": 5, "ending:late": 0}}))
 
     def test_the_real_sheet_is_in_order(self):

@@ -20,7 +20,7 @@ The line looks like this:
 | ending | The ending you have reached. Delete the lines of the others. |
 | build | Which state of the game you had on the phone. Copied, never guessed: an ending in an older state does not count for the new one. |
 | day | The day on which you reached it: year, month, day. |
-| phone | `floor` for a weak phone with 4 GB of memory, `reference` for a strong one. |
+| phone | `floor` for a weak phone with 4 GB of memory, `reference` for a strong new one, `middle` for one in between. |
 | note | The number of your page for the owner. `0` when you have written none. |
 
 **3. Put the line at the end of `docs/book3/endings.csv`.** Your name does not belong there, and there is no field for it.
