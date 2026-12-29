@@ -32,7 +32,7 @@ internal object StoreRoom {
     val place: PlaceRef =
         reader.decodeFromJsonElement(
             PlaceRef.serializer(),
-            named(reader.parseToJsonElement(Fixtures.read("$HOME/stand-in/storeroom.json"))),
+            named(reader.parseToJsonElement(Fixtures.read("$HOME/assets/place/storeroom.json"))),
         )
 
     private fun named(part: JsonElement): JsonElement =

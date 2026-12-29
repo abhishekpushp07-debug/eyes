@@ -45,15 +45,15 @@ internal class FakePlaceTest {
         runTest {
             val viewer = open()
             viewer.go(PlaceView.Inside("b"), PlaceLook(0.0))
-            assertNull("both things on this line are behind", viewer.middle())
+            assertEquals("both things on this line are behind", emptyList<String>(), viewer.ahead())
             viewer.go(PlaceView.Inside("a"))
 
-            suspend fun beside(metres: Double): String? {
+            suspend fun beside(metres: Double): List<String> {
                 val at = checkNotNull(viewer.sight.value.project(ScenePoint(3.0 + metres, 1.5, -2.0)))
                 return viewer.pick((at.x * WIDTH).toFloat(), (at.y * HEIGHT).toFloat())
             }
-            assertEquals("near", beside(0.15))
-            assertNull(beside(0.3))
+            assertEquals(listOf("near"), beside(0.15))
+            assertEquals(emptyList<String>(), beside(0.3))
         }
 
     @Test
