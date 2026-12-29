@@ -8,8 +8,8 @@ java -cp /tmp/span-clock.jar studio.ui.phone.SpanClockTestKt
 java -cp /tmp/span-clock.jar studio.ui.phone.SpanClockShotsTestKt
 ```
 
-Retain one SpanClock per visit. Pass the bound start minute, run.entered and the initial
-rate. Supply a localized description of both times and a shared Tick request. The owner
+Retain one SpanClock per visit. Pass the bound start epoch minute as a Long,
+run.entered and the initial rate. Supply a localized description of both times and a shared Tick request. The owner
 passes the span and rate from the same selected sample, including at edits, pause and
 return. Null or zero remaining permanently closes this slot and restores the ordinary clock.
 

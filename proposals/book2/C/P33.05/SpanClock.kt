@@ -5,7 +5,7 @@ import studio.engine.director.SpanState
 
 /** One status-bar slot per retained visit. Only the selected director owner supplies samples. */
 class SpanClock(
-    private val firstMinute: Int,
+    private val firstMinute: Long,
     entered: SpanState,
     initialRate: Rate,
     private val describe: (time: String, end: String) -> String,
@@ -13,29 +13,30 @@ class SpanClock(
 ) {
     data class Label(val time: String, val end: String, val alertEnd: Boolean, val description: String)
 
-    private val end = entered.endsAt.minute
+    private val end = entered.endsAt.epochMinute
     private val length = end - firstMinute
     private val capMs = entered.totalMs / initialRate.allowance()
     private var elapsedMs = 0L
     private var remainingSeconds = length * 60L
-    private var minute = -1
+    private var minute = -1L
     var label: Label? = null
         private set
 
     init {
-        require(firstMinute in 0..end && capMs in 60_000..150_000)
+        require(firstMinute in 0L..end && capMs in 60_000..150_000)
+        require(length <= Long.MAX_VALUE / 60 / capMs)
         sample(entered, initialRate, false)
     }
 
     private fun Rate.allowance() = if (this == Rate.Untimed) 1L else Rate.Standard.units / units
 
-    private fun time(at: Int): String {
+    private fun time(at: Long): String {
         val hour = (at / 60 % 24).toString().padStart(2, '0')
         return hour + ":" + (at % 60).toString().padStart(2, '0')
     }
 
     fun sample(span: SpanState?, rate: Rate, haptics: Boolean) {
-        if (span == null || span.remainingMs == 0L || length == 0) {
+        if (span == null || span.remainingMs == 0L || length == 0L) {
             elapsedMs = capMs
             label = null
             return
@@ -43,14 +44,14 @@ class SpanClock(
         // A rate edit rescales only the remainder. Round it up as in the director and the bound cue schedule.
         val scale = rate.allowance()
         val progress = capMs - (span.remainingMs + scale - 1) / scale
-        if (span.endsAt.minute != end || progress !in elapsedMs..<capMs) return
+        if (span.endsAt.epochMinute != end || progress !in elapsedMs..<capMs) return
         elapsedMs = progress
         val timed = rate != Rate.Untimed
         val seconds = length * 60L - elapsedMs * length * 60 / capMs
         val mark = seconds in 1..5 || (seconds in 10..50 && seconds % 10 == 0L)
         val request = mark && seconds < remainingSeconds && haptics && timed && label?.alertEnd == true
         remainingSeconds = seconds
-        val current = firstMinute + (elapsedMs * length / capMs).toInt()
+        val current = firstMinute + elapsedMs * length / capMs
         if (minute != current || label?.alertEnd != timed) {
             minute = current
             val now = time(current)

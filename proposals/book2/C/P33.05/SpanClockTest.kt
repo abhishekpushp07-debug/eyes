@@ -110,10 +110,23 @@ private fun fractionalTurn() {
     }
 }
 
+private fun longEpochAcrossMidnight() {
+    val midnight = 1_440L * 3_000_000
+    val visit = RealtimeRun(120_000, StoryInstant(midnight + 1), emptyList())
+    val host = checkNotNull(visit.restore(visit.checkpoint(), 0))
+    val clock = SpanClock(midnight - 1, visit.entered, Rate.Standard, { a, b -> "$a / $b" }) {}
+    check(clock.label?.description == "23:59 / 00:01")
+    check(host.tick(60_000))
+    val sample = visit.checkpoint()
+    clock.sample(sample.span, sample.rate, false)
+    check(clock.label?.description == "00:00 / 00:01")
+}
+
 fun main() {
     minuteAndMarks()
     pauseReturnAndRateHistory()
     manualAndMuted()
     fractionalTurn()
-    println("P33.05 4/4, one label change at 60,000 ms, six motion steps, ten tick requests")
+    longEpochAcrossMidnight()
+    println("P33.05 5/5, one label change at 60,000 ms, six motion steps, ten tick requests")
 }
