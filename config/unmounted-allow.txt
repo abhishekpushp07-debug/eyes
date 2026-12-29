@@ -34,3 +34,8 @@ surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt S08's captions of the 
 app/src/main/kotlin/studio/app/book3/PanelHost.kt S05's panel in the app, mounted with P57.23.
 panel/src/main/kotlin/studio/panel/ScreenMark.kt S05's mark in a picture of the screen, used by the trace of P57.17.
 ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt S05's button in the settings, mounted with P57.23.
+apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
+engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
+sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
+surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
+ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
