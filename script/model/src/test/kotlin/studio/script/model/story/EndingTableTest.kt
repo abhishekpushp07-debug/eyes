@@ -10,7 +10,9 @@ import studio.script.model.story.EndingTable.Row
 import studio.script.model.story.EndingTable.Settled
 import studio.script.model.story.EndingTable.Turn
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class EndingTableTest {
     private val left = Settled(FINALE, QUESTION, LEFT)
@@ -46,6 +48,17 @@ internal class EndingTableTest {
             setOf(right),
         )) {
             assertEquals("shut", table.of(flags("B"), settled)?.id?.value)
+        }
+    }
+
+    /** A comma between two choices means both. */
+    @Test
+    fun aRowMayAskForTwoChoices() {
+        val early = Settled(FINALE.dec(), QUESTION, LEFT)
+        val both = Row(chose = listOf(early, right))
+        assertTrue(both.holds(emptySet(), setOf(left, early, right)))
+        for (missing in listOf(setOf(early), setOf(right), setOf(left, early))) {
+            assertFalse(both.holds(emptySet(), missing), "$missing")
         }
     }
 

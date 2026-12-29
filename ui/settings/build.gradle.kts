@@ -9,5 +9,6 @@ android {
 dependencies {
     api(libs.immutable)
     implementation(project(":ui:kit"))
+    implementation(project(":panel"))
     testImplementation(libs.activity.compose)
 }

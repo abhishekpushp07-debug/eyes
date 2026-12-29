@@ -18,6 +18,8 @@ internal class VoiceBus(
     private val ramp = GainRamp()
     private var level = UNITY
 
+    private val calling get() = lease?.call == true
+
     val inUse: Boolean
         get() = lease != null || interrupted != null || slot?.state?.value?.phase in ACTIVE
 
@@ -25,7 +27,7 @@ internal class VoiceBus(
         next: AudioSlot,
         volume: (Float) -> Unit,
     ) {
-        disconnect()
+        release()
         slot = next
         output = volume
         volume(level)
@@ -36,27 +38,39 @@ internal class VoiceBus(
     /** A note that a lease has silenced reports its pause late. It must not lift the duck of what speaks now. */
     fun speaks(owner: AudioSlot): Boolean = owns(owner) && lease == null
 
-    fun disconnect() {
+    /** The page of the notes is gone. A lease is not theirs and goes on. */
+    fun release() {
         val previous = slot
         slot = null
         output = {}
         interrupted = null
         previous?.pause()
-        policy.speaking(false)
+        if (lease == null) policy.speaking(false)
+    }
+
+    fun disconnect() {
+        release()
         endLease()
     }
 
-    /** The newest wins, so a page that is gone without closing its lease cannot block the next one. */
+    /**
+     * The newest wins, so a page that is gone without closing its lease cannot block the next one. Only a [call] is
+     * never silenced by anything but another call.
+     */
     fun lease(
         silence: () -> Unit,
         volume: (Float) -> Unit,
+        alone: Boolean,
+        call: Boolean,
         freed: () -> Unit,
     ): AutoCloseable? {
+        if (calling && !call) return null
         pause(false)
         if (!policy.resumeClip() || !focus()) return null
+        policy.alone = alone
         ramp.initialize(UNITY)
         volume(level)
-        return Lease(silence, volume, freed).also { lease = it }
+        return Lease(silence, volume, call, freed).also { lease = it }
     }
 
     private fun endLease() {
@@ -67,7 +81,7 @@ internal class VoiceBus(
     }
 
     fun prepare(owner: AudioSlot): Boolean {
-        if (!owns(owner)) return false
+        if (!owns(owner) || calling) return false
         cancel()
         endLease()
         if (!policy.resumeClip() || !focus()) return false
@@ -120,6 +134,7 @@ internal class VoiceBus(
     private inner class Lease(
         val silence: () -> Unit,
         val volume: (Float) -> Unit,
+        val call: Boolean,
         private val freed: () -> Unit,
     ) : AutoCloseable {
         override fun close() {

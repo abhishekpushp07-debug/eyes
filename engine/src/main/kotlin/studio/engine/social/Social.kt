@@ -1,8 +1,10 @@
 package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
 import studio.engine.query.unreadCount
@@ -23,6 +25,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.Moment
 import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmTable
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
 
@@ -84,17 +87,21 @@ public object Social {
     public fun frames(
         frame: SessionState,
         line: Line,
-    ): Set<Int> =
+    ): PersistentSet<Int> =
         frame.view.raw.inventory.playerPins
             .filter { it.copy(part = null) == line.place }
             .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
+            .toPersistentSet()
 
     /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
     public fun film(
         frame: SessionState,
         past: Past,
         reel: Reel,
-    ): FilmDef? = (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { it.pack?.let(FILMS::of)?.get(reel.clip) }
+    ): FilmDef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
+            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+        }
 
     /** The broadcast that runs on [app], or has just ended. */
     public fun room(
