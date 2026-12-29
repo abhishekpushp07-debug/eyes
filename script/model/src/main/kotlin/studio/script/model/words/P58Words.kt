@@ -31,9 +31,9 @@ public object P58Words {
                 ),
             PAD_DOTS to
                 Line(
-                    "Isme {count} dots hain. Time nahi gaya",
-                    "इसमें {count} बिंदु हैं। समय नहीं गया",
-                    "It has {count} dots. No time lost",
+                    "Kam se kam {count} dots. Time nahi gaya",
+                    "कम से कम {count} बिंदु। समय नहीं गया",
+                    "At least {count} dots. No time lost",
                 ),
             PAD_TRY to Line("Try karo", "आज़माओ", "Try"),
             PAD_DELETE to Line("Hatao", "हटाओ", "Delete"),
