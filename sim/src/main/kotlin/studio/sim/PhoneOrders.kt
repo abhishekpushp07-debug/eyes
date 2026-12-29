@@ -148,9 +148,10 @@ internal class PhoneOrders(
         needs: MutableSet<Any>,
     ) {
         options.forEach { option ->
+            // One way to the option is enough: a message on two phones is found on the one in the hand.
+            val ways = option.pins.map(::setOf) + option.targets.map { it.needs().toSet() }
+            if (ways.none(gives::containsAll)) needs.addAll(ways.flatten())
             gives.addAll(option.flags)
-            needs.addAll(option.pins)
-            option.targets.forEach { needs.addAll(it.needs()) }
         }
         val on =
             when (val place = anchor) {
