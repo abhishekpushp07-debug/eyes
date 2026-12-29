@@ -20,6 +20,7 @@ import studio.script.compiler.incremental.InputSnapshot
 import studio.script.compiler.incremental.OrderedWitness
 import studio.script.compiler.incremental.ProjectionFiles
 import studio.script.compiler.incremental.SourceNames
+import studio.script.compiler.incremental.WitnessedPack
 
 class CompileCacheTest {
     @get:Rule val temp = TemporaryFolder()
@@ -257,6 +258,74 @@ class CompileCacheTest {
         assertEquals(listOf("1", "2"), compiled)
     }
 
+    @Test fun deletingOrRestoringBindingsDuringRejectionKeepsTheCapturedDiagnostic() {
+        val cache = CompileCache(File(temp.root, "packs"), "rejection")
+        val source = episodes[1].copy(
+            sourceNames = SourceNames("moved/s", "moved/b"), inventory = input("members", "peer"),
+        )
+        val sources = listOf(episodes.first(), source)
+        val binding = source.bindings
+        val good = "targets = [\r\n  'peer'\r\n# note\r\n]"
+        val bad = "targets = [\r\n# note\r\n  'gone'\r\n]"
+        binding.writeText(good)
+        val stamp = binding.lastModified()
+        fun save(text: String) {
+            binding.writeText(text)
+            assertEquals(good.length.toLong(), binding.length())
+            assertTrue(binding.setLastModified(stamp))
+        }
+        fun lower(beforeReport: () -> Unit = {}): Map<String, WitnessedPack> {
+            compiled.clear()
+            return cache.buildWithWitness(manifest, cast, sources, { row, key ->
+                compiled += row.id
+                val ref = row.inventory?.let { members ->
+                    val target = row.bindings.bytes().decodeToString().substringAfter('\'').substringBefore('\'')
+                    val valid = target == members.bytes().decodeToString()
+                    if (!valid) beforeReport()
+                    // Resolve the excerpt after a save or withdrawal, still from this capture.
+                    val lines = row.bindings.bytes().decodeToString().lines()
+                    val line = lines.indexOfFirst { it.contains('\'') }
+                    val path = checkNotNull(row.sourceNames).bindings
+                    val location = "$path:${line + 1}:${lines[line].indexOf('\'') + 1}"
+                    require(valid) { "$location ${lines[line].trim()}" }
+                    location
+                } ?: row.id
+                val pack = row.script.bytes()
+                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), ref.encodeToByteArray())
+                CompiledEpisode(pack, EpisodeSummary(), witness)
+            }, { checks += it })
+        }
+        val first = lower()
+        val plan = first.map { it.key to it.value.witness.generation }
+        fun matches() = cache.matchesPlan(manifest, cast, sources, plan, checks.first())
+        assertTrue(matches())
+        for (restore in listOf(false, true)) {
+            save(bad)
+            assertTrue(!matches())
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                lower {
+                    assertTrue(binding.delete())
+                    assertTrue(!matches())
+                    if (restore) save(good)
+                }
+            }
+            assertEquals("moved/b:3:3 'gone'", failure.message)
+            assertEquals(listOf("2"), compiled)
+            assertEquals(restore, matches())
+            if (!restore) {
+                assertThrows(java.io.IOException::class.java) { lower() }
+                assertTrue(compiled.isEmpty())
+            }
+            assertEquals(1, checks.size)
+        }
+        val restored = lower()
+        assertTrue(compiled.isEmpty())
+        assertEquals(2, checks.size)
+        assertEquals(plan, restored.map { it.key to it.value.witness.generation })
+        assertEquals("moved/b:2:3", restored.getValue("2").witness.bytes().decodeToString())
+        assertArrayEquals(first.getValue("2").pack, restored.getValue("2").pack)
+    }
+
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
         val original = build()
         assertEquals(episodes.map { it.id }, compiled)
@@ -308,7 +377,7 @@ class CompileCacheTest {
         val cache = CompileCache(File(temp.root, "packs"), "refs")
         val summaries = mutableMapOf<String, EpisodeSummary>()
         val (first, second) = episodes
-        fun lower(names: SourceNames): Map<String, studio.script.compiler.incremental.WitnessedPack> {
+        fun lower(names: SourceNames): Map<String, WitnessedPack> {
             compiled.clear()
             episodes = listOf(first, second.copy(sourceNames = names))
             return cache.buildWithWitness(manifest, cast, episodes, { input, key ->
