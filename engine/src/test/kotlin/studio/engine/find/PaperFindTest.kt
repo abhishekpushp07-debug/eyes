@@ -92,6 +92,22 @@ internal class PaperFindTest {
     }
 
     @Test
+    fun aVowelSignMakesAnotherWord() {
+        val father = Finds.paper(listOf("उसके पिता घर पर हैं", "कमाल का दिन"))
+        assertEquals(true, father.find("पति")?.nowhere, "a husband is not a father")
+        assertEquals(true, father.find("कमला")?.nowhere, "the same signs in another place")
+        for (typed in listOf("पिता", "पित", "पि", "हैँ")) assertEquals(1, father.find(typed)?.places?.size, typed)
+        assertEquals(1, Finds.paper(listOf("काग़ज़")).find("कागज")?.count, "a dot below is often not typed")
+        assertEquals(1, Finds.paper(listOf("क्\u200Dया")).find("क्या")?.count, "a joiner is not seen")
+    }
+
+    @Test
+    fun aStatedNumberBelongsToOneWordOnly() {
+        val stated = Finds.paper(listOf("घर"), excerpt = Excerpt(AssetId("book"), 90, mapOf("पिता" to 4, "पति" to 0)))
+        assertEquals(listOf(4, 0, null), listOf("पिता", "पति", "पता").map { stated.find(it)?.count })
+    }
+
+    @Test
     fun aPlaceTheReaderSeesWinsOverAStatedZero() {
         val part = Finds.paper(listOf("The boat is in"), excerpt = Excerpt(AssetId("book"), 340, mapOf("boat" to 0)))
         assertFalse(assertNotNull(part.find("boat")).nowhere)
