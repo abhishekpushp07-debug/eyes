@@ -1,0 +1,36 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -128,12 +128,15 @@
+ 
+         public fun read(path: Path): Outcome<BindingFile> = read(path, false)
+ 
++        internal fun readWithLanes(path: Path): Outcome<BindingFile> = read(path, false, true)
++
+         /** The standalone page reader accepts files that contain unrelated tables. */
+         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+ 
+         private fun read(
+             path: Path,
+             infoOnly: Boolean,
++            lanes: Boolean = false,
+         ): Outcome<BindingFile> =
+             TomlSource.read(path).flatMap { source ->
+                 val name = path.fileName.toString()
+@@ -155,6 +158,17 @@
+                                 val input = readPaper(data, at) { source.line("doc[$i].$it") }
+                                 problems.addAll(input.problemsOrEmpty())
+                                 BindingBlock(data, at, input.getOrNull())
++                            } else if (lanes && kind == "choice" && data["artifact"] is JsonArray) {
++                                val block = BindingBlock(data, at)
++                                if (block["tool"] != "clock" || block["present"] != "tool") {
++                                    problems.add(invalid(block.ref, "BIND_CLOCK_PRESENTATION"))
++                                }
++                                if ("span" in data && data["span"] != JsonPrimitive("days")) {
++                                    problems.add(invalid(block.ref, "BIND_CLOCK_SPAN"))
++                                }
++                                val rest = JsonObject(data - "artifact" - "span")
++                                validate(kind, BindingBlock(rest, block.ref), problems)
++                                block
+                             } else {
+                                 BindingBlock(data, at).also { validate(kind, it, problems) }
+                             }
