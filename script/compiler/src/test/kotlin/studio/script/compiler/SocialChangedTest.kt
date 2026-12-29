@@ -93,7 +93,11 @@ internal class SocialChangedTest {
         assertEquals(emptyList(), refusals(after("$later\n$CHANGE", FOUND)), "It is the later line that changed")
         assertEquals(emptyList(), refusals(after("22:10 Bruno: Safe home.\n${CHANGE.replace("Ines", "Bruno")}", FOUND)))
         assertEquals(emptyList(), refusals(after("@ Bruno\n$CHANGE", FOUND)), "Another page")
-        assertEquals(emptyList(), refusals(after(CHANGE.replace("Ines", "Bruno"), FOUND)), "Bruno has said nothing here")
+        assertEquals(
+            emptyList(),
+            refusals(after(CHANGE.replace("Ines", "Bruno"), FOUND)),
+            "Bruno has said nothing here",
+        )
         assertEquals(1, refusals(after("$CHANGE\n$later", FOUND)).size, "What she says after it does not count")
         val some = "$FORK\n@ Noticeboard · Ines\n${onlyIf("STAY", later)}\n$CHANGE"
         assertContains(refusals(after(some, FOUND)).single(), "e1 line 7 > Go")
