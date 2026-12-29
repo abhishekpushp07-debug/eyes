@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -169,9 +171,9 @@ private fun World.rowInside(target: Target): Int? {
  * A bubble of its own for each of these messages, for as many as there are bubbles. Two loose parts may both fit the first
  * bubble that holds their words. The simulator hands in a set by the same lookup.
  */
-public fun World.messageSequences(targets: List<Target.Message>): Map<Target, Int> {
+public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<Target, Int> {
     val rows = pairUp(targets.map { line -> candidates(line).map { it.seq } })
-    return rows.entries.associate { (index, seq) -> targets[index] to seq }
+    return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
 /** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
