@@ -7,6 +7,7 @@ import studio.app.walk.Hand
 import studio.app.walk.Lost
 import studio.app.walk.Seen
 import studio.app.walk.await
+import studio.app.walk.button
 import studio.app.walk.find
 import studio.kernel.Fold
 import studio.script.model.LexKeys
