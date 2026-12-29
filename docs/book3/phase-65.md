@@ -297,22 +297,31 @@ Done when:
 
 ## P65.14 [U] :script:compiler: A scene in one block
 
-Depends on: P65.08, P65.12, P51.01
+Depends on: P65.08, P65.12, P65.13, P51.01
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/FieldSpec.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt`
-- `docs/bindings.md`
+- `docs/bindings/field.md`
 
-`[[field]]` with the question it belongs to, the brief and the truth, and `order(gate: two, yard: one)` as the head of a target. The compiler plays the
-scene and refuses: two options with the same degree, a degree that some order reaches and no option takes, an option whose order is broken, a
-corner whose cue is empty, a door nobody can reach, a call that belongs to no step, a roll of zero. Each message says what to write instead. It
-counts all orders of a raid up to 20,000 and says when it had to stop.
+`[[field]]` with the question it belongs to, the brief and the truth, and `order(gate: two, yard: one)` as the head of a target. Brief and truth of
+a corner stand in one row, so a truth with another number of corners than the brief cannot be written. A `TableMaker` parts them into `FieldTable`.
+The compiler plays the scene with the rule of P65.09 to P65.11 and refuses: two options with the same degree, a degree that some order reaches and no
+option takes, an option whose order is broken, a corner whose cue is empty, a door nobody can reach, a call that belongs to no step, a roll of zero,
+a `sight` or `patience` below 1, a right way that the corner does not offer, and a walk with a deadline and without a declared silence: it has no
+empty order. (A question without a deadline never runs out, so it needs none.)
+It also refuses a watch window that stands open for less than four seconds of its clip, and a sign that is only a sound, a colour or a movement and
+is not in the line for the form in words: each window needs a sight whose frame ends as the window says, no line is empty, and no call is only a voice.
+Every refusal is a `BIND_FIELD_INVALID` at its own line, for codes are part of the kernel's interface and each phase has one; the message says what
+to write instead. It counts all orders of a raid up to 20,000 and says when it had to stop.
+
+A scene lies in the pack of the episode whose question plays it, under the number of that question, and `at` finds only lines of the same episode.
+So the table holds no word of an episode that is not open yet (Decision 40).
 
 Done when:
-- [JVM] FieldBindingTest: one good scene of each kind compiles; each of the eight mistakes gives its own code at its own line; the message of the missing
-  outcome names an order that reaches it
+- [JVM] FieldBindingTest: one good scene of each kind compiles, and only the pack of its episode holds it; each mistake is refused alone, at its own
+  line, with its own advice; the message of the missing outcome names an order that reaches it; a window of exactly four seconds is long enough
 
 ## P65.15 [S] :script:compiler: The fixture title of the phase
 
@@ -390,8 +399,8 @@ Files:
 - `surfaces/src/test/kotlin/studio/surfaces/field/RaidSceneTest.kt`
 
 The house from above with its doors. Below it the units as cards: call sign, how many, and how long to each door. Tap a unit, tap a door; or drag it.
-A path shows the way and the minute of arrival. A unit may stay behind, two may share a door. Giving the order is a heavy choice: hold to send, and
-a sentence that says in words who goes where. After that nothing can be moved.
+A path shows the way and the minute of arrival. A unit may stay behind, two may share a door. Giving the order is a heavy choice for every
+player in two ways: hold to send, or press and then "Send them" or "Not yet", the same road as the pen of P70.19. A sentence says in words who goes where. After that nothing can be moved.
 
 Done when:
 - [JVM] RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit
@@ -439,7 +448,7 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/field/FieldA11y.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/field/SameWorldsTest.kt`
 
-The slow form has no clock: the watch goes on when he asks for the next moment. The form in words is a list: what is seen and when, each line can be
+Extended and Untimed open the slow form by themselves. The slow form has no clock: the watch goes on when he asks for the next moment. The form in words is a list: what is seen and when, each line can be
 kept; the corners as sentences with buttons; the raid as "who goes where" with a choice for each unit; the run as lines with their minutes.
 A screen reader gets this form by itself, everybody else finds it in one place that never hides. All forms build the same order.
 

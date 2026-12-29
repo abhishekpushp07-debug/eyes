@@ -95,6 +95,7 @@ internal class SeasonRules(
                 // 63
                 // 64
                 // 65
+                SeasonCheck(::fieldProblems),
                 // 67
                 // 68
                 // 70
@@ -119,6 +120,7 @@ internal class SeasonRules(
                 // 63
                 // 64
                 // 65
+                TableMaker(::fieldTables),
                 // 67
                 // 68
                 // 70

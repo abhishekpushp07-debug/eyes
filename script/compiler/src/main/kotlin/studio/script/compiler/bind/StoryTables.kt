@@ -48,6 +48,7 @@ internal class StoryTables(
                 // 63
                 // 64
                 // 65
+                WriterTable(FieldSpecs.TABLE, packed = false),
                 // 67
                 // 68
                 // 70
