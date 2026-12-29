@@ -10,6 +10,14 @@ public object P64Words {
     public const val CLOCK_LATER: String = "call.clock.later"
     public const val CLOCK_SECONDS: String = "call.clock.seconds"
     public const val CLOCK_MINUTES: String = "call.clock.minutes"
+    public const val VOICE: String = "call.kind.voice"
+    public const val VIDEO: String = "call.kind.video"
+    public const val ANSWER: String = "call.ring.answer"
+    public const val DECLINE: String = "call.ring.decline"
+    public const val MESSAGE: String = "call.ring.message"
+    public const val RINGS_FOR_A_WHILE: String = "call.a11y.while"
+    public const val NOT_NOW: String = "call.a11y.refused"
+    public const val MAKE_SMALL: String = "call.a11y.small"
 
     internal val words =
         PhaseWords(
@@ -27,5 +35,13 @@ public object P64Words {
                 ),
             CLOCK_SECONDS to Line("{count} second", "{count} सेकंड", "{count} seconds"),
             CLOCK_MINUTES to Line("{count} minute", "{count} मिनट", "{count} minutes"),
+            VOICE to Line("Voice call", "वॉइस कॉल", "Voice call"),
+            VIDEO to Line("Video call", "वीडियो कॉल", "Video call"),
+            ANSWER to Line("Uthao", "उठाओ", "Answer"),
+            DECLINE to Line("Kaat do", "काट दो", "Decline"),
+            MESSAGE to Line("Message bhejo", "मैसेज भेजो", "Message"),
+            RINGS_FOR_A_WHILE to Line("Thodi der bajega", "थोड़ी देर बजेगा", "It rings for a while"),
+            NOT_NOW to Line("Abhi nahi", "अभी नहीं", "Not now"),
+            MAKE_SMALL to Line("Chhota karo", "छोटा करो", "Make it small"),
         )
 }
