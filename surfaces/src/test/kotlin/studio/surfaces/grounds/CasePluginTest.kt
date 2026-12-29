@@ -1,0 +1,179 @@
+package studio.surfaces.grounds
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.serialization.json.JsonObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.query.Cases
+import studio.script.model.Words
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Grounds
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.words.P72Words
+import studio.surfaces.SpokenScreen
+import studio.surfaces.SpokenTarget
+import studio.surfaces.ToolSession
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.label
+import studio.surfaces.spokenScreen
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.plugin.TitlePictures
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class CasePluginTest {
+    @Test
+    fun theClosingSaysThatItIsSaidAndNeverThatItIsRight() {
+        val seen = listOf(RIGHT, WRONG).map(::closing)
+        assertEquals(seen.first(), seen.last())
+        assertEquals(listOf(NOTHING, CLIP), seen.first().map { it.first.count(String::isNotEmpty) }.distinct())
+    }
+
+    /** What he hears, feels and reads from the moment he says it until the story goes on. */
+    private fun closing(paper: Int): List<Pair<List<String>, List<String>>> {
+        val frames = mutableListOf<Pair<List<String>, List<String>>>()
+        table {
+            lay(paper)
+            val before = phone.state.committedInputs
+            screen.pick(sentence)
+            felt.clear()
+            repeat(FRAMES) {
+                screen.advance(FRAME)
+                val words = screen.nodes().map { (it.label + it.description).replace(name(paper), "") }
+                frames.add(felt.toList() to words)
+            }
+            phone.time.advanceUntilIdle()
+            assertEquals(before.inc(), phone.state.committedInputs)
+        }
+        return frames
+    }
+
+    @Test
+    fun aRefusalClearsNothingAndTheTableCanBeSaidAgain() =
+        table {
+            lay(STRANGE)
+            screen.pick(sentence)
+            felt.clear()
+            pass(THINKS)
+            assertNotNull(phone.state.interaction)
+            assertTrue(felt.isEmpty())
+            val take = lexicon.text(P72Words.TAKE, "paper" to name(STRANGE))
+            screen.nodes().first { it.description == take }.activate()
+            lay(RIGHT)
+            screen.pick(sentence)
+            pass(THINKS + THINKS)
+            assertNull(phone.state.interaction)
+        }
+
+    @Test
+    fun twoQuickTapsSayItOnceAndOnlyAfterHeThought() =
+        table {
+            lay(RIGHT)
+            val button = screen.nodes().first { it.clickable && it.label == sentence }
+            val before = phone.state.committedInputs
+            repeat(TAPS) { button.activate() }
+            pass(FRAME)
+            assertEquals(before, phone.state.committedInputs)
+            pass(THINKS + THINKS)
+            assertEquals(before.inc(), phone.state.committedInputs)
+        }
+
+    @Test
+    fun whoLeavesTheTableFindsItAsItWas() =
+        table {
+            lay(RIGHT)
+            open.value = false
+            assertFalse(screen.nodes().any { it.clickable })
+            open.value = true
+            assertTrue(screen.nodes().any { name(RIGHT) in it.label })
+        }
+
+    private fun table(play: Room.() -> Unit) =
+        ToolSession(::caseFixture).use { phone ->
+            val felt = mutableListOf<String>()
+            val open = mutableStateOf(true)
+            val table = TablePhone(TitlePictures(phone.title, null), felt::add) { _, _ -> error("He never left") }
+            val host = SpokenTarget()
+            val plugin = CasePlugin(phone.session, phone.pack, table, host)
+            val request = SurfaceRequest(plugin.kind, assertNotNull(phone.state.interaction))
+            val content: @Composable () -> Unit = {
+                CompositionLocalProvider(
+                    LocalStudioLexicon provides lexicon,
+                    LocalHapticPlayer provides { felt.add(it.toString()) },
+                ) { if (open.value) plugin.Surface(request, host) }
+            }
+            spokenScreen(content) { Room(phone, this, felt, open).play() }
+        }
+
+    private class Room(
+        val phone: ToolSession,
+        val screen: SpokenScreen,
+        val felt: MutableList<String>,
+        val open: MutableState<Boolean>,
+    ) {
+        val sentence = lexicon.text(P72Words.SAY, "name" to assertNotNull(Cases.board(phone.state)).listener)
+
+        fun name(paper: Int): String = phone.pack.pins[paper].title
+
+        fun lay(paper: Int) {
+            screen.pick(lexicon.text(P72Words.LAY))
+            screen.nodes().first { it.clickable && name(paper) in it.label }.activate()
+        }
+
+        fun pass(ms: Long) {
+            screen.advance(ms)
+            phone.time.advanceUntilIdle()
+            screen.advance(FRAME)
+        }
+    }
+
+    private companion object {
+        val lexicon = Words.of("en")
+        const val RIGHT = 0
+        const val WRONG = 1
+        const val STRANGE = 2
+        const val PAPERS = 3
+        const val NOTHING = 0
+        const val CLIP = 1
+        const val TAPS = 2
+        const val FRAME = 16L
+        const val THINKS = 700L
+        const val FRAMES = 12
+
+        fun caseFixture(source: EpisodePack): EpisodePack {
+            val pins = source.pins.take(PAPERS)
+            val room = source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }
+            val ops = listOf(room) + pins.map { Op.Grant(it.id) } + Op.Ask(NOTHING) + Op.Lock("End", true)
+            val options =
+                listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG).mapIndexed { index, result ->
+                    val ground = SetOf(setOf(Target.Pin(pins[index].id)))
+                    OptionDef("Way $index", result = result, targets = listOf(Grounds(listOf(ground))))
+                }
+            val case = InteractionDef(Presentation.TOOL, Cases.KIND, Resolution.RETRY, "It was so.", null, options)
+            val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to JsonObject(emptyMap()))
+            return EpisodePack(source.header, ops, listOf(case), pins = pins, direction = direction).withHashes()
+        }
+    }
+}
