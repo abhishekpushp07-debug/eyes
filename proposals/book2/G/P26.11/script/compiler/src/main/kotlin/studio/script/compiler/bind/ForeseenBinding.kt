@@ -15,22 +15,28 @@ internal class DeliveryOrder private constructor(
         }
     }
 
-    private val reached = walk(-1)
+    private val reached = walk(emptySet())
 
     fun reachable(pc: Int): Boolean = reached.getOrNull(pc) == true
 
     fun alwaysBefore(first: Int, later: Int): Boolean =
-        first != later && reachable(first) && reachable(later) && !walk(first)[later]
+        first != later && reachable(first) && reachable(later) && !walk(setOf(first))[later]
 
-    private fun walk(skip: Int): BooleanArray {
+    /** At least one grant must precede the first visit, even when separate branches grant it. */
+    fun grantedBefore(grants: Set<Int>, later: Int): Boolean {
+        if (!reachable(later) || grants.any { it !in edges.indices }) return false
+        return !walk(grants - later)[later]
+    }
+
+    private fun walk(skip: Set<Int>): BooleanArray {
         val seen = BooleanArray(edges.size)
         val todo = ArrayDeque<Int>()
-        if (entry != skip) todo.addLast(entry)
+        if (entry !in skip) todo.addLast(entry)
         while (todo.isNotEmpty()) {
             val pc = todo.removeLast()
             if (seen[pc]) continue
             seen[pc] = true
-            for (next in edges[pc]) if (next != skip && !seen[next]) todo.addLast(next)
+            for (next in edges[pc]) if (next !in skip && !seen[next]) todo.addLast(next)
         }
         return seen
     }

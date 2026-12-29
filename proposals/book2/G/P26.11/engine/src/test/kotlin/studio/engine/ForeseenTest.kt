@@ -83,4 +83,14 @@ internal class ForeseenTest {
         assertEquals(Binder.Invalid("BIND_FORESEEN_DUPLICATE"), bind(listOf(rule, rule)))
         assertEquals(Binder.Invalid("BIND_FORESEEN_MAP"), bind(sites = listOf(first, second.copy(interaction = 7))))
     }
+
+    @Test fun alternativesCoverBothPathsButCannotGrantAtArrival() {
+        val edges = listOf(listOf(1, 2), listOf(3), listOf(3), listOf(0), emptyList())
+        val order = requireNotNull(DeliveryOrder.build(0, edges))
+        assertTrue(order.grantedBefore(setOf(1, 2), 3))
+        assertFalse(order.grantedBefore(setOf(1, 3), 3))
+        assertFalse(order.grantedBefore(setOf(3), 0))
+        assertFalse(order.grantedBefore(setOf(0), 4))
+        assertFalse(order.grantedBefore(setOf(0, 5), 3))
+    }
 }
