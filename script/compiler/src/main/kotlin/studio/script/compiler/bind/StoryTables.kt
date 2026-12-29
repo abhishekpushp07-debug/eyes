@@ -50,7 +50,7 @@ internal class StoryTables(
                 // 61
                 // 62
                 // 63
-                WriterTable(SocialTable.TABLE),
+                WriterTable(SocialTable.TABLE, packed = false),
                 WriterTable(StreamTable.TABLE),
                 WriterTable(EditTable.TABLE),
                 // 64

@@ -62,5 +62,7 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
 | `account.followers` | `at` | From this moment on. |
 | `account.followers` | `count` | So many people follow. |
 
+- Write numbers and watchers for later days where the post stands. Each one goes into the game with the episode that reaches its minute, so
+  nobody can read tomorrow out of today's file. What lies after the last minute of the season is never shown.
 - What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
 - A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post, or give it a `route` there.
