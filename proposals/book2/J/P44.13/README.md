@@ -30,8 +30,12 @@ kernel sources at 5318a2bce38e7d2a08aaed51390d89613e977155.
 JARS=/absolute/path/to/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh
 ```
 
-Five methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
+Seven methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
 during confirmation, cold replacement, a suspended upload and sign-in retirement.
+The pending upload and confirmed deletion compete for the same revision.
+Whichever commits first retires the other. Switching off then on also retires
+the old upload and confirmation. These checks end at the conditional operation.
+The app must still coordinate deletion with any later sync and durable receipts.
 The local slot is represented by an untouched byte array. The hub main source
 has no service dependency. Keep cross-module scenarios in an app harness before
 integration. Actual settings, local writes, P44.10 and P44.12 integration,

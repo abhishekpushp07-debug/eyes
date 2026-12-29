@@ -69,6 +69,46 @@ class AccountSectionTest {
         check(cloud.consent(title) == false)
     }
 
+    @Test fun aConfirmationAndAPendingUploadCannotBothReplaceTheSameOffer() = runBlocking {
+        put()
+        val first = checkNotNull(show().requestDelete())
+        val prior = (cloud.offer(title) as Success).value
+        cloud.enqueue {
+            check(first.answer(true))
+            null
+        }
+        val changed = byteArrayOf(7)
+        check(prior.upload(changed, meta) == Failure.Conflict)
+        check(cloud.peek(title) == Success(null) && !first.answer(true))
+
+        put()
+        val second = checkNotNull(show().requestDelete())
+        val fresh = (cloud.offer(title) as Success).value
+        cloud.enqueue {
+            check(fresh.upload(changed, meta) == Success(Unit))
+            null
+        }
+        check(!second.answer(true) && !second.answer(true))
+        check((cloud.download(title) as Success).value.contentEquals(changed))
+        check(local.contentEquals(byteArrayOf(3)))
+    }
+
+    @Test fun enablingAgainCannotReviveAPendingUploadOrQuestion() = runBlocking {
+        put()
+        val view = show()
+        val question = checkNotNull(view.requestDelete())
+        val pending = (cloud.offer(title) as Success).value
+        cloud.enqueue {
+            check(view.setEnabled(false))
+            check(show().setEnabled(true))
+            null
+        }
+        check(pending.upload(byteArrayOf(7), meta) == Failure.ConsentRequired)
+        check(cloud.consent(title) == true && !question.answer(true))
+        check((cloud.download(title) as Success).value.contentEquals(local))
+        check(checkNotNull(show().requestDelete()).answer(true))
+    }
+
     @Test fun identicalMetadataDoesNotLetAnOldConfirmationDeleteTheReplacement() = runBlocking {
         put()
         val old = checkNotNull(show().requestDelete())
