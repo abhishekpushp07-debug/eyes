@@ -86,7 +86,7 @@ Three things are only warnings, because each of them may be the point:
 | You read | You do |
 | --- | --- |
 | this line is not on the record | the record is kept in the room, and in every conversation where the sitting begins, gives somebody the floor or puts a question. Let a floor or a move stand in this one too, or leave it if it is said under the table. You read it once for each conversation |
-| "..." is not on the record | in the room a clerk writes down `Name: "words"`, at the start of a beat or after a whole sentence, and a quotation that begins the next beat of the same answer. If somebody says these words, give them their own `Name:`. A sign or a letter may stay as it is |
+| "..." is not on the record | a clerk writes down `Name: "words"`, with a name or an alias of the cast at the start of the line or after a stop, and what the same person goes on to say in that line. `A stranger: "..."`, `Nell turns to Kit: "..."` and a new line that begins with a quotation are nobody's. If somebody says these words, put their `Name:` right before them. Something that is only read needs no colon: `The sign says "open"` |
 | this question counts two voices, and both are one person | leave it if that is the secret. The room cannot know it yet |
 
 ## `chain(..)`: any two of these
