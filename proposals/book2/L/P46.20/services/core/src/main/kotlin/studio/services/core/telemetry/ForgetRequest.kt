@@ -1,5 +1,7 @@
 package studio.services.core.telemetry
 
+import studio.services.core.consent.AppConsentStore
+
 // One settings authority per app. Persist only deletionPending, never the in-flight guard.
 abstract class ForgetSettings {
     abstract var deletionPending: Boolean
@@ -47,12 +49,14 @@ fun encodeDeletion(ids: Set<BatchId>): ByteArray {
 class ForgetRequest(
     private val queue: BatchQueue,
     private val settings: ForgetSettings,
+    private val consent: AppConsentStore,
     private val online: () -> Boolean,
     private val delete: (Set<BatchId>) -> Boolean
 ) {
     val pending get() = settings.deletionPending
 
     fun request() {
+        consent.invalidatePendingWork()
         settings.deletionPending = true
         trigger()
     }
@@ -76,6 +80,8 @@ class ForgetRequest(
             }
             if (!complete) return
             queue.clearPending()
+            // Retire work captured under a new grant during an interrupted purge.
+            consent.invalidatePendingWork()
             settings.deletionPending = false
         } finally {
             settings.deleting = false

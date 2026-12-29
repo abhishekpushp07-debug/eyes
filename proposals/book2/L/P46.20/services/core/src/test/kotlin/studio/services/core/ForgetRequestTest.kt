@@ -38,7 +38,7 @@ object ForgetRequestTest {
         val consent = AppConsentStore(ConsentSettings(), { 1 }, { day }, queue::clear)
         val calls = mutableListOf<Set<BatchId>>()
         var duringReply: () -> Unit = {}
-        fun open() = ForgetRequest(queue, settings, { online }) { ids ->
+        fun open() = ForgetRequest(queue, settings, consent, { online }) { ids ->
             check(settings.deletionPending)
             calls += ids
             duringReply()
@@ -106,7 +106,7 @@ object ForgetRequestTest {
             marker = it
         }
         var journal = settingsOnDisk()
-        fun guardedRequest() = ForgetRequest(journal.queue(file) { day }, journal, { online }) {
+        fun guardedRequest() = ForgetRequest(journal.queue(file) { day }, journal, consent, { online }) {
             calls += it
             true
         }
@@ -180,7 +180,7 @@ object ForgetRequestTest {
         check(live.append(Diagnostics, id(21), byteArrayOf(2)))
         check(live.append(Diagnostics, id(22), byteArrayOf(3)))
         val ticket = live.selectCrashes().first()
-        val request = ForgetRequest(live, journal, { true }) { calls.add(it) }
+        val request = ForgetRequest(live, journal, consent, { true }) { calls.add(it) }
         live.withPost {
             check(live.reserveCrash(ticket) != null)
             request.request()
@@ -198,6 +198,36 @@ object ForgetRequestTest {
         online = true
         repeat(2) { recovered.trigger() }
         check(calls.single() == setOf(id(20), id(21)) && !marker && file.data.isEmpty())
+        calls.clear()
+        consent.grant(Usage, true)
+        consent.grant(Diagnostics, true)
+        val before = Purpose.entries.map(consent::state)
+        add(Usage, 24, sent = true)
+        add(Diagnostics, 25)
+        file.fail = true
+        check(runCatching { guardedRequest().request() }.exceptionOrNull() is java.io.IOException)
+        check(marker && calls.isEmpty())
+        Purpose.entries.forEachIndexed { index, purpose ->
+            check(before[index] == consent.state(purpose) && before[index] !== consent.state(purpose))
+        }
+
+        // The app-wide purge survives a change of player and a new decision while offline.
+        file.fail = false
+        online = false
+        consent.decline(Usage)
+        consent.decline(Diagnostics)
+        consent.grant(Diagnostics, true)
+        val whilePending = consent.state(Diagnostics)
+        guardedRequest().trigger()
+        check(marker && calls.isEmpty() && queue.pending(Diagnostics).isEmpty())
+        online = true
+        guardedRequest().trigger()
+        check(!marker && calls.single() == setOf(id(24)) && file.data.isEmpty())
+        check(consent.state(Usage) == studio.services.core.consent.ConsentState.Declined)
+        val after = consent.state(Diagnostics)
+        check(after == whilePending && after !== whilePending)
+        guardedRequest().trigger()
+        check(after === consent.state(Diagnostics) && calls.size == 1)
         println("ForgetRequestTest PASS exact IDs, offline, restart, chunks, late reply, overlapping reservations")
     }
 }

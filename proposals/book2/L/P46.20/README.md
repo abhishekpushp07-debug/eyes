@@ -54,3 +54,10 @@ bodies immediately. The queue defers ID selection until a later trigger. Reopeni
 the marker and the outstanding references, including a crash reserved during a usage
 post. The test reopens offline and then confirms both IDs once. A timeout or process
 stop still requires collector ordering against late writes. No live transport is tested.
+
+Pass the app-wide AppConsentStore as the third constructor argument on the same writer.
+An explicit request retires both captured grants before any fallible writes. Completion
+retires work captured during the pending interval before reopening the queue. A retry
+with no marker does nothing. No choice is changed. The test interrupts the first local
+purge, changes sharing decisions offline, then checks the exact surviving reference,
+the newer choices and both grant boundaries. Keep one consent authority across profiles.
