@@ -17,6 +17,7 @@ import studio.ui.phone.scene.CameraShutter
 import studio.ui.phone.scene.PlaceBackdrop
 import studio.ui.phone.scene.PlaceCanvas
 import studio.ui.phone.scene.PlaceSceneLayer
+import studio.ui.phone.scene.SceneTransitions
 
 internal class ShutterTest {
     private val backdrop = AssetId("wall")
@@ -24,11 +25,12 @@ internal class ShutterTest {
     private val pin = PinId("p1")
     private val room = PlaceDef(PlaceId("room"), "Room", backdrop)
     private val layer = PlaceSceneLayer(PlaceBackdrop(room, backdrop, intArrayOf(0)))
-    private val shutter = assertNotNull(CameraShutter.open(layer, room.id))
+    private val visit = SceneTransitions(layer).apply { stage(true, null, null) }
+    private val shutter = assertNotNull(CameraShutter.open(layer, visit, room.id, pin))
 
     @Test fun actAndTimeoutConsumeOneGrantWithIdenticalCardArt() {
         for (byHand in listOf(true, false)) {
-            val control = assertNotNull(CameraShutter.open(layer, room.id))
+            val control = assertNotNull(CameraShutter.open(layer, visit, room.id, pin))
             val tray = PinDrop(0, 0)
             val flight = Flight(Point(4f, 9f), Point(8f, 3f), 2f)
             val grants = mutableListOf<Pair<Long, CameraShutter.Shot>>()
@@ -43,8 +45,8 @@ internal class ShutterTest {
             control.bind { assertTrue(commit()) }
             val press = assertNotNull(control.button)
             now += 10_000
-            assertTrue(control.nudge())
-            assertFalse(control.nudge())
+            assertTrue(press.nudge())
+            assertFalse(press.nudge())
             now += 19_999
             assertEquals(0, tray.count)
             if (byHand) {
@@ -59,7 +61,7 @@ internal class ShutterTest {
             assertEquals(if (byHand) 29_999L else 30_000L, grants.single().first)
             assertEquals(CameraShutter.Shot(pin, card, CameraShutter.Light.NONE, true), grants.single().second)
             assertNull(control.grant(pin, card, false, false))
-            assertFalse(control.nudge())
+            assertFalse(press.nudge())
         }
     }
 
@@ -96,9 +98,74 @@ internal class ShutterTest {
         assertNull(shutter.grant(pin, card, false, true))
     }
 
+    @Test fun phoneAndAwayRoundTripsNeverReviveAButtonOrItsNudge() {
+        for (away in listOf(false, true)) {
+            val control = assertNotNull(CameraShutter.open(layer, visit, room.id, pin))
+            control.bind { error("stale act") }
+            val old = assertNotNull(control.button)
+            if (away) visit.stage(false, null, null) else assertTrue(assertNotNull(visit.handle).press())
+            control.bind { error("hidden") }
+            assertNull(control.button)
+            if (away) visit.stage(true, null, null) else assertTrue(assertNotNull(visit.handle).press())
+            assertFalse(old.press())
+            assertFalse(old.nudge())
+            control.bind {}
+            val first = assertNotNull(control.button)
+            assertTrue(first.nudge())
+            control.bind(null)
+            control.bind {}
+            assertFalse(first.press())
+            assertFalse(assertNotNull(control.button).nudge())
+        }
+    }
+
+    @Test fun interruptedActCannotRepeatOrPlayLateFeedbackEvenAfterReturn() {
+        var requests = 0
+        shutter.bind { requests++ }
+        val press = assertNotNull(shutter.button)
+        assertTrue(press.press())
+        assertTrue(assertNotNull(visit.handle).press())
+        assertTrue(assertNotNull(visit.handle).press())
+        shutter.bind { requests++ }
+        assertNull(shutter.button)
+        assertEquals(1, requests)
+        val tray = PinDrop(0, 0)
+        assertTrue(tray.accept(1, 1, null) { assertNull(shutter.grant(pin, card, false, false)) })
+        assertEquals(1, tray.count)
+        press.rejected()
+        shutter.bind { error("completed occurrence") }
+        assertNull(shutter.button)
+    }
+
+    @Test fun rejectionIsScopedToOneRequestAndUnrelatedGrantsDoNotFinishIt() {
+        shutter.bind {}
+        val first = assertNotNull(shutter.button)
+        assertTrue(first.press())
+        shutter.bind(null)
+        first.rejected()
+        shutter.bind {}
+        val retry = assertNotNull(shutter.button)
+        assertTrue(retry.press())
+        first.rejected()
+        assertNull(shutter.grant(PinId("other"), null, false, false))
+        shutter.bind { error("still pending") }
+        assertNull(shutter.button)
+        assertEquals(card, shutter.grant(pin, card, false, false)?.cardArt)
+        assertNull(shutter.grant(pin, card, false, false))
+    }
+
+    @Test fun leavingTheVisitRevokesTheShutterWithoutAnotherProjection() {
+        shutter.bind { error("ended") }
+        val press = assertNotNull(shutter.button)
+        visit.leave()
+        assertFalse(press.press())
+        assertFalse(press.nudge())
+        assertNull(shutter.grant(pin, card, false, false))
+    }
+
     @Test fun flashPolicyAndMissingArtNeverUseBackdropPixels() {
         for (reduced in listOf(false, true)) for (off in listOf(false, true)) {
-            val control = assertNotNull(CameraShutter.open(layer, room.id))
+            val control = assertNotNull(CameraShutter.open(layer, visit, room.id, pin))
             control.bind {}
             val shot = assertNotNull(control.grant(pin, null, off, reduced))
             assertNull(shot.cardArt)
@@ -110,8 +177,8 @@ internal class ShutterTest {
     }
 
     @Test fun ordinaryGrantAndRestoredInventoryStayOutsideTheViewfinder() {
-        assertNull(CameraShutter.open(layer, null))
-        assertNull(CameraShutter.open(layer, PlaceId("other")))
+        assertNull(CameraShutter.open(layer, visit, null, pin))
+        assertNull(CameraShutter.open(layer, visit, PlaceId("other"), pin))
         val tray = PinDrop(0, 0)
         assertTrue(tray.accept(1, 1, null) { assertNull(it) })
         val restored = PinDrop(1, tray.count)
