@@ -12,7 +12,7 @@ internal class LaneAnswer<T : Any>(
 ) {
     init { require(answerOn == null || answerOn in model.lanes.indices) }
 
-    private val clock = ClockLanes(model, allowRow, allowTime)
+    private var clock = ClockLanes(model, allowRow, allowTime)
     private var locked = false
     val first get() = clock.first
     val second get() = clock.second
@@ -25,6 +25,11 @@ internal class LaneAnswer<T : Any>(
     fun pickRow(at: Hit) = canPick(at) && clock.pickRow(at)
     fun canTapDot(at: Hit) = allowTime && allowed(at) && read(at)?.dot == true
     fun tapDot(at: Hit) = canTapDot(at) && clock.tapDot(at)
+
+    /** A changed page may abandon an unfinished interval, never an answer or its writer. */
+    fun clearStart() {
+        if (!locked && first != null && answer == null) clock = ClockLanes(model, allowRow, allowTime)
+    }
 
     /** Hide further actions on acceptance or an uncertain write. Reopen only on definite refusal. */
     fun submit(shown: Answer<T>, send: (Answer<T>) -> Boolean) = clock.submit(shown) {

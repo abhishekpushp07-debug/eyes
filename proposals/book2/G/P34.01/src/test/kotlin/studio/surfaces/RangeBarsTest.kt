@@ -96,6 +96,47 @@ internal class RangeBarsTest {
         assertEquals(Time(110, 170), question.answer)
     }
 
+    @Test fun leavingThePageDropsOnlyAnUnfinishedInterval() {
+        val question = LaneAnswer(model, answerOn = 1, allowRow = false, allowTime = true)
+        val start = Hit(1, 0)
+        val next = Hit(1, 1)
+        assertTrue(question.tapDot(start))
+        question.clearStart()
+        assertNull(question.first)
+        assertFalse(question.pickRow(start))
+        assertFalse(question.tapDot(Hit(0, 1)))
+        assertTrue(question.tapDot(next))
+        assertNull(question.answer)
+        assertTrue(question.tapDot(start))
+        val shown = requireNotNull(question.answer)
+        question.clearStart()
+        assertEquals(next, question.first)
+        assertEquals(start, question.second)
+        assertSame(shown, question.answer)
+        assertTrue(question.submit(shown) {
+            question.clearStart()
+            !question.tapDot(next)
+        })
+        question.clearStart()
+        assertFalse(question.submit(shown) { error("duplicate") })
+        assertFalse(question.canTapDot(next))
+    }
+
+    @Test fun clearingAStartCannotReopenAnUncertainRowWrite() {
+        val question = LaneAnswer(model, answerOn = 0, allowTime = true)
+        val row = Hit(0, 0)
+        assertTrue(question.pickRow(row))
+        val shown = requireNotNull(question.answer)
+        question.clearStart()
+        assertThrows(IllegalStateException::class.java) { question.submit(shown) { error("unknown") } }
+        question.clearStart()
+        assertSame(shown, question.answer)
+        assertEquals(row, question.first)
+        assertFalse(question.canPick(row))
+        assertFalse(question.canTapDot(Hit(0, 1)))
+        assertFalse(question.submit(shown) { error("duplicate") })
+    }
+
     @Test fun touchingHitBoxesShareATrackAndOverlappingBarsDoNot() {
         val lane = Lane("D", listOf(Mark("D1", Span(0, 48), 1), Mark("D2", Span(96), 2), Mark("D3", Span(0, 34), 3)))
         val view = RangeBars(ClockModel(listOf(lane)), Axis(0.0, 1.0), 48.0)

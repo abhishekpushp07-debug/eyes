@@ -13,7 +13,8 @@ Draw glyphs at their exact horizontal coordinates. Reserve height for all tracks
 translate touches into the same coordinates. Use the model's statement order in the list. Read any valid
 Hit. Offer row or dot actions only where canPick or canTapDot permits them. Use first and second for
 selection and never highlight a relationship. Pass the exact shown answer to submit after confirmation
-and a live question check. Reconcile unknown writes before replacing the attempt.
+and a live question check. Call clearStart on a page or generation change to drop only an unfinished
+interval. Retire the old confirmation separately. Reconcile unknown writes before replacing the attempt.
 
 JVM synthetic coordinates and actions only. Still open are P31.12 and P34.02 host binding, P26.02, P26.04,
 Android drawing, input, RangeBarsShots, original checks and device performance. No adoption before
