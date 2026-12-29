@@ -1,13 +1,13 @@
 package studio.surfaces.statement
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -21,6 +21,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -31,8 +32,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.collectLatest
 import studio.kernel.Lexicon
 import studio.surfaces.hearing.COLUMN
 import studio.surfaces.hearing.EDGE_ROOM
@@ -41,6 +44,7 @@ import studio.surfaces.hearing.HAIR
 import studio.surfaces.hearing.ONE
 import studio.surfaces.hearing.PAPER_EDGE
 import studio.surfaces.hearing.START
+import studio.surfaces.hearing.lineOf
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.MotionTokens
@@ -66,6 +70,7 @@ internal data class StatementSheet(
 @Immutable
 internal class PageHand(
     val look: StatementLook,
+    val scroll: ScrollState,
     val touch: (place: Int) -> Unit,
 ) {
     var looking: Boolean = false
@@ -81,12 +86,13 @@ internal fun statementPage(
 ) {
     val look = statementLook()
     val touched = rememberUpdatedState(touch)
-    val hand = remember(look) { PageHand(look) { touched.value(it) } }
+    val scroll = rememberScrollState()
+    val hand = remember(look, scroll) { PageHand(look, scroll) { touched.value(it) } }
     Column(
         modifier
             .background(look.ink.paper, PAPER_EDGE)
             .border(HAIR.dp, look.ink.hair, PAPER_EDGE)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = EDGE_ROOM.dp, vertical = COLUMN.dp),
     ) {
         Text(sheet.title, Modifier.semantics { heading() }, look.title, look.ink.words)
@@ -108,7 +114,12 @@ private fun place(
     val lexicon = Studio.lexicon
     val spoken = remember(at, lines, lexicon) { lines.spoken(at + ONE, lexicon) }
     val sight = remember { BringIntoViewRequester() }
-    LaunchedEffect(open, lines) { if (open) sight.bringIntoView() }
+    LaunchedEffect(open, lines) {
+        // The slip below grows with its sentences, and the open line must not end up behind it.
+        if (open) snapshotFlow { hand.scroll.viewportSize }.collectLatest { sight.bringIntoView() }
+    }
+    // As high before a line is written as after it, whatever its script, so the page stands still under the pen.
+    val high = max(Studio.dimens.minTouchTarget, with(LocalDensity.current) { lineOf(hand.look.hand) } + ROOM.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -117,20 +128,11 @@ private fun place(
             .semantics {
                 contentDescription = spoken
                 selected = open
-            }.heightIn(min = Studio.dimens.minTouchTarget)
-            .padding(top = ROOM.dp)
+            }.heightIn(min = high)
+            .padding(top = LEAST_ROOM.dp)
             .ruled(open, lines.isEmpty(), hand.look),
+        Arrangement.Bottom,
     ) {
-        if (lines.isEmpty()) {
-            Spacer(
-                Modifier.height(
-                    with(LocalDensity.current) {
-                        hand.look.hand.lineHeight
-                            .toDp()
-                    },
-                ),
-            )
-        }
         lines.forEachIndexed { nth, line ->
             // A sentence can be written, struck and written again. Each of them is a line of its own and stays the one it was.
             val again = lines.take(nth).count { it.words == line.words }
@@ -185,6 +187,7 @@ private const val EMPTY = "statement.line.empty"
 private const val LINE = "statement.line"
 private const val STRUCK = "statement.line.struck"
 private const val ROOM = 12
+private const val LEAST_ROOM = 8
 private const val PEN = 2
 private const val BREATHS = 2
 private const val BREATH_MS = 700

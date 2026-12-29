@@ -1,5 +1,7 @@
 package studio.surfaces
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.View.MeasureSpec
 import android.view.ViewGroup.LayoutParams
@@ -15,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -23,6 +26,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.audit.readAloud
 import java.time.Duration
 
 /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
@@ -89,6 +93,18 @@ internal class SpokenScreen(
         val root = screen.getChildAt(FIRST) as RootForTest
         root.measureAndLayoutForTest()
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+    }
+
+    /** What the eye has of it, pixel by pixel. */
+    fun picture(): Bitmap {
+        val _ = initialNodes()
+        return createBitmap(screen.width, screen.height).also { screen.draw(Canvas(it)) }
+    }
+
+    /** What the phone's own reader finds, in no order. */
+    fun readAloud(): List<String> {
+        val _ = nodes()
+        return screen.readAloud()
     }
 
     fun pick(label: String) {

@@ -282,7 +282,8 @@ written runs in from the left over 240 ms, drawn by clipping and never laid out 
 breathes a little; nothing else on the page moves. Long sentences in Devanagari break between words and keep the ruling.
 
 Decided while building: the open line draws breath twice and then stands still, so a page that waits asks for no frames. What stood there when the page was laid
-down is not written again. Read aloud, a line says what stands on it first and then what he struck. The signed page is drawn with P71.17.
+down is not written again. A place is as high before a line is written as after it, in every script and letter size, so nothing below it moves, and the open
+line is brought back into sight when the slip grows over it. Read aloud, a line says what stands on it first and then what he struck. The signed page is drawn with P71.17.
 
 Done when:
 - [SHOT] StatementPageTest: empty, half, with a struck line, full; Latin and Devanagari letters; 360 dp and tall, dark and light, font 1.0 and 1.5
