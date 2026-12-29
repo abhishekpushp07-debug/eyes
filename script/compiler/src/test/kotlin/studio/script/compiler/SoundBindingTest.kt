@@ -6,23 +6,21 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.SoundTitle.Companion.ATTIC
 import studio.script.compiler.SoundTitle.Companion.BINDING
 import studio.script.compiler.SoundTitle.Companion.GONG
 import studio.script.compiler.SoundTitle.Companion.SCRIPT
 import studio.script.compiler.SoundTitle.Companion.season
+import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
 import studio.script.compiler.check.SoundRules
 import studio.script.compiler.emit.AssetManifest
-import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
-import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundSide
@@ -34,6 +32,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
@@ -41,7 +40,6 @@ internal class SoundBindingTest {
     @get:Rule val temporary = TemporaryFolder()
 
     private val attic = AssetId("attic")
-    private val whistle = Moment(attic, 410, within = 25)
 
     private fun title(
         binding: String = BINDING,
@@ -49,41 +47,16 @@ internal class SoundBindingTest {
         breaks: List<Long> = listOf(6_400),
     ) = SoundTitle(temporary.newFolder().toPath()).write(script, binding, breaks)
 
-    /** Until the head `moment(..)` can be typed (P51.06), the answer to the first question is put in here. */
-    private fun answered(
-        episode: LoweredEpisode,
-        moment: Target,
-    ): LoweredEpisode {
-        val first = episode.pack.interactions.first()
-        val (right, wrong) = first.options
-        val options = listOf(right to moment, wrong to Moment(attic, 25, within = 25))
-        val bound = options.map { (it, answer) -> OptionDef(it.label, null, it.result, targets = listOf(answer)) }
-        val asked = InteractionDef(first.present, first.tool, first.resolve, first.prompt, null, bound)
-        val pack = episode.pack
-        val rest = pack.interactions.drop(1)
-        return episode.copy(
-            pack =
-                EpisodePack(
-                    pack.header,
-                    pack.ops,
-                    listOf(asked) + rest,
-                    pins = pack.pins,
-                    direction = pack.direction,
-                ),
-        )
-    }
-
     private fun faults(
         script: String = SCRIPT,
         binding: String = BINDING,
         breaks: List<Long> = listOf(6_400),
-        moment: Target = whistle,
     ): List<Problem> {
         val source = title(binding, script, breaks)
         val season = season(source, SeasonRules(emptyList(), emptyList()))
         val broken = season.problems.filter { it.code.name.startsWith("BIND_") }
         assertEquals(emptyList(), broken)
-        return SoundRules.check(SeasonInput(source, season.tree, season.episodes.map { answered(it, moment) }))
+        return SoundRules.check(SeasonInput(source, season.tree, season.episodes))
     }
 
     /** One fault, in words of its own, at the line that holds [at]. */
@@ -92,9 +65,8 @@ internal class SoundBindingTest {
         at: String,
         binding: String = BINDING,
         script: String = SCRIPT,
-        moment: Target = whistle,
     ) {
-        val fault = faults(script, binding, moment = moment).single()
+        val fault = faults(script, binding).single()
         assertEquals(ProblemCode.BIND_BENCH_INVALID, fault.code)
         assertContains(fault.message, words)
         val lines = binding.lines().drop(assertNotNull(fault.ref).line - 1)
@@ -113,6 +85,7 @@ internal class SoundBindingTest {
         val pack = season(title()).episodes.single().pack
         val answers = pack.interactions.map { asked -> asked.options.map { it.targets.first() } }
         val time = StoryClock(16 * 60 + 11)
+        assertEquals(listOf(Moment(attic, 410, within = 25), Moment(attic, 25, within = 25)), answers[0])
         assertEquals(listOf(Target.Hotspot(attic, "left"), Target.Hotspot(attic, "right")), answers[1])
         assertEquals(Target.Time(time, time), answers[2].first())
         assertEquals(Target.File(AssetId("stair")), answers[3].first())
@@ -179,10 +152,44 @@ internal class SoundBindingTest {
 
     @Test
     fun aMomentLeavesRoomForAFingerAndHasAMarkThatBeginsThere() {
-        refused("half a second on each side", "Where does", moment = Moment(attic, 410, within = 24))
-        refused("No mark begins at 9.6 s", "Where does", moment = Moment(attic, 480, within = 30))
-        assertEquals(emptyList(), faults(moment = Moment(attic, 435, within = 25)))
-        refused("answered by moment(attic", "Where does", moment = Moment(AssetId("stair"), 410, within = 25))
+        fun right(answer: String) = changed("heard(attic, 8.2)", answer)
+        refused("half a second on each side", "Where does", right("heard(attic, 8.2, 0.48)"))
+        refused("No mark begins at 9.6 s", "Where does", right("heard(attic, 9.6, 0.6)"))
+        assertEquals(emptyList(), faults(binding = right("heard(attic, 8.7)")))
+        refused("answered by heard(attic, 8.2, 0.5)", "Where does", right("heard(stair, 8.2)"))
+    }
+
+    @Test
+    fun aPlaceBelongsToOneOptionAndToTheRecording() {
+        fun wrong(
+            at: String,
+            note: String = "attic",
+        ) = changed("heard(attic, 0.5)", "heard($note, $at)")
+        refused("'At once' reaches into the place of the right option", "Where does", wrong("9.2"))
+        for (outside in listOf(wrong("14"), wrong("8.2", "stair"))) {
+            refused("'At once' names a place outside 'attic'", "Where does", outside)
+        }
+        for (at in listOf("9.22", "13.99")) assertEquals(emptyList(), faults(binding = wrong(at)), at)
+    }
+
+    @Test
+    fun aPlaceIsWrittenInSecondsOfARecordingOnTheBench() {
+        val scope = TargetScope(firstAnchors, bindingFile("[[bench]]\nnote = \"attic\"\n"), emptySet())
+
+        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", 1))
+        assertEquals(Moment(attic, 410, within = 75), read("heard(attic, 8.2, 1.5)"))
+        assertEquals(Moment(attic, 0, within = 25), read("heard(attic, 0)"))
+        val wrong =
+            listOf("8.2s", "0:08", "-1", "1e2", "8.", ".5", "", "8.2, x", "8.2, 0.5, 1").map { "heard(attic, $it)" }
+        for (raw in wrong + listOf("heard(attic)", "heard()", "heard(stair, 8.2)")) assertNull(read(raw), raw)
+    }
+
+    @Test
+    fun theFilesBehindANoteAreInUseAndNoOthers() {
+        val source = title()
+        BenchFixture.put(source.titleDir.resolve("assets/img/e1/attic-cellar.webp"), BenchFixture.webp(8, 8))
+        val found = AssetManifest.collect(source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
+        assertEquals(listOf("assets/img/e1/attic-cellar.webp"), found.map { it.ref?.file })
     }
 
     @Test

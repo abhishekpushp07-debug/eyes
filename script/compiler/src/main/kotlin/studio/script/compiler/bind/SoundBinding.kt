@@ -6,6 +6,7 @@ import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.TableMaker
 import studio.script.compiler.emit.BenchFiles
 import studio.script.compiler.emit.BenchSidecar
+import studio.script.model.ir.Moment
 import studio.script.model.ir.Target
 import studio.script.model.story.BenchRow
 import studio.script.model.story.BenchRows
@@ -53,6 +54,14 @@ internal object SoundMaker : TableMaker {
 
 /** The answers of a bench. Each names the voice note, never the file behind it. */
 internal object SoundTargets {
+    /** `heard(attic, 8.2)`: a place in it, in seconds. A third number says how far beside it a finger may land. */
+    fun heard(call: TargetCall): Target? {
+        if (call.parts.size !in PAIR..PAIR.inc()) return null
+        val (note, at, room) = call.parts + HALF_A_SECOND
+        if (!call.knows(note)) return null
+        return Moment(AssetId(note), at.frame() ?: return null, room.frame() ?: return null)
+    }
+
     /** `side(attic, left)`: the voice that comes from there. */
     fun side(call: TargetCall): Target? {
         val (note, side) = call.parts.takeIf { it.size == PAIR } ?: return null
@@ -64,6 +73,12 @@ internal object SoundTargets {
 
     private fun TargetCall.knows(note: String) = scope.file.blocks("bench").any { it["note"] == note }
 
+    /** Seconds, as `soundprint.py` prints them. */
+    private fun String.frame(): Int? =
+        takeIf(SECONDS::matches)?.let { SoundBench.frameAt((it.toDouble() * SECOND).roundToLong()) }
+
+    private val SECONDS = Regex("""\d{1,3}(\.\d+)?""")
+    private const val HALF_A_SECOND = "0.5"
     private const val PAIR = 2
     const val LEFT = "left"
     const val RIGHT = "right"
