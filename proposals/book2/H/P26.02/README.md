@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest CheckoutBuildTest BookInputsTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore DiscoveryTest ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest CheckoutBuildTest BookInputsTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -128,3 +128,18 @@ and its module. To reproduce, run TestEventsTest.creditedPocketCannotDropAPlanne
 Register a test and finish its XML, then supply an empty test list for that pocket.
 The build refuses the missing requirement before invoking the local effect.
 Uncredited pockets can still have future tasks in the plan.
+
+## Discover the inventory before filtering
+
+For a JUnit 4 worker, give each task the result of
+`discoveredCases(request.runner.description, Description::getChildren, Description::getClassName, Description::getMethodName)`
+before applying any filter. Use the same class and method accessors on callbacks.
+The input must be the full static tree for that task. An already filtered discovery
+cannot prove coverage. Dynamic tests require a different source of truth.
+Keep distinct leaves even when their labels match so registration can reject duplicates.
+
+Run DiscoveryTest with the command above. Both JUnit runs succeed, but only the
+two-case run earns credit. The one-case run agrees with its own synthetic XML
+and still fails inventory reconciliation. The fixture uses real JUnit callbacks
+for passing cases only. Production listeners must track failures, assumptions
+and skips separately. Gradle task discovery and its actual XML writer remain open.

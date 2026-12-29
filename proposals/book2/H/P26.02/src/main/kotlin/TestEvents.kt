@@ -100,3 +100,28 @@ internal class TestEvents<T : Any, D : Any>(
 
     override fun close() = reports.close()
 }
+
+/** Snapshot the unfiltered discovery tree before running the task. Never infer cases from the report. */
+internal fun <D : Any> discoveredCases(
+    root: D,
+    children: (D) -> List<D>,
+    suite: (D) -> String?,
+    method: (D) -> String?,
+): List<Pair<String, String>> = buildList {
+    val pending = ArrayDeque<D>()
+    val seen = IdentityHashMap<D, Boolean>()
+    pending.add(root)
+    while (pending.isNotEmpty()) {
+        val node = pending.removeLast()
+        require(seen.put(node, true) == null) { "Repeated discovery node" }
+        val nested = children(node)
+        if (nested.isNotEmpty()) {
+            pending.addAll(nested.asReversed())
+        } else {
+            val cls = requireNotNull(suite(node)) { "Missing test class" }
+            val name = requireNotNull(method(node)) { "Empty suite or missing test method in $cls" }
+            require(cls.isNotBlank() && name.isNotBlank())
+            add(cls to name)
+        }
+    }
+}
