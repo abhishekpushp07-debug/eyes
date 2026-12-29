@@ -17,8 +17,8 @@ Pass the rendered top-level JSON formatMinor token to decodeReadingPack, using n
 an absent field. Read that field and decode the pack from the same immutable JSON object.
 Use interactions = { it.interactions } and supply the existing typed decoder as the last lambda.
 This rejects future versions before target dispatch and checks the decoded contents afterward.
-Preserve these errors through the envelope layer. No pinned reader or writer is replaced here.
-Generated serializers, envelope wiring, canonical bytes and legacy episode parity remain unverified.
+The envelope keeps unsupported versions distinct from integrity failures.
+Generated serializers, full decoder wiring, canonical bytes and legacy episode parity remain unverified.
 
 ## Recording a reading answer
 
@@ -33,3 +33,13 @@ This avoids persisting selected words even inside a set, sequence or counterargu
 The same command tests pinned input and append declarations with host lists and a synthetic VM
 in fixture. Keep fixture out of production. Actual Step equality, reducer cost, session wiring,
 journal serialization and durable replay require separate integration checks.
+
+## Pack envelope
+
+The same check uses patch to apply ReadingCodec.patch to a temporary copy of PackCodec.kt
+and compiles it with the pinned PackHeader.kt and Versions.kt. The source tree stays unchanged.
+The V1 reader now preserves PACK_FORMAT_TOO_NEW from the payload reader after valid framing.
+Malformed frames, other decode failures and rejected content or structure hashes still fail closed.
+No writer or header changes. The codec fixture uses a token in place of serialized JSON and
+a reader limited to minor 1. Its round trip measures only the synthetic frame. The real
+EpisodePack decoder still needs the pre-dispatch minor check above for unknown target tags.

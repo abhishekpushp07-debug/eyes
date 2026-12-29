@@ -1,0 +1,23 @@
+--- a/script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt
++++ b/script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt
+@@ -25,4 +25,8 @@
+     override fun decode(bytes: ByteArray): Outcome<EpisodePack> =
+-        decodeEnvelope(bytes) { json ->
+-            val pack = EpisodePack.decode(json).getOrNull() ?: return@decodeEnvelope null
++        decodeEnvelope<Outcome<EpisodePack>>(bytes) { json ->
++            val decoded = EpisodePack.decode(json)
++            if (decoded is Outcome.Err && decoded.problems.any { it.code == ProblemCode.PACK_FORMAT_TOO_NEW }) {
++                return@decodeEnvelope decoded
++            }
++            val pack = decoded.getOrNull() ?: return@decodeEnvelope null
+             val header = pack.header
+@@ -32,3 +36,3 @@
+             // Original V1 files omitted the structure field. Validate their original canonical bytes.
+-            pack.takeIf {
++            decoded.takeIf {
+                 header.formatVersion == PackFormat.CURRENT && header.contentHash == hash &&
+@@ -36,3 +40,3 @@
+             }
+-        }
++        }.flatMap { it }
+ }

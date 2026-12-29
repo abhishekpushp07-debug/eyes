@@ -38,11 +38,20 @@ done
         sed 's/Outcome<Step> {/Outcome<Step> = pack.reduce(world, input)/'
     echo '}'
 } > "$out/Declarations.kt"
+kernel="$base/kernel/src/main/kotlin/studio/kernel"
+echo "d7bf373bceccf19669d5ae47546c417528b17001 $kernel/Versions.kt
+ab297b6a126be6e27b6cb28b9e1e02d5dfc67d1a $model/pack/PackHeader.kt
+ba04a43e4e34675f004039a2d24ad4d6d1b80bbe $model/pack/PackCodec.kt" |
+while read -r hash path; do
+    [[ $(git hash-object "$path") == "$hash" ]] || exit 1
+done
+patch --silent -o "$out/PackCodec.kt" "$model/pack/PackCodec.kt" < ReadingCodec.patch
 java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -classpath "$cp" "$base/kernel/src/main/kotlin/studio/kernel"/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
     "$model"/{FrozenCollections,IdSerializers}.kt \
     "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     "$base/engine/src/main/kotlin/studio/engine/vm/Targets.kt" \
+    "$kernel/Versions.kt" "$model/pack/PackHeader.kt" "$out/PackCodec.kt" \
     script/model/src/main/kotlin engine/src/main/kotlin fixture "$out/Declarations.kt" engine/src/test/kotlin -d "$out/tests.jar"
-java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.vm.ReadingTargetsTest studio.engine.vm.ReadingJournalTest
+java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.vm.ReadingTargetsTest studio.engine.vm.ReadingJournalTest studio.script.model.pack.ReadingCodecTest
