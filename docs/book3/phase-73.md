@@ -326,7 +326,7 @@ Depends on: P73.19, S02's `SaveSlot`. Builder: B.
 Files:
 - `engine/src/main/kotlin/studio/engine/ending/ReplayDrawer.kt`
 - `engine/src/test/kotlin/studio/engine/ending/ReplayDrawerTest.kt`
-- `docs/adr/3073-replay-in-a-second-save.md`
+- `docs/decisions/ADR-3073-a-second-road.md`
 
 The replay lives in its own folder with its own save and backup. The store of the first road is opened for reading only, by a type that has no way to write. One replay at a time; beginning another one while one is unfinished asks first. A short list beside it keeps which endings he has reached; it is written when a
 replay ends and holds ids only. "Delete my progress" empties both. The system's backup takes both.
