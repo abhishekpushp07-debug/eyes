@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
 import studio.engine.vm.matches
 import studio.engine.vm.matchesSource
@@ -16,7 +17,6 @@ import studio.engine.vm.settledBy
 import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -112,9 +112,13 @@ internal class OpenCase private constructor(
 
     private fun held(wanted: Target): Target? {
         if (wanted !is Target.Message) return wanted.takeIf(::shows)
-        val key = Fold.normalize(wanted.fragment)
-        val (row, words) = readable(wanted.thread).firstOrNull { key in Fold.normalize(it.second) } ?: return null
-        return Target.Message(wanted.thread, words, row.seq)
+        val rows = readable(wanted.thread).toMap()
+        val row =
+            rows.keys
+                .toList()
+                .bubblesOf(wanted)
+                .firstOrNull() ?: return null
+        return Target.Message(wanted.thread, rows.getValue(row), row.seq)
     }
 
     /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */

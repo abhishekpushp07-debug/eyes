@@ -1,7 +1,6 @@
 package studio.script.compiler
 
 import org.junit.Rule
-import studio.kernel.Fold
 import studio.kernel.ProblemCode
 import studio.kernel.ThreadId
 import studio.script.compiler.bind.Overrides
@@ -26,9 +25,9 @@ internal class SameMessagesTest {
     private val mark = "# SAME: M0101\n"
     private val coming = "09:06 Kit: Coming."
     private val good = PhoneRig.HOUR.replace(coming, mark + coming)
-    private val onKit = Target.Message(ThreadId("kit-ash"), Fold.normalize("Coming."))
-    private val onAsh = Target.Message(ThreadId("ash-kit"), Fold.normalize("Coming."))
-    private val alone = Target.Message(ThreadId("ash-kit"), Fold.normalize("Where?"))
+    private val onKit = Target.Message(ThreadId("kit-ash"), "Coming.")
+    private val onAsh = Target.Message(ThreadId("ash-kit"), "Coming.")
+    private val alone = Target.Message(ThreadId("ash-kit"), "Where?")
 
     @Test
     fun thePackKnowsBothRowsOfOneMessage() {
@@ -88,7 +87,7 @@ internal class SameMessagesTest {
         val open = Target.Sequence(listOf(alone, onAsh), openTail = true)
         assertEquals(listOf(open, Target.Sequence(listOf(alone, onKit), openTail = true)), forms(open))
         assertEquals(listOf(alone), forms(alone))
-        val shorter = Target.Message(onAsh.thread, "com")
+        val shorter = Target.Message(onAsh.thread, "Com")
         assertEquals(listOf(shorter), forms(shorter), "Another message whose words stand in the copy")
     }
 

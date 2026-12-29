@@ -38,7 +38,7 @@ private fun Target.Text.acceptsText(submitted: Target): Boolean =
     submitted is Target.Text && Fold.tokens(submitted.folded).containsAll(Fold.tokens(folded))
 
 private fun Target.Message.contains(selected: Target.Message): Boolean =
-    thread == selected.thread && Fold.normalize(fragment) in Fold.normalize(selected.fragment)
+    thread == selected.thread && fragment.asItStands() in selected.fragment.asItStands()
 
 private fun Target.Sequence.inOrder(selected: Target.Sequence): Boolean =
     !selected.openTail &&
