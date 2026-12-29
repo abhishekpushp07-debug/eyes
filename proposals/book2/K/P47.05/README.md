@@ -47,6 +47,35 @@ reading cannot escape a release callback. After repair the worker can grow by ex
 12 bytes. The harness orders overlapping lifetimes on one owner and injects a sensor
 error. It does not exhaust memory or run a device sensor.
 
+## Hidden preload refunds
+
+Keep each global reservation on the renderer owner until physical teardown and the
+final refund have both succeeded. H61 P37.17 can close after one failed release attempt.
+If the texture is already gone and the meter failed, retry only the accounting. If
+teardown itself failed, wait for confirmed renderer cleanup before refunding. Closing
+the session again cannot establish that cleanup.
+
+With `preload` pointing at H P37.17 from `8c2f62072d656a565dc92bb1f4a964c4b3bee607`
+and `texture` at Book 1's `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/TextureChoice.kt`
+from `5318a2bce38e7d2a08aaed51390d89613e977155`, run
+`bash K/P47.05/preload.sh lib build-preload "$preload" "$texture"`.
+This also runs the two original JVM suites. The three additional Mid tests use
+the actual texture plan, a synthetic renderer and ordered worker callbacks.
+
+- An eight-byte worker leaves 36 bytes free. A partial upload behind the wipe
+  loses its meter. The 32 hidden bytes are gone, but all 36 bytes including scratch
+  remain charged through critical pressure until the owner retries.
+- A ready upload refunds four scratch bytes. If planning the next asset and
+  releasing the first both fail, the renderer still owes 32 bytes even after
+  the worker finishes.
+- A cancelled nine-byte worker prevents the same 36-byte upload from starting
+  despite an exact fit at the viewer ceiling.
+
+No native allocation, real memory exhaustion, device measurement or renderer wiring
+is exercised.
+
+## Tier limits
+
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
 | Lite | 48 | 60 |
