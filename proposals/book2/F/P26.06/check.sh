@@ -6,6 +6,9 @@ model=script/model/src/main/kotlin/studio/script/model
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 patch --batch --fuzz=0 -o "$out/BindingFile.kt" "$compiler/bind/BindingFile.kt" < "$here/BindingFile.patch"
+cp "$here/check-anchors.kt" "$out/Anchors.kt"
+sed -n '/^internal class CheckedChoice(/,/^)/p' "$compiler/bind/ClockBinding.kt" >> "$out/Anchors.kt"
+printf '%s\n' 'package studio.script.compiler.sem' 'enum class ResolveMode { COMMIT, RETRY, PATIENCE, OPTIONAL }' > "$out/Mode.kt"
 fixture=proposals/book2/F/P29.18/check/isolated
 if [[ -n "${TOML_CP:-}" ]]; then
     reader=("$compiler/read/TomlSource.kt")
@@ -26,10 +29,12 @@ fi
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp$SERIAL:${TOML_CP:-}" -d "$out/classes" \
+    "$out/Anchors.kt" "$out/Mode.kt" "$here/check-choice.kt" "$compiler/bind/InteractionBinding.kt" \
     "$out/BindingFile.kt" "${reader[@]}" \
     kernel/src/main/kotlin/studio/kernel/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
     "$compiler"/{ast/Ast,lex/RawLine,parse/HeaderParser,parse/OptionParser}.kt \
     "$model"/{FrozenCollections,IdSerializers}.kt \
     "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     "$READING/$model/ir/ReadingTargets.kt" "$here/script/compiler/src"
-java -cp "$out/classes:$cp$SERIAL:${TOML_CP:-}" org.junit.runner.JUnitCore studio.script.compiler.ReadingBindingTest
+java -cp "$out/classes:$cp$SERIAL:${TOML_CP:-}" org.junit.runner.JUnitCore \
+    studio.script.compiler.ReadingBindingTest studio.script.compiler.ReadingDispatchTest

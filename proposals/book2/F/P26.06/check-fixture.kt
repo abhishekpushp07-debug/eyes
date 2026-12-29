@@ -25,8 +25,9 @@ internal fun fixtureLines(path: Path): Map<String, Int> = buildMap {
             line == "]" -> item = -1
             item >= 0 -> put("$row.targets[${item++}]", index + 1)
             else -> {
-                check(option >= 0 && " = " in line)
-                put("$row.${line.substringBefore(" = ")}", index + 1)
+                check(choice >= 0 && " = " in line)
+                val table = if (option < 0) "choice[$choice]" else row
+                put("$table.${line.substringBefore(" = ")}", index + 1)
                 if (line == "targets = [") item = 0
             }
         }

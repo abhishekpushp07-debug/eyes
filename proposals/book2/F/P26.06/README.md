@@ -49,3 +49,14 @@ their script pins or positional pick during lowering. Inherited pins participate
 the same ownership check as explicit pins. No option can overwrite a duplicate
 source reference. These rules apply to the reading path only. Existing clock and
 comparison handling remains separate.
+
+For a resolved inventory, call readChoice with the zero-based physical table index,
+the compiler anchors, the prompt-to-tool lookup and a callback to clocks.resolve(choice, parser).
+Use the returned choice and source map together. InteractionBinding validates every row before
+dispatch. Ordinary choices retain clock processing and the legacy nonempty filter. A reading
+form switches the whole choice to sparse reading overrides. A comparison, artifact or claim
+mixed into that choice is unsupported and fails closed.
+
+The dispatch tests compile InteractionBinding and the CheckedChoice declaration. They use a
+single-choice anchor fixture, a mode enum and a synthetic legacy callback. They do not run
+the full clock resolver, season compiler or an episode.
