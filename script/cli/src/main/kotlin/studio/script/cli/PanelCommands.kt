@@ -24,12 +24,22 @@ internal class PanelCall(
 
     fun file(name: String): Path = root.resolve(name).toAbsolutePath().normalize()
 
-    /** Keys, codes and names live on the owner's computer only. In a checkout one careless commit would publish them. */
     fun privateFile(name: String): Path {
         val file = file(name)
         if (!Files.isRegularFile(file)) refuse("There is no such private file")
-        val real = file.toRealPath()
-        if (generateSequence(real.parent, Path::getParent).any { Files.exists(it.resolve(".git")) }) {
+        return outsideGit(file)
+    }
+
+    fun privateFolder(name: String): Path {
+        val folder = file(name)
+        if (!Files.isDirectory(folder)) refuse("There is no such private folder")
+        return outsideGit(folder)
+    }
+
+    /** Keys, codes and names live on the owner's computer only. In a checkout one careless commit would publish them. */
+    private fun outsideGit(place: Path): Path {
+        val real = place.toRealPath()
+        if (generateSequence(real, Path::getParent).any { Files.exists(it.resolve(".git")) }) {
             refuse("A private file must not lie inside a git work tree. Move it to a folder outside every repository")
         }
         return real
@@ -46,6 +56,7 @@ private val commands: Map<String, (PanelCall) -> Int> =
         "seal" to ::sealCommand,
         "seal-check" to ::sealCheckCommand,
         "keys" to ::keysCommand,
+        "panel" to ::panelBookCommand,
     )
 
 /** Null when the command is not one of the panel's. */
