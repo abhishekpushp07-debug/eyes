@@ -18,7 +18,17 @@ Offsets are unscaled positive milliseconds after the entry items. The schedule f
 A deadline follows all reveals at the same instant and precedes input or a rate edit.
 A batched wake records each due instant. In untimed mode, the displayed remainder is
 nominal and the caller hides the clock. Natural typing and speech still run.
-LetPass advances through one tied group.
+letPass advances through one tied group.
+
+Open a prompt with its duration and number of options. The three-argument form
+preserves a single option. On the selected host, prompt(nowMs, item) samples
+expiry first and exposes foreground age, the original capped presentation length
+and the rate-adjusted remainder. Untimed uses nominal milliseconds. After a
+speed edit the initial length remains the original announcement, so it is not
+the denominator for drawing the updated fuse. Pass the same nowMs and item to
+choose with a zero-based index. Explicit null takes the timeout branch at the
+current instant, without fast-forwarding a cue. The old two-argument choose
+selects zero. A natural timeout wins a tie. Consume only the original receipt.
 
 Only the selected host may consume the next original decision, once. An independent
 history cannot supply a matching receipt by value. The tests cover both 18,000 ms and

@@ -131,6 +131,23 @@ private fun staleSelectionsAndReversedSamples() {
     check(visit.journal() == listOf(Decision(6, 999, false)))
 }
 
+private fun retainedPromptAndOption() {
+    val visit = run()
+    val first = visit.attach()
+    check(first.change(116_000, Rate.Extended))
+    check(!first.open(116_000, 9, 8_000, 0) && first.open(116_000, 9, 8_000, 2))
+    check(first.prompt(116_000, 9) == Prompt(0, 12_000, 12_000, false))
+    val paused = checkNotNull(first.pause(117_500))
+    val back = checkNotNull(visit.restore(paused, 10))
+    check(first.prompt(117_501, 9) == null && !first.choose(117_501, 9, null))
+    check(back.change(10, Rate.Standard))
+    check(back.prompt(10, 9) == Prompt(1_500, 12_000, 3_500, false))
+    check(!back.choose(10, 9, -1) && !back.choose(10, 9, 2))
+    check(back.choose(3_509, 9, 1) && !back.choose(3_509, 9, null))
+    check(visit.decision() == Decision(9, 120_999, 1))
+    check(back.prompt(3_510, 9) == null && visit.journal().last() == Reveal(2, 121_000, false, false))
+}
+
 private fun replaySyntheticWorld() {
     data class World(val visible: List<Int> = emptyList(), val answers: Map<Int, Boolean> = emptyMap())
     fun World.apply(event: Event) = when (event) {
@@ -159,7 +176,7 @@ private fun replaySyntheticWorld() {
 fun main() {
     val cases = listOf(::pauseHurryAndCuts, ::allowanceAndInheritedDeadline, ::editedHistoryWinsAcrossOwners,
         ::originalDeadlineSurvivesEditedClaim, ::fractionalRemainderAndLateWake, ::deliberateActionsAndTies, ::staleSelectionsAndReversedSamples,
-        ::replaySyntheticWorld)
+        ::retainedPromptAndOption, ::replaySyntheticWorld)
     for (test in cases) {
         test()
         println("PASS ${test.name}")

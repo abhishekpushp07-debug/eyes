@@ -17,7 +17,11 @@ class RealtimeRun(
     data class Edit(val activeMs: Long, val rate: Rate)
     sealed interface Event { val activeMs: Long }
     data class Reveal(val item: Int, override val activeMs: Long, val cutTyping: Boolean, val cutSpeech: Boolean) : Event
-    data class Decision(val item: Int, override val activeMs: Long, val timeout: Boolean) : Event
+    data class Decision(val item: Int, override val activeMs: Long, val option: Int?) : Event {
+        constructor(item: Int, activeMs: Long, timeout: Boolean) : this(item, activeMs, if (timeout) null else 0)
+        val timeout get() = option == null
+    }
+    data class Prompt(val ageMs: Long, val initialMs: Long, val remainingMs: Long, val untimed: Boolean)
 
     private val cues = schedule.toList()
     init {
@@ -35,6 +39,9 @@ class RealtimeRun(
     private val pending = ArrayDeque<Decision>()
     private var next = 0
     private var question: Int? = null
+    private var openedAt = 0L
+    private var initialMs = 0L
+    private var optionCount = 0
     private var deadline = end
     private var typing = 0L
     private var speech = 0L
@@ -70,8 +77,8 @@ class RealtimeRun(
 
     private fun nextDue() = minOf(cues.getOrNull(next)?.dueMs?.times(6) ?: end, deadline)
 
-    private fun decide(item: Int, at: Long, timeout: Boolean) {
-        val result = Decision(item, at, timeout)
+    private fun decide(item: Int, at: Long, option: Int?) {
+        val result = Decision(item, at, option)
         events.add(result)
         pending.addLast(result)
         question = null
@@ -87,7 +94,7 @@ class RealtimeRun(
                 typing = 0
                 speech = 0
             }
-            if (question != null && deadline == due) decide(checkNotNull(question), activeMs + delta, true)
+            if (question != null && deadline == due) decide(checkNotNull(question), activeMs + delta, null)
             if (due == end) break
         }
         typing = (typing - elapsedMs).coerceAtLeast(0)
@@ -135,17 +142,31 @@ class RealtimeRun(
             true
         }
 
-        fun open(nowMs: Long, item: Int, durationMs: Long = capMs): Boolean = synchronized(this@RealtimeRun) {
-            if (item < 0 || durationMs <= 0 || !sample(nowMs) || progress == end) return false
+        fun open(nowMs: Long, item: Int, durationMs: Long = capMs) = open(nowMs, item, durationMs, 1)
+
+        fun open(nowMs: Long, item: Int, durationMs: Long, choices: Int): Boolean = synchronized(this@RealtimeRun) {
+            if (item < 0 || durationMs <= 0 || choices <= 0 || !sample(nowMs) || progress == end) return false
             if (question != null || !opened.add(item)) return false
             question = item
             deadline = minOf(end, progress + minOf(capMs, durationMs) * 6)
+            openedAt = activeMs
+            initialMs = realMs(deadline - progress)
+            optionCount = choices
             true
         }
 
-        fun choose(nowMs: Long, item: Int): Boolean = synchronized(this@RealtimeRun) {
-            if (!sample(nowMs) || item != question) return false
-            decide(item, activeMs, false)
+        /** The initial announcement stays fixed. Only the current remainder scales with rate edits. */
+        fun prompt(nowMs: Long, item: Int): Prompt? = synchronized(this@RealtimeRun) {
+            if (!sample(nowMs) || item != question) return null
+            Prompt(activeMs - openedAt, initialMs, realMs(deadline - progress), rate == Rate.Untimed)
+        }
+
+        fun choose(nowMs: Long, item: Int) = choose(nowMs, item, 0)
+
+        /** A deliberate pass takes the timeout branch now. It never advances another due group. */
+        fun choose(nowMs: Long, item: Int, option: Int?): Boolean = synchronized(this@RealtimeRun) {
+            if (!sample(nowMs) || item != question || (option != null && option !in 0..<optionCount)) return false
+            decide(item, activeMs, option)
             true
         }
 
