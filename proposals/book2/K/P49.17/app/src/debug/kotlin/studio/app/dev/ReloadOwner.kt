@@ -1,5 +1,6 @@
 package studio.app.dev
 
+import java.io.IOException
 import studio.app.dev.HotReload.Active
 import studio.app.dev.HotReload.Pack
 import studio.app.dev.HotReload.Redraw
@@ -47,7 +48,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
                 applyIfSilent()
             }
         }
-        recover = { status().forEach(::report) }
+        recover = { reply(status)?.forEach(::report) }
         stop = cut
         return ::report
     }
@@ -75,11 +76,18 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
             pending = pin to next
             val cut = stop
             stop = null
-            cut?.invoke()
+            if (cut != null) reply(cut)
         } finally {
             changing = false
             applyIfSilent()
         }
+    }
+
+    // A lost reply cannot retract inline evidence or prove that queued audio has stopped.
+    private fun <T> reply(call: () -> T): T? = try {
+        call()
+    } catch (_: IOException) {
+        null
     }
 
     private fun applyIfSilent() {

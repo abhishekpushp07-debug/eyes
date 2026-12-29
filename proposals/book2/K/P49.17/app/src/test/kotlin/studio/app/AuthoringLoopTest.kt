@@ -458,6 +458,32 @@ class AuthoringLoopTest {
         assertNull(installation.current)
     }
 
+    @Test fun lostCutAndProbeRepliesKeepTheRequestUntilTheSinkReportsDrain() {
+        val owner = debugOwner()
+        var cuts = 0
+        var probes = 0
+        lateinit var report: (ReloadOwner.Signal) -> Unit
+        report = owner.bindOutput({
+            if (++probes == 1) throw java.io.IOException("status unavailable")
+            setOf(DRAINED)
+        }) {
+            cuts++
+            report(TERMINAL)
+            throw java.io.IOException("cut reply lost")
+        }
+        assertNotNull(install(prepareCopy(original.replace("one", "two"))))
+        owner.changed("generation")
+        assertNull(owner.redraw)
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertNull(owner.redraw)
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertEquals("two", assertNotNull(owner.redraw).history)
+        assertEquals(1, cuts)
+        assertEquals(2, probes)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

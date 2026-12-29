@@ -20,15 +20,18 @@ intervening player input. Use a new owner at a fresh session boundary after drai
 For an outgoing recording or reader request, call bindOutput once and retain that request's
 listener through cancellation. Report TERMINAL for its actual outcome and DRAINED only after
 the sink closes and all accepted buffers including the fade retire. They can arrive in either
-order. Returning from cut, a timeout or a temporarily empty queue supplies neither. Keep cut
-nonthrowing. Preserve the original listener for late signals. Missing evidence holds the redraw.
+order. Returning from cut, a timeout or a temporarily empty queue supplies neither.
+A cut or status read may lose its reply with an IOException.
+Keep any inline signal and wait for the original listener or another attachment probe.
+Do not repeat a possibly queued cut. Other exceptions propagate.
+Preserve the original listener for late signals. Missing evidence holds the redraw.
 
 Call setAttached(false) on surface departure. Keep the same owner through reattachment.
 Call setAttached(true) to reconcile before publishing any waiting row. The optional status
 callback must return evidence for that exact output request, even after a replacement is
 selected. Return an empty set on uncertainty. Serialize attachment changes and reports
-on the owner thread. Two recovery tests cover lost signals, stale probe retirement,
-detached completion and withdrawal during a synchronous probe.
+on the owner thread. Three recovery tests cover lost signals, stale probe retirement,
+detached completion, I/O failure and withdrawal during a synchronous probe.
 
 Four untimed tests cover those handoffs. A late callback cannot complete a newer request.
 An identical reinstall during drain discards a staged redraw without reviving its marker.
