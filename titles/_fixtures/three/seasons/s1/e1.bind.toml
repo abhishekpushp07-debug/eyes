@@ -1,0 +1,21 @@
+[[choice]]
+at = "FIND · Which message says that the gate"
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "The question"
+targets = ['message(nell-yard, 09:05, "The gate stands open")']
+[[choice.option]]
+at = "The words about"
+targets = ['message(nell-joe, 09:12, "The key hangs")']
+
+[[choice]]
+at = "FIND · Which message says where"
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "The words of"
+targets = ['message(kit-nell, 09:31, "This is Joe")']
+[[choice.option]]
+at = "The word of thanks"
+targets = ['message(kit-nell, 09:32, "Thank you")']

@@ -1,0 +1,13 @@
+id,status,commit,date,checks,notes
+P52.01,done,c488b2eea,2026-12-29,StoryTableTest 5/5; StoryTableDamageTest 8/8,"read by a second agent, faults repaired"
+P52.02,built,caa1a27f8,2026-12-29,TargetFormsTest 7/7; TargetWorldTest 13/13; GivenNumberTest 7/7; GivenAnswerTest 4/4; GivenAfterUpdateTest 3/3; WrappedMessageTest 3/3; RobotTargetsTest 6/6,faults of the second reader and of the audit repaired; the last repair waits for its reader. Finished saves of argued tools with several things differ on purpose
+P52.03,done,c390d3cd0,2026-12-29,ToolKindsTest 1/1,read by a second agent; Android readers compile
+P52.04,done,46287bdd5,2026-12-29,TareekhE1VirtualPlayTest 2/2,"seven splits, read line by line by a second agent: pure moves; Android compiles; Selectors.kt stands 30 lines under the limit, not 60"
+P52.05,done,0ca003411,2026-12-29,PhonesTableTest 3/3; PhonesTest 4/4; PhonesAfterReloadTest 2/2,"a second agent broke two rules, both seen; a finished episode lost its phone, repaired in 41a57b78a"
+P52.06,done,caa1a27f8,2026-12-29,SavedPlayerTest 6/6; HistoricalSaveTest 4/4; SessionLeaseTest 2/2,"the answers have their new form (decision 43); a second agent broke three rules, all seen"
+P52.07,done,41a57b78a,2026-12-29,SessionStoryIndexTest 5/5; PhonesAfterReloadTest 2/2,"repaired after a reload; a second agent broke two rules, both seen"
+P52.08,done,1c4f472d3,2026-12-29,SilentPillTest 7/7,"read by a second agent, faults repaired"
+P52.09,built,53dbbae16,2026-12-29,PhoneScriptTest 6/6; PhoneFaultsTest 5/5,second reader at work; the packs of the three titles are byte for byte as before
+P52.10,built,53dbbae16,2026-12-29,PhoneScriptTest 6/6; PhoneFaultsTest 5/5,second reader at work
+P52.11,built,53dbbae16,2026-12-29,PhoneScriptTest 6/6; PhoneFaultsTest 5/5,second reader at work
+P52.12,built,5d81175d0,2026-12-29,SameMessagesTest 4/4; PhoneFaultsTest 5/5,waits for its reader
