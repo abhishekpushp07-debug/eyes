@@ -309,6 +309,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/FieldSpec.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/FieldAssetsTest.kt`
 - `docs/bindings/field.md`
 
 `[[field]]` with the question it belongs to, the brief and the truth, and `order(gate: two, yard: one)` as the head of a target. Brief and truth of
@@ -321,6 +322,8 @@ It also refuses a watch window that stands open for less than four seconds of it
 is not in the line for the form in words: each window needs a sight whose frame ends as the window says, no line is empty, and no call is only a voice.
 What he chooses from, a way, a door, a unit, has words too. And a list of options (`optionPolicy = "always"`, `optionDelayMs`)
 would name every end before he decides: refused.
+A clip, a plan, a still and a voice are files like any other: a missing one gets its placeholder, stands in the list of `studioc missing` with the line
+that names it, and stops a release.
 Every refusal is a `BIND_FIELD_INVALID` at its own line, for codes are part of the kernel's interface and each phase has one; the message says what
 to write instead. It counts all orders of a raid up to 20,000 and says when it had to stop.
 
@@ -330,6 +333,7 @@ So the table holds no word of an episode that is not open yet (Decision 40).
 Done when:
 - [JVM] FieldBindingTest: one good scene of each kind compiles, and only the pack of its episode holds it; each mistake is refused alone, at its own
   line, with its own advice; the message of the missing outcome names an order that reaches it; a window of exactly four seconds is long enough
+- [JVM] FieldAssetsTest: a missing clip and a missing plan each get a placeholder, stand in the list of `studioc missing` and stop a release
 
 ## P65.15 [S] :script:compiler: The fixture title of the phase
 

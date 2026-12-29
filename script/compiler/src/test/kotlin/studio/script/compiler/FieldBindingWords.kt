@@ -1,5 +1,7 @@
 package studio.script.compiler
 
+import studio.script.compiler.bind.WrittenTitle
+
 /** Three questions for the end of the first evening of `p72`: a watch, a walk and a raid. */
 internal val FIELD_STORY =
     """
@@ -152,3 +154,15 @@ internal val FIELD_BINDING =
     sign = "Desk"
     line = "The gate stands open."
     """.trimIndent()
+
+/** The binding of the first evening of `p72`. */
+internal const val FIELD_FILE = "seasons/s1/e1.bind.toml"
+
+/** `p72` with these questions at the end of its first evening. */
+internal fun fieldTitle(
+    binding: String,
+    story: String = FIELD_STORY,
+): WrittenTitle {
+    val last = "! 08:59 · Bus · Line 7 is late again."
+    return WrittenTitle().change("seasons/s1/e1.story", last to "$story\n$last").write(FIELD_FILE, binding)
+}

@@ -37,19 +37,12 @@ internal class FieldBindingTest {
         return replace(old, new)
     }
 
-    private fun title(
-        binding: String,
-        story: String = FIELD_STORY,
-    ) = WrittenTitle()
-        .change("seasons/s1/e1.story", BUS to "$story\n$BUS")
-        .write(FILE, binding)
-
     private fun List<EpisodePack>.evening(number: Int): EpisodePack = single { it.header.episode == number }
 
     @Test
     fun oneGoodSceneOfEachKindIsPacked() {
-        val season = title(BINDING).season()
-        assertEquals(emptyList(), title(BINDING).faults())
+        val season = fieldTitle(BINDING).season()
+        assertEquals(emptyList(), fieldTitle(BINDING).faults())
         val packs = season.episodes.map { it.pack }
         val pack = packs.evening(ONCE)
         val scenes = assertNotNull(FieldTable.TABLE.of(pack)).scenes.mapKeys { pack.interactions[it.key].prompt }
@@ -75,9 +68,9 @@ internal class FieldBindingTest {
     /** A scene belongs to a question of its own evening, so no other pack can carry a word of it. */
     @Test
     fun onlyTheEveningThatPlaysASceneCarriesIt() {
-        val packs = title(BINDING).season().episodes.map { it.pack }
+        val packs = fieldTitle(BINDING).season().episodes.map { it.pack }
         for (pack in packs - packs.evening(ONCE)) assertNull(FieldTable.TABLE.of(pack))
-        val later = title("$FIRST_BINDING\n[[field]]\nat = \"Put a name in the drawer\"\n")
+        val later = fieldTitle("$FIRST_BINDING\n[[field]]\nat = \"Put a name in the drawer\"\n")
         assertContains(later.faults().single(), "e1.bind.toml")
 
         val line = "! 08:58 · Bus · Line 7 is on time."
@@ -99,7 +92,7 @@ internal class FieldBindingTest {
                 val lines = binding.lines()
                 val at = lines.indices.filter { mistake.line in lines[it] }.map(Int::inc)
                 assertEquals(ONCE, at.size, "One line has to hold: ${mistake.line}")
-                val faults = title(binding).faults()
+                val faults = fieldTitle(binding).faults()
                 val fault = faults.singleOrNull().orEmpty()
                 val named = fault.startsWith("e1.bind.toml:${at.single()} ") && mistake.says.all { it in fault }
                 "${mistake.new}: $faults".takeUnless { named }
@@ -113,14 +106,14 @@ internal class FieldBindingTest {
         val option = "[[choice.option]]\nat = \"Hurt\"\ntargets = [\"order(gate: three)\"] # hurt\n"
         val story = FIELD_STORY.swap("- [ok] Hurt => Olm: \"One of them is hurt.\"\n", "")
         val binding = BINDING.swap(option, "")
-        val fault = title(binding, story).faults().single()
+        val fault = fieldTitle(binding, story).faults().single()
         val row = binding.lines().indexOf("[[field]] # raid").inc()
         assertEquals("e1.bind.toml:$row", fault.substringBefore(' '))
         assertContains(fault, "ends costly")
         val named = Regex("order\\((\\w+): (\\w+)\\) ends").find(fault)?.destructured
         val (door, unit) = assertNotNull(named, fault)
         val pack =
-            title(BINDING)
+            fieldTitle(BINDING)
                 .season()
                 .episodes
                 .map { it.pack }
@@ -139,26 +132,26 @@ internal class FieldBindingTest {
                 .swap("from = 100\nto = 199", "from = 280\nto = 400")
                 .swap("frame = 120", "frame = 350")
         val dark = FIELD_STORY.swap("- [ok] The wheel => Olm: \"A wheel. Better than nothing.\"\n", "")
-        assertContains(title(inside, dark).faults().single(), "order(lane-view: 341) ends costly")
+        assertContains(fieldTitle(inside, dark).faults().single(), "order(lane-view: 341) ends costly")
 
         val far = "order(shop: left.near, bridge: right.far)"
         val behind = "[[choice.option]]\nat = \"Behind him\"\ntargets = [\"$far\"]\n"
         val story = FIELD_STORY.swap("- [ok] Behind him => Olm: \"He never turned round.\"\n", "")
-        val walk = title(BINDING.swap(behind, ""), story)
+        val walk = fieldTitle(BINDING.swap(behind, ""), story)
         assertContains(walk.faults().single(), "$far ends clean")
     }
 
     @Test
     fun aWindowOfFourSecondsIsLongEnough() {
-        assertEquals(emptyList(), title(BINDING.swap("to = 199", "to = 195")).faults())
-        assertContains(title(BINDING.swap("to = 199", "to = 194")).faults().single(), "95 frames")
+        assertEquals(emptyList(), fieldTitle(BINDING.swap("to = 199", "to = 195")).faults())
+        assertContains(fieldTitle(BINDING.swap("to = 199", "to = 194")).faults().single(), "95 frames")
     }
 
     @Test
     fun aQuestionWithoutItsSceneIsNamed() {
         val binding = BINDING.substringBefore("[[field]] # raid")
         val line = binding.lines().indexOf("[[choice]] # raid").inc()
-        val fault = title(binding).faults().single()
+        val fault = fieldTitle(binding).faults().single()
         assertEquals("e1.bind.toml:$line", fault.substringBefore(' '))
         assertContains(fault, "Write a [[field]]")
     }
@@ -167,32 +160,32 @@ internal class FieldBindingTest {
     @Test
     fun aDeadlineIsFineWhereSilenceHasAnEnd() {
         val watch = BINDING.swap("[[choice]] # watch\n", "[[choice]] # watch\ndeadline = 3\n")
-        assertEquals(emptyList(), title(watch).faults())
+        assertEquals(emptyList(), fieldTitle(watch).faults())
         val walk =
             BINDING
                 .swap("[[choice]] # walk\n", "[[choice]] # walk\ndeadline = 3\n")
                 .swap("at = \"Gone\"\n", "at = \"Gone\"\nonTimeout = true\n")
-        assertEquals(emptyList(), title(walk).faults())
+        assertEquals(emptyList(), fieldTitle(walk).faults())
     }
 
     @Test
     fun aPlanWithTooManyOrdersSaysWhereTheProofStopped() {
-        val problem = title(CROWDED).season().problems.single { "20000" in it.shown() }
+        val problem = fieldTitle(CROWDED).season().problems.single { "20000" in it.shown() }
         assertEquals(Severity.WARNING, problem.severity)
-        assertEquals(emptyList(), title(CROWDED).season().errors())
+        assertEquals(emptyList(), fieldTitle(CROWDED).season().errors())
     }
 
     /** A warning is no fault. It must not hide the ones that stand beside it. */
     @Test
     fun aProofThatStoppedStillNamesWhatIsWrong() {
         val nameless = CROWDED.swap("sign = \"Desk\"", "sign = \" \"")
-        assertContains(title(nameless).season().errors().single(), "who says it")
-        val unmet = title(CROWDED.swap("on = \"held.gate\"", "on = \"held.gaet\"")).season()
+        assertContains(fieldTitle(nameless).season().errors().single(), "who says it")
+        val unmet = fieldTitle(CROWDED.swap("on = \"held.gate\"", "on = \"held.gaet\"")).season()
         assertEquals(emptyList(), unmet.errors(), "that step may come in an order nobody has tried")
         assertTrue(unmet.problems.any { "a call without its step" in it.shown() })
         val scene = CROWDED.substringAfter("[[field]]\nat = \"Where does he go\"").substringBefore("[[choice]] # raid")
         val bare = CROWDED.swap("[[field]]\nat = \"Where does he go\"$scene", "")
-        val fault = title(bare).season().errors().single()
+        val fault = fieldTitle(bare).season().errors().single()
         assertEquals("e1.bind.toml:${bare.lines().indexOf("[[choice]] # walk").inc()}", fault.substringBefore(' '))
         assertContains(fault, "Write a [[field]]")
     }
@@ -202,7 +195,7 @@ internal class FieldBindingTest {
     @Test
     fun anAnswerThatIsNoOrderIsRefusedWhereItStands() {
         for (order in listOf("order(gate)", "order(gate: one: two)", "order(gate: )", "order(gate: one,)")) {
-            val fault = title(BINDING.swap("order(gate: three)", order)).faults().first()
+            val fault = fieldTitle(BINDING.swap("order(gate: three)", order)).faults().first()
             assertContains(fault, "Unknown or malformed target $order")
         }
     }
@@ -212,10 +205,8 @@ internal class FieldBindingTest {
         const val TWO = 2
         const val FOURTH = 4
         const val TENTH = 10
-        const val FILE = "seasons/s1/e1.bind.toml"
-        const val BUS = "! 08:59 · Bus · Line 7 is late again."
         const val BARE_WATCH = "[field.watch]\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
-        val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FILE")
+        val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")
         val BINDING = "$FIRST_BINDING\n$FIELD_BINDING"
 
         /** More orders than anybody tries. */
@@ -234,6 +225,8 @@ internal class FieldBindingTest {
         val FORM =
             listOf(
                 Mistake("clip = \"lane-view\"", "clip = \"Lane view\"", "Lane view", "small letters"),
+                Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
+                Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),
                 Mistake("to = 199", "to = 180", "[[field.watch.window]] # wheel", "81 frames", "96"),
                 Mistake("to = 199", "to = 99", "[[field.watch.window]] # wheel", "ends before it begins"),

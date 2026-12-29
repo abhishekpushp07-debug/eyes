@@ -9,6 +9,7 @@ import studio.script.model.story.FieldScene
 import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
 import studio.script.model.story.RadioCall
+import studio.script.model.story.Shows
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
 
@@ -41,7 +42,7 @@ internal data class FieldSpec(
 
 @Serializable
 internal data class WatchSpec(
-    val clip: String,
+    @Shows("clip") val clip: String,
     val fps: Int,
     val shots: Int,
     val sight: List<FieldBrief.Sight>,
@@ -55,7 +56,7 @@ internal data class WatchSpec(
 
 @Serializable
 internal data class WalkSpec(
-    val plan: String,
+    @Shows("image") val plan: String,
     val sight: Int,
     val patience: Int,
     val corner: List<CornerSpec>,
@@ -81,7 +82,7 @@ internal data class CornerSpec(
 
 @Serializable
 internal data class RaidSpec(
-    val plan: String,
+    @Shows("image") val plan: String,
     val doors: Map<String, String>,
     val unit: List<FieldBrief.Unit>,
     val runner: List<FieldTruth.Runner>,
@@ -119,8 +120,7 @@ internal fun FieldSpec.faults(): List<FieldFault> {
 private fun WatchSpec.faults(): List<FieldFault> {
     val few =
         listOfNotNull(
-            FieldFault("watch.clip", "'$clip' is no name of a clip. Write small letters, digits and hyphens.")
-                .takeIf { AssetId.of(clip).getOrNull() == null },
+            nameless(clip, "watch.clip"),
             atLeast(ONE, shots, "watch.shots", "The roll holds"),
             atLeast(ONE, fps, "watch.fps", "A second of the clip has"),
         ) +
@@ -151,6 +151,7 @@ private fun WatchSpec.faults(): List<FieldFault> {
 
 private fun WalkSpec.faults(): List<FieldFault> =
     listOfNotNull(
+        nameless(plan, "walk.plan"),
         atLeast(ONE, sight, "walk.sight", "Out of sight as often as this he is lost:"),
         atLeast(ONE, patience, "walk.patience", "Noticed as often as this he gives up:"),
     ) +
@@ -175,7 +176,8 @@ private fun RaidSpec.faults(): List<FieldFault> {
         val text = "The plan has no door '$door'.${near(door, doors.keys)}"
         return FieldFault(path, text).takeIf { door !in doors }
     }
-    return shut.map { FieldFault("raid.doors.$it", "No unit can reach this door. Give one its minutes.") } +
+    return listOfNotNull(nameless(plan, "raid.plan")) +
+        shut.map { FieldFault("raid.doors.$it", "No unit can reach this door. Give one its minutes.") } +
         doors.mapNotNull { (door, words) -> wordless(words, "raid.doors.$door") } +
         unit.flatMapIndexed { index, unit ->
             val path = "raid.unit[$index]"
@@ -208,6 +210,14 @@ private fun atLeast(
     path: String,
     what: String,
 ): FieldFault? = FieldFault(path, "$what $value. Write $least or more.").takeIf { value < least }
+
+private fun nameless(
+    file: String,
+    path: String,
+): FieldFault? =
+    FieldFault(path, "'$file' is no name of a file. Write small letters, digits and hyphens.").takeIf {
+        AssetId.of(file).getOrNull() == null
+    }
 
 /** What he chooses from has to be there in words too, for the screen reader and the form in words. */
 private fun wordless(
