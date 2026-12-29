@@ -17,27 +17,27 @@ at it, and gets a list of what each episode asks of the platform.
 **Reads.** `docs/compiler.md`, `docs/bindings.md`, `docs/bindings/README.md`, survey `script-compiler`.
 **Stands on.** `SeasonTree`, `Anchors`, `TomlSource`, `LoweredEpisode.sources`, `Coverage`, `Exhaustive`, `CarryMatrix.unread`, `DeadContent`,
 `SimStudio.step`, `StepFrame`, `PinBinding.reachable`, `LooseDraft`. Book 2: P26.05, P27.07, P48.13 for the new answers.
-**Gives, frozen when published.** `EpisodeTable`, `TitleTable`, `StoryLine`, `WriterOnly`, `TableUse` in `studio.script.model.story`; `StoryRows`, `Bound`,
+**Gives, frozen when published.** `StoryTable` (with S02), `StoryLine`, `WriterOnly` in `studio.script.model.story`; `WriterTable`, `StoryData`, `Written`,
 `SeasonCheck`, `SeasonInput`, `TableMaker`, `StoryNote` in `:script:compiler`; `MoveSource` in `:sim`; `Need`; `Road`; the fixture title `big`.
 
 Part one, pockets 1 to 10, is the compiler half of the foundation: each is joined the moment it is green.
 
 ## P51.01 [U] :script:model :script:compiler: One type is the whole schema of a story table
 
-Files: `script/model/.../story/StoryTable.kt`, `StoryLine.kt`, `script/compiler/.../bind/StoryReader.kt`, `StoryTables.kt`, `StoryNames.kt`, `lower/StoryRows.kt`
+Files: `script/model/.../story/StoryTable.kt`, `StoryLine.kt`, `script/compiler/.../bind/StoryReader.kt`, `StoryTables.kt`, `StoryNames.kt`, `lower/StoryData.kt`, `ScriptLines.kt`
 
 A crew writes one `@Serializable` type and one line in a list. The compiler reads the TOML against that very type; the engine reads the same
 type back. No second description of the keys exists that could drift. Every fault is named at its own line with the nearest right word:
 unknown and missing keys, wrong values, ids this title does not have, words that match no line of the script, two rows with one id.
-Lines are written in the script's own words and arrive as `(episode, op)`. A field for the writer only never reaches a pack. The blocks of
+Lines and answers are written in the script's own words and arrive as `(season, episode, op)` and as a `Target`. A field for the writer only never reaches a pack. The blocks of
 Book 1 stay as they are, byte for byte.
 
 Contract:
 ```kotlin
-public class EpisodeTable<T : Any>(name: String, row: KSerializer<T>, use: TableUse = TableUse.RULE) { fun rows(tables: Map<String, JsonObject>): List<T> }
-public class TitleTable<T : Any>(name: String, book: KSerializer<T>, use: TableUse = TableUse.RULE) { fun read(tables: Map<String, JsonObject>): T? }
-public data class StoryLine(val episode: Int, val pc: Int)
-public class StoryRows { public fun <T : Any> of(table: EpisodeTable<T>): List<Bound<T>> }
+public class StoryTable<T : Any>(name: String, format: KSerializer<T>, picture: Boolean = false) { fun of(pack: EpisodePack): T?; fun of(title: TitlePack): T? }
+public data class StoryLine(val season: SeasonId, val episode: Int, val pc: Int)
+internal class WriterTable<T : Any>(table: StoryTable<T>, packed: Boolean = true)
+public class StoryData { fun <T : Any> of(table: StoryTable<T>): Written<T>? }     // Written: value, at("wall[2].id"): SourceRef
 ```
 Done when:
 - [JVM] StoryTablesTest: a row with a line, an enum list, inner blocks and a map reaches the check with its source line and the pack with the right
@@ -140,7 +140,7 @@ Depends on: P51.01, P51.02, P51.03, P52.01
 
 Files: `bind/StoryBooks.kt`, `check/TableMaker.kt`, `emit/Emitter.kt`, `emit/Placeholders.kt`
 
-`book/<name>.toml` is read through its `TitleTable`; lines are written `e2 message(...)`. What a phase derives from the script and its rows (who has read
+`book/<name>.toml` is read through its `StoryTable`; lines are written `e2 message(...)`. What a phase derives from the script and its rows (who has read
 what, who was told) is made here, after every episode has its ops and before the checks, and goes into `EpisodePack.tables` and `TitlePack.tables`. An
 `AssetId` in any story table counts as used: missing art gets its placeholder in debug and is refused in release, as everywhere.
 
@@ -198,7 +198,7 @@ Files: `report/BranchMap.kt`, `report/FlagUse.kt`
 A road is one side of one conditional jump, the key the robot already records. The map knows for each: its condition as written, its lines, whether any earlier
 answer can open it, the flags it reads and sets. Beside it: flags that are set and never read, passages no road reaches, and where the ends are.
 
-Contract: `public data class Road(val episode: Int, val pc: Int, val taken: Boolean, val ref: SourceRef, val condition: FlagExpr, val open: Boolean)`
+Contract: `public data class Road(val at: StoryLine, val taken: Boolean, val ref: SourceRef, val condition: FlagExpr, val open: Boolean)`
 
 Done when:
 - [SIM] `mini`: the open roads are exactly those of the full search. Every other title: no road played by the campaign is missing or called closed
