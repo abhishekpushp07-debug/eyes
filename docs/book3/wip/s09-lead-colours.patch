@@ -1,7 +1,7 @@
-# base 1d66195d166c1cbaeeca001f81cc564b9de857b7, lead: ColoursTest, compiled and run not yet
+# base 1d66195d166c1cbaeeca001f81cc564b9de857b7, lead: ColoursTest, being run
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/ColoursTest.kt b/apps/social/src/test/kotlin/studio/apps/social/ColoursTest.kt
 new file mode 100644
-index 000000000..6e1c8a170
+index 000000000..d4ee9dce1
 --- /dev/null
 +++ b/apps/social/src/test/kotlin/studio/apps/social/ColoursTest.kt
 @@ -0,0 +1,115 @@
@@ -56,7 +56,7 @@ index 000000000..6e1c8a170
 +internal class ColoursTest {
 +    private val none: PictureSlot = { _, _ -> }
 +    private val post = FeedSamples.posts.first()
-+    private val found = FoundFace("one", post.stamp, post.from, Said("Which gate?"))
++    private val found = FoundFace("one", post.stamp, FeedSamples.ann, Said("Which gate?"))
 +    private val pages: Map<String, @Composable () -> Unit> =
 +        mapOf(
 +            "feed" to
