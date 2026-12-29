@@ -15,6 +15,7 @@ import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
+import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
@@ -212,7 +213,17 @@ public class TitleSession(
     }
 
     @JvmSynthetic
-    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> {
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> =
+        past(frame) { archive.pages(frame.episode, it) }
+
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+        past(frame) { archive.calls(frame.episode, it) }
+
+    private suspend fun <T> past(
+        frame: SessionState,
+        read: suspend (SeasonState) -> PersistentList<T>,
+    ): PersistentList<T> {
         if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
         var snapshot: SeasonState? = null
         actor.mailbox.barrier(actor.reader) {
@@ -220,8 +231,8 @@ public class TitleSession(
             true
         }
         val season = snapshot ?: return persistentListOf()
-        val pages = withContext(storage?.io ?: EmptyCoroutineContext) { archive.pages(frame.episode, season) }
-        return if (state.value === frame) pages else persistentListOf()
+        val rows = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
+        return if (state.value === frame) rows else persistentListOf()
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different
