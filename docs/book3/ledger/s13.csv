@@ -9,6 +9,11 @@ P69.06,built,061b4b3fd,2026-12-29,JVM SecondLookTest 6,read by a second agent an
 P69.07,built,1d481c3c8,2026-12-29,JVM SecondYesTest 8,read by a second agent and mended; second look at the mending open
 P68.02,done,a1cfdf050,2026-12-29,BUILD test_house 5,confirmed by the lead who did not build it
 P68.03,done,280fb1211,2026-12-29,BUILD test_storeroom 4 (room builds in 0.8 s; three facts by numbers),confirmed by the lead; seen rendered from above and from stand A
+P68.04,done,c3a21862e,2026-12-29,BUILD test_bake 5; SHOT seams at 1:1,"broken by the lead, each red, then green; atlas of 1024 px in 54 and 67 s, 74 % of it used; two bakes differ by 0.0000 % (measured before the hue of the grey paint; the test holds under 1 % at 512 px)"
+P68.05,done,f6ec9769e,2026-12-29,BUILD test_plan 6 JVM StoreroomTest 2,"broken by the lead, each red, then green; the plan decodes as PlaceRef without a fault"
+P68.06,done,052cae18f,2026-12-29,BUILD test_pictures 6; SHOT 8 pictures,"broken by the lead, each red, then green; final pictures in 7bcfc2b29: stills up to 43 KB, rounds up to 54 KB"
+P68.07,built,f526c9760,2026-12-29,BUILD test_check 12 test_pictures 8; glTF validator without an error,"broken by the lead, each red, then green; place.sh in 3 min 41 s; model 454,048 bytes, 2,477 triangles, 2 draws, 1 material; the whole place 822,302 bytes; the ladder seen from stand C is mended in f526c9760, and nobody else has read that yet"
+P68.08,done,aea0f1e02,2026-12-29,BUILD look.mjs; SHOT outside,"broken by the lead, each red, then green; stands differ by 0.53 to 0.62 % from their stills; 1 to 2 draws; first picture after 878 ms on a computer without a graphics card"
 P68.09,done,30c248183,2026-12-29,JVM PlacesTableTest 3 PlaceRefTest 4,confirmed by the lead; reads the tables through StoryTables.kt until S02
 P68.10,built,242f47765,2026-12-29,JVM PlaceBindingTest 7,confirmed by the lead; the one line in Binder waits for S01
 P68.12,done,30f71a2d4,2026-12-29,JVM PlacesTest 8,confirmed by the lead; a tape target becomes SetOf when S02 is joined
