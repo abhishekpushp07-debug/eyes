@@ -7,6 +7,8 @@ import java.util.concurrent.TimeUnit.MILLISECONDS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -23,6 +25,7 @@ import studio.platform.dev.DevPacks
 import studio.platform.dev.DevPacks.Snapshot
 import studio.script.cli.WatchDraft
 import studio.script.cli.WatchDraft.Event
+import studio.script.cli.WatchDraft.Prepare
 import studio.script.compiler.incremental.CompileCache
 import studio.script.compiler.incremental.CompiledEpisode
 import studio.script.compiler.incremental.EpisodeSource
@@ -34,6 +37,39 @@ class AuthoringLoopTest {
     private val episode = "s1/e01.pack"
     private val original = "q1=A\nq2=B\nrow=one"
     private val journal = listOf(Entry("q1", 1, "A"), Entry("q2", 2, "B"))
+    private var grant = WatchDraft.Grant(1)
+    private val watch = WatchDraft({ grant })
+    private val installation = DevPacks.Installation()
+    private var enrolled: Prepare? = null
+
+    private fun current(): Snapshot? {
+        if (enrolled?.let(watch::isCurrent) != true) evict()
+        return installation.current
+    }
+
+    private fun evict() {
+        installation.evict()
+        enrolled = null
+    }
+
+    private fun install(attempt: Prepare): Snapshot? {
+        if (!watch.isCurrent(attempt)) return null
+        val good = assertNotNull(watch.lastGood)
+        installation.install(good.number, good.ids.associateWith(good::pack))
+        enrolled = attempt
+        return current()
+    }
+
+    private fun built(packs: Map<String, ByteArray>) = WatchDraft.Built(packs + mapOf(
+        "title.pack" to "demo".encodeToByteArray(),
+        "index.json" to "[\"$episode\"]".encodeToByteArray(),
+    ), listOf(episode))
+
+    private fun prepareCopy(): Prepare {
+        val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
+        watch.run({ events.removeFirst() }, { built(mapOf(episode to original.encodeToByteArray())) }, {}, { 0L })
+        return assertNotNull(watch.prepare())
+    }
 
     // Synthetic opcodes only. A question consumes one input and a row has no world effect.
     private fun decode(bytes: ByteArray): Pack<Int, Int, String> {
@@ -47,6 +83,59 @@ class AuthoringLoopTest {
         }, { rows[2].words })
     }
 
+    @Test fun aLaterPrepareCannotReviveThePreviousInstallationDuringLoad() {
+        val first = prepareCopy()
+        val pin = assertNotNull(install(first))
+        val observer = DevPacks(::current, { name ->
+            if (name == "generation") "1".encodeToByteArray() else pin.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        val accepted = assertNotNull(observer.changed("generation"))
+        val pack = decode(accepted.file(episode))
+        val old = Active(pack.edition, journal, assertNotNull(pack.advance(1, 2)).frame)
+        val stale = HotReload.changed(accepted, ::current, old) {
+            grant = WatchDraft.Grant(2, first)
+            assertTrue(watch.voidUndispatched(grant))
+            prepareCopy()
+            pack
+        }
+        assertNull(stale)
+        assertNull(current())
+        val second = assertNotNull(watch.pending)
+        val fresh = assertNotNull(install(second))
+        assertNotSame(accepted, fresh)
+        assertEquals(2L, fresh.generation)
+        assertNull(install(first))
+        assertSame(fresh, current())
+    }
+
+    @Test fun identicalReinstallInterruptsObservationAndReplay() {
+        val attempt = prepareCopy()
+        val first = assertNotNull(install(attempt))
+        val reads = mutableListOf<String>()
+        val observer = DevPacks(::current, { name ->
+            reads += name
+            if (reads.size == 1) {
+                evict()
+                assertNull(current())
+                assertNotNull(install(attempt))
+            }
+            if (name == "generation") "1".encodeToByteArray() else first.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        assertNull(observer.changed("generation"))
+        assertEquals(listOf("generation"), reads)
+        val accepted = assertNotNull(observer.changed("generation"))
+        assertNotSame(first, accepted)
+        val pack = decode(accepted.file(episode))
+        val old = Active(pack.edition, journal, assertNotNull(pack.advance(1, 2)).frame)
+        assertNull(HotReload.changed(accepted, ::current, old) {
+            evict()
+            assertNotSame(accepted, assertNotNull(install(attempt)))
+            pack
+        })
+        assertNull(observer.changed("generation"))
+        assertSame(attempt, watch.pending)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
@@ -57,10 +146,6 @@ class AuthoringLoopTest {
         val incoming = temp.newFolder("incoming")
         check(incoming.resolve("s1").mkdir())
         val phone = temp.newFolder("phone").resolve("files/titles/demo")
-        var grant = WatchDraft.Grant(1)
-        val watch = WatchDraft({ grant })
-        var pin: Snapshot? = null
-        fun current() = pin?.takeIf { watch.pending?.let(watch::isCurrent) == true }
         val observer = DevPacks(::current, { phone.resolve(it).readBytes() }, { snapshot, name ->
             when (name) {
                 "title.pack" -> snapshot.file(name).decodeToString() == "demo"
@@ -82,9 +167,9 @@ class AuthoringLoopTest {
                 script.writeText(text.replace(before, after))
                 val saved = System.nanoTime()
                 var compiling = 0L
-                var built = false
+                var compiledOnce = false
                 watch.run({ delay ->
-                    if (built) Event.CLOSED else {
+                    if (compiledOnce) Event.CLOSED else {
                         val key = events.poll(delay ?: 5000L, MILLISECONDS)
                         if (key == null) {
                             check(delay != null) { "Missed save" }
@@ -101,21 +186,17 @@ class AuthoringLoopTest {
                     val packs = cache.build(manifest, cast, listOf(source), {
                         CompiledEpisode(it.script.bytes(), EpisodeSummary())
                     }, { check(it.keys == setOf(episode)) })
-                    built = true
-                    WatchDraft.Built(packs + mapOf(
-                        "title.pack" to "demo".encodeToByteArray(),
-                        "index.json" to "[\"$episode\"]".encodeToByteArray(),
-                    ), listOf(episode))
+                    compiledOnce = true
+                    built(packs)
                 }, {}, System::nanoTime)
                 val compiled = System.nanoTime()
                 val attempt = assertNotNull(watch.prepare())
-                val good = assertNotNull(watch.lastGood)
-                val snapshot = Snapshot(good.number, good.ids.associateWith(good::pack))
-                pin = snapshot
+                val snapshot = assertNotNull(install(attempt))
                 assertSame(snapshot, current())
                 snapshot.names.forEach { incoming.resolve(it).writeBytes(snapshot.file(it)) }
                 val push = ProcessBuilder("bash", System.getProperty("studio.fakePush"), "--fake", "demo",
-                    good.number.toString(), "title.pack", episode).directory(root).redirectErrorStream(true).start()
+                    snapshot.generation.toString(), "title.pack", episode)
+                    .directory(root).redirectErrorStream(true).start()
                 val log = push.inputStream.bufferedReader().use { it.readText() }
                 assertEquals(0, push.waitFor(), log)
                 val pushed = System.nanoTime()
@@ -131,7 +212,8 @@ class AuthoringLoopTest {
                 report.appendText("$label,${stages.joinToString(",")},${shown - saved}\n")
                 assertEquals("two", redraw.history)
                 // The fake observer only inspected a copy. No receiver or real dispatch exists.
-                pin = null
+                evict()
+                assertNull(current())
                 grant = WatchDraft.Grant(grant.epoch + 1, attempt)
                 assertTrue(watch.voidUndispatched(grant))
                 return redraw.notice
