@@ -114,7 +114,11 @@ public class FilmPlugin(
         asked: InteractionView,
         give: (Target) -> Unit,
     ) {
-        val state = remember(wall, asked.index) { walls.getOrPut(asked.index) { WallState(wall) } }
+        val state =
+            remember(wall, asked.index) {
+                val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
+                walls.getOrPut(asked.index) { WallState(wall, earlier) }
+            }
         DisposableEffect(state) { onDispose(state::pause) }
         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
         CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {

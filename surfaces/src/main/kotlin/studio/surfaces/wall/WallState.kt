@@ -18,16 +18,18 @@ import kotlin.math.sign
 
 /**
  * Where the one line of a wall stands and which camera stands in front. [place] moves with every frame and every
- * finger: read it while drawing and nowhere else, then a moving line composes nothing.
+ * finger: read it while drawing and nowhere else, then a moving line composes nothing. The clocks he has set at [earlier],
+ * the same wall at another question, stay set. Everything else begins anew with every question.
  */
 @Stable
 internal class WallState(
     clock: WallClock,
+    earlier: WallState? = null,
 ) {
     /** As the wall opened. The wall itself never changes: compose from it, and from [clock] only while drawing. */
     val opened: WallClock = clock
     val wall: WallSpec = clock.wall
-    var clock by mutableStateOf(clock)
+    var clock: WallClock by mutableStateOf(earlier?.clock ?: clock)
         private set
     val lanes: WallLanes by derivedStateOf { WallLanes(this.clock) }
     var front by mutableStateOf(clock.wall.feeds.first())
