@@ -31,8 +31,12 @@ metadata from the opening event and indexed count and reaction evidence from
 the referenced beats. The test supplies synthetic source records and a matching P33.06 definition.
 Pass one entry per revealed op in route order, with a cumulative count of
 visible beats and its session timestamp. Include no hidden items. Restrict the
-prefix to the current broadcast and supply the actual implicit end timestamp
-only once the bound scene or episode boundary has been reached.
+prefix to the current broadcast. For a P33.07 path report closed by Away,
+pass its boundary op index as awayItem, including when it carries no cue.
+Leave awayItem null when an explicit end is reachable. The selector stops
+before the boundary op, using its actual reveal time even when a single
+tick releases later items. Supply implicitEnd only at the episode boundary.
+An already reached end keeps its original timestamp.
 
 Each projection is rebuilt from the supplied prefix. An unopened path yields
 None. An unstarted textual item changes nothing. A beatless effect or end can

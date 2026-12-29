@@ -20,7 +20,11 @@ internal data class StreamSource(
 
 /** One entry per revealed op, in reveal order. Times come from the session, including after a restore. */
 internal data class StreamReveal<T : Any>(val item: Int, val visibleBeats: Int, val at: T, val inScene: Boolean = false)
-internal data class StreamPrefix<T : Any>(val items: List<StreamReveal<T>>, val implicitEnd: T? = null)
+internal data class StreamPrefix<T : Any>(
+    val items: List<StreamReveal<T>>,
+    val implicitEnd: T? = null,
+    val awayItem: Int? = null
+)
 
 internal sealed interface StreamProjection<out T> {
     data object None : StreamProjection<Nothing>
@@ -48,6 +52,10 @@ internal class StreamSelector(val stream: StreamDef, private val source: (Int) -
     fun <T : Any> project(prefix: StreamPrefix<T>): StreamProjection<T> {
         var live: StreamProjection.Live<T>? = null
         for (step in prefix.items) {
+            // A path without a reachable end closes before the away scene, even on a grouped tick.
+            if (step.item == prefix.awayItem) {
+                return if (live == null) StreamProjection.None else StreamProjection.Ended(stream.id, step.at)
+            }
             val bound = cues[step.item] ?: continue
             if (live == null && bound.first().kind != Open) continue
             val item = source(step.item)

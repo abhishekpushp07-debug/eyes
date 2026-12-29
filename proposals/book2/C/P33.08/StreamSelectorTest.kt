@@ -73,6 +73,16 @@ fun main() = runBlocking {
     check(view.project(finished) == Ended("s", 31L))
     check(view.project(update.copy(implicitEnd = 26L)) == Ended("s", 26L))
     check(view.project(prefix(other).copy(implicitEnd = 26L)) == None)
+    accessed.clear()
+    val leaving = prefix(open, other, first, last).copy(awayItem = other.item)
+    check(view.project(leaving.copy(items = listOf(open))) == base)
+    check(view.project(leaving) == Ended("s", other.at))
+    check(view.project(leaving.copy(implicitEnd = 27L)) == Ended("s", other.at))
+    check(view.project(leaving.copy(items = listOf(other, first))) == None)
+    check(accessed == listOf(0, 0, 0))
+    check(view.project(prefix(open, first, last).copy(awayItem = first.item)) == Ended("s", first.at))
+    check(accessed.last() == 0)
+    println("P33.08 away on cued and uncued ops, no later reads, episode fallback and unopened path")
 
     val history = listOf(
         prefix(), prefix(open), prefix(open, other), partial(1), partial(2), partial(2),
