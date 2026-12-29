@@ -60,10 +60,14 @@ page.replay(row) {
 Read both settings and the selected book together, after row validation
 has refreshed the host. Return a null book while detached. A stale tap
 cannot request settings. Retiring or reopening during that read discards
-the older command. No host lookup follows the snapshot. Keep the fixed
-flag overload for immutable settings only. The
-P22.19 renderer should replay the neutral gesture once without updating its
-first-use marker. Motion off or demonstrations disabled leaves the text.
+the older command. Before returning a caption or demonstration, replay
+checks the stored skill set again without another host lookup. A reset
+from another title can clear the shared book during the settings read.
+If the skills changed or became unreadable, reopen the page to get fresh
+rows. Keep the fixed flag overload for immutable settings only.
+
+The P22.19 renderer should replay the neutral gesture once without updating
+its first-use marker. Motion off or demonstrations disabled leaves the text.
 No P26.09 answer actions, future skills or hidden counts belong on this page.
 
 The synthetic route uses only the primary skill, including LOG_ROW. Replay

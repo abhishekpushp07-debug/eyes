@@ -29,8 +29,7 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
             val attached = current(book)
             // A host read may have published a replacement, even for the same book.
             if (owner !== ticket) return emptyList()
-            val known = if (attached) book.readSkills() else null
-            if (known == null || known.size != published.size || published.any { it.skill !in known }) retire()
+            if (!attached || !matchesRows(book)) retire()
             return published
         }
     private var source: SkillBook? = null
@@ -38,6 +37,11 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
     private var transferred = false
 
     private fun current(book: SkillBook) = !transferred && (currentBook == null || currentBook() === book)
+
+    private fun matchesRows(book: SkillBook?): Boolean {
+        val known = book?.readSkills() ?: return false
+        return known.size == published.size && published.all { it.skill in known }
+    }
 
     private fun SkillBook.readSkills(): Set<Skill>? = try {
         known()
@@ -94,7 +98,8 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
         if (row !in published || row !in rows) return null
         val active = policy()
         if (row !in published) return null
-        if (active.book !== source) {
+        // Another title can forget shared skills while the live settings are being read.
+        if (active.book !== source || !matchesRows(active.book)) {
             retire()
             return null
         }

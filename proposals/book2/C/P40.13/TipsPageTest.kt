@@ -55,6 +55,31 @@ class TipsPageTest {
         assertEquals(Replay.Demonstrate(Sample.TypeInField), next.replay(next.rows.single()) { ReplayPolicy(b, true) })
     }
 
+    @Test fun forgetDuringLiveSettingsReadSuppressesTheOldTip() {
+        val source = book()
+        val other = book("b")
+        val active = TipsPage { source }
+        for (motion in listOf(false, true)) {
+            source.record(Skill.Search, SkillEvent.DoneAssisted)
+            assertTrue(active.open(source) { Words("S", "G") })
+            val tap = active.rows.single()
+            var enabled = !motion
+            val result = active.replay(tap) {
+                enabled = !enabled
+                other.forgetAll()
+                ReplayPolicy(source, enabled)
+            }
+            assertNull(result, "Forgotten tip during settings read")
+            assertTrue(source.known().isEmpty())
+            source.record(Skill.Search, SkillEvent.DoneAssisted)
+            assertNull(active.replay(tap) { error("Retired tap read settings") })
+            assertTrue(active.rows.isEmpty())
+            assertTrue(active.open(source) { Words("S", "New") })
+            val fresh = active.replay(active.rows.single()) { ReplayPolicy(source, enabled) }
+            assertEquals(if (motion) Replay.Demonstrate(Sample.TypeInField) else Replay.Caption("New"), fresh)
+        }
+    }
+
     @Test fun replayCannotClearANewTitleOrPlayerPublishedDuringTheHostRead() {
         val a = book()
         val other = directory.newFolder()
