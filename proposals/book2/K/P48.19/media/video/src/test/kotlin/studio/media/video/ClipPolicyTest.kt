@@ -26,6 +26,7 @@ internal class ClipFixture(images: Pool? = null) : ClipHost {
     var screen = false
     var acquiredAt = -1
     var releasedAt = -1
+    var replayPicture: Int? = null
     val attempts = mutableListOf<ClipRef>()
     val diagnostics = mutableListOf<ClipFault>()
     private val decoders = DecoderSessions(this, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
@@ -38,6 +39,10 @@ internal class ClipFixture(images: Pool? = null) : ClipHost {
     override fun release(frame: Int) {
         check(!voice && !screen)
         releasedAt = frame
+    }
+    override fun releaseReplay(decoderFrame: Int, picture: Int) {
+        release(decoderFrame)
+        replayPicture = picture
     }
     override fun takeVoice() = focusAvailable.also { voice = it }
     override fun dropVoice() { voice = false }

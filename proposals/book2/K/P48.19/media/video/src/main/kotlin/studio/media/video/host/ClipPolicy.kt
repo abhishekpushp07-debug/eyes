@@ -27,6 +27,11 @@ internal class DecoderSessions(
             return host.acquire(clip, frame).also { if (!it) current = null }
         }
 
+        override fun releaseReplay(decoderFrame: Int, picture: Int) {
+            current = null
+            host.releaseReplay(decoderFrame, picture)
+        }
+
         override fun release(frame: Int) {
             current = null
             host.release(frame)

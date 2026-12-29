@@ -228,6 +228,38 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun failedReplayReturnsItsOwnDecoderBeforeSameSurfaceReplacement() {
+        val images = Pictures()
+        val f = ClipFixture(images)
+        val surface = Surface()
+        val old = f.open()
+        old.attach(surface)
+        old.play()
+        f.now = 5000
+        assertEquals(119, old.frame())
+        images.unreadable = { f.attempts.size == 2 }
+        assertFailsWith<IllegalArgumentException> { old.play() }
+        val late = old.captureFaults()
+        assertEquals(0, f.acquiredAt)
+        assertFailsWith<IllegalArgumentException> { f.open() }
+        assertNull(old.picture())
+        assertTrue(!f.voice && !f.screen)
+        images.unreadable = { false }
+        val fresh = f.open()
+        assertEquals(0, f.releasedAt)
+        assertEquals(119, f.replayPicture)
+        assertEquals(0L, f.lease.bytes())
+        fresh.attach(surface)
+        fresh.play()
+        for (fault in ClipFault.entries) late(fault)
+        f.now += 1125
+        assertEquals(ClipPicture(27, 27, "key.27"), fresh.picture())
+        assertTrue(f.voice && f.screen && f.diagnostics.isEmpty())
+        fresh.close()
+        assertEquals(27, f.releasedAt)
+        assertEquals(0L, f.lease.bytes())
+    }
+
     @Test fun failedEndRefundRetiresTheFaultBeforeFreshAdmission() {
         for (callbackFirst in listOf(false, true)) {
             val images = Pictures()

@@ -105,11 +105,8 @@ internal class StillsPlayback(
         val at = frame()
         if (watching) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
-        if (size != ClipSize.STILLS && !lease.acquire(clip, start)) useStills(ClipFault.NO_DECODER)
-        if (size != ClipSize.STILLS && !lease.host.takeVoice()) {
-            lease.release()
-            return
-        }
+        if (size != ClipSize.STILLS && !lease.acquire(clip, start, at)) useStills(ClipFault.NO_DECODER)
+        if (size != ClipSize.STILLS && !lease.takeVoice()) return
         player.play()
         watching = true
         lease.host.keepScreenOn(true)

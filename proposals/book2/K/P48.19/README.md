@@ -39,6 +39,12 @@ If a pool read fails after the host grants a decoder, ignore queued decoder repo
 from that attempt immediately. Once accounting recovers, retry with a new decoder
 at the saved frame. Only a refusal selects the strip in this path. The test checks
 the replacement and the silent fallback at frame 39 with the same words key.
+For a replay that fails before focus, DecoderSessions retires the decoder token
+and forwards P48.04's separate decoder and picture frames when cleanup succeeds.
+The replacement test starts a replay at zero with picture 119 pinned, interrupts
+accounting, then reopens on the same Surface. The original faults have no effect
+on the new frame 27 or its words. Use the matching P48.04 lease and override
+`releaseReplay` for both frame numbers. The default retains the visible picture.
 Focus loss alone during playback keeps the decoder. A surface loss still applies across reacquisition.
 Damage and model disable still apply to the whole active visit. Reopening the same clip
 retires all old sources. Separate routine detach from actual
