@@ -20,6 +20,8 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 
 private const val FIRST_LINE = 1
+private const val BOM = '\uFEFF'
+private const val BOM_FOUND = "An invisible mark stands before the first line. Save the file as UTF-8 without it"
 
 /** A typed value tree with one-based positions for fields and array items, e.g. seasons[0].id. */
 internal interface TomlSource {
@@ -52,6 +54,10 @@ internal interface TomlSource {
             name: String,
             text: String,
         ): Outcome<TomlSource> {
+            if (text.startsWith(BOM)) {
+                val mark = Problem(ProblemCode.PARSE_TEXT_BOM, Severity.ERROR, BOM_FOUND, SourceRef(name, FIRST_LINE))
+                return Outcome.Err(listOf(mark))
+            }
             val result = Toml.parse(text, TomlVersion.V1_0_0)
             if (result.hasErrors()) {
                 val issues =

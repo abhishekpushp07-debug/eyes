@@ -234,12 +234,17 @@ class BindingWriterTest {
         val row = Stroke.between("[[a]]\nb = 1", "[[a]]\nb = 1\n\n[[a]]\nb = 2")
         assertEquals("[[a]]\nb = 1\n[c]\n", row.undo("[[a]]\nb = 1\n\n[[a]]\nb = 2\n[c]\n").getOrNull())
         assertNull(row.undo("[[a]]\nb = 1\n\n[[a]]\nb = 25").getOrNull())
+        // A change that ends with its line leaves the lines below to the hand.
+        val line = Stroke.between("a = 1\nc = 3\n", "a = 1\nb = 2\nc = 3\n")
+        assertEquals("a = 1\nc = 34\n", line.undo("a = 1\nb = 2\nc = 34\n").getOrNull())
     }
 
     @Test
     fun aMarkInFrontOfTheFileIsToldInPlainWords() {
         val problem = put("\uFEFF[[a]]\nb = 1\n", "a[0]", "b = 2").problemsOrEmpty().single()
-        assertEquals(ProblemCode.PARSE_TEXT_BOM to "Remove the UTF-8 byte-order mark", problem.code to problem.message)
+        val words = "An invisible mark stands before the first line. Save the file as UTF-8 without it"
+        assertEquals(ProblemCode.PARSE_TEXT_BOM to words, problem.code to problem.message)
+        assertEquals(FIRST, problem.ref?.line)
     }
 
     private companion object {
