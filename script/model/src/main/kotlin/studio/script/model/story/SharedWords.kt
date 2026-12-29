@@ -41,8 +41,8 @@ private val signs = Regex("""[\p{M}\p{Sc}]""")
 
 private val coin = Regex("""(\p{Sc})\s+""")
 
-/** They only say how the picture before them is drawn. */
-private val drawing = Regex("""[\uFE00-\uFE0F\u20E3]""")
+/** They only say how what stands beside them is drawn. */
+private val drawing = Regex("""[\uFE00-\uFE0F\u20E3\u200C\u200D]""")
 
 /** A sign rides through the folding as a letter that no language of ours has, and so keeps its place in the word. */
 private const val SIGNS = 0x20000
