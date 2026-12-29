@@ -219,8 +219,10 @@ Require the deletion ID reserved by the exact occupied offer. For an active
 slot, admission first syncs that ID and edition with the maximum of the
 existing floor and the writer's current committed revision for that profile
 and client. Only removal through this offer can publish that ID.
-A journal error prevents removal. A refusal before admission changes no
-floor. A lost reply after admission leaves the floor intact. The local save
+Check the journal when the player confirms, before provider preparation,
+and again at admission. A missing or changed record retires the writer's
+journal even if identical bytes return later. A refusal before admission
+changes no floor. A lost reply after admission leaves the floor intact. The local save
 stays unchanged. The floor is neither an upload confirmation nor a new grant.
 Only a higher committed revision can send at a later natural moment, subject
 to the usual cadence, consent, identity, absence evidence and outbound gate.

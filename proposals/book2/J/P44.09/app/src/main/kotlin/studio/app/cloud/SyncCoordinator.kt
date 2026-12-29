@@ -274,7 +274,7 @@ internal class SyncCoordinator(
             used = true
             val context = currentCoroutineContext()
             context.ensureActive()
-            if (window.busy || !live()) return@confirm false
+            if (window.busy || !live() || !journal.intact()) return@confirm false
             var pending = true
             var admitted = false
             window.busy = true

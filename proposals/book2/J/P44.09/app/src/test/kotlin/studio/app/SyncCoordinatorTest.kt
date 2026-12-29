@@ -1493,6 +1493,83 @@ class SyncCoordinatorTest {
         assertEquals(1, outbound.count(CloudSave))
     }
 
+    @Test fun aMissingReceiptAtConfirmationCannotReturnDuringDeletePreparation() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(checkNotNull(cloud.editConsent(title))(false))
+        val host = writerHost()
+        head(5)
+        val remove = checkNotNull(host.deletion())
+        val record = file.readBytes()
+        check(file.delete())
+        cloud.enqueue {
+            file.writeBytes(record)
+            null
+        }
+        assertTrue(!remove())
+        assertTrue(!file.exists())
+        file.writeBytes(record)
+        assertNull(host.deletion())
+        assertArrayEquals(record, file.readBytes())
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        assertEquals(false, cloud.consent(title))
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun aChangedGrantOrReplacementWriterNeedsAnotherDeletionConfirmation() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(checkNotNull(cloud.editConsent(title))(false))
+        val host = writerHost()
+        head(5)
+        val before = file.readBytes()
+        for (changeGrant in listOf(true, false)) {
+            val remove = checkNotNull(host.deletion())
+            cloud.enqueue {
+                if (changeGrant) {
+                    assertTrue(checkNotNull(cloud.editConsent(title))(true))
+                    assertTrue(checkNotNull(cloud.editConsent(title))(false))
+                } else {
+                    head(5)
+                }
+                null
+            }
+            assertTrue(!remove() && !remove())
+            assertArrayEquals(before, file.readBytes())
+            assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+            assertTrue(!window.busy)
+        }
+        assertTrue(checkNotNull(host.deletion())())
+        assertSame(Failure.Missing, peer.download(title))
+        assertEquals(false, cloud.consent(title))
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun aNewWriterDiscardsTheDeletionReplyButRetainsItsFloor() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(checkNotNull(cloud.editConsent(title))(false))
+        val host = writerHost()
+        head(5)
+        val remove = checkNotNull(host.deletion())
+        afterDelete = { head(5) }
+        assertTrue(!remove() && !remove())
+        assertSame(Failure.Missing, peer.download(title))
+        assertArrayEquals(local(1).bytes(), checkNotNull(active.local).bytes())
+        assertEquals(false, cloud.consent(title))
+        assertTrue(checkNotNull(cloud.editConsent(title))(true))
+        active = select(local(5))
+        val replacement = writerHost()
+        head(5)
+        replacement.on(Moment.Background)
+        assertEquals(0, cloud.uploadAttempts)
+        active = select(local(6))
+        head(6)
+        replacement.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertArrayEquals(local(6).bytes(), (peer.download(title) as Success).value)
+    }
+
     @Test fun lostSettingsRetireAnOutstandingRemovalEvenWhenConsentWasOff() = runBlocking {
         assertTrue(journal().initialize())
         val peer = remote(4)
