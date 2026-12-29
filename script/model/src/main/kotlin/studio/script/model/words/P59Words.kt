@@ -46,6 +46,8 @@ public object P59Words {
     public const val FOLD: String = "paper.fold.crease"
     public const val UNFOLD: String = "paper.fold.open"
     public const val PACKET: String = "paper.fold.size"
+    public const val SLIDE_IN: String = "paper.envelope.try"
+    public const val TOO_WIDE: String = "paper.envelope.wide"
     public const val GOES_IN: String = "paper.envelope.in"
     public const val STANDS_OUT: String = "paper.envelope.out"
     public const val THIS_ENVELOPE: String = "paper.envelope.use"
@@ -165,6 +167,8 @@ public object P59Words {
                     "मुड़ने के बाद: {width} x {height} मिमी",
                     "Folded: {width} by {height} mm",
                 ),
+            SLIDE_IN to Line("Andar daalo", "अंदर डालो", "Slide it in"),
+            TOO_WIDE to Line("{count} mm zyada chauda hai", "{count} मिमी ज़्यादा चौड़ा है", "Too wide by {count} mm"),
             GOES_IN to Line("Andar chala gaya", "अंदर चला गया", "It goes in"),
             STANDS_OUT to Line("{count} mm bahar reh gaya", "{count} मिमी बाहर रह गया", "It stands out by {count} mm"),
             THIS_ENVELOPE to Line("Yeh lifafa chuno", "यह लिफ़ाफ़ा चुनो", "Use this envelope"),

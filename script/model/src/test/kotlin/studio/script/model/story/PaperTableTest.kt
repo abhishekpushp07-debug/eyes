@@ -110,6 +110,8 @@ internal class PaperTableTest {
         assertEquals(PaperSize(210, 99), thirds)
         assertEquals(PaperSize(105, 149), quarters)
         val half = PaperFolds(listOf(0.5)).folded(PaperSize())
+        // A long panel beyond a short one reaches over it on both sides.
+        assertEquals(PaperSize(210, 208), PaperFolds(listOf(0.4, 0.55)).folded(PaperSize()))
         val long = PaperSize(220, 110)
         val small = PaperSize(162, 114)
         assertEquals(listOf(true, false), listOf(long, small).map { it.holds(thirds) })
