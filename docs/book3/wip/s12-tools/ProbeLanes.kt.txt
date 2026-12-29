@@ -1,0 +1,90 @@
+package studio.engine.night
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.launch
+import org.junit.Test
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Target
+import studio.script.model.story.LaneId
+import studio.script.model.story.TimelineTable
+import studio.testkit.Bench
+
+internal class ProbeLanes {
+    private val date = checkNotNull(StoryDate.parse("1 Jan 2030").getOrNull())
+    private fun at(minute: Int) = StoryInstant(date, checkNotNull(StoryClock.parse("%02d:%02d".format(minute / 60, minute % 60)).getOrNull()))
+    private val guard = LaneId("guard")
+
+    private fun pack(table: TimelineTable, ops: (List<Op>) -> List<Op> = { it }, options: List<OptionDef> = whenWasHeAway, more: Map<String, String> = emptyMap()): EpisodePack {
+        val p = nightPack(table, options)
+        return EpisodePack(p.header, ops(p.ops), p.interactions, pins = p.pins, places = p.places,
+            direction = p.direction + more.mapValues { Json.parseToJsonElement(it.value).jsonObject })
+            .withTables(emptyMap(), mapOf(TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table)))
+    }
+
+    private fun Night.tell(name: String) { val b = board(); println("PROBE $name lanes ${b.lanes.map { "${it.id}/${it.contact}/${it.name}" }} facts ${b.facts().map { "${it.lane} ${it.shown.clock}" }}") }
+
+    @Test
+    fun ownWords() {
+        val mine = Op.Say(ContactId("self"), Body.Text("Who is this?"), at(1251))
+        Night(pack(nightTable, { ops -> ops.take(2) + mine + ops.drop(2) })).use { n ->
+            n.focus(OpContext.InThread(HIDDEN)); n.play(Input.Send); n.focus(OpContext.InThread(HIDDEN)); n.play(Input.Send)
+            n.play(Input.SavePin(HIDDEN, n.seq("Stop", HIDDEN)))
+            n.play(Input.SavePin(HIDDEN, n.seq("Who is this?", HIDDEN)))
+            n.tell("own words")
+        }
+    }
+
+    @Test
+    fun rightAnswer() {
+        val stop = TimelineTable.Fact(Target.Message(HIDDEN, "Stop"), guard, at(1250))
+        val right = OptionDef("Twenty", targets = listOf(SpanTarget(at(1250), at(1270), "guard")))
+        val table = nightTable.copy(facts = nightTable.facts + stop)
+        Night(pack(table, options = listOf(right))).use { n ->
+            n.goOn()
+            n.play(Input.SavePin(HIDDEN, n.seq("Stop", HIDDEN))); n.keep(SEEN)
+            n.tell("right answer"); println("PROBE gaps ${n.board().gaps().map { it.answer }}")
+            println("PROBE right answer: ${n.answer(SpanTarget(at(1250), at(1270), "guard"))}, listed ${n.session.standsProbe(n)}")
+        }
+    }
+
+    private fun studio.engine.session.TitleSession.standsProbe(n: Night): Boolean {
+        val m = Class.forName("studio.engine.query.TimelineAnswersKt").methods.first { it.name.startsWith("standsOnLine") && it.parameterCount == 4 }
+        return m.invoke(null, this, n.frame, SpanTarget(at(1250), at(1270), "guard"), true) as Boolean
+    }
+
+    private fun kept(n: Night): Double {
+        n.focus(OpContext.InApp(studio.kernel.AppId("files")))
+        val run = Night::class.java.getDeclaredField("run").apply { isAccessible = true }.get(n) as studio.testkit.VirtualDirector<*, *>
+        repeat(60) { i -> run.scope.launch { n.session.setRowPin(n.frame, LogRowTarget(AssetId("calls"), i + 1), true) }; run.advanceUntilIdle() }
+        println("PROBE kept rows ${n.board().entries.size}"); return Bench.ownMedianMs(20, 21) { check(n.board().entries.size >= 1) }
+    }
+
+    @Test
+    fun manyRows() {
+        for (count in listOf(60, 300)) {
+            val rows = List(count) { "{\"time\":\"${at(600 + it).clock}\",\"text\":\"out\",\"cells\":[\"40114\",\"0:41\",\"Mill\"]}" }
+            val log = "{\"form\":\"calls\",\"columns\":[\"number\",\"length\",\"tower\"],\"rows\":$rows}"
+            val desk = nightTable.lanes.last().id
+            val facts = List(count) { TimelineTable.Fact(LogRowTarget(AssetId("calls"), it + 1), desk, at(600 + it)) }
+            Night(pack(nightTable.copy(facts = facts), more = mapOf("log.calls" to log))).use { n ->
+                n.keep("home")
+                val none = Bench.ownMedianMs(20, 21) { check(n.board().entries.size == 1) }
+                println("PROBE $count rows stated, none kept: $none ms, kept 60 ${kept(n)} ms, all ${n.timelines.board(n.session, n.frame, true).entries.size}")
+            }
+        }
+    }
+}
