@@ -54,7 +54,7 @@ internal class RecordingView(
         ANSWER("Use as answer"),
     }
 
-    /** Serial owner of one finished, silent take. Keep outside both restorable screens. */
+    /** Serial owner of one finished take. Keep outside both restorable screens. */
     class Selection(
         occurrence: String,
         entries: List<Entry>,
@@ -73,27 +73,55 @@ internal class RecordingView(
             require(occurrence.isNotBlank())
         }
 
-        /** A local copy may confirm the retained cursor. It never supplies rows, menus or a question. */
-        fun replace(copy: Saved? = null, clockMs: (() -> Long)? = null): RecordingView? {
-            if (retired || (copy != null && copy != latest)) return null
-            active?.close()
-            val view = RecordingView(rows, writtenLengthMs, openQuestion, submit, clockMs = clockMs)
-            view.scrubber.seek(latest.positionMs)
-            latest.selected?.let { target -> view.selected = rows.single { it.target == target } }
-            active = view
-            return view
+        private var changing = false
+
+        /** A copy can confirm a checkpoint but cannot provide its rows or transport. */
+        fun replace(copy: Saved? = null, clockMs: (() -> Long)? = null): RecordingView? =
+            replacePlayback(copy) { Scrubber(writtenLengthMs, rows.filter { it.selectable }.map { it.offsetMs }, clockMs) }
+
+        /** The trusted host supplies an unused, paused transport only after local validation. */
+        fun replacePlayback(copy: Saved?, acquire: () -> Playback): RecordingView? {
+            if (retired || changing || (copy != null && copy != latest)) return null
+            changing = true
+            try {
+                active?.close()
+                active = null
+                if (retired) return null
+                val player = acquire()
+                try {
+                    check(!player.playing)
+                    val view = RecordingView(rows, writtenLengthMs, openQuestion, submit, player)
+                    player.seek(latest.positionMs)
+                    if (retired || view.closed) return null
+                    check(!player.playing && player.positionMs == latest.positionMs)
+                    latest.selected?.let { target -> view.selected = rows.single { it.target == target } }
+                    active = view
+                    return view
+                } finally {
+                    if (active == null) player.close()
+                }
+            } finally {
+                changing = false
+            }
         }
 
         fun save(view: RecordingView): Saved? {
-            if (view !== active || view.closed) return null
-            view.scrubber.pause()
-            if (view !== active || view.closed) return null
-            val position = view.scrubber.positionMs
-            val target = view.selected?.takeIf { it.offsetMs == position }?.target
-            latest = latest.copy(positionMs = position, selected = target)
-            active = null
-            view.close()
-            return latest
+            if (changing || view !== active || view.closed) return null
+            changing = true
+            try {
+                // Sample the final interval. Close owns the pause, silence check and release.
+                view.scrubber.frame()
+                if (view !== active || view.closed) return null
+                val position = view.scrubber.positionMs
+                val target = view.selected?.takeIf { it.offsetMs == position }?.target
+                active = null
+                view.close()
+                if (retired) return null
+                latest = latest.copy(positionMs = position, selected = target)
+                return latest
+            } finally {
+                changing = false
+            }
         }
 
         fun withdraw() {

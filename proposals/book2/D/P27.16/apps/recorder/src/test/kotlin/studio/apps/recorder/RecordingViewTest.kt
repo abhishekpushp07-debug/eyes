@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import studio.apps.recorder.play.Playback
 import studio.apps.recorder.play.RecordingView
 import studio.apps.recorder.play.RecordingView.Action
 import studio.apps.recorder.play.RecordingView.Entry
@@ -387,5 +388,26 @@ class RecordingViewTest {
         replace = false
         assertNotNull(owner.replace()?.longPress(1)).choose(Action.ANSWER)
         assertEquals<Request>(Request.Answer("search", MessageTarget(thread, "message-2")), issued.single())
+    }
+
+    @Test
+    fun transportFailureCannotCommitACursorOrReopenDuringRetirement() {
+        val owner = Selection("take", rows, 1_000, { null }, issued::add)
+        val retained = assertNotNull(owner.save(assertNotNull(owner.replace())))
+        assertNull(owner.replacePlayback(retained.copy(positionMs = 5)) { error("early claim") })
+        val cursor = Scrubber(1_000, view.scrubber.ticksMs)
+        val transport = object : Playback by cursor {
+            override fun close() {
+                cursor.close()
+                assertNull(owner.replace())
+                error("uncertain stop")
+            }
+        }
+        val first = assertNotNull(owner.replacePlayback(retained) { transport })
+        first.tap(1)
+        assertFailsWith<IllegalStateException> { owner.save(first) }
+        assertNull(owner.save(first))
+        assertTrue(cursor.isClosed)
+        assertEquals(0L, assertNotNull(owner.replace(retained)).scrubber.positionMs)
     }
 }
