@@ -471,6 +471,9 @@ Builder L.
 The screen reader gets a list of what is seen, by time, for the camera in front, and gives every answer from it: choose "this moment", "from here", "to
 here", a thing, a camera to go to, a clock to move, a hole to mark. It reads what is seen and never that it matters. What is heard is always written.
 
+The list stands under the picture for everybody who opens it, on a film and on a wall. A touch on a line moves the picture there and nothing else;
+the answer goes through the same buttons as everybody's. So there is one way to answer, and nothing in the list can be right or wrong.
+
 Done when:
 - [SIM] FilmSpokenTest: the fixture solved through that list alone
 - [SHOT] font 2.0 in the three languages without a cut word
