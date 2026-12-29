@@ -242,8 +242,10 @@ Done when:
 
 Builder A. Depends on P54.03, P54.04, P54.15's stage. Files: `surfaces/.../wall/{WallPage,WallLane,WallRail}.kt`, pictures.
 
-One camera large, one lane for each camera below it: two to four fit at 360 dp by 640, five and six scroll. A tap on a lane makes it large without
-moving time. Dragging anywhere over the lanes moves all cameras; the line catches softly on events. Play runs one second a second and races through
+From top to bottom: the question, the large camera (16 to 9, full width), its own film strip for the exact frame, five controls, then one lane of 60 dp for
+each camera: its picture now (80 by 45 dp), its name, its events on a line. The lanes show the whole wall from first to last minute; the strip shows seconds. Two to four
+cameras fit at 360 dp by 640, five and six scroll. A tap on a lane makes it large without moving time. Dragging over the lanes moves all cameras; the line catches softly
+on events. Play runs one second a second and races through
 quiet. The time of each camera is printed on its picture. Dark is dark with the camera's own words, never a loading ring.
 
 Done when:
@@ -253,7 +255,7 @@ Done when:
 
 Builder A. Depends on P54.05, P54.17. Files: `wall/{WayOut,TrailBar}.kt`, pictures.
 
-He walks to the edge. The player touches it, the picture steps back, the cameras he could enter light up, the rest dims. A touch, and that camera comes forward
+Every way out has a thin mark at the edge of the picture, always, whoever is there. He walks to it. The player touches it, the picture steps back, the cameras he could enter light up, the rest dims. A touch, and that camera comes forward
 from its lane while the clock runs on, racing through the empty seconds. He walks in, or nobody does. The way so far stands as a row of small pictures, the last
 can be taken off. A plan of S13 is drawn when the title gives one; without it nothing is missing.
 
