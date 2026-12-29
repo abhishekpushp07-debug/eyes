@@ -38,9 +38,10 @@ internal object PlaceSample {
     val list = AssetId("list")
     private val things = listOf("box", "sack", "book")
     private val points = listOf("gap-left", "gap-right", "box-left", "box-right")
-    private val still =
+
+    private fun still(stand: String) =
         StandPicture(
-            AssetId("cell-still"),
+            AssetId("cell-$stand"),
             (things + points).mapIndexed { i, id -> ImageRegion(id, "rect", listOf(0.1 * i, 0.1, 0.1, 0.1), id) },
         )
 
@@ -54,7 +55,7 @@ internal object PlaceSample {
             AssetId("cell"),
             "The cell",
             listOf(FloorPlan("ground", PlanFrame(400, 300), emptyList())),
-            listOf("a", "b").map { StandingPoint(it, it, at(50, 160), 0, StandPictures(still)) },
+            listOf("a", "b").map { StandingPoint(it, it, at(50, 160), 0, StandPictures(still(it))) },
             RoomThings(
                 listOf(
                     PlaceSpot("box", "Box", at(100), 30, SpotOpens.Pin(later)),

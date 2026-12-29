@@ -32,7 +32,7 @@ internal class PlaceBindingTest {
 
     private val asset = requireNotNull(AssetId.of("cell").getOrNull())
     private val files = listOfNotNull(AssetId.of("stock-list").getOrNull()).toSet()
-    private val shipped = setOf("cell.json", "cell.webp", "cell.glb")
+    private val shipped = setOf("cell.json", "cell-a.webp", "cell.glb")
 
     private fun blocks(
         kind: String,
@@ -106,7 +106,12 @@ internal class PlaceBindingTest {
                 ),
             )
         for ((right, wrong, sentence) in mistakes) refused(bind(BLOCK.replace(right, wrong)), sentence)
-        refused(bind(BLOCK, shipped - "cell.webp"), "Missing in assets/place: cell.webp. Run tools/place/place.sh cell")
+        refused(
+            bind(BLOCK, shipped - "cell-a.webp"),
+            "Missing in assets/place: cell-a.webp. Run tools/place/place.sh cell",
+        )
+        val shared = ROOM.replace("\"cell-a\"", "\"cell\"")
+        refused(bind(BLOCK, room = shared), "cell cannot be played. 'cell': a name stands")
         refused(bind(BLOCK, room = "{"), "assets/place/cell.json cannot be read. Run tools/place/place.sh cell again")
         refused(bind(BLOCK, room = ROOM.replace("\"up\":160", "\"up\":900")), "cell cannot be played. a: the point")
     }
@@ -196,7 +201,7 @@ private fun Path.blocks(kind: String): List<BindingBlock> {
 private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
 
 internal fun bindStoreRoom(title: Path): Outcome<BoundPlaces> {
-    val written = title.resolve("seasons/s1/e1.bind.toml").blocks("place")
+    val written = title.resolve("stand-in/e1.bind.toml").blocks("place")
     return bindPlaces(written, emptyList(), PlaceScope(pins, emptySet(), placeFiles(title)))
 }
 
@@ -237,7 +242,7 @@ private const val FLOOR =
 {"id":"west","from":{"x":0,"y":300},"to":{"x":0,"y":0},"openings":[]}],
 "areas":[],"marks":[{"id":"table","kind":"thing","outline":[{"x":300,"y":200},{"x":350,"y":200},{"x":350,"y":250}]}]"""
 private const val ROOM = """{"id":"cell","floors":[{"id":"ground",$FLOOR}],
-"stands":[{"id":"a","eye":{"floor":"ground","at":{"x":60,"y":60},"up":160},"facing":45,"pictures":{"still":{"asset":"cell",
+"stands":[{"id":"a","eye":{"floor":"ground","at":{"x":60,"y":60},"up":160},"facing":45,"pictures":{"still":{"asset":"cell-a",
 "regions":[{"id":"box","shape":"rect","coords":[0.1,0.1,0.2,0.2]},{"id":"left","shape":"rect","coords":[0.4,0.1,0.2,0.2]},
 {"id":"right","shape":"rect","coords":[0.7,0.1,0.2,0.2]}]}}}],
 "things":{"spots":[{"id":"box","at":{"floor":"ground","at":{"x":200,"y":200},"up":20},"reach":60}],

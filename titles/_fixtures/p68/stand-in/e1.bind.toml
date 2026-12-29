@@ -67,7 +67,7 @@ targets = ["hotspot(storeroom, a)", "hotspot(storeroom, b)", "hotspot(storeroom,
 at = "LOOK · Which"
 present = "tool"
 missLimit = 3
-missLine = "That is only the way between two things"
+missLine = "That length settles nothing yet"
 [[choice.option]]
 at = "The hatch, side"
 targets = [

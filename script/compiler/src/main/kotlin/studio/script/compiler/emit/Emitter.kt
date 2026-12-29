@@ -54,6 +54,7 @@ public object Emitter {
         options: CompileOptions,
         assets: AssetManifest = AssetManifest.collect(source),
         authorRules: Path? = null,
+        secondLook: Boolean = true,
     ): PreparedTitle {
         val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
         val seeds = SeedBinding.compileTitle(source, trees)
@@ -66,7 +67,7 @@ public object Emitter {
         val episodes =
             seasons.flatMap {
                 val shown = Placeholders.resolve(source, it, assets, options.release)
-                val result = shown.flatMap { packs -> SecondYes.over(source.titleDir, packs) }
+                val result = if (secondLook) shown.flatMap { SecondYes.over(source.titleDir, it) } else shown
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }

@@ -45,6 +45,10 @@ internal class ThroughEpisodeTest {
         assertEquals(emptyList(), studio.through(SimRequest("mini", 200, 1, null)))
         assertEquals(emptyList(), studio.through(SimRequest("mini", 200, 1, 1)))
         assertEquals(null, studio.through(SimRequest("mini", 1, 1, 99)))
+        for (typo in listOf("s1.e9:120", "s1.e1:x", "E1:30", "nonsense", "s1.e1:9999")) {
+            val said = studio.through(SimRequest("mini", 200, 1, null), setOf(typo))
+            assertEquals(listOf("$typo is said to be closed, and it is no line of an episode that was played"), said)
+        }
     }
 
     @Test
@@ -52,19 +56,19 @@ internal class ThroughEpisodeTest {
         val side = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("NOBODY_SETS_IT"), false))), 3)
         val ops = listOf(Op.Ask(0), side, Op.Say(player, Body.Text("Behind the door")), Op.Lock("End", true))
         val hidden = episode(ops, listOf(OptionDef("Left"), OptionDef("Right")))
-        assertEquals(listOf("e1:30 is never entered"), unfinished(hidden))
-        assertEquals(emptyList(), unfinished(hidden, setOf("e1:30", "e2:40")))
+        assertEquals(listOf("s1.e1:30 is never entered"), unfinished(hidden))
+        assertEquals(emptyList(), unfinished(hidden, setOf("s1.e1:30")))
         assertEquals(
-            listOf("e1:20 is said to be closed, and somebody came there"),
-            unfinished(hidden, setOf("e1:30", "e1:20")),
+            listOf("s1.e1:20 is said to be closed, and somebody came there"),
+            unfinished(hidden, setOf("s1.e1:30", "s1.e1:20")),
         )
     }
 
     @Test
     fun aSeasonThatStopsAndAnOptionThatNobodyCanGiveAreNamed() {
         val stuck = unfinished(episode(listOf(Op.Ask(0), Op.Lock("End", true)), emptyList()))
-        assertContains(stuck, "e1: 40 of 40 seasons got stuck")
-        assertContains(stuck, "e1:20 is never entered")
+        assertContains(stuck, "s1.e1: 40 of 40 seasons got stuck")
+        assertContains(stuck, "s1.e1:20 is never entered")
         val twice = LoweredEpisode(first.pack, first.sources)
         val played = Playtest(title, listOf(twice), emptyList()).run(1, 1).unfinished(listOf(twice))
         assertContains(played.joinToString("\n"), "is never given")

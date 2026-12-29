@@ -28,7 +28,7 @@ internal class MediaGate(
             } else {
                 weights.idle(shown + packs.flatMap { it.shown() })
             }
-        return rows.flatMap { (pack, own) -> episode(pack, own).map { "Episode ${pack.header.episode}: $it" } } +
+        return rows.flatMap { (pack, own) -> episode(pack, own).map { "${pack.address}: $it" } } +
             idle.map { "$it is in the folder and nobody shows it. Bind it or delete it." }
     }
 
@@ -36,8 +36,9 @@ internal class MediaGate(
         pack: EpisodePack,
         rows: List<MediaRow>,
     ): List<String> =
-        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) } + pack.posters() + shares(pack, rows) +
-            pack.placeholders()
+        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.posters() +
+            pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
+            shares(pack, rows) + pack.placeholders()
 
     private fun things(row: MediaRow): List<String> =
         when (row.kind) {
@@ -66,8 +67,7 @@ internal class MediaGate(
         if (row.plain.files.isEmpty()) {
             return listOf("$row has no pictures for a phone that cannot show it. Give it stills.")
         }
-        val gone = row.plain.files.filterNot(weights::has)
-        return gone.map { "$row needs the picture $it, and the folder has none. Make it again." } +
+        return weights.absent(row).map { "$row needs $it, and the folder has none. Make it again." } +
             row.unanswerable(pack).map { (question, option) ->
                 "$row: option ${option.inc()} of question ${question.inc()} cannot be given in its pictures. " +
                     "Mark that thing in one of them."
@@ -97,7 +97,8 @@ internal class MediaGate(
         val sum = ids.sumOf(weigh)
         if (sum <= limit.bytes) return emptyList()
         val worst = ids.sortedByDescending(weigh).take(HEAVIEST).joinToString { "$it ${kilobytes(weigh(it))}" }
-        return listOf("$what weighs ${kilobytes(sum)} of ${kilobytes(limit.bytes)}. $wayOut Heaviest: $worst.")
+        val heaviest = if (ids.singleOrNull() == null) " Heaviest: $worst." else ""
+        return listOf("$what weighs ${kilobytes(sum)} of ${kilobytes(limit.bytes)}. $wayOut$heaviest")
     }
 }
 
@@ -117,7 +118,7 @@ private fun EpisodePack.torn(): List<String> {
     return unread + known.faults() + walls.getOrNull()?.faults(known).orEmpty()
 }
 
-private fun EpisodePack.films(): FilmTable = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
+internal fun EpisodePack.films(): FilmTable = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
 
 internal fun EpisodePack.filmIds(): Set<String> = films().films.mapTo(mutableSetOf()) { it.id.value }
 

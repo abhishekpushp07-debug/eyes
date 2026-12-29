@@ -88,7 +88,8 @@ private class PlaceReader(
         if (pin == null) report("No pin '${block["pin"].orEmpty()}' up to this episode. Give one the player gets")
         val label = block["label"].orEmpty()
         if (label.isBlank()) report("'$asset' needs a label. A screen reader speaks it")
-        val drawn = read(PlaceRef.serializer(), "label" to JsonPrimitive(label)) ?: return null
+        // The complaint is made; the drawing itself is read as if it had one.
+        val drawn = read(PlaceRef.serializer(), "label" to JsonPrimitive(label.ifBlank { asset })) ?: return null
         val things = drawn.things.spots.map(PlaceSpot::id)
         val names = things + drawn.things.tape.map(TapePoint::id) + drawn.stands.map(StandingPoint::id)
         if (!named(names + drawn.floors.flatMap { it.names() })) return null

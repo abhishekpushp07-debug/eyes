@@ -5,6 +5,7 @@ import studio.script.compiler.report.MediaKind
 import studio.script.compiler.report.mediaRows
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +23,7 @@ internal class EpisodeMediaTest {
         val room = rows.getValue("room")
         assertEquals(setOf("room", "room-round"), room.rich)
         assertEquals(setOf("room-door"), room.plain.files)
-        assertEquals(setOf("lamp", "crate"), room.plain.names)
+        assertEquals(setOf("lamp", "crate", "by-door"), room.plain.names.keys)
         assertEquals(listOf(0), room.questions)
         assertEquals(listOf(2), rows.getValue("box").questions)
         assertEquals(setOf("box-front", "box-back"), rows.getValue("box").plain.files)
@@ -45,6 +46,14 @@ internal class EpisodeMediaTest {
         assertFalse(room.gives(hidden) || room.gives(Target.Against(ClaimId("c1"), hidden)))
         assertFalse(room.gives(Target.Sequence(listOf(lamp, hidden))))
         assertTrue(room.gives(Target.Hotspot(AssetId("elsewhere"), "drawer")))
+    }
+
+    @Test
+    fun aWordThatIsAlsoTheNameOfAThingIsNotThatThing() {
+        val room = rows.getValue("room")
+        val words = listOf(Target.Hotspot(AssetId("yard"), "room"), Target.Text("room"))
+        assertFalse(room.isAbout(OptionDef("Yes", targets = words)))
+        assertTrue(room.isAbout(OptionDef("Yes", targets = words + Target.Hotspot(AssetId("room"), "lamp"))))
     }
 
     @Test

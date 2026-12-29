@@ -1,0 +1,12 @@
+# Left out on the desktop, with the reason:  :module path/of/the/File.kt reason
+:ui:testkit studio/ui/testkit/HardwareShot.kt Android bitmaps
+:ui:testkit studio/ui/testkit/PressFrame.kt Android views
+:ui:testkit studio/ui/testkit/ViewFrames.kt Android views
+:ui:testkit studio/ui/testkit/audit/A11yAudit.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/JourneyAudit.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/MeasuredLine.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/OverlapFrame.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/TargetFrame.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/TargetWindow.kt reads Android views
+:ui:testkit studio/ui/testkit/sheet/ContactSheet.kt reads Android views
+:ui:testkit studio/ui/testkit/sheet/ReviewPage.kt reads Android views
