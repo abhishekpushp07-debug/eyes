@@ -1,0 +1,237 @@
+package studio.surfaces
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.surfaces.ForensicsA11y.Board
+import studio.surfaces.ForensicsA11y.Timeline
+import studio.surfaces.ReadingSemantics.Action
+import studio.surfaces.clock.ClockLanes
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.clock.ClockModel.Lane
+import studio.surfaces.clock.ClockModel.Mark
+import studio.surfaces.cross.GatherBoard
+import studio.surfaces.lists.ListLinker
+import studio.surfaces.lists.ListLinker.Column
+import studio.surfaces.lists.ListLinker.Row
+import studio.surfaces.tool.PictureRows.Span
+
+/** Synthetic questions. Selection, removal, confirmation and submission use only the displayed actions. */
+class ForensicsA11yTest {
+    private val spoken = mutableListOf<String>()
+    private val words = ForensicsA11y.Lexicon(
+        "From here", "To here", "Choose row", "Tie selected", "Untie", "Send", "Confirm", "Cannot be changed",
+        time = { if (it.from == it.to) "${it.from}" else "${it.from}–${it.to}" },
+        summary = { rows, locked ->
+            rows.joinToString(", ", if (locked) "Locked " else "") { (source, text) -> "$source $text" }
+        },
+    )
+    private val clock = ClockModel(listOf(
+        Lane("A", listOf(Mark("Repeat", Span(40), "a0"), Mark("Span", Span(15, 35), "a1"))),
+        Lane("B", listOf(Mark<String>("Single", Span(10)))),
+        Lane("C", listOf(Mark("Repeat", Span(10), "c0"))),
+    ))
+    private val columns = listOf("A", "B", "C").map { heading ->
+        Column(heading, listOf(Row("${heading}0", "x"), Row("${heading}1", "y"), Row("${heading}2", "y")))
+    }
+    private val times = mutableListOf<ClockLanes.Answer<String>>()
+    private val sets = mutableListOf<GatherBoard.Answer<String>>()
+    private fun reader(commit: Boolean = false) = ForensicsA11y(words, commit, spoken::add)
+    private fun Action?.press() = assertTrue(requireNotNull(this).perform())
+    private fun Timeline.press(index: Int, label: String) =
+        statements[index].actions.single { it.label == label }.press()
+    private fun Board.choose(column: Int, row: Int) = groups[column].radios[row].choose.press()
+
+    @Test fun mergedTimeOrderAndCrossLaneIntervalThroughActionsOnly() {
+        val lanes = reader().Lanes(clock, true, true, times::add)
+        val first = lanes.read()
+        assertEquals(listOf("B", "C", "A", "A"), first.statements.map { it.source })
+        assertEquals(listOf("10", "10", "15–35", "40"), first.statements.map { it.time })
+        assertEquals(listOf("Single", "Repeat", "Span", "Repeat"), first.statements.map { it.text })
+        assertEquals("From here", first.statements[0].actions.single().label)
+        assertEquals("Choose row", first.statements[2].actions.single().label)
+        first.press(0, "From here")
+        val second = lanes.read()
+        assertTrue(second.statements[0].selected)
+        assertNull(second.answer)
+        second.press(3, "To here")
+        val ready = lanes.read()
+        assertEquals(listOf(true, false, false, true), ready.statements.map { it.selected })
+        ready.answer.press()
+        assertFalse(requireNotNull(ready.answer).perform())
+        assertEquals(listOf(ClockLanes.Time(10, 40)), times)
+        assertTrue(spoken.isEmpty())
+    }
+
+    @Test fun replacingTheStartDoesNotCompleteAnIntervalOrLeaveTheOldAnswerLive() {
+        val lanes = reader().Lanes(clock, false, true, times::add)
+        assertTrue(lanes.read().statements[2].actions.isEmpty())
+        lanes.read().press(3, "From here")
+        lanes.read().press(0, "To here")
+        val old = lanes.read()
+        old.press(0, "From here")
+        assertFalse(requireNotNull(old.answer).perform())
+        lanes.read().press(1, "From here")
+        assertNull(lanes.read().answer)
+        lanes.read().press(0, "To here")
+        lanes.read().answer.press()
+        assertEquals(listOf(ClockLanes.Time(10, 10)), times)
+    }
+
+    @Test fun rowOnlyFormReadsRangeRowsAndSkipsMessageTargets() {
+        val lanes = reader().Lanes(clock, true, false, times::add)
+        assertTrue(lanes.read().statements.first().actions.isEmpty())
+        lanes.read().press(2, "Choose row")
+        lanes.read().answer.press()
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+    }
+
+    @Test fun bothQuestionsUseColumnRadiosAndTheSecondSubmitsOnlyItsOwnTie() {
+        val first = reader().Lists(ListLinker(columns), send = sets::add)
+        assertEquals(listOf("A", "B", "C"), first.read().groups.map { it.heading })
+        first.read().choose(2, 1)
+        first.read().choose(2, 0)
+        assertEquals(listOf(true, false, false), first.read().groups[2].radios.map { it.selected })
+        assertNull(first.read().tieSelected)
+        first.read().choose(0, 0)
+        first.read().choose(1, 0)
+        val ready = first.read()
+        assertEquals("Tie selected", ready.tieSelected?.label)
+        ready.tieSelected.press()
+        assertEquals("A x, B x, C x", first.read().ties.single().summary)
+        first.read().answer.press()
+        assertEquals(GatherBoard.SetOf(setOf("A0", "B0", "C0")), sets.single())
+
+        val resolved = (sets.single() as GatherBoard.SetOf).items
+        val carry = columns.indices.associateWith { columns[it].rows.indexOfFirst { row -> row.target in resolved } }
+        val second = reader(true).Lists(ListLinker(columns, allowNone = true), carry, sets::add)
+        val locked = second.read().ties.single()
+        assertEquals("Locked A x, B x, C x", locked.summary)
+        assertNull(locked.untie)
+        assertNull(second.read().groups[0].radios[0].choose)
+        second.read().choose(1, 2)
+        assertNull(second.read().answer)
+        second.read().choose(0, 1)
+        second.read().tieSelected.press()
+        val board = second.read()
+        assertEquals("A y, B y", board.ties.last().summary)
+        assertEquals("Send", board.answer?.label)
+        board.answer.press()
+        assertEquals(1, sets.size)
+        assertFalse(requireNotNull(board.answer).perform())
+        assertEquals("Confirm", second.read().answer?.label)
+        second.read().answer.press()
+        assertEquals(listOf("Cannot be changed"), spoken)
+        assertEquals(2, sets.size)
+        assertEquals(GatherBoard.SetOf(setOf("A1", "B2")), sets.last())
+    }
+
+    @Test fun untyingDisarmsConfirmationAndAllowsAnExplicitEmptyAnswer() {
+        val list = reader(true).Lists(ListLinker(columns, allowNone = true), send = sets::add)
+        list.read().choose(0, 1)
+        list.read().choose(1, 2)
+        list.read().tieSelected.press()
+        list.read().answer.press()
+        val armed = list.read()
+        assertEquals("Untie", armed.ties.single().untie?.label)
+        armed.ties.single().untie.press()
+        assertFalse(requireNotNull(armed.answer).perform())
+        assertTrue(list.read().ties.isEmpty())
+        list.read().answer.press()
+        assertTrue(sets.isEmpty())
+        list.read().answer.press()
+        assertEquals(GatherBoard.Nothing, sets.single())
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun aSecondTieCanBeReadAndThePlayerCanReturnToTheFirst() {
+        val list = reader().Lists(ListLinker(columns, maxTies = 2), send = sets::add)
+        for (row in 0..1) {
+            list.read().choose(0, row)
+            list.read().choose(2, row)
+            list.read().tieSelected.press()
+            assertNull(list.read().groups[2].radios[row].choose)
+        }
+        val board = list.read()
+        assertEquals(listOf("A x, C x", "A y, C y"), board.ties.map { it.summary })
+        assertEquals(listOf(false, true), board.ties.map { it.active })
+        board.ties.first().choose.press()
+        assertTrue(list.read().ties.first().active)
+        list.read().answer.press()
+        assertEquals(GatherBoard.SetOf(setOf("A0", "C0")), sets.single())
+    }
+
+    @Test fun anExternalEditBackToEmptyCannotReuseAConfirmation() {
+        val source = ListLinker(columns, allowNone = true)
+        val list = reader(true).Lists(source, send = sets::add)
+        list.read().answer.press()
+        val old = list.read()
+        assertTrue(source.tap(0, 1))
+        assertTrue(source.tap(0, 1))
+        assertFalse(requireNotNull(old.answer).perform())
+        list.read().answer.press()
+        assertTrue(sets.isEmpty())
+        list.read().answer.press()
+        assertEquals(GatherBoard.Nothing, sets.single())
+    }
+
+    @Test fun compareOffersExistingRegionsAndElsewhereBeforeSeparateConfirmation() {
+        val reader = reader(true)
+        val places = listOf(1 to "Oval", 2 to "Oval", null to "Elsewhere")
+        val selected = mutableListOf<Int?>()
+        val sent = mutableListOf<Int?>()
+        var revision = Any()
+        fun read() = reader.picture(
+            "Before", "After", places, { it.second }, { selected.add(it.first) }, { revision },
+            if (selected.isEmpty()) null else { { sent.add(selected.last()) } },
+        )
+        val first = read()
+        assertEquals("Before", first.earlier)
+        assertEquals("After", first.later)
+        assertNull(first.answer)
+        assertEquals(listOf("Oval", "Oval", "Elsewhere"), first.places.map { it.label })
+        first.places[1].press()
+        assertEquals(2, selected.single())
+        read().answer.press()
+        val stale = read()
+        revision = Any()
+        assertFalse(requireNotNull(stale.answer).perform())
+        read().answer.press()
+        read().places.last().press()
+        read().answer.press()
+        assertTrue(sent.isEmpty())
+        read().answer.press()
+        assertNull(sent.single())
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun anArmedPressCannotTransferToAnotherInstrumentOrBack() {
+        val host = reader(true)
+        val list = host.Lists(ListLinker(columns, allowNone = true), send = sets::add)
+        val lanes = host.Lanes(clock, true, false, times::add)
+        lanes.read().press(2, "Choose row")
+        lanes.read().answer.press()
+        assertEquals("Confirm", lanes.read().answer?.label)
+        list.read().answer.press()
+        assertTrue(sets.isEmpty())
+        lanes.read().answer.press()
+        assertTrue(times.isEmpty())
+        lanes.read().answer.press()
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun normalAndWhileViewingArrivalsShareSpeechAndDepartureRetiresActions() {
+        val reader = reader(true)
+        val list = reader.Lists(ListLinker(columns, allowNone = true), send = sets::add)
+        reader.arrival("Ordinary")
+        list.read().answer.press()
+        reader.arrival("Staged")
+        val armed = list.read()
+        assertEquals("Confirm", armed.answer?.label)
+        reader.depart()
+        reader.arrival("Stale")
+        assertFalse(requireNotNull(armed.answer).perform())
+        assertTrue(sets.isEmpty())
+        assertEquals(listOf("Cannot be changed", "Ordinary", "Staged"), spoken)
+    }
+}

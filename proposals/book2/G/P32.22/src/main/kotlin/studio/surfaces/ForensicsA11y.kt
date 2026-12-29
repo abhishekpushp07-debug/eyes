@@ -1,0 +1,203 @@
+package studio.surfaces
+
+import studio.surfaces.ReadingSemantics.Action
+import studio.surfaces.answer.FinalAnswer
+import studio.surfaces.clock.ClockLanes
+import studio.surfaces.clock.ClockLanes.Hit
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.cross.GatherBoard
+import studio.surfaces.lists.ListLinker
+import studio.surfaces.tool.PictureRows.Span
+
+/** One visible attempt on the UI thread. Re-read after each action. */
+internal class ForensicsA11y(
+    private val words: Lexicon,
+    commit: Boolean,
+    private val announce: (String) -> Unit,
+) {
+    class Lexicon(
+        val fromHere: String,
+        val toHere: String,
+        val selectRow: String,
+        val tieSelected: String,
+        val untie: String,
+        val send: String,
+        val confirm: String,
+        val warning: String,
+        val time: (Span) -> String,
+        val summary: (entries: List<Pair<String, String>>, locked: Boolean) -> String,
+    )
+
+    class Statement(
+        val source: String, val time: String, val text: String, val selected: Boolean, val actions: List<Action>,
+    )
+    class Timeline(val statements: List<Statement>, val answer: Action?)
+    class Radio(val text: String, val selected: Boolean, val choose: Action?)
+    class Group(val heading: String, val radios: List<Radio>)
+    class Tie(val summary: String, val active: Boolean, val choose: Action?, val untie: Action?)
+    class Board(val groups: List<Group>, val tieSelected: Action?, val ties: List<Tie>, val answer: Action?)
+    class Picture(val earlier: String, val later: String, val places: List<Action>, val answer: Action?)
+
+    private val bar = FinalAnswer(commit, words.warning, screenReader = true)
+    private var current: Page? = null
+    private var bound: Any? = null
+    private var closed = false
+
+    init { bar.warning?.let(announce) }
+
+    /** Feed revealed messages from the ordinary arrival stream, including arrivals staged while viewing. */
+    fun arrival(spoken: String) {
+        if (!closed) announce(spoken)
+    }
+
+    fun depart() {
+        closed = true
+        bound = null
+        current = null
+        bar.depart()
+    }
+
+    private inner class Page(owner: Any, val unchanged: () -> Boolean = { true }) {
+        init {
+            if (bound !== owner) bar.cancel()
+            bound = owner
+            current = this
+        }
+
+        fun action(label: String, edit: Boolean = true, invoke: () -> Boolean) = Action(label) {
+            if (closed || current !== this) return@Action false
+            current = null
+            if (!unchanged() || closed || current != null) return@Action false
+            if (edit) bar.cancel()
+            invoke()
+        }
+
+        fun answer(send: () -> Boolean) = action(if (bar.armed) words.confirm else words.send, edit = false) {
+            bar.press {
+                val accepted = send()
+                if (accepted) closed = true
+                accepted
+            }
+        }
+    }
+
+    inner class Lanes<T : Any>(
+        model: ClockModel<T>,
+        private val allowRow: Boolean,
+        private val allowTime: Boolean,
+        private val send: (ClockLanes.Answer<T>) -> Boolean,
+    ) {
+        private val clock = ClockLanes(model, allowRow, allowTime)
+        private var from: Hit? = null
+        private val order = model.lanes.flatMapIndexed { lane, source ->
+            source.statements.indices.map { Hit(lane, it) }
+        }.sortedBy { model.lanes[it.lane].statements[it.index].minutes.from }
+
+        fun read(): Timeline {
+            val page = Page(this)
+            val start = from
+            val statements = order.map { hit ->
+                val source = clock.model.lanes[hit.lane]
+                val mark = source.statements[hit.index]
+                val actions = buildList {
+                    if (allowTime && mark.dot) {
+                        add(page.action(words.fromHere) {
+                            from = hit
+                            true
+                        })
+                        if (start != null) add(page.action(words.toHere) {
+                            from = null
+                            clock.tapDot(start) && clock.tapDot(hit)
+                        })
+                    }
+                    if (allowRow && mark.row != null) add(page.action(words.selectRow) {
+                        from = null
+                        clock.pickRow(hit)
+                    })
+                }
+                val selected = if (start == null) hit == clock.first || hit == clock.second else hit == start
+                Statement(source.label, words.time(mark.minutes), mark.words, selected, actions)
+            }
+            val shown = clock.answer?.takeIf { start == null }
+            return Timeline(statements, shown?.let { page.answer { clock.submit(it, send) } })
+        }
+    }
+
+    /** The carried tie is already resolved and never enters the fresh linker's submitted set. */
+    inner class Lists<T : Any>(
+        private val linker: ListLinker<T>,
+        locked: Map<Int, Int> = emptyMap(),
+        private val send: (GatherBoard.Answer<T>) -> Boolean,
+    ) {
+        private val prior = locked.toMap()
+        private val selected = mutableMapOf<Int, Int>()
+        private var revision = linker.revision
+
+        private fun summary(tie: Map<Int, Int>, locked: Boolean) = words.summary(
+            tie.toSortedMap().map { (column, row) ->
+                val source = linker.columns[column]
+                source.heading to source.rows[row].words
+            },
+            locked,
+        )
+
+        fun read(): Board {
+            val shownRevision = linker.revision
+            if (revision !== shownRevision) {
+                bar.cancel()
+                selected.clear()
+                revision = shownRevision
+            }
+            val page = Page(this) { linker.revision === shownRevision }
+            val ties = linker.ties
+            val full = ties.size >= linker.maxTies || ties.any { it.size < 2 }
+            val groups = linker.columns.mapIndexed { column, source ->
+                Group(source.heading, source.rows.mapIndexed { row, entry ->
+                    val checked = selected[column] == row
+                    val used = prior[column] == row || ties.any { it[column] == row }
+                    val choose = if (used || full) null else page.action(entry.words) {
+                        if (checked) selected.remove(column) else selected[column] = row
+                        true
+                    }
+                    Radio(entry.words, checked, choose)
+                })
+            }
+            val tie = if (selected.size < 2) null else page.action(words.tieSelected) {
+                linker.tieSelected(selected.toMap())
+            }
+            val summaries = buildList {
+                if (prior.isNotEmpty()) add(Tie(summary(prior, true), false, null, null))
+                ties.forEachIndexed { index, items ->
+                    val text = summary(items, false)
+                    val active = linker.active == index
+                    val choose = if (active) null else page.action(text) { linker.activate(index) }
+                    val remove = page.action(words.untie) { linker.untie(index) }
+                    add(Tie(text, active, choose, remove))
+                }
+            }
+            val shown = linker.answer?.takeIf { selected.isEmpty() }
+            return Board(groups, tie, summaries, shown?.let { page.answer { linker.submit(it, shownRevision, send) } })
+        }
+    }
+
+    /** Supply the existing CompareDescriptions choices, including the final elsewhere action. */
+    fun <R> picture(
+        earlier: String,
+        later: String,
+        choices: List<R>,
+        label: (R) -> String,
+        activate: (R) -> Unit,
+        revision: () -> Any,
+        submit: (() -> Boolean)?,
+    ): Picture {
+        val shown = revision()
+        val page = Page(shown) { revision() === shown }
+        val places = choices.map { place ->
+            page.action(label(place)) {
+                activate(place)
+                true
+            }
+        }
+        return Picture(earlier, later, places, submit?.let(page::answer))
+    }
+}
