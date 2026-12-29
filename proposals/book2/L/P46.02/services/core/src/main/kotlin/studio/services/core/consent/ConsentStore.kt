@@ -95,9 +95,10 @@ class ConsentSettings(
         snapshot = next
         try {
             if (journal != null) {
+                // The minor lock covers both purposes even when only one queue needs clearing.
                 val mark = Withdrawal(
-                    next.usage.takeIf { it.pendingClear }?.state,
-                    next.diagnostics.takeIf { it.pendingClear }?.state,
+                    next.usage.takeIf { next.minor || it.pendingClear }?.state,
+                    next.diagnostics.takeIf { next.minor || it.pendingClear }?.state,
                     next.minor
                 )
                 pending = mark

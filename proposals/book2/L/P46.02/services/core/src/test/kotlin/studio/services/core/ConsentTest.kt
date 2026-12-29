@@ -297,6 +297,40 @@ object ConsentTest {
             recovered.grant(Usage, true)
             check(restart().state(Usage) == if (minor) Declined else grant.state)
         }
+        for (purpose in Purpose.entries) case {
+            val locked = Withdrawal(Declined, Declined, minor = true)
+            val journal = object : ConsentSettings.Journal {
+                var mark: Withdrawal? = null
+                override fun read() = mark
+                override fun replace(withdrawal: Withdrawal?) {
+                    check(withdrawal == null || withdrawal == locked)
+                    mark = withdrawal
+                }
+            }
+            var disk = ConsentSnapshot()
+            var busy = false
+            val cleared = mutableListOf<Purpose>()
+            fun restart() = AppConsentStore(ConsentSettings(disk, journal) { disk = it }, { 1 }, { 9 }) {
+                if (busy) error("busy")
+                cleared += it
+            }
+            restart().answerMinor()
+            val app = restart()
+            cleared.clear()
+            app.decline(purpose)
+            check(cleared == listOf(purpose) && journal.mark == null && disk.minor)
+            busy = true
+            check(runCatching { app.decline(purpose) }.exceptionOrNull()?.message == "busy")
+            check(journal.mark == locked && disk[purpose].pendingClear)
+            busy = false
+            cleared.clear()
+            val recovered = restart()
+            check(cleared == Purpose.entries && journal.mark == null && recovered.minor)
+            for (p in Purpose.entries) {
+                recovered.grant(p, true)
+                check(recovered.state(p) == Declined && disk[p] == ConsentDecision(Declined))
+            }
+        }
         for (on in Purpose.entries) {
             for (stop in listOf("mark", "withdraw", "purge", "save", "retire", "grant", null)) {
                 case { mixed(on, stop) }

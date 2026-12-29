@@ -62,6 +62,8 @@ constructor alone cannot recover a failed settings write and a failed purge toge
 Store the journal independently of settings and the queue. Read failures and malformed
 markers must stop startup. Never treat them as an absent marker. Each marker names only
 withdrawn purposes and the minor lock. Write it before replacing the main setting.
+A single decline after an under-18 answer clears the requested queue and journals
+both declines together. If interrupted, recovery safely repeats both purges.
 A fresh store applies it before admission, repeats idempotent purges and removes the
 marker only after both the queue and the main setting are safe. Retry startup after
 any failure. If neither store can record the withdrawal, no restart guarantee is possible.
