@@ -19,3 +19,17 @@ Use interactions = { it.interactions } and supply the existing typed decoder as 
 This rejects future versions before target dispatch and checks the decoded contents afterward.
 Preserve these errors through the envelope layer. No pinned reader or writer is replaced here.
 Generated serializers, envelope wiring, canonical bytes and legacy episode parity remain unverified.
+
+## Recording a reading answer
+
+Place ReadingJournal.kt beside the existing engine Journal. For a reading Submit or Act, pass
+the session pack, original world, original input and its successful VM step to appendReading
+before committing the pair of world and journal. Use the returned journal as-is. A null result
+means hold both and reconcile. Do not retry with the raw target. An unchanged world requires no emits or visits.
+The reference is a single newly tried choice, including option zero. A Submit must name that
+interaction. Replaying the choice through the pure VM must reproduce the entire accepted Step.
+This avoids persisting selected words even inside a set, sequence or counterargument.
+
+The same command tests pinned input and append declarations with host lists and a synthetic VM
+in fixture. Keep fixture out of production. Actual Step equality, reducer cost, session wiring,
+journal serialization and durable replay require separate integration checks.
