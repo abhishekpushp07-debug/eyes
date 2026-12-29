@@ -12,11 +12,16 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.app.pay.PurchaseCoordinator
 import studio.services.core.fake.FakeStore
+import studio.services.core.outbound.Outbound
+import studio.services.core.outbound.OutboundKind
+import studio.services.core.outbound.OutboundPay
 import studio.services.core.pay.*
 import studio.services.core.pay.BuyState.Purchased
 import studio.services.core.pay.EntitlementSource.Purchase
 import studio.services.core.pay.StoreResult.Failure
 import studio.services.core.pay.StoreResult.Value
+import studio.ui.hub.pay.BuyProgress
+import studio.ui.hub.pay.OfferSheet
 
 class PurchaseDrillTest {
     @get:Rule val files = TemporaryFolder()
@@ -37,6 +42,128 @@ class PurchaseDrillTest {
     }.read().owned()
 
     private fun key(file: Path) = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
+
+    @Test fun offerReplacedBeforeDeferredLaunch() = runBlocking {
+        val paid = receipts.first()
+        val id = paid.product
+        val file = files.root.toPath().resolve("replacement")
+        val fake = FakeStore(listOf(ProductDetails(id, "Example", "STORE")))
+        fake.outcomes += BuyState.Pending
+        val session = RestorePurchases.Sessions().replace()
+        val bound = fake.forSession(session::current)
+        val sheet = OfferSheet(
+            OfferSheet.Words("now", "later", "dates", "once", "pass", "restore", "buy"),
+            catalogue.getValue(TitleId("demo")), setOf(2), emptyMap(),
+        )
+        val line = BuyProgress(id, "waiting") { it.name }
+        val markers = mutableListOf<Boolean>()
+        val launches = mutableListOf<OfferSheet.Offer>()
+        var queries = 0
+        var acks = 0
+        val observed = object : Store by bound {
+            override suspend fun owned(): StoreResult<List<Purchased>> {
+                queries++
+                return bound.owned()
+            }
+
+            override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                check(token == paid.token && saved(file) == setOf(id))
+                acks++
+                return bound.acknowledge(token)
+            }
+        }
+        val coordinator = PurchaseCoordinator(
+            observed, EntitlementStore(file, catalogue) { product, proof -> proof == proofs[product] },
+            verify = { it == paid }, acknowledged = { it.token in fake.acknowledgements },
+            current = session::current,
+            pending = { product, waiting ->
+                check(product == id)
+                markers += waiting
+            },
+            publish = line::ownership,
+        )
+        val pay = OutboundPay()
+        val gate = object : Outbound {
+            var admitted = 0
+            lateinit var replace: () -> Unit
+            lateinit var replay: () -> Unit
+            override fun count(kind: OutboundKind) = if (kind == OutboundKind.Purchase) admitted else 0
+            override fun <T> send(kind: OutboundKind, block: () -> T): T? {
+                check(kind == OutboundKind.Purchase && pay.consumeBuyPress())
+                admitted++
+                if (admitted == 1) {
+                    replay = { check((block() as? Boolean) == false) { "Retired launch accepted" } }
+                    replace()
+                    replay() // Inside send, only the new binding invalidates the first press.
+                    return null
+                }
+                replay()
+                return block()
+            }
+        }
+        fun open() = runBlocking {
+            val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, id))
+            sheet.details(request, bound.details(listOf(id)))
+            checkNotNull(sheet.visible).also { check(it.buyEnabled) }
+        }
+        fun bind(offer: OfferSheet.Offer) = pay.bind(
+            gate, offer, { it.product }, { line.pressBuy(sheet, offer) }, session::current,
+        ) begin@{ product ->
+            val attempt = coordinator.begin(product) ?: return@begin null
+            fun launch(productId: ProductId) = runBlocking {
+                check(productId == id)
+                launches += offer
+                bound.buy(productId).collect {
+                    check(coordinator.update(attempt, it) is Value)
+                    line.update(offer, it)
+                }
+            }
+            ::launch
+        }
+        val first = open()
+        val stale = bind(first)
+        lateinit var replacement: OfferSheet.Offer
+        lateinit var fresh: suspend () -> Boolean
+        gate.replace = {
+            // Nothing reached billing. Withdraw just this offer and bind an identical-looking one.
+            line.update(first, BuyState.Failed(StoreFailure.Rejected))
+            check(line.row.action == BuyProgress.Action.Retry)
+            replacement = open()
+            check(replacement !== first && replacement.product == first.product && replacement.price == first.price)
+            fresh = bind(replacement)
+        }
+        check(!stale() && !stale() && !pay.consumeBuyPress())
+        gate.replay()
+        check(sheet.visible === replacement && gate.admitted == 1 && launches.isEmpty())
+        check(queries == 0 && markers.isEmpty() && fake.outcomes.single() == BuyState.Pending)
+        check(fresh() && !fresh() && sheet.visible == null)
+        val payment = checkNotNull(fake.pendingAttempt(id))
+        val quiet = line.row
+        check(quiet == BuyProgress.Row(BuyProgress.Action.None, "waiting") && queries == 2)
+        fun stillWaiting() {
+            gate.replay()
+            check(line.row === quiet && markers == listOf(true) && sheet.visible == null)
+            check(launches.single() === replacement && gate.admitted == 2 && !pay.consumeBuyPress())
+            check(saved(file).isEmpty() && acks == 0 && fake.acknowledgements.isEmpty())
+        }
+        stillWaiting()
+        for (failure in StoreFailure.entries) {
+            fake.failure = failure
+            check(coordinator.refresh() == Failure(failure))
+            stillWaiting()
+        }
+        fake.failure = null
+        check((coordinator.refresh() as Value).value.owned().isEmpty())
+        stillWaiting()
+        check(fake.settle(payment, paid) && fake.owned() == Value(listOf(paid)))
+        check((coordinator.refresh() as Value).value.purchased() == setOf(id))
+        val committed = key(file)
+        gate.replay()
+        check((coordinator.refresh() as Value).value.purchased() == setOf(id))
+        check(saved(file) == setOf(id) && key(file) == committed && !markers.last())
+        check(line.row.action == BuyProgress.Action.Delivery && acks == 1 && fake.acknowledgements == setOf(paid.token))
+        check(launches.single() === replacement && gate.admitted == 2 && queries == 5 + StoreFailure.entries.size)
+    }
 
     private inner class Case(val seed: Int, val call: Call, val reason: StoreFailure, val cut: Cut) {
         private val fake = FakeStore(receipts.map { ProductDetails(it.product, "Example", "STORE") })

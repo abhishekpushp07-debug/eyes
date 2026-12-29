@@ -1,19 +1,24 @@
 # P45.21 · Purchase failure drill
 
 From the L pockets directory, set JARS to the existing Kotlin 2.5.0, coroutines 1.11.0,
-JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D35 P39.02 and J to J44 proposals/book2/J.
+JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D41 P39.02 and J to J50 proposals/book2/J.
 Use absolute paths, Bash and JDK 21 on a filesystem with stable non-null file keys.
 
 ```bash
 bash P45.21/check.sh
 ```
 
-The isolated run passed 15 JUnit tests with 3,120 seeded cases and 21 separate refund
-histories. Both groups had zero invariant violations.
+For the focused case, run `bash P45.21/check.sh --replacement`. Replace the handler
+after the first click but before its launch. Offer the same product at the same
+display price. Only the fresh click may reach the fake store. Replay the old launch
+through failed queries, a complete empty query and settlement. Expect two admitted
+presses, one launch, one durable grant and one acknowledgement.
+
+The full run also covers 3,120 seeded cases and 21 separate refund histories.
 The first longest recovery took five attempts at seed 45210626. An interruption after
 details was followed by three offline queries, an unavailable buy and a successful retry.
 
-The runner includes P45.17's 13 interface tests. The drill uses the P45.10 coordinator,
+The runner includes P45.17's interface tests. The drill uses the P45.10 coordinator,
 P45.04 fake and P45.03 on-disk store with synthetic rows. Seeds begin at 45210000.
 Each of five calls (details, buy, ownership query and two token acknowledgements) gets
 each of the six store failures at each of thirteen interruption points. The eight histories
