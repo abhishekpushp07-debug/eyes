@@ -153,6 +153,9 @@ public class SimStudio(
         }
     }
 
+    /** The folder in which the script of a title lies. */
+    public fun script(title: String): Path = source(title)
+
     private fun source(id: String): Path {
         val title = root.resolve("titles").resolve(id)
         return if (Files.isRegularFile(
