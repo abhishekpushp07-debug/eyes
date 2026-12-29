@@ -5,7 +5,6 @@ import studio.kernel.Checked
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.Slug
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
@@ -70,6 +69,7 @@ private class ContextCursor(
     private val ledger = manifest.apps.find { it.kind == "ledger" }
     private val dayPage = ledger?.let { Context.InApp(it.id) }
     private val grammar = EventGrammar(manifest)
+    private val answers by lazy { CallAnswers(manifest, cast) }
     private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
     private val directChats =
         cast.threads.filter {
@@ -93,7 +93,8 @@ private class ContextCursor(
             is Item.BranchClose -> closeBranch()
             is Item.ThreadSwitch -> switch(item.name.trim())
             is Item.Event -> return event(item)
-            is Item.Message, is Item.Choice, is Item.Pin -> playable(item)
+            is Item.Message, is Item.Pin -> playable(item)
+            is Item.Choice -> ask(item)
             is Item.Note, is Item.Notif, is Item.LedgerLine -> Unit
         }
         return current
@@ -143,7 +144,7 @@ private class ContextCursor(
         val before = current
         current =
             if (app == null) {
-                Context.InThread(cast.thread(name)?.id ?: ThreadId(Slug.of(name)))
+                Context.InThread(cast.idOf(name, manifest.vocab))
             } else {
                 Context.InApp(app.id)
             }
@@ -171,6 +172,11 @@ private class ContextCursor(
             if (inside) inferredFrom = current
             current = Context.InThread(thread.id)
         }
+    }
+
+    private fun ask(item: Item.Choice) {
+        playable(item)
+        hungUp = current == call && answers.allHangUp(item, current)
     }
 
     private fun event(item: Item.Event): Context {

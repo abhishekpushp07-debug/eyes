@@ -11,10 +11,10 @@ import studio.engine.ClockStory.line
 import studio.engine.ClockStory.otherChat
 import studio.engine.ClockStory.seconds
 import studio.engine.ClockStory.session
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.director.Receipt
+import studio.engine.director.TimePolicy
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
@@ -22,9 +22,11 @@ import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -41,7 +43,7 @@ internal class DeadlineTest {
     @Test
     fun eightSecondsRunOutAtEightThousandAndNotBefore() {
         asking().use { v ->
-            assertEquals(DeadlineState(QUESTION, FUSE, FUSE, null, FUSE), v.screen.deadline)
+            assertEquals(TimePolicy.Deadline(QUESTION, FUSE, FUSE, null, FUSE), v.screen.deadline)
             v.advance(FUSE - TICK)
             assertEquals(emptyList(), v.inputs)
             v.advance(TICK)
@@ -110,6 +112,22 @@ internal class DeadlineTest {
             assertTrue(v.deadlines().all { it.totalMs == FUSE })
             v.advance(TICK)
             assertEquals(expired, v.inputs)
+        }
+    }
+
+    @Test
+    fun everyKindOfAnswerIsTooLateInTheSameMillisecond() {
+        val target = Target.Thread(chat.id)
+        val kinds =
+            listOf(choose, Input.Present(QUESTION, PinId("P01")), Input.Submit(QUESTION, target), Input.Act(target))
+        for (input in kinds) {
+            asking().use { v ->
+                v.after(FUSE) { v.director.intent(Intent.Play(input)) }
+                v.advance(FUSE)
+                val said = v.timeline().mapNotNull { it.state.lastRejection?.message }
+                assertEquals(setOf("Time has run out"), said.toSet(), "$input")
+                assertEquals(expired, v.inputs)
+            }
         }
     }
 

@@ -23,6 +23,9 @@ private data class Fuse(
 internal class ClockTrack {
     var policy: TimePolicy = TimePolicy.Standard
     var span: SpanRun? = null
+
+    /** After hours away he reads first what has happened. Nothing runs behind it. */
+    var covered = false
     private var fuse: Fuse? = null
     var live = false
         private set
@@ -113,17 +116,26 @@ internal class ClockTrack {
         return index
     }
 
-    fun deadline(now: Long): DeadlineState? {
+    fun deadline(now: Long): TimePolicy.Deadline? {
         val open = fuse?.takeIf { it.seen } ?: return null
         val clock = open.clock.copy(left = minOf(open.clock.left, limit?.left ?: open.clock.left))
         val left = clock.remaining(policy)
-        return DeadlineState(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
+        return TimePolicy.Deadline(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
     }
 
-    fun stretch(now: Long): SpanState? {
+    fun stretch(now: Long): TimePolicy.Span? {
         val run = span ?: return null
         val left = run.clock?.remaining(policy) ?: NOW
-        return SpanState(run.clock?.total(policy) ?: NOW, left, run.until, run.from, now.end(left, live && keepsTime))
+        return TimePolicy.Span(
+            run.clock?.total(policy) ?: NOW,
+            left,
+            run.until,
+            run.from,
+            now.end(
+                left,
+                live && keepsTime,
+            ),
+        )
     }
 
     private fun Long.end(
@@ -151,10 +163,11 @@ internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.
 /** Called whenever the queue rests. Nothing but the question itself may stand in front of the player. */
 internal fun Playback.runClocks(live: Boolean) {
     if (current.mode == DirectorMode.ENDED) clocks.span = null
-    if (live && clocks.overdue) endClocks()
+    val seen = live && !clocks.covered
+    if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() else awaitsReturn()
-    clocks.run(live && !current.locked, asked)
+    clocks.run(seen && !current.locked, asked)
     showClocks()
 }
 

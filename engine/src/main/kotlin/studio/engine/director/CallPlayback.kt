@@ -8,6 +8,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.script.model.CallRole
+import studio.script.model.story.StoryEvents
 
 private const val RING_MS = 3_000L
 private const val TWO_RINGS_MS = 2 * RING_MS
@@ -26,7 +27,11 @@ private fun Playback.showCall() {
 internal fun Playback.enqueueCall(event: Emit.ItemAdded) {
     if (!calls.book.speaks) return
     val waitsForHim = calls.book.onTheLine(event.context) != null && !calls.isCall(event.context, event.item)
-    enqueueRing { event.pc != null && (calls.state is CallState.Dialing || !waitsForHim) }
+    enqueueRing {
+        event.pc != null && !calls.asksHim(event) && (calls.state is CallState.Dialing || !waitsForHim)
+    }
+    // Nobody else takes a call on his phone, also when there is nothing to hear.
+    queue.add { if (calls.asksHim(event)) calls.line?.let { reach(it, event.item) } }
     queue.add {
         val lapse = pacing.scale(LAPSE_MS, rhythm)
         if (calls.lapse(event.context, event.item, lapse)) waitMs = lapse
@@ -67,7 +72,12 @@ private fun Playback.enqueueRing(due: () -> Boolean) {
     queue.add { if (rings) endFixed(paidMs = TWO_RINGS_MS) }
 }
 
-/** An episode may end with a ring. It is heard, and then the phone goes dark. */
+/** The phone changes hands. What still rings on it rings out, and the next phone is silent. */
+internal fun Playback.enqueueRingEnd(item: Item) {
+    if ((item as? Item.Pill)?.event?.kind == StoryEvents.HANDOVER) enqueueLastRing()
+}
+
+/** An episode, or the time with one phone, may end with a ring. It is heard, and then the phone goes dark. */
 internal fun Playback.enqueueLastRing() {
     if (!calls.book.speaks) return
     enqueueRing { true }
@@ -171,7 +181,7 @@ internal fun Playback.answer(
 internal fun Playback.phone(event: Emit.ItemAdded): Boolean {
     if (!calls.book.speaks) return false
     val (ctx, item) = event
-    val hand = calls.book.byHand(event.pc)
+    val hand = calls.book.byHand(event.pc, ctx)
     when {
         hand != null -> {
             reach(hand, item)

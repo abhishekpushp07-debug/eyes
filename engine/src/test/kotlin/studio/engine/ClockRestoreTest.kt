@@ -11,7 +11,6 @@ import studio.engine.ClockStory.line
 import studio.engine.ClockStory.otherChat
 import studio.engine.ClockStory.seconds
 import studio.engine.ClockStory.stretch
-import studio.engine.director.ClockSnapshot
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.Gate
@@ -145,7 +144,7 @@ internal class ClockRestoreTest {
         val saved = ClockedLoop(night).dies { to(EARLY) }
         val nine = ClockStory.clock("21:00").epochMinute
         val left = (CAP - EARLY) * EXTENDED
-        val kept = ClockSnapshot(null, NOTHING, NOTHING, nine, nine + EVENING, left, CAP * EXTENDED)
+        val kept = DirectorSnapshot.Clocks(null, NOTHING, NOTHING, nine, nine + EVENING, left, CAP * EXTENDED)
         assertEquals(kept, saved.clocks)
         ClockedLoop(night, saved).use { v ->
             assertEquals(CAP - EARLY, v.screen.span?.remainingMs)
@@ -209,10 +208,10 @@ internal class ClockRestoreTest {
         val saved = ClockedLoop(pack).asked().dies()
         val broken =
             listOf(
-                ClockSnapshot(QUESTION, Long.MAX_VALUE, FUSE * EXTENDED),
-                ClockSnapshot(QUESTION, FUSE, FUSE, Long.MAX_VALUE, Long.MIN_VALUE, FUSE, FUSE),
-                ClockSnapshot(QUESTION, -FUSE, -FUSE, AWAY, AWAY, FUSE, FUSE),
-                ClockSnapshot(QUESTION.inc(), TICK, TICK),
+                DirectorSnapshot.Clocks(QUESTION, Long.MAX_VALUE, FUSE * EXTENDED),
+                DirectorSnapshot.Clocks(QUESTION, FUSE, FUSE, Long.MAX_VALUE, Long.MIN_VALUE, FUSE, FUSE),
+                DirectorSnapshot.Clocks(QUESTION, -FUSE, -FUSE, AWAY, AWAY, FUSE, FUSE),
+                DirectorSnapshot.Clocks(QUESTION.inc(), TICK, TICK),
             )
         val left = broken.map { ClockedLoop(pack, saved.copy(clocks = it)).use { v -> v.screen.deadline?.remainingMs } }
         assertEquals(listOf(FUSE, FUSE / EXTENDED, null, FUSE), left)

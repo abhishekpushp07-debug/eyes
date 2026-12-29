@@ -2,27 +2,33 @@ package studio.engine.director
 
 import studio.engine.session.CallState
 import studio.engine.session.live
+import studio.engine.vm.Emit
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.script.model.CallRole
-import studio.script.model.Cast
 import studio.script.model.SpeechProfile
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.CallScript
 
 /** One call at a time. It follows what the player has seen, so a restore that follows the same items is on the same line. */
 internal class CallTrack(
-    private val cast: Cast,
+    title: TitlePack,
     pack: EpisodePack,
     pacing: PacingMath,
     clocks: ClockTrack,
     now: () -> Long,
 ) {
-    val book = CallBook(cast, pack, SpeechProfile())
+    private val cast = title.cast
+    val book = CallBook(title, pack, SpeechProfile())
     val speech = CallSpeech(pack, book, pacing, clocks, now)
     private var place = START
+
+    /** The phone on which all this happens. Null for a title that is one phone. */
+    private var phone: PhoneId? = null
     private var saidMs = ZERO_MS
     private var call: CallScript? = null
     private var cameFrom: Ctx? = null
@@ -46,7 +52,7 @@ internal class CallTrack(
 
     /** The person at the other end, while there is one, and the line to them. */
     private val other: ContactId? get() = state.live
-    val line: Ctx? get() = other?.let(cast::lineTo)
+    val line: Ctx? get() = other?.let { cast.lineTo(it, phone) }
     val waits: Boolean get() = state is CallState.Ringing || state is CallState.Dialing
 
     /** [at] is the instruction that brought the item, and null for what an answer brought. */
@@ -57,6 +63,7 @@ internal class CallTrack(
         at: () -> Int?,
     ) {
         freed = false
+        phone = book.phoneOf(context) ?: phone
         val event = callEvent(context, item)
         val with = book.onTheLine(context)
         when {
@@ -117,6 +124,7 @@ internal class CallTrack(
     ) {
         val with = book.onTheLine(context)
         if (with == null || other != null) return
+        phone = book.phoneOf(context)
         open(book.at(at ?: place, with), at)
         state = CallState.Ringing(with, video = call?.video != null)
     }
@@ -144,7 +152,7 @@ internal class CallTrack(
 
     /** The place he goes back to: where he was before, unless he has left the line himself. */
     fun free(focus: Ctx?): Ctx? {
-        val closed = (state as? CallState.Ended)?.with?.let(cast::lineTo)
+        val closed = (state as? CallState.Ended)?.with?.let { cast.lineTo(it, phone) }
         state = CallState.Idle
         freed = true
         return if (focus == closed) cameFrom else focus
@@ -156,12 +164,24 @@ internal class CallTrack(
         item: Item,
         overMs: Long,
     ): Boolean {
-        val with = other?.takeIf { speech.voice == null } ?: return false
-        val event = callEvent(context, item)?.takeIf { cast.eventContact(it) == with } ?: return false
-        val seconds = event.lengthAlone() ?: return false
+        val with = other ?: return false
+        val seconds = silentSeconds(context, item) ?: return false
         state = CallState.Connected(with, ZERO_MS, null, seconds * SECOND_MS, overMs)
         return true
     }
+
+    /** Whether the story comes to the end of a call that he has not taken yet. */
+    fun asksHim(row: Emit.ItemAdded): Boolean =
+        state is CallState.Ringing && silentSeconds(row.context, row.item) != null
+
+    /** The length of the call on the screen, when it closes without a word. */
+    private fun silentSeconds(
+        context: Ctx,
+        item: Item,
+    ): Int? =
+        callEvent(context, item)
+            ?.takeIf { speech.voice == null && cast.eventContact(it) == other }
+            ?.lengthAlone()
 
     private fun hear(
         event: SysEvent,

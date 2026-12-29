@@ -1,0 +1,7 @@
+# Not answering is an answer. It must not be sent.
+[[choice]]
+at = "Reply"
+thread = "rask"
+[[choice.option]]
+at = "Don't answer"
+say = false

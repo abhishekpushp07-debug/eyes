@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.script.model.Words
@@ -35,7 +34,7 @@ internal class FirstCountdownTest {
     private val state = mutableStateOf(DirectorState())
     private val words = Words.of("en")
     private val running =
-        DirectorState(deadline = DeadlineState(interaction = 1, WRITTEN_MS, WRITTEN_MS, closesAt = null))
+        DirectorState(deadline = TimePolicy.Deadline(interaction = 1, WRITTEN_MS, WRITTEN_MS, closesAt = null))
 
     /** The host writes what he said, for every title, and that this title has asked. */
     private fun choose(policy: TimePolicy) {

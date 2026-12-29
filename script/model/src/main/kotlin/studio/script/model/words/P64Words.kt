@@ -23,8 +23,24 @@ public object P64Words {
     public const val RINGS_FOR_A_WHILE: String = "call.a11y.while"
     public const val NOT_NOW: String = "call.a11y.refused"
     public const val MAKE_SMALL: String = "call.a11y.small"
+    public const val SHOW_IT: String = "call.show.it"
+    public const val SHOW_WHAT: String = "call.show.what"
+    public const val TELL_IT: String = "call.tell.it"
+    public const val TELL_WHAT: String = "call.tell.what"
+    public const val SHOW_NOTHING: String = "call.show.nothing"
+    public const val SHOWN_BEFORE: String = "call.show.before"
     public const val KEPT: String = "call.kept"
     public const val KEPT_LINE: String = "call.kept.line"
+    public const val CALLING: String = "call.open.calling"
+    public const val ENDED: String = "call.open.ended"
+    public const val TAP_TO_SAY: String = "call.open.say"
+    public const val EARLIER: String = "call.open.earlier"
+    public const val MUTE: String = "call.key.mute"
+    public const val KEYPAD: String = "call.key.keypad"
+    public const val SPEAKER: String = "call.key.speaker"
+    public const val END: String = "call.key.end"
+    public const val GO_ON: String = "call.a11y.on"
+    public const val YOU: String = "call.a11y.you"
 
     internal val words =
         PhaseWords(
@@ -59,8 +75,29 @@ public object P64Words {
             MESSAGE to Line("Message bhejo", "मैसेज भेजो", "Message"),
             RINGS_FOR_A_WHILE to Line("Thodi der bajega", "थोड़ी देर बजेगा", "It rings for a while"),
             NOT_NOW to Line("Abhi nahi", "अभी नहीं", "Not now"),
+            SHOW_IT to Line("Dikhao", "दिखाओ", "Show it"),
+            SHOW_WHAT to Line("Camera ke saamne uthao", "कैमरे के सामने उठाओ", "Lift it up to the camera"),
+            TELL_IT to Line("Batao", "बताओ", "Describe it"),
+            TELL_WHAT to Line("Kiske baare mein batana hai?", "किसके बारे में बताना है?", "What will you describe?"),
+            SHOW_NOTHING to
+                Line(
+                    "Tumhare paas dikhane ko kuch nahi",
+                    "तुम्हारे पास दिखाने को कुछ नहीं",
+                    "You have nothing to show",
+                ),
+            SHOWN_BEFORE to Line("Pehle dikhaya", "पहले दिखाया", "Shown before"),
             KEPT to Line("Recording", "रिकॉर्डिंग", "Recording"),
             KEPT_LINE to Line("{who}, {time}. {text}", "{who}, {time}। {text}", "{who}, {time}. {text}"),
             MAKE_SMALL to Line("Chhota karo", "छोटा करो", "Make it small"),
+            CALLING to Line("Call ja rahi hai…", "कॉल जा रही है…", "Calling…"),
+            ENDED to Line("Call khatam · {time}", "कॉल ख़त्म · {time}", "Call ended · {time}"),
+            TAP_TO_SAY to Line("Bolne ke liye chhuo", "बोलने के लिए छुओ", "Tap to say"),
+            EARLIER to Line("Pehle kya kaha", "पहले क्या कहा", "What was said before"),
+            MUTE to Line("Mute", "म्यूट", "Mute"),
+            KEYPAD to Line("Keypad", "कीपैड", "Keypad"),
+            SPEAKER to Line("Speaker", "स्पीकर", "Speaker"),
+            END to Line("Rakh do", "रख दो", "End"),
+            GO_ON to Line("Aage", "आगे", "Go on"),
+            YOU to Line("Tum: {text}", "तुम: {text}", "You: {text}"),
         )
 }

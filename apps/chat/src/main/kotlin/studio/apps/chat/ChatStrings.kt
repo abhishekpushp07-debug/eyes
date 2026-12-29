@@ -12,6 +12,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.SeedHistory
+import studio.script.model.words.P53Words
 
 private const val MIDNIGHT = 0
 private const val PREVIOUS_MINUTE = -1L
@@ -55,8 +56,21 @@ internal class ChatStrings(
         row: ThreadRowData,
         preview: String,
     ): String {
-        val key = if (row.unread > NONE) LexKeys.CHAT_DESCRIPTION else LexKeys.CHAT_DESCRIPTION_READ
-        return lexicon.text(key, "title" to row.label.title, "preview" to preview, "count" to row.unread.toString())
+        val key =
+            when {
+                row.unread == NONE -> LexKeys.CHAT_DESCRIPTION_READ
+                row.opened == NONE -> LexKeys.CHAT_DESCRIPTION
+                row.opened < row.unread -> P53Words.ROW_PARTLY_OPENED
+                row.unread == SINGLE -> P53Words.ROW_OPENED_ONE
+                else -> P53Words.ROW_OPENED
+            }
+        return lexicon.text(
+            key,
+            "title" to row.label.title,
+            "preview" to preview,
+            "count" to row.unread.toString(),
+            "opened" to row.opened.toString(),
+        )
     }
 
     fun earlier(

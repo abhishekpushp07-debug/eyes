@@ -30,6 +30,10 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/mini/*.toml",
                     "_fixtures/mini/seasons/s*/e*.story",
                     "_fixtures/mini/seasons/s*/e*.bind.toml",
+                    "_fixtures/three/*.toml",
+                    "_fixtures/three/book/*.toml",
+                    "_fixtures/three/seasons/s*/e*",
+                    "_fixtures/*/book/endings.json",
                 )
                 exclude("**/builders/**")
             },
@@ -37,9 +41,23 @@ tasks.withType<Test>().configureEach {
 }
 
 val finalCampaignClass = "studio/sim/FinalCampaignTest.class"
+val seasonCampaignClass = "studio/sim/SeasonCampaignRun.class"
 
 tasks.named<Test>("test") {
-    exclude(finalCampaignClass)
+    exclude(finalCampaignClass, seasonCampaignClass)
+}
+
+tasks.register<Test>("seasonCampaign") {
+    group = "verification"
+    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
+    val tests = sourceSets.test.get()
+    testClassesDirs = tests.output.classesDirs
+    classpath = tests.runtimeClasspath
+    include(seasonCampaignClass)
+    systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
+    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
+    outputs.file(rootProject.layout.buildDirectory.file("reports/season/campaign.json"))
+    outputs.upToDateWhen { false }
 }
 
 tasks.register<Test>("finalCampaign") {

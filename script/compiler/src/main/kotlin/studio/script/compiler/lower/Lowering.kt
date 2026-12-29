@@ -8,6 +8,8 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.SealPill
+import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
@@ -76,6 +78,7 @@ private class LoweringRun(
     private val cast = source.cast.withCalls(season)
     private val beats = Beats(source.manifest, cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private val choices = LoweringChoice(source, season.flags, overrides, beats, problems)
+    private val seals = SealPills.of(source, season, episode)
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
@@ -217,15 +220,19 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
-        if (firstAuthoredTime == null && !branches.active) {
+        if (firstAuthoredTime == null && !branches.active && !phones.cameAway(item)) {
             firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
         }
         if (entered != next) {
             append(Op.Enter(next), item.ref)
             entered = next
         }
+        append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
+        append(seals.behind(item.ref))
     }
+
+    private fun append(pills: List<SealPill>) = pills.forEach { append(it.op, it.ref) }
 
     private fun append(
         op: Op,

@@ -124,7 +124,7 @@ private fun railWord(
         Modifier
             .height(WORD.dp)
             .widthIn(min = WIDTH.dp)
-            .refusal(role, face)
+            .refusal(face.refused?.takeIf { it.role == role })
             .then(fades),
     ) {
         Text(Studio.lexicon.text(word), style = Studio.type.header)

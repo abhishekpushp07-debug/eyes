@@ -138,6 +138,25 @@ internal class PhoneScriptTest {
         assertEquals(mapOf("phone" to "red", "holder" to "nana") to "09:05", pack.turns().last())
     }
 
+    /** The lock screen shows the hour at which the phone is taken up, not the one at which its first message came. */
+    @Test
+    fun anEpisodeThatBeginsWithWhatCameBeforeOpensAtItsOwnHour() {
+        val (_, pack) =
+            rig.played(
+                """
+                # PHONE: Ash, from 09:00
+                # AWAY: 08:10 to 08:50
+                @ Kit
+                08:20 Kit: Are you up?
+                # AWAY END
+                @ Kit
+                09:02 Kit: Now?
+                ! 09:03 · Kit: Later
+                """,
+            )
+        assertEquals("09:02", pack.firstAuthoredTime?.clock.toString())
+    }
+
     @Test
     fun aTitleWithoutNotesKnowsNoPhones() {
         val (title, pack) = rig.played("@ Kit\n09:00 Kit: Look.\n! 09:01 · Kit: Later")

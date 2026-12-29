@@ -101,7 +101,7 @@ internal class LivedRowsTest {
         }
     }
 
-    /** Which words an answer brings depends on the answer. Its question alone does not say that he knows them. */
+    /** Which words an answer brings depends on what he picks. Its question alone does not say that he knows them. */
     @Test
     fun theLinesOfAnAnswerTakeTheirTime() {
         val outcome = listOf(line("So you came after all."), mine, line("Good."))

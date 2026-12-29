@@ -67,7 +67,7 @@ internal class Playback(
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     val clocks = ClockTrack()
-    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs)
+    val calls = CallTrack(title, pack, pacing, clocks, clock::monotonicMs)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -138,10 +138,6 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
-        if (item.silent) {
-            queue.add { passSilently(item) }
-            return
-        }
         expect(ctx, item)
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }

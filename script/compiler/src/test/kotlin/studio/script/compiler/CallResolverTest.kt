@@ -39,6 +39,8 @@ internal class CallResolverTest {
         val compiled = fixture.compile(text.trimEnd().replace("= EP 2", "= EP 1") + "\n! Kal.")
         assertEquals(emptyList(), compiled.errors)
         val (first, second) = compiled.calls
+        // The script says whose phone it is, and every conversation belongs to its phone.
+        val line = ThreadId("asha-$line")
         assertEquals(CallDef(line, ravi, FIFTY_TWO), first.call)
         assertEquals(CallDef(line, ravi, FIVE), second.call)
         val ops = compiled.pack.ops
@@ -129,6 +131,22 @@ internal class CallResolverTest {
         assertEquals(listOf(nobody), problems(*lines))
     }
 
+    /** Nobody is at the other end of his own line, by whichever of his names it is written. */
+    @Test
+    fun thePlayerCannotRingHimself() {
+        for (name in listOf("Asha", "ME")) {
+            val lines =
+                arrayOf(
+                    "* Incoming voice call · $name",
+                    "@ CALL · $name",
+                    "15:20 $name: Is that me?",
+                    "* Voice call ended · $name · 0 min 05 sec",
+                )
+            val nobody = Triple(ProblemCode.SEMANTIC_CONTACT_UNKNOWN, Severity.ERROR, FIRST_LINE)
+            assertEquals(listOf(nobody, nobody.copy(third = FIRST_LINE.inc())), problems(*lines).sortedBy { it.third })
+        }
+    }
+
     @Test
     fun anEndWithoutItsCallIsOnlyANoteAndOnlyWhereCallsAreWritten() {
         assertEquals(emptyList(), problems(ENDED))
@@ -167,7 +185,7 @@ internal class CallResolverTest {
         assertEquals(listOf(open), problems(*half, "* Incoming voice call · Maa", *beta))
     }
 
-    /** The phone shows the short name, the script says the long one. Two headings for one call are refused. */
+    /** The phone shows the short name, the script says the long one. Two headings of one person are one call. */
     @Test
     fun whoeverIsCalledByAnotherNameIsTheSamePerson() {
         val long = "* Voice call ended · Ravi Kumar · 0 min 05 sec"
@@ -177,9 +195,10 @@ internal class CallResolverTest {
             )
         assertEquals(emptyList(), compiled.problems)
         assertEquals(CallDef(line, ravi, FIVE), compiled.calls.single().call)
-        val busy = Triple(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, FIRST_LINE + FIVE.dec().dec())
         val twice = arrayOf("@ CALL · Ravi", "15:20 Ravi: Haan.", "@ CALL · Ravi Kumar", "15:21 Ravi: Suno.", ENDED)
-        assertEquals(listOf(busy), problems(*twice))
+        val both = fixture.compile(script(*twice))
+        assertEquals(emptyList(), both.problems)
+        assertEquals(CallDef(line, ravi, FIVE), both.calls.single().call)
     }
 
     /** An old chat may hold old calls. They are over, and they are not on the line. */

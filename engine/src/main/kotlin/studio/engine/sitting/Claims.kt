@@ -4,12 +4,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.paper.WrittenPaper
+import studio.engine.vm.asItStands
 import studio.engine.vm.choiceDirection
-import studio.kernel.Fold
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
-import studio.script.model.story.Sitting
-import studio.script.model.story.Sitting.Side
 
 /** The words every claim of a question stands on. They stay in here: a screen never learns which line matters. */
 internal fun EpisodePack.claims(ask: Int): Map<ClaimId, String> {
@@ -24,14 +22,8 @@ internal fun EpisodePack.claims(ask: Int): Map<ClaimId, String> {
 }
 
 internal fun WrittenPaper.Line.holds(quote: String): Boolean {
-    val key = Fold.normalize(quote)
-    return mark == null && key.isNotEmpty() && key in Fold.normalize(text)
-}
-
-/** Something the other side has said. The bench is nobody's side. */
-internal fun Sitting.opposes(line: WrittenPaper.Line): Boolean {
-    val side = seats.firstOrNull { it.who == line.by }?.side
-    return line.mark == null && (side == Side.THEIRS || side == Side.WITNESS)
+    val words = quote.asItStands()
+    return mark == null && words.isNotEmpty() && words in text.asItStands()
 }
 
 private fun JsonObject.text(key: String): String? =
