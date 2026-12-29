@@ -1,0 +1,129 @@
+package studio.ui.hub
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.services.core.consent.*
+import studio.services.core.consent.Purpose.Diagnostics
+import studio.services.core.consent.Purpose.Usage
+import studio.services.core.telemetry.*
+import studio.services.net.telemetry.BatchSender
+import studio.services.net.telemetry.SendWindow
+import studio.services.net.telemetry.UsageGate
+import studio.ui.hub.first.AgeAnswer
+import studio.ui.hub.privacy.PrivacySection
+
+class PrivacySectionTest {
+    private val disk = object : QueueFile {
+        var data = byteArrayOf()
+        override fun read() = data.copyOf()
+        override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
+        override fun reportCorruptSnapshot() = error("corruption")
+    }
+    private val settings = JournaledForgetSettings({ false }, {})
+    private val queue = settings.queue(disk) { 7 }
+    private var words = 1
+    private val consent = AppConsentStore(ConsentSettings(), { if (it == Usage) words else 1 }, { 7 }, queue::clear)
+    private var online = false
+    private val deleted = mutableListOf<BatchId>()
+    private val forget = ForgetRequest(queue, settings, { online }) { deleted.addAll(it) }
+    private var answer = AgeAnswer.Adult
+    private val id = BatchId(-1, 1)
+    private var last: BatchId? = id
+    private var policy = false
+    private val section = PrivacySection(consent, queue, forget, { answer }, { last }) { policy = true }
+    private val wire = """{"id":"ffffffffffffffff0000000000000001","day":7,"appVersion":1,"titleVersion":2,""" +
+        """"language":"Hi","events":[{"title":"SampleA","episode":2,"kind":"began"},""" +
+        """{"title":"SampleA","episode":2,"kind":"ended","lengthBucket":3}]}"""
+
+    private fun prepare(body: String = wire) {
+        section.setSharing(Usage, true)
+        section.setSharing(Diagnostics, true)
+        assertTrue(queue.append(Usage, id, body.encodeToByteArray()))
+        assertTrue(queue.append(Diagnostics, BatchId(1, 1), byteArrayOf(1)))
+    }
+
+    @Test fun fieldsMatchTheExactDispatchAndLeaveNoPreviewCopy() {
+        prepare()
+        assertNull(section.view().preview)
+        val view = section.view(true)
+        assertEquals(2, view.switches.filter { it.enabled }.size)
+        val lines = requireNotNull(view.preview)
+        assertTrue(lines.contains("\"episode\":2,"))
+        var sent: ByteArray? = null
+        BatchSender(queue, consent, { SendWindow(1, true, false, true, false) },
+            UsageGate { it() }, { sent = it; 204 }).trigger()
+        assertArrayEquals(lines.joinToString("").encodeToByteArray(), sent)
+        assertNull(section.view(true).preview)
+        section.openPolicy()
+        assertTrue(policy)
+    }
+
+    @Test fun oneTapClearsOnlyTheChosenPurpose() {
+        prepare()
+        section.setSharing(Usage, false)
+        assertTrue(queue.pending(Usage).isEmpty())
+        assertNull(section.view(true).preview)
+        assertEquals(listOf(BatchId(1, 1)), queue.pending(Diagnostics))
+        section.setSharing(Usage, true)
+        assertNull(section.view(true).preview)
+        section.setSharing(Diagnostics, false)
+        assertTrue(disk.data.isEmpty())
+        assertTrue(consent.state(Usage) is ConsentState.Granted)
+    }
+
+    @Test fun minorCannotReenableFromAnOldView() {
+        prepare()
+        answer = AgeAnswer.Under18
+        val view = section.view(true)
+        assertEquals(AgeAnswer.Under18, view.age)
+        assertTrue(view.switches.isEmpty())
+        assertNotNull(view.restriction)
+        answer = AgeAnswer.Adult
+        assertNull(view.preview)
+        for (p in Purpose.entries) {
+            section.setSharing(p, true)
+            assertEquals(ConsentState.Declined, consent.state(p))
+        }
+        assertTrue(disk.data.isEmpty())
+    }
+
+    @Test fun noSilentGrantOrFallbackToAnOlderEpisode() {
+        answer = AgeAnswer.Unanswered
+        section.setSharing(Usage, true)
+        assertEquals(ConsentState.Unknown, consent.state(Usage))
+        answer = AgeAnswer.Adult
+        prepare()
+        last = null
+        assertNull(section.view(true).preview)
+        last = BatchId(9, 9)
+        assertNull(section.view(true).preview)
+        last = id
+        words++
+        assertNull(section.view(true).preview)
+        assertTrue(queue.pending(Usage).isEmpty())
+    }
+
+    @Test fun deletionShowsPendingWhileOfflineAndRetiresOnlyKnownIds() {
+        prepare()
+        queue.reserveUsage(id)
+        section.deleteReports()
+        assertTrue(section.view(true).deletionPending)
+        assertNull(section.view(true).preview)
+        assertTrue(deleted.isEmpty())
+        online = true
+        forget.trigger()
+        assertFalse(section.view().deletionPending)
+        assertEquals(listOf(id), deleted)
+        assertTrue(disk.data.isEmpty())
+    }
+
+    @Test fun malformedAndMismatchedBodiesAreNeverDisplayed() {
+        for (body in listOf(wire.replace("Hi", "Unlisted"), wire.replace("0001", "0002"),
+            wire.replace("began", "other"), wire.substringBefore("[") + "[{}]}",
+            wire.replace("\"day\":7", "\"day\":2147483648"), wire.replace("3}", "3,\"extra\":0}"))) {
+            prepare(body)
+            assertNull(section.view(true).preview)
+            queue.clearPending()
+        }
+    }
+}

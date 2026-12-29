@@ -1,0 +1,19 @@
+# P46.21 · Privacy settings
+
+Run `bash P46.21/check.sh` from the L pockets directory on JDK 21 with JARS pointing to the
+existing Kotlin 2.5.0 compiler and runtime, JUnit 4.13.2 and Hamcrest 1.3 jars.
+
+Use one settings writer. Bind the app consent store to the same queue's clear operation.
+Record a minor answer at collection with answerMinor. The view also reconciles a previously
+recorded minor answer before allowing any action on a switch. Read age from app settings.
+Supply the last finished episode's batch ID, or null if unsampled. Never substitute an older
+episode. The policy callback is for local navigation. Discard views on change or exit.
+
+The preview reads the pending body itself. The only formatting change is line breaks.
+It requires the compact synthetic P46.09 field order and P46.04 event encoding. A sent,
+expired or withdrawn body has no preview. No second copy is persisted. The collector remains
+responsible for event sequence validation. Deletion can remain pending offline.
+
+Isolated JVM presentation contract only. P41.04 binding, approved copy, policy destination,
+production encoding and persistence, Android semantics and both screenshot checks are open.
+The test port captures bytes in memory. No live service, acceptance or release evidence.
