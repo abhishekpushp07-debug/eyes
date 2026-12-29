@@ -149,7 +149,7 @@ internal class SyncCoordinator(
         }
         currentCoroutineContext().ensureActive()
         fun live(): Boolean = current(original, slot) && offer.isCurrent()
-        if (offer.title != title || offer.meta == null || !live()) return null
+        if (offer.title != title || offer.meta == null || !live() || !journal.intact()) return null
         val deletion = Tombstone(offer.deletionId ?: return null, original.edition)
         var used = false
         return confirm@{
@@ -202,7 +202,7 @@ internal class SyncCoordinator(
             if (!current()) return null
             val result = original.client.offer(title)
             currentCoroutineContext().ensureActive()
-            if (!current()) return null
+            if (!current() || journal?.intact() == false) return null
             if (result !is Success) {
                 window.failedAt = elapsedMs()
                 journal?.save(window)
@@ -212,10 +212,11 @@ internal class SyncCoordinator(
             fun eligible(): Boolean = current() && offer.title == title && offer.isCurrent()
             if (!eligible()) return null
             val remote = offer.meta
+            var deletion: Tombstone? = null
             if (remote == null && local != null) {
                 if (offer.absence == Absence.Unknown) return null
                 if (offer.absence == Absence.Deleted) {
-                    val deletion = Tombstone(offer.deletionId ?: return null, original.edition)
+                    deletion = Tombstone(offer.deletionId ?: return null, original.edition)
                     val known = if (commit == null) observed(original, deletion)
                         else journal!!.observed(window, commit, deletion)
                     if (!known) return null
@@ -226,7 +227,7 @@ internal class SyncCoordinator(
             if (local == null) return if (remote == null) null else Review(original, offer, SaveDecision.Nothing)
             val order = if (remote == null) null else inspect(original, offer, ::eligible)
             currentCoroutineContext().ensureActive()
-            if (!eligible()) return null
+            if (!eligible() || journal?.intact() == false) return null
             if (remote != null && order == null) {
                 window.failedAt = elapsedMs()
                 journal?.save(window)
@@ -235,7 +236,7 @@ internal class SyncCoordinator(
             val decision = SavePolicy.decide(local.meta, Success(remote), order, sessionOpen(), consent(original))
             when (decision) {
                 SaveDecision.Nothing -> if (order == Order.Same) {
-                    journal?.save(window, commit)
+                    if (journal?.save(window, commit) == false) return null
                     confirm(original, local)
                 }
                 SaveDecision.TakeCloud, is SaveDecision.Ask -> return Review(original, offer, decision)
@@ -243,7 +244,8 @@ internal class SyncCoordinator(
                     if (!writing || !eligible() || tooSoon(window.lastAttempt)) return null
                     if (commit != null && !journal!!.permits(commit)) return null
                     window.lastAttempt = elapsedMs()
-                    if (journal?.save(window, commit, pending = true) == false) return null
+                    // An interrupted attempt protects this revision and retains the exact observed deletion.
+                    if (journal?.save(window, commit, pending = true, deletion = deletion) == false) return null
                     val context = currentCoroutineContext()
                     var pending = true
                     var submitted = false

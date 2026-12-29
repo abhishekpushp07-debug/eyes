@@ -78,6 +78,12 @@ internal class ReceiptJournal(
 
     fun permits(commit: Commit): Boolean = commit.revision > (floors[commit.scope]?.revision ?: 0L)
 
+    private fun DataInputStream.flag(): Boolean = when (readUnsignedByte()) {
+        0 -> false
+        1 -> true
+        else -> throw IOException("Invalid receipt flag")
+    }
+
     fun restore(window: SyncCoordinator.Window, now: Long): Boolean {
         if (window.title != title || !healthy || now < 0) return false
         if (expected != null && !intact()) return false
@@ -94,14 +100,18 @@ internal class ReceiptJournal(
             if (version !in 1..2 || input.readUTF() != title.value) return false
             val attempt = input.readLong()
             val failure = input.readLong()
-            val pending = input.readBoolean()
+            val pending = input.flag()
             val count = input.readInt()
             if (attempt < -1 || failure < -1 || count !in 0..1024) return false
+            if (pending && (attempt < 0 || count == 0)) return false
             repeat(count) {
                 val scope = SaveScope(UUID(input.readLong(), input.readLong()), UUID(input.readLong(), input.readLong()))
                 val revision = input.readLong()
-                val deletion = if (version == 2 && input.readBoolean()) {
-                    Tombstone(UUID(input.readLong(), input.readLong()), input.readUTF())
+                val deletion = if (version == 2 && input.flag()) {
+                    val id = UUID(input.readLong(), input.readLong())
+                    val edition = input.readUTF()
+                    if (edition.isBlank()) return false
+                    Tombstone(id, edition)
                 } else null
                 if (revision <= 0 || floors.put(scope, Floor(revision, deletion)) != null) return false
             }

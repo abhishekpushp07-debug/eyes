@@ -104,8 +104,8 @@ An unknown absence, invalid binding, missing or damaged file, or failed
 write blocks sending. The checksum detects accidental corruption only.
 
 A live journal retains the exact bytes last read or published, at most
-65,536 bytes. Check them again on writer entry, before replacing the file
-and at guarded submission after preparation. A missing or different record
+65,536 bytes. Check them again on writer entry, before replacing the file,
+after offer lookup and replay, and at guarded submission after preparation. A missing or different record
 retires the journal. Stop and reconcile with the trusted writer. Never
 recreate the record from memory. The comparison assumes exclusive ownership
 and cannot detect rollback before a cold open or guard against another
@@ -128,9 +128,19 @@ confirmation state.
 Journal version 2 retains the optional deletion and edition at each floor.
 Version 1 receipts keep their previous floors and cadence, with no deletion
 inferred. Refuse any write larger than 65,536 bytes before file replacement.
-An interrupted upload can lose the deletion observation and must establish
-it again. A known pre-submission refusal or quota rejection restores the
-prior floor and its observation together.
+A reservation against an observed deletion keeps that exact ID and edition
+at the candidate revision. After interruption the reserved revision stays
+protected. Only a higher commit for the same scope, against that same
+deletion and edition, may send after the reopening delay. A different
+deletion or edition still requires another observation. A known refusal
+before submission or a definitive quota rejection restores the previous
+floor and observation together. If that result was lost before the record
+was replaced, treat it as unknown. Never infer a failed upload from age.
+
+Read only binary flags, a nonblank edition for each stored deletion and a
+pending marker accompanied by an attempt time and at least one revision.
+Reject inconsistent records even if the checksum matches. Recheck the record
+before issuing a review or confirming a replay match.
 
 The no-journal constructor supports single-process fixtures only. A fresh
 Window then refuses a deleted slot. A surviving Window also requires

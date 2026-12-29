@@ -69,6 +69,7 @@ class SyncCoordinatorTest {
     )
     private val outbound = gate(phone, cloud)
     private var afterCommit: suspend () -> Unit = {}
+    private var afterQuota: suspend () -> Unit = {}
     private var afterDelete: suspend () -> Unit = {}
     private var deletionProof = true
     private val observed = object : CloudOffers by cloud {
@@ -90,6 +91,7 @@ class SyncCoordinatorTest {
                     bytes: ByteArray, meta: CloudMeta, dispatch: UploadDispatch,
                 ): CloudResult<Unit> {
                     val receipt = offer.upload(bytes, meta, dispatch)
+                    if (receipt == Failure.Quota) afterQuota()
                     if (receipt is Success) afterCommit()
                     return receipt
                 }
@@ -1008,5 +1010,128 @@ class SyncCoordinatorTest {
         assertNull((peer.peek(title) as Success).value)
         reopen(episode = 4).on(Moment.Background)
         assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun interruptedReservationKeepsTheExactDeletionAcrossAColdClientChange() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen().on(Moment.Background)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        assertTrue(peer.delete(title) is Success)
+        now = 60_000
+        reopen(episode = 2).on(Moment.Start)
+        val pending = File(file.parentFile, file.name + ".pending")
+        cloud.enqueue { null }
+        cloud.enqueue {
+            file.copyTo(pending)
+            Failure.Quota
+        }
+        reopen(episode = 3).on(Moment.Background)
+        assertEquals(2, outbound.count(CloudSave))
+
+        // Only the pre-reply image survived. A fresh client cannot infer the refusal.
+        val replacement = checkNotNull(phone.restart())
+        replacement.identity.publish(signed)
+        val client = replacement.connect(store)
+        val grant = gate(replacement, client)
+        window = SyncCoordinator.Window(title, journal(pending))
+        val host = coordinator(replacement, client)
+        fun commit(revision: Int, binding: SaveScope = scope) {
+            val save = local(revision, binding = binding)
+            active = Selection(player, client, grant, title, "1", save, store)
+            slot = ActiveSlot(client, save, Commit(binding, revision.toLong()))
+        }
+        now += 100_000
+        // The player committed again while offline, before the first post-restart observation.
+        commit(4)
+        host.on(Moment.Start)
+        now += 59_999
+        commit(4)
+        host.on(Moment.Background)
+        now++
+        commit(3)
+        host.on(Moment.Background)
+        commit(4, scope.copy(client = UUID.randomUUID()))
+        host.on(Moment.EpisodeEnd)
+        assertTrue(client.editConsent(title)!!(false))
+        commit(4)
+        host.on(Moment.Background)
+        assertEquals(0, grant.count(CloudSave))
+        assertTrue(client.editConsent(title)!!(true))
+        commit(4)
+        host.on(Moment.Background)
+        assertEquals(1, grant.count(CloudSave))
+        assertEquals(0, grant.count(AchievementUnlock))
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun confirmedQuotaRestoresPriorFloorEvenWhenTheHostRetiresBeforeReply() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen().on(Moment.Background)
+        assertTrue(cloud.delete(title) is Success)
+        now += 60_000
+        reopen(episode = 2).on(Moment.Start)
+        afterQuota = {
+            publish(4, scope.copy(profile = UUID.randomUUID()))
+            coordinator(phone, cloud)
+        }
+        cloud.enqueue { null }
+        cloud.enqueue { Failure.Quota }
+        reopen(episode = 3).on(Moment.Background)
+        assertTrue(!active.local!!.confirmed)
+        now += 59_999
+        reopen(episode = 3).on(Moment.Background)
+        now++
+        reopen(episode = 2).on(Moment.Background)
+        assertEquals(2, outbound.count(CloudSave))
+        reopen(episode = 3).on(Moment.Background)
+        assertEquals(3, outbound.count(CloudSave))
+        assertArrayEquals(local(3).bytes(), (cloud.download(title) as Success).value)
+    }
+
+    @Test fun aChangedReceiptAfterQuotaCannotBeReplacedByCachedHistory() = runBlocking {
+        assertTrue(journal().initialize())
+        val prior = file.readBytes()
+        val host = reopen()
+        afterQuota = { file.writeBytes(prior) }
+        cloud.enqueue { null }
+        cloud.enqueue { Failure.Quota }
+        host.on(Moment.Background)
+        now += 60_000
+        host.on(Moment.EpisodeEnd)
+        assertEquals(1, reads)
+        assertEquals(1, outbound.count(CloudSave))
+        assertArrayEquals(prior, file.readBytes())
+        assertNull((cloud.peek(title) as Success).value)
+    }
+
+    @Test fun invalidHistoryDuringReplayCannotConfirmOrOfferAChoice() = runBlocking {
+        remote(1)
+        for (order in listOf(Order.Same, Order.Diverged, Order.Ancestor)) {
+            assertTrue(journal().initialize())
+            proof = order
+            inspect = { check(file.delete()) }
+            val host = reopen()
+            assertNull(host.on(Moment.Start))
+            assertTrue(!active.local!!.confirmed)
+            assertTrue(!file.exists())
+        }
+        assertEquals(0, outbound.count(CloudSave))
+    }
+
+    @Test fun impossiblePendingHistoryWithAValidChecksumCannotReachLookup() = runBlocking {
+        assertTrue(journal().initialize())
+        val empty = file.readBytes()
+        for (flag in listOf(1, 2)) {
+            val bytes = empty.copyOf()
+            val checksum = bytes.size - Long.SIZE_BYTES
+            bytes[checksum - Int.SIZE_BYTES - 1] = flag.toByte()
+            val crc = java.util.zip.CRC32().apply { update(bytes, 0, checksum) }
+            java.nio.ByteBuffer.wrap(bytes).putLong(checksum, crc.value)
+            file.writeBytes(bytes)
+            reopen().on(Moment.Start)
+            assertArrayEquals(bytes, file.readBytes())
+        }
+        assertEquals(0, reads)
+        assertEquals(0, outbound.count(CloudSave))
     }
 }
