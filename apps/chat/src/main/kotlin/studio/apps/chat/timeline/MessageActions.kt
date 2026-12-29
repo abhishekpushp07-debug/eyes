@@ -116,7 +116,7 @@ private fun MessageGraphics.details(
     val receipt = if (row.from == cast.player) receipts?.owner?.status(target.seq) else null
     val file = if (row.body is Body.Media) host.pictureInfo(target.thread, row) else null
     val date = if (row.meta.dated) row.at?.date?.format() else null
-    val details = MessageInfo.Details(file, date)
+    val details = MessageInfo.Details(file, date, row.meta.setAt)
     val info = MessageInfo(sender, row.messageTime, receipt, typed, details)
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
