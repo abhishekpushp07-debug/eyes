@@ -3,7 +3,7 @@
 Run from this directory with Kotlin 2.x and JDK 17 or later.
 
 ```sh
-kotlinc ../P40.02/Interaction.kt ../P40.02/Skill.kt ../P40.08/ShapeHints.kt *.kt -d /tmp/book.jar
+kotlinc ../P40.02/Interaction.kt ../P40.02/Skill.kt *.kt -d /tmp/book.jar
 kotlin -classpath /tmp/book.jar studio.ui.phone.SkillBookTestKt
 ```
 
@@ -19,7 +19,11 @@ with no demonstration, consider the coach from stuck level two. Apply timing and
 before claim, which rechecks the book. Explicit showAgain reopens demonstrations without restoring
 the first-use allowance or erasing attempts.
 
-The test uses a single structural hint for a question with several skills. The compiler is a test
-dependency only. Equal SHA-256 digests cover two synthetic story files with different books.
+Older books used `opened.<skill>` and `again.<skill>` for studio-wide flags.
+Read both key layouts. A demonstration or unaided answer consumes the
+replay request under both layouts. Other unknown keys survive these edits.
+
+The test records the primary skill of a mixed question using only the model.
+Equal SHA-256 digests cover two synthetic story files with different books.
 Real save and world hashes, host storage and reset wiring, restoration, device checks and gates
 remain open. This draft does not collect help statistics or infer assistance from a selection.

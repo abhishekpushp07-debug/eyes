@@ -27,8 +27,11 @@ class SkillBook(playerDirectory: File, title: String) {
     private val prefix = "title.$title."
     init { require(title.isNotBlank()) }
 
-    private fun Properties.keysFor(skill: Skill, field: String) =
-        stringPropertyNames().filter { it.startsWith("title.") && it.endsWith(".$skill.$field") }
+    // Older books stored the studio-wide opening and replay flags outside the title namespace.
+    private fun Properties.keysFor(skill: Skill, field: String) = stringPropertyNames().filter {
+        (it.startsWith("title.") && it.endsWith(".$skill.$field")) ||
+            ((field == "opened" || field == "again") && it == "$field.$skill")
+    }
 
     /** A miss or assisted answer alone never consumes the first demonstration. */
     fun firstTime(skill: Skill): Boolean = read {

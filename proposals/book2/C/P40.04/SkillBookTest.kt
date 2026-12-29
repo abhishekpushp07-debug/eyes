@@ -3,14 +3,13 @@ package studio.ui.phone
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
-import studio.script.compiler.hint.AnswerShape
-import studio.script.compiler.hint.HintKind
-import studio.script.compiler.hint.ShapeHint
-import studio.script.compiler.hint.shapeHints
+import java.util.Properties
 import studio.script.model.Skill
+import studio.script.model.guidance.Interaction
 import studio.script.model.guidance.Interaction.Form
 import studio.script.model.guidance.Interaction.Kind
 import studio.script.model.guidance.Interaction.Stage
+import studio.script.model.of
 import studio.ui.phone.guide.SkillBook
 import studio.ui.phone.guide.SkillEvent
 import studio.ui.phone.guide.SkillProgress
@@ -35,10 +34,10 @@ fun main() {
         check(a.firstTime(skill) && a.known() == setOf(skill))
         check(b.firstTime(skill) && b.known().isEmpty() && b.progress(skill) == blank)
 
-        val options = listOf(AnswerShape(Form.Pin), AnswerShape(Form.Pair))
-        val plan = shapeHints(Kind.Proof, options, 1, setOf(Stage.Deadline))
-        check(plan.hint == ShapeHint(HintKind.Pair) && plan.primary == skill)
-        b.record(plan.primary, SkillEvent.DoneAssisted)
+        val question = Interaction(Kind.Proof, setOf(Form.Pin, Form.Pair), setOf(Stage.Deadline))
+        val primary = Skill.of(question).first()
+        check(primary == skill)
+        b.record(primary, SkillEvent.DoneAssisted)
         check(open("B").known() == setOf(skill) && b.firstTime(skill) && b.progress(skill) == blank)
         check(!b.claim(skill, 1) && b.claim(skill, 2))
         check(b.progress(skill) == SkillProgress(true, false, 0))
@@ -74,8 +73,22 @@ fun main() {
             check(book.known().isEmpty() && Skill.entries.all { book.firstTime(it) && book.progress(it) == blank })
         }
         check(a.begin(skill).second && !untouched.firstTime(skill) && worlds.first().readText() == "stage=0")
+
+        val legacy = File(player, "guidance.properties")
+        legacy.writeText(
+            "opened.Proof=1\nlearnt.Compare=1\nagain.Compare=1\ntitle.B.Compare.done=1\n" +
+                "again.Future=opaque\nextra.Compare.shown=opaque\n"
+        )
+        check(!open("B").begin(Skill.Proof).second && open("A").firstTime(skill))
+        check(open("A").claim(skill, 2) && !open("B").firstTime(skill))
+        b.showAgain()
+        check(a.firstTime(skill) && !a.begin(Skill.Proof).second && b.progress(skill).doneUnaided)
+        a.record(skill, SkillEvent.DoneUnaided)
+        check(!b.firstTime(skill))
+        val saved = Properties().apply { legacy.inputStream().use { load(it) } }
+        check(saved["again.Future"] == "opaque" && saved["extra.Compare.shown"] == "opaque")
     } finally {
         root.deleteRecursively()
     }
-    println("P40.04 PASS 2 profiles, 2 titles, 2 misses, assisted/unaided, 1 primary, coach, resets, save SHA-256")
+    println("P40.04 PASS 2 profiles, 2 titles, 1 primary, coach, resets, legacy opened/replay flags, save SHA-256")
 }
