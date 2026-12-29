@@ -24,16 +24,15 @@ import studio.script.model.story.SoundBench
 import studio.ui.kit.Studio
 import kotlin.math.ceil
 
-/** What strip and map are drawn from. The voice comes last: it stands in front. */
+/** What strip and map are drawn from. */
 @Immutable
 internal class StripScene(
     bench: SoundBench,
-    inks: Collection<LayerInk>,
+    val inks: List<LayerInk>,
     val ground: Color,
     val tick: Color,
 ) {
     val lengthMs: Long = bench.lengthMs
-    val inks: List<LayerInk> = inks.sortedByDescending { it.kind }
     val stretches: List<Stretch> = bench.stretches()
 }
 
@@ -68,12 +67,25 @@ internal class TapeBrush(
     ) {
         translate(shift, top) {
             drawRect(scene.ground, Offset.Zero, Size(end, size.height - top - bottom))
-            for (index in scene.inks.indices) {
-                val ink = scene.inks[index]
-                if (ink.kind == LayerKind.VOICE) fog(shift, hands.fog())
-                picture(shift, ink, hands.ink(ink.kind))
-            }
+            val front = hands.front()
+            val under = if (front == LayerKind.ROOM) LayerKind.BEHIND else LayerKind.ROOM
+            layer(shift, under, hands)
+            fog(shift, hands.fogBeyond(under, front))
+            layer(shift, front, hands)
+            fog(shift, hands.fog(front))
+            layer(shift, LayerKind.VOICE, hands)
             ticks(shift)
+        }
+    }
+
+    private fun DrawScope.layer(
+        shift: Float,
+        kind: LayerKind,
+        hands: Hands,
+    ) {
+        for (index in scene.inks.indices) {
+            val ink = scene.inks[index]
+            if (ink.kind == kind) picture(shift, ink, hands.ink(kind))
         }
     }
 
@@ -111,7 +123,7 @@ internal class TapeBrush(
         )
     }
 
-    /** While the voice stands in front, its stretches lie like fog over the rest. In a pause the view is free. */
+    /** Where somebody speaks, the voice lies like fog over the rest. In a pause the view is free. */
     private fun DrawScope.fog(
         shift: Float,
         thick: Float,

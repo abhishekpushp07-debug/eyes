@@ -47,10 +47,23 @@ internal data class Hands(
     fun ink(kind: LayerKind): Float = level(kind) / FULL
 
     /**
-     * How thick the voice lies over what is behind it. It lifts faster than the voice's own picture fades, as the ear is free
-     * long before the voice is gone: at half the voice a fifth is left.
+     * How thick the voice lies over a layer. It is the rule of hearing drawn: only the voice against that layer counts, and
+     * where the voice is half as high the ear is free and a fifth of the fog is left.
      */
-    fun fog(): Float = COVER * ink(LayerKind.VOICE) * ink(LayerKind.VOICE)
+    fun fog(over: LayerKind): Float {
+        if (voice.roundToInt() < HEARD) return NONE
+        val share = (voice / level(over)).coerceAtMost(WHOLE)
+        return COVER * share * share
+    }
+
+    /** What the fog over [under] needs beyond the one that will lie over [front] and it together. */
+    fun fogBeyond(
+        under: LayerKind,
+        front: LayerKind,
+    ): Float = WHOLE - (WHOLE - fog(under)) / (WHOLE - fog(front))
+
+    /** The louder of what lies behind the voice stands in front of the other. */
+    fun front(): LayerKind = if (behind > room) LayerKind.BEHIND else LayerKind.ROOM
 
     companion object {
         const val FULL: Float = 100f

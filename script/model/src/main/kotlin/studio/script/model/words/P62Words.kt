@@ -27,12 +27,13 @@ public object P62Words {
         PhaseWords(
             "sound.",
             PLACE to Line("Recording mein kahan", "रिकॉर्डिंग में कहाँ", "Place in the recording"),
-            PLACE_SECONDS to Line("{seconds} second", "{seconds} सेकंड", "{seconds} seconds"),
+            // A place and not a length: so one, many and 23.4 need no form of their own.
+            PLACE_SECONDS to Line("Second {seconds}", "सेकंड {seconds}", "Second {seconds}"),
             PLACE_MINUTES to
                 Line(
-                    "{minutes} minute {seconds} second",
-                    "{minutes} मिनट {seconds} सेकंड",
-                    "{minutes} minutes {seconds} seconds",
+                    "Minute {minutes}, second {seconds}",
+                    "मिनट {minutes}, सेकंड {seconds}",
+                    "Minute {minutes}, second {seconds}",
                 ),
             VOICE to Line("Awaaz", "आवाज़", "Voice"),
             ROOM to Line("Kamra", "कमरा", "Room"),
