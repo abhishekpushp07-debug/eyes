@@ -24,11 +24,35 @@ Retired listeners cannot vibrate after resume. The host must supply the correct 
 restore. Compiler reader changes for app and stranger fields, profile wiring, durable recovery and
 physical playback remain open.
 
+## Proposed compiler binding
+
+The optional `[app]` table maps app IDs to cue IDs. The optional top-level `stranger` field names the
+first-reveal cue. Both are draft fields. For example, using only studio sounds,
+
+```toml
+stranger = "ui.call"
+[contact]
+friend = "ui.pin"
+muted = "none"
+[app]
+inbox = "ui.receive"
+```
+
+After string decoding and asset checks, call `soundMap.arrivalTones(apps, stranger)` inside the compiler.
+It uses the existing contact map and checks each reference against the resolved cue keys or `none`.
+Beds and stage aliases alone cannot satisfy a cue reference. Failed bindings return diagnostics for
+`sounds.toml` at the file's first line, consistent with the existing sound reader. On success the
+harness passes the resulting typed maps and stranger cue, plus the checked cue keys, to `AppTones.create`.
+
+This is an isolated binding proposal. The pinned reader still rejects the two draft fields. The reader
+owner needs to decode them and arrange the checked handoff. The phone does not import compiler code.
+No pack or reader change is included.
+
 ## JVM check
 
 From the reference checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`, run
 `LIB=/path/to/jars bash proposals/book2/F/P29.18/check.sh` with JDK 21, Kotlin 2.5.0 compiler, runtime
-and test jars, JUnit 4.13.2 and Hamcrest Core 1.3. Set `ROOT` for a separate kernel checkout, `PIN`
+and test jars, JUnit 4.13.2 and Hamcrest Core 1.3. Set `ROOT` for a separate kernel and compiler checkout, `PIN`
 for the UI checkout and `BIRTH` for a separate P29.06 proposal directory. By default the check reads
 kernel and UI from this checkout and P29.06 from the adjacent proposal.
 
@@ -37,3 +61,7 @@ It omits Compose and the directed profile reader. A separate test under `check/`
 together. It restores revealed history after an interrupted stranger cue, retries the same arrival and
 checks the two-sound cap over five arrivals. The next message at the rolling window boundary uses the
 normal Messages tone. All outputs use recording callbacks.
+
+The check also extracts the pinned `SoundMap` and `SoundAsset` declarations. Only the unused JSON
+override type is aliased to `Any`. The binding tests supply synthetic decoded values directly. They
+do not parse TOML, read assets or serialize packs.
