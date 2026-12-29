@@ -28,7 +28,12 @@ internal class RecordingPlayback private constructor(
     data class Caption(val markMs: Long, val text: String)
 
     /** Retain one host-approved identity per bound path, including across screen replacement. */
-    class VoicePath(val thread: String, val branch: String, val asset: String) {
+    class VoicePath(
+        val thread: String,
+        val branch: String,
+        val asset: String,
+        val written: Track? = null,
+    ) {
         init {
             require(thread.isNotBlank() && branch.isNotBlank() && asset.isNotBlank())
         }

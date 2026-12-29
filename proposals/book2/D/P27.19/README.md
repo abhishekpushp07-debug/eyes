@@ -181,3 +181,22 @@ strip a path for that interface. The authority comes from the host. This check
 cannot verify the bytes in the clip. Reuse the approved track to replace a screen,
 and get a fresh clip for that path. Even a matching branch cannot clear a failed
 silence check. The P27.03 playback bridge tests synthetic branches and real grants.
+
+## A voiced search result from a written index
+
+Retain the original written track on the host-approved VoicePath.
+Pass that exact track and its marked projection to searchResult. The
+writer checks the original caption objects, targets and duration before
+opening a question. A sibling path on the same projected rows or a copy
+of the original track cannot establish this pairing. Keep the approved
+projection outside saves. Only the host verifies clip bytes and marks.
+
+From D run the joined IndexedPlaybackTest suite with the existing inputs.
+
+```bash
+BASE="$PWD/tech" LIB="$PWD/lib" bash proposals/book2/D/P27.03/verify.sh
+```
+
+The duplicate hit stays on the second message at 5000 ms after a pause,
+reselection and mute. A tied notice has no action. The index keeps its
+one-second written duration. Actual media and interface checks remain open.
