@@ -1,7 +1,9 @@
 package studio.script.model.pack
 
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.Op
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
 /** A journal addresses instructions and options by position. Never include a caption, label or line. */
@@ -25,11 +27,13 @@ public object StructureHash {
         return PackEnvelope.hash(shape.encodeToByteArray())
     }
 
-    private fun StringBuilder.targetPins(targets: List<Target>) {
+    private fun StringBuilder.targetPins(targets: Collection<Target>) {
         for (target in targets) {
             when (target) {
                 is Target.Pin -> append("target ").appendLine(target.id.value)
                 is Target.Sequence -> targetPins(target.items)
+                is SetOf -> targetPins(target.items)
+                is Grounds -> targetPins(target.legs)
                 else -> continue
             }
         }

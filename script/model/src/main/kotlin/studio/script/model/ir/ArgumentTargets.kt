@@ -26,7 +26,7 @@ internal fun Collection<InteractionDef>.requiredMinor(): Int =
 
 private fun Target.needsArgumentFormat(): Boolean =
     when (this) {
-        is Target.Against -> true
+        is Target.Against, is SetOf, is Grounds -> true
         is Target.Sequence -> openTail || items.any(Target::needsArgumentFormat)
         else -> false
     }

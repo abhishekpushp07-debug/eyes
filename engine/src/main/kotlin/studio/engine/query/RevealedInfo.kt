@@ -18,6 +18,7 @@ import studio.script.model.ir.Membership
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.ir.reveal
@@ -85,6 +86,7 @@ internal fun World.allowsInfo(
         is InfoTarget -> infoAt(pack, target.thread, seq)?.target(target.row) == target
         is Target.Against -> allowsInfo(pack, target.target)
         is Target.Sequence -> target.items.all { allowsInfo(pack, it) }
+        is SetOf -> target.items.all { allowsInfo(pack, it) }
         else -> true
     }
 

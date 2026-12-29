@@ -11,6 +11,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
 internal fun Execution.submit(input: Input.Submit): String? {
@@ -108,6 +109,7 @@ internal fun World.selection(
         if (target.openTail) return null
         return Target.Sequence(target.items.map { selection(it) ?: return null })
     }
+    if (target is SetOf) return SetOf(target.items.map { selection(it) ?: return null })
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
