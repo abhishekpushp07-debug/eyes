@@ -17,6 +17,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 internal class DeskRunTest {
     private val studio = SimStudio(Fixtures.repoRoot())
@@ -155,6 +157,27 @@ internal class DeskRunTest {
         assertNull(studio.desk("no-such-title", FIRST))
     }
 
+    @Test
+    fun theLastLineOfTheBiggestEpisodeIsFoundInTime() {
+        val desk = assertNotNull(studio.desk("big", FIRST))
+        val lines =
+            LocalPacks.big
+                .first()
+                .sources.refs
+                .distinct()
+        for (line in lines.chunked(EACH) { it.first() }) assertTrue(desk.to(line), "Line ${line.line}")
+        // Other builds share the computer, so the best of a few runs counts.
+        val time =
+            List(TRIES) {
+                desk.reset()
+                measureTime { assertTrue(desk.to(lines.last())) }
+            }.min()
+        System.out.appendLine("Desk: the last of ${lines.size} lines in $time, ${desk.frame.journal.size} moves")
+        assertTrue(time < LIMIT_SECONDS.seconds)
+    }
+
+    private fun DeskRun.reset() = repeat(frame.journal.size) { back() }
+
     private fun desk(number: Int) = assertNotNull(studio.desk("mini", number))
 
     private fun hash(desk: DeskRun) = WorldHash.of(desk.frame.step.world)
@@ -165,5 +188,8 @@ internal class DeskRunTest {
         const val MANY = 20
         const val WALKS = 20
         val EPISODES = FIRST..SECOND
+        const val EACH = 25
+        const val TRIES = 3
+        const val LIMIT_SECONDS = 2
     }
 }
