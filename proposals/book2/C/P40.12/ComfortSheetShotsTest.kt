@@ -11,7 +11,7 @@ class ComfortSheetShotsTest {
         val type = jvmType()
         val heights = listOf(1f, 1.3f).map { scale ->
             val large = scale > 1f
-            val sheet = ComfortSheet(false, GuideChoice.Full, if (large) "N" else null) { error("paint") }
+            val sheet = ComfortSheet({ false }, GuideChoice.Full, if (large) "N" else null) { error("paint") }
             val view = checkNotNull(sheet.view(scale, large, false))
             val rows = view.lines("Sample message")
             assertEquals(if (large) "N" else "You can change these in Settings.", rows[rows.lastIndex - 1])

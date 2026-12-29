@@ -33,21 +33,32 @@ internal data class ComfortView(
     )
 }
 
-/** One presenter for the first launch. An accepted write must include the install-wide receipt. */
+/** Read the shared install owner's in-memory receipt. Retire the presenter when replacing a title. */
 internal class ComfortSheet(
-    accepted: Boolean,
+    private val accepted: () -> Boolean,
     defaultGuidance: GuideChoice,
     note: String?,
     private val commitIfFirst: (ComfortEdits) -> InstallWrite,
 ) {
     private val contentNote = note?.takeUnless { it.isBlank() }
     private var edits = ComfortEdits(defaultGuidance)
-    private var closed = accepted
+    private var closed = false
     private var saving = false
     private var visible: ComfortView? = null
 
+    fun close() {
+        closed = true
+        visible = null
+    }
+
+    private fun available(): Boolean {
+        if (closed || saving) return false
+        if (accepted()) close()
+        return !closed
+    }
+
     fun view(scale: Float?, captions: Boolean?, animationsOff: Boolean?): ComfortView? {
-        if (closed || saving) return null
+        if (!available()) return null
         val system = scale?.takeIf { it.isFinite() && it > 0f } ?: 1f
         val next = ComfortView(
             edits, fontScale(system, edits.size), edits.captions ?: (captions == true),
@@ -58,18 +69,19 @@ internal class ComfortSheet(
     }
 
     fun edit(from: ComfortView, change: ComfortEdits) {
-        if (saving || closed || visible !== from || change.size !in sizes) return
+        if (!available() || visible !== from || change.size !in sizes) return
         edits = change
         visible = null
     }
 
     /** The button and system skip both use this same action. Only a successful caller may start play. */
     fun begin(from: ComfortView): Boolean {
-        if (closed || saving || visible !== from) return false
+        if (!available() || visible !== from) return false
         saving = true
         try {
             val result = commitIfFirst(edits)
-            closed = result != InstallWrite.Retry
+            if (closed || result == InstallWrite.Retry) return false
+            close()
             return result == InstallWrite.Saved
         } finally {
             saving = false

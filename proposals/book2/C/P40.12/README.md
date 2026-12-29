@@ -11,8 +11,12 @@ kotlin -J-Djava.awt.headless=true -cp "$TEST_CP:$out/test.jar" org.junit.runner.
   studio.ui.hub.ComfortSheetTest studio.ui.hub.ComfortSheetShotsTest
 ```
 
-A serialized presenter creates the sheet before first play using the install
-receipt, title guidance default and P13.08 contentNote. Give view the current
+A serialized owner creates the sheet before first play using a live read of
+the install receipt, the title guidance default and P13.08 contentNote.
+Supply the same in-memory receipt across titles, initialized before opening
+a presenter. Refresh it on commit and retain it across story reset, skill
+forget and title changes. A captured Boolean can show a stale sheet.
+Give view the current
 system font scale, captions and animations-off reading after each change.
 Pass a localized sample to lines. The P41.05 helper computes the effective
 sample scale once. Null switches follow the phone, explicit choices survive
@@ -23,8 +27,11 @@ Pass the current view to edit or begin. The Begin button and system skip
 use the same begin action. The install owner must commit the edits and
 the receipt together, once across titles. Saved closes and starts play.
 AlreadyAccepted dismisses a stale concurrent sheet without starting again.
-Retry keeps the sheet available. The writer must resolve uncertain outcomes
-before returning. No storage work belongs on the render thread.
+Retry keeps the sheet available. Call close() on the old presenter before
+replacing the host. If that happens inside a write, only the current host
+may continue from the receipt. Retry cannot revive a retired presenter.
+The writer must resolve uncertain outcomes before returning. No storage
+work belongs on the render thread.
 
 The P13.12 SettingsScreen.kt path was unavailable at 5318a2bc. P40.01 guidance
 rules, live settings links, actual install receipt, startup route, localized

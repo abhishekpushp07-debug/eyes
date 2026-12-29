@@ -6,14 +6,15 @@ import studio.ui.hub.comfort.*
 class ComfortSheetTest {
     @Test fun oneInstallAcrossTitles() {
         var saved: ComfortEdits? = null
-        fun open(note: String?) = ComfortSheet(saved != null, GuideChoice.Light, note) {
-            if (saved != null) InstallWrite.AlreadyAccepted else {
-                saved = it
-                InstallWrite.Saved
-            }
+        fun open(note: String?) = ComfortSheet({ saved != null }, GuideChoice.Light, note) {
+            check(saved == null) { "Stale presenter invoked the writer" }
+            saved = it
+            InstallWrite.Saved
         }
         val first = open(null)
         val other = open("N")
+        val stale = checkNotNull(other.view(null, null, null))
+        val unopened = open("N")
         val view = checkNotNull(first.view(1.3f, true, true))
         assertEquals(1.3f, view.sampleScale)
         assertTrue(view.captions && view.lessMotion)
@@ -21,7 +22,8 @@ class ComfortSheetTest {
         assertTrue(first.begin(view))
         assertEquals(ComfortEdits(GuideChoice.Light), saved)
         assertFalse(first.begin(view))
-        assertFalse(other.begin(checkNotNull(other.view(null, null, null))))
+        assertFalse(other.begin(stale))
+        assertNull(unopened.view(1f, false, false))
         assertNull(other.view(1f, false, false))
         assertNull(first.view(1f, false, false))
         assertNull(open("N").view(1f, false, false))
@@ -29,7 +31,7 @@ class ComfortSheetTest {
 
     @Test fun previewAndPhoneReturn() {
         val edits = ComfortEdits(GuideChoice.Off, 1.5f, captions = false)
-        val sheet = ComfortSheet(false, GuideChoice.Full, " N ") {
+        val sheet = ComfortSheet({ false }, GuideChoice.Full, " N ") {
             assertEquals(edits, it)
             InstallWrite.Saved
         }
@@ -51,7 +53,7 @@ class ComfortSheetTest {
         var attempts = 0
         lateinit var sheet: ComfortSheet
         lateinit var current: ComfortView
-        sheet = ComfortSheet(false, GuideChoice.Full, "  ") {
+        sheet = ComfortSheet({ false }, GuideChoice.Full, "  ") {
             attempts++
             assertFalse(sheet.begin(current))
             if (attempts > 1) InstallWrite.Saved else InstallWrite.Retry
@@ -63,5 +65,30 @@ class ComfortSheetTest {
         assertFalse(sheet.begin(current))
         assertTrue(sheet.begin(current))
         assertEquals(2, attempts)
+    }
+
+    @Test fun replacementInsideWriterDoesNotLaunchOldTitle() {
+        for (result in InstallWrite.entries) {
+            var saved: ComfortEdits? = null
+            lateinit var old: ComfortSheet
+            old = ComfortSheet({ saved != null }, GuideChoice.Off, null) {
+                old.close()
+                if (result != InstallWrite.Retry) saved = it
+                result
+            }
+            val view = checkNotNull(old.view(null, null, null))
+            assertFalse(old.begin(view))
+            assertFalse(old.begin(view))
+            assertNull(old.view(null, null, null))
+            val next = ComfortSheet({ saved != null }, GuideChoice.Full, null) { error("Preview only") }
+            assertEquals(result == InstallWrite.Retry, next.view(null, null, null) != null)
+        }
+    }
+
+    @Test fun anotherWriterWonDuringCommit() {
+        val sheet = ComfortSheet({ false }, GuideChoice.Full, null) { InstallWrite.AlreadyAccepted }
+        val view = checkNotNull(sheet.view(null, null, null))
+        assertFalse(sheet.begin(view))
+        assertNull(sheet.view(null, null, null))
     }
 }
