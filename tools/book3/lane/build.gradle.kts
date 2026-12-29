@@ -16,9 +16,9 @@ val edges =
         ":script:compiler" to listOf("api :kernel", "api :script:model"),
         ":engine" to listOf("api :kernel", "api :script:model"),
         ":sim" to listOf("implementation :engine", "implementation :script:compiler"),
-        ":script:cli" to listOf("implementation :script:compiler", "implementation :sim", "implementation :engine"),
+        ":script:cli" to listOf("implementation :script:compiler", "implementation :sim", "implementation :engine", "implementation :panel"),
         ":testkit" to listOf("api :kernel"),
-        ":panel" to listOf("api :kernel", "api :script:model"),
+        ":panel" to listOf("api :kernel", "api :script:model", "api :engine"),
     )
 val libraries =
     mapOf(
