@@ -55,8 +55,9 @@ internal class Guest(
 
 /**
  * The files of one build: `index.json` with the digests of the plain bytes, as the phone's reader expects it, the
- * statement, its signature, and every other file at its old path. With guests each file is sealed with the key of its slot;
- * the keys are made here, used once and stand in the build only inside the guests' rings. Without guests nothing is sealed.
+ * statement, its signature, and every other file at its old path. With guests each file is sealed with the key of its slot.
+ * The keys are made here for this one build, are never used again and stand in it only inside the guests' rings: whoever
+ * left holds nothing that opens the next build. Without guests nothing is sealed.
  */
 internal fun ReleasedTitle.seal(
     guests: List<Guest>,

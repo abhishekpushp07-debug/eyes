@@ -4,6 +4,8 @@ import org.junit.Test
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.DoorPlace
 import studio.script.model.seal.Invitation
+import studio.script.model.seal.KeyRing
+import studio.script.model.seal.SealStatement
 import studio.script.model.seal.SealVerdict
 import studio.script.model.seal.SealedFolder
 import studio.script.model.seal.SealedPack
@@ -24,6 +26,7 @@ internal class SealCommandTest {
     private val store = ThrowawayStore()
     private val invited = Invitation.create(DOOR, ByteArray(Invitation.RANDOM_BYTES) { it.toByte() })
     private val mark = BuildMark.create(ByteArray(BuildMark.LENGTH) { it.toByte() })
+    private val title = PracticeTitle.folder.pack.manifest.id
     private val compiled = PracticeTitle.compiled()
     private val out = Files.createTempDirectory("sealed-")
 
@@ -57,6 +60,35 @@ internal class SealCommandTest {
         assertIs<SealVerdict.Open>(verdict)
         for ((path, plain) in PracticeTitle.folder.files) assertContentEquals(plain, verdict.read(path), path)
     }
+
+    /** Whoever has left still holds the keys of the builds he was let into. They must be worth nothing in the next one. */
+    @Test
+    fun aClosedDoorStaysClosedInTheNextBuild() {
+        val released = PracticeTitle.folder.releasedThrough("s1/e02")
+        val signer = SealedPractice.key()
+        val staying = SealedPractice.guest
+        val leaving = Guest(mark, invited)
+        val first = released.seal(listOf(staying, leaving), signer)
+        val second = released.seal(listOf(staying), signer)
+        val held = checkNotNull(first.ring(leaving))
+        val fresh = checkNotNull(second.ring(staying))
+        assertEquals(setOf("title", "s1/e01", "s1/e02"), held.slots)
+        assertEquals(held.slots, fresh.slots)
+        val keys = (held.slots.map { held[it] } + fresh.slots.map { fresh[it] }).map { it?.toHexString() }
+        assertEquals(keys, keys.distinct())
+        assertNull(second.ring(leaving))
+        for ((path, plain) in released.folder.files) {
+            val pack = checkNotNull(SealedPack.read(second.getValue(path)))
+            assertNull(pack.open(checkNotNull(held[pack.slot]), title, path), path)
+            assertContentEquals(plain, pack.open(checkNotNull(fresh[pack.slot]), title, path), path)
+        }
+    }
+
+    /** The keys this guest gets out of any door of the build, whatever its number. */
+    private fun Map<String, ByteArray>.ring(guest: Guest): KeyRing? =
+        checkNotNull(SealStatement.read(getValue(SealStatement.FILE))).doors.firstNotNullOfOrNull { door ->
+            KeyRing.open(door, guest.invitation.keyFor(DoorPlace(title, door.number, guest.mark)), title)
+        }
 
     @Test
     fun aWrongListOfDoorsIsToldByItsLine() {
@@ -126,11 +158,9 @@ internal class SealCommandTest {
     private fun open(
         build: Path,
         code: () -> Invitation?,
-    ): SealVerdict {
-        val title = PracticeTitle.folder.pack.manifest.id
-        return SealedFolder(title, TrustedKeys.read(store.trustedLine)) { Files.readAllBytes(build.resolve(it)) }
+    ): SealVerdict =
+        SealedFolder(title, TrustedKeys.read(store.trustedLine)) { Files.readAllBytes(build.resolve(it)) }
             .open { door -> code()?.keyFor(DoorPlace(title, door.number, mark)) }
-    }
 
     private companion object {
         const val DOOR = 7
