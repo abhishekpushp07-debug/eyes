@@ -716,6 +716,48 @@ class ClipFaultsTest {
         p.close()
     }
 
+    @Test fun modelWithdrawalOutlivesTheDecoderWhileDeniedReplayAwaitsRefund() {
+        val images = Pictures()
+        val f = ClipFixture(images)
+        val p = f.open()
+        p.attach(Surface())
+        p.play()
+        val visit = p.captureFaults()
+        f.now = 5000
+        assertEquals(119, p.frame())
+        f.focusAvailable = false
+        var reads = 0
+        images.unreadable = { f.attempts.size == 2 && ++reads >= 3 }
+        assertFailsWith<IllegalArgumentException> { p.play() }
+        val denied = p.captureFaults()
+        denied(ClipFault.DECODER_ERROR)
+        assertFailsWith<IllegalArgumentException> { visit(ClipFault.MODEL_DISABLED) }
+        denied(ClipFault.NO_DECODER)
+        visit(ClipFault.MODEL_DISABLED)
+        assertEquals(ClipSize.STILLS, p.size)
+        assertEquals(PlaybackState.Ended, p.state.value)
+        assertTrue(!f.voice && !f.screen && f.lease.releasePending)
+        assertNull(f.replayPicture)
+        assertFailsWith<IllegalArgumentException> { p.play() }
+
+        images.unreadable = { false }
+        assertEquals(4608L, f.lease.bytes())
+        assertEquals(ClipPicture(119, 96, "key.119"), p.picture())
+        assertEquals(0, f.releasedAt)
+        assertEquals(119, f.replayPicture)
+        assertEquals(512L, f.lease.bytes())
+        f.focusAvailable = true
+        p.play()
+        denied(ClipFault.DECODER_ERROR)
+        f.now += 1125
+        assertEquals(ClipPicture(27, 24, "key.27"), p.picture())
+        assertEquals(2, f.attempts.size)
+        assertTrue(f.screen && !f.voice)
+        assertEquals(listOf(ClipFault.MODEL_DISABLED), f.diagnostics)
+        p.close()
+        assertEquals(0L, f.lease.bytes())
+    }
+
     @Test fun deniedFocusAndFailedRefusalKeepTheReplayOnStills() {
         for (failAt in 1..2) {
             val images = Pictures()
