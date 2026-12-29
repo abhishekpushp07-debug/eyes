@@ -44,6 +44,11 @@ internal class BookWordsTest {
                 Triple(CLUE.replace("28 Feb", "25 Feb"), "[[fact]]", "25 Feb 2028, and nothing else"),
                 Triple(CLUE + "lasts = 99999", "lasts = 99999", "more than a month"),
                 Triple(
+                    CLUE + "until = \"24 Mar 2028 · 21:30\"",
+                    "[[fact]]",
+                    "24 Mar 2028, and the player finds it",
+                ),
+                Triple(
                     "$DESK\nplace = \"Hall\"\n$HALL$DESK\nplace = \"West Library\"",
                     "source",
                     "Line 1 says something else",

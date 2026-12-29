@@ -111,8 +111,9 @@ internal class TimelineReader(
             val own = fact.fact
             val noon = sources.noon(fact.found.home)
             val others = facts.filter { it.fact.source != own.source }.map { it.fact }
-            if (own.at > noon + TWO_DAYS.toLong()) {
-                page.say(fact.ref, "It is on ${own.at.date}, and the player finds it on ${noon.date} already")
+            val last = own.at + own.lasts.toLong()
+            if (last > noon + TWO_DAYS.toLong()) {
+                page.say(fact.ref, "It is on ${last.date}, and the player finds it on ${noon.date} already")
             } else if (!own.near(noon) && others.none { it.near(own.at) || own.near(it.at) }) {
                 page.say(fact.ref, "It is on ${own.at.date}, and nothing else of this book is within two days of it")
             }
