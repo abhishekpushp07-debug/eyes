@@ -1,0 +1,101 @@
+package studio.surfaces.timeline
+
+import studio.kernel.StoryInstant
+import studio.script.model.story.Clash
+import studio.script.model.story.Gap
+import studio.script.model.story.LaneFact
+import studio.script.model.story.lanes
+import java.util.IdentityHashMap
+import kotlin.math.abs
+
+/** A kept thing at its true minute. */
+internal class Thing(
+    val note: NightNote,
+    val fact: LaneFact,
+) {
+    val from: Double = fact.at.minutes
+    val to: Double = fact.until.minutes
+}
+
+/** One lane in minutes. [room] is how far each thing stands from every thing whose words come first. */
+internal class PlannedLane(
+    val lane: NightLane,
+    val things: List<Thing>,
+    val silences: List<Gap>,
+    val doubles: List<TwoPlaces>,
+) {
+    val room: DoubleArray = roomForWords(DoubleArray(things.size) { things[it].from })
+
+    /** The thing in the other place, for each thing that has one. */
+    val against: Map<Thing, Thing> =
+        IdentityHashMap<Thing, Thing>().apply {
+            for (pair in doubles.asReversed()) {
+                put(pair.first, pair.second)
+                put(pair.second, pair.first)
+            }
+        }
+}
+
+/** Two things that put one lane in two places, from the minute [from] to the minute [to]. */
+internal class TwoPlaces(
+    val first: Thing,
+    val second: Thing,
+    val from: Double,
+    val to: Double,
+)
+
+/** A night read once for one setting of the clocks. Zooming and panning ask it nothing twice. */
+internal class NightPlan(
+    val night: Night,
+    val turned: Set<String> = emptySet(),
+) {
+    val origin: Double = night.ends?.first ?: NOWHERE
+    val lanes: List<PlannedLane>
+
+    init {
+        val facts = night.reading.facts(turned)
+        val things = HashMap<LaneFact, Thing>(facts.size)
+        facts.forEachIndexed { index, fact -> things[fact] = Thing(night.notes[index], fact) }
+        val byLane = facts.lanes()
+        val silences = night.reading.silences(turned).groupBy(Gap::lane)
+        val doubles = night.reading.doubles(turned).groupBy(Clash::lane)
+        lanes =
+            night.lanes.map { lane ->
+                PlannedLane(
+                    lane,
+                    byLane[lane.id].orEmpty().map(things::getValue),
+                    silences[lane.id].orEmpty(),
+                    doubles[lane.id].orEmpty().map {
+                        TwoPlaces(
+                            things.getValue(it.first),
+                            things.getValue(it.second),
+                            it.at.minutes,
+                            it.until.minutes,
+                        )
+                    },
+                )
+            }
+    }
+}
+
+internal val StoryInstant.minutes: Double get() = epochMinute.toDouble()
+
+/**
+ * Whose words come first when there is little room: always the thing furthest from all that already speak. A word that
+ * has once found room keeps it while the view comes closer, so nothing flickers under spreading fingers.
+ */
+private fun roomForWords(minutes: DoubleArray): DoubleArray {
+    val room = DoubleArray(minutes.size) { Double.MAX_VALUE }
+    val waiting = BooleanArray(minutes.size) { true }
+    repeat(minutes.size) {
+        var next = waiting.indexOf(true)
+        for (index in next until minutes.size) if (waiting[index] && room[index] > room[next]) next = index
+        waiting[next] = false
+        for (index in minutes.indices) {
+            if (waiting[index]) room[index] = minOf(room[index], abs(minutes[index] - minutes[next]))
+        }
+    }
+    return room
+}
+
+private const val NOWHERE = 0.0
