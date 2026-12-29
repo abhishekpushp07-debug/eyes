@@ -4,6 +4,7 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import studio.script.compiler.read.TomlSource
 import studio.script.model.StreamTable
+import studio.script.model.story.EditTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryTable
 
@@ -50,6 +51,7 @@ internal class StoryTables(
                 // 63
                 WriterTable(SocialTable.TABLE),
                 WriterTable(StreamTable.TABLE),
+                WriterTable(EditTable.TABLE),
                 // 64
                 // 65
                 // 67

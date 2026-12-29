@@ -95,6 +95,7 @@ internal class SeasonRules(
                 // 63
                 SocialRules,
                 StreamRules,
+                EditRules,
                 // 64
                 // 65
                 // 67
