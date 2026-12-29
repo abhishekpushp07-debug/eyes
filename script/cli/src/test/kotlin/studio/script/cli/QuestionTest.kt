@@ -41,6 +41,7 @@ class QuestionTest {
                     "STORY_ANSWER_ABSENT",
                     "STORY_PROOF_SAME_SOURCE",
                     "STORY_ROAD_CLOCK",
+                    "STORY_FILM_LONG",
                     "SEMANTIC_CLOCK_BACK",
                 ).any(code::startsWith)
             }

@@ -193,7 +193,7 @@ internal class SittingBindingTest {
             % IF SHOWN-LATE | Quiet
             10:06 Nell: I have nothing to add.
             % END
-            * The bench rises
+            * 10:07 · The bench rises
             ! 10:09 · Chats · One new message.
             """.trimIndent()
         val BINDING =
