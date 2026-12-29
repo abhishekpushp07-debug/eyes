@@ -108,6 +108,7 @@ internal class SeasonRules(
                 FairPlay,
                 Continuity,
                 AnswerFiles,
+                LongFilms,
                 // 52
                 PhoneCheck,
                 SameCheck,

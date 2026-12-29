@@ -44,3 +44,4 @@ when the line is mended.
 | `STORY_PROOF_SAME_SOURCE` | Two proofs count as two voices here, and both come from the same person. Is that the secret? | yes, it stays / no, I take another proof | It plays as it stands. | no |
 | `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |
 | `STORY_ROAD_CLOCK` | This line has no minute of its own. Who comes through the branch above it sees the clock run back here. When does it happen? | I write the minute in front of it / it is right, the story looks back | The clock at the top of the phone jumps back there. | no |
+| `STORY_FILM_LONG` | This film is longer than the 90 seconds that a message can carry. What of it shall be seen? | I shorten it / I cut it into two messages | A picture stands in its place, and the long film is not taken into the app. | no |

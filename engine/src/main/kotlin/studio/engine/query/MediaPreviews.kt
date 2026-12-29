@@ -14,9 +14,17 @@ internal sealed interface PreviewMedia {
 
     data object Scan : Still
 
+    sealed interface Timed : PreviewMedia {
+        val durationMs: Long
+    }
+
     data class Voice(
-        val durationMs: Long,
-    ) : PreviewMedia
+        override val durationMs: Long,
+    ) : Timed
+
+    data class Film(
+        override val durationMs: Long,
+    ) : Timed
 
     data class Document(
         val fileName: String,
@@ -65,8 +73,8 @@ internal class MediaPreviews(
                 still(body)
             }
 
-            is PreviewMedia.Voice -> {
-                voice(body.durationMs)
+            is PreviewMedia.Timed -> {
+                timed(body)
             }
 
             is PreviewMedia.Document -> {
@@ -111,9 +119,12 @@ internal class MediaPreviews(
         return MediaPreview(glyph, text)
     }
 
-    private fun voice(durationMs: Long): MediaPreview {
-        val phrase = words.text(LexKeys.MEDIA_VOICE_DURATION, "duration" to time(durationMs))
-        return MediaPreview("voice", phrase)
+    private fun timed(body: PreviewMedia.Timed): MediaPreview {
+        val length = "duration" to time(body.durationMs)
+        return when (body) {
+            is PreviewMedia.Voice -> MediaPreview("voice", words.text(LexKeys.MEDIA_VOICE_DURATION, length))
+            is PreviewMedia.Film -> MediaPreview("video", words.text(LexKeys.MEDIA_VIDEO_DURATION, length))
+        }
     }
 
     private fun forwarded(count: Int): MediaPreview {

@@ -113,6 +113,8 @@ def cases():
     yield "clock-goes-back", changed("e3.txt", "11:10", "09:10"), f"SEMANTIC_CLOCK_BACK e3:{line_of(E3, '11:10')}", True
     late = changed("e3.txt", "* 11:30 · The light", "* The light")
     yield "no-minute-after-a-branch", late, f"STORY_ROAD_CLOCK e3:{line_of(E3, '*')}", False
+    film = changed("e3.txt", "[photo] The list", "[video, 1.31] The list")
+    yield "film-too-long", film, f"STORY_FILM_LONG e3:{line_of(E3, '11:05')}", False
     yield "flag-misspelt", changed("e3.txt", "% IF KEPT_3", "% IF KEPT_9"), f"SEMANTIC_FLAG_NEVER_SET e3:{line_of(E3, '% IF')}", True
     # What the studio does not know.
     ask = line_of(E3, "?")

@@ -4,11 +4,14 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.NoticeKind
 import studio.engine.director.clearing
 import studio.engine.director.notice
+import studio.engine.query.MediaProjection
 import studio.engine.world.Item
 import studio.kernel.Graphemes
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.Body
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +49,16 @@ internal class NoticeTest {
         assertEquals("Audio 1:02", preview(Body.Media("voice", seconds = DURATION, transcript = "Hidden")))
         assertEquals("File record", preview(Body.Doc("record")))
         assertEquals("3 messages", preview(Body.Forward("3 notes")))
+    }
+
+    /** The list and the quote ask MediaProjection, the notice and the shade ask Notice. Nobody may call it an attachment. */
+    @Test
+    fun aFilmSaysItsLengthWhereverItIsPreviewed() {
+        val film = Body.Media("video", seconds = DURATION, caption = "The gate")
+        val row = MediaProjection(Lexicons.defaults).revealed(true) { Op.Say(contact, film) }
+        assertEquals("video", row?.glyph)
+        assertEquals("Video 1:02 — The gate", row?.text)
+        assertEquals("Video · 1:02", title.copy(lexicon = emptyMap()).notice(thread, bubble(film)).preview)
     }
 
     @Test

@@ -111,9 +111,11 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
         }
 
         "voice" -> {
-            val duration = body.seconds ?: ZERO
-            val remainder = (duration % MINUTE).toString().padStart(DIGITS, '0')
-            phrase(LexKeys.NOTICE_VOICE).replace("{length}", "${duration / MINUTE}:$remainder")
+            phrase(LexKeys.NOTICE_VOICE).replace("{length}", body.length())
+        }
+
+        "video" -> {
+            phrase(LexKeys.NOTICE_FILM).replace("{length}", body.length())
         }
 
         "screenshot" -> {
@@ -136,6 +138,11 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
             phrase(LexKeys.NOTICE_MEDIA)
         }
     }
+
+private fun Body.Media.length(): String {
+    val duration = seconds ?: ZERO
+    return "${duration / MINUTE}:${(duration % MINUTE).toString().padStart(DIGITS, '0')}"
+}
 
 private const val PREVIEW_LIMIT = 80
 private const val MINUTE = 60

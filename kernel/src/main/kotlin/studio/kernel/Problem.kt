@@ -190,6 +190,7 @@ public enum class ProblemCode {
     STORY_PHONE_OWNER,
     STORY_TITLE_OPEN,
     STORY_ROAD_CLOCK,
+    STORY_FILM_LONG,
 }
 
 public enum class Severity {

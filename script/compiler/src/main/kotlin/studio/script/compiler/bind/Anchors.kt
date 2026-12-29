@@ -99,7 +99,7 @@ public class Anchors internal constructor(
             }
 
             value.startsWith("event(\"") -> {
-                find<Item.Event>(value.removePrefix("event(\"").removeSuffix("\")"), ref) { it.text }
+                event(value.removePrefix("event(\"").removeSuffix("\")"), ref)
             }
 
             value.isBlank() -> {
@@ -110,6 +110,16 @@ public class Anchors internal constructor(
                 resolve(AnchorRef.Choice(value), ref)
             }
         }
+    }
+
+    /** An event is still found by its words when the writer puts a minute in front of them, as a road's clock may ask him to. */
+    private fun event(
+        start: String,
+        ref: SourceRef,
+    ): Outcome<Item> {
+        val said = items.filterIsInstance<Item.Event>().map { it.text }
+        val timed = said.none { it.startsWith(start) } && said.any { it.withoutClock().startsWith(start) }
+        return find<Item.Event>(start, ref) { if (timed) it.text.withoutClock() else it.text }
     }
 
     private inline fun <reified T : Item> find(

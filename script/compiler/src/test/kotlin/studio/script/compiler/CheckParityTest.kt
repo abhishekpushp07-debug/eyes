@@ -20,9 +20,8 @@ internal class CheckParityTest {
         val report = season.report
         val output = Fixtures.repoRoot().resolve("build/reports/titles/${source.manifest.id.value}")
         report.write(output)
-        // Three true findings: two clocks that run back, whose lines TimeResolverTest names, and one of FairPlayTest.
-        val clock = ProblemCode.STORY_ROAD_CLOCK
-        assertEquals(listOf(clock, clock, ProblemCode.STORY_ANSWER_ABSENT), season.problems.map { it.code })
+        // Besides the clocks the one true finding of FairPlay, whose line FairPlayTest names.
+        assertEquals(listOf(ProblemCode.STORY_ANSWER_ABSENT), afterKnownClocks(season.problems).map { it.code })
         val labels = ClueLedger.labels(privateRules.resolve("clues.toml"))
         val counterparts = report.results.mapNotNull { result -> ownerLine(result, labels) }.toMutableSet()
         val golden = Fixtures.read("titles/_fixtures/golden/tareekh/check-output.txt")

@@ -46,6 +46,7 @@ public object Lexicons {
             LexKeys.NOTICE_SCREENSHOT to "Screenshot",
             LexKeys.NOTICE_SCAN to "Scan",
             LexKeys.NOTICE_VIDEO to "Video",
+            LexKeys.NOTICE_FILM to "Video · {length}",
             LexKeys.NOTICE_LOCATION to "Location",
             LexKeys.NOTICE_MEDIA to "Attachment",
             LexKeys.EVIDENCE_TITLE to "Evidence",
