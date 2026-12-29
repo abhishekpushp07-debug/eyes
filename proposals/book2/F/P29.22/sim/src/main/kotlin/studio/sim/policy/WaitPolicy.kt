@@ -1,6 +1,12 @@
 package studio.sim.policy
 
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.world.Status
 import studio.kernel.Rng
+import studio.script.model.Vocab
+import studio.script.model.ir.EpisodePack
 import studio.sim.CampaignReport
 import studio.sim.FirstRight
 import studio.sim.Move
@@ -9,6 +15,7 @@ import studio.sim.OptionKey
 import studio.sim.Policy
 import studio.sim.RunTrace
 import studio.sim.Stop
+import studio.sim.VmMoves
 
 /** One episode's bound outcomes. Null means a timed skip. Zero selects the first option. */
 internal sealed interface Expiry {
@@ -22,6 +29,37 @@ internal sealed interface Expiry {
         init {
             require(event >= 0)
         }
+    }
+}
+
+/** One pack's validated deadline bindings, including questions that no run visits. */
+internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>) {
+    private val byIndex = sites.associateBy { it.interaction }
+
+    init {
+        require(byIndex.size == sites.size)
+        for (site in sites) {
+            val question = requireNotNull(pack.interactions.getOrNull(site.interaction))
+            require(site.option == null || site.option in question.options.indices)
+        }
+    }
+
+    fun expiry(input: Input): Expiry.Deadline? =
+        if (input is Input.Timeout) requireNotNull(byIndex[input.interaction]) else null
+
+    /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */
+    fun valid(
+        step: Step,
+        rng: Rng,
+        interaction: Int,
+        remainingMs: Long,
+        vocab: Vocab? = null,
+    ): List<Move<Input>> {
+        val pending = step.world.pending
+        require(step.world.status == Status.RUNNING && step.block != Block.Ended && step.block != Block.Faulted)
+        val blocking = (step.block as? Block.NeedsChoice)?.interaction
+        require(interaction in pending.optional || (interaction == pending.interaction && interaction == blocking))
+        return VmMoves.valid(pack, step, rng, vocab).withExpiry(Input.Timeout(interaction), remainingMs, ::expiry)
     }
 }
 
@@ -84,8 +122,12 @@ internal class WaitCoverage<I : Any>(domain: Set<Expiry>, private val expiry: (I
 }
 
 /** Campaign.observe publishes in run order, with one-based episode numbers and episode-local ids. */
-internal class WaitCampaign<I : Any>(domains: List<Set<Expiry>>, expiry: (I) -> Expiry?) {
-    private val episodes = domains.map { WaitCoverage(it, expiry) }
+internal class WaitCampaign<I : Any>(domains: List<Set<Expiry>>, expiry: (Int, I) -> Expiry?) {
+    constructor(domains: List<Set<Expiry>>, expiry: (I) -> Expiry?) : this(domains, { _, input -> expiry(input) })
+
+    private val episodes = domains.mapIndexed { index, domain ->
+        WaitCoverage<I>(domain) { input -> expiry(index + 1, input) }
+    }
     private val seen = IntArray(domains.size)
     private var contiguous = true
 

@@ -1,5 +1,6 @@
 package check
 
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.apps.chat.media.WaitingPhoto
 import studio.apps.chat.media.WaitingPhoto.Effect
@@ -8,18 +9,34 @@ import studio.engine.director.DeadlineSave
 import studio.engine.director.DeadlineState
 import studio.engine.director.DeadlineStore
 import studio.engine.director.DeadlineTimer
+import studio.engine.vm.Block
 import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.world.Attempt
+import studio.engine.world.Pending
+import studio.engine.world.Status
+import studio.engine.world.World
 import studio.kernel.Rng
 import studio.kernel.StoryInstant
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.sim.Bot
-import studio.sim.Moves
+import studio.sim.Campaign
+import studio.sim.Coverage
 import studio.sim.OptionKey
+import studio.sim.Policy
+import studio.sim.PolicyMix
 import studio.sim.Stop
+import studio.sim.VmMoves
 import studio.sim.WaitPolicyTest
 import studio.sim.policy.Expiry
+import studio.sim.policy.VmDeadlines
+import studio.sim.policy.WaitCampaign
 import studio.sim.policy.WaitCoverage
 import studio.sim.policy.WaitPolicy
-import studio.sim.policy.withExpiry
 
 internal class WaitBindingTest {
     @Test fun acceptedExpiriesAdvanceAtTheBoundaryThroughExistingControllers() {
@@ -28,10 +45,15 @@ internal class WaitBindingTest {
 
     private val closes = StoryInstant(120)
     private val site = Expiry.Deadline(0, 0)
+    private val skip = Expiry.Deadline(1, null)
+    private val sites = setOf(site, skip)
+    private val pack = EpisodePack(List(2) {
+        InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "", null, listOf(OptionDef("0"), OptionDef("1")))
+    })
+    private val deadlines = VmDeadlines(pack, sites)
+    private val step = Step(World(Pending(0)), Block.NeedsChoice(0))
     private val timeout = Input.Timeout(0)
     private val manual = Input.Choose(0, 0)
-
-    private fun expiry(input: Input) = site.takeIf { input == timeout }
 
     private inner class Store : DeadlineStore {
         override var current = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, closes))
@@ -47,13 +69,18 @@ internal class WaitBindingTest {
         }
     }
 
-    private fun play(store: Store, percent: Int) = Bot<Boolean, Input>(
+    private fun play(store: Store, percent: Int) = play(store, WaitPolicy(percent, expiry = deadlines::expiry), Rng(8))
+
+    private fun play(
+        store: Store,
+        policy: Policy<Input>,
+        seed: Rng,
+        bindings: VmDeadlines = deadlines,
+    ) = Bot<Boolean, Input>(
         terminal = { done -> if (done) Stop.ENDED else null },
         valid = { _, rng ->
-            val left = checkNotNull(store.current.wait).remainingMs
-            val moves = Moves<Input>(rng)
-            moves.option(OptionKey(0, 0), false, true, manual)
-            moves.valid().withExpiry(timeout, left, ::expiry)
+            val timer = checkNotNull(store.current.wait)
+            bindings.valid(step, rng, timer.interaction, timer.remainingMs)
         },
         apply = { _, input, _ ->
             val save = store.current
@@ -68,7 +95,78 @@ internal class WaitBindingTest {
             }
             true.takeIf { store.accepted.singleOrNull() == input }
         },
-    ).play(false, WaitPolicy(percent, expiry = ::expiry), Rng(8))
+    ).play(false, policy, seed)
+
+    @Test fun vmMovesAndCoverageSeparateTimeoutFromManualZeroAndListAnUnvisitedDeadline() {
+        val outcomes = WaitCampaign(listOf(sites), deadlines::expiry)
+        val keys = pack.interactions.flatMapIndexed { index, question ->
+            question.options.indices.map { OptionKey(index, it) }
+        }.toSet()
+        val coverage = Coverage(emptyList(), emptySet(), keys, emptySet())
+        val campaign = Campaign<Boolean, Input>(1, { run, episode, trace ->
+            outcomes.observe(run, episode, trace)
+            coverage.record(trace.ops, trace.picks, emptySet())
+        }) { _, _, _, policy, rng -> play(Store(), policy, rng) }
+        val mix = PolicyMix<Input> { _, _ -> WaitPolicy(40, expiry = deadlines::expiry) }
+        val result = campaign.run(200, 31, mix, 2).report
+        val report = outcomes.report(result).single()
+        val timed = report.hits.getValue(site)
+        check(timed in 1..199 && report.hits.getValue(skip) == 0 && report.missedDeadlines == listOf(1))
+        check(result.stops.single() == mapOf(Stop.ENDED to 200))
+        check(result.visits.single() == mapOf(OptionKey(0, 0) to 200))
+        val reached = coverage.report()
+        check(!reached.full && reached.options == keys.associateWith { if (it == OptionKey(0, 0)) 200 else 0 })
+        println("VmMoves seed=31 runs=200 timeout=$timed manual=${200 - timed} missed=${report.missedDeadlines}")
+    }
+
+    @Test fun identicalTimeoutInputsUseTheirOwnEpisodeBindings() {
+        val second = Expiry.Deadline(0, null)
+        val bindings = listOf(deadlines, VmDeadlines(pack, listOf(second)))
+        val outcomes = WaitCampaign<Input>(listOf(sites, setOf(second))) { episode, input ->
+            bindings[episode - 1].expiry(input)
+        }
+        val campaign = Campaign<Boolean, Input>(2, outcomes::observe) { _, episode, _, _, rng ->
+            val active = bindings[episode - 1]
+            play(Store(), WaitPolicy(100, expiry = active::expiry), rng, active)
+        }
+        val result = campaign.run(2, 31, threads = 1).report
+        val reports = outcomes.report(result)
+        check(result.visits == listOf(mapOf(OptionKey(0, 0) to 2), emptyMap()))
+        check(reports[0].hits == mapOf(site to 2, skip to 0))
+        check(reports[1].hits == mapOf(second to 2))
+        check(reports.map { it.missedDeadlines } == listOf(listOf(1), emptyList()))
+    }
+
+    @Test fun vmMovesPreservePhysicalIndicesAndKeepTimedSkipsUnkeyed() {
+        val rng = Rng(2)
+        val pending = Pending(1, attempts = mapOf(1 to Attempt(setOf(0))))
+        val open = Step(World(pending), Block.NeedsChoice(1))
+        val actions = VmMoves.valid(pack, open, rng)
+        check(actions.single().input == Input.Choose(1, 1))
+        val active = deadlines.valid(open, rng, 1, 1)
+        check(active.drop(1) == actions && active.last().key == OptionKey(1, 1))
+        val due = deadlines.valid(open, rng, 1, 0).single()
+        check(due == active.first() && due.input == Input.Timeout(1) && due.key == null)
+        val optional = Step(World(Pending(null, optional = setOf(1))), Block.NeedsSend)
+        check(deadlines.valid(optional, rng, 1, 1).last().input == Input.Send)
+    }
+
+    @Test fun aSavedZeroCannotReopenAClosedOrMismatchedQuestion() {
+        val closed = listOf(
+            Step(World(Pending(null)), Block.NeedsChoice(0)),
+            Step(step.world, Block.NeedsChoice(1)),
+            Step(step.world, Block.Ended),
+            Step(step.world, Block.Faulted),
+            Step(World(Pending(0), Status.ENDED), Block.NeedsChoice(0)),
+        )
+        for (stale in closed) {
+            assertThrows(IllegalArgumentException::class.java) { deadlines.valid(stale, Rng(2), 0, 0) }
+        }
+        for (bad in listOf(Expiry.Deadline(0, 1), Expiry.Deadline(1, 2), Expiry.Deadline(2, null))) {
+            assertThrows(IllegalArgumentException::class.java) { VmDeadlines(pack, listOf(site, bad)) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { VmDeadlines(pack, listOf(skip)).valid(step, Rng(2), 0, 0) }
+    }
 
     @Test fun restoredLastMillisecondStillAllowsManualZeroAndCountsOnlyAcceptedTimeouts() {
         for (percent in listOf(0, 100)) {
@@ -84,7 +182,7 @@ internal class WaitBindingTest {
             check(trace.stop == Stop.ENDED && trace.journal == listOf(chosen))
             check(store.accepted == trace.journal && store.current.wait == null)
             check(trace.picks == mapOf(OptionKey(0, 0) to 1))
-            val coverage = WaitCoverage(setOf(site), ::expiry)
+            val coverage = WaitCoverage(setOf(site), deadlines::expiry)
             coverage.record(trace)
             check(coverage.report()[site] == if (percent == 0) 0 else 1)
         }

@@ -3,8 +3,12 @@
 Run `LIB=/path/to/jars bash proposals/book2/F/P29.22/check.sh` from the repository root with JDK 21,
 the Kotlin 2.5.0 embeddable compiler and runtime, JUnit 4.13.2 and Hamcrest Core 1.3.
 
-At a blocked step, enumerate ordinary actions with Moves.valid(). If the host has an active deadline
-or performed event, call actions.withExpiry(input, remainingMs, expiry) once for the earliest one.
+Create one VmDeadlines(pack, sites) per episode from its validated bindings. For the earliest active
+question timer, call valid(step, rng, interaction, remainingMs, vocab) and pass the same instance's expiry
+method to WaitPolicy and coverage. It checks the binding indices and rejects stale or closed questions
+before adding a timeout to the VM move set. With no timer call VmMoves.valid directly.
+
+For performed events, call actions.withExpiry(input, remainingMs, expiry) once for the earliest timer.
 Use the saved remaining budget after restore. Pass the same episode-local input classifier to
 withExpiry, WaitPolicy and coverage. An unknown expiry input, a second expiry or a negative budget
 is rejected. With no active timer, keep the ordinary list and seed. Suspend play while paused.
@@ -15,8 +19,11 @@ to an actual timeout option, including zero. Timed skips and performed-event fal
 Only admit the move to the journal after its timer expires and the bound outcome succeeds.
 
 For a season, create one WaitCampaign with the complete set of validated outcomes for each episode
-in order. Include bindings on routes that might never be visited. Pass its observe method to Campaign
-and call report with the resulting CampaignReport. Keep that report and the first failed run for diagnosis.
+in order. Include bindings on routes that might never be visited. Use the two-argument classifier
+to look up bindings by one-based episode and input. Timeout carries only the local interaction
+index, so the same input may mean option zero in one episode and a timed skip in another.
+Pass observe to Campaign and call report with the resulting CampaignReport.
+Keep that report and the first failed run for diagnosis.
 For a single episode, WaitCoverage remains available directly.
 
 The season report lists each episode's counts and missed deadline interactions. Counts come from
@@ -25,10 +32,11 @@ credit a timeout to that same option. Interaction and event numbers may repeat i
 Any unfinished run, missing observation or duplicate prevents a successful report. A failed run may
 skip later episodes. Observation lets the campaign finish and retain its failure traces.
 
-The host check compiles the repository's Moves collector, Bot, Campaign, policy types and RNG.
-It extracts EvidenceMatch and the VM's Choose and Timeout declarations without serialization.
-Two unused pack diagnostics are stubbed. A separate test feeds expiry moves into P29.11 and two
-P29.07 controllers in virtual time. No chat dependency enters sim.
+The host check compiles the repository's VmMoves, InteractionMoves, Moves, Coverage, Bot and Campaign
+unchanged. It extracts the interaction, target, page, input and block types without serialization.
+The check uses synthetic pack, world, step and query inputs, list copies and unused diagnostic and
+compiler types. No chat dependency enters sim. One virtual-time check drives P29.11 and two P29.07
+controllers.
 The synthetic route uses one timeout to option zero, two performed event fallbacks and one timed skip.
 It repeats 200 runs with one and four workers and a changed seed. CHOOSE and TARGET are outcome families
 in this fixture. The simulator steps are never VM journal entries.
@@ -41,5 +49,10 @@ A second synthetic route runs four episodes for 65 seasons with one and four wor
 identifiers, resolves a legacy skip, revisits a timeout and leaves a manual option's deadline unhit.
 A separate two-run check traps the first season at a dead end and finishes the second.
 
-Full VmMoves.valid enumeration from a pack and world, VM resolution, CLI reporting, mini and the
-Episodes 1–4 run remain open. No chapter coverage or title acceptance is inferred.
+Another 200-run check feeds VmMoves through the P29.11 store. Coverage counts option zero on every
+accepted run. WaitCampaign counts only timeout journals and reports the unvisited second deadline.
+A tried row retains its physical index. Timed skips have no option key. A saved zero cannot reopen
+a closed question. A two-episode campaign checks reused interaction zero with both timeout outcomes.
+
+Production pack loading, real world queries, Vm.apply, durable restore, CLI reporting, mini and
+Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
