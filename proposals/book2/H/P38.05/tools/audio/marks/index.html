@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Line marks</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:850px;margin:3vh auto;padding:1rem;background:#101b29;color:#edf5ff;font:16px/1.5 system-ui}
+h1{margin:0;font-weight:600;letter-spacing:-.03em}
+p{color:#bfd1e0;margin:.35rem 0 1rem}
+canvas,textarea,select,#seek,#output{display:block;width:100%;margin:.5rem 0}
+button,input,select,textarea,canvas{background:#1a2a3c;color:inherit;border:1px solid #587086;border-radius:.4rem;font:inherit}
+button,input,textarea,select{padding:.45rem}
+button{cursor:pointer;margin:.2rem 0}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ffc876;outline-offset:2px}
+#play,#export:enabled{background:#65dacc;color:#102234;font-weight:600}
+#gap{width:6em}
+fieldset{padding:0;border:0;margin:1rem 0;min-width:0}
+#status,#time{color:#80e7d7;font-variant-numeric:tabular-nums}
+</style>
+<h1>Line marks</h1>
+<p>Choose a local recording. Paste one line per caption. Audio and text stay on this page.</p>
+<label>Recording <input id="audio" type="file" accept="audio/*"></label>
+<label for="lines">Captions</label>
+<textarea id="lines" rows="4"></textarea>
+<fieldset id="controls" disabled>
+<legend>Timeline · <span id="time">0 ms</span></legend>
+<canvas id="wave" width="1200" height="120" aria-label="Waveform with gold line starts and white playhead"></canvas>
+<input id="seek" type="range" min="0" value="0" aria-label="Seek in milliseconds">
+<button id="play">Play / pause</button>
+<button id="tap" aria-keyshortcuts="m">Mark here (M)</button>
+<label>Silence over <input id="gap" type="number" min="0" value="200" required> ms</label>
+<button id="suggest">Replace marks from silence</button>
+<label for="list">Line starts</label>
+<select id="list" size="5"></select>
+<button id="listen">Hear line</button>
+<button id="back">−10 ms</button>
+<button id="forward">+10 ms</button>
+<button id="remove">Delete mark</button>
+</fieldset>
+<p id="status" role="status"></p>
+<label>Binding<input id="output" readonly></label>
+<button id="export" disabled>Save marks.toml</button>
+<script src="marks.js"></script>
+</html>
