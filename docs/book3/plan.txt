@@ -1,0 +1,779 @@
+STUDIO · BOOK 3 OF 6 · THE PLAN
+
+The whole story, in the order it asks:
+phones, a gold episode, the case
+closed
+Phases 51 to 75. Ten lines a phase.
+
+Open: 18 · Waits for the story: 7
+
+This is a plan, not a work order. Do not hand it to a builder. Its pockets are written chapter by chapter, each
+when the chapter before it is built and checked.
+
+It opens when: Phase 50 is built and has a GO in the repository's checks.
+
+Read first the guide that comes with it. It is in plain Hinglish and says who does what.
+
+24 December 2026. One of six books; together they hold the 150 phases, each phase in one book only.
+
+Book 3: how it is used
+What this file is. The plan of Book 3: Phases 51 to 75, ten lines each. It says what every phase is for, what it leaves behind, the six
+things it builds, how it is proved, and what only people can supply. It is not a work order. Nobody builds from it.
+How it becomes one. A writing session, with the source kit, turns one chapter at a time into pockets: 25 a phase, each with its
+files, its contract and its checks. Chapter I is written when Phase 50 is built and checked, Chapter II when Chapter I is, Chapter III
+when Chapter II is. So every pocket stands on code that is really there and not on code that was once planned.
+The order. It follows what the final story asks for first. Phases 52 to 54 build what its first chapters need: phones in turn on one
+clock, watchers, a wall of cameras. Then the story moves in (55), one episode is finished to release quality (56), and the tools for a
+private panel are built (57). Eighteen phases can be finished on the practice story and the mini title. Seven wait for the final story:
+55, 56, 60, 66, 69, 74 and 75. If a chapter has not come by then, the work goes round its phase and comes back.
+People, early. Five strangers play the gold episode (56), twelve play six episodes (60), and a panel of thirty plays on through the
+season (66 and 75). All of it is private.
+The two early packs. They stand outside the 150 phases, are built beside Book 2, and are printed here before Chapter I. The
+writer's road puts every finished chapter on the owner's phone in plain form. The look and the cast fixes one face and one voice
+for every person before any final picture is made.
+What people can prepare while the platform is being built. The final chapters, three at a time; testers who are not friends;
+handwriting by different people (59); the choice of two or three places that deserve a model (68); a lawyer and a police officer
+who will read the hearings and interrogations (70).
+
+The marks
+ Mark                                What it means
+
+ OPEN                                can be finished without the final story; the practice story and the mini title stand in for it
+
+ HALF                                its machinery can be built without the final story; its content comes with it
+
+ WAITS FOR THE STORY                 needs the final story
+
+ OTHER STORY                         needs a second or a third story
+
+ 3D, VIDEO                           the phase uses that medium for the player
+
+What waits, and for what
+ Phase        Mark                               Why
+
+ 55           WAITS FOR THE STORY                binds the final Episodes 1 to 3
+
+ 56           WAITS FOR THE STORY                Episode 1 of the final story, finished to release quality
+
+ 60           WAITS FOR THE STORY                binds the final Episodes 4 to 6, and twelve strangers play them
+
+ 66           WAITS FOR THE STORY                binds the final Episodes 7 to 9
+
+ 69           WAITS FOR THE STORY                binds the final Episodes 10 to 12
+
+ 74           WAITS FOR THE STORY                binds the final Episodes 13 to the end
+
+ 75           WAITS FOR THE STORY                the whole final season to every ending
+
+Book 3
+
+The whole story, in the order it asks: phones, a
+gold episode, the case closed
+Ends with: the complete first season playable to every ending, already played by a private panel. Status: a plan; its
+pockets are written chapter by chapter.
+
+Chapter I. The first evening
+051 Authoring tools II: branch map, binding editor, fair-play checks OPEN
+052 Phones in turn on one clock: leads, hand-overs, a keypad phone OPEN
+053 Channels and watchers: who reads what OPEN
+054 Video II: camera walls, sync and capture OPEN VIDEO
+055 The final story moves in: Episodes 1 to 3 WAITS FOR THE STORY
+056 The gold episode: Episode 1 finished to release quality WAITS FOR THE STORY VIDEO
+057 The private panel: sealed builds, marked testers, play that teaches OPEN
+
+Chapter II. Six episodes in strangers' hands, and the world widens
+058 Gallery, metadata and a seized phone OPEN
+059 Paper as an object: handwriting, typing habits, torn edges OPEN 3D
+060 Episodes 4 to 6, and the first twelve strangers WAITS FOR THE STORY
+061 Ledgers: who knows, who touched, who watched OPEN
+062 Audio instruments: layers, splices, the room OPEN
+063 Social app: posts, stories, reels, live OPEN VIDEO
+064 Video calls and live rooms OPEN VIDEO
+065 Field kit: stakeouts, tails and raids OPEN 3D
+066 Bind and polish Episodes 7 to 9 WAITS FOR THE STORY
+067 Timeline: call records, sightings and the gap OPEN
+
+Chapter III. The case closes
+068 3D places: from Blender to a scene the player can turn OPEN 3D
+069 Bind and polish Episodes 10 to 12 WAITS FOR THE STORY 3D VIDEO
+070 Hearing and interrogation kit: bench, exhibits, proof chains, pleas OPEN 3D
+071 Statement composer: confessions, speeches, typed answers OPEN
+072 Season arc II: case file, recap II, suspicion ledger OPEN
+073 Endings engine, epilogues, credits, roads not taken OPEN
+074 Bind and polish Episodes 13 to the finale WAITS FOR THE STORY 3D VIDEO
+075 Content-complete gate: the whole season to every ending WAITS FOR THE STORY
+
+Beside Book 2: early packs 1 and 2
+They stand outside the 150 phases. They are built beside Book 2, as soon as Phase 25 is behind, and they hold up no other phase.
+The first puts every finished chapter of the final story on the owner's phone in plain form; the second fixes one face and one
+voice for every person before any final picture is made.
+
+ PACK EP1             Early pack 1: the writer's road
+WHY      The final story is being written now, and it will be played on a phone, not read on paper. A chapter that its writer and its
+         owner first feel on a phone a year later, when it is bound, is a chapter corrected a year too late.
+RESULT   On the day the writer finishes a chapter, the owner plays it on his own phone in plain form: its chats, its choices and its
+         changes of phone, with marked boxes where pictures and films will be. No builder reads a word of it.
+BUILD 1  A machine, not a reader. A job on the repository's own servers takes the chapter from the writer's branch, compiles it
+         with the engine of the main branch and makes an installable build. Builders never open that branch; they test the road
+         on the practice story.
+BUILD 2  Plain form. Every line, question, answer and flag of the chapter plays. A picture, a voice note or a film shows as a
+         labelled box with the writer's one-line description.
+BUILD 3  Phones in turn, before Phase 52. A chapter is cut at each change of phone and its pieces are played in order, each on
+         that lead's phone with its own clock, so the hand-overs can be felt long before the real machinery exists.
+BUILD 4  What the app cannot read. Every line the compiler does not understand, as a list for the writer in plain words, with the
+         line number. Never a repair by a machine.
+BUILD 5  Onto the owner's phone. One link, one tap to install, the chapters as a list, and a button that sends "this lost me" with
+         the line to the writer's branch as a note.
+BUILD 6  Kept apart. The plain build is marked private, expires after thirty days, and can never be mistaken for a tester's build or
+         sent to a tester's track.
+PROOF    The six practice episodes and a test chapter with three changes of phone each go from a commit to a playable build in
+         under fifteen minutes with no person in between; a seeded unreadable line is reported with its number; no builder's
+         log, branch or report holds a line of the writer's branch.
+NEEDS    From the owner: to play each chapter on the evening it arrives and tell the writer what you felt. Risk: the story leaking
+         through the road. The job's outputs stay on the writer's branch and on your phone.
+
+ PACK EP2             Early pack 2: the look and the cast                                                                           3D VIDEO
+
+WHY      Every picture, voice, film and model of this game is generated. Without one decided look and one fixed face and voice
+         for each person, sixteen episodes made over many months will look like sixteen different games, and a face that belongs
+         to somebody real can sink the whole thing.
+RESULT   The story has a look book and a cast book: for every person one face, one voice, one handwriting and one way of typing,
+         as reference sets that every later picture, film and voice is made from and checked against. Generated media enters
+         through one door, with its papers.
+BUILD 1  The look book. Palette, light, lenses, grain; the phone's own photographs against press pictures against camera footage:
+         each kind with ten approved examples and ten refused ones.
+BUILD 2  The cast book. For each person a reference set: the face from several sides and at the ages the story needs, the voice in
+         the story's tongue, handwriting, signature, typing habits. No real person's face or voice, and no look-alike of a known
+         one.
+BUILD 3  The same face every time. A check on every new picture and film: is this the person of the reference set? By machine
+         where a machine is reliable, and always by a watcher's eye.
+BUILD 4  The door. Intake records the tool, the instruction given, the date and the licence terms, and refuses a file without them.
+         A mark travels with the asset into the pack, a line into the credits, and a notice onto the screen where a rule demands
+         one.
+BUILD 5  Quality gates. Lips against sound, broken frames, hands, text inside pictures, one face staying one face across clips: a
+         checklist, with machine checks where they are reliable.
+BUILD 6  The cost ledger. What a finished picture, a generated minute of film and a minute of voice cost in money and in
+         attempts: the unit prices that Phase 56 will multiply.
+PROOF    Twenty new pictures and five films of three cast members are each recognised as the right person by the check and by a
+         watcher who knows only the reference sets; an asset without papers cannot enter a build; the checklist catches ten
+         seeded faults.
+NEEDS    From the owner: the yes to each face and voice, which is hard to take back once players know them, and the policy on
+         generated media. From the writer: the cast list, with what each person's picture shows and nothing that gives the story
+         away.
+
+Book 3 · Chapter I. The first evening
+ PHASE 051            Authoring tools II: branch map, binding editor, fair-play checks                                                      OPEN
+
+WHY      Ten more episodes must be bound, and the final book will arrive in pieces. Every hour a writer waits to see a change, or
+         a builder guesses what a scene needs, is quality lost.
+RESULT   A writer opens an episode on a computer, sees its roads as a map, plays any road in a window, binds a moment by
+         pointing at it, and gets a list of what each episode asks of the platform.
+BUILD 1  Ground truth. Book 3 starts from the ledger of what Books 1 and 2 really built. Android, Kotlin and every library are
+         re-checked against their current versions and bumped once, here. From now on the pure modules are also compiled for
+         a second system every night, so that no later phase closes that door by accident.
+BUILD 2  Final-book intake. One command takes the owner's chapters, runs the owner's own checks, and prints the needs table:
+         every beat that asks for a capability, and whether that capability exists, is planned, or is new. The order of this book's
+         phases is held against that table, and a phase moves forward if the story asks for it sooner.
+BUILD 3  The branch map. Every road of an episode drawn from the compiled script: conditions, ends, flags that are set and never
+         read, passages that no road reaches.
+BUILD 4  The desk simulator. The pure engine runs on a computer in a window: play, rewind, jump to a line, force a flag, and send
+         the journal to a phone to continue there.
+BUILD 5  The binding editor. Point at a photograph, a paper or a clip and mark the region, the word or the moment that answers.
+         It writes the same binding file a person would have typed.
+BUILD 6  Fair play and continuity. Checks that every answer is on the phone before its question, that every pin offered exists by
+         then, and that names, times and dates agree across episodes.
+PROOF    The six bound episodes open in the editor and save back byte for byte; the branch map counts the same roads as the
+         robot player; the needs table lists every kind found in Episodes 1 to 12 (measured today: 5 prompt kinds, 6 screen
+         kinds).
+NEEDS    From the owner: one evening with the tool, and the final chapters that exist by then. Risk: a tool nobody uses. So the
+         writer binds one episode with it before the phase closes: a practice one, or a final one if it has come.
+
+ PHASE 052            Phones in turn on one clock: leads, hand-overs, a keypad phone                                                          OPEN
+
+WHY      The story has three leads who hold the phone in turn, sometimes through the same hour, and its people carry more
+         than one phone. A platform that can hold only one phone and one line of time can tell only one kind of story.
+RESULT   A title lists its phones. An episode passes from one lead's phone to the next at marked moments, the clock may go back
+         with the change, each phone shows what reached it meanwhile, and the player always knows whose phone is in the
+         hand.
+BUILD 1  The device model. Phones are data in the title: owner, skin, apps, and which conversations live where. An old save loads
+         as "one phone" with nothing lost.
+BUILD 2  Hand-over. A short staged moment when the phone changes hands. Two phones are never alive at once: each keeps its
+         own lock screen, notifications and unread counts, and a switcher exists only where a title truly holds two together.
+BUILD 3  One clock. One story time across all phones. A change of phone may set the hand back to an earlier minute; what was
+         done on one phone arrives on another at its minute, and what came while a phone lay away waits there as unread.
+BUILD 4  The same message twice. A message the player typed as one lead is met again when another lead reads it, word for
+         word. The compiler keeps the two as one message and refuses a script in which they differ.
+BUILD 5  A keypad phone, and where a thing lives. A second skin with numbered keys and a plain list of messages; the twelve
+         scripts use one for 22 conversations (measured). Pins, search and the board span every phone held, and each pin
+         remembers its phone.
+BUILD 6  Who holds what, robot, saves, screen readers. A lead can show only what his own phone has held. Where the script
+         allows, the player picks the next phone and every order is proven consistent. The robot plays across phones, a save
+         restores the phone in hand, a screen reader announces every hand-over.
+PROOF    The mini title plays one hour on three phones in every permitted order to the same facts; a message typed on one
+         phone arrives word for word on another; 10,000 robot seasons end with zero stuck states; every save made by Books 1
+         and 2 still loads.
+NEEDS    From the writer: which lead holds which phone from when to when; the final first chapters already say so. Risk:
+         confusion. Five test players must be able to say whose phone they hold, and what hour it is, after every hand-over.
+
+ PHASE 053            Channels and watchers: who reads what                                                                                   OPEN
+
+WHY      In a thriller the phone itself can be watched. Then every message is a decision twice: what to say, and where to say it.
+RESULT   The story knows who reads each channel. The player learns it, chooses a channel for a message when it matters, and
+         can close a watcher's window or leave it open on purpose.
+BUILD 1  The watch model. For every channel, at every moment of the story: who can read it. It is data in the bindings and the
+         compiler checks it.
+BUILD 2  Choosing a channel. A message that can travel two ways shows both. The choice is an answer like any other, with its
+         own consequences.
+BUILD 3  Linked devices, and apps that ask. A settings page that lists where this account is open, with a link the player can cut;
+         and a prompt in which an app asks to read more than it should, which he can grant or refuse. Each is a road.
+BUILD 4  What the watcher saw. When the story grants it, a view of exactly which messages a watcher has read: the same
+         conversation with the unread parts dimmed.
+BUILD 5  Said, not sent. What is too dangerous to type is spoken. The scene layer shows it, it leaves no trace on any phone, and
+         so nobody in the story can quote it back.
+BUILD 6  Signs of being read. Ticks, a "last seen", a second "online": small truthful signals a player can learn to notice. Never a
+         meter.
+PROOF    On the mini title one message sent on the watched and on the unwatched channel leads to two different worlds, each
+         equal to its engine-only twin; the compiler rejects a script in which a watcher quotes what he could not have read.
+NEEDS    From the writer: for each watched channel, who reads it and from when. Nothing else from the owner.
+
+ PHASE 054            Video II: camera walls, sync and capture                                                                         OPEN VIDEO
+
+WHY      One clip is a witness. Four cameras over the same ten minutes are a map of who could not have done it. The twelve
+         scripts mention cameras in 27 lines and never show a single clip (measured), and the first chapters of the final story ask
+         for a wall, so it is built before they move in.
+RESULT   The player opens a wall of cameras, scrubs them together, follows a person from one frame into the next, and keeps
+         what he finds: a frame, a stretch, a gap.
+BUILD 1  The wall. Up to four feeds on one clock, one large and the others small. Only the large one decodes at full size; the
+         others show their film strips.
+BUILD 2  One clock. All feeds share a time line, and each camera's own clock error is story data. A camera that runs four minutes
+         fast is a clue.
+BUILD 3  Following. Touch where a person leaves a frame and the wall offers the cameras he could enter next, from a floor plan
+         the title supplies.
+BUILD 4  The gap. Minutes that no camera covers are drawn on the time line. A gap can be marked and shown as proof.
+BUILD 5  Honest zoom. Zoom ends where the pixels end. A clearer picture exists only if the story holds a better source.
+BUILD 6  Two takes. Two clips side by side and in step: one moment from two cameras, or two takes of one shot, to touch what
+         differs.
+PROOF    Four feeds scrub together within one frame of each other on a mid-tier phone and within three on the Lite tier; memory
+         stays under the Phase 47 limit with the wall open for ten minutes; a blind gap on the mini title resolves a proof.
+NEEDS    From the owner: the yes to several cameras' footage of one event, generated, rendered or filmed, through the door of
+         the look-and-cast pack. Risk: decoders on cheap phones. The film-strip fallback is the default there.
+
+ PHASE 055            The final story moves in: Episodes 1 to 3                                                               WAITS FOR THE STORY
+
+WHY      The platform was built on the practice story so that it never had to wait. The final story is another title. Poured into the
+         practice story's folder it would break every test that stands there.
+RESULT   The final story lives beside the practice one as a title of its own. Its first three episodes play through the real interface on
+         every road, on the phones of all their leads, with every placeholder marked as one.
+BUILD 1  Taken in untouched. The scripts are copied byte for byte into a new folder, fingerprinted, measured in code and
+         compiled. A line the compiler cannot read is a question for the writer and never a patch.
+BUILD 2  The title's own data. Cast, names, phones, words for the instruments, rules about endings, the clue ledger, sounds,
+         delivery units, what is free, achievements: everything Books 1 and 2 made once for the practice story.
+BUILD 3  The needs table. Every beat that asks for something the platform has, will have later, or lacks. A beat that waits for a
+         later phase plays as plain text until then and is listed with that phase's number.
+BUILD 4  Phones, watchers and cameras. Who holds which phone from when to when, who else reads it, and the camera walls of
+         these episodes, bound with the tools of Phases 52 to 54.
+BUILD 5  Bound and staged. Papers, pictures, sounds, clips, calls and recordings of Episodes 1 to 3, through the pipelines of Book
+         2 and the door of the look-and-cast pack. The opening film stays a marked placeholder until Phase 56.
+BUILD 6  Through the interface. Every road of the three episodes played by test through the real screens and found equal to its
+         engine-only twin, and the robot's campaign over all three.
+PROOF    Zero files of the practice story change; zero engine, interface or service modules change, or each change is listed as a
+         finding; 10,000 robot seasons through Episode 3 with zero stuck states; the writer's own checks pass.
+NEEDS    From the owner: the final Episodes 1 to 3, the cast list, and one cold reader for each episode. Risk: a story that is still
+         moving. An episode enters only when its writer says it is final.
+
+ PHASE 056            The gold episode: Episode 1 finished to release quality                                        WAITS FOR THE STORY VIDEO
+
+WHY      Sixteen episodes are about to be made to a standard nobody has seen. One episode finished completely shows what
+         "finished" means, what it costs, and whether a stranger wants the second. Learning that at the end of the season is too
+         late.
+RESULT   Episode 1 of the final story with its real pictures, voices, sounds, clips and opening film, in its three languages, tuned on
+         strangers. It is the standard every later episode is held to, and the price of a finished episode is known.
+BUILD 1  Every asset real. Each picture, voice, sound and clip of Episode 1 made to the sheets of the look-and-cast pack, through
+         its door, with zero placeholders left. The opening film is made in full: two minutes or less, with a skip button from its
+         first second.
+BUILD 2  Three languages. The episode's text tables, papers and captions in Hinglish, Hindi and English, each read on a phone by a
+         second reader. Voices stay in the story's own tongue and captions carry the rest.
+BUILD 3  The first minutes. The opening film, then the first choice. With the film skipped, the first choice comes inside 45
+         seconds: measured, trimmed, and guarded by a test so that it cannot grow back.
+BUILD 4  The feel of the phone. Typing, arriving, scrolling, buzzing and ringing in this one episode set beside recordings of the
+         best messaging apps, and corrected until a watcher cannot say which hand is less sure.
+BUILD 5  Five strangers. Each plays Episode 1 alone on his own phone, in the language he chose, with nobody explaining. Where
+         each one stopped, frowned or laughed is written down, and the episode is cut again.
+BUILD 6  The price and the standard. Hours, generated minutes, megabytes and money this one episode took, as one page: the
+         season's budget, for the owner's yes. Its screens, sounds and timings become reference pictures and numbers that
+         every later episode is held to.
+PROOF    Zero placeholders in Episode 1; from a cold install the first choice is reached in under 45 seconds on a mid-tier phone; at
+         least four of five strangers finish the episode in one sitting and ask for the next unprompted, or it is cut again and tried
+         on five new ones.
+NEEDS    From the owner: the final Episode 1, the yes to its look, voices and opening film, and five strangers who owe you
+         nothing. Risk: polishing for ever. Two rounds of five, then the phase closes with what was learned written down.
+
+ PHASE 057            The private panel: sealed builds, marked testers, play that teaches                                                     OPEN
+
+WHY      From here on strangers hold the story. Its whole value sits in files on their phones, and what they do there is the only
+         honest judge of it. Both need machinery before the first invitation goes out, not after the first leak.
+RESULT   A build can go to invited players safely: sealed, marked for each tester, and holding no episode that is not released. With
+         each player's yes, the writer sees line by line where they stopped and where they failed.
+BUILD 1  Not there, and sealed. The bytes of an unreleased episode never leave the studio. Scripts and papers on the phone are
+         stored sealed, with a key for each episode. This stops the first hundred curious people, not a determined attacker.
+BUILD 2  Signed and marked. Every pack is signed at build time and verified before play, extending the checks of Phase 43. Every
+         test build carries a mark tied to its tester, so that a leaked build can be traced to a person.
+BUILD 3  The panel book. Who was invited, on which phone, in which language, with which yes; an agreement not to spoil; a cap
+         on numbers; and one tap for a player to leave and take his data with him.
+BUILD 4  Where they leave and fail. With the player's yes: for each line of a script, how many stopped there for a day or for good;
+         for each question, the wrong answers by kind and the hint that rescued them.
+BUILD 5  Their words. One tap on any screen says "this lost me", and three short questions follow each episode. Every answer is
+         read by a person and tagged to a phase of this plan.
+BUILD 6  Counts, not people, and keys. What the writer sees is a count over players; one tester's road is read only with his written
+         yes. Where the signing keys live, who holds them and how one is rotated is written down and rehearsed.
+PROOF    A script scans the installed files and finds no line of an unplayed episode in clear; ten seeded tamperings are all refused
+         before play; a seeded leak is traced to its tester; three household players' stops appear on the writer's page within a
+         minute.
+NEEDS    From the owner: custody of the keys, with two people knowing where they are, and the rule that data may tune pace
+         and never rewrite a story. Losing the keys ends the product, so this is a career task, not a technical one.
+
+Book 3 · Chapter II. Six episodes in strangers' hands, and the world widens
+ PHASE 058            Gallery, metadata and a seized phone                                                                                        OPEN
+
+WHY      Half of detective work today is somebody else's phone: what its gallery holds, what its logs admit, what was deleted last
+         night. And every picture carries when and where it was made.
+RESULT   The phone has a gallery. Any picture or clip shows its details. And the story can hand the player a seized phone to open
+         and examine.
+BUILD 1  The gallery. Albums, a "recently deleted" folder with its countdown, screenshots, bursts. Pictures and clips from every
+         app land here.
+BUILD 2  Details. Made at, sent at, device, place, edited or not: shown on one sheet and comparable against a message's time.
+         The time a thing was sent is not the time it was made.
+BUILD 3  Another person's phone. A device from Phase 52 opened in examination mode: read-only, for as long as the story allows
+         and no longer, with a custody note. Every look is logged, and the custody ledger of Phase 61 reads that log.
+BUILD 4  Getting in. A lock the player opens by reasoning from what he knows of its owner: a date, a pattern, a smudge. Never by
+         trying at random; wrong tries cost.
+BUILD 5  Logs that talk. Battery, screen time, notifications seen, network names, paired cars, steps: small records that place a
+         person at an hour.
+BUILD 6  Archives. A conversation saved from another year or another phone, read like a book, with its own search. The twelve
+         scripts open two (measured).
+PROOF    On the mini title a picture's "made at" breaks an alibi; a seized phone is opened from two clues and yields one log line
+         that resolves a proof; an archive of 2,000 messages opens in under a second on a mid-tier phone.
+NEEDS    From the writer: what each seized phone holds. From the owner: pictures; the intake tool writes believable details into
+         them.
+
+ PHASE 059            Paper as an object: handwriting, typing habits, torn edges                                                              OPEN 3D
+
+WHY      Stories like this are argued with paper, and paper is a thing: it has a hand, a machine, a fold, a tear. The present scripts
+         already ask the player to compare one hand with another.
+RESULT   A paper can be lifted off the screen: tilted to the light, held against another, fitted to its other half. The player can say
+         "same hand" or "same machine", and prove it.
+BUILD 1  Same hand. Two samples side by side. The player marks the letters that agree, from features the writer has declared: a
+         slant, a loop, a cross-stroke.
+BUILD 2  Same machine. A typed page has habits: margins, spacing, the way numbers are written. The tool lists them for two
+         pages and the player picks those that match.
+BUILD 3  Under a low light. The page as a lit surface in the 3D seam: tilt the phone and the dents left by the page that lay above it
+         show. Small phones get stills at three angles of light.
+BUILD 4  Held to the light. A watermark, a second ink, a line rubbed out: layers brought up by a slider, each with regions that can
+         answer.
+BUILD 5  Torn and folded. Two pieces turned until their edges fit. Folds that say which envelope a letter left in.
+BUILD 6  Covered words. Black bars as a first-class thing: counted, measured, and compared between two copies of one paper.
+PROOF    On the mini title two hands are told apart from three declared features; a torn page is fitted and yields a pin; the lit page
+         and its stills give the same answer in every tier; every paper tool is reachable by screen reader.
+NEEDS    From the owner: real handwriting for each hand that matters, written by different people, and scans at high resolution.
+
+ PHASE 060            Episodes 4 to 6, and the first twelve strangers                                                            WAITS FOR THE STORY
+
+WHY      Six episodes are the smallest thing that can be judged as a season: what carries forward, what is remembered, whether
+         tomorrow is wanted. Five strangers have judged one episode; now twelve judge six.
+RESULT   The first six episodes of the final story are a season on the phone, and twelve outside testers have played them on a
+         closed track with the panel's tools. Nothing is public.
+BUILD 1  Taken in and bound. Episodes 4 to 6 by the road of the first three: needs table, papers, pictures, sounds, clips, staging,
+         every road through the interface, each held to the standard of Phase 56.
+BUILD 2  The season joined. What each day changes in the days after, the recap, the arrivals of live mode and the nights the story
+         asks for, set for this story.
+BUILD 3  Words in every language of the test. The tables extracted, translated and read by a second reader, or the language left
+         out and listed.
+BUILD 4  Placeholders counted. Every picture, voice and clip that is not the real one, by episode, and the owner's yes to each one
+         that a stranger will see.
+BUILD 5  Twelve strangers. A build that holds the final story and not the practice one, sealed and marked by the tools of Phase
+         57, on the store's closed track for fourteen days.
+BUILD 6  Reading what happened. Where they stopped, what defeated them, what they said, each tagged to a phase of this plan.
+         The writer corrects the words, the builder the staging.
+PROOF    10,000 robot seasons through Episode 6 with zero stuck states and every passage entered; twelve outside testers finish
+         Episode 1 and at least six of them Episode 6, or the reason is written down; zero crashes in their sessions; no save is lost;
+         no build leaks.
+NEEDS    From the owner: the final Episodes 4 to 6, translators, a yes for each placeholder by name, and twelve testers who are
+         not friends. A new personal store account needs twelve testers for fourteen days in any case.
+
+ PHASE 061            Ledgers: who knows, who touched, who watched                                                                               OPEN
+
+WHY      Three questions decide most cases: who was told, who held the thing, who was looking. If the engine tracks all three, a
+         writer can build traps on them and a player can spring them.
+RESULT   The story keeps three ledgers the player can question: of knowledge, of custody and of watching. Bait can be laid, a leak
+         traced to one person, a planted thing found out.
+BUILD 1  The knowledge ledger. Which person was told which fact, in which wording, on which channel, and when. Filled by the
+         script, never guessed.
+BUILD 2  Versions and leaks. The player gives two people two wordings. When one comes back, a tool lays the versions side by
+         side and the player names the leak.
+BUILD 3  Bait. A message the player sends knowing it is false, on a channel he knows is read. The engine tracks who acts on it.
+BUILD 4  Custody. For a paper or an object: who held it, from when to when, and the gaps. A thing that was put there to be found
+         shows it here.
+BUILD 5  Watch logs. A register, a guard's diary, a list of cameras: what was watched and, more important, what was not. The
+         player marks the gap as an answer.
+BUILD 6  Ledger checks for writers. Nobody in the story may act on a fact that the ledger says he never had. Reported when the
+         script is compiled, with the line.
+PROOF    The mini title holds one leak, one planted thing and one unwatched hour, each solvable only from its ledger; the
+         compiler catches three seeded "he could not have known" errors; robot seasons end with zero stuck states.
+NEEDS    From the writer: the traps. Risk: ledgers shown as tables feel like homework. They stay behind papers, registers and
+         messages the player already reads.
+
+ PHASE 062            Audio instruments: layers, splices, the room                                                                                OPEN
+
+WHY      A voice note is also a room, a street and a time of day. The scripts already hide clues in the background of a recording.
+RESULT   A recording opens on a bench: its sound drawn as a picture, its layers heard apart, its cuts found, and two recordings
+         compared.
+BUILD 1  The picture of a sound. Wave and pitch pictures are drawn on the computer at build time. The phone only moves a
+         cursor over them.
+BUILD 2  Layers. Voice, room and background ship as separate tracks. The player turns one down to hear another. No guessing by
+         a machine.
+BUILD 3  The cut. A jump in the background where a recording was joined. The player marks it, and the mark can answer.
+BUILD 4  Left and right. Which side a voice came from, and so who sat where.
+BUILD 5  The clock in the sound. A train, a bell, a call to prayer: a known sound at a known hour dates a recording.
+BUILD 6  Two rooms. The hum of two recordings compared: the same room, or not.
+PROOF    On the mini title a background layer names a place and a cut is found within half a second of its true position; three
+         layers play in step for ten minutes on the Lite tier; every instrument has a text form for players who cannot hear.
+NEEDS    From the owner: recordings made in layers, as Phase 38 describes. Risk: an instrument for its own sake. Each one ships
+         only when a real episode asks for it.
+
+ PHASE 063            Social app: posts, stories, reels, live                                                                             OPEN VIDEO
+
+WHY      Film people live in public. Their posts, stories and reels are where they lie first, and where a careful reader catches
+         them.
+RESULT   The phone has a social app of its own design: a feed, profiles, stories that expire, short upright videos, comments, a live
+         room. Anything on it can be kept as a pin.
+BUILD 1  The feed and profiles. Posts with pictures or clips, captions, tags and times; a profile's grid; followers as story data. Its
+         look is ours and copies no real app.
+BUILD 2  Stories. A ring, a strip, a countdown. A story is gone the next day unless the player kept it. Expiry runs on story time.
+BUILD 3  Reels. Full-height clips on the Phase 48 player: one decoder at a time, and the next clip ready before the swipe ends.
+BUILD 4  Comments and reactions. Who commented, when, and what was edited or deleted afterwards: the small print where
+         alibis fail.
+BUILD 5  Going live. A live room joins the real-time spans of Phase 33: viewers, comments arriving, and an end the player cannot
+         pause.
+BUILD 6  Evidence from the feed. A post, a comment, one frame of a reel, the list of who watched a story: each can be a pin, and
+         each is found by search.
+PROOF    A feed of 200 posts scrolls at the chat's frame target on a mid-tier phone; a story expires at the right story minute in a
+         virtual-time test; one frame of a reel, kept as a pin, resolves a proof on the mini title.
+NEEDS    From the owner: pictures and clips for the feed, and invented brand names. Risk: looking like a real app. A design review
+         against real apps is a gate item.
+
+ PHASE 064            Video calls and live rooms                                                                                          OPEN VIDEO
+
+WHY      A face on a call is the closest this game comes to another person in the room. Used rarely, it is the scene players
+         remember.
+RESULT   A video call can ring, be taken or declined, and branch on what the player says. A live room plays real video with its
+         audience arriving beside it.
+BUILD 1  The call screen. Ringing, accept, decline, the player's own picture as a dark tile, mute, end. It shares the sound rules of
+         the calls in Phase 28.
+BUILD 2  A call that branches. Short filmed pieces joined at the choices with no visible cut: a waiting loop while the player thinks,
+         then the answer.
+BUILD 3  Camera off. Every video call has a voice-only form with the caller's picture, for small phones and small budgets. The
+         story is the same.
+BUILD 4  Showing a thing on a call. The player holds a pin up to the camera: the proof gesture, inside a call.
+BUILD 5  Live rooms. The stream app of Phase 33 plays a real clip against its real-time span, with comments, a viewer count, and
+         an end that cannot be paused.
+BUILD 6  Kept calls. A call can be recorded inside the story and reopened later with the tools of Phase 48.
+PROOF    A branching call on the mini title joins its pieces with no dropped frame on a mid-tier phone; the voice-only form
+         reaches the same worlds on every road; a live room ends at its minute whether or not the app was in front.
+NEEDS    From the owner: the yes to each face and voice on a call, generated or filmed, clearly labelled where a rule asks for it;
+         the look-and-cast pack sets the rules. Risk: cost, and footage that looks false. Camera-off is always a full citizen.
+
+ PHASE 065            Field kit: stakeouts, tails and raids                                                                                   OPEN 3D
+
+WHY      Detectives and police do not only read. They wait outside a building, follow a person, and go through a door at the right
+         minute. The final story sends its leads into the field, and other stories will too.
+RESULT   Three field scenes as kits a title can use: a stakeout, a tail, and a raid that is planned and then plays out.
+BUILD 1  The stakeout. A feed, filmed or rendered, over a real-time span. The player captures the frame that matters; if he misses
+         it, the story goes on differently.
+BUILD 2  The tail. On a drawn plan of streets or of a building: choices at junctions, a distance to keep, and a ledger of who
+         noticed. The plan becomes a map once Phase 109 exists.
+BUILD 3  The raid plan. On a floor plan, or in a model where the title has one, the player decides who covers which door. The plan
+         is the answer.
+BUILD 4  Playing it out. Markers move on the plan as decided, minute by minute, and the outcome has degrees: clean, costly,
+         lost.
+BUILD 5  Radio. Short bursts of voice with call signs over the scene, captioned, on the sound engine.
+BUILD 6  Fair to everyone. Each scene has a slow form and a text form, so that speed of thumb never decides a case.
+PROOF    On the mini title each kit reaches three distinct outcomes; the slow and text forms reach the same worlds; a raid plan is
+         checked against a reference solver for 100 plans.
+NEEDS    From the writer: scenes that need them. Risk: turning a reading game into an action game; each kit is used once or twice
+         in a season, no more.
+
+ PHASE 066            Bind and polish Episodes 7 to 9                                                                           WAITS FOR THE STORY
+
+WHY      A capability proves nothing until a real episode stands on it. Three more episodes of the final book are bound, staged
+         and played end to end.
+RESULT   Episodes 7, 8 and 9 play through the real interface with pictures, papers, sound and staging, on every road, with text
+         tables for all three languages.
+BUILD 1  The needs, settled. For each of the three episodes the needs table of Phase 51 is closed: every beat is bound, or
+         deliberately left as plain text with a reason written down.
+BUILD 2  Papers, pictures and sounds. The asset lists of the three episodes, through the Book 2 pipelines. A placeholder is always
+         marked as one, never silent.
+BUILD 3  Bound. The binding files of each episode: targets, pins, channels, phones and ledger entries.
+BUILD 4  Staged. Places, off-the-record scenes, calls and recordings for the three episodes.
+BUILD 5  Through the interface. Every road of every episode played by test through the real screens and found equal to its
+         engine-only twin.
+BUILD 6  Carried forward. The ledger of Phase 35 extended: what these three days change in the days after, and a recap that says
+         so.
+PROOF    10,000 robot seasons through Episode 9 with zero stuck states and every passage entered; each episode's play time
+         inside the writer's range; zero fair-play failures; the panel, grown to thirty, plays on, and at least half of those who
+         finished Episode 1 finish Episode 9, or the reason is written down.
+NEEDS    From the owner: the final Episodes 7 to 9 before this phase is written in detail, their pictures and voices, one cold reader
+         for each episode, and thirty testers in all. Phases 55 and 60 come before it.
+
+ PHASE 067            Timeline: call records, sightings and the gap                                                                             OPEN
+
+WHY      These stories turn on minutes: an alibi for the wrong hour, a stretch nobody can account for. The player needs one place
+         to lay a night out.
+RESULT   The player builds a time line for a person or a night from what he has pinned: messages, calls, sightings, entries,
+         receipts. The tool shows gaps and clashes, and either can be shown as proof.
+BUILD 1  Lanes. One lane for each person or phone. Pins drop onto it at their time, and the line zooms from a day down to a
+         minute.
+BUILD 2  Call records. A paper type for the operator's list: number, time, length, tower. It can be filtered, and a row can become a
+         pin.
+BUILD 3  Gaps and clashes. Minutes with no account are drawn as a gap. One person in two places is drawn as a clash. Both can
+         be marked.
+BUILD 4  Clocks that disagree. A source may run fast or slow by a known amount. The line shows the corrected time, and why.
+BUILD 5  The chronology. The finished line prints as a paper that the hearing kit of Phase 70 can use.
+BUILD 6  The writer's check. The compiler builds every person's line from the script and reports the clashes the writer did not
+         intend.
+PROOF    On the mini title a gap of a known length is found from seven pins and resolves a proof; the writer's check finds two
+         seeded clashes in a test script; a line of 300 pins scrolls at the frame target on a mid-tier phone.
+NEEDS    Nothing new from the writer; the tool reads what the script already says. It will find real mistakes in the times of the
+         final book, which is the point.
+
+Book 3 · Chapter III. The case closes
+ PHASE 068            3D places: from Blender to a scene the player can turn                                                               OPEN 3D
+
+WHY      Some questions are about a room: where the door is, how far the table stands from the window. A photograph answers
+         from one angle. A room fits on a phone only if the road from the artist's file to the pack is strict, so road and viewer are
+         built together.
+RESULT   A place is exported from Blender with one template, and one command packs it for three tiers of phone. On the phone
+         it opens as a small model the player can turn, tilt and look into, with things in it that can be touched or kept as pins.
+BUILD 1  The house style and the template. A place looks like a forensic scan: plain surfaces, soft baked light, coloured markers. A
+         Blender file with units, a floor and north, and naming rules for hotspots, cameras, lights and standing points.
+BUILD 2  The checker and baked light. Triangles, textures, draw calls and megabytes against a budget for each tier; a place over
+         budget does not ship. Light is computed on the computer and stored with the model, so a small phone shows the same
+         shadows as a large one.
+BUILD 3  Stills and the scene pack. Every place also ships as rendered views from each standing point: the fallback tier, and the
+         pictures the tests use. Compressed meshes and textures ride in the episode's delivery unit, loaded off the main thread
+         and released when the place closes.
+BUILD 4  The place viewer. Turn, tilt and pinch, with limits and gentle rails so the player is never lost; it draws only when
+         something moves. One tap flattens the place into a floor plan with north and a scale.
+BUILD 5  Things in the room. A hotspot opens a note, a pin, or the object viewer of Phase 24. Walls nearest the eye fade and
+         floors lift one at a time. Touch two points and read the distance; the reading can be kept as a pin.
+BUILD 6  Three tiers. The full model; a set of all-round pictures from each standing point; plain stills. Every answer works in all
+         three, and a screen reader can reach every hotspot.
+PROOF    The mini title's test room goes from the Blender file to a phone with one command, is under 3 MB and opens in under
+         two seconds on a mid-tier phone; it answers the same three questions in all three tiers with equal worlds; ten minutes
+         of turning it stays inside the heat and memory budgets.
+NEEDS    From the owner and the writer: which two or three places of the first season deserve a model. The models are
+         generated or made in Blender and enter through the door of the look-and-cast pack. We write no renderer and no
+         modelling tool: Filament draws and Blender makes.
+
+ PHASE 069            Bind and polish Episodes 10 to 12                                                           WAITS FOR THE STORY 3D VIDEO
+
+WHY      Three more episodes, and now moving pictures and places are there to be used. It is also the moment to look back at
+         the early episodes with the new tools.
+RESULT   Episodes 10, 11 and 12 play through the real interface on every road, with their clips and their first place. Earlier
+         episodes gain the clips and places they deserve.
+BUILD 1  The needs, settled. The needs table is closed for the three episodes: every beat is bound, or left as plain text with a
+         reason written down.
+BUILD 2  Clips and places. Which beats of these episodes are a clip, a camera wall or a place, and their assets through the
+         pipelines of Phases 48 and 68.
+BUILD 3  Bound and staged. Binding files, places, scenes, calls and recordings for the three episodes.
+BUILD 4  Through the interface. Every road of every episode played by test through the real screens and found equal to its
+         engine-only twin.
+BUILD 5  A second look at Episodes 1 to 9. A beat that was written as a typed log or a still, and is better as a clip or a place, is
+         bound again, with the writer's yes each time.
+BUILD 6  Carried forward. The ledger and the recap extended over these three days.
+PROOF    10,000 robot seasons through Episode 12 with zero stuck states and every passage entered; every clip and place inside
+         its budget; the three episodes pass the fair-play checks with zero failures.
+NEEDS    From the owner: the final Episodes 10 to 12 before this phase is written in detail, their clips, one or two places, and cold
+         readers.
+
+ PHASE 070            Hearing and interrogation kit: bench, exhibits, proof chains, pleas                                               OPEN 3D
+
+WHY      An advocate's weapon is the order in which things are shown. An inspector's is the clock on a person in custody. Both
+         are one machine: questions under rules, with a record.
+RESULT   The story can hold a hearing or an interrogation: turns, exhibits shown from the case file, objections against the clock, a
+         record that writes itself, and an outcome that has degrees.
+BUILD 1  The sitting. Who presides, who speaks when, and what counts as an answer are declared in the bindings. The
+         cross-examination of Phase 22 becomes one move among several.
+BUILD 2  Exhibits. A pin is tendered with the passage that matters marked. The other side may answer with one of its own.
+BUILD 3  Proof chains. A claim stands only on a set number of proofs from different sources. Two messages from one person are
+         one source.
+BUILD 4  The plea. One paper, chosen under pressure, that decides which thread of the story opens next.
+BUILD 5  Objections and the custody clock. A real-time span in which a moment can be seized or missed, and a clock that for once
+         runs out on the other side.
+BUILD 6  The record and the room. Every sitting writes its own transcript as a paper. The room can be a place from Phase 68, with
+         seats and camera moves, or stills.
+PROOF    The mini title's hearing reaches four distinct outcomes; a claim offered with two proofs from one source is refused with
+         the reason; the record equals the journal line for line.
+NEEDS    From the owner: a lawyer and a police officer to read every sitting for what would really happen. The scripts' own notes
+         say nobody qualified has checked this yet.
+
+ PHASE 071            Statement composer: confessions, speeches, typed answers                                                               OPEN
+
+WHY      The most serious thing a person does in these stories is write something down. Picking one of three replies is too light
+         for a confession or a closing speech.
+RESULT   The player composes: a statement out of clauses, a reply of two words, a speech in an order he chooses. What he
+         composed is his, and the story can quote it back episodes later.
+BUILD 1  Clauses. Text is assembled from pieces the writer supplies. Nothing is typed freely, so every language works and every
+         result is known in advance.
+BUILD 2  Rules of a statement. "It must say what you did", "it must name a date": conditions the composer checks and the story
+         can refuse.
+BUILD 3  Short answers. A reply that must be given in a set number of words, where saying more gives the game away.
+BUILD 4  A speech. Points put in order by the player against a clock, with the room's reaction between them.
+BUILD 5  Signed and kept. The result becomes a paper with a signature and a time, lives in the files, and is a pin.
+BUILD 6  Quoted back. Composed text enters the knowledge ledger of Phase 61, and a later episode can cite it word for word.
+PROOF    On the mini title a statement that breaks a rule is refused and one that keeps it is accepted; a composed sentence is
+         quoted two episodes later exactly; the composer passes its screenshot set in all three languages.
+NEEDS    From the writer: clause tables in each language. Risk: too many combinations to check. The robot player enumerates
+         them all and the compiler caps the count.
+
+ PHASE 072            Season arc II: case file, recap II, suspicion ledger                                                                    OPEN
+
+WHY      A season is sixteen days of names, dates and promises, and players come back after a week away. They need the case in
+         one place, and the story should remember what they believed.
+RESULT   A case file on the phone holds every person, day, proved fact and open question. The recap knows the player's own
+         road. And the game can ask, quietly, whom he suspects tonight.
+BUILD 1  The case file. Built from the ledger and the pins, never typed by hand: people, days, exhibits, what is proved, what is still
+         open.
+BUILD 2  Recap II. "Previously" made from the player's own choices, with a clip or a place where one exists: short after a day
+         away, longer after a month.
+BUILD 3  The suspicion ledger. An optional question at the end of a day. The answers colour the recap and the ending: "you said
+         so on day four".
+BUILD 4  Threads. Every promise the story makes for later is registered when made and closed when kept. The writer gets the list
+         of those left open.
+BUILD 5  Consequences at size. The carry-forward ledger of Phase 35 holds a whole season: hundreds of flags, trust that moves,
+         people who leave.
+BUILD 6  What players believed. Suspicion answers, counted without any player's name, give the writer one number per episode:
+         whom the audience suspects.
+PROOF    After a robot season the case file lists every proved fact and no unproved one; the thread list for Episodes 1 to 12 shows
+         zero promises closed twice; a recap after 30 virtual days names only what that player did.
+NEEDS    From the writer: a yes or a no to the nightly question. The owner already scores test readers for whom they suspect;
+         this gives the same number from real players.
+
+ PHASE 073            Endings engine, epilogues, credits, roads not taken                                                                     OPEN
+
+WHY      An ending is the only part of a season every player talks about. It must be earned by that player's own road, and it
+         should make him want to see the others.
+RESULT   The season ends in one of its endings, decided by rules a writer can read. An epilogue follows the player's road, the
+         credits roll, and the roads not taken open as a map.
+BUILD 1  Ending rules. A table in the title, read against the ledger: which facts lead to which ending. The compiler proves that
+         every world reaches exactly one.
+BUILD 2  The last scene. An ending can use every surface the platform has: a paper, a clip, a place, a phone that changes hands.
+BUILD 3  Epilogues. Messages and papers after the end, different for each road: who writes to you, and who never will again.
+BUILD 4  Credits. Data, not code: people, voices, music and pictures with their rights lines, drawn in the title's own style.
+BUILD 5  Roads not taken. After the end, a map of the season's turning points with the player's road marked and, if he agrees to
+         share, how many chose as he did.
+BUILD 6  Play it again. A finished player may restart from a turning point into a separate save. His first ending is never
+         overwritten.
+PROOF    An exhaustive robot run reaches every ending and no world ends in two or in none; every ending's last scene passes its
+         screenshot and screen-reader checks; a replay from a turning point leaves the first save byte for byte unchanged.
+NEEDS    From the writer: the ending table and the epilogues. From the owner: the credits list and every rights line.
+
+ PHASE 074            Bind and polish Episodes 13 to the finale                                                WAITS FOR THE STORY 3D VIDEO
+
+WHY      The last episodes of a season stand on everything built before them, and they lead into the endings. That is why they
+         are bound last, and why they cannot be bound from a summary.
+RESULT   Every remaining episode plays through the real interface on every road, into the endings engine. The season can be
+         played from the first notification to the last credit.
+BUILD 1  The needs, settled. The needs table is closed for the remaining episodes. Nothing in the season is left "planned".
+BUILD 2  Sittings and statements. Whatever hearings, interrogations and composed texts the last episodes hold, bound with the
+         kits of Phases 70 and 71.
+BUILD 3  Clips, places and papers. The assets of the last episodes through every pipeline, each inside its budget.
+BUILD 4  Bound, staged, through the interface. Every road of every episode played by test through the real screens.
+BUILD 5  Into the endings. Each ending reached from its roads; each epilogue in place.
+BUILD 6  The whole ledger. Every flag set in the season is read somewhere or removed, and every thread is closed.
+PROOF    10,000 robot seasons from Episode 1 to an ending with zero stuck states, every passage entered and every ending
+         reached; zero flags set and never read; zero fair-play failures in the season.
+NEEDS    From the owner: the remaining episodes of the final book. This is the phase that cannot be written in detail without
+         them.
+
+ PHASE 075            Content-complete gate: the whole season to every ending                                               WAITS FOR THE STORY
+
+WHY      Twenty-four phases have each proved a part. Prove the whole: a stranger can play the entire season, on a modest
+         phone, to any ending, with everything this book built switched on.
+RESULT   A build that holds the complete first season. From here on nothing is added to the story's mechanics; Book 4 only
+         finishes, certifies and ships.
+BUILD 1  The season run. Every episode in order on real phones of three tiers, from a clean install, in live mode and in one sitting.
+BUILD 2  Every ending, by hand. A person reaches each ending once and files what felt wrong: a number no robot can give.
+BUILD 3  Budgets, summed. Download size by episode, memory, heat, battery and start-up time across the season, against the
+         budgets of Books 1 and 2.
+BUILD 4  The fallback season. The whole season once more with 3D off and on the Lite tier: every place as stills, every clip at its
+         small size.
+BUILD 5  The debt list. Every placeholder picture, voice, clip and place, counted and dated. Phase 81 exists to bring that count to
+         zero.
+BUILD 6  The handoff. What Book 3 really built against what it planned, as a ledger for Book 4.
+PROOF    Three people who have never seen the game finish the season on three different phones; zero crashes and zero stuck
+         states in those runs and in 10,000 robot seasons; of the panel of thirty at least twenty reach an ending, and what each
+         said of his ending is filed for Phase 98; the placeholder count is known to the last file.
+NEEDS    From the owner: three cold players, three phones, and one week. If the final book is longer or shorter than sixteen
+         episodes, only the three binding phases stretch or shrink.
+
+3D and video in this book
+ Phase      Medium         What the player gets                              An example (invented)              On a small phone
+
+ 54         VIDEO          A wall of four cameras on one clock, with the     the gate cameras of a studio       film strips on one time line
+         blind gap drawn
+
+ 54         VIDEO          Two takes side by side, in step                   two takes of one shot: what        stills at marked moments
+         moved between them?
+
+ 56         VIDEO          (Production) Episode 1 with its real pictures,    -                                  the small size of each
+         voices, clips and opening film
+
+ 59         3D             A paper under a low light; torn edges fitted      a note that carries the dents of   stills at three angles of light
+         together                                          the page above it
+
+ 63         VIDEO          Reels, stories that vanish, a live room in the    a star's story that was gone by    posters and captions
+         social app                                        morning
+
+ 64         VIDEO          A video call that branches on what the player     a call from a producer who will    the voice-only form
+         says                                              not meet
+
+ 64         VIDEO          A live room with real video and an end that       an awards night going out live     stills with the comments arriving
+         cannot be paused
+
+ 65         3D             A stakeout, a tail, a raid that is planned on a   a raid planned on a studio floor   slow and text forms
+         floor plan or in a place
+
+ 68         3D             A place to turn and look into, with a plan view   a vanity van; a green room         all-round pictures, or stills
+         and a measuring tape, made once in Blender
+         for three tiers
+
+ 69         3D +           (Binding) clips and places bound into             -                                  each beat's own fallback
+         VIDEO          Episodes 10 to 12 and back into 1 to 9
+
+ 70         3D             A hearing room with seats and camera moves        -                                  stills
+
+ 74         3D +           (Binding) clips, places and sittings bound into   -                                  each beat's own fallback
+         VIDEO          the last episodes
+
+What else the player gains
+ Phase      What the player gets                                                                       An example (invented)
+
+ 52         Phones in turn on one clock; a hand-over; a keypad phone                                   three leads, three phones, one day
+
+ 53         Channels and watchers: where a thing is said, and who reads it                             -
+
+ 58         A gallery with details; another person's phone opened for a set time; old archives         a phone taken from a dressing room
+
+ 61         Ledgers: a leak traced, bait laid, a planted thing found out                               -
+
+ 62         A sound bench: layers, cuts, sides, the clock in a sound                                   a voice note with a shoot in the background
+
+ 67         A time line with gaps and clashes; call records                                            -
+
+ 70         A hearing or an interrogation: exhibits, proof chains, objections                          -
+
+ 71         A statement, a speech or a short reply composed from clauses                               -
+
+ 72         The case file; a recap of the player's own road; "whom do you suspect?"                    -
+
+ 73         Endings, epilogues, credits, roads not taken                                               -
