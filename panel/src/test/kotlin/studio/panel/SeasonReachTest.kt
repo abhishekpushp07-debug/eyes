@@ -136,6 +136,15 @@ class SeasonReachTest {
         assertEquals("5: 0 ended, 0 playing, 5 stopped {2=5}", counts(people(FIVE, "1 finished, 3 left")))
     }
 
+    /** On the same phone or on another one, whose page knows nothing of the first. */
+    @Test
+    fun whoBeginsAgainAfterTheEndingHasStillEnded() {
+        assertEquals("5: 5 ended, 0 playing, 0 stopped {}", counts(people(FIVE, "3 finished, 1 left")))
+        val here = SeasonPeople.people(FIVE, ended)
+        val again = here.map { it.copy(records = SeasonPeople.road("1 left")) }
+        assertEquals("5: 5 ended, 0 playing, 0 stopped {}", counts(here + again))
+    }
+
     private fun JsonObject.count(name: String) = getValue(name).jsonPrimitive.int
 
     private companion object {

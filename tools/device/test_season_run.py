@@ -2,6 +2,9 @@
 import hashlib
 import io
 import json
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -84,11 +87,45 @@ class SeasonRunTest(unittest.TestCase):
     def test_the_lines_of_an_episode_are_read(self):
         for log, seen in {ended(1): ("ended", None), ended(1, "far-out"): ("ended", "far-out"), READY: (None, None), "": (None, None),
                           READY + "episode 1 ended\n": (None, None), READY + robot("PLAYING"): ("stopped", None), READY + robot("FAULTED"): ("stopped", None),
-                          CRASHED: ("crash", None), ended(1) + CRASHED: ("crash", None), "Fatal signal 11 (SIGSEGV)": ("crash", None)}.items():
+                          CRASHED: ("crash", None), ended(1) + CRASHED: ("crash", None), "Fatal signal 11 (SIGSEGV)": ("crash", None),
+                          "Abort message: 'x'": ("crash", None), "ANR in " + season.PACKAGE: ("crash", None), "old " + robot(): (None, None),
+                          robot().replace("0a", "a", 1): (None, None), ended(1) + robot(): ("stopped", None)}.items():
             self.assertEqual(seen, season.read(log, 1), log)
-        for log in (READY + robot(), ended(2), ended(1) + "episode 1 ended\n"):
+        for log in (READY + robot(), ended(2), ended(1) + "episode 1 ended\n", ended(1).replace("ended", "ended later"), "no " + ended(1)[len(READY):]):
             with self.assertRaisesRegex(RuntimeError, "should have ended"):
                 season.read(log, 1)
+
+    def test_the_phone_is_asked_in_these_words(self):
+        """The first real phone has to understand them. A changed word shows here and not on the evening of the season."""
+        phone = Phone(ended(2, "home"))
+        self.assertEqual(("ended", "home"), season.one(season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 3, None), 2))
+        self.assertEqual([
+            "shell date +%s.%N",
+            "shell am start -S -W -n studio.app.seasonrun/studio.app.StudioActivity --ez studio.debug.play true --es studio.debug.policy RANDOM "
+            "--el studio.debug.seed 2",
+            "shell pidof -s studio.app.seasonrun || true", "shell pidof -s studio.app.seasonrun || true",
+            "logcat -d --pid=481 -T 1.000000001 -v raw"], [" ".join(call) for call in phone.calls])
+
+    def test_the_command_hands_everything_on(self):
+        """season-run.sh in a tree of its own, with a build and a Python that only say how they were called."""
+        root = self.folder / "tree"
+        (root / "tools/device").mkdir(parents=True)
+        script = shutil.copy(Path(season.__file__).with_name("season-run.sh"), root / "tools/device")
+        for name in ("gradlew", "python3"):
+            (root / name).write_text(f'#!/bin/sh\n[ "$2" = --engine ] && echo e1 || echo {name} "$@"\n')
+            (root / name).chmod(0o755)
+        said = lambda *words: subprocess.run(["bash", script, *words], capture_output=True, text=True, env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"})
+        self.assertEqual(["gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun -Pstudio.solo=p75",
+                          "python3 tools/device/season_health.py floor app/build/outputs/apk/debug e1 --live --new"],
+                         said("floor", "p75", "--live", "--new").stdout.splitlines())
+        for words in ((), ("floor",), ("weak", "p75"), ("floor", "../p75")):
+            wrong = said(*words)
+            self.assertEqual((2, "", True), (wrong.returncode, wrong.stdout, wrong.stderr.startswith("tools/device/season-run.sh floor|middle")), words)
+
+    def test_a_large_app_gets_its_time(self):
+        with patch.object(season, "find_adb", return_value="adb"), patch.object(season, "adb_command", return_value=Phone(*WHOLE)) as made:
+            self.assertEqual(0, self.run_season(None)[0])
+        made.assert_called_once_with("adb", season.INSTALLING)
 
     def test_a_season_in_one_sitting_gives_one_line_for_each_episode(self):
         phone = Phone(*WHOLE)
@@ -156,6 +193,21 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual(0, self.run_season(phone, engine="f" * 40)[0])
         self.assertEqual((["f" * 12] * 3, ["install"]), ([line["engine"] for line in self.lines()], phone.installed()))
 
+    def test_a_damaged_file_stops_and_proves_nothing(self):
+        self.assertEqual(0, self.run_season(Phone(*WHOLE))[0])
+        file = self.folder / "reports/season-floor-sitting.jsonl"
+        one, two, three = file.read_text().splitlines(keepends=True)
+        for text in (one + two + two, one + three, one + two[:20], one + "7\n", one + "{}\n", one + "\n" + two):
+            file.write_text(text)
+            phone = Phone(*WHOLE)
+            with self.assertRaisesRegex(RuntimeError, "season-floor-sitting.jsonl is damaged. Begin again with --new"):
+                self.run_season(phone)
+            self.assertEqual([], phone.calls, text)
+        file.write_text(one.replace(ENGINE[:12], "f" * 12) + two)
+        self.assertEqual((0, ["install"]), (self.run_season(phone)[0], phone.installed()), "half of an older app is an older app")
+        file.write_text("")
+        self.assertEqual(2, self.run_season(Phone(ended(1)), "--live")[0])
+
     def test_another_build_begins_anew_and_another_app_is_refused(self):
         phone = Phone(*WHOLE[:2], *WHOLE)
         self.assertEqual([2, 2], [self.run_season(phone, "--live")[0] for _ in range(2)])
@@ -167,6 +219,10 @@ class SeasonRunTest(unittest.TestCase):
         stranger.app = "f" * 64
         with self.assertRaisesRegex(RuntimeError, "Another app"):
             self.run_season(stranger, "--live")
+        with zipfile.ZipFile(self.folder / "app.apk", "a") as apk:
+            apk.writestr("assets/titles/mini/index.json", "{}")
+        with self.assertRaisesRegex(RuntimeError, "one title and no other"):
+            self.run_season(phone)
         build(self.folder, package="studio.app.phonecheck")
         with self.assertRaisesRegex(RuntimeError, "not studio.app.seasonrun"):
             self.run_season(phone)

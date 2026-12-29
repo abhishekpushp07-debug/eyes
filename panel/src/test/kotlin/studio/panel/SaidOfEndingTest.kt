@@ -25,9 +25,10 @@ class SaidOfEndingTest {
     private val random = Random(FIVE.toLong())
     private val epilogue = SeasonPeople.EPILOGUE
     private val book =
-        listOf("Asha Rao", "मीनू", "Jo").fold(PanelBook()) { book, name ->
+        listOf("Asha Rao", "मीनू", "Jo ", "Zoe\u0308 of (Ine").fold(PanelBook()) { book, name ->
+            val phone = if ("(" in name) " " else "Pixel 6a"
             val invited =
-                book.invite(name, "Pixel 6a", PanelLanguage.ENGLISH, PanelDay(FIVE)) {
+                book.invite(name, phone, PanelLanguage.ENGLISH, PanelDay(FIVE)) {
                     ByteArray(it).also(random::nextBytes)
                 }
             assertNotNull(invited)
@@ -79,11 +80,32 @@ class SaidOfEndingTest {
     }
 
     @Test
+    fun whatHeWritesInHisOwnWayIsCutToo() {
+        val door = book.guests.first().door
+        val typed =
+            door.code
+                .replace('0', 'o')
+                .replace('1', 'l')
+                .replace("-", " \u2013 ")
+        val plain = "Natasha is one of us, 9 amazing days, 150000 tears, मीनूं"
+        val texts =
+            mapOf(
+                "Asha Rao, Ine, Zo\u00eb and Zoe\u0308 of (Ine" to "[…], […], […] and […]",
+                "late, at11:30pm or 10 o'clock" to "late, at[…] or […]",
+                "$typed, call +555 010 0200" to "[…], call +[…]",
+                plain to plain,
+            )
+        val written = said(texts.keys.map { file(words(it)) }).written().getValue("home.jsonl")
+        assertEquals(texts.values.sorted(), written.texts())
+    }
+
+    @Test
     fun theOrderDoesNotTellWhoWroteWhat() {
-        val files = listOf("so", "far", "home").map { file(words(it)) }
+        val early = words("so").copy(day = PanelDay(FIVE))
+        val files = listOf(early, words("home"), words("far")).map { file(it) }
         val written = said(files).written()
         assertEquals(written, said(files.reversed()).written())
-        assertEquals(listOf("far", "home", "so"), written.getValue("home.jsonl").texts())
+        assertEquals(listOf("so", "far", "home"), written.getValue("home.jsonl").texts())
     }
 
     @Test
@@ -106,14 +128,16 @@ class SaidOfEndingTest {
         assertEquals(emptyMap(), said(files) { if (it < FIVE) home else adrift }.counts)
         assertEquals(mapOf(home to FIVE + FIVE), said(files.take(FIVE)).counts)
         assertEquals(emptyMap(), said(emptyList()).counts)
+        assertEquals(emptyMap(), said(files.take(FIVE.dec()) + file(words("no", ticked = false))).counts)
     }
 
     @Test
     fun onlyTickedWordsAboutTheEndingOfAKnownRoadAreFiled() {
         val mark = SeasonPeople.mark()
+        val later = words("another season").let { it.copy(at = it.at.copy(season = FIVE)) }
         val files =
             listOf(
-                file(words("no", ticked = false), words("early", SeasonPeople.EPISODES.dec()), words("filed")),
+                file(words("no", ticked = false), words("early", SeasonPeople.EPISODES.dec()), words("filed"), later),
                 file(words("taken back"), mark = mark),
                 file(mark = mark),
             )
@@ -129,14 +153,19 @@ class SaidOfEndingTest {
         val inside = copy.resolve("notes").apply { mkdirs() }
         val outside = temp.newFolder("outside")
         val link = Files.createSymbolicLink(outside.toPath().resolve("link"), inside.toPath()).toFile()
+        val linked = temp.newFolder("linked")
+        Files.createSymbolicLink(linked.toPath().resolve("said-of-endings"), inside.toPath())
         // A second working copy has a file of this name and no folder.
         copy.resolve(".git").writeText("gitdir: elsewhere")
-        val ways =
-            listOf(copy, copy.resolve("a/b"), outside.resolve("../copy/notes"), link, link.resolve("a"), File("."))
+        val back = outside.resolve("../copy/notes")
+        val ways = listOf(copy, copy.resolve("a/b"), back, link, link.resolve("a"), linked, File("."))
         for (way in ways) assertFailsWith<IllegalArgumentException>("$way") { said.file(way, book) }
         assertEquals(emptyList(), inside.list().orEmpty().toList())
         assertEquals(setOf(".git", "notes"), copy.list().orEmpty().toSet())
+        val note = outside.resolve("said-of-endings/mine.txt").apply { parentFile.mkdirs() }
+        note.writeText("the owner's own")
         said.file(outside, book)
+        assertEquals("the owner's own", note.readText())
     }
 
     private companion object {

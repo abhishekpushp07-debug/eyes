@@ -12,7 +12,12 @@ import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.kernel.Rng
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
+import studio.script.model.story.FieldBrief
+import studio.script.model.story.FieldTable
+import studio.script.model.story.FieldTruth
+import studio.script.model.story.Order
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -112,6 +117,44 @@ internal class FieldMovesTest {
             System.out.appendLine("scene $index: lost $understood, guessed $guessed")
         }
     }
+
+    @Test
+    fun aGuessMayBeNothingAndMayBeEverythingAndNoMoveIsOfferedTwice() {
+        for (index in pack.interactions.indices) {
+            val step = Vm.run(pack, start).until(index, Rng(LAST)).step
+            val orders = SEEDS.map { FieldMoves(Rng(it)).moves(pack, step)[ONE].order() }
+            val sizes =
+                when (val brief = checkNotNull(FieldTable.TABLE.of(pack)).scenes.getValue(index).brief) {
+                    is FieldBrief.Watch -> NONE..brief.shots
+                    is FieldBrief.Follow -> brief.corners.size..brief.corners.size
+                    is FieldBrief.Raid -> NONE..brief.units.size
+                }.toSet()
+            assertEquals(sizes, orders.map { it.moves.size }.toSet(), "scene $index")
+            for (seed in SEEDS) {
+                val moves = VmMoves.valid(pack, step, Rng(seed)).map { it.input }
+                assertEquals(moves.distinct(), moves)
+            }
+        }
+    }
+
+    /** What the fixture does not have: a door that nobody runs to, and a question that waits for ever. */
+    @Test
+    fun whoUnderstoodGuardsNoDoorInVainAndNobodyIsSilentWithoutADeadline() {
+        val raid = pack.interactions.lastIndex
+        val step = Vm.run(pack, start).until(raid, Rng(LAST)).step
+        val scenes = checkNotNull(FieldTable.TABLE.of(pack)).scenes
+        val scene = scenes.getValue(raid)
+        val printer = FieldTruth.Raid((scene.truth as FieldTruth.Raid).runners.take(ONE))
+        val table = FieldTable(scenes + (raid to scene.copy(truth = printer)))
+        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(table))
+        val calm = EpisodePack(pack.header, pack.ops, pack.interactions, tables = tables)
+        val moves = SEEDS.flatMap { FieldMoves(Rng(it)).moves(calm, step).also { own -> assertEquals(TWO, own.size) } }
+        assertTrue(moves.all { it.input is Input.Submit })
+        val doors = moves.filterIndexed { nth, _ -> nth % TWO == NONE }.flatMap { it.order().moves }.map { it.at }
+        assertEquals(setOf("back", "gate"), doors.toSet())
+    }
+
+    private fun Move<Input>.order() = assertNotNull(Order.of((input as Input.Submit).target))
 
     @Test
     fun whoLetsTheTimePassGoesOnToo() {
