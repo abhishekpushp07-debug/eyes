@@ -64,10 +64,11 @@ Done when:
 
 ## P73.02 [U] :script:compiler: The table a writer can read
 
-Depends on: P73.01, S01's binding files. Builder: A.
+Depends on: P73.01, S01's binding files. Builder: lead (A checks).
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/{EndingsReader,EndingRows,OtherRows}.kt`
+- `docs/bindings/endings.md`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt`
 
 `book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 · <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".

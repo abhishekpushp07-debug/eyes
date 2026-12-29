@@ -5,6 +5,8 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.endings
+import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
@@ -133,6 +135,7 @@ internal class SeasonRules(
                 SeasonCheck(::sealProblems),
                 SeasonCheck(::threadProblems),
                 // 73
+                SeasonCheck { it.endings()?.problemsOrEmpty().orEmpty() },
                 // 74
             )
 
@@ -162,6 +165,7 @@ internal class SeasonRules(
                 TableMaker(::makeSeals),
                 TableMaker(::makeThreads),
                 // 73
+                TableMaker(::makeEndings),
             )
 
         val all = SeasonRules(rules, derived)

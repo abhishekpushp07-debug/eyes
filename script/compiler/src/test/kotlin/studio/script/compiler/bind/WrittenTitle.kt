@@ -12,12 +12,14 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** The small title of this phase in a folder of its own, where a test may change what the writer wrote. */
-internal class WrittenTitle {
+/** A small title in a folder of its own, where a test may change what the writer wrote. */
+internal class WrittenTitle(
+    fixture: String = "p72",
+) {
     private val folder: Path = createTempDirectory("written")
 
     init {
-        val from = Fixtures.repoRoot().resolve("titles/_fixtures/p72").toFile()
+        val from = Fixtures.repoRoot().resolve("titles/_fixtures/$fixture").toFile()
         from.copyRecursively(folder.toFile(), overwrite = true)
     }
 

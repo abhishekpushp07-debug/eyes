@@ -1,0 +1,33 @@
+# How it ends: `book/endings.toml`
+
+Which roads lead to which ending. The compiler proves that every road has exactly one, and names the road when one has none or two.
+
+```toml
+after = 4
+epilogue = true
+
+[[ending]]
+id = "names"
+name = "Six names"
+when = ["KEPT+WROTE", "KEPT, chose e3 How do you want to go home · Take the last bus"]
+
+[[ending]]
+id = "stop"
+name = "Two minutes at stop four"
+when = ["otherwise"]
+```
+
+| table | key | meaning |
+|---|---|---|
+| `endings` | `after` | The number of the last episode of the season itself. |
+| `endings` | `epilogue` | `true` when one more episode comes weeks later. |
+| `endings` | `season` | Only in a title of several seasons: whose end this is. |
+| `ending` | `id` | A name of its own for the reports. The player never sees it. |
+| `ending` | `name` | What his map of the season calls it once it is over, and never before. |
+| `ending` | `when` | Rows of which one has to hold. In a row a comma means "and". |
+
+A row reads flags, `KEPT-WROTE`, and answers, `chose e3 <question> · <answer>`: the start of the question, a dot, the start of the answer.
+In a chat the question is `Reply` and the answer is what he says. `otherwise` stands alone in the last ending and takes what no other one takes.
+
+A row cannot read a meter, because nobody could prove such a table. It cannot read a question that he may leave open either: read a flag of its answers.
+The table stands in the packs from the last evening on. Whoever opens an earlier one finds no word of it.

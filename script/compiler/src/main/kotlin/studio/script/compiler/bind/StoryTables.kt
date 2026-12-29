@@ -120,6 +120,7 @@ internal class StoryTables(
                 WriterTable(SealBook.TABLE, packed = false),
                 WriterTable(ThreadBook.TABLE, packed = false),
                 // 73
+                WriterTable(EndingBook.TABLE, packed = false),
             )
 
         val all = StoryTables(rows, books)
