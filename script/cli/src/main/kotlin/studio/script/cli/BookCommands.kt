@@ -14,7 +14,10 @@ internal class BookCommand(
 internal val bookCommands: Map<String, BookCommand> =
     mapOf(
         "story intake" to
-            BookCommand("<folder> [--report <file.md> | --into <title> [--replace e2,e3] [--dry-run]]", ::intake),
+            BookCommand(
+                "<folder> [--report <file.md> | --into <title> [--replace e2,e3] [--dry-run | --play]]",
+                ::intake,
+            ),
     )
 
 internal fun runBook(
