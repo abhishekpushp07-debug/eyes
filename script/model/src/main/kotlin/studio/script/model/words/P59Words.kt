@@ -23,6 +23,9 @@ public object P59Words {
     public const val TAKE_OFF: String = "paper.strip.takeOff"
     public const val LAY_OVER: String = "paper.strip.layOver"
     public const val KEEP_ROW: String = "paper.habit.keep"
+    public const val KEEP_HABIT: String = "paper.habit.keepNamed"
+    public const val KEPT: String = "paper.habit.kept"
+    public const val NOT_KEPT: String = "paper.habit.notKept"
     public const val MARGIN: String = "paper.trait.margin"
     public const val LEADING: String = "paper.trait.leading"
     public const val AFTER_STOP: String = "paper.trait.stop"
@@ -136,6 +139,9 @@ public object P59Words {
             TAKE_OFF to Line("{name} hatao", "{name} हटाओ", "Take off {name}"),
             LAY_OVER to Line("Ek ko doosre par rakho", "एक को दूसरे पर रखो", "Lay one over the other"),
             KEEP_ROW to Line("Rakho", "रखो", "Keep"),
+            KEEP_HABIT to Line("Rakho: {name}", "रखो: {name}", "Keep: {name}"),
+            KEPT to Line("Rakha hai", "रखा है", "Kept"),
+            NOT_KEPT to Line("Nahi rakha", "नहीं रखा", "Not kept"),
             MARGIN to Line("Haashiya", "हाशिया", "Left margin"),
             LEADING to Line("Laainon ki doori", "लाइनों की दूरी", "Line gap"),
             AFTER_STOP to Line("Full stop ke baad", "फ़ुल स्टॉप के बाद", "After a full stop"),
