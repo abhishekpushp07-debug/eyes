@@ -110,8 +110,12 @@ Use the original task instances, independently of XML. The constructor snapshots
 each requirement before reserving the checkout. Later changes to caller-owned
 lists cannot add or remove a producer. Keep duplicates visible. A new task
 with the same path cannot supply the original task's evidence. A repeated task
-in one requirement aborts consumption. Use the lower level complete method
-only for trusted inputs that already bind producer identity.
+in one requirement aborts consumption. For decoded inputs passed to complete, supply the same task paths on each
+credited definition as in the registered plan. Omitting a binding used to
+allow a fallback to class-name matching. Run
+TestEventsTest.directInputsCannotReplaceTheRegisteredProducerPlan to compare
+an omitted binding with the exact enrolled task. Without a plan, complete
+still requires trusted inputs that already bind producer identity.
 The adapter reads every book index, the CSV and
 any required LIVE plan under the owner. Declare those inputs in the Gradle task.
 The index parser is injected. A reviewer must inspect named artefacts.

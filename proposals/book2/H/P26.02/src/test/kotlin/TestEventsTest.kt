@@ -191,4 +191,26 @@ class TestEventsTest {
         check(!bind(listOf(task, task)))
         check(!bind(listOf(task, task.copy())))
     }
+
+    @Test fun directInputsCannotReplaceTheRegisteredProducerPlan() {
+        for (binding in listOf(emptyMap(), mapOf("Check" to setOf(":a:test")))) {
+            listen(listOf(key to listOf(task))).use { events ->
+                completeTask(events)
+                val definition = LedgerEligibility.Definition(
+                    "second", setOf("JVM"), module = ":a", tests = listOf("Check"), producers = binding,
+                )
+                val row = LedgerEligibility.Row("second", "done")
+                val outcome = runCatching {
+                    events.complete(true, { ProducerSwitch.Inputs(listOf(listOf(definition)), listOf(row)) }) {
+                        check(binding.isNotEmpty())
+                    }
+                }
+                if (binding.isEmpty()) {
+                    val failure = outcome.exceptionOrNull()
+                    check(failure is IllegalArgumentException && "second" in failure.message.orEmpty())
+                } else check(outcome.getOrThrow())
+                check(!events.complete(true, { error("retry") }) { error("credit") })
+            }
+        }
+    }
 }

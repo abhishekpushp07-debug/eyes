@@ -66,17 +66,9 @@ internal class TestEvents<T : Any, D : Any>(
         parseIndex: (Path) -> Any?,
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ) = complete(success, {
-        val unmatched = required.keys.toMutableSet()
-        val inputs = bookInputs(docs, parseIndex) { id, module, test ->
-            val key = Requirement(id, module, test)
-            unmatched.remove(key)
-            required[key].orEmpty()
+        bookInputs(docs, parseIndex) { id, module, test ->
+            required[Requirement(id, module, test)].orEmpty()
         }
-        val credited = inputs.rows.filter { it.status in setOf("done", "pending-live", "pending-device") }
-            .mapTo(hashSetOf()) { it.id }
-        val missing = unmatched.firstOrNull { it.pocket in credited }
-        require(missing == null) { "$missing: planned producer missing from index" }
-        inputs
     }, effect)
 
     fun complete(
@@ -85,7 +77,22 @@ internal class TestEvents<T : Any, D : Any>(
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ) = reports.complete(success, {
         checkPaths()
-        inputs()
+        val data = inputs()
+        if (required.isNotEmpty()) {
+            val credited = data.rows.filter { it.status in setOf("done", "pending-live", "pending-device") }
+                .mapTo(hashSetOf()) { it.id }
+            val unmatched = required.filterKeys { it.pocket in credited }.toMutableMap()
+            for (book in data.books) for (item in book) {
+                if (item.id !in credited) continue
+                for (test in item.tests) {
+                    val key = Requirement(item.id, item.module, test)
+                    val expected = unmatched.remove(key)
+                    require(expected != null && expected == item.producers[test]) { "$key: producer plan mismatch" }
+                }
+            }
+            require(unmatched.isEmpty()) { "${unmatched.keys.first()}: planned producer missing from index" }
+        }
+        data
     }) { rows ->
         checkPaths()
         effect(rows)
