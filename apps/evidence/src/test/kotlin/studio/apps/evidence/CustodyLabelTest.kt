@@ -56,6 +56,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.audit.readAloud
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -98,6 +99,14 @@ internal class CustodyLabelTest {
             view.settleShell(PROMPT_FRAMES)
             view.press(english.text(LexKeys.DECISION_CONFIRM))
             assertEquals(listOf(stretch("06:10", "09:40")), sent)
+        }
+
+    @Test
+    fun aQuestionSilencesNoLine() =
+        shown(label(4, asked = true)) { view, _ ->
+            val heard = view.readAloud()
+            assertEquals(4, heard.count { "Until" in it }, "$heard")
+            assertEquals(3, heard.count { it.startsWith("Between") }, "$heard")
         }
 
     @Test
