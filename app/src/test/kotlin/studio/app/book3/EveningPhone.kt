@@ -211,6 +211,13 @@ internal class EveningPhone(
         settle()
     }
 
+    /** The finger stays on what says [words]. */
+    fun hold(words: String) {
+        val message = nodes().single { SemanticsActions.OnLongClick in it.config && words in it.said() }
+        check(message.config[SemanticsActions.OnLongClick].action?.invoke() == true) { words }
+        settle()
+    }
+
     /** Down to the newest message, as a player who has read along. */
     fun toTheEnd() {
         val list = nodes().single { SemanticsActions.ScrollToIndex in it.config }

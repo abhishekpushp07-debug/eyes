@@ -7,11 +7,13 @@ import studio.engine.query.Watch
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.words.P53Words
+import studio.script.model.words.P61Words
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 
 private const val CHANNEL = "channel"
 private const val DEVICES = "devices"
+private const val LEAK = "leak"
 
 /**
  * Words that can go more than one way stand in the composer of the conversation they were asked in, like any answer.
@@ -43,5 +45,6 @@ internal fun ownToolName(kind: String): String? =
     when (kind) {
         CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
         DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
+        LEAK -> Studio.lexicon.text(P61Words.LEAK_OPEN)
         else -> null
     }
