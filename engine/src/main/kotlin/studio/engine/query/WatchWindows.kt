@@ -132,26 +132,37 @@ internal class Window(
     private val after: Int,
     private val until: Int,
 ) {
-    val first: Int? = spans.firstNotNullOfOrNull { span -> maxOf(span.first, after).takeIf { it <= last(span) } }
+    // The answer that shuts him out comes within a moment: until then he was looking. A cut carried in leaves no moment.
+    private val looks =
+        if (until ==
+            START
+        ) {
+            emptyList()
+        } else {
+            spans.map { maxOf(it.first, after)..minOf(it.last, until) }.filterNot { it.isEmpty() }
+        }
 
-    /** The last moment at which he could look, up to now. */
-    val last: Int? = spans.lastOrNull { maxOf(it.first, after) <= last(it) }?.let(::last)
+    val opened: Int? get() = looks.firstOrNull()?.first
 
-    fun openAt(moment: Int): Boolean = moment in after..<until && spans.any { moment in it }
+    /** The last stretch in which he could look, up to now. */
+    val latest: IntRange? get() = looks.lastOrNull()
 
-    /** He had it before his eyes when it came or, where he can scroll up, later. Deleted words are gone by then. */
+    fun openAt(moment: Int): Boolean = moment < until && looks.any { moment in it }
+
+    /**
+     * He had it before his eyes when it came or, where he can scroll up, later. Nobody knows when a message was deleted,
+     * so one that he could only have scrolled to counts as gone.
+     */
     fun read(item: Item): Boolean {
         if (item.seq > after && item.seq <= until && spans.any { item.seq in it }) return true
-        return rule.past && item.seq <= (last ?: return false) && !item.deleted
+        return rule.past && item.seq <= (latest?.last ?: return false) && !item.deleted
     }
-
-    private fun last(span: IntRange): Int = minOf(span.last, until.dec())
 }
 
 private val Item.deleted: Boolean
     get() = this is Item.Deleted || (this is Item.Pill && event.kind == "msg.deleted")
 
 private const val OPENED = "watch.opened"
-private const val CLOSED = "watch.closed"
+internal const val CLOSED = "watch.closed"
 private const val START = 0
 private const val NEVER = Int.MAX_VALUE
