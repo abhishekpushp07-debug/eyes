@@ -1,6 +1,5 @@
 package studio.script.compiler.film
 
-import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.Problem
@@ -118,8 +117,7 @@ internal class FilmBinding(
 
     /** A question about a wall opens every film on it. */
     private fun opens(pc: Int): List<String> {
-        val name = episode.pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive
-        val ids = FilmArtifact.of(name?.content)?.ids.orEmpty()
+        val ids = episode.opens(pc)?.ids.orEmpty()
         val walls = episode.walls().filter { it.id in ids }
         return if (walls.isEmpty()) ids else walls.flatMap { it.files() }.map { it.value }
     }

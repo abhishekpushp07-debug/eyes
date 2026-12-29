@@ -179,9 +179,12 @@ internal class FilmBindingTest {
     /** The page of two takes stops and marks in the first one. A thing can be touched in either. */
     @Test
     fun aTimeOfTheSecondTakeAloneIsRefused() {
+        val gate = "17:16 Brae: [video, 0.01] The gate.\n"
+        val story = STORY.replace(gate, "").replace("? When", "$gate? When")
+
         fun faults(vararg changes: Pair<String, String>): List<Problem> {
             val text = FilmText.bind().replace("frames = 20,", "frames = 200,")
-            return FilmTitle(STORY, changes.fold(text) { all, (old, new) -> all.replace(old, new) }).faults()
+            return FilmTitle(story, changes.fold(text) { all, (old, new) -> all.replace(old, new) }).faults()
         }
 
         val turned = "\"film(yard)\"" to "\"film(gate,yard)\""

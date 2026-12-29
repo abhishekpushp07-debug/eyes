@@ -93,3 +93,4 @@ wrong, and refused with one of these names:
 | `BIND_HOLE_NONE` | A right option names minutes in which some camera saw something. | Take the minutes of the hole, rounded outwards. |
 | `BIND_HOLE_SHORT` | A hole is shorter than two minutes. | Let every camera be dark for longer, or one of them not at all. |
 | `BIND_HOLE_EARLY` | A hole is there while a clock is still wrong, and gives the true one away. | Let the clock be wrong by more than the hole is long, let one camera see something then, or make the clock `known`. |
+| `BIND_ASKED_TOO_SOON` | A film or a wall the question opens has not come when it is asked, or it has not come on one of the ways through the episode. The sentence names the way by its flags. | Send the message with the film, or put the wall's `at`, further up, above the branch. Or move the question. What an earlier season sent is not seen. |

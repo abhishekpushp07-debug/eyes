@@ -88,7 +88,8 @@ at = "Three seconds in"
 targets = ["moment(yard, 3)"]
 ```
 
-The message that shows the film comes first, `[video, 0.07]` in the script. `artifact` opens one film, or two takes beside each other: `"film(yard-one,yard-two)"`. Two takes run in the time of the first, so a moment or a stretch is told in the first one; a thing can lie in either. After three misses the options stand there as a list.
+The message that shows the film comes first, `[video, 0.07]` in the script, on every way through the episode, or the question is refused as
+[`BIND_ASKED_TOO_SOON`](walls.md#fair-answers). `artifact` opens one film, or two takes beside each other: `"film(yard-one,yard-two)"`. Two takes run in the time of the first, so a moment or a stretch is told in the first one; a thing can lie in either. After three misses the options stand there as a list.
 
 | Answer | What the player does |
 |---|---|

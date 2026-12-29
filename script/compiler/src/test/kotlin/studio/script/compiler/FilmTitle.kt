@@ -98,7 +98,7 @@ internal class FilmTitle(
         fun film(file: String): ByteArray =
             Files.readAllBytes(Fixtures.repoRoot().resolve("script/compiler/src/test/resources/film/$file"))
 
-        private val TITLE =
+        val TITLE =
             """
             id = "depot"
             name = "The Depot"
