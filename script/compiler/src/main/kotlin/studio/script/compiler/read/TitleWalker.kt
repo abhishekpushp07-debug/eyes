@@ -35,8 +35,8 @@ public object TitleWalker {
             Regex("""assets/model/[^/]+\.glb"""),
             Regex("""assets/doc/[^/]+\.toml"""),
             Regex("""assets/clip/e[0-9]+/$SLUG(?:\.large)?\.mp4"""),
-            Regex("""assets/place/$SLUG\.glb"""),
-            Regex("""assets/bench/e[0-9]+/$SLUG\.ogg"""),
+            Regex("""assets/place/$SLUG\.(?:glb|json|webp)"""),
+            Regex("""assets/audio/bench/e[0-9]+/$SLUG\.(?:ogg|bench\.json)"""),
         )
 
     public fun files(titleDir: Path): List<Path> {

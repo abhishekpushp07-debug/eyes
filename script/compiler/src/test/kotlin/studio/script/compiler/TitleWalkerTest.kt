@@ -98,7 +98,10 @@ class TitleWalkerTest {
                 "assets/clip/e1/gate.mp4",
                 "assets/clip/e1/gate.large.mp4",
                 "assets/place/room.glb",
-                "assets/bench/e1/street.ogg",
+                "assets/place/room.json",
+                "assets/place/room-door.webp",
+                "assets/audio/bench/e1/street.ogg",
+                "assets/audio/bench/e1/street.bench.json",
             )
         val strays =
             listOf(
@@ -118,8 +121,11 @@ class TitleWalkerTest {
                 "assets/place/_room.glb",
                 "assets/place/e1/room.glb",
                 "assets/place/room.gltf",
-                "assets/bench/street.ogg",
-                "assets/bench/e1/Street.ogg",
+                "assets/place/Room.json",
+                "assets/audio/bench/street.ogg",
+                "assets/audio/bench/e1/Street.ogg",
+                "assets/audio/bench/e1/street.json",
+                "assets/audio/bench/e1/street.peaks.json",
             )
     }
 }

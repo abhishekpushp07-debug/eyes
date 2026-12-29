@@ -31,12 +31,18 @@ internal class BookRoadsTest {
         val root = title()
         val source = read(root)
         assertEquals(
-            mapOf("gate" to "clip", "gate.large" to "clip", "room" to "place", "street" to "bench"),
+            mapOf(
+                "street" to "bench",
+                "gate" to "clip",
+                "gate.large" to "clip",
+                "room" to "place",
+                "room-door" to "view",
+            ),
             AssetManifest.collect(source).files.associate { it.id to it.kind },
         )
         val out = assertNotNull(Emitter.emit(source, temporary.newFolder().toPath()).getOrNull())
         val pack = assertNotNull(TitlePack.decode(Files.readAllBytes(out.resolve("title.pack"))).getOrNull())
-        for ((id, path) in mapOf("gate" to CLIP, "room" to PLACE, "street" to BENCH)) {
+        for ((id, path) in mapOf("gate" to CLIP, "room" to PLACE, "room-door" to VIEW, "street" to BENCH)) {
             val hash = digest(Files.readAllBytes(root.resolve(path)))
             assertEquals(hash, pack.assets[id])
             assertEquals(hash, digest(Files.readAllBytes(out.resolve("assets/$hash"))))
@@ -62,6 +68,7 @@ internal class BookRoadsTest {
                         ByteArray(NONE),
                     ),
                 PLACE to listOf(media("triangle.glb").let { it.copyOf(it.size.dec()) }, whole),
+                VIEW to listOf(media("triangle.glb")),
                 BENCH to listOf(media("tone.ogg").let { it.copyOf(it.size.dec()) }, whole),
             )
         for ((path, samples) in broken) {
@@ -70,16 +77,41 @@ internal class BookRoadsTest {
     }
 
     @Test fun aFileOverItsOwnLimitStopsTheTitle() {
-        val room = media("triangle.glb")
-        assertRefused(ProblemCode.ASSET_TOO_LARGE, PLACE, room.copyOf(PLACE_LIMIT.inc()))
         assertRefused(ProblemCode.ASSET_TOO_LARGE, CLIP, movie(CLIP_LIMIT))
         assertRefused(ProblemCode.ASSET_TOO_LARGE, BENCH, media("tone.ogg") + page(BENCH_EXTRA))
-        val full = title()
-        Files.write(full.resolve(PLACE), room.copyOf(PLACE_LIMIT))
-        Files.write(full.resolve("assets/clip/e1/gate.large.mp4"), movie(CLIP_LIMIT))
-        val problems = AssetManifest.collect(read(full)).problems
-        assertTrue(problems.none { it.code == ProblemCode.ASSET_TOO_LARGE && it.ref != null })
+        val large = title()
+        Files.write(large.resolve("assets/clip/e1/gate.large.mp4"), movie(CLIP_LIMIT))
+        assertEquals(emptyList(), oversized(large))
     }
+
+    @Test fun aPlaceIsWeighedWithEverythingThatBelongsToIt() {
+        val root = title()
+        put(root, "assets/place/room-two.glb", ByteArray(PLACE_LIMIT))
+        put(root, "assets/place/room-two-door.webp", ByteArray(NONE))
+        val others = listOf(VIEW, "assets/place/room.json").sumOf { Files.size(root.resolve(it)) }.toInt()
+        put(root, PLACE, ByteArray(PLACE_LIMIT - others))
+        assertEquals(emptyList(), oversized(root))
+        put(root, "assets/place/room-window.webp", byteArrayOf(Byte.MAX_VALUE))
+        assertEquals(listOf(PLACE), oversized(root))
+        assertRefused(ProblemCode.ASSET_TOO_LARGE, PLACE, media("triangle.glb").copyOf(PLACE_LIMIT))
+    }
+
+    @Test fun aSidecarWithoutItsAssetIsNamed() {
+        val root = title()
+        val strays = listOf("assets/audio/bench/e1/lost.bench.json", "assets/place/lost.json")
+        for (path in strays) put(root, path, "{}\n".encodeToByteArray())
+        val problems = AssetManifest.collect(read(root)).problems
+        val lost = problems.filter { it.message == "No matching asset" }
+        assertEquals(strays, lost.map { it.ref?.file })
+        assertTrue(lost.all { it.code == ProblemCode.ASSET_UNUSED && it.severity == Severity.WARNING })
+    }
+
+    private fun oversized(root: Path): List<String?> =
+        AssetManifest
+            .collect(read(root))
+            .problems
+            .filter { it.code == ProblemCode.ASSET_TOO_LARGE && it.ref != null }
+            .map { it.ref?.file }
 
     @Test fun aLongFormBoxIsRead() {
         val long = ByteBuffer.wrap(box("mdat", HEAD)).putInt(NONE, LONG_FORM).putLong(HEAD, LONG_HEAD)
@@ -112,7 +144,10 @@ internal class BookRoadsTest {
         put(root, CLIP, movie())
         put(root, "assets/clip/e1/gate.large.mp4", movie(HEAD))
         put(root, PLACE, media("triangle.glb"))
+        put(root, VIEW, media("square.webp"))
+        put(root, "assets/place/room.json", "{}\n".encodeToByteArray())
         put(root, BENCH, media("tone.ogg"))
+        put(root, "assets/audio/bench/e1/street.bench.json", "{}\n".encodeToByteArray())
         return root
     }
 
@@ -151,12 +186,13 @@ internal class BookRoadsTest {
     private companion object {
         const val CLIP = "assets/clip/e1/gate.mp4"
         const val PLACE = "assets/place/room.glb"
-        const val BENCH = "assets/bench/e1/street.ogg"
+        const val VIEW = "assets/place/room-door.webp"
+        const val BENCH = "assets/audio/bench/e1/street.ogg"
         const val NONE = 0
         const val HEAD = 8
         const val LONG_FORM = 1
         const val LONG_HEAD = 16L
-        const val PLACE_LIMIT = 3 * 1024 * 1024
+        const val PLACE_LIMIT = 3_000_000
         const val CLIP_LIMIT = 8 * 1024 * 1024
         const val BENCH_EXTRA = 400
     }
