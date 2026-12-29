@@ -45,10 +45,14 @@ For the linked JVM test use Bash, G at the G proposal tree at 9b9dd4c,
 BASE at the technical reference 5318a2b and CORE at the existing kotlinx
 serialization core jar. Compile together for the internal controls and sealed targets.
 
-The host binding in host/PaperTargets.kt maps script targets through openPaper.
-Supply the selected directory file and its current Document instance to
-page.answerScan independently of the visible scan. Rebind on a document
-revision. A different file or a stale transcript has no answer action.
+The directory owner keeps one PaperEntry per AssetId on the UI thread.
+Use entry.openPaper for script options and page.answerScan(entry, lines, image,
+development) for each scan. Call entry.publish(document) before replacing that
+file, even when the contents compare equal. Call entry.publish(null) on removal.
+This revokes the original and replacement controllers, including any pending
+hold or close prompt. Open a fresh question view against the new transcript
+with no selection. Keep the same director and consume its exact receipt once
+on the selected host.
 
 ```bash
 model="$BASE/script/model/src/main/kotlin/studio/script/model"
@@ -66,13 +70,10 @@ java -cp "/tmp/paper-scan.jar:$CORE" studio.surfaces.PaperScanTestKt
 ```
 
 The linked test maps the scan's original line number to Target.Line using
-the directory AssetId. The document block ID is separate. A LogRowTarget
-with the same number is a miss. It replaces the controller immediately
-and after a pause with line three or a close prompt for P26.05 Nothing
-pending. Each path exercises FinalAnswer with a
-399/400 ms hold and with the two-press screen-reader mode. It checks the
-wrong file, equal replacement document, direct Nothing taps, a file target
-and stale actions cannot submit or change the bar. The selected host consumes
-exactly one receipt.
+the directory AssetId. A same-number LogRowTarget is a miss. Sixteen cases
+cover Line and Nothing, immediate and paused host transfer, a 399/400 ms
+hold and two-press reader input. Eight republish the same file while armed.
+They check elapsed time and speed history, stale callbacks, a fresh selection
+and exactly one receipt. Removal followed by reinstatement also revokes input.
 The mini title, tool policy, lexicon, module integration and Android
 lifecycle remain open.

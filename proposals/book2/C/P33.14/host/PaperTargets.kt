@@ -7,25 +7,43 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Nothing as NoAnswer
 import studio.script.model.ir.Target
 
-internal fun openPaper(
+/** Keep this slot with the directory. Every publication is distinct, including a return to the same data. */
+internal class PaperEntry(val file: AssetId, document: Document) {
+    inner class Edition(val document: Document) : PaperAnswer.Publication {
+        override val current get() = edition === this
+    }
+
+    var edition: Edition? = Edition(document)
+        private set
+
+    fun publish(document: Document?) {
+        edition = document?.let { Edition(it) }
+    }
+}
+
+internal fun PaperEntry.openPaper(
     options: Collection<Target>, closeQuestion: String,
     miss: (Target) -> Unit, submit: (Target) -> Boolean
-) = PaperAnswer.open(options, NoAnswer, closeQuestion, {
-    when (it) {
-        is Target.Line -> it.file.value
-        is LogRowTarget -> it.file.value
-        else -> null
-    }
-}, miss, submit)
+): PaperAnswer<Target>? {
+    val version = edition ?: return null
+    return PaperAnswer.published(version, options, NoAnswer, closeQuestion, {
+        when (it) {
+            is Target.Line -> it.file.value
+            is LogRowTarget -> it.file.value
+            else -> null
+        }
+    }, miss, submit)?.takeIf { it.document == file.value }
+}
 
 /** Resolve the expected document from the directory entry, independently of the displayed transcript. */
 internal fun PaperAnswer<Target>.Page.answerScan(
-    file: AssetId, expected: Document, shown: ScanLines, image: String?, development: Boolean
+    entry: PaperEntry, shown: ScanLines, image: String?, development: Boolean
 ): ScanPage = ScanPage(shown, image, development, object : LineActions {
     override fun available(target: LineTarget): Set<LineAction> =
-        if (acceptingDocument == file.value && shown.fallback === expected && shown.lookup(target) != null)
+        if (acceptingDocument == entry.file.value && edition === entry.edition &&
+            shown.fallback === entry.edition?.document && shown.lookup(target) != null)
             setOf(LineAction.ANSWER) else emptySet()
 
     override fun dispatch(target: LineTarget, action: LineAction) =
-        action in available(target) && tap(Target.Line(file, target.line))
+        action in available(target) && tap(Target.Line(entry.file, target.line))
 })

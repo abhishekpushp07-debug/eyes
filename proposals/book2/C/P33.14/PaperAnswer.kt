@@ -3,6 +3,7 @@ package studio.surfaces.answer
 /** Retain one question across foreground hosts. T is the original target, including Nothing. */
 class PaperAnswer<T : Any> private constructor(
     val document: String,
+    private val publication: Publication?,
     private val options: Set<T>,
     private val nothing: T,
     private val closeQuestion: String,
@@ -10,23 +11,30 @@ class PaperAnswer<T : Any> private constructor(
     private val miss: (T) -> Unit,
     private val submit: (T) -> Boolean
 ) {
+    internal interface Publication { val current: Boolean }
+
     companion object {
         /** documentOf returns a key only for paper lines and rows. Other questions keep their usual surface. */
         fun <T : Any> open(
             options: Collection<T>, nothing: T, closeQuestion: String,
             documentOf: (T) -> String?, miss: (T) -> Unit, submit: (T) -> Boolean
+        ): PaperAnswer<T>? = published(null, options, nothing, closeQuestion, documentOf, miss, submit)
+
+        internal fun <T : Any> published(
+            publication: Publication?, options: Collection<T>, nothing: T, closeQuestion: String,
+            documentOf: (T) -> String?, miss: (T) -> Unit, submit: (T) -> Boolean
         ): PaperAnswer<T>? {
             val bound = options.toSet()
             val paper = bound.minus(nothing).map { documentOf(it) ?: return null }.distinct().singleOrNull()
             if (paper.isNullOrBlank() || (nothing in bound && closeQuestion.isBlank())) return null
-            return PaperAnswer(paper, bound, nothing, closeQuestion, documentOf, miss, submit)
+            return PaperAnswer(paper, publication, bound, nothing, closeQuestion, documentOf, miss, submit)
         }
     }
 
     class Bar<T> internal constructor(val target: T, val prompt: String?, val onConfirmed: () -> Boolean)
 
-    var open = true
-        private set
+    private var retired = false
+    val open get() = !retired && publication?.current != false
     private var selected: T? = null
     private var asking = false
     private var submitting = false
@@ -41,17 +49,20 @@ class PaperAnswer<T : Any> private constructor(
     /** Transfer only the selection and prompt. The new controller must supply its own writers. */
     fun replace(miss: (T) -> Unit, submit: (T) -> Boolean): PaperAnswer<T>? {
         if (!open || submitting) return null
-        val next = PaperAnswer(document, options, nothing, closeQuestion, documentOf, miss, submit)
+        val next = PaperAnswer(document, publication, options, nothing, closeQuestion, documentOf, miss, submit)
         next.selected = selected
         next.asking = asking
         active?.pause()
-        open = false
+        retired = true
         return next
     }
 
     inner class Page internal constructor() {
         var bar: Bar<T>? = currentBar()
+            get() = if (open) field else null
             private set
+
+        internal val edition get() = publication
 
         private fun currentBar(): Bar<T>? {
             val target = if (asking) nothing else selected ?: return null
@@ -65,7 +76,7 @@ class PaperAnswer<T : Any> private constructor(
                     val accepted = submit(target)
                     submitting = false
                     if (accepted) {
-                        open = false
+                        retired = true
                         pause()
                     }
                     accepted
@@ -74,7 +85,7 @@ class PaperAnswer<T : Any> private constructor(
             return candidate
         }
 
-        val acceptingDocument: String? get() = document.takeIf { active === this && !submitting && !asking }
+        val acceptingDocument: String? get() = document.takeIf { open && active === this && !submitting && !asking }
 
         fun tap(row: T): Boolean {
             val expected = acceptingDocument ?: return false
@@ -87,7 +98,7 @@ class PaperAnswer<T : Any> private constructor(
 
         /** Both close and back use this path. False leaves ordinary navigation to the host. */
         fun requestClose(): Boolean {
-            if (active !== this || nothing !in options) return false
+            if (!open || active !== this || nothing !in options) return false
             if (!submitting && !asking) {
                 asking = true
                 bar = currentBar()
