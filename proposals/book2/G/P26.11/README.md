@@ -54,4 +54,29 @@ zero-based implied option in each AnsweredBy. Prompt prefixes match exactly one 
 A single mandatory COMMIT Ask per linked interaction must dominate the later Ask, including
 both JumpUnless successors. The analysis conservatively ignores flag correlations.
 The host compiles reference Op, InteractionDef and OptionDef with a fixture pack wrapper.
-Binding syntax, full pack verification, the real VM and durable save publication remain open.
+Full pack verification, the real VM and durable save publication remain open.
+
+## Declaring the link in a binding
+
+Place the expression on the implied option. Both inner arguments are literal prefixes.
+
+```toml
+[[choice]]
+at = "Next"
+
+[[choice.option]]
+at = "Oth"
+answeredBy = 'option("First", "Sel")'
+```
+
+Apply AnsweredBy.patch to the reference compiler in a disposable checkout only.
+After ordinary binding validation, call ForeseenBinding.fromChoices(pack, file.blocks("choice"), publication).
+Only publish a Bound result. The earlier prompt, earlier label, later prompt and implied label must
+each match uniquely in their own scope. Escape inner quotes and backslashes with a backslash.
+Qualified later anchors (thread or nth) are refused until source locations survive lowering.
+A choice with no declaration adds no rule.
+
+The check applies the patch to a temporary copy, compiles the pinned BindingBlock accessors with
+JSON stand-ins and drives a decoded block through lowering, dispatch and saved replay. With a sparse
+BASE, supply the root containing the reference BindingFile.kt as argument four. Real TOML decoding,
+source diagnostics, the complete compiler pipeline and engine world hashing remain unverified.

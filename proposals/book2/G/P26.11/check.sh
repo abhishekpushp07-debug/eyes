@@ -10,6 +10,15 @@ vm=$(realpath "$2/engine/src/main/kotlin/studio/engine/vm")
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
+binding=$(realpath "${4:-$base}/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt")
+[[ $(git hash-object "$binding") == 6511bccf12d6628cc5e6a3de8822bf2a61dfbd94 ]]
+patch -s --fuzz=0 -o "$out/BindingFile.kt" "$binding" < AnsweredBy.patch
+grep -Fq '"choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "answeredBy")' "$out/BindingFile.kt"
+{
+    echo 'package studio.script.compiler.bind'
+    echo 'import studio.kernel.SourceRef'
+    sed -n '/^public class BindingBlock /,/^}/p' "$out/BindingFile.kt"
+} > "$out/Block.kt"
 echo "cd4ee5116953c9c38f440a2c8265f6718c4d6e9e Vm.kt
 d069aed6aafe3ccee1bdeddd3adefd5ee5a10ff1 Input.kt
 02ca14ef7b35c0d9d767f801591b0bbea4d5bbe6 Journal.kt" |
@@ -39,6 +48,6 @@ java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     "$model"/{FrozenCollections,IdSerializers}.kt \
     "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     -classpath "$cp" script/model/src/main/kotlin script/compiler/src/main/kotlin engine/src/main/kotlin \
-    "$out/Declarations.kt" fixture engine/src/test/kotlin -d "$out/tests.jar"
+    "$out/Declarations.kt" "$out/Block.kt" fixture engine/src/test/kotlin -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.ForeseenTest studio.engine.vm.ForeseenChoicesTest \
     studio.script.compiler.bind.ForeseenPackTest

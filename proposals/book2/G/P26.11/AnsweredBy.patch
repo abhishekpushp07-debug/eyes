@@ -1,0 +1,11 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -73,7 +73,7 @@
+                         "claim",
+                     ),
+                 "choice.claim" to setOf("id", "from"),
+-                "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph"),
++                "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "answeredBy"),
+                 "model" to
+                     setOf(
+                         "pin",
