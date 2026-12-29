@@ -1,4 +1,4 @@
-base fa3e0aeae1d1fbecebde1738d805e4e8d1dab0cb (the question sheet, lead)
+base 3a2fb26e2013e9ba81af574e5fb9698658467645 (the question sheet, lead)
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index 56742563..9ebdeed3 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -902,17 +902,16 @@ index 937dc339..f5d43e87 100644
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
 new file mode 100644
-index 00000000..f4e67492
+index 00000000..237b7580
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,217 @@
 +package studio.ui.phone
 +
 +import android.accessibilityservice.AccessibilityServiceInfo
 +import android.os.SystemClock
 +import android.view.MotionEvent
 +import android.view.accessibility.AccessibilityManager
-+import androidx.compose.foundation.layout.Column
 +import androidx.compose.runtime.Composable
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.platform.ComposeView
@@ -1041,14 +1040,15 @@ index 00000000..f4e67492
 +        }
 +
 +    @Test
-+    fun aToolPutAsideLeavesOneLineThatBringsItBack() =
++    fun answersPutAsideLeaveOneLineThatBringsThemBack() =
 +        phone { _, view ->
++            val answers = Lexicons.defaults.text(LexKeys.DECISION_SHOW_OPTIONS)
 +            view.press { it.spoken()?.endsWith(QUESTION) == true }
-+            view.tapShell(WORD)
-+            view.tapShell(ASIDE)
++            view.tapShell(answers)
++            view.tapShell("Minimize")
 +            assertEquals(0, view.bars())
 +            assertEquals(1, view.shellText().count { it == QUESTION })
-+            assertEquals(1, view.shellText().count { it == WORD })
++            assertEquals(1, view.shellText().count { it == answers })
 +            view.tapShell(QUESTION)
 +            assertTrue(WRONG in view.shellText())
 +        }
@@ -1107,10 +1107,7 @@ index 00000000..f4e67492
 +            host: SurfaceHost<Target>,
 +        ) {
 +            val miss = LocalAnswerMiss.current
-+            Column {
-+                PrimaryButton(WRONG, { miss(owner.state.value) })
-+                PrimaryButton(ASIDE, { host.pin(true) })
-+            }
++            PrimaryButton(WRONG, { miss(owner.state.value) })
 +        }
 +    }
 +
@@ -1118,7 +1115,6 @@ index 00000000..f4e67492
 +        const val WORD = "LOOK"
 +        const val QUESTION = "Which bill is false?"
 +        const val WRONG = "This one"
-+        const val ASIDE = "Put aside"
 +        const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
 +
 +        // 79 letters at 24 in a second, in frames of 16 ms

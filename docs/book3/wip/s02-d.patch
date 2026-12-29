@@ -3676,10 +3676,10 @@ index 00000000..daaf289a
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
 new file mode 100644
-index 00000000..081ec50e
+index 00000000..50038cb3
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,173 @@
 +package studio.engine
 +
 +import studio.engine.HandOverStory.Companion.ASH
@@ -3816,7 +3816,10 @@ index 00000000..081ec50e
 +            night.keep("home")
 +            night.goOn()
 +            // The next line came and was not kept, and then the phone went out of his hand.
-+            val said = night.frame.texts(OpContext.InThread(NEIGHBOUR))
++            val rows =
++                night.frame.view
++                    .items(OpContext.InThread(NEIGHBOUR))
++            val said = rows.filterIsInstance<Item.Bubble>().map { it.text() }
 +            assertEquals(listOf("home", (unkept as Op.Say).words()), said)
 +            assertEquals(listOf("home"), night.reach())
 +            night.session.intent(Intent.Unlock())
