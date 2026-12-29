@@ -1,0 +1,70 @@
+package studio.surfaces.paper
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.kernel.AssetId
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+
+/** Every paper tool to its right answer without a drag and without eyes. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class PaperReaderTest {
+    @Test
+    fun aPieceIsLaidAgainstTheTearAndSaysWhereTheLightIs() =
+        PaperPlay.of(PaperSample.torn) {
+            assertFalse(says("Lay it against the tear"))
+            press("Half from the bin")
+            assertFalse(says("Use this piece"))
+            pick("Lay it against the tear")
+            assertFalse(state(), "The edges meet" in state())
+            pick("Use this piece")
+            assertEquals(listOf(Target.File(AssetId("far"))), sent)
+
+            press("Half from the coat")
+            pick("Lay it against the tear")
+            assertTrue(state(), "The edges meet" in state())
+            pick("Use this piece")
+            assertEquals(Target.File(AssetId("near")), sent.last())
+        }
+
+    @Test
+    fun aLetterIsFoldedAndPushedIntoBothEnvelopes() =
+        PaperPlay.of(PaperSample.folded) {
+            actions().forEach { check(it.action()) }
+            press("Small envelope")
+            pick("Slide it in")
+            assertTrue(says("Too wide by 50 mm"))
+            press("Long envelope")
+            pick("Slide it in")
+            assertTrue(says("It goes in"))
+            pick("Use this envelope")
+            assertEquals(listOf(Target.File(AssetId("long"))), sent)
+        }
+
+    @Test
+    fun aWordIsLaidOverABar() =
+        PaperPlay.of(PaperSample.covered) {
+            press("Covered, letters: 6")
+            pick("Norton")
+            pick("Use this bar")
+            val bar = Target.Hotspot(AssetId("receipt"), "bar-1")
+            assertEquals(listOf(Target.Against(ClaimId("norton"), bar)), sent)
+        }
+
+    @Test
+    fun habitsAreKeptAndTheMachineIsNamed() =
+        PaperPlay.of(PaperSample.machines) {
+            keep("Line gap")
+            keep("After a full stop")
+            pick("One machine")
+            val places = setOf("leading", "after-stop").map { Target.Hotspot(AssetId("second"), it) }
+            assertEquals(listOf(Target.Against(ClaimId("same"), SetOf(places.toSet()))), sent)
+        }
+}

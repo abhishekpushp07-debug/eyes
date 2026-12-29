@@ -4,6 +4,7 @@ import studio.kernel.Fold
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ControlTarget
 import studio.script.model.ir.Details
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.RegionAt
@@ -19,6 +20,7 @@ internal fun Target.holdingMatch(submitted: Target): Boolean =
         is Phrase -> accepts(submitted as? Phrase)
         is Details -> accepts(submitted as? Details)
         is SetOf -> accepts(submitted as? SetOf)
+        is Grounds -> accepts(submitted)
         is ControlTarget -> accepts(submitted as? ControlTarget)
         is ClauseTarget -> submitted is ClauseTarget && allows(submitted.picked)
         else -> timedMatch(submitted)
@@ -36,17 +38,19 @@ private fun Target.timedMatch(submitted: Target): Boolean =
 
 /** The words are folded, and no word more is allowed. */
 private fun Phrase.accepts(selected: Phrase?): Boolean =
-    selected != null && of.matches(selected.of) && Fold.tokens(words) == Fold.tokens(selected.words)
+    selected != null && of.matches(selected.of) && words.folded() == selected.words.folded()
+
+/** A mark such as three dots has no word in it and stands for itself. */
+private fun String.folded(): List<String> = Fold.tokens(this).ifEmpty { listOf(trim()) }
 
 private fun Details.accepts(selected: Details?): Boolean = selected != null && of.matches(selected.of)
 
-private fun SetOf.accepts(selected: SetOf?): Boolean =
-    selected != null && selected.items.size >= enough && selected.items.toList().fit(items.toList())
-
 /** Each selected thing needs a declared one of its own. Two loose declarations may both fit the same thing. */
-private fun List<Target>.fit(declared: List<Target>): Boolean {
-    val selected = firstOrNull() ?: return true
-    return declared.any { it.matches(selected) && drop(ONE).fit(declared - it) }
+private fun SetOf.accepts(selected: SetOf?): Boolean {
+    if (selected == null || selected.items.size !in enough..items.size) return false
+    val declared = items.toList()
+    val fitting = selected.items.map { thing -> declared.indices.filter { declared[it].matches(thing) } }
+    return pairUp(fitting).size == fitting.size
 }
 
 private fun ControlTarget.accepts(selected: ControlTarget?): Boolean {
@@ -78,5 +82,4 @@ private fun SpanTarget.accepts(selected: SpanTarget?): Boolean {
     return inside >= maxOf(outside, NOTHING)
 }
 
-private const val ONE = 1
 private const val NOTHING = 0L

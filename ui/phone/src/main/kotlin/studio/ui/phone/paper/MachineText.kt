@@ -19,6 +19,10 @@ import studio.script.model.story.TypeHabits
 public class MachineText(
     private val habits: TypeHabits? = null,
 ) {
+    /** Parts of the sheet's width and of the letter's height. Null leaves both to the page. */
+    public val margin: Float? get() = habits?.let { it.margin / WHOLE }
+    public val leading: Float? get() = habits?.let { SINGLE * it.leading / WHOLE }
+
     /** Every place on the line that shows the habit [trait]: sunken letters, pale letters, the room after a full stop. */
     public fun places(
         trait: String,
@@ -73,10 +77,12 @@ public class MachineText(
         private const val SAMPLE = "1"
         private const val PALE = 0.55f
         private const val TWELFTH = 1f / 12
+        private const val WHOLE = 100f
+        private const val SINGLE = 1.15f
 
         private val SUNK = SpanStyle(baselineShift = BaselineShift(-TWELFTH))
 
-        /** A full stop that ends a sentence. "3.45" has none. */
-        private val STOP = Regex("[.!?।] ")
+        /** A full stop that ends a sentence. "3.45" has none, and neither has "12. " where a paragraph is counted. */
+        private val STOP = Regex("(?<!^\\d{1,3})[.!?।] ")
     }
 }
