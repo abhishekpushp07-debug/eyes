@@ -269,14 +269,14 @@ Files:
 - `panel/src/main/kotlin/studio/panel/PanelRecord.kt`
 - `panel/src/test/kotlin/studio/panel/BrokenTest.kt`
 - `app/src/main/kotlin/studio/app/book3/PanelHost.kt`
-- `app/src/test/kotlin/studio/app/book3/PanelBrokenTest.kt`
+- `app/src/test/kotlin/studio/app/book3/PanelScreensTest.kt`
 
 When the app fell over, or an episode had to start again, or a save came back from its copy, that stands on the player's page with the line and the day, and nothing else: no message of the program,
 no name of a phone, no trace. Those are often the only sentences a tester never writes. Only with his yes to the counts, and he can read it like the rest.
 
 Done when:
 - [JVM] BrokenTest: three kinds, each once for one event, also after two starts; a file of Phase 57 without them is still read
-- [JVM] PanelBrokenTest: a crash with a sentence of the story in its message leaves the line and not the sentence
+- [JVM] PanelScreensTest: a crash with a sentence of the story in its message leaves the line and not the sentence
 
 ## P60.17 [U] :panel: Which phase a place belongs to
 
