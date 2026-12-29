@@ -44,7 +44,10 @@ public fun SessionState.unreadCount(thread: ThreadId): Int {
     return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
 }
 
-internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.ARCHIVE && this != ThreadKind.APP
+internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.APP && !silent()
+
+/** Nothing in it can be unread: an old conversation, or words that were spoken. */
+private fun ThreadKind.silent(): Boolean = this == ThreadKind.ARCHIVE || this == ThreadKind.CALL
 
 internal fun DirectorState.waitingIn(thread: ThreadId): Notice? =
     notices.lastOrNull { notice ->
@@ -110,7 +113,7 @@ internal fun RevealedWorld.collectIncomingMessages(
         if (!thread.preexisting && prefix.isEmpty()) continue
         val earlier = previous[thread.id] ?: persistentListOf()
         result[thread.id] =
-            if (thread.kind == ThreadKind.ARCHIVE) persistentListOf() else prefix.received(raw.player, through, earlier)
+            if (thread.kind.silent()) persistentListOf() else prefix.received(raw.player, through, earlier)
     }
     return result.build()
 }
@@ -208,7 +211,7 @@ private fun TitleSession.showsRow(
     thread: ThreadId,
     seq: Int,
 ): Boolean {
-    val rows = frame.view.items(OpContext.InThread(thread))
+    val rows = frame.view.lasting(thread)
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
     return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }

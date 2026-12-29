@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@Suppress("MagicNumber") // The words are the numbers.
 internal class SharedWordsTest {
     private fun shared(
         came: String,
@@ -39,6 +40,41 @@ internal class SharedWordsTest {
         assertEquals(emptyList(), shared("₹5000", "$5000"))
         assertEquals(listOf("मेरे पिताजी" to "मेरे पिताजी!"), shared("कल मेरे पिताजी आएंगे", "मेरे पिताजी!"))
     }
+
+    @Test
+    fun aSignAtAnotherLetterIsAnotherWord() {
+        for ((one, other) in listOf("चला" to "चाल", "काम" to "कमा", "कली" to "कील", "पता" to "पात")) {
+            assertEquals(emptyList(), shared("घर $one", "घर $other"), "$one $other")
+        }
+    }
+
+    @Test
+    fun aWordInAPairIsStillTheWord() =
+        assertEquals(1, shared("माता-पिता यहीं", "हम पिता यहीं").size, "two words in a row")
+
+    @Test
+    fun aHeartIsNoVowel() {
+        assertEquals(listOf("Nine sharp❤️" to "nine sharp"), shared("Nine sharp❤️", "nine sharp"))
+        assertEquals(listOf("shed 5️⃣" to "shed 5"), shared("shed 5️⃣", "shed 5"))
+    }
+
+    @Test
+    fun aSignWithASpaceIsStillTheSign() {
+        assertEquals(emptyList(), shared("₹ 500", "$ 500"))
+        assertEquals(1, shared("₹ 500", "₹500").size)
+    }
+
+    @Test
+    fun sameWordsInTwoCodings() = assertEquals(1, shared("ज़रूर कल", "\u091C\u093Cरूर कल").size)
+
+    @Test
+    fun capitalsWithASign() = assertEquals(1, shared("ÉTÉ LÀ", "été là").size)
+
+    @Test
+    fun aJoinerIsNoLetter() = assertEquals(1, sharedWords("क्\u200Dया हुआ", "क्या हुआ").size)
+
+    @Test
+    fun twoLettersWithTwoSignsTellNothing() = assertEquals(emptyList(), sharedWords("पिता!", "मेरे पिता?"))
 
     @Test
     fun aSingleShortWordIsNoTraceAndALongOneIs() {

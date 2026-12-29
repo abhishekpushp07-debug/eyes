@@ -13,6 +13,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a line of a paper, a row of a log | `line(receipt, 2)` `row(calls, 2)` | Counted from one. |
 | a row of an info page | `info(contact, notice)` | |
 | a place in a picture | `hotspot(note-photo, folder)` | |
+| a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+| a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
 | the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
 | one line of that panel | `detail(receipt, made)` | |
 | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
@@ -31,6 +33,11 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
 | a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. |
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
+| one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
+| a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
+
+**In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
+player handed in; which option he took stays true in any case.
 
 **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.

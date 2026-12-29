@@ -13,6 +13,8 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.save.SavedCardId
@@ -51,6 +53,7 @@ public data class Carry(
 
 @Serializable
 @Suppress("LongParameterList")
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class EpisodeResult(
     val carry: Carry,
     val stats: Stats,
@@ -59,6 +62,10 @@ public data class EpisodeResult(
     val playSeconds: Long = 0L,
     val journalHash: Long = 0L,
     val replay: Replay = Replay(),
+    /** The structure of the edition in which he played it, so that he can look back at it after a correction. */
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val edition: String = "",
 ) {
     public val flags: PersistentSet<FlagId> get() = carry.flags
 }

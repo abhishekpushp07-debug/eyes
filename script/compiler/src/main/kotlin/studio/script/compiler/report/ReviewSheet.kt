@@ -6,6 +6,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.Present
@@ -22,7 +23,7 @@ public object ReviewSheet {
         overridden: Set<SourceRef> = emptySet(),
     ) {
         val episodes = tree.episodes.mapNotNull { it.ast }
-        val beats = Beats(source.manifest, source.cast, episodes = episodes)
+        val beats = Beats(source.manifest, source.cast.withCalls(tree), episodes = episodes)
         val rows = ReviewRows(source, beats, overridden)
         for (episode in episodes) rows.collect(episode, tree.resolved.contexts)
         Files.createDirectories(directory)

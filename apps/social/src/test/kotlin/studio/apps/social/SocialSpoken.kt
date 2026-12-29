@@ -6,8 +6,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 
-/** What a screen reader finds, in its order. */
-internal fun SocialHost.said(): List<String> = nodes().flatMap(SemanticsNode::said)
+/** What a screen reader finds, in its order. A row that a list has ready but not placed has no size: nobody hears it. */
+internal fun SocialHost.said(): List<String> =
+    nodes()
+        .filterNot {
+            it.boundsInRoot.isEmpty
+        }.flatMap(SemanticsNode::said)
 
 internal fun SocialHost.press(label: String) {
     val press =

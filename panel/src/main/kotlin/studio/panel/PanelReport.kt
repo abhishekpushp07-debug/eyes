@@ -85,14 +85,18 @@ public class PanelReport private constructor(
 
         /** What each player says now, from all the files he handed in. */
         internal fun yesOf(files: List<PanelFile>): Map<BuildMark, PanelYes> =
-            files.groupBy { it.mark }.mapValues { Player(it.value).yes }
+            files.groupBy { it.mark }.mapValues { Player(it.value) { at -> at }.yes }
 
-        /** [files] in the order in which they arrived. Several files with one mark are one player. */
+        /**
+         * [files] in the order in which they arrived. Several files with one mark are one player. One line of a script can
+         * be several operations: [place] brings them together before anybody is counted, because counts cannot be added.
+         */
         public fun of(
             files: List<PanelFile>,
             today: PanelDay,
+            place: (PanelLine) -> PanelLine = { it },
         ): PanelReport {
-            val people = files.groupBy { it.mark }.values.map(::Player)
+            val people = files.groupBy { it.mark }.values.map { Player(it, place) }
             val counted = people.filter { it.yes.counts != null }
             val facts = counted.associateWith { it.facts(today) }
             val lines = facts.values.flatMap { it.keys }.toSortedSet(storyOrder)
@@ -116,6 +120,7 @@ private val PanelLine.whole: PanelEpisode get() = PanelEpisode(season, episode)
 /** Everything of one player, from however many files he handed in. */
 private class Player(
     files: List<PanelFile>,
+    private val place: (PanelLine) -> PanelLine,
 ) {
     val mark = files.first().mark
     val records = files.flatMap { it.records }.distinct().sortedBy { it.day }
@@ -123,16 +128,16 @@ private class Player(
 
     /** What he said last holds. That is the file that knows most, and of two alike the one that came later. */
     val yes = files.reversed().maxWith(compareBy({ it.lastDay() }, { it.records.size })).yes
-    private val finished = records.filterIsInstance<PanelRecord.Finished>().map { it.at }
+    private val finished = records.filterIsInstance<PanelRecord.Finished>().map { place(it.at) }
 
     private fun PanelFile.lastDay() = records.maxOfOrNull { it.day.number } ?: Int.MIN_VALUE
 
     /** The story runs forward, so whoever was at a later line of the same edition has come past this one. */
     fun reached(at: PanelLine): Boolean =
-        records.any { it.at.copy(line = at.line) == at && (it.at.line >= at.line || it.at in finished) }
+        records.map { place(it.at) }.any { it.copy(line = at.line) == at && (it.line >= at.line || it in finished) }
 
     fun facts(today: PanelDay): Map<PanelLine, Set<PanelFact>> {
-        val facts = records.groupBy({ it.at }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
+        val facts = records.groupBy({ place(it.at) }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
         silentAt(today)?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
         for (all in facts.values) if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
         return facts.filterValues { it.isNotEmpty() }
@@ -147,7 +152,7 @@ private class Player(
     private fun silentAt(today: PanelDay): PanelLine? {
         val last = records.lastOrNull() ?: return null
         val silent = today.number - last.day.number >= PanelReport.SILENT_DAYS
-        return last.at.takeIf { at -> silent && finished.none { it.whole == at.whole } }
+        return place(last.at).takeIf { at -> silent && finished.none { it.whole == at.whole } }
     }
 
     private fun Set<PanelFact>.isTriedInVain() = any { it is PanelFact.Missed } && none { it is PanelFact.Solved }
@@ -171,7 +176,7 @@ private fun PanelRecord.facts(): List<PanelFact> =
             listOf(PanelFact.Solved(hint))
         }
 
-        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Finished -> {
+        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Broken, is PanelRecord.Finished -> {
             emptyList()
         }
     }

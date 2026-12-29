@@ -90,7 +90,8 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         prefix: String,
     ) {
         archive.entries().asSequence().forEach { refuseFixture(it.name) }
-        val inventory = ReleaseTitleInventory(requestedTitles.get())
+        val seals = ReleaseSeals.of(archive, prefix, requestedTitles.get())
+        val inventory = ReleaseTitleInventory(requestedTitles.get(), seals)
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
@@ -100,10 +101,10 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
             if (prefix.isEmpty()) requireOpenInPlace(entry)
-            val bytes = archive.getInputStream(entry).use { it.readReleaseEntry(name) }
+            val bytes = archive.getInputStream(entry).use { seals.read(name, it) }
             if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
             libraries?.checkApkLibrary(name, bytes)
-            inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals)
+            seals.hold(name, bytes) { inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals) }
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
         inventory.verify()

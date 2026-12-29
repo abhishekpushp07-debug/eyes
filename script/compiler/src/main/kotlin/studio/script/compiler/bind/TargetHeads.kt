@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import studio.kernel.AppId
 import studio.kernel.SourceRef
+import studio.script.compiler.paper.PaperHeads
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
@@ -52,6 +53,11 @@ internal object TargetHeads {
             TargetHead("side(attic, left)", SoundTargets::side),
             TargetHead("recording(stair)", SoundTargets::recording),
             TargetHead("order(gate: one, yard: two)", FieldTargets::order),
+            TargetHead("same(note, letter, 3)", PaperHeads::same),
+            TargetHead("apart(note, letter, 3)", PaperHeads::apart),
+            TargetHead("paper(pad, number)", PaperHeads::paper),
+            TargetHead("spot(storeroom, crate)", PlaceHeads::spot),
+            TargetHead("length(storeroom, hatch-a, hatch-b)", PlaceHeads::length),
         ).associateBy { it.example.substringBefore('(') }
 }
 
