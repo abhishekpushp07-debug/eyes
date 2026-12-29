@@ -22,6 +22,7 @@ internal fun Playback.enqueueInput(step: Step) {
         }
 
         is Block.NeedsChoice -> {
+            enqueueDeadline(block.interaction)
             val question = step.world.pending.attempt(block.interaction)
             enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL)
         }

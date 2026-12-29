@@ -53,7 +53,7 @@ internal class SessionActor(
     internal var journal: Journal = Journal()
         private set
 
-    val presenter = SessionDirector(title, clock, sleeper, autoSend)
+    val presenter = SessionDirector(title, clock, sleeper, autoSend, ::expire)
     private var seed = seed
     private var opening = world
     private var openingCarry = carry
@@ -251,6 +251,7 @@ internal class SessionActor(
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
+        if (tooLate(input)) return output.reject("Time has run out")
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         mediaOrigins.append(step)

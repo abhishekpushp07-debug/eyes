@@ -83,6 +83,7 @@ internal class SessionDirector(
     private val clock: WallClock,
     private val sleeper: Sleeper,
     private var autoSend: Boolean,
+    private val expire: (CoroutineScope, Int) -> Unit,
 ) {
     fun setAutoSend(
         loop: RevealLoop,
@@ -115,6 +116,7 @@ internal class SessionDirector(
                     sends.trySend(Unit)
                     submit(owner)
                 },
+                expire = { interaction -> expire(owner, interaction) },
             )
         return ActiveEpisode(owner, director, sends)
     }
