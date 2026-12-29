@@ -17,7 +17,7 @@ import intake  # noqa: E402
 import make_film  # noqa: E402
 
 FILMS = tomllib.loads((HERE / "films.toml").read_text("utf-8"))
-SIZES = {"small": (640, 360), "large": (960, 540)}
+SIZES = {"": (640, 360), ".large": (960, 540)}
 WIDE, HIGH = 320, 180
 UNIT = WIDE // 16
 CLEAR = 20  # A difference of brightness that the encoder alone hardly makes.
@@ -29,7 +29,7 @@ def setUpModule():
     def one(name):
         film = make_film.Film(FILMS, name)
         make_film.write(film, OUT / f"{name}.mp4")
-        intake.intake(Namespace(source=OUT / f"{name}.mp4", id=name, out=OUT, kind="clip", source_kind="composed",
+        intake.intake(Namespace(source=OUT / f"{name}.mp4", id=name, out=OUT, kind="clip", episode=1, source_kind="composed",
                                 by="tests", licence="own work", tool=None, consent=None, date="2026-01-01", mute=False))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, FILMS))
@@ -42,7 +42,7 @@ def tearDownModule():
 @functools.lru_cache(maxsize=None)
 def shown(name, size):
     """Every frame of the finished film as numbers, brought to one small size."""
-    found = intake.stills(OUT / f"{name}.{size}.mp4", WIDE, HIGH, range(1 << 12))
+    found = intake.stills(OUT / f"assets/clip/e1/{name}{size}.mp4", WIDE, HIGH, range(1 << 12))
     return [np.asarray(found[at].convert("L"), dtype=int) for at in range(len(found))]
 
 
@@ -118,7 +118,7 @@ class MakeFilmTest(unittest.TestCase):
 
     def test_every_frame_number_survives_both_sizes(self):
         for size, (wide, high) in SIZES.items():
-            film = intake.stills(OUT / f"street-count.{size}.mp4", wide, high, range(1000))
+            film = intake.stills(OUT / f"assets/clip/e1/street-count{size}.mp4", wide, high, range(1000))
             self.assertEqual(list(range(150)), [make_film.read_number(film[at]) for at in range(len(film))])
 
     def test_a_damaged_number_is_no_number(self):

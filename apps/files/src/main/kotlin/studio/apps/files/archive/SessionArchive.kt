@@ -18,6 +18,7 @@ import studio.script.model.ir.SeedEntry
 internal fun RevealedArchive.Companion.openSession(
     file: AssetId,
     session: TitleSession,
+    alive: () -> Unit = {},
     visible: () -> FilesList<AssetId, FileDef>,
 ): RevealedArchive? {
     val original = session.state.value
@@ -29,7 +30,7 @@ internal fun RevealedArchive.Companion.openSession(
         val state = session.state.value
         if (state.playback == playback && state.available()) inventory else hidden
     }
-    return open(file, guarded, original.view::archiveEntries)
+    return open(file, guarded, alive, original.view::archiveEntries)
 }
 
 private fun SessionState.available(): Boolean =

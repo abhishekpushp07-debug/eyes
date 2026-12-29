@@ -4,6 +4,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.ContactId
@@ -19,11 +20,16 @@ import studio.script.model.ThreadIdSerializer
 /** Every phone that the player ever holds. A title without this table is one phone and behaves as before. */
 @Serializable
 public data class PhonesTable(
+    @SerialName("phone")
     @Serializable(with = FrozenListSerializer::class)
     val devices: List<Device>,
 ) {
     init {
-        require(devices.isNotEmpty() && devices.distinctBy { it.id }.size == devices.size)
+        require(
+            devices.isNotEmpty() && devices.distinctBy { it.id }.size == devices.size,
+        ) { "Each phone has its own id" }
+        // The id of a conversation begins with the phone it lies on, up to the first hyphen.
+        require(devices.none { '-' in it.id.value }) { "The id of a phone is one word without a hyphen" }
         val threads = devices.flatMap { it.threads }
         require(threads.distinct().size == threads.size) { "A conversation lies on exactly one phone" }
     }
@@ -41,7 +47,8 @@ public data class PhonesTable(
 
 /**
  * One phone. The same two people may write to each other on two phones: these are two conversations with two ids.
- * [names] holds only the contacts that this phone has saved under another name than the cast gives them.
+ * [threads] follow from the script, nobody types them. [names] holds only the contacts that this phone has saved under
+ * another name than the cast gives them. A guest is somebody who holds this phone for a while without owning it.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -50,7 +57,7 @@ public data class Device(
     val id: PhoneId,
     val owner: ContactId,
     @Serializable(with = FrozenListSerializer::class)
-    val threads: List<ThreadId>,
+    val threads: List<ThreadId> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val skin: PhoneSkin = PhoneSkin.TOUCH,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -58,6 +65,9 @@ public data class Device(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenMapSerializer::class)
     val names: Map<ContactId, String> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = FrozenListSerializer::class)
+    val guests: List<ContactId> = emptyList(),
 )
 
 /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
