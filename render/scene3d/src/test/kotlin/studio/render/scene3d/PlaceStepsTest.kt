@@ -57,7 +57,7 @@ internal class PlaceStepsTest {
             camera.zoom(0.5)
             camera.frames(0.01)
             val stand = room.stands.first { PlaceView.Inside(it.id) == camera.view }
-            assertEquals(PlaceSight(stand.eye, PlaceLook(heading.toDouble()), 75.0, 0.75), camera.sight())
+            assertEquals(PlaceSight(stand.eye, PlaceLook(heading.toDouble()), 75.0, 0.75, 1 / 3.0), camera.sight())
             camera.reset()
             camera.frames(0.01)
             assertEquals(stand.still, camera.sight())

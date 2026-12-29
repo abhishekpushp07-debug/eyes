@@ -4,6 +4,7 @@ import studio.render.scene3d.api.PlaceLevel
 import studio.render.scene3d.api.PlaceScene
 import studio.render.scene3d.api.PlaceStand
 import studio.render.scene3d.api.PlaceView
+import studio.render.scene3d.api.STAND_HORIZON
 import studio.render.scene3d.api.ScenePoint
 import kotlin.math.atan
 import kotlin.math.hypot
@@ -20,14 +21,15 @@ private const val PLAN_ANGLE = 10.0
 private const val PLAN_SHARE = 0.88
 private const val WIDEST = 90.0
 
-/** The numbers of a stance: the pivot, half the height of the picture at the pivot and the opening angle. */
+/** The numbers of a stance: the pivot, half the height of the picture at the pivot, the opening angle and eye level. */
 internal object Feet {
     const val X = 0
     const val Y = 1
     const val Z = 2
     const val SPAN = 3
     const val ANGLE = 4
-    const val COUNT = 5
+    const val HORIZON = 5
+    const val COUNT = 6
 }
 
 /** How each view of a place fits into a picture of any shape. */
@@ -51,7 +53,7 @@ internal class PlaceFrames(
     ): DoubleArray {
         when (view) {
             is PlaceView.Inside -> {
-                feet.set(stand(view)?.eye ?: middle, NOTHING, insideAngle(aspect))
+                feet.set(stand(view)?.eye ?: middle, NOTHING, insideAngle(aspect), STAND_HORIZON)
             }
 
             is PlaceView.Above -> {
@@ -75,6 +77,12 @@ internal class PlaceFrames(
         return minOf(WIDEST, opening(slope(still.angle) * still.aspect / aspect))
     }
 
+    /** Degrees from the lower to the upper edge, which lie at different heights above and below eye level. */
+    fun insideHeight(aspect: Double): Double {
+        val whole = slope(insideAngle(aspect)) * TWICE
+        return Math.toDegrees(atan(whole * STAND_HORIZON) + atan(whole * (WHOLE - STAND_HORIZON)))
+    }
+
     /** Half the height of a picture that holds the place from every side. */
     private fun around(aspect: Double): Double {
         val short = slope(MODEL_ANGLE) * minOf(WHOLE, aspect)
@@ -85,10 +93,12 @@ internal class PlaceFrames(
         pivot: ScenePoint,
         span: Double,
         angle: Double,
+        horizon: Double = HALF,
     ) {
         pivot.into(this)
         this[Feet.SPAN] = span
         this[Feet.ANGLE] = angle
+        this[Feet.HORIZON] = horizon
     }
 }
 
