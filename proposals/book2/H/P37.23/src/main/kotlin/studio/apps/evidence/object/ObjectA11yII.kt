@@ -69,6 +69,8 @@ internal class ObjectA11yII(
     private val validLights = directions.map { it.first }.distinctLabels()
     private var token: Any? = null
     private val previous = arrayOfNulls<String>(items.size)
+    private var bound: StateSwitch? = null
+    private var pendingLight: Pair<Float, Float>? = null
 
     private fun List<String>.distinctLabels() = none { it.isBlank() } && distinct().size == size
 
@@ -95,12 +97,38 @@ internal class ObjectA11yII(
             close()
             return null
         }
-        return show(Shown(state, entriesByState[state].orEmpty(), kept))
+        return bind(Shown(state, entriesByState[state].orEmpty(), kept), null, null, viewer)
+    }
+
+    /** The handle sends absolute angles, so a later step supersedes any undrawn change. */
+    fun queueLight(viewer: StateSwitch, azimuth: Float, elevation: Float): Boolean {
+        if (viewer !== bound || directions.isEmpty() || viewer.frame() == null ||
+            !azimuth.isFinite() || elevation !in 5f..80f
+        ) return false
+        pendingLight = azimuth to elevation
+        return true
+    }
+
+    /** Before drawing, merge the latest key into the first settled layer's own pose. */
+    fun prepareFrame(viewer: StateSwitch, elapsedMs: Long = 0): StateSwitch.Frame? {
+        if (viewer !== bound) return null
+        val frame = viewer.frame(elapsedMs) ?: return null
+        val (azimuth, elevation) = pendingLight ?: return frame
+        if (frame.incoming != null) return frame
+        val pose = frame.shown.pose.copy(lightAzimuth = azimuth, lightElevation = elevation)
+        if (!viewer.updatePose(pose)) return frame
+        pendingLight = null
+        return viewer.frame()
     }
 
     /** Rebind only after a state, still or link change actually reaches the screen. Retire stale callbacks first. */
-    fun show(first: Shown, second: Shown? = null, linked: Boolean? = null): Screen? {
+    fun show(first: Shown, second: Shown? = null, linked: Boolean? = null): Screen? =
+        bind(first, second, linked, null)
+
+    private fun bind(first: Shown, second: Shown?, linked: Boolean?, viewer: StateSwitch?): Screen? {
         token = null
+        if (bound !== viewer) pendingLight = null
+        bound = viewer
         val rows = listOfNotNull(first, second)
         if (items.size != rows.size || (items.size == 2) != (pair != null) || (pair != null) != (linked != null) ||
             !items.map { it.asset }.distinctLabels() || !validLights ||
@@ -159,6 +187,8 @@ internal class ObjectA11yII(
 
     fun close() {
         token = null
+        bound = null
+        pendingLight = null
         previous.fill(null)
     }
 }

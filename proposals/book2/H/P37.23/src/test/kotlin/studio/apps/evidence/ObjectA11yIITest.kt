@@ -153,13 +153,16 @@ class ObjectA11yIITest {
         assertTrue(speech.isEmpty())
     }
 
-    private fun stepped(item: Item, handle: LightHandle?) =
+    private fun stepped(item: Item, handle: LightHandle?, viewer: StateSwitch? = null) =
         ObjectA11yII(item, light = handle?.let { light }, send = { request ->
             if (request is Request.SetLight) {
                 checkNotNull(handle).step(request.step(
                     counterclockwise = COUNTERCLOCKWISE, clockwise = CLOCKWISE, raise = RAISE, lower = LOWER,
                 ))
-            } else requests.add(request)
+            } else {
+                requests.add(request)
+                if (request is Request.Select) assertTrue(checkNotNull(viewer).select(request.state))
+            }
         }, announce = speech::add)
 
     @Test fun namedStepsWrapClampAndRetireWithoutExtraFrames() {
@@ -184,26 +187,39 @@ class ObjectA11yIITest {
         assertTrue(requests.isEmpty() && speech.isEmpty())
     }
 
-    @Test fun steppedLightFindsTheMatchingStillAndKeepsSpeechAndPicksOnTheShownState() {
-        val start = ViewPose(42f, 12f, 1.5f, "s1", 90f, 10f)
+    private val start = ViewPose(42f, 12f, 1.5f, "s1", 90f, 10f)
+
+    private fun heldViewer(): StateSwitch {
         val states = tag.states.map { choice ->
-            val pose = start.copy(state = choice.id)
+            val pose = if (choice.id == "s1") start else start.copy(state = choice.id, yaw = 73f)
             StateSwitch.State(choice.id, choice.label, listOf(
                 StateSwitch.Still("home", pose),
                 StateSwitch.Still("rake", pose.copy(lightElevation = 5f)),
+                StateSwitch.Still("side", pose.copy(lightAzimuth = 105f, lightElevation = 5f)),
             ))
         }
-        val viewer = StateSwitch(tag.asset, states, start, live = true)
-        var dirty = 0
+        return StateSwitch(tag.asset, states, start, live = true)
+    }
+
+    private var dirty = 0
+
+    private fun heldControls(viewer: StateSwitch): ObjectA11yII {
+        lateinit var ui: ObjectA11yII
         lateinit var handle: LightHandle
         handle = LightHandle.create(true, "Light", 90.0, 10.0) {
             dirty++
-            assertTrue(viewer.updatePose(handle.key.pose(viewer.frame()!!.shown.pose)))
+            assertTrue(ui.queueLight(viewer, handle.key.azimuth, handle.key.elevation.toFloat()))
         }!!
-        val ui = stepped(tag, handle)
+        ui = stepped(tag, handle, viewer)
+        return ui
+    }
+
+    @Test fun steppedLightFindsTheMatchingStillAndKeepsSpeechAndPicksOnTheShownState() {
+        val viewer = heldViewer()
+        val ui = heldControls(viewer)
         val live = ui.showState(viewer, entries)!!
         assertTrue(live.lights.single { it.label == "Low" }.activate())
-        assertEquals(start.copy(lightElevation = 5f), viewer.frame()!!.shown.pose)
+        assertEquals(start.copy(lightElevation = 5f), ui.prepareFrame(viewer)!!.shown.pose)
         viewer.useStills()
         val still = ui.showState(viewer, entries)!!
         assertEquals("rake", viewer.frame()!!.shown.still)
@@ -211,7 +227,7 @@ class ObjectA11yIITest {
         assertTrue(still.lights.single { it.label == "Low" }.activate())
         assertEquals(1, dirty)
         assertTrue(still.lights.single { it.label == "From above" }.activate())
-        assertEquals(StateSwitch.Layer(start, "home"), viewer.frame()!!.shown)
+        assertEquals(StateSwitch.Layer(start, "home"), ui.prepareFrame(viewer)!!.shown)
         assertEquals(2, dirty)
         val home = ui.showState(viewer, entries)!!
         val face = home.objects.single().parts.single { it.action.label == "Face" }
@@ -219,6 +235,85 @@ class ObjectA11yIITest {
         assertTrue(face.action.activate())
         assertEquals(listOf("Before", "0 4"), speech)
         assertEquals(listOf(Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun latestLightDuringWipeSurvivesLossAndUsesTheNewStatesOwnCamera() {
+        val viewer = heldViewer()
+        val ui = heldControls(viewer)
+        val live = ui.showState(viewer, entries)!!
+        assertTrue(live.objects.single().states.single { it.action.label == "After" }.action.activate())
+        val mid = ui.prepareFrame(viewer, 110)!!
+        assertEquals(.5f, mid.fraction)
+        assertTrue(live.lights.single { it.label == "Low" }.activate())
+        assertTrue(live.lights.single { it.label == "From right" }.activate())
+        assertSame(mid, ui.prepareFrame(viewer))
+        viewer.useStills()
+        val fallback = ui.prepareFrame(viewer)!!
+        assertEquals(.5f, fallback.fraction)
+        assertEquals(StateSwitch.Layer(start, "home"), fallback.shown)
+        assertEquals("home", fallback.incoming!!.still)
+        val still = ui.showState(viewer, entries)!!
+        assertFalse(live.lights.first().activate())
+        assertTrue(still.objects.single().parts.last().readEntry!!.invoke())
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertSame(fallback.shown, ui.prepareFrame(viewer, 219)!!.shown)
+        val settled = ui.prepareFrame(viewer, 220)!!
+        val expected = start.copy(state = "s2", yaw = 73f, lightAzimuth = 105f, lightElevation = 5f)
+        assertEquals(StateSwitch.Layer(expected, "side"), settled.shown)
+        assertSame(settled, ui.prepareFrame(viewer))
+        assertEquals(listOf("Before", "0 4"), speech)
+        val after = ui.showState(viewer, entries)!!.objects.single()
+        assertFalse(still.lights.last().activate())
+        assertFalse(still.objects.single().parts.last().readEntry!!.invoke())
+        assertEquals("After", after.states.single { it.selected }.action.label)
+        assertTrue(after.parts.last().readEntry!!.invoke())
+        assertTrue(after.parts.last().action.activate())
+        assertEquals(listOf("Before", "0 4", "After", "0 7"), speech)
+        assertEquals(listOf(Request.Select("a", "s2"), Request.Pick("a", "p3")), requests)
+        assertEquals(2, dirty)
+    }
+
+    @Test fun cancelledScrubUsesLatestStillLightOnTheOriginalState() {
+        val viewer = heldViewer()
+        val ui = heldControls(viewer)
+        val live = ui.showState(viewer, entries)!!
+        assertTrue(viewer.scrub("s2", .75f))
+        assertTrue(live.lights.last().activate())
+        viewer.useStills()
+        val still = ui.showState(viewer, entries)!!
+        assertTrue(still.lights.single { it.label == "From right" }.activate())
+        assertFalse(ui.queueLight(viewer, Float.NaN, 5f))
+        assertFalse(ui.queueLight(viewer, 90f, 81f))
+        assertEquals(.75f, ui.prepareFrame(viewer, 500)!!.fraction)
+        viewer.release(false)
+        val expected = start.copy(lightAzimuth = 105f, lightElevation = 5f)
+        assertEquals(StateSwitch.Layer(expected, "side"), ui.prepareFrame(viewer)!!.shown)
+        val group = ui.showState(viewer, entries)!!.objects.single()
+        assertTrue(group.states.first().selected)
+        assertTrue(group.parts.last().readEntry!!.invoke())
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun replacingClosingOrLeavingTheSwitchDropsUndrawnLightAndStaleActions() {
+        val viewer = heldViewer()
+        val other = heldViewer()
+        val ui = heldControls(viewer)
+        for (leave in listOf<() -> Unit>({ ui.showState(other) }, { ui.close() }, { ui.show(Shown("s1")) })) {
+            val screen = ui.showState(viewer, entries)!!
+            assertTrue(viewer.scrub("s2", .5f))
+            assertTrue(screen.lights.first().activate())
+            leave()
+            assertFalse(screen.lights.last().activate())
+            assertFalse(screen.objects.single().parts.last().readEntry!!.invoke())
+            assertFalse(ui.queueLight(viewer, 90f, 5f))
+            assertNull(ui.prepareFrame(viewer))
+            viewer.release(false)
+            assertNotNull(ui.showState(viewer, entries))
+            assertEquals(start, ui.prepareFrame(viewer)!!.shown.pose)
+        }
+        assertEquals(3, dirty)
+        assertTrue(requests.isEmpty())
     }
 
     @Test fun fixedOrUnusableHandleLeavesThePartListAvailableWithoutLightActions() {
