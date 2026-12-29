@@ -1,0 +1,33 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
+@@ -53,15 +53,23 @@
+         outcome: String,
+         context: Context,
+     ): List<Segment> =
+-        buildList {
+-            var previous: ContactId? = null
+-            for (beat in Split.outsideQuotes(outcome).value) {
+-                for (segment in read(beat, context, previous)) {
+-                    add(segment)
+-                    if (segment.speaker != null || segment.kind == "narration.foreign") previous = segment.speaker
+-                }
++        buildList { forEachBeat(outcome, context) { _, parts -> addAll(parts) } }
++
++    // Preserve original speaker history even when a caller redirects a beat.
++    internal fun forEachBeat(
++        outcome: String,
++        context: Context,
++        emit: (Int, List<Segment>) -> Unit,
++    ) {
++        var previous: ContactId? = null
++        for ((index, beat) in Split.outsideQuotes(outcome).value.withIndex()) {
++            val parts = read(beat, context, previous)
++            emit(index + 1, parts)
++            for (segment in parts) {
++                if (segment.speaker != null || segment.kind == "narration.foreign") previous = segment.speaker
+             }
+         }
++    }
+ 
+     private fun read(
+         beat: String,

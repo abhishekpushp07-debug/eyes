@@ -11,6 +11,15 @@ import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item.Choice
 import studio.script.compiler.ast.Option
+import studio.script.compiler.lower.Outcomes
+import studio.script.compiler.lower.lowerReply
+import studio.script.compiler.resolve.Context
+import studio.script.compiler.sem.Beats
+import studio.script.compiler.bind.DeliverBinding
+import studio.script.model.*
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.DeliverBinding.Step
@@ -84,5 +93,63 @@ class DeliveryRoutesTest {
     @Test fun collidingSourcesCannotLeakARouteToAnUnlistedOption() {
         val collision = second.copy(options = listOf(second.options.first(), first.options.last()))
         assertEquals(ProblemCode.BIND_DUPLICATE_KEY, read(last = collision).problemsOrEmpty().single().code)
+    }
+
+    private val origin = ThreadId("origin")
+    private val me = ContactId("me")
+    private val local = ContactId("local")
+    private val cast = Cast(
+        listOf(Contact(me, "Me", ContactKind.ME), Contact(peer, "Peer", ContactKind.OTHER),
+            Contact(local, "Local", ContactKind.OTHER)),
+        listOf(Thread(origin, setOf(me, local), ThreadKind.DIRECT), Thread(inbox, setOf(peer), ThreadKind.GROUP)),
+    )
+    private val beats = Beats(TitleManifest(), cast)
+    private val context = Context.InThread(origin)
+    private fun say(id: ContactId, text: String) = Op.Say(id, Body.Text(text))
+    private fun enter(id: ThreadId) = Op.Enter(OpContext.InThread(id))
+
+    @Test fun matchedTablesLowerOnlyTheSelectedReplyAndRestoreItsOrigin() {
+        val routes = read().getOrNull()!!
+        fun lower(i: Int) = Outcomes().lowerReply(beats, first.options[i], context, me, "Tap", routes)
+        assertEquals(
+            listOf(say(me, "Tap"), enter(inbox), say(peer, "  first · Green  "), enter(origin),
+                Op.Narrate(listOf("Local"))),
+            lower(1),
+        )
+        assertEquals(
+            listOf(say(me, "Tap"), Op.Narrate(listOf("Peer: \"  first · Blue  \"")), Op.Narrate(listOf("Local"))),
+            lower(0),
+        )
+    }
+
+    private fun lowerThird(text: String, target: ThreadId = inbox): List<Op> {
+        val option = first.options.first().copy(outcome = text)
+        val steps = DeliverBinding.lower(
+            text, listOf(DeliverBinding.Request(3, target, option.ref)), me,
+            { cast.resolve(it)?.id }, cast.threads.associate { it.id to it.members },
+        ).getOrNull()!!
+        return Outcomes().lowerReply(beats, option, context, me, null, mapOf(option.ref to steps))
+    }
+
+    @Test fun redirectedSpeechCannotStealLocalContinuationsOrTurnItsTailIntoAnEvent() {
+        val raw = """Local: "one" · "two" · Peer: "  x · y  " typing · "three" · Local: "four" · "five" """
+        assertEquals(
+            listOf(say(local, "one"), say(local, "two"), enter(inbox), say(peer, "  x · y  "), enter(origin),
+                Op.Narrate(listOf("typing")), Op.Narrate(listOf("\"three\"")), say(local, "four"), say(local, "five")),
+            lowerThird(raw),
+        )
+    }
+
+    @Test fun lastBeatRestoresBeforeDelay() {
+        assertEquals(
+            listOf(Op.Narrate(listOf("A")), Op.Narrate(listOf("B")), enter(inbox), say(peer, "x"), enter(origin),
+                Op.Hold(2), Op.Narrate(listOf("pause"))),
+            lowerThird("""A · B · Peer: "x" pause"""),
+        )
+    }
+
+    @Test fun sameThreadKeepsBareSpeechAndAvoidsRedundantEnters() {
+        val raw = """A · B · Local: "x" · "y" """
+        assertEquals(Outcomes().lower(beats.split(raw, context), me, null), lowerThird(raw, origin))
     }
 }

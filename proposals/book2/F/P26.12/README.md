@@ -37,3 +37,19 @@ GNU sed and both proposal directories. The harness uses temporary compiler sourc
 and synthetic season inputs. The test reverses two tables with the same prompt,
 routes different options and checks the exact spaces and separator inside speech.
 The original check.sh still tests the standalone delivery planner.
+
+### Lowering a validated episode
+
+Apply Beats.patch and Lowering.patch to temporary compiler sources in addition
+to both registry patches. Pass the successful deliveryRoutes value from the
+same immutable episode to the internal Lowering.lower overload as deliveries.
+The default empty map leaves every outcome on the ordinary path. Never reuse a
+map across edits. The caller still owns membership, validation and activation.
+
+The combined check now compiles the patched Beats, the original Outcomes,
+the route consumer and IR. It applies the Lowering call-site patch without
+building the full episode compiler. Test-only cast, thread contexts, event
+grammar, delay hints and season fixtures stand in for external inputs.
+The expected sequence for a foreign reply is Enter(target), Say, Enter(origin)
+before any tail. Speaker inference runs in the original context throughout.
+No notice display, director focus, pack validation or chapter check is implied.

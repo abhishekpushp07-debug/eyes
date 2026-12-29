@@ -1,0 +1,39 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
+@@ -8,6 +8,7 @@
+ import studio.script.compiler.ast.EpisodeAst
+ import studio.script.compiler.ast.Item
+ import studio.script.compiler.ast.Option
++import studio.script.compiler.bind.DeliverBinding.Step
+ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.actionGlyph
+ import studio.script.compiler.bind.forwardedCount
+@@ -57,9 +58,10 @@
+         season: SeasonTree,
+         episode: SeasonEpisode,
+         history: SeedHistory?,
++        deliveries: Map<SourceRef, List<Step>> = emptyMap(),
+     ): Outcome<LoweredEpisode> {
+         val ast = episode.ast ?: return Outcome.Err(episode.problems)
+-        return LoweringRun(source, season, episode, ast, history).run()
++        return LoweringRun(source, season, episode, ast, history, deliveries).run()
+     }
+ }
+ 
+@@ -69,6 +71,7 @@
+     private val episode: SeasonEpisode,
+     private val ast: EpisodeAst,
+     private val history: SeedHistory?,
++    private val deliveries: Map<SourceRef, List<Step>>,
+ ) {
+     private val overrides = episode.bindings.overrides
+     private val ops = mutableListOf<Op>()
+@@ -266,7 +269,7 @@
+                 ?: if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
+             effects?.flags.orEmpty(),
+             effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
+-            outcome = outcomes.lower(beats.split(option.outcome, context), player, say),
++            outcome = outcomes.lowerReply(beats, option, context, player, say, deliveries),
+             glyph = settings?.actionGlyph(say, option.ref, problems),
+         )
+     }
