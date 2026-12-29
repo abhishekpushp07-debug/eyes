@@ -1,0 +1,23 @@
+--- a/script/model/src/main/kotlin/studio/script/model/TitleManifest.kt
++++ b/script/model/src/main/kotlin/studio/script/model/TitleManifest.kt
+@@ -59,4 +59,7 @@
+     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+     val showPatience: Boolean = true,
++    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
++    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
++    val film: OpeningFilm? = null,
+ ) {
+     public constructor(
+@@ -85,4 +88,6 @@
+         @IntroducedAt("1.2")
+         showPatience: Boolean = true,
++        @IntroducedAt("1.3")
++        film: OpeningFilm? = null,
+     ) : this(
+         id,
+@@ -108,4 +113,5 @@
+         toolMiss,
+         showPatience,
++        film,
+     )
+ 
