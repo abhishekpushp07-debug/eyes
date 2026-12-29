@@ -1,0 +1,99 @@
+package studio.apps.recorder
+
+import kotlin.test.*
+import studio.apps.recorder.live.LiveRecording
+import studio.apps.recorder.live.StopControl.Feedback.*
+import studio.apps.recorder.live.StopControl.Hand
+import studio.engine.query.RecordingRow
+import studio.engine.session.RecorderState
+import studio.kernel.ThreadId
+
+class LiveRecordingTest {
+    private val thread = ThreadId("room")
+    private val state = RecorderState.Live(thread, "Room", 0L, null)
+    private var selected: LiveRecording.Frame? = null
+    private var acts = 0
+    private val take = LiveRecording(thread, { selected }) { acts++ }
+    private val stop = take.stop
+    private fun show(hand: Hand) = take.Frame(state, emptyList(), hand, 0).also { selected = it }
+
+    @Test fun earlyShakeAndOneActOnlyOnTheAwaitingFrame() {
+        val early = show(Hand.INERT)
+        assertFalse(stop.enabled(early))
+        assertEquals(SHAKE, stop.press(early))
+        val ready = show(Hand.AWAITING_RECORDER_STOP)
+        assertEquals(IGNORED, stop.press(early))
+        assertEquals(0, acts)
+        assertTrue(stop.enabled(ready))
+        assertEquals(ACT, stop.press(ready))
+        assertEquals(IGNORED, stop.press(ready))
+        assertEquals(IGNORED, stop.press(show(Hand.AWAITING_RECORDER_STOP)))
+        assertEquals(1, acts)
+    }
+
+    @Test fun nudgeIsOncePerTakeEvenAcrossPauseAndReopen() {
+        val first = show(Hand.NUDGED_RECORDER_STOP)
+        assertTrue(stop.takePulse(first))
+        assertFalse(stop.takePulse(first))
+        assertEquals(IGNORED, stop.press(show(Hand.BLOCKED)))
+        val second = show(Hand.NUDGED_RECORDER_STOP)
+        assertFalse(stop.takePulse(second))
+        assertEquals(IGNORED, stop.press(first))
+        selected = null
+        assertEquals(IGNORED, stop.press(second))
+        assertEquals(0, acts)
+    }
+
+    @Test fun identicalThreadAndLabelCannotTransferAuthority() {
+        val old = show(Hand.AWAITING_RECORDER_STOP)
+        val other = LiveRecording(thread, { selected }) { error("foreign grant") }
+        val fresh = other.Frame(state, emptyList(), old.hand, 0)
+        selected = fresh
+        assertNull(take.frame())
+        assertEquals(IGNORED, stop.press(old))
+        assertEquals(IGNORED, stop.press(fresh))
+        assertEquals(IGNORED, other.stop.press(old))
+        assertEquals(0, acts)
+    }
+
+    @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {
+        val live = LiveRecording(thread, { selected }) { frame ->
+            acts++
+            assertEquals(IGNORED, frame.take.stop.press(frame))
+            error("lost acknowledgement")
+        }
+        val first = live.Frame(state, emptyList(), Hand.AWAITING_RECORDER_STOP, 0)
+        selected = first
+        assertFailsWith<IllegalStateException> { live.stop.press(first) }
+        val restored = live.Frame(state, emptyList(), first.hand, 0)
+        selected = restored
+        assertEquals(IGNORED, live.stop.press(restored))
+        assertEquals(1, acts)
+    }
+
+    @Test fun twentyCompressedRowsNeverRegressOrRunPastTheEndpoint() {
+        val rows = mutableListOf<RecordingRow>()
+        repeat(20) { i ->
+            val start = i * 1_000L
+            val at = i * 250L
+            if (i > 0) rows.add(RecordingRow(start, null, "row", true))
+            val f = take.Frame(state.copy(elapsedMs = start), rows.toList(), Hand.INERT, at, start + 1000, 250)
+            selected = f
+            assertEquals(start, take.timeMs(f, at))
+            assertEquals(start + 500, take.timeMs(f, at + 125))
+            assertEquals(start + 500, take.timeMs(f, at + 60))
+            assertEquals(start + 1000, take.timeMs(f, at + 2500))
+        }
+        assertNull(take.timeMs(show(Hand.INERT), 0))
+    }
+
+    @Test fun instantAndUncertainFramesDoNotOverflowOrAct() {
+        val f = take.Frame(state, emptyList(), Hand.INERT, 0, Long.MAX_VALUE)
+        selected = f
+        assertEquals(Long.MAX_VALUE, take.timeMs(f, 0))
+        val invalid = take.Frame(state.copy(elapsedMs = 1), emptyList(), Hand.AWAITING_RECORDER_STOP, 0)
+        selected = invalid
+        assertNull(take.frame())
+        assertEquals(IGNORED, stop.press(invalid))
+    }
+}
