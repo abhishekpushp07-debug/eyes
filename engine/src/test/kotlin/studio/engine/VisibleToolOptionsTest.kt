@@ -37,6 +37,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -216,6 +217,29 @@ internal class VisibleToolOptionsTest {
         }
     }
 
+    /** Two notes of the same length read alike in the list of his things. The answer still means one of them. */
+    @Test
+    fun theListHoldsTheRightVoiceNote() {
+        val notes =
+            listOf(
+                "he left at nine",
+                "nobody left",
+            ).map { Body.Media("voice", seconds = LENGTH, transcript = it) }
+        val fields = buildJsonObject { put("missLimit", LIMIT) }
+        for ((place, note) in notes.withIndex()) {
+            val options = notes.map { option(it.words(), Target.Message(thread.id, it.words())) }
+            open("exhibit", options, fields, notes).use { time ->
+                val session = time.director
+                val frame = session.state.value
+                val rows = session.localToolOptions(frame, LIMIT, NO_TIME)
+                assertEquals(notes.map { it.words() }, rows.map { it.label })
+                assertTrue(session.confirmLocalToolOption(frame, rows[place], LIMIT, NO_TIME) {})
+                time.advanceUntilIdle()
+                assertEquals(Input.Choose(FIRST, place), session.journal.inputs.single(), note.words())
+            }
+        }
+    }
+
     private fun option(
         label: String,
         target: Target,
@@ -225,6 +249,7 @@ internal class VisibleToolOptionsTest {
         tool: String,
         options: List<OptionDef>,
         fields: JsonObject,
+        lines: List<Body> = listOf(Body.Text("Platform ticket")),
     ): SessionClock {
         val title = fixture.first.copy(files = files)
         val me =
@@ -234,7 +259,7 @@ internal class VisibleToolOptionsTest {
         val sender = thread.members.first { it != me }
         val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
         val before =
-            listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Platform ticket"))) +
+            listOf(Op.Enter(chat)) + lines.map { Op.Say(sender, it) } +
                 held.map { Op.Grant(it, GrantMode.AUTO) }
         val episode =
             EpisodePack(
@@ -257,6 +282,7 @@ internal class VisibleToolOptionsTest {
         const val SECOND = 1
         const val NONE = 0
         const val LIMIT = 2
+        const val LENGTH = 10
         const val NO_TIME = 0L
         const val DELAY_MS = 900L
     }

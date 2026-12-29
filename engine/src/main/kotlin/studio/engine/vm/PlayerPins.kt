@@ -21,6 +21,7 @@ import studio.script.model.ir.Phrase
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 
 /** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
 internal val PlayerPin.evidenceId: PinId

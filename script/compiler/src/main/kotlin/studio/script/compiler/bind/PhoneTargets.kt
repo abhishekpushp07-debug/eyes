@@ -7,6 +7,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.words
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
@@ -38,7 +39,7 @@ internal object PhoneTargets {
         val anchors = call.scope.anchors
         val message = anchors.at(call.raw, call.ref).getOrNull() as? Item.Message ?: return null
         val thread = call.arg.substringBefore(',').trim()
-        return Target.Message(ThreadId(thread), Fold.normalize(message.text))
+        return Target.Message(ThreadId(thread), anchors.episode.words(message))
     }
 
     fun text(call: TargetCall): Target? =
