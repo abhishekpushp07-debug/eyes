@@ -100,7 +100,7 @@ class NotebookMemoryTest {
     fun longPageKeepsEveryEntryInRunOrderIncludingUnknownTokens() {
         val words = List(80) { if (it % 2 == 0) "?" else "a" }
         val blanks = words.indices.map { PageRun.Blank(it) }
-        val layout = LongPage(blanks, listOf("a", "?"), 360, 640, 40, 80, { 12 }, { 52 }, {})
+        val layout = LongPage(blanks, listOf("a", "?"), 360, 640, 40, 80, { 12 }, { 52 }, { true }, {})
         assertEquals(0, layout.remaining(words))
         assertEquals(1, layout.remaining(words.dropLast(1)))
         val input = Signed(1, "x", StoryDate(2032, 1, 1), blanks, words)

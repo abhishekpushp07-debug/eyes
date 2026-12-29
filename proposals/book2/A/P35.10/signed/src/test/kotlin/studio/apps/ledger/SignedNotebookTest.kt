@@ -115,6 +115,61 @@ internal class SignedNotebookTest {
         assertNull(view.layout(page, 320, 600, 40, { view.withdraw(); 16 }, { 60 }))
     }
 
+    private val past = all.filter { it.episode != key }.sortedByDescending { it.episode.episode }
+    private val live = all.filter { it.episode == key }
+    private val history = (1..5).associate { day ->
+        val episode = key.copy(episode = day)
+        episode to { past.filter { it.episode == episode } }
+    }
+
+    @Test fun oneReadingPerEpisodeIncludingTheEmptyDay() = runBlocking {
+        val calls = mutableListOf<Int>()
+        val sources = history.mapValues { (episode, read) -> { calls.add(episode.episode); read() } }
+        val visit = checkNotNull(SignedNotebook.corrected(key, past, live, sources) { true })
+        assertEquals(listOf(5, 4, 3, 2, 1), calls)
+        assertEquals(listOf(6, 5, 4, 3, 1), visit.pages.map { it.episode })
+        val page = checkNotNull(visit.previous())
+        assertSame(page, visit.fromChip(page, 6, 5, page.signed.id))
+        assertEquals("A Café 5\nB ?", page.signed.text)
+        assertSame(page, visit.search("cafe 5") { if (it.isEmpty()) all else listOf(past.first()) }.single())
+        assertEquals(5, calls.size)
+    }
+
+    @Test fun rejectMissingUnverifiedOrForeignEmptyDayAndPastPageAsLive() {
+        val empty = key.copy(episode = 2)
+        assertNull(SignedNotebook.corrected(key, past, live, history - empty) { true })
+        assertNull(SignedNotebook.corrected(key, past, live, history + (empty to { null })) { true })
+        val wrong = history - empty + (empty.copy(season = SeasonId("s2")) to { emptyList<Archive>() })
+        assertNull(SignedNotebook.corrected(key, past, live, wrong) { true })
+        assertNull(SignedNotebook.corrected(key, past, past, history) { true })
+    }
+
+    @Test fun correctionCannotReplaceDropRepeatOrMoveASignature() {
+        val day = key.copy(episode = 5)
+        val original = past.first()
+        for (pages in listOf(
+            listOf(archive(5)), listOf(archive(5, words = listOf("changed", "?"))),
+            emptyList(), listOf(original, original), listOf(past[1]),
+        )) assertNull(SignedNotebook.corrected(key, past, live, history + (day to { pages })) { true })
+        assertNull(SignedNotebook.corrected(key, past + archive(1, 1), live, history) { true })
+    }
+
+    @Test fun losingSelectionDuringFirstOrFinalReadRefusesTheWholeVisit() {
+        for (stop in listOf(5, 1)) {
+            var active = true
+            val calls = mutableListOf<Int>()
+            val sources = history.mapValues { (episode, read) ->
+                {
+                    calls.add(episode.episode)
+                    if (episode.episode == stop) active = false
+                    read()
+                }
+            }
+            assertNull(SignedNotebook.corrected(key, past, live, sources) { active })
+            assertEquals((5 downTo stop).toList(), calls)
+        }
+    }
+
     @Test fun selectorGraphHasNoResultOrAnswerKey() {
         val allowed = setOf(
             SignedNotebook::class.java, SignedNotebook.Companion::class.java,

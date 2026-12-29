@@ -66,11 +66,33 @@ internal class SignedNotebook private constructor(
     ): List<PageBox>? {
         if (shown !in pages || width <= 0 || row !in 1..height / 2) return null
         val lines = runs[shown.signed.id] ?: return null
-        val layout = LongPage(lines, shown.words, width, height, row, row, measureText, measureEntry) {}
+        val layout = LongPage(lines, shown.words, width, height, row, row, measureText, measureEntry, { active }) {}
         return layout.boxes.takeIf { active && layout.remaining(shown.words) == 0 }
     }
 
     companion object {
+        /** Read each finished episode once. Only the original signed objects may cross a pack correction. */
+        fun corrected(
+            key: EpisodeKey,
+            originals: List<Archive>,
+            live: List<Archive>,
+            history: Map<EpisodeKey, () -> List<Archive>?>,
+            current: () -> Boolean,
+        ): SignedNotebook? {
+            if (key.episode <= 0 || history.size != key.episode - 1 || live.any { it.episode != key }) return null
+            var index = 0
+            for (day in history.size downTo 1) {
+                if (!current()) return null
+                val episode = key.copy(episode = day)
+                val pages = history[episode]?.invoke() ?: return null
+                for (page in pages) {
+                    if (page.episode != episode || originals.getOrNull(index++) !== page) return null
+                }
+            }
+            if (index != originals.size || !current()) return null
+            return from(key, originals + live)?.takeIf { current() }
+        }
+
         /** Supply original archive projections only. A null input means the original could not be verified. */
         fun from(key: EpisodeKey, committed: List<Archive>?): SignedNotebook? {
             if (committed == null) return null
