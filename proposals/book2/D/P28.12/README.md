@@ -1,8 +1,8 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Fifteen fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Nineteen fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
-Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with select(null). A new call needs a new grant. This supersedes the earlier P28.21 README mapping through show, ring and connect. Bind that same occurrence to the P28.21 writer. On loss use pause(call). On fresh focus use resumeRing(call) or resumeConnected(call, bed, line) for the selected opening and revealed line. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
+Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with `select(null)`. A new call needs a new grant. Bind that same occurrence to the P28.21 writer. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
 Android routing, durable authorization across process death, title sound resolution and hardware playback remain open. P28.04, P23.01, P23.07 and P23.09 remain dependencies. Retain P25.25, Book 1 GO and P26.01 holds.
 
@@ -31,6 +31,23 @@ argument. The check reads only this host's selection and voice path. It never
 acquires, releases or starts output. A transition in progress, a different host
 or a replaced grant fails the check. The supervisor still has to confirm silence
 and exclude the previous writer independently.
+
+## From ringing to the first connected line
+
+Check `canListenRing(call, incoming)` after the last director read and before claiming
+a silent ring. It verifies the selected occurrence, direction and idle listener slot
+without starting a cue or acquiring a voice grant. After the claim use `listenRing(call)`.
+Retain the returned listener for this interval only. A null result holds. Recheck a
+live interval with `ringing(call, listener)`. Stop with `pause(call, listener)`.
+Reserve `pause(call)` for a supervisor that independently fences a writer.
+Keep direct resume methods out of delayed callbacks.
+
+Only after ring silence and the director's answer may the connected writer call
+`listen` on the same occurrence. One slot prevents overlapping listeners. A late
+loss from the old ring cannot silence the answer or a new ringback cycle. A busy
+answer cannot resume its ring. The fake host checks both cases and verifies that
+the wrong direction, an equal replacement and an already answered call cannot
+claim a silent ring. Ending a call releases only the grant it still holds.
 
 ## Replacing a listener on the same call
 

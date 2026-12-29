@@ -83,11 +83,25 @@ class CallAudio(
     fun holdsVoice(call: CallOccurrence, grant: VoiceOwner = call.grant): Boolean =
         !changing && selected === call && call.connected && grant === call.grant && path.current.value === grant
 
-    /** Only the selected occurrence may change visibility on a focus callback. */
+    /** Supervisor only. Delayed callbacks must supply the listener from their own interval. */
     fun pause(call: CallOccurrence): Boolean = selected === call && show(false)
 
     fun resumeRing(call: CallOccurrence): Boolean =
-        !call.answered && resume(call) { ring(call) }
+        listener == null && !call.answered && resume(call) { ring(call) }
+
+    /** Check the selected direction after director reads and before claiming a silent ring. */
+    fun canListenRing(call: CallOccurrence, incoming: Boolean): Boolean =
+        !changing && selected === call && call.incoming == incoming && !call.answered &&
+            listener == null && mix.cueLoop == null
+
+    /** Release this listener in silence before a connected writer can take over. */
+    fun listenRing(call: CallOccurrence): Listener? {
+        if (!canListenRing(call, call.incoming) || !resumeRing(call)) return null
+        return Listener().also { listener = it }
+    }
+
+    fun ringing(call: CallOccurrence, owner: Listener): Boolean =
+        !changing && selected === call && listener === owner && !call.answered && mix.cueLoop != null
 
     fun resumeConnected(call: CallOccurrence, bed: String?, line: String?): Boolean =
         listener == null && resume(call) { connect(call, bed, line) }
@@ -160,6 +174,6 @@ class CallAudio(
         selected = null
         listener = null
         apply(CallMix(blip = if (audible) "end" else null))
-        if (call.connected) path.release(call.grant)
+        if (call.connected && path.current.value === call.grant) path.release(call.grant)
     }
 }

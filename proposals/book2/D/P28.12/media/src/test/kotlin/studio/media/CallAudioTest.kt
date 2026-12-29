@@ -10,6 +10,92 @@ class CallAudioTest {
     private val audio = CallAudio(path) { frames.add(it) }
     private val incoming = CallOccurrence(true, "custom")
 
+    @Test fun aSilentRingCheckRequiresTheSelectedDirectionWithoutStartingOrClaimingAnything() {
+        assertFalse(audio.canListenRing(incoming, true))
+        assertTrue(audio.select(incoming))
+        assertFalse(audio.canListenRing(incoming, false))
+        assertFalse(audio.canListenRing(CallOccurrence(true, "custom"), true))
+        repeat(2) { assertTrue(audio.canListenRing(incoming, true)) }
+        assertTrue(frames.isEmpty())
+        assertNull(path.current.value)
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertFalse(audio.canListenRing(incoming, true))
+        assertTrue(audio.pause(incoming, ring))
+        assertTrue(audio.canListenRing(incoming, true))
+        val voice = requireNotNull(audio.listen(incoming, null, null))
+        assertTrue(audio.pause(incoming, voice))
+        assertFalse(audio.canListenRing(incoming, true))
+        assertTrue(audio.holdsVoice(incoming))
+    }
+
+    @Test fun theLastRingLossCannotSilenceTheAnswerOnTheSameOccurrence() {
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        val delayedLoss = { audio.pause(incoming, ring) }
+        assertTrue(audio.ringing(incoming, ring))
+        assertFalse(audio.listening(incoming, ring))
+        assertNull(audio.listenRing(incoming))
+        assertFalse(audio.resumeRing(incoming))
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertFalse(audio.resumeConnected(incoming, "bed", "line"))
+        assertNull(path.current.value)
+        assertTrue(audio.pause(incoming, ring))
+        val voice = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val grant = requireNotNull(path.current.value)
+        assertFalse(delayedLoss())
+        assertFalse(audio.ringing(incoming, ring))
+        assertFalse(audio.ringing(incoming, voice))
+        assertTrue(audio.listening(incoming, voice))
+        assertNull(audio.listenRing(incoming))
+        assertSame(grant, path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix(),
+            CallMix(blip = "connect", voiceBed = "bed", line = "line")), frames)
+        assertTrue(audio.end(incoming))
+        assertFalse(audio.end(incoming))
+        assertFalse(delayedLoss())
+        assertFalse(audio.pause(incoming, voice))
+        assertNull(path.current.value)
+        assertEquals(1, frames.count { it.blip == "end" })
+    }
+
+    @Test fun aRingbackRestartNeedsFreshFocusEvenWithTheSameLoop() {
+        val outgoing = CallOccurrence(false)
+        assertTrue(audio.select(outgoing))
+        val first = requireNotNull(audio.listenRing(outgoing))
+        assertFalse(audio.pause(incoming, first))
+        assertTrue(audio.pause(outgoing, first))
+        val second = requireNotNull(audio.listenRing(outgoing))
+        assertFalse(audio.pause(outgoing, first))
+        assertFalse(audio.ringing(outgoing, first))
+        assertTrue(audio.ringing(outgoing, second))
+        assertFalse(audio.ringing(incoming, second))
+        assertTrue(audio.select(incoming))
+        val next = requireNotNull(audio.listenRing(incoming))
+        assertFalse(audio.pause(incoming, second))
+        assertTrue(audio.ringing(incoming, next))
+        val ringback = CallMix(cueLoop = "ringback")
+        assertEquals(listOf(ringback, CallMix(), ringback, CallMix(), CallMix("custom", true)), frames)
+        assertNull(path.current.value)
+    }
+
+    @Test fun aBusyAnswerRetiresTheRingAndWaitsForANewConnectedGain() {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertTrue(audio.pause(incoming, ring))
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertSame(recording, path.current.value)
+        assertNull(audio.listenRing(incoming))
+        assertFalse(audio.pause(incoming, ring))
+        path.release(recording)
+        val fresh = requireNotNull(audio.listen(incoming, "bed", "line"))
+        assertFalse(audio.pause(incoming, ring))
+        assertTrue(audio.listening(incoming, fresh))
+        assertEquals(1, frames.count { it.cueLoop != null })
+        assertEquals(1, frames.count { it.blip == "connect" })
+    }
+
     @Test fun aGrantLostInsideOutputStopsBeforeEitherConnectionCanSucceed() {
         for (scoped in listOf(true, false)) {
             val voice = VoicePath()
