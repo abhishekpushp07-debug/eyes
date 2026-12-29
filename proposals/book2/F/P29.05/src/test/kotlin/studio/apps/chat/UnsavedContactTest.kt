@@ -9,6 +9,16 @@ import studio.apps.chat.skin.Sender
 import studio.apps.chat.skin.SenderKind
 import studio.apps.chat.skin.SenderThread
 import studio.apps.chat.skin.SenderThreadKind
+import studio.engine.query.ThreadBirth
+import studio.engine.query.ThreadBirth.Position
+import studio.engine.query.ThreadBirth.Reveal
+import studio.kernel.ContactId
+import studio.kernel.ThreadId
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.Identity
+import studio.script.model.NumberDirectory
+import studio.script.model.NumberId
 
 internal class UnsavedContactTest {
     private val player = Sender("self", "Player", SenderKind.ME)
@@ -20,6 +30,61 @@ internal class UnsavedContactTest {
         SenderThread("dm", SenderThreadKind.UNKNOWN_NUMBER, listOf("peer", "self")),
         SenderThread("other", SenderThreadKind.CHAT, listOf("peer2")),
     )
+
+    private val mask = NumberId("7•• 12")
+    private val identity = Identity(mask, "Guest", saved = false, kind = ContactKind.UNKNOWN_NUMBER)
+    private val directory = checkNotNull(
+        NumberDirectory.fromCast(
+            listOf(
+                Contact(ContactId("self"), "Player", kind = ContactKind.ME),
+                Contact(ContactId("peer"), "Guest", listOf("7…12"), kind = ContactKind.UNKNOWN_NUMBER),
+                Contact(ContactId("peer2"), "Other"),
+            ),
+            mapOf(ContactId("peer") to identity, ContactId("peer2") to Identity(NumberId("8•• 12"))),
+        ),
+    )
+
+    @Test fun castAliasAndFullNumberFollowTheSamePrivateRowAcrossRestore() {
+        val speaker = member.copy(id = checkNotNull(directory.resolve("7…12")).value, name = "7…12")
+        val contact = checkNotNull(
+            UnsavedContact.fromCast(player, speaker, directory, identity, "~ ", groups) { "+0 " + it.masked },
+        )
+        assertEquals("~ Guest", contact.groupName)
+        assertEquals("+0 7•• 12", contact.maskedNumber)
+        val peer = checkNotNull(directory.resolve(mask)).value
+        val dm = SenderThread("private", SenderThreadKind.UNKNOWN_NUMBER, listOf(player.id, peer))
+        val declared = listOf(threads.first(), threads.last(), dm)
+        val room = ThreadId("room")
+        val earlier = listOf(Reveal(Position(1, 0), room), Reveal(Position(1, 1), ThreadId("other")))
+        val arrival = Reveal(Position(1, 2), room, ThreadId(dm.id))
+        var current = checkNotNull(ThreadBirth.resume(earlier).getOrNull())
+        fun tap() = contact.message(declared, current.rows.mapTo(mutableSetOf()) { it.id.value }) { "none" }
+
+        assertEquals(Message.Line("none"), tap())
+        val emission = checkNotNull(current.reveal(arrival).getOrNull())
+        current = emission.next
+        assertEquals(Message.Open(dm.id), tap())
+        current = checkNotNull(ThreadBirth.resume(earlier + arrival).getOrNull())
+        assertEquals(Message.Open(dm.id), tap())
+        current = checkNotNull(ThreadBirth.resume(earlier).getOrNull())
+        assertEquals(Message.Line("none"), tap())
+        contact.call { assertEquals(peer, it) }
+    }
+
+    @Test fun aDifferentOrUnresolvedNumberCannotBeMadeToMatchByFormatting() {
+        fun rejected(record: Identity) {
+            assertNull(UnsavedContact.fromCast(player, member, directory, record, "~", groups) {
+                error("invalid identity reached formatting")
+            })
+        }
+        rejected(identity.copy(number = NumberId("8•• 12")))
+        rejected(identity.copy(number = NumberId("7…12")))
+        rejected(identity.copy(number = NumberId("7••12")))
+        rejected(identity.copy(number = null))
+        rejected(identity.copy(saved = true))
+        rejected(identity.copy(kind = ContactKind.SYSTEM))
+        rejected(identity.copy(kind = ContactKind.ME))
+    }
 
     @Test fun samePageChecksCurrentRowsAtTapTime() {
         val visible = mutableSetOf("room", "other")
