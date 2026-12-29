@@ -45,8 +45,10 @@ withdraws the route and retains a timed binding or a hold until reattachment.
 A resumed owner starts with a visit token. Registering its observer can replay ON_RESUME
 synchronously. Keep that first token so a press on the first frame works. Pause or disposal
 clears the token. A later resume allocates a fresh one even if the frame, publication and
-timer run are unchanged. Key collection by lifecycle so a replacement owner starts with
-its own visit. A paused owner has no controls. The mailbox checks the captured token and
+timer run are unchanged. Key the collection by both the lifecycle and its current visit.
+When a route change redraws the tray ahead of the collector, the new collection starts
+with the current token. A delayed delivery from the old collection cannot keep the
+previous tray on screen or disable the first fresh press. A paused owner has no controls. The mailbox checks the captured token and
 coroutine scope. Only the UI reads the Android lifecycle. A late acknowledgement still closes
 a committed wait once but cannot start a flight on another visit.
 
@@ -55,6 +57,13 @@ addObserver, then pick physical option zero before rendering again. The first tr
 work and the next render must retain the controls. In the separate pause case, queue that
 tap, pause, acknowledge an equal save and resume before dispatch. Only a fresh tap may win.
 The provider remains fixed in this check to isolate lifecycle invalidation from route changes.
+
+For the delayed-collection case, queue a press, pause the owner, acknowledge an equal save,
+queue a travelling bar and return to a new header before the bar publishes. Keep the old
+collection delayed through the next render. The late bar and old press must do nothing.
+A new press at 39,999 ms chooses physical zero. At 40,000 ms the owner instead commits a
+timeout with no selected line. Release the collector and check for one observer and the
+same fresh controls. Repeat a paused render with an ordinary question.
 
 The actor-side proposal in `check/SerialDeadline.kt` posts directly to the session mailbox. The mailbox retains ownership of a successful post, including its discard callback. A failed post releases the pending tap immediately. On the serial turn, the visible frame, current publisher frame, director controls, mounted tray, route, interaction and timer run must all still match. The isolated SessionPublication patch checks held writes even when the replacement has no inputs. A same-count save can copy an equal frame while StateFlow retains the visible instance. Accept that copy only with the original visible instance, identical view and equal current data. A newer step can be waiting for a save while the player sees an older frame. That older tap cannot spend the wait.
 
@@ -66,7 +75,8 @@ The JVM check compiles the pinned ChatPlayback with the patch and fixture direct
 
 The JVM check executes the patched rememberSessionControls body, including observer
 registration, removal, projection and mailbox guards. ReplyMount supplies a synthetic
-lifecycle, keyed memory, an effect applied after render and a direct StateFlow read.
+lifecycle, keyed memory, an effect applied after render and a StateFlow snapshot whose
+updates can be delayed across renders. It does not emulate the Android scheduler.
 The fixture uses ordinary lists and fields in place of persistent collections and Compose
 state. LiveConversation stays a patch check. Boot, scheduling, frame data, body lookup,
 IO, idle decision acceptance and the host that supplies a binding remain synthetic.

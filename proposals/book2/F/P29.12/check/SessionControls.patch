@@ -173,7 +173,7 @@
 +            lifecycle.removeObserver(observer)
 +        }
 +    }
-+    val visit = key(lifecycle) { visits.collectAsState().value }
++    val visit = key(lifecycle, visits.value) { visits.collectAsState().value }
 +    return remember(playback, scope, lifecycle, deadline, visit) {
 +        val attached = { visit != null && visits.value === visit }
          SessionControls(

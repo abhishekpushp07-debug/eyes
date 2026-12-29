@@ -310,6 +310,75 @@ internal class DeadlineStripBindingTest {
         mount.dispose()
     }
 
+    @Test fun delayedCollectionCannotLeaveThePreviousTrayOnAnEqualFrame() {
+        for (at in listOf(39_999L, 40_000L)) {
+            val host = mountedHost()
+            val mount = ReplyMount()
+            val actor = host.playback.session.actor
+            val frame = actor.state.value
+            val before = mount.render(host.playback)
+            val old = assertNotNull(host.projected(before))
+            assertTrue(old.pick(1, 0))
+            mount.delayCollection = true
+            mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+            actor.output.acknowledge(frame, 0, SaveHealth.OK)
+            val pendingBar = host.queueBar(false)
+            mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+            host.show(host.header()).retire()
+            assertNull(pendingBar())
+            assertSame(frame, actor.state.value)
+            host.deliver(at)
+            assertTrue(host.inputs.isEmpty())
+            assertFalse(old.pick(1, at))
+            assertNull(host.projected(before))
+            val fresh = mount.render(host.playback)
+            val tray = assertNotNull(host.projected(fresh))
+            assertTrue(tray.pick(1, at))
+            mount.delayCollection = false
+            assertSame(fresh, mount.render(host.playback))
+            assertEquals(1, mount.lifecycle.count)
+            host.deliver(at)
+            if (at < 40_000L) {
+                assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+                assertEquals(Input.Choose(0, 0), actor.world.reads.single())
+                assertSame(tray.chosen, host.confirmed.single())
+            } else {
+                assertEquals(due to Input.Timeout(0), host.inputs.single())
+                assertTrue(actor.world.reads.isEmpty())
+                assertTrue(host.confirmed.isEmpty())
+            }
+            assertTrue(actor.ordinary.isEmpty())
+            assertTrue(host.haptics.isEmpty())
+            assertEquals(1, host.exits)
+            mount.dispose()
+            assertEquals(0, mount.lifecycle.count)
+        }
+    }
+
+    @Test fun delayedPauseAndResumeRetireOrdinaryControlsWithoutASecondObserver() {
+        val host = mountedHost(timed = false)
+        val mount = ReplyMount()
+        val before = mount.render(host.playback)
+        val old = assertNotNull(host.projected(before))
+        mount.delayCollection = true
+        mount.lifecycle.emit(Lifecycle.Event.ON_PAUSE)
+        val paused = mount.render(host.playback)
+        assertNotSame(before, paused)
+        assertNull(host.projected(paused))
+        mount.lifecycle.emit(Lifecycle.Event.ON_RESUME)
+        assertFalse(old.pick(1, 0))
+        assertNull(host.projected(paused))
+        val fresh = mount.render(host.playback)
+        assertTrue(assertNotNull(host.projected(fresh)).pick(1, 0))
+        mount.delayCollection = false
+        assertSame(fresh, mount.render(host.playback))
+        assertEquals(1, mount.lifecycle.count)
+        assertEquals(Input.Choose(0, 0), host.playback.session.actor.ordinary.single())
+        assertTrue(host.inputs.isEmpty())
+        mount.dispose()
+        assertEquals(0, mount.lifecycle.count)
+    }
+
     @Test fun startingPausedAndRenderingWhilePausedNeverArmsAnOldVisit() {
         val host = mountedHost()
         val mount = ReplyMount(Lifecycle(Lifecycle.State.STARTED))

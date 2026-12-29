@@ -2,6 +2,7 @@ package studio.apps.chat.composer
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import studio.apps.chat.live.ChatPlayback
 
@@ -47,10 +48,20 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
     private var detach: (() -> Unit)? = null
 
     fun rememberCoroutineScope() = ui
-    fun <T> StateFlow<T>.collectAsState() = this
+    var delayCollection = false
 
-    fun <T> key(owner: Lifecycle, read: () -> T): T {
-        check(owner === lifecycle)
+    // A new keyed collection starts from the flow's current value even while updates are queued.
+    fun <T> StateFlow<T>.collectAsState(): StateFlow<T> {
+        val observed = remember(collectionKeys) { MutableStateFlow(value) }
+        if (!delayCollection) observed.value = value
+        return observed
+    }
+
+    private var collectionKeys = emptyList<Any?>()
+
+    fun <T> key(vararg keys: Any?, read: () -> T): T {
+        check(keys.first() === lifecycle)
+        collectionKeys = keys.toList()
         return read()
     }
 
