@@ -2,6 +2,7 @@ package studio.sim
 
 import studio.kernel.SourceRef
 import studio.script.compiler.emit.AssetFile
+import studio.script.model.ir.EpisodePack
 import studio.script.model.story.EpisodeStandard
 import java.util.Locale
 
@@ -31,17 +32,18 @@ internal fun CompiledInputs.numbers(
 ): EpisodeNumbers? {
     val pack = episodes[episode.dec()]
     val carry = carryInto(episode) ?: return null
-    val ways = SessionClock(title, pack, carry).use { EpisodeWalk(it).ways() } ?: return null
-    val shown = pack.header.assetRefs
+    return SessionClock(title, pack, carry).use { EpisodeWalk(it).ways() }?.let { pack.numbers(it, files) }
+}
+
+/** The same with a way that is already walked. Of [files] only those count that the episode names. */
+internal fun EpisodePack.numbers(
+    ways: EpisodeWays,
+    files: List<AssetFile>,
+): EpisodeNumbers {
+    val shown = header.assetRefs
     val used = files.filter { file -> shown.any { it.kind == file.kind && file.matches(it.id) } }
-    return EpisodeNumbers(
-        ways,
-        shown.count {
-            it.kind in SOUNDS
-        },
-        shown.count { it.kind in PICTURES },
-        used.sumOf { it.size },
-    )
+    val (sounds, pictures) = listOf(SOUNDS, PICTURES).map { kinds -> shown.count { it.kind in kinds } }
+    return EpisodeNumbers(ways, sounds, pictures, used.sumOf { it.size })
 }
 
 /** One number outside what the title asks for, and the way whose lines take the time. */
@@ -96,7 +98,8 @@ public class StandardReport internal constructor(
     refs: List<List<SourceRef>>,
 ) {
     public val late: Boolean =
-        null in episodes || standard.first?.let { late(episodes.first()?.ways?.first, it) } != null
+        null in episodes ||
+            (standard.first?.let { limit -> episodes.firstOrNull()?.let { late(it.ways.first, limit) } } != null)
 
     public val lines: List<String> =
         episodes.flatMapIndexed { index, episode ->

@@ -27,6 +27,7 @@ internal class SessionClock(
 ) : AutoCloseable {
     private val time = HandTime()
     private val scope = CoroutineScope(time)
+    val now: Long get() = time.monotonicMs()
     val session = TitleSession(scope, title, pack, time, time, carry, dispatcher = time)
 
     init {
