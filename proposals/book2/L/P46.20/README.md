@@ -48,3 +48,9 @@ replaces one reference under the same ID, the newer reference survives and the o
 request still finishes. A later explicit request can delete the replacement. A retry after
 failure takes a fresh selection. Keep IDs unique across restarts and remote operations.
 This local guard cannot distinguish objects at the collector if an ID is reused there.
+
+During a synchronous usage or crash post, a request writes the marker and purges waiting
+bodies immediately. The queue defers ID selection until a later trigger. Reopening sees
+the marker and the outstanding references, including a crash reserved during a usage
+post. The test reopens offline and then confirms both IDs once. A timeout or process
+stop still requires collector ordering against late writes. No live transport is tested.

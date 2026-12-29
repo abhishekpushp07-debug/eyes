@@ -173,6 +173,31 @@ object ForgetRequestTest {
         check(calls.size == 1)
         open().request()
         check(calls.last() == setOf(id(1)) && !open().pending && file.data.isEmpty())
-        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, expiry, chunks, late reply")
+        calls.clear()
+        val live = journal.queue(file) { day }
+        check(live.append(Usage, id(20), byteArrayOf(1)))
+        check(live.reserveUsage(id(20)) == BatchQueue.Reservation.First)
+        check(live.append(Diagnostics, id(21), byteArrayOf(2)))
+        check(live.append(Diagnostics, id(22), byteArrayOf(3)))
+        val ticket = live.selectCrashes().first()
+        val request = ForgetRequest(live, journal, { true }) { calls.add(it) }
+        live.withPost {
+            check(live.reserveCrash(ticket) != null)
+            request.request()
+            request.trigger()
+            check(marker && calls.isEmpty() && live.currentCrash(ticket))
+            check(file.data.size == 4 + 2 * 25)
+            check(!live.append(Usage, id(23), byteArrayOf(4)))
+        }
+        // Reopen with the durable marker and references, without a live dispatch.
+        journal = settingsOnDisk()
+        online = false
+        val recovered = guardedRequest()
+        recovered.trigger()
+        check(recovered.pending && calls.isEmpty())
+        online = true
+        repeat(2) { recovered.trigger() }
+        check(calls.single() == setOf(id(20), id(21)) && !marker && file.data.isEmpty())
+        println("ForgetRequestTest PASS exact IDs, offline, restart, chunks, late reply, overlapping reservations")
     }
 }
