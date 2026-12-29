@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.paper.WrittenPaper
 import studio.engine.sitting.SittingView
 import studio.kernel.ContactId
+import studio.kernel.Graphemes
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.story.Sitting
@@ -51,7 +52,7 @@ private fun WrittenPaper.Line.row(
         struck = struck,
         ours = ours,
         // Nobody speaks the line of a paper: it is there, and the stamp falls on it.
-        spokenMs = if (mark == null) minOf(text.length * LETTER_MS, LONGEST_MS) else AT_ONCE,
+        spokenMs = if (mark == null) minOf(Graphemes.count(text) * LETTER_MS, LONGEST_MS) else AT_ONCE,
     )
 
 /** As in the chats: a number he does not know stays a number. */

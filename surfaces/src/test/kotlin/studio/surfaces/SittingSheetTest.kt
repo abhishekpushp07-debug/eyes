@@ -44,6 +44,18 @@ internal class SittingSheetTest {
         }
 
     @Test
+    fun aHindiWordTakesAsLongAsItHasWrittenLetters() =
+        HearingSession(listOf(spoken("Nell: \"पिता\"", "10:03"))).use { hearing ->
+            val father =
+                hearing.view
+                    .sheet(hearing.cast)
+                    .rows
+                    .single()
+            assertEquals("पिता", father.words)
+            assertEquals(45L * 2, father.spokenMs)
+        }
+
+    @Test
     fun aPaperHeLaidDownIsStampedAndNobodySpeaksItsLine() {
         val talk = listOf(spoken("Nell: \"$AT_HOME\"", "10:03"))
         HearingSession(talk, listOf(paperQuestion(vanLine), paperQuestion(vanLine))).use { hearing ->

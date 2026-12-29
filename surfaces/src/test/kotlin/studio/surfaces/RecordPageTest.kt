@@ -106,6 +106,12 @@ internal class RecordPageTest {
         assertEquals(0, TypingPace("", SPOKEN).letters(SPOKEN))
     }
 
+    @Test
+    fun aHindiVowelSignComesTogetherWithItsLetter() {
+        val name = TypingPace("मीनू", SPOKEN)
+        assertEquals(listOf(0, 1, 2), listOf(0L, SPOKEN / 2, SPOKEN).map(name::letters))
+    }
+
     private fun SpokenScreen.sees(number: Int): Boolean =
         nodes().any { it.selectable && it.description.startsWith("Line $number.") }
 

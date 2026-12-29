@@ -2,16 +2,22 @@ package studio.surfaces
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.surfaces.hearing.AT_ONCE
+import studio.surfaces.hearing.ONE
 import studio.surfaces.hearing.RecordPen
 import studio.surfaces.hearing.RecordRow
 import studio.surfaces.hearing.RecordSheet
@@ -20,6 +26,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.matrix
+import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -50,7 +57,20 @@ internal class RecordPageShotsTest {
         ) { page(hindi, words = HearingWords.HINDI) }
     }
 
+    /** Every picture stands in the middle of पिता: the letter पि is there with its sign, the letter ता is still to come. */
+    @Test
+    fun inTheMiddleOfAHindiWord() {
+        val father = hindi.first().copy(words = "मीनू के पिता अहाते में थे।", spokenMs = SPOKEN)
+        Shot.matrix(
+            "record-typing-hindi",
+            scales = scales,
+            devices = listOf(ShotConfig.PhoneSmall),
+        ) { page(listOf(father), words = HearingWords.HINDI, pen = father.typedFor(IN_THE_WORD)) }
+    }
+
     private companion object {
+        const val SPOKEN = 1_800L
+        const val IN_THE_WORD = 700L
         const val NORMAL = 1f
         const val HELD = 6
         const val HELD_LINE = 5
@@ -62,12 +82,23 @@ private fun page(
     rows: List<RecordRow>,
     held: Int? = null,
     words: HearingWords = HearingWords.ENGLISH,
+    pen: RecordPen = RecordPen(rows.last().number),
 ) {
     hearingDesk(words) {
         val sheet = remember(rows) { RecordSheet(TITLE, rows.toPersistentList()) }
-        val pen = remember { RecordPen(rows.last().number) }
         recordPage(sheet, pen, held, {}, Modifier.fillMaxSize().padding(start = EDGE.dp, top = EDGE.dp, end = EDGE.dp))
     }
+}
+
+/** The pen after [ms] of this line, held still there. */
+private fun RecordRow.typedFor(ms: Long): RecordPen {
+    val clock = BroadcastFrameClock()
+    val pen = RecordPen(number - ONE)
+    val hand = CoroutineScope(Dispatchers.Unconfined + clock).launch { pen.write(this@typedFor, atOnce = false) }
+    for (moment in listOf(AT_ONCE, ms)) clock.sendFrame(moment.milliseconds.inWholeNanoseconds)
+    pen.stopped = true
+    hand.cancel()
+    return pen
 }
 
 private const val EDGE = 8
