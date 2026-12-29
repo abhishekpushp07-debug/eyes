@@ -11,15 +11,16 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.SeasonId
 import studio.script.model.LexKeys
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
-import studio.script.model.pack.EpisodePack
 import studio.script.model.pack.PackHeader
 import studio.surfaces.SpokenScreen
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.testkit.VirtualDirector
 import studio.ui.kit.Studio
