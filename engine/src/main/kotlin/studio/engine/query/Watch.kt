@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.director.ItemsPrefix
 import studio.engine.director.Receipt
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
@@ -43,6 +44,27 @@ public object Watch {
         val watching = frame.watching() ?: return frame.director.receipts[seq]
         return watching.receipt(thread, seq)
     }
+
+    /** A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. */
+    public class Seen internal constructor(
+        public val thread: ThreadId,
+        private val rows: ItemsPrefix,
+        private val windows: List<Window>,
+    ) {
+        /** Every row on the screen, read or not. */
+        public val total: Int get() = rows.size
+
+        public operator fun contains(seq: Int): Boolean {
+            val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return false
+            return windows.any { it.read(row) }
+        }
+    }
+
+    /** What the row [pill] gives away once it is on the screen. Null for any other row and for every earlier frame. */
+    public fun seen(
+        frame: SessionState,
+        pill: Int,
+    ): Seen? = frame.watching()?.seen(pill)
 
     private const val NONE = 0
 }
