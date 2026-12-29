@@ -14,7 +14,7 @@ class PadStateTest {
     private fun PadState.shown() = keys.joinToString("")
 
     @Test
-    fun `digits send themselves at full length and a fifth press does nothing`() {
+    fun `a code can be tried at full length and a fifth press does nothing`() {
         assertNull(digits(0, 9, 0).attempt())
         assertEquals(PadTry.Send("0907"), digits(0, 9, 0, 7).attempt())
         val full = digits(0, 9, 0, 7)
@@ -25,12 +25,22 @@ class PadStateTest {
 
     @Test
     fun `a code that failed is known and costs nothing again`() {
-        val after = digits(1, 2, 3, 4).refuse()
+        val after = digits(1, 2, 3, 4).refuse("1234")
         assertEquals("", after.shown())
         val again = listOf(1, 2, 3, 4).fold(after, PadState::press)
         assertEquals(PadTry.KnownWrong, again.attempt())
         assertEquals("1234", again.shown())
+        assertEquals(PadTry.KnownWrong, again.settled().slip)
+        assertEquals("", again.settled().shown())
+        assertNull(again.settled().press(1).slip)
         assertEquals(PadTry.Send("1243"), listOf(1, 2, 4, 3).fold(again.cleared(), PadState::press).attempt())
+    }
+
+    @Test
+    fun `a late verdict refuses the code it is about and leaves the next one alone`() {
+        val next = digits(5, 6).refuse("1234")
+        assertEquals("56", next.shown())
+        assertEquals(setOf("1234"), next.refused.toSet())
     }
 
     @Test
@@ -44,10 +54,11 @@ class PadStateTest {
     }
 
     @Test
-    fun `a lifted finger decides and a short stroke is a slip`() {
+    fun `a pattern with too few dots is a slip`() {
         assertNull(pattern().attempt())
         assertEquals(PadTry.TooShort, pattern(1, 3).attempt())
         assertEquals(PadTry.Send("1236"), pattern(1, 3, 6).attempt())
+        assertEquals(PadTry.Send("12369"), pattern(1, 3, 9).attempt())
     }
 
     @Test
@@ -58,5 +69,13 @@ class PadStateTest {
         assertEquals("16", start.follow(Stroke(0.5f, 0.5f, 0.5f, 0.5f)).follow(Stroke(1.0f, 0.95f, 2.5f, 1.5f)).shown())
         assertEquals("", start.follow(Stroke(1.0f, 0f, 1.0f, 3f)).shown())
         assertEquals("5", start.follow(Stroke(1.4f, 1.6f, 1.4f, 1.6f)).shown())
+    }
+
+    @Test
+    fun `only a try that costs nothing empties the pad by itself`() {
+        assertEquals("1234", digits(1, 2, 3, 4).settled().shown())
+        assertSame(PadTry.TooShort, pattern(1, 3).settled().slip)
+        val open = digits(1, 2)
+        assertSame(open, open.settled())
     }
 }

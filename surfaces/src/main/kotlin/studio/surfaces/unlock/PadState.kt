@@ -5,7 +5,7 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
-/** A code can be sent, was sent before, or is only a slip of the finger. A slip and a repeat cost nothing. */
+/** A code can be sent, was sent before, or has too few dots. A slip and a repeat cost nothing. */
 internal sealed interface PadTry {
     data class Send(
         val code: String,
@@ -16,12 +16,15 @@ internal sealed interface PadTry {
     data object TooShort : PadTry
 }
 
-/** The keys pressed so far on somebody else's lock. Digits send themselves at full length, a pattern when the finger lifts. */
+/** The keys pressed so far on somebody else's lock. Nothing sends itself: a try costs minutes, and a slip of the finger must not. */
 internal data class PadState(
     val pattern: Boolean,
+    /** Digits: exactly so many. A pattern: at least so many, and like every phone it does not say how many it waits for. */
     val length: Int,
     val keys: PersistentList<Int> = persistentListOf(),
     val refused: PersistentSet<String> = persistentSetOf(),
+    /** Why the last try cost nothing, until the next key. */
+    val slip: PadTry? = null,
 ) {
     private val code: String get() = keys.joinToString("")
     val full: Boolean get() = !pattern && keys.size >= length
@@ -29,9 +32,9 @@ internal data class PadState(
     /** A pattern takes each dot once, and takes the free dot that lies exactly between two others. */
     fun press(key: Int): PadState =
         when {
-            !pattern -> if (full) this else copy(keys = keys.adding(key))
+            !pattern -> if (full) this else copy(keys = keys.adding(key), slip = null)
             key in keys -> this
-            else -> copy(keys = keys.addingAll(listOfNotNull(between(key), key)))
+            else -> copy(keys = keys.addingAll(listOfNotNull(between(key), key)), slip = null)
         }
 
     fun delete(): PadState = if (keys.isEmpty()) this else copy(keys = keys.removingAt(keys.lastIndex))
@@ -40,14 +43,18 @@ internal data class PadState(
     fun attempt(): PadTry? =
         when {
             keys.isEmpty() || (!pattern && !full) -> null
-            pattern && keys.size < length -> PadTry.TooShort
+            keys.size < length -> PadTry.TooShort
             code in refused -> PadTry.KnownWrong
             else -> PadTry.Send(code)
         }
 
-    fun cleared(): PadState = copy(keys = persistentListOf())
+    fun cleared(): PadState = copy(keys = persistentListOf(), slip = null)
 
-    fun refuse(): PadState = copy(keys = persistentListOf(), refused = refused.adding(code))
+    /** The hand is empty again after a try that costs nothing. A code to send stays until the story has answered. */
+    fun settled(): PadState = attempt().takeIf { it !is PadTry.Send }?.let { cleared().copy(slip = it) } ?: this
+
+    /** The verdict names the code it is about: the player may have begun the next one already. */
+    fun refuse(wrong: String): PadState = (if (code == wrong) cleared() else this).copy(refused = refused.adding(wrong))
 
     private fun between(next: Int): Int? {
         val last = keys.lastOrNull() ?: return null
