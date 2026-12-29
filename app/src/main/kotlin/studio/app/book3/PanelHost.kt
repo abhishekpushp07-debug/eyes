@@ -43,12 +43,17 @@ import kotlin.coroutines.ContinuationInterceptor
  * What the app adds to the panel: what stands before the library, a desk while an invited player is in a title, and the
  * one thread on which both work. In a build without doors nobody waits, no desk is made and no file is written.
  */
-internal class PanelHost(
+internal class PanelHost private constructor(
     private val packs: AssetPackSource,
     dispatchers: AppDispatchers,
-    private val folder: File,
-    private val now: () -> PanelNow = ::today,
+    place: Lazy<File>,
+    private val now: () -> PanelNow,
 ) {
+    constructor(packs: AssetPackSource, dispatchers: AppDispatchers, folder: File, now: () -> PanelNow = ::today) :
+        this(packs, dispatchers, lazyOf(folder), now)
+
+    // Android makes this folder as soon as somebody asks for its name, so nobody asks on the first thread.
+    private val folder: File by place
     private val writer = (dispatchers.io[ContinuationInterceptor] as CoroutineDispatcher).limitedParallelism(ALONE)
     private var title: TitleId? = null
     private var open: Pair<EpisodeKey, EpisodePack?>? = null
@@ -256,7 +261,7 @@ internal class PanelHost(
             dispatchers: AppDispatchers,
         ): PanelHost? {
             val assets = packs as? AssetPackSource ?: return null
-            return PanelHost(assets, dispatchers, File(context.noBackupFilesDir, "panel"))
+            return PanelHost(assets, dispatchers, lazy { File(context.noBackupFilesDir, "panel") }, ::today)
         }
     }
 }
