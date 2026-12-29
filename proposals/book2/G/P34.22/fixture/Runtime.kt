@@ -10,6 +10,15 @@ class State<T>(var value: T)
 fun <T> mutableStateOf(value: T) = State(value)
 fun <T> State<T>.collectAsState() = this
 
+// One remembered value at the renderer host call site. Tests drive disposal separately.
+private var remembered: Pair<List<Any?>, Any>? = null
+@Suppress("UNCHECKED_CAST")
+fun <T : Any> remember(vararg keys: Any?, calculation: () -> T): T {
+    val current = remembered
+    if (current != null && current.first == keys.toList()) return current.second as T
+    return calculation().also { remembered = keys.toList() to it }
+}
+
 val effects = mutableListOf<() -> Unit>()
 fun LaunchedEffect(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
     effects.add { runBlocking(block = block) }

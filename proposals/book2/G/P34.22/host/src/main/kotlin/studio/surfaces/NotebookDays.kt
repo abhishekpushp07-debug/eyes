@@ -68,7 +68,7 @@ internal class NotebookDays<T : Any>(
         filter.useAnyYear()
         wheels = null
         show(emptyList())
-        host.daySearch(search, dayOnly, year)
+        host.daySearch(search, dayOnly, year = year)
     }
 
     fun leave(nowMs: Long) {
@@ -103,13 +103,13 @@ internal class NotebookDays<T : Any>(
         val shown = filter.selectDate(day, month)
         if (wheels !== selection) return
         if (shown !== search.displayed || minimized || filter.window != null || stale()) return show(emptyList())
-        val sections = host.daySearch(search, dayOnly, year)
+        var owner = panel
+        fun active() = panel === owner && wheels === selection && !minimized && anyYear && !stale()
+        val sections = host.daySearch(search, dayOnly, ::active, year)
         val rows = host.dayPanel(sections, day, month) { row ->
             eligible(row).map { action ->
                 CaseA11y.DayAction(action.label) { target ->
-                    if (committed.isEmpty() || wheels !== selection || minimized || !anyYear || stale()) {
-                        return@DayAction false
-                    }
+                    if (committed.isEmpty() || !active()) return@DayAction false
                     try {
                         action.perform(target)
                     } finally {
@@ -120,7 +120,10 @@ internal class NotebookDays<T : Any>(
             }
         }
         // A formatter or eligibility check may already have installed a newer page, even for this date.
-        if (wheels === selection) show(rows)
+        if (active()) {
+            show(rows)
+            owner = panel
+        }
     }
 
     /** After composition, reconcile just this visit. Hidden frames retire both wheels without a read. */

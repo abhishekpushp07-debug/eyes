@@ -200,12 +200,13 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
     fun <T : Any> daySearch(
         search: DaySearch<T>,
         dayOnly: String,
+        active: () -> Boolean = { true },
         year: (Int) -> String,
     ): List<DaySection<T>> {
         reader.cancel()
         val groups = search.displayed
         if (groups.isEmpty()) return emptyList()
-        val page = reader.Page(groups) { search.displayed === groups }
+        val page = reader.Page(groups) { search.displayed === groups && active() }
         fun live() = page.observe { true }
         val sections = groups.map {
             if (!live()) return emptyList()

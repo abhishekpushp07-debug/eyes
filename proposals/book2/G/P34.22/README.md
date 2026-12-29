@@ -10,7 +10,7 @@ drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilte
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. Include the existing coroutines core 1.11.0 in LIB.
 The fixture directory is JVM-only. Exclude it
-entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
+entirely from Android. Its recording stand-ins cover the Compose state cell, one remembered value, lifecycle callbacks,
 layout, modifiers, AndroidView, NumberPicker, Studio kit, session frames, FilterChip, SearchResults
 and the ordinary four-argument ConversationSearch. Tests execute NotebookSearch, its wheels,
 the seven-argument overload, NotebookDayResults,
@@ -68,18 +68,27 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   creates a new wheel. A month change always replaces the day wheel, even for identical days.
   Restore uses the visit's pair and current choices. Disable platform view state
   saving so previous picker indices cannot select values in a new range.
-  Bind PhoneNotebook to one PhoneDates(session, title, tokens) per playback
-  and a localized source label. Its engine reader uses ordinary chat and archive eligibility,
+  Mount rememberPhoneDates(session, title, tokens, locale) once above the notebook and
+  renderer within one playback. Supply a stable DateTokens and the current language tag.
+  A change of language disposes the old reader, even when both languages share the same forms.
+  Rebuild the visit and labels on that change. A non-Compose host must close its PhoneDates
+  on replacement. Bind PhoneNotebook to this owner and a localized source label.
+  Its engine reader uses ordinary chat and archive eligibility,
   original text before folding, captions, document names and exact renderer transcript receipts.
   It prepends the ordinary earlier-episode projection for non-archive threads. Only earlier
   bubbles from completed episodes participate. PhoneField.shown carries the search field.
-  If PhoneField.earlier is present, route that exact history item through ordinary history
-  navigation and eligibility. A live address may have the same thread and sequence.
-  For other revealed evidence, capture PhoneDates.acknowledge(frame) before rendering. After
-  display, call that callback once with a complete, append-ordered list of DisplayedRow receipts
-  for this publication. Supply only the displayed strings. Use an empty list on withdrawal.
-  Discard a false return and start again from the latest publication. Rebuild on changes of
-  frame, file visibility, playback or language. Never republish stale receipts.
+  Offer phoneOpen only on eligible rows. Supply the visit's ordinary SearchSurface and
+  handlers for the exact earlier HistoryItem and the evidence context and target.
+  A refused handler consumes the press. It cannot fall through to a live row with
+  the same thread and sequence. Live and archive jumps use the shared SearchSurface.
+  Capture PhoneDates.acknowledge(frame) on the UI thread when a renderer publication starts.
+  Keep the capture stable across recompositions. Every new capture supersedes outstanding
+  callbacks, including draws still waiting for their first acknowledgement. After the renderer
+  confirms display, mount DisplayedDateRows once with that capture and the complete,
+  append-ordered list of DisplayedRow receipts. Only the displayed strings may contribute.
+  Disposal withdraws that publication alone. For a manual host, invoke the capture once
+  and call its withdraw on removal or abandonment. Discard a false return. Rebuild on changes
+  of frame, file visibility, transcript receipts, playback or language. Never republish stale receipts.
   - Pin takes the exact visible drop, its context and the displayed title and description.
     Both fields can match independently. An ungranted or replaced drop cannot contribute.
   - Paper takes the Files context, original granted directory entry, one-based document
@@ -120,14 +129,16 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-To reproduce a stale action, display a granted line and info row for the same year as a message.
-Keep a spoken Open action and a wheel callback. Replace the history with an empty list on the
-same frame. Neither callback can act. A prior renderer callback cannot restore those rows.
-After a fresh read, only the message remains under that year's heading.
+To reproduce a stale action, display a pin for the same year as a message. Keep a heading,
+spoken Open action and wheel callback. Capture the next draw, then dispose the pin before
+the next acknowledgement. None of the old callbacks can act. The new draw still publishes.
+Switch languages and back with identical date forms. A late callback from the original
+reader cannot restore the old pin. Only a new renderer acknowledgement can contribute.
 
 Synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
-labels and ordinary actions, wire actual history storage and navigation, and collect receipts
-from the real pin, document and group renderers. Measure replay, incremental and UI costs before
+labels and ordinary actions, wire actual history storage and evidence navigation, and collect receipts
+from the real pin, document and group renderers. A Compose effect alone cannot prove a row
+was drawn. Measure replay, incremental and UI costs before
 adoption. The JVM recorders
 exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
 actual mini, Android compilation, TalkBack, both themes,

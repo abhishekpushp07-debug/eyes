@@ -5,6 +5,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import studio.engine.files.RevealedFiles
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -14,26 +15,55 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
-/** One playback. Combine ordinary search with acknowledged, still-revealed evidence. */
+/** One playback and language. Renderer captures, acknowledgements and disposal run on the UI thread. */
 public class PhoneDates(
     private val session: TitleSession,
     private val title: TitlePack,
     private val tokens: DateTokens,
-) {
+) : AutoCloseable {
     private val search = SessionSearch(session, title) { session.fileProjection(session.state.value) }
 
-    private val history = MutableStateFlow<DateHistory?>(null)
+    private class Publication(val rows: DateHistory? = null)
+    private val history = MutableStateFlow<Publication?>(Publication())
+    private var pending: Render? = null
     public val updates: StateFlow<Any?> = history.asStateFlow()
 
-    /** Capture before rendering. Publish the complete displayed history once, including empty on withdrawal. */
-    public fun acknowledge(frame: SessionState): ((List<DisplayedRow>) -> Boolean)? {
-        val before = history.value
+    /** Capture before rendering. Only the newest draw may acknowledge, regardless of callback order. */
+    public fun acknowledge(frame: SessionState): Render? {
         val grant = session.fileProjection(frame) ?: return null
-        if (!search.visible(frame)) return null
-        return { rows ->
-            val next = DateHistory(frame, grant, rows.toList())
-            search.visible(frame) && session.fileProjection(frame) === grant && history.compareAndSet(before, next)
+        if (history.value == null || !search.visible(frame)) return null
+        return Render(frame, grant).also { pending = it }
+    }
+
+    public inner class Render internal constructor(private val frame: SessionState, private val grant: RevealedFiles) :
+        (List<DisplayedRow>) -> Boolean {
+        private val transcripts = session.shownTranscripts.snapshot(frame)
+        private var accepted: Publication? = null
+
+        override fun invoke(rows: List<DisplayedRow>): Boolean {
+            if (pending !== this) return false
+            val next = Publication(DateHistory(frame, grant, rows.toList()))
+            if (pending !== this) return false
+            pending = null
+            val before = history.value ?: return false
+            if (!search.visible(frame) || session.fileProjection(frame) !== grant) return false
+            if (session.shownTranscripts.snapshot(frame) !== transcripts) return false
+            accepted = next
+            return history.compareAndSet(before, next)
         }
+
+        /** A late disposal must never clear a successor, including a redraw on the same frame. */
+        public fun withdraw() {
+            if (pending === this) pending = null
+            val shown = accepted ?: return
+            accepted = null
+            history.compareAndSet(shown, Publication())
+        }
+    }
+
+    override fun close() {
+        pending = null
+        history.value = null
     }
 
     /** A season address can share both thread and sequence with a live row. Never open it as live. */
@@ -51,11 +81,12 @@ public class PhoneDates(
     /** Run on the search dispatcher. History precedes this episode's append-ordered fields. */
     public suspend fun read(frame: SessionState): Page {
         val grant = session.fileProjection(frame)
-        val shown = history.value
+        val publication = history.value ?: return Page(emptyList()) { false }
+        val shown = publication.rows
         val receipts = session.shownTranscripts.snapshot(frame)
         val visible = search.visible(frame)
         fun current() = session.state.value === frame && session.fileProjection(frame) === grant &&
-            session.shownTranscripts.snapshot(frame) === receipts && history.value === shown &&
+            session.shownTranscripts.snapshot(frame) === receipts && history.value === publication &&
             search.visible(frame) == visible
         if (!visible || grant == null || !current()) return Page(emptyList(), ::current)
 

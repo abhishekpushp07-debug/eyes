@@ -2,6 +2,7 @@ package studio.surfaces
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.effects
+import androidx.compose.runtime.release
 import androidx.compose.ui.viewinterop.wheels
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -46,7 +47,8 @@ internal class PhoneNotebookTest {
     )
     private val frame = SessionState(view = RevealedWorld(rows, 5))
     private val session = TitleSession(Frame(frame), RevealedFiles(FileDirectory(emptyList())))
-    private val dates = PhoneDates(session, title, DateTokens(DateForms(mapOf("M" to 4), listOf("/"), listOf("D"))))
+    private val tokens = DateTokens(DateForms(mapOf("M" to 4), listOf("/"), listOf("D")))
+    private var dates = PhoneDates(session, title, tokens)
     private val page = SearchResults().also { it.frames.value = frame }
     private val spoken = ForensicsA11y.Lexicon(
         "From", "To", "Select", "Tie", "Untie", "Send", "Confirm", "Final",
@@ -56,8 +58,11 @@ internal class PhoneNotebookTest {
     private val search = DaySearch<PhoneField>(emptyList())
     private val filter = SearchTimeFilter(SearchState<TimeSearch<Int>, Int>(3), search, TimeSearch(1))
     private val used = mutableListOf<PhoneField>()
-    private val days = NotebookDays(host, SearchSurface<Int> { _, _ -> }, filter, search, "Day only", Int::toString) {
-        listOf(CaseA11y.DayAction("Open", used::add))
+    private val jumps = mutableListOf<Pair<ThreadId, Long>>()
+    private val navigation = SearchSurface<ThreadId> { thread, seq -> jumps.add(thread to seq) }
+    private var open = CaseA11y.DayAction<PhoneField>("Open", used::add)
+    private val days = NotebookDays(host, navigation, filter, search, "Day only", Int::toString) {
+        listOf(open)
     }
     private val labels = NotebookDateLabels("Any year", "Window", { "M $it" }, { "D $it" })
     private var label: (PhoneField) -> String = { it.shown.source.name }
@@ -332,5 +337,152 @@ internal class PhoneNotebookTest {
         enter()
         days.select(9, 4)
         assertEquals(2, days.panel.size)
+    }
+
+    @Test fun newestCaptureWinsEvenIfTheOlderRendererReportsFirstOrDisposesLate() {
+        val next = evidence()
+        val older = dates.acknowledge(next)!!
+        val newer = dates.acknowledge(next)!!
+        assertFalse(older(listOf(pin)))
+        DisplayedDateRows(newer, listOf(info))
+        val disposeInfo = release
+        assertFalse(newer(listOf(pin)))
+        val paperDraw = dates.acknowledge(next)!!
+        DisplayedDateRows(paperDraw, listOf(line))
+        disposeInfo()
+        enter()
+        days.select(9, 4)
+        draw()
+        column.render(1)
+        column.clicks.single()()
+        assertEquals(Target.Line(paper.id, 2), used.single().target)
+    }
+
+    @Test fun rendererDisposalWithdrawsSpeechTouchAndWheelsWithoutCancellingTheNextDraw() {
+        val next = evidence()
+        DisplayedDateRows(dates.acknowledge(next)!!, listOf(pin))
+        val disposePin = release
+        enter()
+        days.select(9, 4)
+        draw()
+        val group = days.groups.single()
+        val heading = days.panel[0] as NotebookPanel.Heading
+        column.render(1)
+        val redraw = dates.acknowledge(next)!!
+        disposePin()
+        assertFalse(group.section.speakHeading())
+        assertFalse(heading.speak())
+        assertFalse(group.rows.first().actions.single().perform())
+        column.clicks.single()()
+        wheels.first().change(0)
+        assertTrue(used.isEmpty())
+        assertTrue(days.months.isEmpty())
+        assertTrue(redraw(listOf(info)))
+        draw()
+        draw()
+        assertEquals(9 to 4, days.selection)
+        assertEquals(3, days.panel.size)
+    }
+
+    @Test fun aLostGrantOrTranscriptChangeSpendsTheCaptureEvenIfTheOldGrantReturns() {
+        val next = evidence()
+        val grant = session.visible
+        val lost = dates.acknowledge(next)!!
+        session.visible = null
+        assertFalse(lost(listOf(pin)))
+        session.visible = grant
+        assertFalse(lost(listOf(pin)))
+        val transcript = dates.acknowledge(next)!!
+        session.show(OpContext.InThread(chat), note, "22/7/2009")
+        assertFalse(transcript(listOf(info)))
+        val abandoned = dates.acknowledge(next)!!
+        abandoned.withdraw()
+        assertFalse(abandoned(listOf(line)))
+        assertTrue(dates.acknowledge(next)!!(listOf(line)))
+    }
+
+    @Test fun localeRoundTripRetiresTheOldReaderAndItsLocalizedRowsEvenWithIdenticalDateForms() {
+        val next = evidence()
+        dates = rememberPhoneDates(session, title, tokens, "en")
+        val english = dates
+        assertSame(english, rememberPhoneDates(session, title, tokens, "en"))
+        val disposeEnglish = release
+        assertTrue(english.acknowledge(next)!!(listOf(pin)))
+        val late = english.acknowledge(next)!!
+        enter()
+        days.select(9, 4)
+        draw()
+        val old = days.groups.single()
+        column.render(1)
+        val click = column.clicks.single()
+        dates = rememberPhoneDates(session, title, tokens, "fr")
+        val disposeFrench = release
+        disposeEnglish()
+        assertFalse(old.section.speakHeading())
+        assertTrue(days.months.isEmpty())
+        click()
+        dates = rememberPhoneDates(session, title, tokens, "en")
+        disposeFrench()
+        assertNotSame(english, dates)
+        assertFalse(late(listOf(line)))
+        assertNull(english.acknowledge(next))
+        assertTrue(runBlocking { english.read(next) }.fields.isEmpty())
+        draw()
+        draw()
+        assertEquals(2, days.panel.size)
+        click()
+        assertTrue(used.isEmpty())
+        column.render(1)
+        column.clicks.single()()
+        assertNull(used.single().target)
+    }
+
+    @Test fun openNeverFallsThroughFromARefusedEarlierMessageToALiveTwin() {
+        thirdEpisode()
+        val past = HistoryItem(true, 1, Item.Bubble(1, Body.Text("9/4/2019")), 1)
+        session.earlier = { listOf(past) }
+        val earlier = mutableListOf<Pair<ThreadId, HistoryItem>>()
+        open = phoneOpen("Open", navigation, { thread, item ->
+            earlier.add(thread to item)
+            false
+        }, { _, _ -> error("evidence") })
+        enter()
+        days.select(9, 4)
+        draw()
+        column.render(2)
+        repeat(2) { column.clicks.single()() }
+        assertEquals(listOf(chat to past), earlier)
+        assertTrue(jumps.isEmpty())
+        days.refresh()
+        draw()
+        column.render(1)
+        val live = column.clicks.single()
+        live()
+        assertTrue(days.minimized)
+        days.restore()
+        live()
+        assertEquals(listOf(chat to 1L), jumps)
+    }
+
+    @Test fun evidenceOpenPassesTheExactTargetAndContextAndNeverJumpsByPostingNumber() {
+        val next = evidence()
+        val opened = mutableListOf<Pair<Ctx, Target>>()
+        open = phoneOpen("Open", navigation, { _, _ -> error("history") }, { context, target ->
+            opened.add(context to target)
+            false
+        })
+        DisplayedDateRows(dates.acknowledge(next)!!, listOf(line, info))
+        enter()
+        days.select(9, 4)
+        draw()
+        column.render(1)
+        column.clicks.single()()
+        days.refresh()
+        draw()
+        column.render(2)
+        column.clicks.single()()
+        assertEquals(listOf(OpContext.InThread(chat) to InfoTarget(chat, "event-2"),
+            files to Target.Line(paper.id, 2)), opened)
+        assertTrue(jumps.isEmpty())
     }
 }
