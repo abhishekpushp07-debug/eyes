@@ -354,6 +354,7 @@ or not begun; what each waiting one needs; which pockets were built differently 
 
 Done when:
 - [TOOL] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose row is silent about one of its checks is a fault
+- [TOOL] test_handoff: `--check --end` fails for a pocket that is neither done nor waiting and has no written reason; `--check` alone says nothing of it
 - [DOC] the page is made by the tool alone, so it can be made again tomorrow
 
 ## P75.21 [S] docs: The handoff to Book 4

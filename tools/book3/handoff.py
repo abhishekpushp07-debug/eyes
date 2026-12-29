@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """What was planned and what was built: the work orders of Book 3 held against the ledgers of all crews.
 
-python3 tools/book3/handoff.py            prints the page
-python3 tools/book3/handoff.py --check    prints only the faults, exit 1 if there is one
+python3 tools/book3/handoff.py                  prints the page
+python3 tools/book3/handoff.py --check          prints only the faults, exit 1 if there is one
+python3 tools/book3/handoff.py --check --end    the same when nobody builds any more: whatever is open and waits for nothing needs a written reason
 """
 import csv
 import re
@@ -48,6 +49,12 @@ def compare(pockets, rows):
             if mark == "done":
                 faults += [f"{key}: is done, and its row says nothing about [{kind}]" for kind in silent(known[key], row)]
     return {key: marks.get(key, FREE) for key in known}, faults
+
+
+def unexplained(rows, marks):
+    """What is neither done nor waiting, and nobody has written down why."""
+    told = {row["id"] for row in rows if (row["notes"] or "").strip()}
+    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items() if mark in ("built", "blocked", FREE) and key not in told]
 
 
 def page(rows, marks, faults):
@@ -107,10 +114,14 @@ def load(root):
 
 
 def main(argv):
+    if argv not in ([], ["--check"], ["--check", "--end"]):
+        print(__doc__, file=sys.stderr)
+        return 2
     pockets, rows, faults = load(ROOT)
     marks, wrong = compare(pockets, rows)
     faults += wrong
-    if argv == ["--check"]:
+    if argv:
+        faults += unexplained(rows, marks) if "--end" in argv else []
         print("\n".join(faults) or f"{len(marks)} pockets, no fault")
         return 1 if faults else 0
     print(page(rows, marks, faults), end="")
