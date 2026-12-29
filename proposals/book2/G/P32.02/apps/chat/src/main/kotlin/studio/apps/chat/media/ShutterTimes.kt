@@ -5,9 +5,11 @@ import studio.engine.query.mediaOrigin
 import studio.engine.session.TitleSession
 import studio.engine.vm.MediaOrigin
 import studio.engine.world.Item
+import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 
 /** Stable across restore. Playback and opening identity are checked separately. */
@@ -55,4 +57,37 @@ internal fun TitleSession.photoTimes(
     val row = frame.pinArrival(link.pin)?.row ?: return null
     if (row.pin != link.pin || row.seq != link.grantSeq) return null
     return PhotoTimes.fromViewer(photo, sent, row.at ?: return null, link.device, words, ::live, format)
+}
+
+/** Mount from a resolved viewer panel only. An unavailable source leaves Info closed. */
+internal class PhotoFooter(
+    private val panel: PhotoTimes<PhotoOccurrence>,
+    words: Lexicon,
+    private val visible: () -> Boolean,
+    private val pick: (PhotoTimes.Choice<PhotoOccurrence>) -> Unit,
+) {
+    class Line(val text: String, val action: (() -> Unit)?)
+
+    val lines = panel.rows.map { row ->
+        val key = when (row.field) {
+            PhotoTimes.Field.TAKEN -> LexKeys.LIVE_INFO_TAKEN
+            PhotoTimes.Field.SENT -> LexKeys.LIVE_INFO_SENT
+            null -> null
+        }
+        if (key == null) {
+            val device = row.value?.let { words.text(LexKeys.LIVE_INFO_DEVICE, "device" to it) }
+            Line(device ?: row.label, null)
+        } else {
+            val at = row.storyTime ?: return@map Line(row.value ?: row.label, null)
+            val text = words.text(key, "date" to at.date.format(), "time" to at.clock.format())
+            Line(text) {
+                if (!visible()) return@Line dismiss()
+                val choice = panel.select(row) ?: return@Line
+                // Looking up the page can itself hide Info before the next composition.
+                if (visible()) pick(choice) else dismiss()
+            }
+        }
+    }
+
+    fun dismiss() = panel.dismiss()
 }

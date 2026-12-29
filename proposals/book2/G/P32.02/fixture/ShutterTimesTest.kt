@@ -8,6 +8,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.MediaOrigin
 import studio.engine.world.Item
+import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
@@ -130,5 +131,63 @@ internal class ShutterTimesTest {
         assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.SENT), fresh.select(fresh.rows[1]))
         session.state.value = SessionState({ row })
         assertNull(fresh.select(fresh.rows[1]))
+    }
+
+    private val lexicon = Lexicon(mapOf(
+        "chat.info.taken" to "{time} / {date} T",
+        "chat.info.sent" to "S {date} / {time}",
+        "chat.info.device" to "D {device}",
+    ))
+
+    @Test fun viewerFooterUsesLocalizedRowsAndKeepsBothMessageAndCaptureDates() {
+        val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
+        val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()
+        val footer = PhotoFooter(panel, lexicon, { true }, choices::add)
+        assertEquals(listOf("23:59 / 1 Jan 1970 T", "S 2 Jan 1970 / 00:02", "D A"), footer.lines.map { it.text })
+        assertNull(footer.lines[2].action)
+        val taken = requireNotNull(footer.lines[0].action)
+        val shared = requireNotNull(footer.lines[1].action)
+        shared()
+        taken()
+        footer.dismiss()
+        shared()
+        assertEquals(listOf(PhotoTimes.Field.SENT, PhotoTimes.Field.TAKEN), choices.map { it.field })
+        assertEquals(listOf(photo, photo), choices.map { it.message })
+    }
+
+    @Test fun missingDataNoticeHasNoActionAndSelectingSentRetainsTheActualPage() {
+        page = PhotoPage(thread, item, 0)
+        val panel = requireNotNull(session.photoTimes(photos, page, PhotoSource.BoundArt, words, { page }))
+        val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()
+        val footer = PhotoFooter(panel, lexicon, { true }, choices::add)
+        assertEquals(listOf(words.noCapture, "S 2 Jan 1970 / 00:02"), footer.lines.map { it.text })
+        assertNull(footer.lines.first().action)
+        val shared = requireNotNull(footer.lines.last().action)
+        shared()
+        page = PhotoPage(thread, item, 1)
+        shared()
+        assertEquals(listOf(PhotoTimes.Choice(photo.copy(page = 0), PhotoTimes.Field.SENT)), choices)
+    }
+
+    @Test fun closingInfoBeforeOrDuringPageLookupRetiresTheTapBeforeDisposal() {
+        for (alreadyClosed in listOf(true, false)) {
+            var closing = false
+            var visible = true
+            val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, {
+                if (closing) {
+                    check(!alreadyClosed)
+                    visible = false
+                }
+                page
+            }))
+            val footer = PhotoFooter(panel, lexicon, { visible }) { error("closed") }
+            val tap = requireNotNull(footer.lines.first().action)
+            visible = !alreadyClosed
+            closing = true
+            tap()
+            closing = false
+            visible = true
+            tap()
+        }
     }
 }

@@ -2,8 +2,9 @@
 
 Run `bash check.sh LIB KERNEL DETAILS` on JDK 21 with the Kotlin 2.5.0 compiler jars, JUnit 4.13.2
 and Hamcrest 1.3. KERNEL contains the Studio kernel Kotlin files. DETAILS is the P26.10 directory.
-Exclude fixture/ from all production and module test sources. It contains synthetic host signatures
-and a standalone adapter test. The host APIs were inspected at 5318a2bce38e7d2a08aaed51390d89613e977155.
+Exclude fixture/ from all production and module test sources. It contains synthetic host and lexicon
+signatures and adapter tests. The host APIs were inspected at
+5318a2bce38e7d2a08aaed51390d89613e977155.
 
 Supply the revealed message key including its photo occurrence, message StoryInstant, lexicon strings
 and story time formatter. Pass only non-secret bound capture values. Art's optional sent string is
@@ -28,7 +29,14 @@ The model keeps P26.10 row order. Partial art shows only its supplied facts. Abs
 place a single notice in the taken slot. Sent remains present. The device and notice are informational.
 
 Create one panel per opening. Call dismiss on close or replacement, including a change of question.
-Use select for immediate picks. For delayed confirmation call prepare with the live DetailsAnswer
+For immediate picks, mount PhotoFooter with a resolved TitleSession.photoTimes panel and the
+current Lexicon. Give visible a side-effect-free check of the exact Info opening and the closing flag.
+Render each Line as one control with the viewer's normal touch target when action is present, and
+as plain text otherwise. The footer uses the message info keys for taken, sent and device. The
+no-capture line comes from the supplied Words. A pick reports the field and exact photo occurrence.
+Dismiss the footer when it leaves composition. Never retain line actions across openings.
+
+For delayed confirmation call prepare on the panel with the live DetailsAnswer
 attempt on the UI thread. Invoke the returned callback once with the current attempt for this exact
 revealed occurrence, or null if stale. A later selection supersedes the previous one. The host still
 owns writer validation and submission. Keep whole-panel actions separate. Neither route should
@@ -37,7 +45,8 @@ disclose an offer's expected field.
 JVM evidence covers synthetic host doubles, grants and two panel content fixtures. P30.15 at
 ed351938f3e35766da2ccf44942faaa389865f88 projects transient feedback without a story instant.
 A covered grant can skip that feedback. The adapter cannot establish the saved association itself.
-The pinned viewer footer renders a single info string and still needs separately actionable rows.
+The pinned Compose footer still needs to bind these rows in place of its single info string.
+The bound clock uses the message date pending the binding owner's confirmation of the date rule.
 Keep writer capture and persistence, real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
 GO, P25.25, owner GO and approved immutable P26.01 holds.
