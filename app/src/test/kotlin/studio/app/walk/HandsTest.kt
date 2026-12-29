@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 /** Every way to answer that a title of this repository asks for has a hand, or a crew that owes it. */
 internal class HandsTest {
     // Whoever brings the hand takes the line out; the test asks for it.
-    private val owed = mapOf("case" to "S15")
+    private val owed = mapOf("bench" to "S08", "case" to "S15", "place" to "S13")
 
     @Test fun `every tool that a title names has a hand or a crew that owes it`() {
         val tools = tools()
