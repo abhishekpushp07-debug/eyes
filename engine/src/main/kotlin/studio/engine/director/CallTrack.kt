@@ -37,7 +37,7 @@ internal class CallTrack(
         pace: Pace,
         at: () -> Int?,
     ) {
-        val event = (item as? Item.Pill)?.event?.takeIf { it.kind in CALL_EVENTS }
+        val event = (item as? Item.Pill)?.event?.takeIf { it.kind in CALL_EVENTS && !book.isOld(context) }
         val with = book.onTheLine(context)
         when {
             event != null -> hear(event, at)

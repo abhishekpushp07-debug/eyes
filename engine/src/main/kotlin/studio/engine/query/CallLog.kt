@@ -59,8 +59,12 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
         raw.cast.threads
             .filter { it.kind == ThreadKind.CALL }
             .associateBy { OpContext.InThread(it.id) }
+    val oldChats =
+        raw.cast.threads
+            .filter { it.kind == ThreadKind.ARCHIVE }
+            .mapTo(mutableSetOf()) { it.id }
     val rows =
-        (raw.threads.keys.map(OpContext::InThread) + raw.timelines.keys).flatMap { context ->
+        ((raw.threads.keys - oldChats).map(OpContext::InThread) + raw.timelines.keys).flatMap { context ->
             val line = lines[context]
             items(context).filter { it.seq >= NONE && (line != null || it is Item.Pill) }.map { it to line }
         }

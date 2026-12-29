@@ -40,7 +40,11 @@ internal class CallStory(
     private val question = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "What now?", null, options)
     private val base = sample()
     private val manifest = with(base.first.manifest) { TitleManifest(id, name, version, engineApi, seasons = seasons) }
-    val title = base.first.copy(manifest = manifest, cast = Cast(listOf(asha, ravi, maa), listOf(chat, home, line)))
+    val title =
+        base.first.copy(
+            manifest = manifest,
+            cast = Cast(listOf(asha, ravi, maa), listOf(chat, home, line, old)),
+        )
     val pack =
         EpisodePack(
             base.second.header,
@@ -115,6 +119,8 @@ internal class CallStory(
         private val chat = thread("chat-ravi", ThreadKind.CHAT, asha, ravi)
         private val home = thread("chat-maa", ThreadKind.CHAT, asha, maa)
         private val line = thread("call-ravi", ThreadKind.CALL, ravi)
+        private val old = thread("old-ravi", ThreadKind.ARCHIVE, asha, ravi)
+        val inOldChat = Op.Enter(OpContext.InThread(old.id))
         val inChat = Op.Enter(OpContext.InThread(chat.id))
         val atHome = Op.Enter(OpContext.InThread(home.id))
         val onTheLine = Op.Enter(OpContext.InThread(line.id))

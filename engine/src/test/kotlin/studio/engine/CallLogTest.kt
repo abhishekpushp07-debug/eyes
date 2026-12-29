@@ -51,12 +51,19 @@ internal class CallLogTest {
             .first { it.kind != ContactKind.ME && it.id in chat.members }
     private val line =
         ThreadDef(ThreadId("call-peer"), "CALL · Peer", ThreadKind.CALL, peer.name, chat.host, listOf(peer.id))
-    private val title = fixture.first.let { it.copy(cast = Cast(it.cast.contacts, it.cast.threads + line)) }
+    private val oldChat =
+        ThreadDef(ThreadId("old-peer"), "ARCHIVE · Peer", ThreadKind.ARCHIVE, peer.name, chat.host, chat.members)
+    private val title = fixture.first.let { it.copy(cast = Cast(it.cast.contacts, it.cast.threads + line + oldChat)) }
 
     private val monday =
         listOf(
             enter(chat),
             say("Written yesterday"),
+            // He reads in an old chat about a call of last year. It is no call of this evening.
+            enter(oldChat),
+            ring("call.incoming"),
+            ended("3 min 20 sec"),
+            enter(chat),
             Op.Sys(SysEvent("call.missed", mapOf("n" to "3", "who2" to peer.name)), EVENING),
             ring("call.incoming"),
             enter(line),
@@ -227,7 +234,7 @@ internal class CallLogTest {
         session.intent(Intent.Unlock())
         session.intent(Intent.SetPace(Pace.INSTANT))
         repeat(TURNS) {
-            for (thread in listOf(chat, line)) {
+            for (thread in listOf(chat, oldChat, line)) {
                 session.intent(Intent.Focus(OpContext.InThread(thread.id)))
                 time.advanceUntilIdle()
             }
