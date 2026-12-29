@@ -32,7 +32,8 @@ internal interface PhaseWiring {
 
     /**
      * Around the playing phone: a recorder, a call over every app. Draw [content] once. The settings take the phone
-     * away and bring it back, so its end here is not yet the end of the playback.
+     * away and bring it back with a new [at] while the session goes on. So an end here is a pause and not the end of
+     * the playback: remember by the owner and the playback, never by [at], and catch up when the phone comes back.
      */
     @Composable
     fun Around(
@@ -94,8 +95,9 @@ internal fun OutsidePhone(
 }
 
 /** The first phase stands outermost. */
-private fun nested(
+internal fun nested(
     content: @Composable () -> Unit,
+    phases: List<PhaseWiring> = phaseWirings,
     around: @Composable (PhaseWiring, @Composable () -> Unit) -> Unit,
 ): @Composable () -> Unit =
-    phaseWirings.foldRight<PhaseWiring, @Composable () -> Unit>(content) { phase, inner -> { around(phase, inner) } }
+    phases.foldRight<PhaseWiring, @Composable () -> Unit>(content) { phase, inner -> { around(phase, inner) } }
