@@ -21,10 +21,12 @@ internal class TimelineReader(
     fun read(): TimelineBook {
         page.top.only(TABLES)
         page.top.rows("clock", CLOCK).forEach(::clock)
+        val calls = CallRecordBook(names, sources) { printed[it.value] }
+        val records = page.top.rows("calls", CallRecordBook.KEYS).mapNotNull(calls::read)
         val facts = page.top.rows("fact", FACT).mapNotNull(::fact)
         names.checkRoads()
         val shortest = if (SHORTEST in page.top) page.top.minutes(SHORTEST, LEAST) else null
-        return TimelineBook(names, sources.order, clocks, facts, shortest)
+        return TimelineBook(names, sources.order, clocks, facts + records.flatMap { it.facts }, records, shortest)
     }
 
     private fun clock(row: BookRow) {
@@ -155,7 +157,7 @@ internal class TimelineReader(
         const val FAST = "fast"
         const val SLOW = "slow"
         const val SHORTEST = "shortest"
-        val TABLES = setOf("lane", "clock", "road", "fact", SHORTEST)
+        val TABLES = setOf("lane", "clock", "road", "fact", "calls", SHORTEST)
         val CLOCK = setOf("id", "name", FAST, SLOW, "log", "doc", "learned")
         val FACT = setOf("source", WHO, "place", AT, UNTIL, LASTS, DIAL)
     }

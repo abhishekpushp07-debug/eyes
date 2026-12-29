@@ -325,3 +325,52 @@ Both development and release builds reject `BIND_MODEL_NO_STILLS`,
 `ASSET_MODEL_INVALID`. Reduce oversized assets for `ASSET_MODEL_BUDGET`. For
 `ASSET_MODEL_EXTENSION`, export with only EXT_meshopt_compression,
 KHR_mesh_quantization and KHR_texture_basisu required.
+
+## The timeline
+
+`book/timeline.toml` beside `title.toml` says what the things of the story prove about a time. A title without this
+file has no timeline tool. Every mistake is named at its line, with what to write instead.
+
+```toml
+shortest = 5                    # optional: a shorter silence is only people being quiet
+
+[[lane]]                        # what is not a person of the cast
+id = "red-phone"
+name = "The red phone"
+
+[[clock]]                       # a clock that is wrong, and where the player reads of it
+id = "gate"
+name = "Gate register"
+fast = 7                        # or slow = 7, in minutes
+log = "register"                # or doc = "...": it printed every time of that file
+learned = 'message(contact, 21:20, "The gate clock")'
+
+[[road]]                        # the same both ways; 0 joins two names of one spot
+from = "West Library"
+to = "Yard"
+minutes = 12
+
+[[fact]]
+source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
+who = "contact"                 # a cast ID or a lane; a message speaks for its sender by itself
+place = "Yard"                  # a place of a scene or of a road
+until = "21:30"                 # or lasts = 25; without either it holds for that minute
+
+[[fact]]
+source = "pin(P01)"
+who = "contact"
+at = "28 Feb 2028 · 21:07"      # only for a clue or a line, whose words you read yourself
+clock = "gate"
+
+[[calls]]                       # an operator's list; show it with log = "red-calls" in files.toml
+id = "red-calls"
+of = "red-phone"
+places = { "Tower 3" = "Yard" }
+rows = [
+  { time = "21:05", way = "out", number = "+44 001", length = "4:32", tower = "Tower 3" },
+  { time = "21:40", way = "missed", number = "+44 001" },
+]
+```
+
+A row and a message carry their own time, so writing it again is an error. A record speaks for a phone and never for
+the person who may have held it, and it vouches for whole minutes only.

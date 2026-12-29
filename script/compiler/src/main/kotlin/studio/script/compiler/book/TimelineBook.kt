@@ -30,11 +30,13 @@ internal class BookClock(
 )
 
 /** What a title's `book/timeline.toml` says, for the whole title. [table] cuts out what one episode may know. */
+@Suppress("LongParameterList")
 internal class TimelineBook(
     private val names: BookNames,
     private val order: List<FileOrigin>,
     val clocks: List<BookClock>,
     val facts: List<BookFact>,
+    private val records: List<CallRecord>,
     private val shortest: Int?,
 ) {
     val lanes: List<Lane> get() = names.lanes
@@ -74,6 +76,18 @@ internal class TimelineBook(
             EpisodePack(header, ops, interactions, pages, pins, named + places, assets, direction, infoPages)
         }.withHashes()
     }
+
+    /** The season with every call record laid beside the papers of the episode in which the player gets it. */
+    fun papers(tree: SeasonTree): SeasonTree =
+        tree.copy(
+            episodes =
+                tree.episodes.map { episode ->
+                    val more = records.filter { it.home.origin == tree.origin(episode) }.map { it.paper }
+                    val bindings = episode.bindings
+                    val overrides = bindings.overrides.copy(documents = bindings.overrides.documents + more)
+                    if (more.isEmpty()) episode else episode.copy(bindings = bindings.copy(overrides = overrides))
+                },
+        )
 
     /** A second name of a place counts as the place, so that a road from either is kept. */
     private fun roads(used: Set<PlaceId>): List<Way> {

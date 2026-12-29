@@ -48,7 +48,6 @@ internal data class Found(
 internal class BookSources(
     trees: List<SeasonTree>,
     private val directory: FileDeclarations?,
-    records: List<BindingBlock> = emptyList(),
 ) {
     private val episodes = trees.flatMap { tree -> tree.episodes.filter { it.ast != null }.map { tree to it } }
     val order: List<FileOrigin> = episodes.map { (tree, episode) -> tree.origin(episode) }
@@ -57,7 +56,7 @@ internal class BookSources(
         episodes
             .flatMap { it.second.bindings.overrides.documents }
             .filter { it.kind != "info" }
-            .associate { (it.kind to it.id) to it.block } + records.associateBy { "log" to it["id"].orEmpty() }
+            .associateTo(mutableMapOf()) { (it.kind to it.id) to it.block }
 
     /** [no] hears what is wrong and what to write instead. */
     fun find(
@@ -98,6 +97,12 @@ internal class BookSources(
                 }
             }
         }
+
+    /** A paper that the book itself writes. False when there is one of that name already. */
+    fun add(
+        kind: String,
+        paper: BindingBlock,
+    ): Boolean = papers.putIfAbsent(kind to paper["id"].orEmpty(), paper) == null
 
     /** Whether the directory has such a paper: "log" for rows with times, "doc" for lines. */
     fun paper(
