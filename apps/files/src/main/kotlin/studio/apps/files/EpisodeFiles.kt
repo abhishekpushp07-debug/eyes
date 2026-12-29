@@ -1,6 +1,5 @@
 package studio.apps.files
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -23,6 +22,8 @@ import studio.apps.files.archive.ArchiveShelves
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
+import studio.apps.files.calls.CallSource
+import studio.apps.files.calls.callPage
 import studio.apps.files.doc.DocumentActions
 import studio.apps.files.doc.SearchedPaper
 import studio.apps.files.doc.savedLines
@@ -33,6 +34,9 @@ import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogTable
 import studio.apps.files.log.register
+import studio.apps.files.paper.Liftable
+import studio.apps.files.paper.LiftableImage
+import studio.apps.files.paper.inHand
 import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
@@ -55,7 +59,6 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.LocalArgumentLinks
-import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceViewer
 import studio.ui.phone.shell.LocalAnswerMiss
@@ -178,7 +181,11 @@ private class EpisodeFiles(
                         row = answer.takeIf { kinds?.row == true },
                         gap = answer.takeIf { kinds?.gap == true },
                     )
-                register(hit, pack, content, answers)
+                // A stretch between two rows is asked for on the ordinary page.
+                val record = LogTable.record(pack, content).takeIf { answers.gap == null }
+                callPage(session, title.cast, CallSource(file.id, record, hit.line), answers.row) {
+                    register(hit, pack, content, answers)
+                }
             }
 
             is FileContent.OldChat -> {
@@ -201,7 +208,7 @@ private class EpisodeFiles(
     ) {
         evidenceViewer()
         val file = hit.file
-        val pages = remember(content) { pack.documentPages(content).toPersistentList() }
+        val pages = remember(content) { pack.documentPages(file).toPersistentList() }
         val pin =
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
@@ -219,11 +226,13 @@ private class EpisodeFiles(
             remember(file.id, pins, pin) {
                 if (pin == null) pins.savedLines(file.id) else persistentSetOf()
             }
-        val actions = DocumentActions(save, submit, line, saved)
         if (pages.isEmpty()) {
             Text(Studio.lexicon.text(LexKeys.FILES_EMPTY))
         } else {
-            searchedPaper(SearchedPaper(title, file.id, pages), background, actions, hit.documentLocation())
+            Liftable(file.id.value, { pages.getOrNull(it)?.let { page -> pack.inHand(file, it, page) } }) { lift ->
+                val actions = DocumentActions(save, submit, line, saved, lift)
+                searchedPaper(SearchedPaper(title, file.id, pages), background, actions, hit.documentLocation())
+            }
         }
     }
 
@@ -262,14 +271,7 @@ private class EpisodeFiles(
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
         if (asset != null && service != null) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                service.Image(
-                    PhoneImage(asset),
-                    IntSize(constraints.maxWidth, constraints.maxHeight),
-                    Modifier.fillMaxSize(),
-                    file.details.name,
-                )
-            }
+            pack.LiftableImage(file, asset, service)
         } else {
             Text(file.details.name)
         }
