@@ -1,6 +1,7 @@
 package studio.app.walk
 
 import studio.app.walk.hands.ActHand
+import studio.app.walk.hands.ClaimHand
 import studio.app.walk.hands.ClockHand
 import studio.app.walk.hands.CompareHand
 import studio.app.walk.hands.CrossHand
@@ -47,6 +48,7 @@ internal class Hands(
                     UnlockHand,
                     CrossHand,
                     WaitHand,
+                    ClaimHand,
                 ),
             )
         private const val ONE = 1
