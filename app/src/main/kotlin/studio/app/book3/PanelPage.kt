@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -166,6 +165,7 @@ private fun Context.write(
 
 /** Closes the story if it is open and deletes its save. */
 private suspend fun RootHost.clearStory(id: TitleId): Boolean {
+    // The app that went away may still be writing his last minute.
     graph.closingHost?.join()
     if (state.value !is RootState.Hub) {
         exit()
@@ -173,8 +173,6 @@ private suspend fun RootHost.clearStory(id: TitleId): Boolean {
     }
     // The library is there one step before the app allows a reset, and this may run in between. So: in the next turn.
     return withContext(graph.dispatchers.main) {
-        // An app that is being taken down clears nothing. The next one is asked as well.
-        if (exiting) awaitCancellation()
         try {
             reset(id)
         } catch (_: IOException) {
