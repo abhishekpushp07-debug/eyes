@@ -18,11 +18,8 @@ internal object WatcherQuoteCheck : SeasonCheck {
         // While the file of watchers has faults nobody knows who reads along, and nobody is accused.
         if (WatchBooks.check(input).isNotEmpty()) return emptyList()
         val talk = WatchBooks.readable(input).talk
-        val chats =
-            (input.tree.resolved.threads.threads.values + input.source.cast.threads).associate {
-                it.id to
-                    it.written
-            }
+        val threads = input.tree.resolved.threads.threads.values + input.source.cast.threads
+        val chats = threads.associate { it.id to it.written }
         val rows =
             input.books
                 .of(WatchBook.TABLE)
@@ -220,10 +217,9 @@ private fun stolen(
             is Reach.Unless -> reach.flags?.let { "not if $it" } ?: "not in every game"
             else -> "not by then"
         }
+    val place = if (chat == null) "said face to face" else "in '$chat'"
     val message =
-        "'$person' quotes ${line.file}:${line.line}, ${chat?.let {
-            "in '$it'"
-        } ?: "said face to face"}, but those words have reached '$person' $how. " +
+        "'$person' quotes ${line.file}:${line.line}, $place, but those words have reached '$person' $how. " +
             "Let somebody pass them on, or say in book/watch.toml how they came to him"
     return Problem(WatchCodes.QUOTE, Severity.ERROR, message, at)
 }
