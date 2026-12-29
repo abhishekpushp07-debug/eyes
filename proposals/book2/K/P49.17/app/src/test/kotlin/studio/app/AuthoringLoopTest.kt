@@ -79,9 +79,13 @@ class AuthoringLoopTest {
         "index.json" to "[\"$episode\"]".encodeToByteArray(),
     ), listOf(episode))
 
-    private fun prepareCopy(): Prepare {
+    private fun successfulSave(text: String) {
         val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
-        watchSaves({ events.removeFirst() }, { built(mapOf(episode to original.encodeToByteArray())) })
+        watchSaves({ events.removeFirst() }, { built(mapOf(episode to text.encodeToByteArray())) })
+    }
+
+    private fun prepareCopy(text: String = original): Prepare {
+        successfulSave(text)
         return assertNotNull(watch.prepare())
     }
 
@@ -138,6 +142,47 @@ class AuthoringLoopTest {
         assertSame(pin, observer.changed("generation"))
         assertNull(observer.changed("generation"))
         assertEquals(4, markers)
+    }
+
+    @Test fun successfulRetryCannotReplaceAPendingPrepareOrRedrawBeforeIndependentResolution() {
+        val first = prepareCopy()
+        var pin = assertNotNull(install(first))
+        val observer = DevPacks(::current, { name ->
+            if (name == "generation") pin.generation.toString().encodeToByteArray() else pin.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        val accepted = assertNotNull(observer.changed("generation"))
+        val pack = decode(accepted.file(episode))
+        val old = Active(pack.edition, journal, assertNotNull(pack.advance(1, 2)).frame)
+        val fixed = original.replace("one", "two")
+        failedSave(first)
+        successfulSave(fixed)
+        val retry = assertNotNull(watch.lastGood)
+        assertEquals(2L, retry.number)
+        assertEquals(fixed, retry.pack(episode).decodeToString())
+        assertSame(first, watch.pending)
+        assertNull(watch.prepare())
+        assertNull(install(first))
+        assertNull(installation.current)
+        assertNull(observer.changed("generation"))
+        assertNull(HotReload.changed<Snapshot, Int, Int, String>(accepted, ::current, old) { error("Stale load") })
+
+        val answer = WatchDraft.Grant(2, first)
+        assertFalse(watch.voidUndispatched(answer))
+        assertSame(first, watch.pending)
+        grant = answer
+        assertTrue(watch.voidUndispatched(answer))
+        assertNull(watch.prepare())
+        val fresh = prepareCopy(fixed)
+        pin = assertNotNull(install(fresh))
+        assertEquals(3L, pin.generation)
+        assertFalse(watch.voidUndispatched(answer))
+        assertSame(fresh, watch.pending)
+        val next = assertNotNull(observer.changed("generation"))
+        assertSame(pin, next)
+        assertNull(observer.changed("generation"))
+        val redraw = assertNotNull(HotReload.changed(next, ::current, old) { decode(it.file(episode)) })
+        assertEquals("two", redraw.active.frame.rows[redraw.active.frame.shown - 1].words)
+        assertEquals(old.frame.hash, redraw.active.frame.hash)
     }
 
     @Test fun failedSaveDuringHistoryDiscardsTheRedrawAndBlocksAnotherLoad() {
