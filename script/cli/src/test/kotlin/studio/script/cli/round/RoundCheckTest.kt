@@ -1,15 +1,10 @@
 package studio.script.cli.round
 
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import studio.panel.PanelBook
 import studio.panel.PanelDay
 import studio.panel.PanelLanguage
 import studio.panel.round.PlaceholderYes
 import studio.panel.round.Round
-import studio.panel.round.RoundDays
-import studio.panel.round.RoundPeople
-import studio.panel.round.RoundStory
 import studio.script.cli.CONTENT_ERROR
 import studio.script.cli.SUCCESS
 import studio.script.cli.USAGE
@@ -20,48 +15,14 @@ import studio.script.compiler.text.TwinLine
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
-import java.nio.file.Path
-import java.time.LocalDate
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Days, doors and episodes, counted.
-class RoundCheckTest {
-    @get:Rule val temporary = TemporaryFolder()
-    private val season: Path by lazy { temporary.newFolder("season").toPath() }
-    private val folder: Path by lazy { Files.createDirectory(season.resolve("one")) }
-    private val today = PanelDay(LocalDate.now().toEpochDay().toInt())
-
-    /** The practice title with a file for everything it shows. */
-    private val practice by lazy {
-        PracticeRound().apply {
-            for (name in listOf("return-gate", "return-slip")) picture("box-back", name, "img/e1", standIn = false)
-        }
-    }
-
-    private fun round(
-        through: Int = 2,
-        number: Int = 1,
-        languages: List<PanelLanguage> = listOf(PanelLanguage.ENGLISH),
-        yes: List<PlaceholderYes> = emptyList(),
-        people: Int = 1,
-    ) = Round(
-        number,
-        (number - 1).takeIf { it > 0 },
-        RoundStory("mini", 1, through, yes),
-        RoundDays(PanelDay(today.number - 60), PanelDay(today.number + 30)),
-        RoundPeople(people, languages, 1, 1),
-    )
-
-    private fun book(vararg languages: PanelLanguage) =
-        languages.foldIndexed(PanelBook()) { at, book, language ->
-            assertNotNull(book.invite("Quartz $at", "", language, today) { ByteArray(it) { n -> (n + at).toByte() } })
-        }
-
+class RoundCheckTest : RoundFixture() {
     private fun report(
         title: RoundTitle,
         through: Int = 2,
@@ -130,16 +91,6 @@ class RoundCheckTest {
         assertEquals(emptyList(), none)
     }
 
-    private fun check(
-        title: Path = practice.title,
-        vararg more: String,
-    ): Pair<Int, String> {
-        val bytes = ByteArrayOutputStream()
-        val words = arrayOf("round", "check", "$folder", "$title", *more)
-        val code = runCli(words, season, PrintStream(bytes, true, Charsets.UTF_8))
-        return code to bytes.toString(Charsets.UTF_8)
-    }
-
     @Test
     fun withoutThePlayOfTheRobotsItIsNotFine() {
         folder.resolve(Round.FILE).writeText(round(through = 1).text())
@@ -155,6 +106,8 @@ class RoundCheckTest {
         assertTrue("not run: there is no through.json" in robots(null))
         assertTrue("cannot be read" in robots("{\"title\": \"mini\"}"))
         val whole = RoundTitle.of(practice.title, "s1/e2")
+        val somebody = report(whole, 1, RoundFinding(Clears.US, "stuck")).replace("\"us\"", "\"somebody\"")
+        assertTrue("\"somebody\"" in somebody && "cannot be read" in robots(somebody), "we do not guess who clears it")
         assertTrue("is of another build" in robots(report(whole, 1)), "a later episode is in it")
         val title = RoundTitle.of(practice.title, "s1/e1")
         assertTrue("is of another build" in robots(report(title, 2)))
@@ -192,20 +145,6 @@ class RoundCheckTest {
         val earlier = RoundTitle.of(practice.title, "s1/e1").released.folder
         val both = RoundThings(earlier = earlier, corrections = compare)
         assertEquals(listOf("corrections · the studio · pin P01 is gone"), corrections(both))
-    }
-
-    @Test
-    fun theRoundBeforeItLiesBesideIt() {
-        folder.resolve(Round.FILE).writeText(round(number = 3).text())
-        assertTrue("round.json, after: there is no round 2 beside this one" in check().second)
-        for (number in 1..2) {
-            Files
-                .createDirectory(
-                    season.resolve("$number"),
-                ).resolve(Round.FILE)
-                .writeText(round(number = number).text())
-        }
-        assertTrue("Round 3 of mini, through episode 2" in check().second)
     }
 
     @Test
