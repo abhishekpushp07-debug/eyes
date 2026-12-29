@@ -29,19 +29,32 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
     private var line: Line? = null
     private var nextSound = 0
     private var active: Playback? = null
+    var pending = false
+        private set
+
+    fun present(next: Line): List<Command> {
+        val old = active
+        if (!queue(next)) return emptyList()
+        return if (old == null) begin() else listOf(Stop(old)) + begin()
+    }
 
     // Occurrences increase on every new presentation, even if the player revisits the same text.
-    fun present(next: Line): List<Command> {
-        if (line?.let { it.occurrence >= next.occurrence } == true) return emptyList()
+    fun queue(next: Line): Boolean {
+        if (line?.let { it.occurrence >= next.occurrence } == true) return false
         val copy = next.copy(sounds = next.sounds.toList())
         require(copy.caption.isNotBlank() && copy.sounds.none { it.isBlank() })
-        return buildList {
-            active?.let { add(Stop(it)) }
-            active = null
-            line = copy
-            nextSound = 0
-            advance(copy)
-        }
+        active = null
+        line = copy
+        nextSound = 0
+        pending = true
+        return true
+    }
+
+    // Resolve reader and sound settings at the first display, after any previous output has gone silent.
+    fun begin(): List<Command> {
+        if (!pending) return emptyList()
+        pending = false
+        return buildList { advance(checkNotNull(line)) }
     }
 
     private fun MutableList<Command>.advance(current: Line) {
@@ -101,6 +114,7 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
     }
 
     fun skip(occurrence: Long): List<Command> {
+        if (line?.occurrence == occurrence) pending = false
         val playing = active?.takeIf { it.occurrence == occurrence } ?: return emptyList()
         active = null
         return listOf(Stop(playing))
@@ -148,11 +162,11 @@ internal class SpokenA11yHost(
 
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
-        val commands = policy.present(line)
-        if (commands.isEmpty()) return
+        if (!policy.queue(line)) return
         displays.clear()
+        wanted = null
         surface = output
-        apply(commands)
+        drain()
     }
 
     fun skip(occurrence: Long) {
@@ -210,6 +224,7 @@ internal class SpokenA11yHost(
                         stopping = true
                         current.output.cut(current.token) { ended(current.token) }
                     }
+                    policy.pending -> apply(policy.begin())
                     displays.isNotEmpty() -> surface.display(displays.removeFirst())
                     next != null -> {
                         playing = Active(next, surface)

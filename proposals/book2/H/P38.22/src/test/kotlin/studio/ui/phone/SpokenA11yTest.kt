@@ -321,6 +321,52 @@ class SpokenA11yHostTest {
     }
 
     @Test
+    fun enablingTheReaderWhileTheOldVoiceFadesReadsEachPendingSoundThenTheMutedCaption() {
+        host.output(readerOn = false, soundOn = true)
+        host.present(line)
+        host.output(readerOn = false, soundOn = false)
+        val sounds = mutableListOf("bell", "tick")
+        host.present(line.copy(occurrence = 2, caption = "second", sounds = sounds))
+        sounds.clear()
+        repeat(2) { host.output(readerOn = true, soundOn = false) }
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+        end()
+        assertEquals(listOf("show bell", "read bell"), events.drop(3))
+        end()
+        end()
+        end()
+        assertEquals(listOf("show tick", "read tick", "show second", "read second"), events.drop(5))
+    }
+
+    @Test
+    fun unmutingBeforeTheFirstDisplayUsesVoiceAndSuppressesThePendingCaption() {
+        host.present(line)
+        host.output(readerOn = true, soundOn = false)
+        host.present(line.copy(occurrence = 2, caption = "second"))
+        host.output(readerOn = true, soundOn = true)
+        end()
+        assertEquals(listOf("show caption", "voice 1", "cut", "show second", "voice 2"), events)
+    }
+
+    @Test
+    fun invalidReplacementCannotRetirePendingLineAndSkippedLinesStayRetired() {
+        host.present(line)
+        host.present(described.copy(occurrence = 2))
+        assertThrows(IllegalArgumentException::class.java) {
+            host.present(line.copy(occurrence = 3, caption = " "))
+        }
+        end()
+        assertEquals("read bell", events.last())
+        host.present(line.copy(occurrence = 3))
+        host.skip(3)
+        host.output(readerOn = true, soundOn = false)
+        host.present(line.copy(occurrence = 3))
+        end()
+        assertNull(held)
+        assertEquals(listOf("show caption", "voice 1", "cut", "show bell", "read bell", "cut"), events)
+    }
+
+    @Test
     fun callbackOrdersDescriptionBeforeVoiceAndMutedCaption() {
         connected.present(described)
         report(Signal.AUDIO_FOCUS_LOST)
