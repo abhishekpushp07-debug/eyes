@@ -1,5 +1,7 @@
 # Book 3 · Phases 51 to 75 · read this first
 
+**The first crews were paused on 29 December 2026. If you are a new crew, read `RESTART.md` before this page, then your own `resume/sNN.md` on your branch.**
+
 The owner ordered on 29 December 2026 that Phases 51 to 75 be built now, beside Books 1 and 2, by fifteen crews of
 four agents. This page is the rule book of every crew. Then read `CONTRACT.md` (who owns which seam), `NEEDS.md`, your row in
 `CREWS.md`, and the plan of your phases in `plan.txt`. Nothing else at the start.
