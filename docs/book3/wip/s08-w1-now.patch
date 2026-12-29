@@ -1,0 +1,1897 @@
+base 4f5c49a5 = book3/s08 c33247546 for surfaces/ (one commit of W1, never compiled)
+From c17a200bf12a61d244896eeead4c5555245e26a8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:58:20 +0000
+Subject: [PATCH] WIP not proved: One key back, words beside the head, a plate
+ that shows it moves, and all of it kept
+
+Walk points 4 (slips in the edge), 5, 6, 8 and roadmap P62.07, P62.11, written with their tests. None of it has been
+compiled or run yet. It will be taken apart into one commit each.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDRyJDbinwEwvfcv3A
+---
+ .../main/kotlin/studio/app/book3/P62Wiring.kt |  39 ++--
+ .../kotlin/studio/app/book3/BenchWalkTest.kt  |  14 +-
+ .../main/kotlin/studio/platform/Settings.kt   |   8 +
+ .../studio/platform/SettingsStoreTest.kt      |  14 +-
+ .../studio/script/model/words/P62Words.kt     |   5 +
+ .../kotlin/studio/surfaces/bench/AsSent.kt    |  70 ++++++
+ .../kotlin/studio/surfaces/bench/BenchDesk.kt |  57 ++++-
+ .../kotlin/studio/surfaces/bench/BenchDoor.kt |   9 +-
+ .../studio/surfaces/bench/BenchMemory.kt      |  76 +++++++
+ .../studio/surfaces/bench/BenchPlugin.kt      |   8 +-
+ .../studio/surfaces/bench/BenchScreen.kt      |  88 ++++---
+ .../kotlin/studio/surfaces/bench/Faders.kt    |  70 +++++-
+ .../kotlin/studio/surfaces/bench/Hands.kt     |  21 +-
+ .../studio/surfaces/bench/NoteHandle.kt       |  25 +-
+ .../main/kotlin/studio/surfaces/bench/Turn.kt |  39 +++-
+ .../studio/surfaces/bench/AsSentTest.kt       | 117 ++++++++++
+ .../studio/surfaces/bench/BenchDoorTest.kt    |  40 +++-
+ .../studio/surfaces/bench/BenchFixture.kt     |   3 +-
+ .../studio/surfaces/bench/BenchFrames.kt      |  18 +-
+ .../studio/surfaces/bench/BenchKeptTest.kt    |  91 ++++++++
+ .../studio/surfaces/bench/BenchPluginTest.kt  |  30 +++
+ .../studio/surfaces/bench/BenchScreenTest.kt  |  35 ++-
+ .../studio/surfaces/bench/ShownOnceTest.kt    | 214 ++++++++++++++++++
+ tools/book3/compose/tests.txt                 |   3 +
+ 24 files changed, 972 insertions(+), 122 deletions(-)
+ create mode 100644 surfaces/src/main/kotlin/studio/surfaces/bench/AsSent.kt
+ create mode 100644 surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt
+ create mode 100644 surfaces/src/testDebug/kotlin/studio/surfaces/bench/AsSentTest.kt
+ create mode 100644 surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchKeptTest.kt
+ create mode 100644 surfaces/src/testDebug/kotlin/studio/surfaces/bench/ShownOnceTest.kt
+
+diff --git a/app/src/main/kotlin/studio/app/book3/P62Wiring.kt b/app/src/main/kotlin/studio/app/book3/P62Wiring.kt
+index b2b5c7bf..1bc17d0b 100644
+--- a/app/src/main/kotlin/studio/app/book3/P62Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P62Wiring.kt
+@@ -20,6 +20,7 @@ import studio.engine.bench.Bench
+ import studio.engine.session.TitleSession
+ import studio.media.bench.benchPair
+ import studio.media.bench.benchPlayer
++import studio.platform.Settings
+ import studio.script.model.story.SoundTable
+ import studio.surfaces.bench.BenchDoor
+ import studio.surfaces.bench.BenchMemory
+@@ -48,7 +49,8 @@ internal object P62Wiring : PhaseWiring {
+     ) {
+         if (SoundTable.of(at.pack).benches.isEmpty()) return content()
+         val coached = at.title.manifest.phone.gestureCoach
+-        val door = remember(at) { BenchDoor(at.owner, at.pack, phone(at), memory(at.owner)) { rememberPull(coached) } }
++        val pull = @Composable { rememberCoach(coached, { it.knowsPull }) { it.copy(knowsPull = true) } }
++        val door = remember(at) { BenchDoor(at.owner, at.pack, phone(at), memory(at.owner), pull) }
+         val frame: VoiceFrame = remember(door) { { target, audio, wave -> door.Handle(target, audio, wave) } }
+         CompositionLocalProvider(LocalVoiceFrame provides frame) { door.Around(content) }
+     }
+@@ -56,7 +58,7 @@ internal object P62Wiring : PhaseWiring {
+     private fun phone(at: PlayingTitle): BenchPhone {
+         val files = BenchFiles(at.title, at.tools.media?.packs, at.tools.background)
+         return BenchPhone({ rememberVoice(files) }, { rememberRooms(files) }, files, { LocalVoiceMuted.current }) {
+-            rememberWords(at.owner)
++            rememberWords(at.owner, at.title.manifest.phone.gestureCoach)
+         }
+     }
+ 
+@@ -122,25 +124,26 @@ private fun WhileSeen(
+ @Composable
+ private fun playerSettings() = (LocalContext.current.applicationContext as? StudioApp)?.graph?.settings
+ 
+-/** Whoever knows the pull knows it in every title. */
++/** Whoever [knows] how something is moved knows it in every title. */
+ @Composable
+-private fun rememberPull(coached: Boolean): PullCoach {
++private fun rememberCoach(
++    coached: Boolean,
++    knows: (Settings) -> Boolean,
++    learnt: (Settings) -> Settings,
++): PullCoach {
+     val settings = playerSettings()
+     val scope = rememberCoroutineScope()
+-    val knows =
+-        settings
+-            ?.state
+-            ?.collectAsState()
+-            ?.value
+-            ?.knowsPull ?: true
+-    return remember(settings, coached, knows) {
+-        PullCoach(coached && !knows) { scope.launch { settings?.update { it.copy(knowsPull = true) } } }
+-    }
++    val now = settings?.state?.collectAsState()?.value
++    val due = coached && now != null && !knows(now)
++    return remember(settings, due) { PullCoach(due) { scope.launch { settings?.update(learnt) } } }
+ }
+ 
+ /** "Aa" is a wish for good: it lies in the settings of the player, not in the save of a title. */
+ @Composable
+-private fun rememberWords(owner: TitleSession): BenchWords {
++private fun rememberWords(
++    owner: TitleSession,
++    coached: Boolean,
++): BenchWords {
+     val settings = playerSettings()
+     val asked =
+         settings
+@@ -150,7 +153,11 @@ private fun rememberWords(owner: TitleSession): BenchWords {
+             ?.soundWords
+     val scope = rememberCoroutineScope()
+     val readsNotes = remember(owner) { Bench.readsNotes(owner, owner.state.value) }
+-    return remember(settings, asked, readsNotes) {
+-        BenchWords(asked, readsNotes) { on -> scope.launch { settings?.update { it.copy(soundWords = on) } } }
++    val faders = rememberCoach(coached, { it.knowsFaders }) { it.copy(knowsFaders = true) }
++    val head = rememberCoach(coached, { it.knowsHead }) { it.copy(knowsHead = true) }
++    return remember(settings, asked, readsNotes, faders, head) {
++        BenchWords(asked, readsNotes, faders, head) { on ->
++            scope.launch { settings?.update { it.copy(soundWords = on) } }
++        }
+     }
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+index e7cc7099..2592a2ca 100644
+--- a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+@@ -121,6 +121,7 @@ internal class BenchWalkTest {
+             answered("Then the other one holds the phone.")
+ 
+             ask("hour")
++            press("Voice")
+             check(swipeUntil("One heavy stroke"))
+             press("The big bell")
+             press("Began")
+@@ -173,13 +174,6 @@ internal class BenchWalkTest {
+ 
+     private fun BenchWalk.hearsTheRumble() {
+         ask("rumble")
+-        touch("The big bell")
+-        wait(0.6)
+-        wonder(
+-            "The brightest thing is a slip of paper, and above it: Lay it where you hear " +
+-                "it. I laid it, and no answer came of it.",
+-        )
+-        touch("The big bell")
+         touch(RUMBLE)
+         see("the whole question")
+         touch(RUMBLE)
+@@ -199,7 +193,7 @@ internal class BenchWalkTest {
+                 "place wrong, or is something broken?",
+         )
+         wait(2.2)
+-        wonder("Three coloured plates. Nothing says that they can be pulled. I try the one that is in my way.")
++        see("one of the plates moved by itself, so I try the one that is in my way")
+         pull("Voice", 1f, 0f)
+         under(5.7)
+         answerWithThePin("So there is a road.")
+@@ -209,15 +203,13 @@ internal class BenchWalkTest {
+         ask("side")
+         touch("Play")
+         wait(2.0)
+-        wonder("There is no key. At the bottom stands a small thing, a bell or a loudspeaker.")
++        see("there is no key, but it says that my head can turn")
+         pullTheHead(-60f)
+         wonder("It turns a little under the finger, and nothing comes of it.")
+         answerFromTheLeft()
+ 
+         ask("hour")
+         under(9.6)
+-        wonder("No bell anywhere. It is still pulled down from the question before the last.")
+-        pull("Behind", 0f, 1f)
+         layTheBell()
+     }
+ 
+diff --git a/platform/src/main/kotlin/studio/platform/Settings.kt b/platform/src/main/kotlin/studio/platform/Settings.kt
+index b8442e01..f436ef05 100644
+--- a/platform/src/main/kotlin/studio/platform/Settings.kt
++++ b/platform/src/main/kotlin/studio/platform/Settings.kt
+@@ -40,6 +40,10 @@ public data class Settings(
+     val soundWords: Boolean? = null,
+     /** The player knows how a voice note is pulled open. */
+     val knowsPull: Boolean = false,
++    /** He has moved a fader of a recording, or has seen that one moves. */
++    val knowsFaders: Boolean = false,
++    /** He has turned the head at a recording. */
++    val knowsHead: Boolean = false,
+     val timePolicy: TimePolicy? = null,
+     val countdownsMet: Set<TitleId> = emptySet(),
+ ) {
+@@ -63,6 +67,8 @@ public data class Settings(
+             put("textSizeStep", textSizeStep)
+             put("quality", quality.name)
+             put("knowsPull", knowsPull)
++            put("knowsFaders", knowsFaders)
++            put("knowsHead", knowsHead)
+             soundWords?.let { put("soundWords", it) }
+             lastTitle?.let { put("lastTitle", it.value) }
+             timePolicy?.let { put("timePolicy", it.name) }
+@@ -82,6 +88,8 @@ internal fun JsonObject.settings(): Settings =
+         objects3d = optionalFlag("objects3d", true),
+         soundWords = get("soundWords")?.let { requireNotNull(it.jsonPrimitive.booleanOrNull) },
+         knowsPull = optionalFlag("knowsPull", false),
++        knowsFaders = optionalFlag("knowsFaders", false),
++        knowsHead = optionalFlag("knowsHead", false),
+         interfaceVolume = value("interfaceVolume").float,
+         voiceVolume = value("voiceVolume").float,
+         ambienceVolume = value("ambienceVolume").float,
+diff --git a/platform/src/test/kotlin/studio/platform/SettingsStoreTest.kt b/platform/src/test/kotlin/studio/platform/SettingsStoreTest.kt
+index c13ebce7..e4356963 100644
+--- a/platform/src/test/kotlin/studio/platform/SettingsStoreTest.kt
++++ b/platform/src/test/kotlin/studio/platform/SettingsStoreTest.kt
+@@ -37,6 +37,8 @@ internal class SettingsStoreTest {
+                     objects3d = false,
+                     soundWords = true,
+                     knowsPull = true,
++                    knowsFaders = true,
++                    knowsHead = true,
+                     lastTitle = TitleId("mini"),
+                     timePolicy = TimePolicy.Extended,
+                     countdownsMet = setOf(TitleId("mini"), TitleId("p64")),
+@@ -52,11 +54,11 @@ internal class SettingsStoreTest {
+     @Test
+     fun settingsSavedBefore3dKeepTheirValuesAndDefaultToObjectsOn() {
+         val previous = Settings(haptics = false, reduceMotion = true)
++        val knows = setOf("knowsPull", "knowsFaders", "knowsHead")
++        val since = setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords") + knows
+         assertEquals(
+             previous,
+-            JsonObject(
+-                previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords", "knowsPull"),
+-            ).settings(),
++            JsonObject(previous.json() - since).settings(),
+         )
+     }
+ 
+@@ -81,8 +83,10 @@ internal class SettingsStoreTest {
+                     "lightHaptics",
+                     "objects3d",
+                     "soundWords",
+-                ) +
+-                    "knowsPull"
++                    "knowsPull",
++                    "knowsFaders",
++                    "knowsHead",
++                )
+             for (flag in flags) {
+                 val before = chosen.getValue(flag).toString()
+                 val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
+index 45b999ee..99dcbc8c 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
+@@ -16,6 +16,8 @@ public object P62Words {
+     public const val LEVEL: String = "sound.level"
+     public const val MUTE: String = "sound.level.off"
+     public const val BRING_BACK: String = "sound.level.back"
++    public const val AS_SENT: String = "sound.whole"
++    public const val SLIDE: String = "sound.level.slide"
+     public const val LEFT: String = "sound.side.left"
+     public const val MIDDLE: String = "sound.side.middle"
+     public const val RIGHT: String = "sound.side.right"
+@@ -70,6 +72,9 @@ public object P62Words {
+             LEVEL to Line("{level} percent", "{level} प्रतिशत", "{level} percent"),
+             MUTE to Line("Band karo", "बंद करो", "Turn off"),
+             BRING_BACK to Line("Wapas lao", "वापस लाओ", "Bring back"),
++            AS_SENT to
++                Line("Jaisi aayi thi, waisi karo", "जैसी आई थी, वैसी करो", "Put it back as it was sent"),
++            SLIDE to Line("Baayein khiskao", "बाएँ खिसकाओ", "Slide left"),
+             LEFT to Line("baayein", "बाएँ", "left"),
+             MIDDLE to Line("beech mein", "बीच में", "middle"),
+             RIGHT to Line("daayein", "दाएँ", "right"),
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/AsSent.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/AsSent.kt
+new file mode 100644
+index 00000000..b99df6fa
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/AsSent.kt
+@@ -0,0 +1,70 @@
++package studio.surfaces.bench
++
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.graphicsLayer
++import studio.script.model.words.P62Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.tokens.MotionTokens
++
++/**
++ * The recording as it was sent, by one key. It is there while something is not, beside the running time where nothing else
++ * stands: so nothing makes room for it, and it lies on no sound.
++ */
++@Composable
++internal fun putBack(desk: BenchDesk) {
++    val changed by remember(desk) { derivedStateOf { desk.hands.changed } }
++    val comes = MotionTokens.timed<Float>(if (Studio.reduceMotion) FIRST else COMES_MS)
++    val light = animateFloatAsState(if (changed) WHOLE else ORIGIN, comes)
++    if (!changed) return
++    val color = Studio.colors.accent
++    Pressable(
++        desk::whole,
++        Modifier.fillMaxSize().wrapContentSize(Alignment.TopEnd).graphicsLayer { alpha = light.value },
++        description = Studio.lexicon.text(P62Words.AS_SENT),
++    ) {
++        Box(Modifier.size(Studio.dimens.minTouchTarget), Alignment.TopCenter) {
++            Spacer(Modifier.size(Studio.dimens.space24, figuresHigh()).drawBehind { goingBack(color) })
++        }
++    }
++}
++
++/** A way that turns round and comes back. */
++private fun DrawScope.goingBack(color: Color) {
++    val unit = size.width / UNITS
++    val pen = unit * PEN
++    val round = unit * ROUND
++    val tip = Offset(unit * TIP, center.y - round / HALF)
++    val bend = Offset(size.width - unit * TIP - round, tip.y)
++    drawLine(color, tip, bend, pen, StrokeCap.Round)
++    drawArc(color, UP, TURNED, false, bend - Offset(round, ORIGIN), Size(round, round) * HALF, style = Stroke(pen))
++    val end = bend + Offset(ORIGIN, round * HALF)
++    drawLine(color, end, end - Offset(round, ORIGIN), pen, StrokeCap.Round)
++    for (side in listOf(-round, round)) drawLine(color, tip, tip + Offset(round, side), pen, StrokeCap.Round)
++}
++
++private const val COMES_MS = 180
++private const val UNITS = 24
++private const val PEN = 1.8f
++private const val ROUND = 4
++private const val TIP = 3
++private const val UP = -90f
++private const val TURNED = 180f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+index 2a9aa8f6..24a54eaa 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+@@ -1,11 +1,14 @@
+ package studio.surfaces.bench
+ 
++import androidx.compose.animation.core.animate
+ import androidx.compose.foundation.ScrollState
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.withFrameNanos
++import kotlin.math.PI
++import kotlin.math.sin
+ import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.collectLatest
+@@ -16,6 +19,7 @@ import studio.script.model.ir.Target
+ import studio.script.model.story.SoundBench
+ import studio.script.model.story.SoundClock
+ import studio.script.model.story.SoundHour
++import studio.ui.kit.tokens.MotionTokens
+ 
+ /** What the sound of a bench is doing. A [BROKEN] one is silent for good; pictures and words go on under the finger. */
+ public enum class BenchRun { RESTS, RUNS, BROKEN }
+@@ -62,7 +66,8 @@ public fun interface BenchSounds {
+ 
+ /**
+  * One recording on the bench. Place, faders and pin are as hands left them, for as long as the episode is played: a wrong
+- * answer, another app or a locked phone change none of them. The sound comes and goes with the screen.
++ * answer, another app or a locked phone change none of them. Only a new question begins with the [whole] recording again. The
++ * sound comes and goes with the screen.
+  */
+ @Stable
+ internal class BenchDesk(
+@@ -119,12 +124,54 @@ internal class BenchDesk(
+         if (mark.round) endRound()
+     }
+ 
++    private var sways = false
++
+     /** Picture and sound follow the thumb in the same frame. */
+     fun set(next: Hands) {
++        sways = false
+         hands = next
+         audio?.hear(next.mix())
+     }
+ 
++    /**
++     * The voice goes a little down and comes back, to show that it can. Picture and ear go with it as under a thumb, because a
++     * bench shows nothing that is not so, and it stays loud enough that nothing hidden comes out. The first hand has it at once.
++     */
++    suspend fun sway() {
++        if (hands.changed) return
++        sways = true
++        try {
++            animate(ORIGIN, PI.toFloat(), animationSpec = MotionTokens.timed(SWAY_MS)) { at, _ -> lean(sin(at) * SWAY) }
++        } finally {
++            lean(ORIGIN)
++            sways = false
++        }
++    }
++
++    private fun lean(by: Float) {
++        if (!sways) return
++        hands = hands.leaning(by)
++        audio?.hear(hands.mix())
++    }
++
++    /** Place, levels, head and pin in numbers, the pin last and only where there is one. */
++    fun left(): List<Long> =
++        with(hands.leaning(ORIGIN).mix()) {
++            listOf(reel.placeMs) + listOf(voice, room, behind, turn).map(Int::toLong) + listOfNotNull(mark.pinMs)
++        }
++
++    /** As [left] once told. What does not make sense changes nothing. */
++    fun leave(left: List<Long>) {
++        if (left.size !in LEFT..LEFT + NEXT) return
++        val (voice, room, behind) = left.drop(NEXT).map { it.toFloat().coerceIn(Hands.NONE, Hands.FULL) }
++        hands = Hands(voice, room, behind).turned(left[LEFT - NEXT].toFloat())
++        reel.jump(left.first().coerceIn(START, bench.lengthMs))
++        left.getOrNull(LEFT)?.let { mark = mark.set(it, bench.lengthMs) }
++    }
++
++    /** As it was sent: every layer, heard from straight ahead. Place and pin are the player's and stay. */
++    fun whole() = set(Hands())
++
+     fun lay(hour: SoundHour) {
+         clock = clock.pressed(hour, meant() ?: reel.placeMs)
+     }
+@@ -211,3 +258,11 @@ internal class BenchDesk(
+         audio?.round(null)
+     }
+ }
++
++private const val SWAY_MS = 1_200
++
++/** A place, three levels and a turn. */
++private const val LEFT = 5
++
++/** Of a hundred. The ear is free of the voice only at half. */
++private const val SWAY = 25f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+index 379dbb41..bc2f2de8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+@@ -64,6 +64,8 @@ public class BenchDoor(
+     private val benches = SoundTable.of(pack).benches.associateBy { it.note.value }
+     private var opened: OpenNote? by mutableStateOf(null)
+     private var first: AssetRef? by mutableStateOf(null)
++    private val playing =
++        with(session.state.value) { "${episode.title.value}/${episode.season.value}/${episode.episode}/$playback" }
+ 
+     /** Around the [wave] of a voice note. A note without a bench keeps its wave and gets nothing else. */
+     @Composable
+@@ -84,7 +86,7 @@ public class BenchDoor(
+         }
+         val once = coach()
+         val open = {
+-            if (once.due) once.shown()
++            once.known()
+             open(PlayingNote(target, slot, status))
+         }
+         noteHandle(PullCoach(once.due && first === target.asset, once.shown), open, wave)
+@@ -102,6 +104,7 @@ public class BenchDoor(
+     /** The phone, and the opened note over all of it. */
+     @Composable
+     public fun Around(content: @Composable () -> Unit) {
++        memory.keep(playing)
+         Box(Modifier.fillMaxSize()) {
+             Box(if (opened == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+             opened?.let { key(it) { openNote(it) } }
+@@ -127,8 +130,8 @@ public class BenchDoor(
+         Column(comesDown().semantics { paneTitle = name }.safeTop().safeBottom()) {
+             noteBar(name, leave)
+             Box(Modifier.weight(WHOLE)) {
+-                benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) {
+-                    if (now.desk.bench.turns) turnBar({ now.desk.hands }, now.desk::set)
++                benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
++                    if (now.desk.bench.turns) turnBar({ now.desk.hands }, now.desk::set, words.head)
+                 }
+             }
+         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt
+new file mode 100644
+index 00000000..01137025
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt
+@@ -0,0 +1,76 @@
++package studio.surfaces.bench
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.saveable.listSaver
++import androidx.compose.runtime.saveable.rememberSaveable
++import studio.engine.bench.Bench
++import studio.kernel.AssetId
++import studio.script.model.story.SoundTable
++
++/**
++ * What stays while the episode is played: every recording as it was left, and what was shown and asked. One for each playback.
++ * A phone that ends the app while the player is away keeps it too.
++ */
++@Stable
++public class BenchMemory {
++    private val desks = mutableMapOf<AssetId, BenchDesk>()
++    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
++    private val forms = mutableMapOf<Int, Bench.Form>()
++    private val begun = mutableSetOf<Int>()
++    private val left = mutableMapOf<AssetId, List<Long>>()
++    private var shown = SoundTable(emptyList(), emptyList())
++
++    /** A locked or paused phone shows nothing new and takes nothing away. */
++    internal fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
++
++    internal fun desk(note: AssetId): BenchDesk? =
++        desks[note] ?: shown.benches
++            .firstOrNull { it.note == note }
++            ?.let(::BenchDesk)
++            ?.apply { left[note]?.let(::leave) }
++            ?.also { desks[note] = it }
++
++    internal fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
++
++    internal fun beside(here: BenchDesk): List<BenchDesk> =
++        here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
++
++    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
++    internal fun form(
++        question: Int,
++        now: Bench.Form?,
++    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
++
++    /** What the last question had turned down may be what this one asks for. The same question again finds all as it was left. */
++    internal fun begin(
++        question: Int,
++        desk: BenchDesk,
++    ) {
++        if (begun.add(question)) desk.whole()
++    }
++
++    /** Only the same [playback] gets it back, and a recording that somebody has in his hands already is left alone. */
++    @Composable
++    internal fun keep(playback: String) {
++        val saver =
++            listSaver<BenchMemory, String>(
++                save = {
++                    val now = left + desks.mapValues { it.value.left() }
++                    listOf(playback, begun.joinToString(" ")) + now.map(::line)
++                },
++                restore = { lines -> takeIf { lines.first() == playback }?.apply { take(lines.drop(NEXT)) } },
++            )
++        rememberSaveable(this, saver = saver) { this }
++    }
++
++    private fun line(desk: Map.Entry<AssetId, List<Long>>) = "${desk.key.value} ${desk.value.joinToString(" ")}"
++
++    private fun take(lines: List<String>) {
++        begun += lines.first().split(' ').mapNotNull(String::toIntOrNull)
++        for (line in lines.drop(NEXT)) {
++            val words = line.split(' ')
++            left[AssetId(words.first())] = words.drop(NEXT).mapNotNull(String::toLongOrNull)
++        }
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+index 5749b0ee..253ef21b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+@@ -72,6 +72,7 @@ public class BenchPlugin(
+             if (form == Bench.Form.ROOMS) {
+                 roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
+             } else {
++                memory.begin(question.index, desk)
+                 askedBench(desk, phone, form, table, answer)
+             }
+         }
+@@ -90,9 +91,9 @@ internal fun askedBench(
+     val hours = remember(table) { table.hours.toPersistentList() }
+     // The head belongs to the question about a side. Without it nothing could bring a turned one back.
+     LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }
+-    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) {
++    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) { words ->
+         when (form) {
+-            Bench.Form.SIDE -> askedSide(desk, answer)
++            Bench.Form.SIDE -> askedSide(desk, words.head, answer)
+             Bench.Form.CLOCK -> clockBar(desk, answer)
+             else -> markBar(desk, { answer(Bench.moment(desk.bench.note, it)) })
+         }
+@@ -103,8 +104,9 @@ internal fun askedBench(
+ @Composable
+ internal fun askedSide(
+     desk: BenchDesk,
++    coach: PullCoach = PullCoach.Over,
+     answer: (Target) -> Unit,
+-) = turnBar({ desk.hands }, desk::set) { side, here -> sideKey(desk, side, here, answer) }
++) = turnBar({ desk.hands }, desk::set, coach) { side, here -> sideKey(desk, side, here, answer) }
+ 
+ @Composable
+ private fun sideKey(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index 9fc05529..8612a265 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -21,20 +21,18 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.PersistentList
+-import kotlinx.collections.immutable.toPersistentList
+-import studio.engine.bench.Bench
+-import studio.kernel.AssetId
+ import studio.script.model.story.SoundBench
+ import studio.script.model.story.SoundHour
+-import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+@@ -44,12 +42,15 @@ import studio.ui.kit.icons.Icons
+ 
+ /**
+  * What the app remembers of the player, for every later day and every title: whether "Aa" was [asked] for or sent away, null
+- * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice.
++ * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice. [faders] and
++ * [head] tell him once that they can be moved.
+  */
+ @Immutable
+ public class BenchWords(
+     internal val asked: Boolean?,
+     internal val readsNotes: Boolean,
++    internal val faders: PullCoach = PullCoach.Over,
++    internal val head: PullCoach = PullCoach.Over,
+     internal val ask: (Boolean) -> Unit,
+ )
+ 
+@@ -63,35 +64,6 @@ public class BenchPhone(
+     internal val words: @Composable () -> BenchWords,
+ )
+ 
+-/** What stays while the episode is played: every recording as it was left, and what was shown and asked. One for each playback. */
+-@Stable
+-public class BenchMemory {
+-    private val desks = mutableMapOf<AssetId, BenchDesk>()
+-    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
+-    private val forms = mutableMapOf<Int, Bench.Form>()
+-    private var shown = SoundTable(emptyList(), emptyList())
+-
+-    /** A locked or paused phone shows nothing new and takes nothing away. */
+-    internal fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
+-
+-    internal fun desk(note: AssetId): BenchDesk? =
+-        desks[note] ?: shown.benches
+-            .firstOrNull { it.note == note }
+-            ?.let(::BenchDesk)
+-            ?.also { desks[note] = it }
+-
+-    internal fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
+-
+-    internal fun beside(here: BenchDesk): List<BenchDesk> =
+-        here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
+-
+-    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
+-    internal fun form(
+-        question: Int,
+-        now: Bench.Form?,
+-    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
+-}
+-
+ /**
+  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
+  * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
+@@ -103,7 +75,7 @@ internal fun benchScreen(
+     phone: BenchPhone,
+     hours: PersistentList<SoundHour>,
+     asksHour: Boolean = false,
+-    bar: @Composable () -> Unit,
++    bar: @Composable (BenchWords) -> Unit,
+ ) {
+     val sounds = phone.sounds()
+     DisposableEffect(desk, sounds) {
+@@ -137,8 +109,13 @@ internal fun benchScreen(
+                     }
+                 }
+             },
+-            tools = { tools(desk, hours, asksHour, side) },
+-            key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
++            tools = {
++                tools(desk, hours, asksHour, side) {
++                    val place = side.padding(vertical = Studio.dimens.space8).edgesAreOurs()
++                    benchFaders(desk, words.faders, reasons.phone.reader, place)
++                }
++            },
++            key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar(words) } },
+         )
+     val slip = figuresHigh() + Studio.dimens.space8
+     shelves(figuresHigh() + maxOf(LEAST.dp, slip), parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
+@@ -153,34 +130,41 @@ private fun tape(
+     val reader = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(next, desk::next)) }
+     strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize().then(reader)) { desk.mark }
+     laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
++    putBack(desk)
+ }
+ 
+-/** What the thumb moves: known hours and the faders. */
++/**
++ * What the thumb moves: known hours and the faders. Hours that nobody asks for lie below the faders. Where the glass is too low
++ * for them the recording keeps its height, and they stand in the edge like cards in a drawer: a pull upwards brings them.
++ */
+ @Composable
+ private fun tools(
+     desk: BenchDesk,
+     hours: PersistentList<SoundHour>,
+     asksHour: Boolean,
+     side: Modifier,
++    faders: @Composable () -> Unit,
+ ) {
+-    val kinds =
+-        remember(desk) {
+-            desk.bench.layers
+-                .map { it.kind }
+-                .sorted()
+-                .toPersistentList()
+-        }
+-    Column(Modifier.verticalScroll(rememberScrollState())) {
++    val drawer = if (asksHour || hours.isEmpty()) Modifier else Modifier.drawer(fadersHigh(desk.bench.layers.size))
++    Column(drawer.verticalScroll(rememberScrollState())) {
+         val space = Modifier.padding(top = Studio.dimens.space8)
+         if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
+-        faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
++        faders()
+         if (!asksHour && hours.isNotEmpty()) {
+-            slipsSay(side)
+-            hourRail(hours, desk.clock, desk::lay, space)
++            hourRail(hours, desk.clock, desk::lay)
++            slipsSay(side.padding(vertical = Studio.dimens.space8))
+         }
+     }
+ }
+ 
++/** At least as high as the [faders] and the edge of what lies below them, and higher where the recording has enough. */
++private fun Modifier.drawer(faders: Dp): Modifier =
++    layout { tools, room ->
++        val high = maxOf(room.maxHeight - WISHED.dp.roundToPx(), (faders + EDGE.dp).roundToPx())
++        val shown = tools.measure(room.copy(maxHeight = high.coerceAtMost(room.maxHeight)))
++        layout(shown.width, shown.height) { shown.place(FIRST, FIRST) }
++    }
++
+ @Composable
+ internal fun rememberScene(
+     bench: SoundBench,
+@@ -232,7 +216,7 @@ private fun playKey(desk: BenchDesk) {
+ 
+ /** The running time stands above the picture, and nothing is laid on it. */
+ @Composable
+-private fun figuresHigh() =
++internal fun figuresHigh() =
+     with(LocalDensity.current) {
+         Studio.type.label.lineHeight
+             .toDp()
+@@ -240,3 +224,7 @@ private fun figuresHigh() =
+ 
+ /** So much of the picture can still be read, and a slip that is laid on it needs its own height. */
+ private const val LEAST = 40
++
++/** So much more than the least of it the recording gets before cards that nobody asks for are laid out whole. */
++private const val WISHED = 100
++private const val EDGE = 12
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
+index c0ac6b45..e7358d68 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
+@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+@@ -33,14 +34,49 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.setProgress
+ import androidx.compose.ui.semantics.stateDescription
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import kotlin.math.roundToInt
+ import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.delay
+ import studio.script.model.story.LayerKind
+ import studio.script.model.words.P62Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.LocalHapticPlayer
+ import studio.ui.kit.components.Text
+-import kotlin.math.roundToInt
++
++/**
++ * The faders of [desk]. Whoever never moved one is shown once that he can: the voice goes a little down and comes back. With still
++ * pictures or a [reader] nothing moves by itself. There the plate says it in words, until a hand has moved one.
++ */
++@Composable
++internal fun benchFaders(
++    desk: BenchDesk,
++    coach: PullCoach,
++    reader: Boolean,
++    modifier: Modifier = Modifier,
++) {
++    val kinds =
++        remember(desk) {
++            desk.bench.layers
++                .map { it.kind }
++                .sorted()
++                .toPersistentList()
++        }
++    val still = reader || Studio.reduceMotion
++    LaunchedEffect(desk, coach.due, still) {
++        if (!coach.due || still) return@LaunchedEffect
++        delay(REST_MS)
++        desk.sway()
++        coach.known()
++    }
++    val hand = { next: Hands ->
++        coach.known()
++        desk.set(next)
++    }
++    faders(kinds, { desk.hands }, hand, modifier, says = coach.due && still)
++}
+ 
+ /** One wide fader for each layer that exists, the voice on top. A fader has the light of its layer in the strip. */
+ @Composable
+@@ -49,6 +85,7 @@ internal fun faders(
+     hands: () -> Hands,
+     change: (Hands) -> Unit,
+     modifier: Modifier = Modifier,
++    says: Boolean = false,
+ ) {
+     val now by rememberUpdatedState(hands)
+     val latest by rememberUpdatedState(change)
+@@ -71,7 +108,7 @@ internal fun faders(
+             }
+         }
+     Column(modifier, verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
+-        for (kind in kinds) fader(kind, read, set)
++        for (kind in kinds) fader(kind, read, set, says && kind == LayerKind.VOICE)
+     }
+ }
+ 
+@@ -80,16 +117,15 @@ private fun fader(
+     kind: LayerKind,
+     hands: () -> Hands,
+     set: (Hands) -> Unit,
++    says: Boolean,
+ ) {
+     val light = layerLight(kind)
+     val ground = Studio.colors.surface2
+-    // Large letters need the room elsewhere, and a thumb finds a target of this height as well.
+-    val high = if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
+     val gone by remember(kind, hands) { derivedStateOf { hands().level(kind) == Hands.NONE } }
+     Box(
+         Modifier
+             .fillMaxWidth()
+-            .heightIn(min = high)
++            .heightIn(min = plateHigh())
+             .clip(Studio.shapes.card)
+             .drawBehind {
+                 val end = size.width * hands().ink(kind)
+@@ -113,9 +149,30 @@ private fun fader(
+             Studio.type.label,
+             if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh,
+         )
++        if (says) saysItSlides(Modifier.align(Alignment.CenterEnd))
+     }
+ }
+ 
++/** Large letters need the room elsewhere, and a thumb finds a target of this height as well. */
++@Composable
++private fun plateHigh(): Dp =
++    if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
++
++/** So many plates, with the space between, above and below them. */
++@Composable
++internal fun fadersHigh(count: Int): Dp = (plateHigh() + Studio.dimens.space8) * count + Studio.dimens.space8
++
++/** The reader says of every fader how it is moved. */
++@Composable
++private fun saysItSlides(modifier: Modifier) =
++    Text(
++        Studio.lexicon.text(P62Words.SLIDE),
++        modifier.padding(horizontal = Studio.dimens.space16).clearAndSetSemantics {},
++        Studio.type.label,
++        Studio.colors.onSurfaceMedium,
++        NEXT,
++    )
++
+ /** One pull between 0 and 100, from the level that [now] gives when it begins. */
+ internal suspend fun PointerInputScope.pulled(
+     now: () -> Float,
+@@ -163,3 +220,6 @@ private const val HEIGHT = 56
+ private const val GRIP = 4
+ private const val FILL = 0.26f
+ private const val LEAST_PULL = 72
++
++/** A page that has just come is left alone first. */
++private const val REST_MS = 700L
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt
+index 08282fb4..631326cc 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt
+@@ -13,10 +13,11 @@ internal data class Hands(
+     val behind: Float = FULL,
+     val turn: Int = FIRST,
+     private val former: Map<LayerKind, Float> = emptyMap(),
++    private val lean: Float = NONE,
+ ) {
+     fun level(kind: LayerKind): Float =
+         when (kind) {
+-            LayerKind.VOICE -> voice
++            LayerKind.VOICE -> voice - lean
+             LayerKind.ROOM -> room
+             LayerKind.BEHIND -> behind
+         }
+@@ -28,13 +29,17 @@ internal data class Hands(
+         from: Float = level(kind),
+     ): Hands {
+         val back = if (level == NONE && from >= HEARD) former + (kind to from) else former
++        val held = copy(former = back, lean = NONE)
+         return when (kind) {
+-            LayerKind.VOICE -> copy(voice = level, former = back)
+-            LayerKind.ROOM -> copy(room = level, former = back)
+-            LayerKind.BEHIND -> copy(behind = level, former = back)
++            LayerKind.VOICE -> held.copy(voice = level)
++            LayerKind.ROOM -> held.copy(room = level)
++            LayerKind.BEHIND -> held.copy(behind = level)
+         }
+     }
+ 
++    /** The voice stands so much lower without a hand on it: picture, words and ear go with it, and the next hand ends it. */
++    fun leaning(by: Float): Hands = copy(lean = by)
++
+     /** The reader and the keys move in tens and land on whole tens. */
+     fun stepped(
+         kind: LayerKind,
+@@ -43,13 +48,17 @@ internal data class Hands(
+ 
+     fun toggled(kind: LayerKind): Hands = moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL)
+ 
++    /** A hand has left something otherwise than the recording was sent. */
++    val changed: Boolean get() = voice < FULL || room < FULL || behind < FULL || turn != FIRST
++
+     /** The same for the ear. */
+-    fun mix(): Mix = Mix(voice.roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
++    fun mix(): Mix = Mix(level(LayerKind.VOICE).roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
+ 
+     /** The head from -100, left, to 100, right. Ahead and all the way round are easy to find by hand. */
+     fun turned(to: Float): Hands {
+         val whole = FULL.toInt()
+         return copy(
++            lean = NONE,
+             turn =
+                 when {
+                     abs(to) < STOP -> FIRST
+@@ -103,7 +112,7 @@ internal data class Hands(
+         over: LayerKind,
+         slice: Slice? = null,
+     ): Float {
+-        val loud = voice.roundToInt() * (slice?.cover?.let(::share) ?: WHOLE)
++        val loud = level(LayerKind.VOICE).roundToInt() * (slice?.cover?.let(::share) ?: WHOLE)
+         if (loud < HEARD || slice?.cover?.isEmpty() == true) return NONE
+         val share = (loud / (level(over) * (slice?.sides(over)?.let(::share) ?: WHOLE))).coerceAtMost(WHOLE)
+         return COVER * share * share
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt
+index 510597a2..8809041f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt
+@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.IntOffset
+ import androidx.compose.ui.unit.dp
++import kotlin.math.abs
++import kotlin.math.roundToInt
+ import kotlinx.coroutines.delay
+ import studio.script.model.words.P62Words
+ import studio.surfaces.coach.CoachHint
+@@ -40,15 +42,26 @@ import studio.surfaces.coach.Gesture
+ import studio.surfaces.coach.showGestureCoach
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.LocalHapticPlayer
+-import kotlin.math.abs
+-import kotlin.math.roundToInt
+ 
+-/** Whether the pull has still to be shown, and what is done once it was: it is shown to a player once, for all titles. */
+-@Immutable
++/** Whether something has still to be shown, and what is done once it was: it is shown to a player once, for all titles. */
++@Stable
+ public class PullCoach(
+     internal val due: Boolean,
+     internal val shown: () -> Unit,
+-)
++) {
++    private var told = false
++
++    /** He has done it himself, or has seen it. A hand says so with every step, and it is kept once. */
++    internal fun known() {
++        if (!due || told) return
++        told = true
++        shown()
++    }
++
++    internal companion object {
++        val Over: PullCoach = PullCoach(false) {}
++    }
++}
+ 
+ /**
+  * A small handle on the wave of a note that has a bench. A pull down on it opens the note. Taps and strokes across the wave
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt
+index 0e4af82f..f9d0f64f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.graphics.drawscope.rotate
++import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.platform.LocalLayoutDirection
+@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.setProgress
+ import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.semantics.traversalIndex
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.Job
+@@ -47,6 +50,7 @@ import studio.script.model.story.SoundSide
+ import studio.script.model.words.P62Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.kit.components.Text
+ import studio.ui.kit.tokens.MotionTokens
+ 
+ /** Only a voice that was recorded on two channels has sides to turn to. */
+@@ -58,16 +62,21 @@ internal fun SoundBench.carries(form: Bench.Form): Boolean = form != Bench.Form.
+ /**
+  * A head seen from above. A finger anywhere on the bar turns it, and the voice of that side comes near while the other goes
+  * away: in the ear, in the picture and in the words. The [key] stands on the side to which the head looks. While it looks ahead
+- * there is none. Left is left in every language.
++ * there is none, and whoever has never turned a head reads there that he can. Left is left in every language.
+  */
+ @Composable
+ internal fun turnBar(
+     hands: () -> Hands,
+     set: (Hands) -> Unit,
++    coach: PullCoach = PullCoach.Over,
+     key: @Composable (side: SoundSide, here: Boolean) -> Unit = { _, _ -> },
+ ) {
+     val now by rememberUpdatedState(hands)
+-    val turn = rememberTurning({ now() }, set)
++    val turned = { next: Hands ->
++        if (next.turn != FIRST) coach.known()
++        set(next)
++    }
++    val turn = rememberTurning({ now() }, turned)
+     val looks by remember { derivedStateOf { now().looks } }
+     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+         Row(
+@@ -84,13 +93,37 @@ internal fun turnBar(
+                 if (side == SoundSide.MIDDLE) {
+                     head({ now() }, turn)
+                 } else {
+-                    Box(Modifier.weight(WHOLE).onlyIf(looks == side)) { key(side, looks == side) }
++                    Box(Modifier.weight(WHOLE), Alignment.CenterEnd) {
++                        Box(Modifier.onlyIf(looks == side)) { key(side, looks == side) }
++                        if (side == SoundSide.LEFT) saysItTurns(coach.due) { now() }
++                    }
+                 }
+             }
+         }
+     }
+ }
+ 
++/**
++ * In the empty place of a key, right beside the head: a press on the words turns it too, for the whole bar does. They take their
++ * height as long as this page is open, so nothing moves when they go. The reader hears the same from the head itself.
++ */
++@Composable
++private fun saysItTurns(
++    due: Boolean,
++    hands: () -> Hands,
++) {
++    if (!remember { due }) return
++    Text(
++        Studio.lexicon.text(P62Words.TURN),
++        Modifier
++            .clearAndSetSemantics {}
++            .graphicsLayer { alpha = if (due && hands().turn == FIRST) WHOLE else ORIGIN }
++            .padding(end = Studio.dimens.space8),
++        Studio.type.label.copy(textAlign = TextAlign.End),
++        Studio.colors.onSurfaceMedium,
++    )
++}
++
+ /** A key that is not there still takes its height, so that nothing above it moves when it comes. */
+ private fun Modifier.onlyIf(here: Boolean): Modifier =
+     if (here) {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/AsSentTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/AsSentTest.kt
+new file mode 100644
+index 00000000..31347449
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/AsSentTest.kt
+@@ -0,0 +1,117 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.bench.Bench
++import studio.engine.bench.Bench.Mix
++import studio.script.model.Words
++import studio.script.model.story.SoundTable
++import studio.script.model.words.P62Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.spokenScreen
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The recording as it was sent: a new question begins with it, and one key brings it back. Place and pin stay the player's. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AsSentTest {
++    private val audio = QuietAudio(BenchFixture.TONE)
++    private val desk = BenchDesk(BenchFixture.bench, BenchFixture.CUT)
++
++    @Before fun aPhoneThatCanBeHeard() = loudPhone()
++
++    @Test
++    fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneChangesNothing() {
++        val memory = BenchMemory()
++        val left = Hands(voice = 30f, behind = 0f, turn = -100)
++        memory.begin(3, desk)
++        desk.set(left)
++        desk.pin()
++        memory.begin(3, desk)
++        assertEquals(left, desk.hands, "after a wrong answer, another app or a locked phone")
++        memory.begin(4, desk)
++        assertEquals(Hands(), desk.hands)
++        assertEquals(BenchFixture.CUT to BenchFixture.CUT, desk.reel.placeMs to desk.mark.pinMs)
++        desk.set(left)
++        for (question in listOf(4, 3)) memory.begin(question, desk)
++        assertEquals(left, desk.hands)
++    }
++
++    /** It comes where nothing else is. On the smallest phone, with large letters and in every language nothing moves for it. */
++    @Test
++    fun oneKeyBringsItBackAndNothingMakesRoomForIt() {
++        val forms = mapOf(Bench.Form.MOMENT to Hands(behind = 40f), Bench.Form.SIDE to Hands(voice = 40f, turn = -30))
++        for ((form, left) in forms) {
++            for ((scale, language) in letters) {
++                val name = Words.of(language).text(P62Words.AS_SENT)
++                val seen = "$form, $language at $scale"
++                small(form, scale, language) {
++                    desk.pin()
++                    val before = others(name)
++                    assertEquals(0, count(name), "$seen: nothing was changed")
++                    desk.set(left)
++                    val key = nodes().single { it.description == name }.boundsInRoot
++                    assertTrue(key.width >= 48f && key.height >= 48f, "$seen: $key")
++                    assertTrue(key.top >= 0f && key.right <= 360f, "$seen: $key")
++                    assertEquals(before, others(name), seen)
++                    touch(listOf(key.center))
++                    assertEquals(Hands() to Mix(), desk.hands to audio.mix, seen)
++                    assertEquals(listOf(0, before), listOf(count(name), others(name)), seen)
++                    assertEquals(BenchFixture.CUT to BenchFixture.CUT, desk.reel.placeMs to desk.mark.pinMs, seen)
++                }
++            }
++        }
++    }
++
++    @Test
++    fun theReaderHasItAndAFingerBesideItStillHoldsTheStrip() =
++        small(Bench.Form.MOMENT, 1f, "en") {
++            desk.set(Hands(voice = 0f))
++            val key = nodes().single { it.description == "Put it back as it was sent" }
++            val low = key.boundsInRoot.bottomCenter + Offset(0f, 8f)
++            touch(listOf(low, low - Offset(20f, 0f), low - Offset(60f, 0f)), restMs = 200)
++            assertTrue(desk.reel.placeMs > BenchFixture.CUT, "the strip went with the finger")
++            assertTrue(key.clickable)
++            key.activate()
++            assertEquals(Hands(), desk.hands)
++        }
++
++    private fun SpokenScreen.count(name: String) = nodes().count { it.description == name }
++
++    private fun SpokenScreen.others(name: String) = nodes().filter { it.description != name }.map { it.boundsInRoot }
++
++    private val letters = listOf(1f, 1.5f, 2f).flatMap { scale -> listOf("en", "hi", "hi-Latn").map { scale to it } }
++
++    private fun small(
++        form: Bench.Form,
++        scale: Float,
++        language: String,
++        play: SpokenScreen.() -> Unit,
++    ) = spokenScreen({
++        CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
++            Box(Modifier.fillMaxSize()) {
++                Box(Modifier.size(360.dp, 640.dp)) {
++                    val phone = BenchFixture.phone({ _, _ -> audio })
++                    benchWords(language) { askedBench(desk, phone, form, SoundTable(emptyList(), knownHours)) {} }
++                }
++            }
++        }
++    }, play)
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
+index 6a60c687..02f3f75e 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
+@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.input.pointer.pointerInput
+@@ -45,7 +48,9 @@ internal class BenchDoorTest {
+     private var due by mutableStateOf(false)
+     private var coached = 0
+     private var taps = 0
+-    private val door =
++    private val door = door(memory)
++
++    private fun door(memory: BenchMemory) =
+         BenchDoor(
+             story.session,
+             story.pack,
+@@ -64,7 +69,10 @@ internal class BenchDoorTest {
+     fun over() = story.close()
+ 
+     @Composable
+-    private fun chat(notes: List<String> = listOf("note", "plain")) =
++    private fun chat(
++        notes: List<String> = listOf("note", "plain"),
++        door: BenchDoor = this.door,
++    ) =
+         door.Around {
+             Column(Modifier.verticalScroll(rememberScrollState())) {
+                 for (note in notes) {
+@@ -164,6 +172,34 @@ internal class BenchDoorTest {
+             assertEquals(1, opened.size)
+         }
+ 
++    /** The phone may end the app while he is in another one. What he found comes back, and the story never hears of it. */
++    @Test
++    fun aPinIsStillThereAfterThePhoneHasEndedTheApp() {
++        val before = story.session.state.value.committedInputs
++        val memories = List(2) { BenchMemory() }
++        var kept: Map<String, List<Any?>>? = null
++        for (memory in memories) {
++            val registry = SaveableStateRegistry(kept) { true }
++            val door = door(memory)
++            fingerScreen({
++                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { chat(door = door) }
++            }) {
++                pull()
++                val desk = checkNotNull(memory.desk(BenchFixture.bench.note))
++                if (kept == null) {
++                    desk.reel.move(BenchFixture.CUT)
++                    desk.pin()
++                    desk.set(Hands(voice = 20f))
++                }
++                pause(100)
++                assertEquals(BenchFixture.CUT to BenchFixture.CUT, desk.reel.placeMs to desk.mark.pinMs)
++                assertEquals(Hands(voice = 20f), desk.hands)
++                kept = registry.performSave()
++            }
++        }
++        assertEquals(before, story.session.state.value.committedInputs)
++    }
++
+     @Test
+     fun aToolThatAsksClosesItAndNothingStartsToPlay() =
+         fingerScreen({ chat() }) {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFixture.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFixture.kt
+index cef1ec3d..7b1f17ef 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFixture.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFixture.kt
+@@ -77,6 +77,7 @@ internal object BenchFixture {
+         rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
+         wish: Boolean? = true,
+         silent: Boolean = false,
++        coach: PullCoach = PullCoach.Over,
+     ): BenchPhone =
+         BenchPhone(
+             { sounds },
+@@ -85,7 +86,7 @@ internal object BenchFixture {
+             { silent },
+             {
+                 var asked by remember { mutableStateOf(wish) }
+-                BenchWords(asked, false) { asked = it }
++                BenchWords(asked, false, coach, coach) { asked = it }
+             },
+         )
+ 
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFrames.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFrames.kt
+index a29c3563..ce4f5147 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFrames.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchFrames.kt
+@@ -20,6 +20,7 @@ import studio.engine.bench.Bench
+ import studio.script.model.story.LayerKind
+ import studio.script.model.story.SoundTable
+ import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
+ import studio.ui.phone.shell.questionFrame
+ 
+ /** Every picture of the bench by its name, so that the reference and a quick look on a desk draw the same thing. */
+@@ -39,12 +40,14 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
+         "words-two-sides" to { twoSidesFrame() },
+         "bench" to { deskFrame() },
+         "bench-pin" to { deskFrame { pinned() } },
++        "bench-slips" to { deskFrame(known = true) },
+         "bench-miss" to { deskFrame { pinned().missed(Bench.moment(BenchFixture.bench.note, BenchFixture.CUT)) } },
+         "bench-hours" to { deskFrame(Bench.Form.CLOCK) },
+         "bench-began" to { deskFrame(Bench.Form.CLOCK) { lay(knownHours.first()) } },
+         "bench-turned-left" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(-100f)) } },
+         "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
+         "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
++        "bench-first" to { firstFrame() },
+         "bench-half" to { deskFrame { half() } },
+         "bench-no-sound" to { deskFrame(noSound = true) },
+         "mark-round" to { roundFrame() },
+@@ -127,18 +130,31 @@ private val questions =
+ private fun deskFrame(
+     form: Bench.Form = Bench.Form.MOMENT,
+     noSound: Boolean = false,
++    known: Boolean = form == Bench.Form.CLOCK,
+     play: BenchDesk.() -> Unit = {},
+ ) {
+     val sounds = BenchSounds { _, at -> QuietAudio(at).also { it.mute.value = noSound } }
+     val phone = remember { BenchFixture.phone(sounds, wish = !noSound) }
+     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
+-    val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
++    val hours = if (known) knownHours else emptyList()
+     questionFrame(
+         questions.getValue(form),
+         "bench",
+     ) { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) {} }
+ }
+ 
++/** Nobody has moved anything yet, and nothing moves by itself: the voice and the head say that they can be moved. */
++@Composable
++private fun firstFrame() {
++    val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE) }
++    val phone = remember { BenchFixture.phone(coach = PullCoach(true) {}) }
++    StudioTheme(dark = Studio.dark, reduceMotion = true) {
++        questionFrame(questions.getValue(Bench.Form.SIDE), "bench") {
++            askedBench(desk, phone, Bench.Form.SIDE, SoundTable(emptyList(), emptyList())) {}
++        }
++    }
++}
++
+ /** The key that goes round is lit while it does. */
+ @Composable
+ private fun roundFrame() {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchKeptTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchKeptTest.kt
+new file mode 100644
+index 00000000..26202658
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchKeptTest.kt
+@@ -0,0 +1,91 @@
++package studio.surfaces.bench
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.story.SoundTable
++import studio.surfaces.spokenScreen
++import kotlin.test.assertEquals
++
++/** The phone ends the app while the player is in another one. What he had found is there when he comes back. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class BenchKeptTest {
++    private val note = BenchFixture.bench.note
++    private val table = SoundTable(listOf(BenchFixture.bench), emptyList())
++
++    /** A new app: it knows the story, and of the bench only what the phone has [kept]. */
++    private fun app(
++        kept: Map<String, List<Any?>>?,
++        playback: String = "p62/1",
++        play: BenchMemory.() -> Unit,
++    ): Map<String, List<Any?>> {
++        val registry = SaveableStateRegistry(kept) { true }
++        val memory = BenchMemory().apply { shown(table) }
++        lateinit var saved: Map<String, List<Any?>>
++        spokenScreen({ page(registry) { memory.keep(playback) } }) {
++            nodes()
++            memory.play()
++            nodes()
++            saved = registry.performSave()
++        }
++        return saved
++    }
++
++    @Composable
++    private fun page(
++        registry: SaveableStateRegistry,
++        content: @Composable () -> Unit,
++    ) = CompositionLocalProvider(LocalSaveableStateRegistry provides registry, content = content)
++
++    private fun BenchMemory.desk() = checkNotNull(desk(note))
++
++    @Test
++    fun placePinAndFadersComeBackAndTheSameQuestionIsStillTheSame() {
++        val left = Hands(voice = 30f, behind = 0f, turn = -60)
++        var kept =
++            app(null) {
++                begin(3, desk())
++                desk().set(left)
++                desk().reel.jump(BenchFixture.CUT)
++                desk().pin()
++                desk().reel.jump(BenchFixture.TONE)
++            }
++        kept = app(kept) { }
++        app(kept) {
++            begin(3, desk())
++            assertEquals(left, desk().hands)
++            assertEquals(BenchFixture.TONE to BenchFixture.CUT, desk().reel.placeMs to desk().mark.pinMs)
++            begin(4, desk())
++            assertEquals(Hands(), desk().hands)
++        }
++    }
++
++    @Test
++    fun aRecordingInHandAndAnotherPlaybackAreLeftAlone() {
++        val kept = app(null) { desk().reel.jump(BenchFixture.CUT) }
++        app(kept, "p62/2") { assertEquals(0L to null, desk().reel.placeMs to desk().mark.pinMs) }
++        val memory = BenchMemory().apply { shown(table) }
++        memory.desk().reel.jump(BenchFixture.TONE)
++        spokenScreen({ page(SaveableStateRegistry(kept) { true }) { memory.keep("p62/1") } }) {
++            nodes()
++            assertEquals(BenchFixture.TONE, memory.desk().reel.placeMs)
++        }
++    }
++
++    @Test
++    fun numbersThatMakeNoSenseChangeNothing() {
++        val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++        for (left in listOf(emptyList(), listOf(5L), List(9) { 5L })) desk.leave(left)
++        assertEquals(BenchFixture.TONE to Hands(), desk.reel.placeMs to desk.hands)
++        desk.leave(listOf(99_000_000L, 700L, -4L, 50L, 900L, 99_000_000L))
++        assertEquals(Hands(voice = 100f, room = 0f, behind = 50f, turn = 100), desk.hands)
++        assertEquals(BenchFixture.bench.lengthMs, desk.reel.placeMs)
++    }
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+index aad9776b..ef9c9b41 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+@@ -99,6 +99,36 @@ internal class BenchPluginTest {
+             }
+         }
+ 
++    /** What the question about the cut had turned down is the very thing that the one about the hour asks for. */
++    @Test
++    fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneAsItWasLeft() =
++        ToolSession("p62").use { phone ->
++            val memory = BenchMemory()
++            val plugin = plugin(phone, Card(), memory)
++            val left = Hands(voice = 0f, behind = 0f)
++            phone.ask(plugin, Bench.moment(porch, 5_600L)) { mark(5.6f, "Second 5.6") }
++            val page: @Composable () -> Unit = { benchWords { plugin.Surface(phone.request(plugin), Sent()) } }
++            spokenScreen(page) {
++                nodes()
++                checkNotNull(memory.desk(stair)).set(left)
++                mark(2f, "Second 2")
++            }
++            val desk = checkNotNull(memory.desk(stair))
++            phone.ask(plugin, Bench.moment(stair, 6_400L)) {
++                assertEquals(left, desk.hands, "asked again after a wrong answer")
++                mark(6.4f, "Second 6.4")
++            }
++            phone.ask(plugin, Bench.side(attic, SoundSide.LEFT)) {
++                progress("Turn your head", -100f)
++                key("From the left")
++            }
++            spokenScreen(page) {
++                nodes()
++                assertEquals(Hands(), desk.hands)
++                assertEquals(6_400L to 6_400L, desk.reel.placeMs to desk.mark.pinMs)
++            }
++        }
++
+     @Test
+     fun whatTheBenchCannotCarryIsAskedOnTheCard() {
+         val note = BenchFixture.bench
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+index 84ea6523..bd8d6fa2 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+@@ -4,13 +4,18 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
+ import org.junit.Before
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -27,9 +32,6 @@ import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+-import kotlin.test.assertEquals
+-import kotlin.test.assertNull
+-import kotlin.test.assertTrue
+ 
+ /** The whole bench, moved by its own keys. One recording lies on it, and two hours are known. */
+ @Suppress("MagicNumber")
+@@ -107,11 +109,12 @@ internal class BenchScreenTest {
+         val say = "Lay it where you hear it"
+         for (form in listOf(Bench.Form.MOMENT, Bench.Form.SIDE)) {
+             screen(form) {
+-                assertEquals(listOf("Behind", say, slip), listOf(slip, say, "Behind").sortedBy { top(it) }, "$form")
+-                val high = listOf("Behind", say, slip).map { top(it) }
++                val order = listOf("Behind", slip, say)
++                assertEquals(order, order.reversed().sortedBy { top(it) }, "$form")
++                val high = order.map { top(it) }
+                 press(slip)
+                 assertEquals(1, count("Began 16:19, ended 16:20"), "$form")
+-                assertEquals(high, listOf("Behind", say, slip).map { top(it) }, "$form: a slip that is laid moves nothing")
++                assertEquals(high, order.map { top(it) }, "$form: laying one moves nothing")
+                 press(slip)
+             }
+         }
+@@ -120,6 +123,20 @@ internal class BenchScreenTest {
+         }
+     }
+ 
++    /** Nobody asked for them, so the recording does not grow small for them. */
++    @Test
++    fun onALowGlassTheSlipsWaitInTheEdgeUntilTheyArePulledUp() =
++        screen(Bench.Form.MOMENT, glass = 500.dp to 1f) {
++            val slip = { nodes().single { "Factory siren" in it.description }.boundsInRoot.height }
++            val strip = { nodes().single { it.description == "Place in the recording" }.size.height }
++            assertTrue(strip() > 150, "${strip()}")
++            assertEquals(12f, slip())
++            touch(listOf(396f, 370f, 320f, 250f).map { Offset(200f, it) })
++            advance(1_000)
++            assertTrue(slip() >= 48f, "${slip()}")
++            assertEquals(Hands(), desk.hands, "a pull upwards moves no fader")
++        }
++
+     @Test
+     fun theKeySaysTheSideTheHeadLooksTo() =
+         screen(Bench.Form.SIDE) {
+@@ -178,7 +195,7 @@ internal class BenchScreenTest {
+     @Test
+     fun largeWordsLeaveTheStripTheTimeAndTheHeightOfASlip() {
+         desk.set(Hands(voice = 0f))
+-        screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
++        screen(Bench.Form.MOMENT, asked = true, glass = 460.dp to 2f) {
+             val strip = nodes().single { it.description == "Place in the recording" }
+             // A phone lets large lines grow less than the desk does, so the line is asked and not counted.
+             val line = with(Density(1f, 2f)) { 20.sp.roundToPx() }
+@@ -190,12 +207,12 @@ internal class BenchScreenTest {
+         form: Bench.Form,
+         silent: Boolean = false,
+         asked: Boolean = false,
+-        enlarged: Boolean = false,
++        glass: Pair<Dp, Float> = 800.dp to 1f,
+         play: SpokenScreen.() -> Unit,
+     ) {
+         val quiet = BenchFixture.phone({ _, _ -> audio }, wish = asked)
+         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
+-        val (high, letters) = if (enlarged) 460.dp to 2f else 800.dp to 1f
++        val (high, letters) = glass
+         spokenScreen({
+             CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
+                 Box {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ShownOnceTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ShownOnceTest.kt
+new file mode 100644
+index 00000000..ecec593c
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ShownOnceTest.kt
+@@ -0,0 +1,214 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.bench.Bench.Mix
++import studio.script.model.story.LayerKind
++import studio.ui.kit.StudioTheme
++import kotlin.math.abs
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** What a player is told once: that a fader moves, and that the head turns. Whoever has done it is never told again. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ShownOnceTest {
++    private val bench = BenchFixture.bench
++    private val audio = QuietAudio(BenchFixture.TONE)
++    private val desk = BenchDesk(bench, BenchFixture.TONE)
++    private val ink = Ink()
++    private var due by mutableStateOf(true)
++    private var open by mutableStateOf(true)
++    private var known = 0
++
++    @Test
++    fun theVoiceGoesALittleDownAndComesBackOnceAndUncoversNothing() =
++        plates {
++            pause(600)
++            assertEquals(Mix(), audio.mix, "a page that has just come is left alone")
++            val way =
++                List(100) {
++                    pause(16)
++                    assertEquals(desk.hands.mix(), audio.mix, "the ear has what the plate shows")
++                    assertFalse(desk.hands.changed, "no hand has changed anything, so there is nothing to put back")
++                    audio.mix.voice
++                }
++            assertTrue(way.min() in 70..80, "$way")
++            assertEquals(100 to 1, way.last() to known)
++            for (voice in way.distinct()) {
++                for (mark in bench.marks) {
++                    val page = bench.page(mark.fromMs, Mix())
++                    assertEquals(page, bench.page(mark.fromMs, Mix(voice = voice)), "${mark.id}, the voice at $voice")
++                }
++            }
++            assertFalse(words(PLATE), "it has shown it and does not say it too")
++            due = true
++            desk.set(Hands(room = 40f))
++            pause(3_000)
++            assertEquals(Mix(room = 40), audio.mix, "whoever has moved one needs no showing")
++        }
++
++    @Test
++    fun aFingerTakesTheMovingPlateAndNothingJumpsUnderIt() =
++        plates {
++            pause(1_100)
++            down(200f, 28f)
++            to(180f, 28f)
++            val held = desk.hands.level(LayerKind.VOICE)
++            assertTrue(held < 95f, "it was on its way: $held")
++            to(178f, 28f)
++            assertTrue(abs(desk.hands.voice - held) < 3f, "$held, then ${desk.hands.voice}")
++            to(100f, 28f)
++            up(100f, 28f)
++            val left = desk.hands
++            assertTrue(left.voice in 30f..70f, "${left.voice}")
++            pause(3_000)
++            assertEquals(left, desk.hands)
++            assertEquals(false to 1, due to known)
++        }
++
++    @Test
++    fun aHandOnAnotherPlateSendsTheVoiceHome() =
++        plates {
++            pause(1_100)
++            assertTrue(audio.mix.voice < 95)
++            desk.set(desk.hands.moved(LayerKind.ROOM, 60f))
++            pause(16)
++            assertEquals(Mix(room = 60), audio.mix)
++        }
++
++    @Test
++    fun whoeverLeavesBeforeItIsOverHasSeenNothing() =
++        plates {
++            pause(1_100)
++            open = false
++            pause(50)
++            assertEquals(100f to 0, desk.hands.level(LayerKind.VOICE) to known)
++            open = true
++            pause(3_000)
++            assertEquals(100f to 1, desk.hands.level(LayerKind.VOICE) to known)
++        }
++
++    @Test
++    fun withStillPicturesOrAReaderThePlateSaysItUntilOneWasMoved() {
++        for ((still, reader) in listOf(true to false, false to true)) {
++            due = true
++            desk.set(Hands())
++            val before = known
++            plates(still, reader) {
++                pause(3_000)
++                assertEquals(Mix() to before, audio.mix to known, "nothing moves by itself")
++                assertEquals(listOf(true, false), listOf(PLATE, 68..116).map { words(it) }, "on the voice alone")
++                down(200f, 92f)
++                to(180f, 92f)
++                to(150f, 92f)
++                up(150f, 92f)
++                assertEquals(before + 1, known, "any of them will do")
++                assertFalse(words(PLATE))
++            }
++        }
++    }
++
++    @Test
++    fun whoKnowsItIsLeftAlone() {
++        due = false
++        for (still in listOf(true, false)) {
++            plates(still) {
++                val way = List(60) { pause(50).let { audio.mix } }
++                assertEquals(setOf(Mix()), way.toSet())
++                assertFalse(words(PLATE))
++            }
++        }
++    }
++
++    /** They stand where a key will stand, so the first turn takes them away for good, and nothing on the page moves. */
++    @Test
++    fun theWordsBesideTheHeadGoWithTheFirstTurn() {
++        for (scale in listOf(1f, 1.5f, 2f)) {
++            for (language in listOf("en", "hi", "hi-Latn")) {
++                due = true
++                desk.set(Hands())
++                fingerScreen({
++                    CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
++                        benchWords(language) {
++                            Box(Modifier.width(328.dp).then(ink.taken)) { askedSide(desk, coach()) {} }
++                        }
++                    }
++                }) {
++                    val seen = "$language at $scale"
++                    val before = known
++                    assertEquals(listOf(true, false), sides(), "$seen: looking ahead")
++                    val high = ink.high
++                    down(164f, 36f)
++                    to(140f, 36f)
++                    to(115f, 36f)
++                    up(115f, 36f)
++                    assertTrue(desk.hands.turn in -49..-10, "$seen: ${desk.hands.turn}")
++                    assertEquals(listOf(false, false), sides(), "$seen: a little turned")
++                    down(164f, 36f)
++                    up(164f, 36f)
++                    pause(400)
++                    assertEquals(0 to before + 1, desk.hands.turn to known, seen)
++                    assertEquals(listOf(false, false), sides(), "$seen: ahead again")
++                    assertEquals(high, ink.high, seen)
++                }
++            }
++        }
++    }
++
++    private fun FingerScreen.words(rows: IntRange): Boolean {
++        ink.again()
++        pause(32)
++        return (190..300).any { ink.runs(it, rows).isNotEmpty() }
++    }
++
++    private fun FingerScreen.sides(): List<Boolean> {
++        ink.again()
++        pause(32)
++        return listOf(0..124, 204..327).map { side -> side.any { ink.column(it, 0..<ink.high) } }
++    }
++
++    @Composable
++    private fun coach() =
++        remember(due) {
++            PullCoach(due) {
++                due = false
++                known++
++            }
++        }
++
++    /** Three plates of 56 with 8 between them. */
++    private fun plates(
++        still: Boolean = false,
++        reader: Boolean = false,
++        play: FingerScreen.() -> Unit,
++    ) {
++        desk.open { _, _ -> audio }
++        fingerScreen({
++            StudioTheme(dark = true, reduceMotion = still) {
++                Box(Modifier.size(328.dp, 184.dp).then(ink.taken)) { if (open) benchFaders(desk, coach(), reader) }
++            }
++        }, play)
++    }
++
++    private companion object {
++        val PLATE = 4..52
++    }
++}
+diff --git a/tools/book3/compose/tests.txt b/tools/book3/compose/tests.txt
+index 585c5e11..a0111f33 100644
+--- a/tools/book3/compose/tests.txt
++++ b/tools/book3/compose/tests.txt
+@@ -52,6 +52,9 @@
+ :surfaces studio/surfaces/bench/NextSoundTest.kt
+ :surfaces studio/surfaces/bench/SpokenBenchTest.kt
+ :surfaces studio/surfaces/bench/LongRecordingTest.kt
++:surfaces studio/surfaces/bench/AsSentTest.kt
++:surfaces studio/surfaces/bench/ShownOnceTest.kt
++:surfaces studio/surfaces/bench/BenchKeptTest.kt
+ :surfaces studio/surfaces/field/FieldShots.kt
+ :surfaces studio/surfaces/field/StreetSample.kt
+ :surfaces studio/surfaces/field/FollowSceneTest.kt
+-- 
+2.43.0
+
