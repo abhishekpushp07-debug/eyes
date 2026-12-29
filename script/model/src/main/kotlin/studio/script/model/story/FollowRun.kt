@@ -1,11 +1,7 @@
-package studio.engine.field
+package studio.script.model.story
 
-import studio.engine.field.FieldRun.Event
-import studio.engine.field.FieldRun.Step
-import studio.script.model.story.Degree
-import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldTruth
-import studio.script.model.story.Order
+import studio.script.model.story.FieldRun.Event
+import studio.script.model.story.FieldRun.Step
 
 /** One move a corner, in the order of the walk. Only lost sight ends it early: moves after that change nothing. */
 internal fun FieldBrief.Follow.play(

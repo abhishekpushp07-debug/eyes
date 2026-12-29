@@ -1,6 +1,8 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.field.orderWords
+import studio.engine.field.wordsOrder
 import studio.engine.save.CurrentEpisode
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -74,6 +76,7 @@ internal class ReplayCodes(
             val selected = attempt.tried.firstOrNull { it !in prior.tried } ?: continue
             when (val answer = attempt.answer) {
                 is ClauseTarget -> composed(index, answer)
+                is Target.Sequence -> order(index, answer.orderWords())
                 is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
                 is SetOf -> laid(index, answer)
                 else -> write(Input.Choose(index, selected))
@@ -88,10 +91,20 @@ internal class ReplayCodes(
         paper: ClauseTarget,
     ) {
         addAll(listOf(COMPOSED, interaction, paper.picked.size))
-        for (clause in paper.picked) {
-            add(clause.length)
-            clause.mapTo(this) { it.code }
-        }
+        for (clause in paper.picked) word(clause)
+    }
+
+    private fun MutableList<Int>.order(
+        interaction: Int,
+        words: List<String>,
+    ) {
+        addAll(listOf(ORDERED, interaction, words.size))
+        for (word in words) word(word)
+    }
+
+    private fun MutableList<Int>.word(text: String) {
+        add(text.length)
+        text.mapTo(this) { it.code }
     }
 
     /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
@@ -192,6 +205,8 @@ internal class ReplayCodes(
 
             COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
 
+            ORDERED -> Input.Submit(next(), List(size(limit)) { word(limit) }.wordsOrder())
+
             ANSWER -> Input.Submit(next(), Target.Pick(next()))
 
             LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
@@ -235,6 +250,9 @@ internal class ReplayCodes(
         const val COMPOSED = -12
         const val ANSWER = -13
         const val LAID = -14
+
+        // -15 to -17 are the parts of a message.
+        const val ORDERED = -18
 
         // Only among the papers of a case.
         const val FILE = -1

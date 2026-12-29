@@ -1,11 +1,6 @@
-package studio.engine.field
+package studio.script.model.story
 
 import studio.kernel.AssetId
-import studio.script.model.story.Degree
-import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldScene
-import studio.script.model.story.FieldTruth
-import studio.script.model.story.Order
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
