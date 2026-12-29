@@ -106,6 +106,7 @@ internal class SeasonRules(
                 // 62
                 // 63
                 SocialRules,
+                SocialFairPlay,
                 StreamRules,
                 EditRules,
                 FindRules,
