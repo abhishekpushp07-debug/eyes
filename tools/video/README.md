@@ -22,6 +22,16 @@ frame `dark` names. `like` and `missing` make a second take. `number = false` le
 - a record beside each, `<id>.asset.toml` for both films: source, maker, licence, date, tool, sums. It never enters a pack.
   What the film cost is written once, beside the film; `part_of` in the records of the pictures says so.
 
+A filmed one needs `--person` or `--no-person`. With a real person in it, whatever its source, it also needs `--consent`, the
+place where their yes is kept, or it is refused as `CLIP_CONSENT_MISSING`. Book 2 has three words for our five sources:
+
+| `--source` | Book 2 |
+| --- | --- |
+| `filmed` | FILMED |
+| `stock` | LIBRARY |
+| `generated` | GENERATED |
+| `illustrated`, `composed` | no word yet: made by hand or by a tool of ours, nobody was filmed |
+
 Still `i` of the strip shows frame `i * frames / count`, rounded down; stills run from left to right, then down. It refuses a
 film whose rate changes, that runs longer than 90 seconds (`--kind opening`: 120), that is wider than 16 by 9 or has fewer
 than 540 pixels on its short side. Above 30 frames a second it is thinned. It does not level the sound and does not look for
