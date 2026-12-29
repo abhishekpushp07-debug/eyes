@@ -17,30 +17,31 @@ import studio.kernel.StoryInstant
 import studio.script.model.Cast
 import studio.script.model.ir.Body
 import studio.script.model.story.Comment
-import studio.script.model.story.EditTable
+import studio.script.model.story.Edit
 import studio.script.model.story.Post
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialRow
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.StoryLine
 import studio.engine.edit.Line as EditLine
 
 /** One revealed line of a feed and the operation that made it. A line from before the episode has none. */
 internal data class FeedLine(
     val place: PlayerPin,
-    val op: Int?,
+    val op: StoryLine?,
     val item: Item,
     val wordings: Wordings? = null,
 )
 
 /** Puts every change to the message it belongs to. The line that brought it is no entry of its own. */
 internal fun List<FeedLine>.worded(
-    edits: Map<Int, EditTable>,
+    edits: List<Edit>,
     cast: Cast,
 ): List<FeedLine> {
     val threads =
-        groupBy { it.place.episode to it.place.thread }.mapValues { (key, lines) ->
-            Wordings(lines.map { EditLine(it.op, it.item) }, edits[key.first]?.edits.orEmpty(), cast)
+        groupBy { it.place.episode to it.place.thread }.mapValues { (_, lines) ->
+            Wordings(lines.map { EditLine(it.op, it.item) }, edits, cast)
         }
     return mapNotNull { line ->
         val words = threads.getValue(line.place.episode to line.place.thread)
@@ -49,30 +50,19 @@ internal fun List<FeedLine>.worded(
 }
 
 /**
- * All the fold may know. [lines] are revealed lines only, in the order of the season. [tables] are by episode;
- * [BEFORE] holds the title's own, for the lines that stood there before the first episode. [keptAt] is null for what the player
- * does not have, otherwise the last line he had seen when he took it: his words are the words of then.
+ * All the fold may know. [lines] are revealed lines only, in the order of the season, and [tables] those of their episodes.
+ * [keptAt] is null for what the player does not have, otherwise the last line he had seen when he took it: his words are
+ * the words of then.
  */
 internal class FeedSource(
     val lines: List<FeedLine>,
-    val tables: Map<Int, SocialTable>,
+    val tables: List<SocialTable>,
     val minute: StoryInstant?,
     val keptAt: (FeedLine) -> Int? = { null },
 ) {
-    private val rows = tables.mapValues { (_, table) -> table.rows.associateBy { it.item } }
+    private val rows = tables.flatMap { it.rows }.associateBy { it.at }
 
-    fun row(line: FeedLine): SocialRow? =
-        if (line.place.seq <
-            BEFORE
-        ) {
-            rows[BEFORE]?.get(line.place.seq)
-        } else {
-            line.op?.let { rows[line.place.episode]?.get(it) }
-        }
-
-    companion object {
-        const val BEFORE = 0
-    }
+    fun row(line: FeedLine): SocialRow? = line.op?.let(rows::get)
 }
 
 /** Nothing outside [FeedSource] can reach the result, so what is not revealed cannot either. */
@@ -89,7 +79,7 @@ internal fun FeedSource.feed(): Social.Feed {
         val row = row(line)
         val shown = shown(line, bubble)
         if (row is Comment) {
-            named[row.on]?.comments?.add(CommentView(row.id, shown))
+            named[row.on]?.comments?.add(CommentView(row.id.ifEmpty { shown.name() }, shown))
             continue
         }
         val host = Host(row, shown)
@@ -132,7 +122,7 @@ private class Host(
 
     fun post(now: StoryInstant?): PostView {
         val likes = (row as? Post)?.likes?.lastOrNull { now != null && it.at <= now }?.count
-        val id = row?.id ?: "line-${line.place.episode}-${line.place.seq}"
+        val id = row?.id ?: line.name()
         return PostView(id, line, likes, row as? Reel, comments.toPersistentList())
     }
 
@@ -149,6 +139,9 @@ private class Host(
         return StoryView(row.id, line, life.endsAt, left, row.minutes, seen, comments.toPersistentList())
     }
 }
+
+/** What nobody gave a name is named by its place. */
+private fun Line.name() = "line-${place.episode}-${place.seq}"
 
 private const val GONE = 0
 

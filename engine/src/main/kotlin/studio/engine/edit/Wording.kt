@@ -9,10 +9,11 @@ import studio.kernel.StoryInstant
 import studio.script.model.Cast
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Edit
+import studio.script.model.story.StoryLine
 
 /** A revealed line of a thread. [op] is what a row of a table calls it, or null for a line no row can name. */
 internal data class Line(
-    val op: Int?,
+    val op: StoryLine?,
     val item: Item,
 )
 
@@ -39,8 +40,8 @@ internal class Wordings(
     val spent: Set<Int> get() = merged
 
     init {
-        val bound = edits.associate { it.item to it.of }
-        val placed = mutableMapOf<Int, Message>()
+        val bound = edits.associate { it.at to it.of }
+        val placed = mutableMapOf<StoryLine, Message>()
         for ((op, item) in lines) {
             if (item is Item.Bubble) {
                 val message = Message(item)
@@ -48,7 +49,7 @@ internal class Wordings(
                 if (op != null) placed[op] = message
             }
             if (item is Item.Pill) {
-                val of = bound[op]
+                val of = op?.let(bound::get)
                 val message = if (of == null) lastBy(item.event) else placed[of]
                 if (message?.change(item) == true) merged.add(item.seq)
             }

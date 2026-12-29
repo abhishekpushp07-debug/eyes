@@ -7,7 +7,6 @@ import studio.script.model.Cast
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Comment
 import studio.script.model.story.Edit
-import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
@@ -23,11 +22,11 @@ internal class SocialEditTest {
     private val rewritten = day(1, 20, 20)
     private val table =
         SocialTable(
-            posts = listOf(Post("gate", 0)),
-            stories = listOf(Story("sleeve", 4, minutes = 60)),
-            comments = listOf(Comment("seen", 1, "gate"), Comment("nice", 5, "sleeve")),
+            post = listOf(Post("gate", pc(0))),
+            story = listOf(Story("sleeve", pc(4), minutes = 60)),
+            comment = listOf(Comment(pc(1), "gate"), Comment(pc(5), "sleeve")),
         )
-    private val edits = EditTable(listOf(Edit(2, 0), Edit(3, 1)))
+    private val edits = listOf(Edit(pc(2), pc(0)), Edit(pc(3), pc(1)))
     private val lines =
         listOf(
             line(1, day(1, 20), "Home by nine"),
@@ -45,12 +44,12 @@ internal class SocialEditTest {
         at: StoryInstant,
         kind: String,
         vararg fields: Pair<String, String>,
-    ) = FeedLine(PlayerPin(pond, seq, 1), seq - 1, Item.Pill(seq, at, SysEvent(kind, mapOf(*fields))))
+    ) = FeedLine(PlayerPin(pond, seq, 1), pc(seq - 1), Item.Pill(seq, at, SysEvent(kind, mapOf(*fields))))
 
     private fun feed(
         minute: StoryInstant = day(1, 20, 40),
         keptAt: Map<PlayerPin, Int> = emptyMap(),
-    ) = FeedSource(lines.worded(mapOf(1 to edits), Cast(emptyList())), mapOf(1 to table), minute) { keptAt[it.place] }
+    ) = FeedSource(lines.worded(edits, Cast(emptyList())), listOf(table), minute) { keptAt[it.place] }
         .feed()
 
     @Test

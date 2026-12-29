@@ -36,7 +36,9 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.StreamCue
 import studio.script.model.StreamDef
+import studio.script.model.StreamEffect
 import studio.script.model.StreamWords
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -46,11 +48,9 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
-import studio.script.model.ir.StreamCue
-import studio.script.model.ir.StreamCueKind
-import studio.script.model.ir.StreamEffect
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +70,8 @@ internal class StreamSelectorTest {
     private val title =
         TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
     private val noEnd = FlagId("NO_END")
+
+    private fun at(pc: Int) = StoryLine(SeasonId("s"), 1, pc)
 
     private val first = listOf("The gate opens", "the chat: 🎈🎈")
     private val ops =
@@ -92,32 +94,25 @@ internal class StreamSelectorTest {
         )
     private val gate =
         StreamDef(
-            "gate",
             live,
-            listOf(
-                StreamCue(3, StreamCueKind.Open),
-                StreamCue(3, StreamCueKind.Count),
-                StreamCue(4, StreamCueKind.Caption),
-                StreamCue(4, StreamCueKind.Reaction),
-                StreamCue(6, StreamCueKind.Caption),
-                StreamCue(6, StreamCueKind.Count),
-                StreamCue(6, StreamCueKind.Effect, StreamEffect.LightsDown),
-                StreamCue(8, StreamCueKind.End),
-            ),
+            at(3),
+            captions = listOf(at(4), at(6)),
+            effects = listOf(StreamCue(at(6), StreamEffect.LightsDown)),
+            end = at(8),
         )
 
-    private val opened = StreamState.Live("gate", live, 1_204, first.take(0).toPersistentList(), null, null)
+    private val opened = StreamState.Live(at(3), live, 1_204, first.take(0).toPersistentList(), null, null)
     private val told = opened.copy(caption = first.toPersistentList(), reactions = "🎈🎈")
     private val dark =
         StreamState.Live(
-            "gate",
+            at(3),
             live,
             900,
             listOf("The lamps go out", "900 watching").toPersistentList(),
             null,
             StreamEffect.LightsDown,
         )
-    private val over = StreamState.Ended("gate")
+    private val over = StreamState.Ended(at(3))
 
     /** Both steps of a road, with the operation behind every line as the session will index it. */
     private inner class Road(
@@ -126,8 +121,10 @@ internal class StreamSelectorTest {
     ) {
         val opening = CheckedVm.run(pack, World.start(title, pack).copy(flags = flags))
         val rest = assertNotNull(CheckedVm.apply(pack, opening.world, Input.Send).getOrNull())
-        val lines: Map<Int, Int?> =
-            (opening.emits + rest.emits).filterIsInstance<Emit.ItemAdded>().associate { it.item.seq to it.pc }
+        val lines: Map<Int, StoryLine?> =
+            (opening.emits + rest.emits)
+                .filterIsInstance<Emit.ItemAdded>()
+                .associate { it.item.seq to it.pc?.let(::at) }
 
         fun at(
             world: World,
@@ -171,8 +168,8 @@ internal class StreamSelectorTest {
     @Test
     fun theOneThatWasOpenedLastIsOn() {
         val road = Road(episode())
-        val lamps = StreamDef("lamps", live, listOf(StreamCue(6, StreamCueKind.Open)))
-        val other = StreamState.Live("lamps", live, null, persistentListOf(), null, null)
+        val lamps = StreamDef(live, at(6))
+        val other = StreamState.Live(at(6), live, 900, persistentListOf(), null, null)
         for (streams in listOf(listOf(gate, lamps), listOf(lamps, gate))) {
             val states =
                 (4..5).map { road.at(road.rest.world, DirectorState(revealed = it), streams = streams) }
