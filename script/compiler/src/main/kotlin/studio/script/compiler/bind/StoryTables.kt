@@ -2,6 +2,8 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryTable
@@ -22,6 +24,12 @@ internal class WriterTable<T : Any>(
             table.format.descriptor.elementNames
                 .toSet()
         }
+
+    /** The part of a binding file that belongs to this table, and the path to it. Null when the writer wrote none. */
+    fun written(data: JsonObject): Pair<JsonElement, String>? {
+        if (map) return data[table.name]?.let { it to table.name }
+        return JsonObject(data.filterKeys(keys::contains)).takeIf { it.isNotEmpty() }?.let { it to "" }
+    }
 }
 
 /**

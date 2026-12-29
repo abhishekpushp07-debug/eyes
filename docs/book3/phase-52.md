@@ -147,7 +147,7 @@ Depends on: P52.05
 
 Files:
 - `engine/src/main/kotlin/studio/engine/session/ViewState.kt`
-- `engine/src/main/kotlin/studio/engine/save/SaveSlot.kt`
+- `engine/src/main/kotlin/studio/engine/save/AtomicStore.kt`
 - `engine/src/test/kotlin/studio/engine/SavedPlayerTest.kt`
 - `engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt`
 
@@ -156,7 +156,7 @@ slot holds a replay beside the real game, and the two never write into each othe
 
 Contract:
 ```kotlin
-public sealed interface SaveSlot { data object Main; data class Replay(from: EpisodeKey) }
+public enum class SaveSlot { Main, Replay }   // each slot has a folder and a lease of its own; where a replay begins stands in its own save
 ```
 Done when:
 - [JVM] v1 and v2 fixtures load, nothing lost, and are never rewritten by loading
@@ -316,8 +316,13 @@ Files:
 Lists, badges, notices, the lock screen, search and the clock show the phone in hand. A notice of another phone is never seen or heard. A phone keeps
 the app, the conversation and the place in it where it was laid down.
 
+One question decides it everywhere: does this place lie on the phone in hand? A conversation belongs to the phone of `PhonesTable.deviceOf`, an app row to the
+phone that was in hand at its row, a scene to nobody and so to every phone. Nothing is cleared at a change: a notice that nobody opened is hidden with its phone
+and is there again when the player comes back. For a title with one phone the question is not asked at all, so its lists cost what they cost today.
+
 Contract:
 ```kotlin
+public fun Phones.holds(frame: SessionState, place: Ctx): Boolean
 public fun Phones.unread(frame: SessionState, phone: PhoneId): Int
 public fun Phones.clock(frame: SessionState): StoryInstant?
 ```
@@ -371,10 +376,10 @@ Done when:
 Depends on: P52.14
 
 Files:
-- `ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt`
-- `ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverMotion.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/phone/`
 - `ui/phone/src/test/kotlin/studio/ui/phone/HandOverTest.kt`
-- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverLiveTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverStoryTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverShotsTest.kt`
 
 The heart of the phase. The old phone sleeps: screen dark, one short click. It is lowered. 0.6 seconds with the hour alone in the dark; when the clock goes
 back, the figures run back. The other phone comes up with the colour of its own case, its lock screen, its clock and the stack of what came. To unlock it is to
@@ -383,10 +388,12 @@ change in one sitting on it is half as long. Back, home and the recents gesture 
 
 Contract:
 ```kotlin
-@Composable internal fun HandOver(from: PhoneLook, to: PhoneLook, hour: StoryInstant, meanwhile: Meanwhile, onTaken: () -> Unit)
+@Composable internal fun HandOver(play: HandOverPlay, clock: TextStyle, phone: @Composable () -> Unit)
 ```
+[phone] is the real page of the new phone. It waits dark and out of reach and is then raised, so there is one lock screen and to unlock it is to take it.
 Done when:
 - [SHOT] six frames, tall and 360 dp, dark and light, font 1.0 and 1.5; the clock going back; reduced motion
+- [JVM] no frame shows the new lock screen, or its hour, before the picture has come to it
 - [JVM] the state machine: a rotation, a press of back or a killed process at each of its five moments ends on the right phone
 - [DEV] five people say whose phone it is and what hour, after every change
 
