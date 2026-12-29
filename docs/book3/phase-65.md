@@ -366,7 +366,8 @@ Files:
 A dark frame, the gate in it, the clock of the story in the corner. Most of the time nothing happens, and that is the scene. One big round
 button keeps the picture. The roll below shows the kept pictures and the empty places left; a kept picture can be looked at while the watch goes on.
 A click and a short vibration in the same frame as the touch. Nothing blinks, nothing says "now". When the roll is full or he lays the camera
-down, the pictures are his answer. Without a clip the stills stand on one line of time.
+down, the pictures are his answer. Without a clip the stills stand on one line of time, each of them for four seconds or longer. A look into a
+chat or the settings costs no picture and gives none back.
 
 Done when:
 - [JVM] WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word; laying down asks once
@@ -383,7 +384,8 @@ Files:
 
 The plan of the streets, drawn from the title's own data. He is a dot when the player sees him and a fading ring where he was last seen. Under the
 plan one line says what he does. The player taps a way, then close or far, and goes. Far, the picture is wide and he is small; close, it is
-narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back.
+narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back. A way has the same number on
+the plan and in the list below, for its name on the plan would cover the man.
 
 Done when:
 - [JVM] FollowSceneTest: a way and a distance make one move; a step cannot be taken back; the ring replaces the dot when sight is lost

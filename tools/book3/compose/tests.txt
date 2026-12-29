@@ -37,3 +37,14 @@
 :ui:phone studio/ui/phone/examine/ExamStripShotsTest.kt
 :surfaces studio/surfaces/RoomShotsTest.kt
 :surfaces studio/surfaces/TableShotsTest.kt
+:surfaces studio/surfaces/field/FieldShots.kt
+:surfaces studio/surfaces/field/StreetSample.kt
+:surfaces studio/surfaces/field/FollowSceneTest.kt
+:surfaces studio/surfaces/field/FollowShotsTest.kt
+:surfaces studio/surfaces/field/HouseSample.kt
+:surfaces studio/surfaces/field/RaidSceneTest.kt
+:surfaces studio/surfaces/field/RaidShotsTest.kt
+:surfaces studio/surfaces/field/GateSample.kt
+:surfaces studio/surfaces/field/WatchSceneTest.kt
+:surfaces studio/surfaces/field/WatchShotsTest.kt
+:surfaces studio/surfaces/field/FieldPlayTest.kt

@@ -1,0 +1,199 @@
+@file:Suppress("MagicNumber") // Points on the screen and corners of a way.
+
+package studio.surfaces.field
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.script.model.Words
+import studio.script.model.scene.FloorPlan
+import studio.script.model.scene.OpeningKind
+import studio.script.model.scene.PlanPoint
+import studio.script.model.story.Order
+import studio.script.model.words.P65Words
+import studio.surfaces.SpokenScreen
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.label
+import studio.surfaces.spokenScreen
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class RaidSceneTest {
+    private val words = Words.of("en")
+    private val brief = HouseSample.brief
+    private val planned = Order(listOf(Order.Move("yard", "two"), Order.Move("gate", "four")))
+
+    @Test
+    fun aTapADragAndAButtonGiveTheSameOrder() {
+        val tapped = RaidDraft(brief)
+        play(tapped) {
+            mark("Two").activate()
+            door("yard").activate()
+            mark("Four").activate()
+            door("gate").activate()
+            send()
+        }
+        val dragged = RaidDraft(brief)
+        play(dragged) {
+            drag("Two", "yard")
+            drag("Four", "gate")
+            send()
+        }
+        val pressed = RaidDraft(brief)
+        play(pressed, plan = null) {
+            for ((unit, door) in listOf("two" to "yard", "four" to "gate")) {
+                card(HouseSample.unit(unit).sign).activate()
+                nodes().single { it.clickable && it.label == offer(unit, door) }.activate()
+            }
+            send()
+        }
+        assertEquals(List(3) { planned }, listOf(tapped, dragged, pressed).map { it.given })
+    }
+
+    @Test
+    fun aDoorOutOfReachIsNotOfferedAndCatchesNothing() {
+        val draft = RaidDraft(brief)
+        play(draft) {
+            mark("Four").activate()
+            assertFalse(door("yard").clickable)
+            assertTrue(door("gate").clickable && door("side").clickable)
+            val offers = nodes().filter { it.clickable }.map { it.label }
+            assertTrue(offer("four", "side") in offers)
+            assertTrue(offers.none { it.startsWith("yard door") || it.endsWith(", yard door") }, "$offers")
+            mark("Four").activate()
+            drag("Four", "yard")
+        }
+        assertTrue(draft.posts.isEmpty())
+        val plan = HouseSample.plan
+        val map =
+            PlanMap(
+                plan.frame,
+                Size(plan.frame.width.toFloat(), plan.frame.depth.toFloat()),
+                PlanLook.whole(plan.frame),
+            )
+        val yard = map.of(checkNotNull(plan.door("yard")))
+        assertEquals("gate", plan.caught(HouseSample.unit("four"), yard, map, Float.MAX_VALUE))
+        assertEquals("yard", plan.caught(HouseSample.unit("two"), yard, map, Float.MAX_VALUE))
+        draft.post(HouseSample.unit("four"), "yard")
+        assertTrue(draft.posts.isEmpty())
+    }
+
+    @Test
+    fun theSentenceNamesEveryUnitAndTheOneThatStays() {
+        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
+        val sentence = "Two at the yard door, Four at the front gate, Six stays here"
+        assertEquals(sentence, draft.sentence(words))
+        play(draft) { assertTrue(nodes().any { it.label == sentence }) }
+        for (locale in listOf("hi", "hi-Latn")) {
+            val said = draft.sentence(Words.of(locale))
+            assertTrue(brief.units.all { it.sign in said }, said)
+        }
+    }
+
+    @Test
+    fun aPressAsksAndARestingFingerSendsOnce() {
+        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
+        play(draft) {
+            val button = nodes().single { it.label == words.text(P65Words.ORDER) }.boundsInRoot.center
+            touch(listOf(button))
+            assertTrue(draft.asking && draft.given == null)
+            pick(words.text(P65Words.NOT_YET))
+            touch(listOf(nodes().single { it.label == words.text(P65Words.ORDER) }.boundsInRoot.center), restMs = LONG)
+        }
+        assertEquals(planned, draft.given)
+        draft.post(HouseSample.unit("six"), "gate")
+        draft.pick(HouseSample.unit("six"))
+        draft.give()
+        assertEquals(planned, draft.given)
+        assertEquals(planned.moves.size, draft.posts.size)
+        assertNull(draft.picked)
+    }
+
+    @Test
+    fun aWayGoesAroundTheHouseAndThroughNoWindow() {
+        val plan = HouseSample.plan
+        val from = plan.start(brief, HouseSample.unit("two"))
+        val yard = checkNotNull(plan.door("yard"))
+        val way = plan.route(from, "yard")
+        assertEquals(from to yard, way.first() to way.last())
+        assertTrue(way.size > 3, "$way")
+        assertTrue(way.zipWithNext().dropLast(1).all { (a, b) -> plan.closed().none { it.cuts(a, b) } }, "$way")
+        assertEquals(listOf(from, plan.door("gate")), plan.route(from, "gate"))
+        assertEquals(emptyList(), plan.route(from, "roof"))
+    }
+
+    /** A door on the open card of a unit. */
+    private fun offer(
+        unit: String,
+        door: String,
+    ): String = "${words.minutes(HouseSample.unit(unit).walk.getValue(door))}, ${brief.doors.getValue(door)}"
+
+    private fun play(
+        draft: RaidDraft,
+        plan: FloorPlan? = HouseSample.plan,
+        play: SpokenScreen.() -> Unit,
+    ) = spokenScreen({ fieldDesk { raidScene(draft, plan, "Who takes which door?") } }, play)
+
+    private fun SpokenScreen.send() {
+        pick(words.text(P65Words.ORDER))
+        pick(words.text(P65Words.SEND))
+    }
+
+    private fun SpokenScreen.drag(
+        sign: String,
+        door: String,
+    ) {
+        val from = mark(sign).boundsInRoot.center
+        val to = door(door).boundsInRoot.center
+        touch(listOf(from, from + Offset(0f, -SLOP), to + Offset(EDGE, EDGE)))
+    }
+
+    /** The unit on the plan. Its card says more than the call sign. */
+    private fun SpokenScreen.mark(sign: String): SemanticsNode = nodes().single { it.clickable && it.label == sign }
+
+    private fun SpokenScreen.card(sign: String): SemanticsNode =
+        nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && it.label.startsWith(sign) }
+
+    private fun SpokenScreen.door(id: String): SemanticsNode {
+        val name = brief.doors.getValue(id)
+        val shown = nodes().filter { it.label.startsWith(name) }
+        return shown.minBy { it.boundsInRoot.top }
+    }
+
+    private companion object {
+        const val SLOP = 40f
+        const val EDGE = 20f
+        const val LONG = 900L
+    }
+}
+
+private fun FloorPlan.closed() =
+    walls.flatMap { wall ->
+        val length = wall.from.distanceTo(wall.to)
+        val gaps = wall.openings.filter { it.kind == OpeningKind.GAP }
+        check(gaps.isEmpty() && length > 0)
+        listOf(wall.from to wall.to)
+    }
+
+/** Two lines cross when the ends of each lie on different sides of the other. */
+private fun Pair<PlanPoint, PlanPoint>.cuts(
+    a: PlanPoint,
+    b: PlanPoint,
+): Boolean = side(first, second, a) * side(first, second, b) < 0 && side(a, b, first) * side(a, b, second) < 0
+
+private fun side(
+    a: PlanPoint,
+    b: PlanPoint,
+    c: PlanPoint,
+): Long = (b.x - a.x).toLong() * (c.y - a.y) - (b.y - a.y).toLong() * (c.x - a.x)
