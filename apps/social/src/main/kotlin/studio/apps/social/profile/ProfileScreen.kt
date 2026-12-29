@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import studio.apps.social.Heading
+import studio.apps.social.NothingHere
 import studio.apps.social.PageBar
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
@@ -68,8 +69,7 @@ internal fun ProfileScreen(
             }
             if (rows.isEmpty()) {
                 item(Part.NOBODY, Part.NOBODY) {
-                    val place = Modifier.padding(top = Studio.dimens.space24)
-                    RailRow(rail, "", Knot.CHANGE, place) { Small(words[P63Words.PAGE_EMPTY]) }
+                    NothingHere(words[P63Words.PAGE_EMPTY], Modifier.padding(top = Studio.dimens.space16))
                 }
             }
             items(rows, key = { it.key }, contentType = { Part.DIARY }) { DiaryRow(it, style, acts.open) }

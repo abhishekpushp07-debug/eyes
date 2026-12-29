@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -146,19 +147,24 @@ private fun Stage(
     }
 }
 
-/** The state is a sentence. What the room throws in is counted at the far edge and does not fly. */
+/** The state is a sentence. What the room throws in is counted at the far edge, or below where type is large, and does not fly. */
 @Composable
 private fun LiveLine(
     state: RoomState.Live,
     words: SocialWords,
 ) {
     val size = Studio.dimens
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(size.space8), Alignment.CenterVertically) {
-        Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
-        Text(words.live(state), Modifier.weight(FULL), Studio.type.label)
-        for (cheer in state.cheers) {
-            val spoken = Modifier.clearAndSetSemantics { contentDescription = words.spoken(cheer) }
-            Text(cheer.times.toString() + TIMES + cheer.sign, spoken, Studio.type.label)
+    val beside = Arrangement.spacedBy(size.space8)
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(size.space4)) {
+        Row(horizontalArrangement = beside, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
+            Text(words.live(state), style = Studio.type.label)
+        }
+        Row(horizontalArrangement = beside) {
+            for (cheer in state.cheers) {
+                val spoken = Modifier.clearAndSetSemantics { contentDescription = words.spoken(cheer) }
+                Text(cheer.times.toString() + TIMES + cheer.sign, spoken, Studio.type.label)
+            }
         }
     }
 }

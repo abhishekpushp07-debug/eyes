@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import studio.apps.social.Heading
+import studio.apps.social.NothingHere
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
 import studio.apps.social.TitleBar
@@ -144,9 +145,9 @@ private fun FeedEnd(
     style: FeedStyle,
     modifier: Modifier,
 ) {
-    val key = if (empty) P63Words.FEED_EMPTY else P63Words.FEED_END
-    RailRow(style.rail, "", Knot.CHANGE, modifier.padding(vertical = Studio.dimens.space8)) {
-        Text(style.words[key], style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
+    if (empty) return NothingHere(style.words[P63Words.FEED_EMPTY], modifier)
+    RailRow(style.rail, "", Knot.NONE, modifier.padding(vertical = Studio.dimens.space8)) {
+        Small(style.words[P63Words.FEED_END])
     }
 }
 

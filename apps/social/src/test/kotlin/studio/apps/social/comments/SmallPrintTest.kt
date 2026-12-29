@@ -13,6 +13,8 @@ import studio.apps.social.HINDI
 import studio.apps.social.SocialHost
 import studio.apps.social.SocialSamples
 import studio.apps.social.SocialWords
+import studio.apps.social.feed.Change
+import studio.apps.social.feed.SmallPrint
 import studio.apps.social.node
 import studio.apps.social.onScreen
 import studio.apps.social.press
@@ -138,6 +140,19 @@ internal class SmallPrintTest {
             assertTrue(PostSamples.BEFORE in said())
         }
 
+    /** The comments went with it. To say that there were none would be a false trail. */
+    @Test
+    fun aPostThatWasTakenDownDoesNotSayThatNobodyCommented() {
+        val gone = SmallPrint(gone = Change("00:14", "Today"))
+        opened(persistentListOf(), gone) {
+            assertTrue(tree().any { "Taken down" in it })
+            assertEquals(emptyList(), said().filter { "omment" in it })
+        }
+        opened(persistentListOf(PostSamples.plain), gone.copy(kept = true)) {
+            assertTrue("Comments" in said() && said().any { PostSamples.WORDS in it })
+        }
+    }
+
     private fun labels(language: String): List<String> {
         val words = SocialWords(Words.of(language))
         return PostSamples.states.map(words::spoken)
@@ -147,9 +162,10 @@ internal class SmallPrintTest {
 
     private fun opened(
         comments: PersistentList<CommentFace>,
+        print: SmallPrint = PostSamples.post.print,
         block: SocialHost.() -> Unit,
     ) {
-        val post = PostSamples.post.copy(said = PostSamples.post.said.copy(picture = null))
+        val post = PostSamples.post.copy(said = PostSamples.post.said.copy(picture = null), print = print)
         val acts = PostActs({ kept += it }, {}, {})
         onScreen({
             StudioTheme {
