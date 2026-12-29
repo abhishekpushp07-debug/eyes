@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# ktlint and detekt over the Kotlin files this branch changed, in seconds. Pass --fix to let ktlint repair the layout first.
-# Rules that need every type run only in the full `detekt` task: do that before a JOIN.
-root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
-base=$(git merge-base HEAD origin/book3/joined)
-mapfile -t files < <({ git diff --name-only --diff-filter=d "$base" -- '*.kt'; git ls-files -o --exclude-standard -- '*.kt'; } | sort -u)
-[ ${#files[@]} = 0 ] && { echo "lint: nothing changed"; exit 0; }
-jar() { find ~/.gradle/caches/modules-2 -name "$1" | head -1; }
-kt=$(jar 'ktlint-cli-*-all.jar'); dt=$(jar 'detekt-cli-*-all.jar')
-own=$(find tools/book3/pure/logic/build/libs build-logic/convention/build/libs -name '*.jar' 2>/dev/null | head -1)
-[ -n "$kt" ] && [ -n "$dt" ] && [ -n "$own" ] || { echo "lint: run 'tools/book3/p.sh ktlintCheck detekt' once to fetch the tools"; exit 1; }
-run() { java "$@" 2>&1 | grep -v 'Picked up\|WARN com.pinterest'; return "${PIPESTATUS[0]}"; }
-[ "$1" = --fix ] && run -cp "$kt" com.pinterest.ktlint.Main --format --editorconfig=.editorconfig "${files[@]}" >/dev/null
-run -cp "$kt" com.pinterest.ktlint.Main --editorconfig=.editorconfig "${files[@]}" | grep '\.kt:' | sed "s|$root/||" | head -12; a=${PIPESTATUS[0]}
-list=$(IFS=,; echo "${files[*]}")
-run -jar "$dt" --config config/detekt/detekt.yml --jvm-target 17 --plugins "$own" --input "$list" | grep '\.kt:' | sed "s|$root/||" | head -12; b=${PIPESTATUS[0]}
-echo "lint: ${#files[@]} files, ktlint $a, detekt $b"; [ "$a$b" = 00 ]
+# Formats and checks only the Kotlin files this branch changed, Android ones too, in seconds and without Gradle's lock.
+# The full `detekt ktlintCheck` still decides; this is the quick look while you write.   tools/book3/lint.sh [files]
+cd "$(git rev-parse --show-toplevel)" || exit 1
+jar() { find ~/.gradle/caches/modules-2 -name "$1" 2>/dev/null | head -1; }
+detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rules=$(ls -t tools/book3/pure/logic/build/libs/*.jar 2>/dev/null | head -1)
+[ -n "$detekt" ] && [ -n "$ktlint" ] && [ -n "$rules" ] || { echo "run once: tools/book3/p.sh detekt ktlintCheck"; exit 1; }
+[ "$1" = --fix ] && shift   # it always repairs the layout
+files=("$@")
+if [ $# = 0 ]; then
+  mapfile -t files < <({ git diff --name-only --diff-filter=d "$(git merge-base HEAD origin/book3/joined)"; git ls-files -o --exclude-standard; } | grep -E '\.kt$' | grep -vE '^(tools|build-logic)/' | sort -u)
+fi
+[ ${#files[@]} = 0 ] && { echo "no Kotlin file changed"; exit 0; }
+export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
+classes=$(find . -path '*/build/classes/kotlin/main' -type d | paste -sd:); libs=$(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -E 'kotlinx|junit|tomlj|kotlin-test' | paste -sd:)
+java -Xmx1g -cp "$ktlint" com.pinterest.ktlint.Main -F --editorconfig=.editorconfig "${files[@]}" 2>&1 | grep -E '\.kt:[0-9]+' ; a=${PIPESTATUS[0]}
+java -Xmx1g -cp "$detekt" io.gitlab.arturbosch.detekt.cli.Main --input "$(IFS=,; echo "${files[*]}")" --config config/detekt/detekt.yml \
+  --jvm-target 17 --plugins "$rules" --classpath "$detekt:$classes:$libs" 2>&1 | grep -E '^/.*\.kt:[0-9]+|^Exception' | sed "s#$PWD/##"; b=${PIPESTATUS[0]}
+echo "lint: ${#files[@]} files · ktlint $a · detekt $b"; [ "$a$b" = 00 ]
