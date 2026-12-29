@@ -33,17 +33,40 @@ internal class BenchA11yTest {
         }
     }
 
+    /** The plug was pulled. The strip runs on, and whoever listens must not think that there is nothing to hear. */
+    @Test
+    fun aPhoneThatLetsNoSoundOutSaysWhyAndSaysTheSoundsInWords() {
+        loudPhone()
+        val audio = QuietAudio(0L)
+        val seen = listOf(P62Words.MUTED, P62Words.WRITTEN, P62Words.SOMETHING)
+        val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
+        bench(desk, { _, _ -> audio }, asked = false) {
+            assertEquals(listOf(0, 1, 0), seen.map { said(it) })
+            audio.play()
+            audio.mute.value = true
+            assertEquals(listOf(1, 0, 1), seen.map { said(it) })
+            assertEquals(1, said(P62Words.PAUSE), "it can be stopped as ever")
+            audio.mute.value = false
+            assertEquals(listOf(0, 1, 0), seen.map { said(it) })
+        }
+        val off = QuietAudio(0L).also { it.mute.value = true }
+        bench(BenchDesk(BenchFixture.bench, BenchFixture.TONE), { _, _ -> off }, asked = false, silent = true) {
+            assertEquals(listOf(0, 0, 1), seen.map { said(it) }, "who turned the voices off knows why")
+        }
+    }
+
     private fun bench(
         desk: BenchDesk,
         sounds: BenchSounds,
         asked: Boolean?,
+        silent: Boolean = false,
         play: SpokenScreen.() -> Unit,
     ) = spokenScreen(
         {
             benchWords {
                 askedBench(
                     desk,
-                    BenchFixture.phone(sounds, wish = asked),
+                    BenchFixture.phone(sounds, wish = asked, silent = silent),
                     Bench.Form.MOMENT,
                     SoundTable(emptyList(), emptyList()),
                 ) {}

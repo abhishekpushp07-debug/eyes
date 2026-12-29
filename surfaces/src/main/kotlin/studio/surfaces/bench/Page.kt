@@ -89,6 +89,7 @@ private const val MINUTE_MS = 60_000L
 internal data class WordReasons(
     val titleSilent: Boolean = false,
     val broken: Boolean = false,
+    val mute: Boolean = false,
     val phone: PhoneSays = PhoneSays(),
     val readsNotes: Boolean = false,
     val asked: Boolean? = null,
@@ -98,8 +99,11 @@ internal data class WordReasons(
     /** The player has a choice only where a press changes something. */
     val free: Boolean get() = !unheard && !phone.reader
 
-    /** Not a sound reaches this player: the voices are off, the phone is mute, or it cannot play the recording at all. */
-    val unheard: Boolean get() = titleSilent || broken || phone.silent
+    /** Not a sound reaches this player: the voices are off, the phone is mute, lets no sound out just now, or cannot play the recording at all. */
+    val unheard: Boolean get() = titleSilent || broken || mute || phone.silent
+
+    /** Nobody turned the sound off, so the player has to be told where it is. */
+    val lost: Boolean get() = mute && !titleSilent && !phone.silent
 }
 
 /** What the settings of the phone tell about its owner. */

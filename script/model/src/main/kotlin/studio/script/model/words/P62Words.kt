@@ -22,6 +22,7 @@ public object P62Words {
     public const val WRITTEN: String = "sound.written"
     public const val SOMETHING: String = "sound.written.something"
     public const val NOTHING: String = "sound.written.nothing"
+    public const val MUTED: String = "sound.muted"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
     public const val HOURS: String = "sound.hour.lay"
@@ -71,6 +72,12 @@ public object P62Words {
             WRITTEN to Line("Jo sunai de, likh ke dikhao", "जो सुनाई दे, लिखकर दिखाओ", "Show sounds in words"),
             SOMETHING to Line("Awaaz ke peeche kuch hai", "आवाज़ के पीछे कुछ है", "Something behind the voice"),
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
+            MUTED to
+                Line(
+                    "Abhi awaaz band hai: headphone nikla hai, ya koi call chal rahi hai",
+                    "अभी आवाज़ बंद है: हेडफ़ोन निकला है, या कोई कॉल चल रही है",
+                    "No sound right now: the headphones are out, or there is a call",
+                ),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
             HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),

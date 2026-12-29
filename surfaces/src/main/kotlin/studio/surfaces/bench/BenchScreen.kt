@@ -22,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
@@ -35,6 +38,7 @@ import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
 /**
@@ -106,8 +110,8 @@ internal fun benchScreen(
     }
     LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN)
-    val scene = rememberScene(desk, phone.pictures)
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN, mute = desk.mute)
+    val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val hands = { desk.hands }
     val kinds =
         remember(desk) {
@@ -122,6 +126,7 @@ internal fun benchScreen(
             strip(scene, desk.reel, hands, Modifier.fillMaxSize()) { desk.mark }
             laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
         }) { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) }
+        if (reasons.lost) whyMute(side)
         Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             playKey(desk)
             Column(Modifier.weight(WHOLE)) {
@@ -160,11 +165,11 @@ private fun recording(
 
 @Composable
 internal fun rememberScene(
-    desk: BenchDesk,
+    bench: SoundBench,
+    reel: Reel,
     pictures: BenchPictures,
-    bench: SoundBench = desk.bench,
 ): StripScene {
-    val inks = rememberInks(bench, desk.reel, pictures)
+    val inks = rememberInks(bench, reel, pictures)
     val colors = Studio.colors
     return remember(inks, colors) { StripScene(bench, inks, colors.surface1, colors.outline) }
 }
@@ -182,6 +187,16 @@ private fun sounding(
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
     writtenSound(desk.bench, page, aloud, modifier)
 }
+
+/** The strip runs and the ear gets nothing. Without this line a listener would think that there is nothing to hear. */
+@Composable
+internal fun whyMute(modifier: Modifier) =
+    Text(
+        Studio.lexicon.text(P62Words.MUTED),
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        Studio.type.label,
+        Studio.colors.onSurfaceHigh,
+    )
 
 @Composable
 private fun playKey(desk: BenchDesk) {

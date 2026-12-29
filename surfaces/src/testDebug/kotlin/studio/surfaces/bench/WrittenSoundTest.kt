@@ -41,6 +41,7 @@ internal class WrittenSoundTest {
             listOf(
                 WordReasons(titleSilent = true),
                 WordReasons(broken = true),
+                WordReasons(mute = true),
                 WordReasons(phone = PhoneSays(silent = true)),
                 WordReasons(phone = PhoneSays(reader = true)),
             )
@@ -60,6 +61,7 @@ internal class WrittenSoundTest {
         for (reason in listOf(
             WordReasons(titleSilent = true),
             WordReasons(broken = true),
+            WordReasons(mute = true),
             WordReasons(phone = PhoneSays(silent = true)),
             WordReasons(phone = PhoneSays(reader = true)),
         )) {

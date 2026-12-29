@@ -43,12 +43,14 @@ import kotlin.math.roundToLong
 /**
  * The one place under the line. A finger, the run-out after it, or the player moves it, never two of them at once.
  * A hand on the strip tells the player what is [under] the line, and when it is [off] again: what was playing plays on.
+ * It never leaves [within].
  */
 @Stable
 internal class Reel(
     startMs: Long = START,
     private val running: () -> Boolean = { false },
     private val under: (Long) -> Unit = {},
+    private val within: LongRange = START..Long.MAX_VALUE,
     private val off: () -> Unit = {},
 ) {
     var placeMs: Long by mutableLongStateOf(startMs)
@@ -64,9 +66,10 @@ internal class Reel(
     }
 
     fun move(ms: Long) {
-        if (ms == placeMs) return
-        placeMs = ms
-        under(ms)
+        val to = ms.coerceIn(within)
+        if (to == placeMs) return
+        placeMs = to
+        under(to)
     }
 
     /** The player has come this far by itself. */
@@ -181,6 +184,8 @@ internal suspend fun PointerInputScope.slide(
     val pull = { px: Float ->
         at = tape.pulled(at, px)
         reel.move(at.roundToLong())
+        // At a stop the finger has the strip again as soon as it turns back.
+        if (reel.placeMs != at.roundToLong()) at = reel.placeMs.toDouble()
     }
     // A strip that moves is caught where it is. One that rests waits until the finger means it.
     val first =

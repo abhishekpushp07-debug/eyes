@@ -38,17 +38,18 @@ internal fun roomsPage(
 ) {
     val sounds = phone.rooms()
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken)
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken, mute = desk.mute)
     val names = roomChoices(others, desk, sent)
     val other = desk.other(others)
     val chosen = others.indexOf(other).takeIf { it >= FIRST }
     LaunchedEffect(desk, other, sounds) { other?.let { desk.run(sounds, it) } }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0), Arrangement.spacedBy(Studio.dimens.space8)) {
-        val there = other?.let { roomSide(it, names[others.indexOf(it)].name, phone.pictures) }
-        val here = roomSide(desk.here, shownName(sent(desk.here.bench.note)), phone.pictures)
+        val there = other?.let { roomSide(it, desk.reel(it), names[others.indexOf(it)].name, phone.pictures) }
+        val here = roomSide(desk.here, desk.reel(desk.here), shownName(sent(desk.here.bench.note)), phone.pictures)
         twoRooms(here, there, { desk.heard }, reasons.shown, Modifier.weight(WHOLE))
         roomNames(names, chosen, { desk.choose(others[it]) })
         val side = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
+        if (reasons.lost) whyMute(side)
         Row(side, Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
             Box(Modifier.weight(WHOLE)) {
                 if (other != null && !desk.broken) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
@@ -68,6 +69,7 @@ internal fun roomsPage(
 @Composable
 private fun roomSide(
     desk: BenchDesk,
+    reel: Reel,
     name: String,
     pictures: BenchPictures,
 ): RoomSide {
@@ -77,8 +79,8 @@ private fun roomSide(
                 desk.bench,
             ) { SoundBench(note, file, lengthMs, layers.filter { it.kind == LayerKind.ROOM }, emptyList()) }
         }
-    val scene = rememberScene(desk, pictures, room)
-    return remember(desk, name, scene) { RoomSide(name, desk.bench, scene, desk.reel) }
+    val scene = rememberScene(room, reel, pictures)
+    return remember(desk, reel, name, scene) { RoomSide(name, desk.bench, scene, reel) }
 }
 
 /** Who sent it and when. */
