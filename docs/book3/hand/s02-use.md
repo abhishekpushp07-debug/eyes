@@ -20,4 +20,4 @@
 - A piece he hands in is `Target.Message(thread, words, row)`, with the row he took it from. A script never says a row. `Body.words()` is every word of a bubble.
 - What a save keeps is named and not counted: `id.value.code` in `session/ReplayCodes.kt` for a file, a conversation or a phone. Your test puts one more in front.
 - Words that the player marks are compared as they stand on the screen, only capitals and spaces are levelled. Typed search keeps the fold.
-- Codes of a finished episode (`ReplayCodes`): S02 -13 to -16, -20 and -21, S15 -17, S09 -18 and -19. The next free one is -22. A test refuses two of the same.
+- Codes of a finished episode (`ReplayCodes`): S02 -13 to -16, -21 and -22, S15 -17, S09 -18 and -19, S11 -20. The next free one is -23. A test refuses two of the same.

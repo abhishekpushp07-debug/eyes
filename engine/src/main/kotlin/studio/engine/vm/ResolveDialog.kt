@@ -2,14 +2,18 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.field.fieldSilence
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 
-/** The director owns the clock. Replay only needs this input and the declared deadline. */
+/**
+ * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
+ * that names only what an empty purse answers. Replay needs nothing but the input.
+ */
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
-    val option = input.option ?: pack.timing(index, "onTimeout") ?: Input.UNANSWERED
+    val option = input.option ?: pack.silence(index) ?: Input.UNANSWERED
     if (option == Input.UNANSWERED) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)
@@ -24,6 +28,12 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
     }
     return null
 }
+
+/** Time runs here, or an empty purse has its answer. */
+internal fun EpisodePack.endsInSilence(interaction: Int): Boolean =
+    deadline(interaction) != null || timing(interaction, "onTimeout") != null
+
+private fun EpisodePack.silence(interaction: Int): Int? = timing(interaction, "onTimeout") ?: fieldSilence(interaction)
 
 internal fun EpisodePack.deadline(interaction: Int): Int? = timing(interaction, "deadline")?.takeIf { it > ZERO }
 

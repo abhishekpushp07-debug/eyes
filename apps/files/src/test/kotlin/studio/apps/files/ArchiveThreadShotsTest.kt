@@ -1,11 +1,10 @@
 package studio.apps.files
 
-import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.archive.ArchiveActions
-import studio.apps.files.archive.ArchiveThread
+import studio.apps.files.archive.ArchiveCover
 import studio.apps.files.archive.archiveScreen
 import studio.kernel.ContactId
 import studio.kernel.StoryClock
@@ -38,11 +37,12 @@ internal class ArchiveThreadShotsTest {
                 val sender = if (index % PAIR == EVEN) other else me
                 SeedEntry((index - conversation.size).toLong(), ThreadId("desk"), at, sender, line)
             }
-        val layout = ArchiveThread(entries) { it.at.date }
+        val cover = ArchiveCover("Dispatch", exampleDate)
+        val reading = reading(entries)
         val actions = ArchiveActions({}, {})
-        fileFrames("archive-days") { archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions) }
+        fileFrames("archive-days") { archiveScreen(cover, reading, me, actions) }
         fileFrames("archive-selected") {
-            archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions, entries.last().seq)
+            archiveScreen(cover, reading, me, actions, entries.last().seq)
         }
     }
 

@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.field.orderWords
 import studio.engine.save.CurrentEpisode
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -10,6 +11,7 @@ import studio.engine.vm.Vm
 import studio.engine.vm.address
 import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
+import studio.engine.world.Attempt
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Replay
 import studio.engine.world.World
@@ -65,14 +67,22 @@ internal class ReplayCodes(
         for ((index, attempt) in after.world.pending.attempts) {
             val prior = before.pending.attempt(index)
             if (attempt.answers.size == prior.answers.size) continue
-            val option = attempt.answers.last().option
-            when (val answer = attempt.answer) {
-                is ClauseTarget -> composed(listOf(COMPOSED, index, option), answer)
-                is Target.Pick -> addAll(listOf(ANSWER, index, option, answer.index))
-                is SetOf -> laid(listOf(LAID, index, option), answer)
-                else -> write(Input.Choose(index, option))
-            }
+            settled(index, attempt)
             return
+        }
+    }
+
+    private fun MutableList<Int>.settled(
+        index: Int,
+        attempt: Attempt,
+    ) {
+        val option = attempt.answers.last().option
+        when (val answer = attempt.answer) {
+            is ClauseTarget -> composed(listOf(COMPOSED, index, option), answer)
+            is Target.Sequence -> ordered(listOf(ORDERED, index, option), answer.orderWords())
+            is Target.Pick -> addAll(listOf(ANSWER, index, option, answer.index))
+            is SetOf -> laid(listOf(LAID, index, option), answer)
+            else -> write(Input.Choose(index, option))
         }
     }
 
@@ -83,6 +93,14 @@ internal class ReplayCodes(
     ) {
         addAll(answer + paper.picked.size)
         for (clause in paper.picked) word(clause)
+    }
+
+    private fun MutableList<Int>.ordered(
+        answer: List<Int>,
+        words: List<String>,
+    ) {
+        addAll(answer + words.size)
+        for (word in words) word(word)
     }
 
     private fun MutableList<Int>.word(text: String) {
@@ -201,8 +219,9 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
-        const val SIGNED = -20
+        const val ORDERED = -20
         const val SILENCE = -21
+        const val SIGNED = -22
 
         // Only among the papers of a case.
         const val FILE = -1
