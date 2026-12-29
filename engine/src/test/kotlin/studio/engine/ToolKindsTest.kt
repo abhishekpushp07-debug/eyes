@@ -51,16 +51,23 @@ internal class ToolKindsTest {
         LIST_BY_DELAY,
     }
 
-    /** Each kind with its default miss limit and the readers that let it through. */
+    /** Each kind with its default miss limit and the readers that let it through. A counted kind has a list once it is visible. */
     @Test
     fun everyReaderKeepsItsAnswerForEveryKind() {
         val expected =
             mapOf(
+                "bench" to (DEFAULT_LIMIT to emptySet()),
                 "case" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "chain" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "channel" to (DEFAULT_LIMIT to emptySet()),
                 "clock" to (null to setOf(Reader.LIST_BY_MISSES, Reader.LIST_BY_DELAY)),
                 "compare" to (DEFAULT_LIMIT to setOf(Reader.ARGUES, Reader.LIST_BY_DELAY)),
                 "cross" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "exhibit" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "leak" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
+                "place" to (DEFAULT_LIMIT to emptySet()),
                 "search" to (DEFAULT_LIMIT to emptySet()),
+                "timeline" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
                 "unknown" to (null to emptySet()),
             )
         val seen =
@@ -70,11 +77,6 @@ internal class ToolKindsTest {
                 limit to Reader.entries.filter { it.lets(kind) }.toSet()
             }
         assertEquals(expected, seen)
-    }
-
-    @Test
-    fun aToolThatRoamsAlsoArguesOrItsBoardStaysEmpty() {
-        assertEquals(ToolKinds.roaming, ToolKinds.roaming intersect ToolKinds.argued)
     }
 
     private fun Reader.lets(kind: String): Boolean =

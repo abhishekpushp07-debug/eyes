@@ -14,11 +14,18 @@ internal object ToolKinds {
     // One line for each kind. A later phase adds its own line here and nowhere else in the engine.
     private val table =
         mapOf(
+            "bench" to Kind(counted = true, missLimit = MISSES),
             "case" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "chain" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "channel" to Kind(counted = true, missLimit = MISSES),
             "clock" to Kind(counted = true),
             "compare" to Kind(argued = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "leak" to Kind(counted = true, roaming = true, missLimit = MISSES),
+            "place" to Kind(counted = true, missLimit = MISSES),
             "search" to Kind(missLimit = MISSES),
+            "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
         )
 
     /** The player builds the answer from things he already holds. */
@@ -27,7 +34,7 @@ internal object ToolKinds {
     /** Local misses are counted, and the option list opens at the limit of the question or its title. */
     val counted: Set<String> = kinds { it.counted }
 
-    /** The tool stays open while the player walks through other apps to attach things. Every one is also argued. */
+    /** The tool stays open while the player walks through other apps to attach things. One that is not argued brings its own board. */
     val roaming: Set<String> = kinds { it.roaming }
 
     /** Misses before the list opens when neither the question nor its title says so. Null never opens it. */

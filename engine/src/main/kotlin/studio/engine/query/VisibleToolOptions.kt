@@ -14,6 +14,7 @@ import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.withParts
 
 internal fun SessionState.delayedToolRows(elapsedMs: Long): PersistentList<OptionView> {
     val delay = toolOptionDelayMs ?: return persistentListOf()
@@ -96,24 +97,10 @@ private fun TitleSession.concrete(
     frame: SessionState,
     pattern: Target,
 ): Target? =
-    when (pattern) {
-        is Target.Against -> {
-            concrete(frame, pattern.target)?.let { Target.Against(pattern.claim, it) }
-        }
-
-        is Target.Sequence -> {
-            Target
-                .Sequence(pattern.items.mapNotNull { concrete(frame, it) })
-                .takeIf { it.items.size == pattern.items.size }
-        }
-
-        is Target.Message -> {
-            visibleMessage(frame, pattern)
-        }
-
-        else -> {
-            pattern
-        }
+    if (pattern is Target.Message) {
+        visibleMessage(frame, pattern)
+    } else {
+        pattern.withParts { concrete(frame, it) }
     }
 
 private fun TitleSession.visibleMessage(
