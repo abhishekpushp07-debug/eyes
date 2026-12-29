@@ -62,7 +62,7 @@ internal fun PaperDesk.foldSurface(
         }
         answerPlace {
             when {
-                envelope == null -> Unit
+                envelope == null -> BasicText(lex.text(P59Words.START_FOLD), style = body)
                 table.stopped -> met(table, envelope) { submit(Target.File(envelope.sheet.file)) }
                 else -> answerAction(lex.text(P59Words.SLIDE_IN), body) { hands.launch { table.slideIn(time) } }
             }

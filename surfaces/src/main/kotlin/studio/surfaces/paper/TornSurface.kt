@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -64,6 +65,8 @@ internal fun PaperDesk.tornSurface(
             Box(Modifier.weight(UNIT).fillMaxWidth(), Alignment.Center) {
                 drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image)
             }
+            val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+            BasicText(Studio.lexicon.text(P59Words.START_TEAR), style = body)
         } else {
             key(loose.sheet.file) {
                 val table =
