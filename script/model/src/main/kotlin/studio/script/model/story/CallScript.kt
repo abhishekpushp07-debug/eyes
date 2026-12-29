@@ -47,13 +47,25 @@ public data class CallScript(
     }
 }
 
-/** A message in the middle does not begin a call again. Who calls back at once never left the line. */
+/**
+ * A message in the middle does not begin a call again. Who calls back at once never left the line. The calls of an old
+ * chat are over: it can be read in the middle of a call.
+ */
 private class CallReader(
     cast: Cast,
     private val pack: EpisodePack,
 ) {
     val calls = mutableListOf<CallScript>()
     private val lines = cast.threads.filter { it.kind == ThreadKind.CALL }.associateBy { it.id }
+    private val oldChats =
+        cast.threads
+            .filter { it.kind == ThreadKind.ARCHIVE }
+            .map {
+                OpContext.InThread(
+                    it.id,
+                )
+            }.toSet()
+    private var inOldChat = false
     private var here: ThreadDef? = null
     private var open: IndexedValue<ThreadDef>? = null
 
@@ -62,10 +74,11 @@ private class CallReader(
         op: Op,
     ) {
         if (op is Op.Enter) {
+            inOldChat = op.context in oldChats
             here = (op.context as? OpContext.InThread)?.let { lines[it.id] }
             here?.takeIf { it != open?.value }?.let { open = IndexedValue(pc, it) }
         }
-        val event = (op as? Op.Sys)?.event ?: hangsUp(op)
+        val event = if (inOldChat) null else (op as? Op.Sys)?.event ?: hangsUp(op)
         if (event?.kind in rings) open = here?.let { IndexedValue(pc.inc(), it) }
         if (event?.kind == CallScript.ENDED) end(pc, CallScript.seconds(event))
     }

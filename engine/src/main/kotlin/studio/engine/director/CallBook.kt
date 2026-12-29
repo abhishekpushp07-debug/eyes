@@ -41,6 +41,22 @@ internal class CallBook(
                 thread.members.singleOrNull()?.let { put(OpContext.InThread(thread.id), it) }
             }
         }
+    private val oldChats =
+        cast.threads
+            .filter { it.kind == ThreadKind.ARCHIVE }
+            .map {
+                OpContext.InThread(
+                    it.id,
+                )
+            }.toSet()
+    private val history =
+        buildSet {
+            var inOldChat = false
+            for ((pc, op) in ops.withIndex()) {
+                if (op is Op.Enter) inOldChat = isOld(op.context)
+                if (inOldChat) add(pc)
+            }
+        }
     private val bodyEnds = ops.mapNotNullTo(mutableSetOf()) { (it as? Op.JumpUnless)?.to }
 
     // From each instruction to the end of its call.
@@ -52,6 +68,9 @@ internal class CallBook(
     init {
         if (scripts.isNotEmpty()) for (pc in ops.indices.reversed()) ahead[pc] = road(pc)
     }
+
+    /** A call in an old chat is over. Nothing rings because somebody reads about it. */
+    fun isOld(context: Ctx): Boolean = context in oldChats
 
     fun onTheLine(context: Ctx): ContactId? = lines[context]
 
@@ -102,7 +121,7 @@ internal class CallBook(
     private fun road(pc: Int): Road? =
         when (val op = ops[pc]) {
             is Op.Say -> next(pc)?.let { Road(it.speechMs + speechMs(op.body), it.seconds) }
-            is Op.Sys -> op.event.hangsUp() ?: next(pc)
+            is Op.Sys -> op.event.takeUnless { pc in history }?.hangsUp() ?: next(pc)
             is Op.Ask -> longer(next(pc), op.hangsUp())
             is Op.Jump, is Op.JumpUnless -> roads(pc).map(ahead::getOrNull).reduce(::longer)
             is Op.Lock -> next(pc).takeUnless { op.endsEpisode }

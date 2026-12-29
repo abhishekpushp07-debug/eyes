@@ -5,6 +5,7 @@ import studio.engine.CallStory.Companion.atHome
 import studio.engine.CallStory.Companion.ended
 import studio.engine.CallStory.Companion.event
 import studio.engine.CallStory.Companion.inChat
+import studio.engine.CallStory.Companion.inOldChat
 import studio.engine.CallStory.Companion.maa
 import studio.engine.CallStory.Companion.onTheLine
 import studio.engine.CallStory.Companion.option
@@ -104,6 +105,18 @@ internal class CallTrackTest {
     fun anEndWithoutItsCallChangesNothing() {
         val lines = listOf(inChat, ended(), event("incoming"), event("missed"), ended(), event("incoming"), ended(maa))
         assertEquals(listOf(CallState.Idle, ringing, CallState.Idle, ringing), CallStory(lines).states())
+    }
+
+    @Test
+    fun aCallInAnOldChatDoesNotRing() {
+        val old = listOf(inOldChat, event("incoming"), ended())
+        assertEquals(listOf<CallState>(CallState.Idle), CallStory(old + inChat + maa.says("After")).states())
+        val words = listOf(event("incoming"), onTheLine, ravi.says("Look at it"))
+        val during = CallStory(listOf(inChat) + words + old + onTheLine + ravi.says("Seen?") + ended())
+        val spoken = during.states().filterIsInstance<CallState.Connected>()
+        assertTrue(spoken.first().reachesMs < LENGTH_MS)
+        assertEquals(LENGTH_MS, spoken.last().reachesMs)
+        assertEquals(listOf(CallState.Idle, ringing) + spoken + hungUp, during.states())
     }
 
     @Test

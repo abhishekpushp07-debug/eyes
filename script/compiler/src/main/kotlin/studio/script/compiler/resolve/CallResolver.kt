@@ -82,7 +82,8 @@ private class CallWalk(
 
             is Item.BranchClose -> branch(false)
 
-            is Item.Event -> event(item)
+            // What happened in an old chat is over.
+            is Item.Event -> if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
 
             // A question on a ringing phone neither answers it nor hangs up.
             is Item.Choice -> if (ringing == null) spoken(item.ref)
@@ -119,25 +120,32 @@ private class CallWalk(
         incoming: Boolean,
     ) {
         if (open != null) return refuse(ref, BUSY)
+        if (!inside) forgetHalf()
         if (incoming && who == null) problems.add(CallResolver.unknown(ref))
         writtenHere = writtenHere || incoming
         ringing = who
     }
 
+    private fun thread(ref: SourceRef): ThreadDef? =
+        (resolved.contexts[ref] as? Context.InThread)?.id?.let(resolved.threads.threads::get)
+
+    /** The story goes on, and on one road nobody has hung up. */
+    private fun forgetHalf() {
+        half?.let(::neverEnds)
+        half = null
+    }
+
     /** Any item of the story: on the line it opens the call, on the main road elsewhere it needs the line closed. */
     private fun spoken(ref: SourceRef) {
         ringing = null
-        val id = (resolved.contexts[ref] as? Context.InThread)?.id
-        val line = resolved.threads.threads[id]?.takeIf { it.kind == ThreadKind.CALL }
+        val line = thread(ref)?.takeIf { it.kind == ThreadKind.CALL }
         val before = open?.line
-        if (line == null) {
-            if (!inside) half?.let(::neverEnds)
-        } else if (before != line) {
-            if (before != null) refuse(ref, BUSY)
-            open = Open(line, ref)
-            writtenHere = true
-        }
-        if (line != null || !inside) half = null
+        if (line != null && line == half?.line) half = null
+        if (!inside) forgetHalf()
+        if (line == null || line == before) return
+        if (before != null) refuse(ref, BUSY)
+        open = Open(line, ref)
+        writtenHere = true
     }
 
     private fun end(
@@ -150,8 +158,8 @@ private class CallWalk(
         } else if (call.line.members.singleOrNull() != who) {
             refuse(ref, "Somebody else is on the line.")
         }
+        if (open == null) half = null
         open = null
-        half = null
         ringing = null
     }
 

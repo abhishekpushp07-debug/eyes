@@ -10,6 +10,7 @@ import studio.kernel.ThreadId
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.CallDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.testkit.Fixtures
@@ -154,6 +155,47 @@ internal class CallResolverTest {
         assertEquals(emptyList(), problems(*lines))
         val road = arrayOf("% IF HAAN | he answers", "* Der ho gayi.", "% END")
         assertEquals(emptyList(), problems("* Incoming voice call · Ravi", *QUESTION, ENDED, *road))
+    }
+
+    /** Whoever stayed on the line is still there when the next phone rings. */
+    @Test
+    fun aCallThatEndedOnOneRoadOnlyKeepsTheNextCallerWaiting() {
+        val half = arrayOf("@ CALL · Ravi", "15:20 Ravi: Aaoge?", *QUESTION, "% IF HAAN | he agrees", ENDED, "% END")
+        val beta = arrayOf("@ CALL · Maa", "15:21 Maa: Beta.", "* Voice call ended · Maa · 0 min 05 sec")
+        val open = Triple(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, FIRST_LINE.inc())
+        assertEquals(listOf(open), problems(*half, *beta))
+        assertEquals(listOf(open), problems(*half, "* Incoming voice call · Maa", *beta))
+    }
+
+    /** The phone shows the short name, the script says the long one. Two headings for one call are refused. */
+    @Test
+    fun whoeverIsCalledByAnotherNameIsTheSamePerson() {
+        val long = "* Voice call ended · Ravi Kumar · 0 min 05 sec"
+        val compiled =
+            fixture.compile(
+                script("* Incoming voice call · Ravi", "@ CALL · Ravi", "15:20 Ravi: Haan.", long),
+            )
+        assertEquals(emptyList(), compiled.problems)
+        assertEquals(CallDef(line, ravi, FIVE), compiled.calls.single().call)
+        val busy = Triple(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, FIRST_LINE + FIVE.dec().dec())
+        val twice = arrayOf("@ CALL · Ravi", "15:20 Ravi: Haan.", "@ CALL · Ravi Kumar", "15:21 Ravi: Suno.", ENDED)
+        assertEquals(listOf(busy), problems(*twice))
+    }
+
+    /** An old chat may hold old calls. They are over, and they are not on the line. */
+    @Test
+    fun aCallInAnOldChatIsHistory() {
+        val old = arrayOf("@ ARCHIVE · Ravi purana", "* Incoming voice call · Ravi", "* Der ho gayi.", ENDED)
+        val during = arrayOf("@ CALL · Ravi", "15:20 Ravi: Haan.", *old, "@ CALL · Ravi", "15:22 Ravi: Dekha?", ENDED)
+        assertEquals(emptyList(), problems(*old))
+        val compiled = fixture.compile(script(*during))
+        assertEquals(emptyList(), compiled.problems)
+        val call = compiled.calls.single()
+        val said =
+            compiled.pack.ops
+                .subList(call.opensAt, call.endsAt)
+                .filterIsInstance<Op.Say>()
+        assertEquals(listOf("Haan.", "Dekha?"), said.map { (it.body as Body.Text).text })
     }
 
     @Test
