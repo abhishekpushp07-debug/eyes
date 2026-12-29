@@ -72,21 +72,22 @@ internal class StoryTablesBreakTest : OddBooks() {
         assertEquals(1, finish(head, rules = rule { TODO() }).broken())
     }
 
-    private fun made(vararg some: Map<Int, Map<String, List<Shelf>>>) =
-        SeasonRules(
-            emptyList(),
-            some.map { one ->
-                TableMaker {
-                    one.mapValues { (_, tables) -> tables.mapValues { cellar.encode(Cellar(it.value)) } }
-                }
-            },
-        )
+    private fun made(
+        episode: Int,
+        vararg names: String,
+    ): SeasonRules {
+        val makers =
+            names.map { name ->
+                TableMaker { _, into -> into.put(episode, cellar, Cellar(shelf(name))) }
+            }
+        return SeasonRules(emptyList(), makers)
+    }
 
     private fun shelf(name: String) = listOf(Shelf(name, StoryLine(SeasonId("s1"), 1, 0), "Only the writer knows."))
 
     @Test
     fun whatIsForTheWriterOnlyStaysOutOfAMadeTableToo() {
-        val season = finish(head, rules = made(mapOf(1 to mapOf("cellar" to shelf("a")))))
+        val season = finish(head, rules = made(1, "a"))
         val tables =
             season.episodes
                 .first()
@@ -97,20 +98,18 @@ internal class StoryTablesBreakTest : OddBooks() {
 
     @Test
     fun twoMakersOfOneTableAreAFault() {
-        val one = mapOf(1 to mapOf("cellar" to shelf("a")))
-        val two = mapOf(1 to mapOf("cellar" to shelf("b")))
-        assertEquals(1, finish(head, rules = made(one, two)).broken())
+        assertEquals(1, finish(head, rules = made(1, "a", "b")).broken())
     }
 
     @Test
     fun aTableMadeForAnEpisodeThatIsNotThereIsAFault() {
-        assertEquals(1, finish(head, rules = made(mapOf(9 to mapOf("cellar" to shelf("a"))))).broken())
+        assertEquals(1, finish(head, rules = made(9, "a")).broken())
     }
 
     @Test
     fun aMadeTableThatHidesAWrittenOneIsAFault() {
         val row = "\n[[shelf]]\nname = \"left\"\nat = \"pin(P01)\"\n"
-        val rules = made(mapOf(1 to mapOf("cellar" to shelf("a"))))
+        val rules = made(1, "a")
         assertEquals(1, finish(head, rules = rules, rows = row).broken())
     }
 
