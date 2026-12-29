@@ -232,7 +232,10 @@ public class TitleSession(
             past(frame) { archive.pages(frame.episode, it) }
         }
 
-    /** Every finished episode at its end, for the same readers that take the running one. */
+    /**
+     * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the
+     * questions and all tables, but no operations, pins or pages: a season with them weighs half as much again.
+     */
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
         past(frame) { archive.episodes(frame.episode, it) }
