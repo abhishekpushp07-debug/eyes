@@ -8,6 +8,8 @@ import org.robolectric.annotation.Config
 import studio.engine.place.Places
 import studio.engine.place.Places.Ask
 import studio.engine.place.evidence
+import studio.engine.session.Intent
+import studio.engine.session.ViewState
 import studio.script.model.Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.StoreRoomPlace
@@ -17,7 +19,10 @@ import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The second time in the same room. */
@@ -59,6 +64,21 @@ internal class PlaceMemoryTest {
     }
 
     @Test
+    fun aSessionHasOneMemoryUntilItPlaysAgain() {
+        ToolSession { measured(it, place) }.use { phone ->
+            val memory = PlaceMemory.of(phone.session)
+            assertSame(memory, PlaceMemory.of(phone.session))
+            val before = phone.state.playback
+            // Only the page of the title may play an episode again.
+            phone.session.intent(Intent.View(ViewState(route = "title")))
+            phone.session.intent(Intent.RestartEpisode)
+            phone.time.advance(A_MOMENT)
+            assertNotEquals(before, phone.state.playback)
+            assertNotSame(memory, PlaceMemory.of(phone.session))
+        }
+    }
+
+    @Test
     fun whatHeKeptOnThePageOfThePinLiesThereWhenHeComesBack() {
         ToolSession { measured(it, place) }.use { phone ->
             val kept = "100 cm, "
@@ -96,5 +116,6 @@ internal class PlaceMemoryTest {
 
     private companion object {
         const val FIRST = 0L
+        const val A_MOMENT = 1_000L
     }
 }
