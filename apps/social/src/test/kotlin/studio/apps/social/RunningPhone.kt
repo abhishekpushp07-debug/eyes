@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -118,16 +119,20 @@ internal fun evening(
     val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
         EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
-    val table = StoryTable(FilmTable.NAME, FilmTable.serializer()).encode(FilmTable(films))
-    return pack.withTables(
-        mapOf(FilmTable.NAME to table),
-        mapOf(
-            SocialTable.TABLE.name to SocialTable.TABLE.encode(social),
-            StreamTable.TABLE.name to StreamTable.TABLE.encode(streams),
-            EditTable.TABLE.name to EditTable.TABLE.encode(edits),
-        ),
-    )
+    val rows =
+        listOf(
+            SocialTable.TABLE row social,
+            StreamTable.TABLE row streams,
+            EditTable.TABLE row edits,
+            FilmTable.TABLE row FilmTable(films),
+        )
+    val (pictures, tables) = rows.partition { (table) -> table.picture }
+    return pack.withTables(tables.packed(), pictures.packed())
 }
+
+private infix fun <T : Any> StoryTable<T>.row(value: T) = this to encode(value)
+
+private fun List<Pair<StoryTable<*>, JsonObject>>.packed() = associate { (table, value) -> table.name to value }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
 internal class RunningPhone(

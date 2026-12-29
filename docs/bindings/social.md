@@ -69,3 +69,17 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
   nobody can read tomorrow out of today's file. What lies after the last minute of the season is never shown.
 - What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
 - A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post, or give it a `route` there.
+
+## When a question asks for something that is gone
+
+A story ends, a post can be deleted, and a comment goes with what it stands under. So for every question about the feed the compiler tries every
+road that leads to it. On each one the player must be able to give one right answer, or `BIND_SOCIAL_GONE` stops the build.
+
+- A thing counts while it is up. In the minute in which a story ends it is gone. A question that may stay open must find it up until it closes.
+- A pin counts when the story gives it by itself, or while what it shows is still up, for then the player can keep it that very moment. A pin with
+  `grant = "manual"` that he left lying is gone together with its story.
+- One right answer is enough. A second one from a chat or a paper keeps the question open for somebody who missed the story.
+- What a player keeps of his own accord never counts, for nobody can promise that he does.
+
+A page of a feed rings no bell. If only the player can take the pin of a story, and nothing leads him there before it ends, the compiler warns.
+A message, a notice or a system line that names the app, the page or the person is enough.

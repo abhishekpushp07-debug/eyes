@@ -297,7 +297,7 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message with a clock under the heading of a page, and keep its times in order and inside its life. Ask questions in a chat or in a scene, or route them there: a page has no place for an answer.
-- `BIND_SOCIAL_GONE` — let the story stay up longer, or let the comment come earlier.
+- `BIND_SOCIAL_GONE` — let the story stay up longer, let the comment or the question come earlier, or pin the story for the player. As a warning: lead the player to the story.
 - `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
