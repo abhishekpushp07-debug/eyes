@@ -27,18 +27,21 @@ internal class MediaGate(
             } else {
                 weights.idle(shown + packs.flatMap { it.shown() })
             }
-        return rows.flatMap { (pack, own) -> episode(pack, own).map { "${pack.address}: $it" } } +
+        return packs.loads().flatMap { (pack, load) ->
+            episode(pack, rows.getValue(pack).filter(load::concerns), load).map { "${pack.address}: $it" }
+        } +
             idle.map { "$it is in the folder and nobody shows it. Bind it or delete it." }
     }
 
     private fun episode(
         pack: EpisodePack,
         rows: List<MediaRow>,
+        load: MediaLoad,
     ): List<String> =
         pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.untold() +
             pack.posters() +
-            pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
-            shares(pack, rows) + pack.placeholders() + undelivered(pack)
+            load.films.flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
+            shares(load) + pack.placeholders() + undelivered(pack)
 
     private fun undelivered(pack: EpisodePack): List<String> =
         pack.filmIds().filter { pack.header.release && weights.hasLarge(it) }.map {
@@ -79,16 +82,11 @@ internal class MediaGate(
             }
     }
 
-    private fun shares(
-        pack: EpisodePack,
-        rows: List<MediaRow>,
-    ): List<String> {
-        val films = pack.filmIds()
-        val installed = pack.shown() + rows.flatMap { it.files }
+    private fun shares(load: MediaLoad): List<String> {
         val shorter = "Shorten or drop one of the heaviest."
-        return over("its films in the small size", films, MediaLimit.SMALL_FILMS, shorter) +
-            over("its films in the large size", films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
-            over("what it installs", installed, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
+        return over("its films in the small size", load.films, MediaLimit.SMALL_FILMS, shorter) +
+            over("its films in the large size", load.films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
+            over("what it installs", load.files, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
     }
 
     @Suppress("LongParameterList") // One sentence with five parts.
