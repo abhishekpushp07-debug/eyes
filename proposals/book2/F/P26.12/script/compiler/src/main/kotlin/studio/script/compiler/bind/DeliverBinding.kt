@@ -8,6 +8,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.Split
 import studio.kernel.ThreadId
+import studio.script.compiler.ast.Item
 
 /** One route per authored beat. The ordinary lowerer retains the original context throughout. */
 internal object DeliverBinding {
@@ -22,6 +23,29 @@ internal object DeliverBinding {
             val speaker: ContactId,
             val text: String,
         ) : Step
+    }
+
+    /** Compile all bound options together. An absent index stays with ordinary lowering. */
+    fun plan(
+        choice: Item.Choice,
+        deliveries: Map<Int, List<Request>>,
+        player: ContactId,
+        resolve: (String) -> ContactId?,
+        members: Map<ThreadId, Set<ContactId>>,
+    ): Outcome<Map<Int, List<Step>>> {
+        val plans = buildMap {
+            for ((index, requests) in deliveries) {
+                val option = choice.options.getOrNull(index) ?: return Outcome.Err(
+                    listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_DELIVER_OPTION", choice.ref)),
+                )
+                if (requests.isEmpty()) continue
+                when (val result = lower(option.outcome, requests, player, resolve, members)) {
+                    is Outcome.Err -> return result
+                    is Outcome.Ok -> put(index, result.value)
+                }
+            }
+        }
+        return Outcome.Ok(plans)
     }
 
     /** members contains only eligible conversations and their effective members at this choice. */

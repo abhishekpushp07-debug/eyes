@@ -7,7 +7,11 @@ import studio.engine.query.ThreadBirth
 import studio.kernel.ContactId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
+import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
 import studio.script.compiler.bind.DeliverBinding
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.bind.DeliverBinding.Request
 import studio.script.compiler.bind.DeliverBinding.Step
 
@@ -87,5 +91,31 @@ internal class DeliverBindingTest {
             assertEquals(ref, error.ref)
             assertEquals(Step.Here(3, raw.substringAfterLast(" · ")), plan(raw = raw).getOrNull()!!.last())
         }
+    }
+
+    private val first = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "A", source, emptyList(), ref)
+    private val choice = Item.Choice("?", listOf(first, first.copy(label = "B", outcome = "Local")), ref)
+
+    private fun compile(vararg entries: Pair<Int, List<Request>>) = DeliverBinding.plan(
+        choice, mapOf(*entries), ContactId("me"), mapOf("Peer" to peer)::get, members,
+    )
+
+    @Test
+    fun firstOptionIsIndependentOfSkipAndUnboundOptions() {
+        val plans = compile(0 to listOf(third), 1 to emptyList()).getOrNull()!!
+        assertEquals(setOf(0), plans.keys)
+        assertEquals(Step.Incoming(3, inbox, peer, text), plans.getValue(0)[2])
+        assertEquals(emptyMap(), compile().getOrNull())
+        assertEquals("BIND_DELIVER_OPTION", compile(-1 to listOf(third)).problemsOrEmpty().single().message)
+    }
+
+    @Test
+    fun invalidSiblingWithholdsCompiledRoutes() {
+        val bad = third.copy(ref = SourceRef("binding", 21))
+        val result = compile(0 to listOf(third), 1 to listOf(bad))
+        assertNull(result.getOrNull())
+        assertEquals(bad.ref, result.problemsOrEmpty().single().ref)
+        assertEquals("BIND_DELIVER_BEAT at beat 3", result.problemsOrEmpty().single().message)
+        assertNull(compile(2 to emptyList()).getOrNull())
     }
 }
