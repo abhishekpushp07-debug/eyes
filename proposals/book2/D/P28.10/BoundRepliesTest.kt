@@ -197,6 +197,9 @@ internal class BoundRepliesTest {
         var receipt = Receipt(indexed, start)
         var current: Line? = expected
         var atSpend = {}
+        var acknowledgeSpend = true
+        var afterSubmit = {}
+        val released = mutableListOf<Pair<Key, Input>>()
         var now = 0L
         val mixes = mutableListOf<CallMix>()
         val audio = CallAudio(VoicePath(), mixes::add)
@@ -204,29 +207,34 @@ internal class BoundRepliesTest {
         val stops = mutableListOf<Boolean>()
 
         override fun selected() = receipt
-        override fun original(key: Key, option: Int) = expected
+        override fun original(key: Key, option: Int) = expected.copy(occurrence = key.occurrence)
         override fun resolve(key: Key, option: Int) = current
         override fun replace(previous: Receipt, next: Receipt): Boolean {
             if (previous != receipt) return false
             assertEquals(previous.revision + 1, next.revision)
             receipt = next
-            if (next.status == Status.Spent) {
+            if (next.status == Status.Spent && next.key == indexed) {
                 assertEquals(listOf(true, true), stops)
                 assertEquals(CallMix(), mixes.last())
                 assertTrue(requests.isEmpty())
                 atSpend()
+                return acknowledgeSpend
             }
             return true
         }
 
-        fun restore(frame: Save) = RealInterruptions(selected, {
-            if (it == null) audio.pause(incoming).also(stops::add) else audio.resumeRing(incoming)
-        }) { id, input ->
-            assertEquals(open.id, id)
-            assertEquals(Status.Spent, receipt.status)
-            assertEquals(CallMix(), mixes.last())
-            requests.add(input)
-        }.recover(indexed, frame, this) { now }
+        fun restore(frame: Save, owner: Key = indexed, call: CallOccurrence = incoming) =
+            RealInterruptions(CallSelector().apply { accept(open) }, {
+                if (it == null) audio.pause(call).also(stops::add) else audio.resumeRing(call)
+            }) { id, input ->
+                assertEquals(open.id, id)
+                assertEquals(owner, receipt.key)
+                assertEquals(Status.Spent, receipt.status)
+                assertEquals(CallMix(), mixes.last())
+                released.add(owner to input)
+                requests.add(input)
+                afterSubmit()
+            }.recover(owner, frame, this) { now }
 
         fun openSheet(): Visit.DirectSheet {
             val first = assertNotNull(restore(start))
@@ -253,6 +261,82 @@ internal class BoundRepliesTest {
             for (copy in listOf(saved, receipt.frame)) assertNull(restore(copy.copy()))
             assertEquals(2, stops.size)
         }
+
+        val nextKey = indexed.copy(occurrence = indexed.occurrence + 1)
+        val nextCall = CallOccurrence(true, "next")
+
+        fun replaceCall() {
+            assertTrue(audio.select(nextCall))
+            receipt = Receipt(nextKey, start, receipt.revision + 1)
+            current = expected.copy(occurrence = nextKey.occurrence)
+            now = 0
+        }
+
+        fun answerNext(stale: Visit.DirectSheet, elapsed: Long) {
+            val first = assertNotNull(restore(start.copy(), nextKey, nextCall))
+            val rival = assertNotNull(restore(start.copy(), nextKey, nextCall))
+            assertTrue(first.gain())
+            assertFalse(rival.gain())
+            now = 3500
+            first.loss()
+            assertEquals(saved, receipt.frame)
+            // The projections are identical. Only the selected occurrence distinguishes the questions.
+            repeat(2) { assertNull(restore(saved.copy())) }
+            val active = assertNotNull(restore(saved.copy(), nextKey, nextCall))
+            assertTrue(active.gain())
+            val fresh = assertNotNull(active.openReply())
+            val before = receipt
+            now = elapsed
+            stale.choose()
+            stale.cancel()
+            first.sample(Control.Decline)
+            rival.loss()
+            assertEquals(before, receipt)
+            assertEquals(label, fresh.text)
+            assertEquals(CallMix(cueLoop = "next", ringHaptic = true), mixes.last())
+            repeat(2) { fresh.choose() }
+            assertEquals(Status.Spent, receipt.status)
+            assertEquals(elapsed, receipt.frame.activeMs)
+            assertEquals(CallMix(), mixes.last())
+            repeat(2) { assertNull(restore(saved.copy(), nextKey, nextCall)) }
+        }
+    }
+
+    @Test fun lostSubmitReplyCannotReplayOrSpendTheNextIdenticalQuestion() = with(Recovery()) {
+        val sheet = openSheet()
+        afterSubmit = { error("reply lost") }
+        assertEquals("reply lost", assertFailsWith<IllegalStateException> { sheet.choose() }.message)
+        afterSubmit = {}
+        checkRetired(sheet)
+        assertEquals(Status.Spent, receipt.status)
+        assertTrue(thread("chat-2").isEmpty())
+        replaceCall()
+        answerNext(sheet, 8999)
+        assertEquals(listOf<Pair<Key, Input>>(indexed to Input.Choose("2"), nextKey to Input.Choose("2")), released)
+    }
+
+    @Test fun lostSpendReplyCannotReplayAndTheNextQuestionStillTimesOutOnce() = with(Recovery()) {
+        val sheet = openSheet()
+        acknowledgeSpend = false
+        sheet.choose()
+        checkRetired(sheet)
+        assertEquals(Status.Spent, receipt.status)
+        assertTrue(requests.isEmpty())
+        replaceCall()
+        answerNext(sheet, 9000)
+        assertEquals(listOf<Pair<Key, Input>>(nextKey to Input.Timeout), released)
+    }
+
+    @Test fun replacingTheQuestionAtTheDeadlineDoesNotSendAnOldTimeoutIntoIt() = with(Recovery()) {
+        val sheet = openSheet()
+        atSpend = { replaceCall() }
+        now++
+        sheet.choose()
+        assertEquals(nextKey, receipt.key)
+        assertEquals(Status.Paused, receipt.status)
+        assertTrue(requests.isEmpty())
+        answerNext(sheet, 8999)
+        assertEquals(listOf<Pair<Key, Input>>(nextKey to Input.Choose("2")), released)
     }
 
     @Test fun changedMappingInsideSpentWriteCannotReleaseEitherMessage() {

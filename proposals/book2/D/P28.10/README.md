@@ -23,3 +23,17 @@ Run from here with Bash, JDK 21 and LIB pointing at the existing Kotlin 2.5.0, c
 ```bash
 bash verify.sh
 ```
+
+## Reused question IDs after a lost reply
+
+Use a new independent occurrence and a new P28.12 audio grant when the director opens
+another question, even with the same question ID, caller, options and label. Keep the
+earlier Spent record retired. A missing acknowledgement for the terminal write permits
+no submission. A lost reply after submission permits no retry. Reconcile the outcome
+with the writer before authorizing a new occurrence.
+
+BoundRepliesTest starts the new call with the same opening and a fresh nine-second budget.
+After 3,500 active milliseconds its saved views equal those of the old call. Neither old
+copy can claim the new receipt. One new owner confirms once at 8,999 ms or times out
+once at 9,000 ms. Replacing the occurrence inside a terminal write also requires the
+P28.21 check that the written receipt is still selected before dispatch.
