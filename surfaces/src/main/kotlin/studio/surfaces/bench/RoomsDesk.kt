@@ -17,6 +17,9 @@ public interface RoomTurns : AutoCloseable {
     /** 0 while the ear has the first one, 1 for the second, null while nothing plays. */
     public val heard: Flow<Int?>
 
+    /** This phone cannot play them. Pictures and words go on under the finger. */
+    public val broken: Flow<Boolean>
+
     public fun play()
 
     public fun stop()
@@ -50,6 +53,8 @@ internal class RoomsDesk(
     private var wrong: Set<AssetId> by mutableStateOf(emptySet())
     var heard: Heard? by mutableStateOf(null)
         private set
+    var broken: Boolean by mutableStateOf(false)
+        private set
     private var turns: RoomTurns? = null
     private var goesOn = false
 
@@ -82,6 +87,7 @@ internal class RoomsDesk(
                         mine.move(a, b)
                     }
                 }
+                launch { mine.broken.collect { broken = it } }
                 if (goesOn) mine.play()
                 goesOn = false
                 mine.heard.collect { heard = it?.let(Heard.entries::getOrNull) }
@@ -89,6 +95,7 @@ internal class RoomsDesk(
         } finally {
             turns = null
             heard = null
+            broken = false
             mine.close()
         }
     }

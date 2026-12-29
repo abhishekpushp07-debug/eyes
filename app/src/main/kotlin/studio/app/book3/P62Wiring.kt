@@ -43,7 +43,7 @@ private fun rememberVoice(files: BenchFiles): BenchSounds {
     val audio = LocalTitleFeedback.current?.audio
     val player =
         remember(files, context, audio) {
-            benchPlayer(context, files::open) { silence, volume -> audio?.lease(silence, volume) }
+            benchPlayer(context, files::open) { silence, volume -> audio?.lease(silence, volume, alone = true) }
         }
     WhileSeen(player, player::rest)
     return remember(player) { BenchSounds { bench, atMs -> BenchVoice(player, bench, atMs) } }
@@ -56,7 +56,7 @@ private fun rememberRooms(files: BenchFiles): RoomSounds {
     val audio = LocalTitleFeedback.current?.audio
     val pair =
         remember(files, context, audio) {
-            benchPair(context, files::open) { silence, volume -> audio?.lease(silence, volume) }
+            benchPair(context, files::open) { silence, volume -> audio?.lease(silence, volume, alone = true) }
         }
     WhileSeen(pair, pair::rest)
     return remember(pair) {

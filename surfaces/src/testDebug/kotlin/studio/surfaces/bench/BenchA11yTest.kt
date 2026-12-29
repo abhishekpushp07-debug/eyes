@@ -42,7 +42,7 @@ internal class BenchA11yTest {
             benchWords {
                 askedBench(
                     desk,
-                    BenchFixture.phone(sounds, asked),
+                    BenchFixture.phone(sounds, wish = asked),
                     Bench.Form.MOMENT,
                     SoundTable(emptyList(), emptyList()),
                 ) {}

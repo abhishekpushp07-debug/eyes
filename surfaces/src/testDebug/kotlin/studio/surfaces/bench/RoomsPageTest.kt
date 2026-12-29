@@ -6,7 +6,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.AssetId
+import studio.script.model.Words
 import studio.script.model.ir.Target
+import studio.script.model.words.P62Words
+import studio.surfaces.description
+import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -99,6 +103,29 @@ internal class RoomsPageTest {
             pause(100)
             answer()
             assertEquals(2, said.size)
+        }
+    }
+
+    /** No key stands there that does nothing, and the words come by themselves. */
+    @Test
+    fun aPhoneThatCannotPlayThemGivesTheWordsAndTakesTheKeyAway() {
+        desk.choose(desks[2])
+        val quiet = BenchPhone(phone.sounds, phone.rooms, phone.pictures, { false }) { BenchWords(false, false) {} }
+        spokenScreen({
+            benchWords { roomsPage(desk, desks.drop(1).toPersistentList(), quiet, ::sentBy) {} }
+        }) {
+            val hum =
+                garage.bench.marks
+                    .first()
+                    .text
+            val key = Words.of("en").text(P62Words.IN_TURN)
+
+            fun said(words: String) = nodes().count { words in it.description }
+            assertEquals(0 to 1, said(hum) to said(key))
+            opened
+                .last()
+                .second.broken.value = true
+            assertEquals(1 to 0, said(hum) to said(key))
         }
     }
 

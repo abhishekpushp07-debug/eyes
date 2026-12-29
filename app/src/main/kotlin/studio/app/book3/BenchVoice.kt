@@ -62,6 +62,7 @@ internal class BenchTurns(
     other: Pair<SoundBench, Long>,
 ) : RoomTurns {
     override val heard: Flow<Int?> = pair.heard
+    override val broken: Flow<Boolean> = pair.broken
 
     init {
         pair.open(here.first.sound(), here.second, other.first.sound(), other.second)

@@ -181,6 +181,7 @@ internal class QuietAudio(
 /** Two rooms in turn without a sound. The test says which of them the ear has. */
 internal class QuietTurns : RoomTurns {
     override val heard = MutableStateFlow<Int?>(null)
+    override val broken = MutableStateFlow(false)
     var places = START to START
         private set
     var open = true
