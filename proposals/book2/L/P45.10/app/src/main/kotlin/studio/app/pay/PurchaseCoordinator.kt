@@ -93,16 +93,23 @@ class PurchaseCoordinator(
             val ids = mutableSetOf<ProductId>()
             val tokens = mutableSetOf<String>()
             for (row in rows) {
-                if (row.token.isBlank() || !tokens.add(row.token) || !ids.add(row.product) || !verify(row)) {
+                if (row.token.isBlank() || !tokens.add(row.token) || !ids.add(row.product)) {
                     return Failure(StoreFailure.Rejected)
                 }
+                val valid = verify(row)
+                if (!isCurrent() || !valid) return Failure(StoreFailure.Rejected)
             }
             val proofs = rows.associate { it.product to Purchase(it.receipt, it.signature) }
-            val decision = plan?.invoke(disk.read(), ids.toSet())
+            val decision = plan?.let {
+                val before = disk.read()
+                if (!isCurrent()) return Failure(StoreFailure.Rejected)
+                it(before, ids.toSet())
+            }
             if (!isCurrent() || !disk.reconcile(proofs, decision?.removals.orEmpty())) {
                 return Failure(StoreFailure.Rejected)
             }
             decision?.committed?.invoke()
+            if (!isCurrent()) return Failure(StoreFailure.Rejected)
             val saved = disk.read()
             if (saved.purchased() != ids) return Failure(StoreFailure.Rejected)
             publishAfterAcknowledgement(rows, saved)

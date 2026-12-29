@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Seventeen tests use synthetic data, isolated fake accounts and five injected stops. An already
+Eighteen tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -41,8 +41,11 @@ In all 12 cases the original pending marker survives and no late response publis
 Cancellation propagates and retired sessions return Rejected even for failed replies.
 Two refreshes on a fresh host recover the original account with one acknowledgement.
 
-The two-row settlement test retires the session during commit, the first acknowledgement
-lookup, the first marker clear or publication. Retirement stops the next callback and
+The two-row settlement test retires the session during the first or last receipt check,
+planning, commit, the first acknowledgement lookup, the first marker clear or publication.
+Retirement during verification must stop the next verifier and the removal plan before
+either runs. Keep the disk verifier pure and non-reentrant. A committed replacement and
+its finish decision stay together on the writer. Retirement stops the next callback and
 returns Rejected. Work already performed by the retiring callback stays in effect.
 In particular, the host must scope publication to its own session. Two refreshes on
 a fresh host recover both rows with exactly one acknowledgement per token in total.
@@ -70,8 +73,12 @@ only Cancelled may retry on that handle. A new press supersedes the retry.
 The host must make both marker writes idempotent. Verified acknowledgement
 retires the handle even if marker cleanup then fails. Refresh retries cleanup
 before publication without repeating a confirmed acknowledgement.
-A thrown write may already be on disk. A product flag cannot prove which
-payment it represents across restart. Leave ambiguous markers to reconciliation.
+A thrown write may already be on disk. Test with and without a pre-existing marker,
+first on the same host and then across replacement. An unconfirmed Pending write
+cannot claim the marker. A cancellation for that press or for a new press after
+replacement leaves the marker in place even when the query fails. An empty query
+also preserves it. Only a verified settlement clears it in this fixture. The fake's
+payment handle is a test control. A product flag cannot identify a payment across restart.
 
 Use `update(id, state)` only for an inline collector tied to one coordinator.
 Forward Launching when starting another inline flow. It resets the collector's

@@ -308,6 +308,41 @@ class PurchaseCoordinatorTest {
         }
     }
 
+    @Test fun pendingWrittenBeforeAnExceptionSurvivesAmbiguousCancellation() = runBlocking {
+        for (older in listOf(false, true)) for (restart in listOf(false, true)) with(Fixture()) {
+            val original = host()
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            if (older) check(original.update(id, BuyState.Pending) is Value)
+            val press = checkNotNull(original.begin(id))
+            val before = queries
+            published = null
+            afterMarker = { throw IOException() }
+            check(original.update(press, BuyState.Pending) == Failure(StoreFailure.Error))
+            check(queries == before && published == null && Files.readString(waiting) == id.value)
+            afterMarker = {}
+            active = !restart
+            val next = if (restart) host(current = { true }) else original
+            val rejected = Failure(StoreFailure.Rejected)
+            if (restart) {
+                check(original.update(press, BuyState.Cancelled) == rejected)
+                check(next.update(press, BuyState.Cancelled) == rejected)
+            }
+            val handle = if (restart) checkNotNull(next.begin(id)) else press
+            store.failure = StoreFailure.Unavailable
+            check(next.update(handle, BuyState.Cancelled) == Failure(StoreFailure.Unavailable))
+            check(next.update(handle, BuyState.Pending) == rejected)
+            check(queries == before + 1 && published == null && Files.readString(waiting) == id.value)
+            store.failure = null
+            check(next.refresh() is Value && published?.purchased()?.isEmpty() == true)
+            check(!Files.exists(held) && calls == 0 && Files.readString(waiting) == id.value)
+            check(store.settle(payment, paid))
+            repeat(2) { check(next.refresh() is Value) }
+            check(!Files.exists(waiting) && published?.purchased() == setOf(id))
+            check(disk().read().purchased() == setOf(id) && calls == 1 && store.acknowledgements == setOf(paid.token))
+        }
+    }
+
     @Test fun failedCancellationOnlyAcceptsTheClearRetryForThatPress() = runBlocking {
         for (afterDelete in listOf(false, true)) with(Fixture()) {
             val coordinator = host()
@@ -404,7 +439,7 @@ class PurchaseCoordinatorTest {
         }
     }
 
-    private enum class Callback { Commit, Status, Marker, Publish }
+    private enum class Callback { FirstProof, LastProof, Plan, Commit, Status, Marker, Publish }
 
     @Test fun replacingSessionDuringSettlementStopsBeforeTheNextCallback() = runBlocking {
         val second = Purchased(ProductId("beta"), "other", "checked", "second")
@@ -438,7 +473,11 @@ class PurchaseCoordinatorTest {
                     if (retireAt == at) active = false
                 }
                 return PurchaseCoordinator(
-                    source, disk, rows::contains,
+                    source, disk,
+                    verify = {
+                        visit(if (it == paid) Callback.FirstProof else Callback.LastProof)
+                        it in rows
+                    },
                     acknowledged = {
                         visit(Callback.Status)
                         it.token in store.acknowledgements
@@ -453,11 +492,16 @@ class PurchaseCoordinatorTest {
                         published = it
                         visit(Callback.Publish)
                     },
-                    plan = { _, _ -> PurchaseCoordinator.RemovalPlan(emptyMap()) { visit(Callback.Commit) } },
+                    plan = { _, _ ->
+                        visit(Callback.Plan)
+                        PurchaseCoordinator.RemovalPlan(emptyMap()) { visit(Callback.Commit) }
+                    },
                 )
             }
             check(host(stop).refresh() == Failure(StoreFailure.Rejected)) { "Returned success at $stop" }
+            check(Files.exists(file) == (stop >= Callback.Commit))
             val settled = when (stop) {
+                Callback.FirstProof, Callback.LastProof, Callback.Plan -> emptyList()
                 Callback.Commit, Callback.Status -> emptyList()
                 Callback.Marker -> listOf(paid)
                 Callback.Publish -> rows
