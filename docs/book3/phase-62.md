@@ -35,7 +35,7 @@ without a bench shows nothing of it. A player who hears nothing does the same th
 - **The recording moves, the cursor stands.** The strip slides under a line in the middle, so the finger never covers what it points
   at, and half a second is 24 dp wide instead of 3.
 - **20 ms is the only grain.** One column of the picture, one packet of the file and one frame of an answer are the same 20 ms.
-- **One file, up to four channels.** Layers in separate files drift apart. The mix is ours: a small processor inside the one player,
+- **One file, always five channels (5.0).** Layers in separate files drift apart. The mix is ours: a small processor inside the one player,
   each gain moves over 10 ms so that a fader never clicks.
 - **The tool does the sum, the player makes the link.** Dating a recording means laying a known hour on a heard sound. The bench then
   writes the time under the whole strip. No arithmetic, no table.
@@ -132,7 +132,7 @@ Files:
 - `tools/assets/test_soundprint.py`
 
 `soundprint.py voice.wav room.wav behind.wav --out <name>` writes `<name>.ogg`, one picture a layer and `<name>.bench.json` with what a machine can know:
-length, channels, picture names, sums. Voice stereo goes to one coupled pair, room and behind never share a pair with the voice. A picture is an alpha
+length, channels, picture names, sums. The file is always 5.0 (Android's rules seem to ask every phone for it; a phone has to show it): voice 0 and 1, room 2, behind 3 and 4. A picture is an alpha
 mask, wave above and pitch below, one column for 20 ms, 40 Hz to 8 kHz on a scale that follows the ear, folded into rows of 2000 columns so that no
 weak phone gets a wide texture. The tool measures and refuses: the voice leaks into another layer above -40 dB; a length that differs between layers;
 `--cut 12.40` when no break of the hum lies within 40 ms; `--same-room other.ogg` when the hums differ.
@@ -148,7 +148,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/BenchSidecarTest.kt`
 
-Reads the Ogg header and the sidecar. Opus, 2 to 4 channels, at most 96 kbps and ten minutes, sum equal to the sidecar's, one picture for each layer
+Reads the Ogg header and the sidecar. Opus with the five channels of 5.0, at most 96 kbps and ten minutes, sum equal to the sidecar's, one picture for each layer
 with exactly the columns of its length. A wrong file is a diagnostic that names the file and the remedy: run the tool again.
 
 Done when:
