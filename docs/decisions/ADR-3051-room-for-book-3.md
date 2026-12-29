@@ -13,8 +13,9 @@ A pack had one free envelope, `direction`, which a saved episode ignores.
    one typed reader, `StoryTable`, in `studio.script.model.story`. Empty tables leave no trace: old packs keep every byte.
 2. A filled table is story. `StructureHash` covers its whole content, so a saved episode restarts when it changes.
    What only changes the picture stays in `direction`. Player-visible wording that may still be corrected belongs in a title table.
-3. A pack that holds a table or one of the new targets says `formatMinor = 2`. A reader refuses a number above its own with
-   `PACK_FORMAT_TOO_NEW`. The major version stays 1.
+3. A pack that holds a table or one of the new targets says `formatMinor = 2`. A reader refuses a number above its own;
+   whoever opens the file learns only that this build cannot read it. The major version stays 1. Packs are canonical, so a map
+   inside a table comes back sorted by its keys: where order counts, a table uses a list.
 4. The ceiling of public top-level engine types rises from 90 to 120: one public object for each phase, its results nested,
    everything else internal. The test that counts them stays.
 

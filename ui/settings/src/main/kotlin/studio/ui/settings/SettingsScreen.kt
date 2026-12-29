@@ -93,6 +93,7 @@ public fun SettingsScreen(
                 ReadingSettings(settings, onChange)
                 SoundSettings(settings, onChange)
                 DisplaySettings(settings, onChange)
+                for (row in LocalSettingsRows.current) Setting(row.name, row.explanation, row.value, row.onTap)
                 if (titles.isNotEmpty()) {
                     Text("Reset all progress", style = Studio.type.header)
                     Text("Choose a story to erase its saved choices.", color = Studio.colors.onSurfaceMedium)

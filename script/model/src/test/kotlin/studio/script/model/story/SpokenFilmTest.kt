@@ -2,7 +2,6 @@ package studio.script.model.story
 
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -86,9 +85,9 @@ internal class SpokenFilmTest {
 
     @Test
     fun theListSaysWhatThePictureShows() {
-        val random = Random(3)
+        val dice = Dice(3)
         repeat(300) {
-            val moved = clock.shifted(feed, random.nextLong(-59_000, 59_000))
+            val moved = clock.shifted(feed, dice.draw(-59_000, 59_000).toLong())
             val parts = moved.spoken(feed)
             assertEquals(0L, parts.first().from)
             assertEquals(60_000L, parts.last().until)

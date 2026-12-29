@@ -165,7 +165,7 @@ abstract class StudioLintTask : DefaultTask() {
             exec.javaexec {
                 classpath(toolClasspath)
                 // Detekt resolves the entire joined source graph in one JVM. Formatting stays at 1 GiB.
-                maxHeapSize = if (detekt.get()) "2g" else "1g"
+                maxHeapSize = if (detekt.get()) "3g" else "1g"
                 if (detekt.get()) {
                     mainClass.set(detektLauncher(paths))
                     args("--config", config.get().asFile)

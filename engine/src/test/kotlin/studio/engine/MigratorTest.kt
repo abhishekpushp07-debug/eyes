@@ -155,7 +155,7 @@ internal class MigratorTest {
         const val FIRST = 1
         const val SECOND = 2
         const val THIRD = 3
-        const val CURRENT = 2
+        const val CURRENT = 3
         const val FUTURE = 99
         const val SAVE = -5
         const val DROP = -6

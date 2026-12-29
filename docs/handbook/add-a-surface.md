@@ -35,9 +35,11 @@ Keep the same options available to a player who cannot use a gesture.
 **In Book 3** step 4 and the registry check of step 5 are different. Return
 the tool from `tools(at)` in your phase's file in
 [book3](../../app/src/main/kotlin/studio/app/book3/PhaseWiring.kt) and pass
-`at.card` as its fallback. The gesture coach is added for you. `PluginWiringTest`
-finds the tool by itself as soon as a compiled title names it. Do not add it to
-the catalog or to `pendingTools`.
+`at.card` as its fallback. If the player has to drag, pull or tap a mark, name the
+movement in `gestures` of the same file: two places in parts of the tool's width
+and height, and a lexicon key. The coach then shows it once, or says the words
+under reduced motion. `PluginWiringTest` finds the tool by itself as soon as a
+compiled title names it. Do not add it to the catalog or to `pendingTools`.
 
 Run against the default debug catalog. Omit any solo or title selection.
 
