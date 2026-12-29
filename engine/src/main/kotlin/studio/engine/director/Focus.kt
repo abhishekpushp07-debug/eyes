@@ -8,6 +8,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
     if (!resumed && current.scene != null && ctx != null && ctx != OpContext.InScene) return
     interrupt()
+    val before = current.focus
     if (resumed) nudgeIn = null
     current =
         current.copy(
@@ -17,6 +18,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
             notices = current.notices.clearing(ctx),
             scene = current.scene.takeIf { ctx == null || ctx == OpContext.InScene },
         )
+    answer(before, ctx)
     composerFocusChanged()
     checkAttention()
 }
@@ -27,7 +29,7 @@ internal fun Playback.requireFocus(
 ) {
     target = ctx
     if (current.focus == ctx) return
-    if (current.mode != DirectorMode.WAITING_FOCUS) nudgeIn = profile.nudgeMs
+    if (current.mode != DirectorMode.WAITING_FOCUS) nudgeIn = patienceMs(ctx)
     val notices = if (notice in current.notices) current.notices else current.notices.adding(notice)
     current = current.copy(mode = DirectorMode.WAITING_FOCUS, notices = notices, typing = dots.active)
 }
@@ -35,8 +37,9 @@ internal fun Playback.requireFocus(
 internal fun Playback.attend(event: Emit.ItemAdded) {
     val (ctx, item) = event
     target = null
-    val attention = title.attention(ctx, item, current.focus, current.scene)
     watching = event
+    if (phone(event)) return
+    val attention = title.attention(ctx, item, current.focus, current.scene)
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
     } else if (attention.notify && restoredDraft != item.seq) {
@@ -52,7 +55,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
 
 private fun Playback.checkAttention() {
     val event = watching ?: return
-    if (current.mode == DirectorMode.WAITING_FOCUS) return
+    if (current.mode == DirectorMode.WAITING_FOCUS || phone(event)) return
     val (ctx, item) = event
     val attention = title.attention(ctx, item, current.focus, current.scene)
     if (attention.waitForFocus && !comesAnyway(item)) requireFocus(ctx, title.notice(ctx, item))

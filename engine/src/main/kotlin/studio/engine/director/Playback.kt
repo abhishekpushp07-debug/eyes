@@ -64,8 +64,8 @@ internal class Playback(
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
-    val calls = CallTrack(title.cast, pack, pacing)
     val clocks = ClockTrack()
+    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -80,7 +80,7 @@ internal class Playback(
     var rewait: (() -> Long)? = null
 
     // Keep the authored duration separate from the running pause, gap or typing timer.
-    private var paidHoldMs = ZERO_MS
+    var paidHoldMs = ZERO_MS
     private var timer: Job? = null
     private var started = ZERO_MS
     var waitMs = ZERO_MS
@@ -146,8 +146,9 @@ internal class Playback(
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
         val hold = event.pc?.let { holds.before(pack, it) }
         if (restoredDraft != item.seq && current.notices.none { it.seq == item.seq && it.context == ctx }) {
+            enqueueCall(event)
             hold?.let(::enqueueHold)
-            enqueueDelay(ctx, item, reply)
+            enqueueArrival(event, reply)
         }
         // Check the focus at delivery. The reader may have moved during the gap.
         queue.add {
@@ -159,6 +160,7 @@ internal class Playback(
         enqueueSceneBeats(ctx, item)
         enqueueThreadBeats(ctx, item)
         queue.add { revealItem(event, reply) }
+        enqueueHangUp()
     }
 
     private fun revealItem(
@@ -170,7 +172,7 @@ internal class Playback(
         dots.reveal(ctx, item)
         receipts.reveal(ctx, item, current.pace)
         presence.reveal(ctx, item, current.pace)
-        calls.reveal(ctx, item, current.pace) { event.pc }
+        calls.reveal(ctx, item, rhythm) { event.pc }
         current =
             current.copy(
                 revealed = item.seq,

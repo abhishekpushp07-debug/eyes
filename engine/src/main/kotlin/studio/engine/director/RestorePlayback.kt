@@ -51,7 +51,9 @@ internal fun Playback.scheduleEmits(step: Step) {
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
         rehydrate(step)
+        resumeCall()
     }
+    decide(step)
     val reply = step.proofReply(pack)
     val skip = point?.completedEmits ?: START
     progress.completed = skip
@@ -88,10 +90,22 @@ private fun Playback.scheduleEvent(
     alreadyDisplayed: Boolean,
 ) {
     when (event) {
-        is Emit.ItemAdded -> enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
-        is Emit.Locked -> enqueueLock(event, alreadyDisplayed)
-        is Emit.Held -> enqueueSilence(ctx, event.storyMinutes)
-        else -> return
+        is Emit.ItemAdded -> {
+            enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
+        }
+
+        is Emit.Locked -> {
+            if (!alreadyDisplayed) enqueueLastRing()
+            enqueueLock(event, alreadyDisplayed)
+        }
+
+        is Emit.Held -> {
+            enqueueSilence(ctx, event.storyMinutes)
+        }
+
+        else -> {
+            return
+        }
     }
 }
 
@@ -138,6 +152,7 @@ private fun Playback.legacyReply(items: List<Emit.ItemAdded>): Notice? {
     val next = current.revealed.toLong().inc()
     if (notices.any { it.seq?.toLong() == next }) return null
     val event = items.firstOrNull { it.item.seq.toLong() == next } ?: return null
+    if (calls.book.onTheLine(event.context) != null) return null
     if (!title.attention(event.context, event.item, current.focus).waitForFocus) return null
     return title.notice(event.context, event.item)
 }

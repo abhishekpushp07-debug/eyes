@@ -104,7 +104,8 @@ internal class CallTrackTest {
     @Test
     fun anEndWithoutItsCallChangesNothing() {
         val lines = listOf(inChat, ended(), event("incoming"), event("missed"), ended(), event("incoming"), ended(maa))
-        assertEquals(listOf(CallState.Idle, ringing, CallState.Idle, ringing), CallStory(lines).states())
+        val states = CallStory(lines + maa.says("After")).states()
+        assertEquals(listOf(CallState.Idle, ringing, CallState.Idle, ringing, CallState.Idle), states)
     }
 
     @Test

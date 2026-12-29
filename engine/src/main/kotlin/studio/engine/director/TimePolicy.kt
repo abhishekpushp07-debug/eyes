@@ -72,7 +72,7 @@ private const val LONGEST = Long.MAX_VALUE / (THIRDS * THIRDS)
 
 private fun Long.contained(): Long = coerceIn(NOTHING, LONGEST)
 
-private val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else ONCE
+internal val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else ONCE
 
 private val TimePolicy.rate: Long
     get() =

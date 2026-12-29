@@ -132,6 +132,15 @@ private fun Playback.gapBefore(
                 moment - dots.duration(ctx, item)
             }
 
+            // The phone has waited already, for the end of a sentence or of a whole call.
+            calls.hasWaited(ctx, item) -> {
+                ZERO_MS
+            }
+
+            calls.freed -> {
+                pacing.scale(AFTER_CALL_MS, rhythm)
+            }
+
             else -> {
                 val ordinary = pacing.gapBefore(item, previous, rhythm)
                 reply?.delay(ordinary, rhythm, pacing) ?: ordinary

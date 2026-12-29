@@ -15,6 +15,7 @@ internal fun Playback.freeze() {
     if (paused != null || current.mode == DirectorMode.ENDED) return
     interrupt()
     refreshAutoSend()
+    calls.speech.rest(true)
     paused = Interruption(clock.monotonicMs(), current.mode, current.focus, current.clockWaitUntilMs != null)
     if (typingMs > ZERO_MS) waitMs = typingMs
     current =
@@ -30,6 +31,7 @@ internal fun Playback.freeze() {
 internal fun Playback.thaw() {
     val pause = paused ?: return
     paused = null
+    calls.speech.rest(false)
     if (fixed && progress.hold > ZERO_MS && current.pace == Pace.INSTANT) {
         waitMs = ZERO_MS
         progress.hold = ZERO_MS
@@ -50,8 +52,7 @@ internal fun Playback.changePace(pace: Pace) {
     if (current.pace == pace) return
     interrupt()
     clocks.span = clocks.span.takeUnless { pace == Pace.INSTANT }
-    // The evening keeps its own time. Only what lies outside a stretch follows the pace.
-    if (clocks.keepsTime) {
+    if (keepsOwnTime(pace)) {
         current = current.copy(pace = pace)
         return
     }
@@ -72,6 +73,10 @@ internal fun Playback.changePace(pace: Pace) {
             clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() },
         )
 }
+
+/** The evening does, and so does a phone that rings. Everything else follows the pace. */
+private fun Playback.keepsOwnTime(pace: Pace): Boolean =
+    clocks.keepsTime || (pace != Pace.INSTANT && (calls.waits || waitMs == UNTIL_TAP_MS))
 
 // Keep the tap token stable across unrelated wakeups for receipts or presence.
 private fun Playback.refreshAutoSend() {

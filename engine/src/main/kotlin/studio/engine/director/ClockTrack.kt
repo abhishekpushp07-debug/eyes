@@ -170,7 +170,7 @@ internal fun Playback.changeTimePolicy(policy: TimePolicy) {
     if (clocks.policy == policy) return
     interrupt()
     clocks.policy = policy
-    if (clocks.span?.clock != null) {
+    if (clocks.span?.clock != null || calls.speech.speaks) {
         rewait?.let { waitMs = it() }
         if (typingMs > ZERO_MS) typingMs = waitMs
         current = current.copy(clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() })

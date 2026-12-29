@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.DirectorState
@@ -36,6 +37,7 @@ import studio.testkit.VirtualDirector
 internal class CallStory(
     ops: List<Op>,
     options: List<OptionDef> = emptyList(),
+    direction: Map<String, JsonObject> = emptyMap(),
 ) {
     private val question = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "What now?", null, options)
     private val base = sample()
@@ -50,6 +52,7 @@ internal class CallStory(
             base.second.header,
             ops + Op.Lock("", endsEpisode = true),
             listOf(question).filter { options.isNotEmpty() },
+            direction = direction,
         )
 
     /** What the director showed when it had revealed so much, and what a save of that moment holds. */
@@ -94,7 +97,7 @@ internal class CallStory(
             time.director.state.value
         }
 
-    private fun director(point: DirectorSnapshot?) =
+    fun director(point: DirectorSnapshot?): VirtualDirector<RevealLoop, DirectorState> =
         VirtualDirector(
             { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false, restored = point) },
             { it.state },
@@ -116,9 +119,9 @@ internal class CallStory(
         val asha = Contact(ContactId("asha"), "Asha", kind = ContactKind.ME)
         val ravi = Contact(ContactId("ravi"), "Ravi")
         val maa = Contact(ContactId("maa"), "Maa")
-        private val chat = thread("chat-ravi", ThreadKind.CHAT, asha, ravi)
-        private val home = thread("chat-maa", ThreadKind.CHAT, asha, maa)
-        private val line = thread("call-ravi", ThreadKind.CALL, ravi)
+        val chat = thread("chat-ravi", ThreadKind.CHAT, asha, ravi)
+        val home = thread("chat-maa", ThreadKind.CHAT, asha, maa)
+        val line = thread("call-ravi", ThreadKind.CALL, ravi)
         private val old = thread("old-ravi", ThreadKind.ARCHIVE, asha, ravi)
         val inOldChat = Op.Enter(OpContext.InThread(old.id))
         val inChat = Op.Enter(OpContext.InThread(chat.id))
