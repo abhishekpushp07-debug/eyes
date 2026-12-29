@@ -7,14 +7,12 @@ import studio.kernel.PinId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.story.StoryEvents
 
 /**
- * The four days again, and now the story waits for his finger before each envelope opens. [marks] says which answer of a
+ * The four days again, in which the story waits for his finger before each envelope opens. [marks] says which answer of a
  * sealed question is right, by its place. With [proof] the first one is asked for with a paper, and [tool] is what the story
  * waits with on the last day. All that he can say to one question is equally long, so two players who answer it
  * differently are never at different minutes.
@@ -71,14 +69,11 @@ private fun OptionDef.saying(words: String) =
 
 private fun String.evened() = replace("somebody", "another")
 
-/** The line before each envelope makes room for the question, so nothing else moves. */
+/** The compiler lets the story wait with an envelope. Here it waits with [tool] in the same places. */
 private fun EpisodePack.waiting(tool: String): EpisodePack {
-    val lines = ops.indices.filter { (ops[it] as? Op.Sys)?.event?.kind == StoryEvents.SEAL_OPENED }.map(Int::dec)
-    val finger = OptionDef("Open it")
-    val question =
-        InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Open it.", null, listOf(finger))
-    val moved = ops.mapIndexed { pc, op -> if (pc in lines) Op.Ask(interactions.size + lines.indexOf(pc)) else op }
-    val asked = interactions + lines.map { question }
-    check(lines.all { ops[it] is Op.Say })
-    return EpisodePack(header, moved, asked, pages, pins, places, assets, direction, infoPages, tables)
+    check(interactions.any { it.tool == Cases.ENVELOPE })
+    return with(interactions.map { if (it.tool == Cases.ENVELOPE) it.asking(tool) else it })
 }
+
+private fun InteractionDef.asking(tool: String) =
+    InteractionDef(present, tool, resolve, "Open it.", anchor, options, closesAt)

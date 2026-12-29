@@ -1,5 +1,6 @@
 package studio.engine.casefile
 
+import studio.engine.query.CaseFile.MomentKind
 import studio.engine.query.Cases
 import studio.engine.query.SealWalk
 import studio.script.model.story.StoryEvents
@@ -54,8 +55,13 @@ internal class EnvelopesTest {
         val held = looks.filter { it.envelope != null }.map { it.frame.episode.episode to it.envelope?.id }.distinct()
         val closing = listOf(FourDays.SECOND to TUESDAY, FourDays.THIRD to WEDNESDAY)
         assertEquals(closing + closing.map { FourDays.LAST to it.second }, held)
-        val early = looks.filter { it.frame.interaction?.tool == Cases.ENVELOPE && it.frame.decisionContext == null }
-        assertTrue(early.isNotEmpty() && early.all { it.envelope == null }, "his finger cannot reach it yet")
+    }
+
+    @Test
+    fun behindTheLockScreenHisFingerCannotReachIt() {
+        val frame = waiting.first().frame
+        assertEquals(TUESDAY, frame.sealAtHand())
+        assertNull(frame.copy(director = frame.director.copy(locked = true)).sealAtHand())
     }
 
     @Test
@@ -69,8 +75,9 @@ internal class EnvelopesTest {
     @Test
     fun toOpenItIsNoAnswer() {
         val file = looks.last().file
-        val words = file.days.flatMap { it.moments }.map { it.words } + file.proved.map { it.answer.said }
-        assertTrue(words.none { "Open it" in it })
+        val last = file.days.last()
+        assertEquals(setOf(MomentKind.FOUND, MomentKind.OPENED), last.moments.map { it.kind }.toSet())
+        assertTrue(file.proved.none { it.answer.episode == FourDays.LAST })
         assertEquals(listOf(TUESDAY, WEDNESDAY), file.sealed.map { it.id })
         assertTrue(file.sealed.all { it.said != null })
     }
