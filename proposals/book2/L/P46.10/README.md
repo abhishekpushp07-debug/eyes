@@ -34,10 +34,14 @@ no shares. Adding a different report restores identical counts. Replaying the ol
 proof still yields no document.
 
 Pass the same backing object to each `dailySnapshots(storage, list)` in one module.
-Use the returned `objects` for every collector request. Each adapter keeps its own
+Use the returned `objects` for every collector request. A later call can also
+pass those exact `objects` as its storage. This reuses the writer even when a
+caller has no access to the underlying store. Each adapter keeps its own
 listing function. They share a single writer and P46.09 in-flight guard. Run the
 `two adapters` test to pause an upload through A and delete its ID through B. B
-must return 503 until the upload settles. Retrying then removes the row and
+must return 503 until the upload settles. The test repeats with B constructed
+from A’s returned writer. Previously that path returned 204 and the pending put
+could restore the row. Retrying then removes the row and
 invalidates A's 50-vote preview. No IDs survive in the writer after operations end. Use a complete, consistent list for each requested day. Any put
 or removal invalidates all prepared days on entry, even if it fails. A deletion has
 no day. While any mutation is pending, or if the listing overlaps one, fails or is

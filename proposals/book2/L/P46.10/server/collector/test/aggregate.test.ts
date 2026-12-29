@@ -274,7 +274,12 @@ test("a plain listing may preview shares but cannot publish", async () => {
   assert.equal(await preview.publish(() => assert.fail("no atomic storage")), false)
 })
 
-test("two adapters on one store cannot acknowledge deletion over a pending upload", async () => {
+for (const nested of [false, true]) {
+  const source = nested ? "returned writer" : "backing store"
+  test(`two adapters using the ${source} cannot acknowledge deletion over a pending upload`, () => deletionRace(nested))
+}
+
+async function deletionRace(nested: boolean) {
   const live = new Map(rows.slice(0, 49))
   const writing = Promise.withResolvers<void>()
   const resume = Promise.withResolvers<void>()
@@ -290,7 +295,7 @@ test("two adapters on one store cannot acknowledge deletion over a pending uploa
     }
   }
   const a = dailySnapshots(storage, async () => live)
-  const b = dailySnapshots(storage, async () => [...live])
+  const b = dailySnapshots(nested ? a.objects : storage, async () => [...live])
   const erase = () => collect(new Request("https://collector.invalid/delete", {
     method: "POST", body: JSON.stringify({ ids: [id(49)] })
   }), b.objects)
@@ -312,4 +317,4 @@ test("two adapters on one store cannot acknowledge deletion over a pending uploa
   assert.equal(full.choiceDocuments(proof), null)
   assert.equal(live.size, 49)
   assert.equal((await a.prepare(day))!.choiceDocuments(() => assert.fail("49 votes")), null)
-})
+}

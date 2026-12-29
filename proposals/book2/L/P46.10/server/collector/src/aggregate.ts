@@ -119,6 +119,7 @@ function writer(storage: Objects) {
   }
   const shared = { objects, version: () => pending ? null : revision }
   writers.set(storage, shared)
+  writers.set(objects, shared)
   return shared
 }
 
