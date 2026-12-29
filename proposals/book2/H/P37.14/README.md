@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Fifty-one synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Fifty-two synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -138,4 +138,52 @@ java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
 java -cp "$out/joint:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectPairTest \
     studio.apps.evidence.PairMemoryTest studio.app.ObjectsUiTest studio.app.SwapAllocationTest \
     studio.benchmark.ObjectsBenchmarkTest
+```
+
+## Closing Reference with independent owners
+
+The last Reference frame holds two eight-byte slots. A real JVM worker borrows the last
+seven bytes of viewer capacity. Closing twice empties the slots, blocks picks and rejects
+new work. Only the end of the worker block returns those seven bytes.
+
+The isolated K34 replay also charges the platform budget before each open. An upper draw
+shares the retained slot's reservation. A separate P37.17 session requests a 36-byte upload
+peak and keeps 32 bytes. The draw and the preload own their handles independently of the pair.
+
+| Available platform bytes | When the preload starts | Expected result |
+| ---: | --- | --- |
+| 59 | Before close | Both slots, worker and preload fit. Close leaves 47 bytes charged. |
+| 51 | After scratch returns, before the worker callback | The draw and worker still hold 15 bytes. The 36-byte peak fits exactly. |
+| 50 | Same delay | Stills until the seven-byte callback refund. A new session then peaks at 44 bytes. |
+
+Closing either remaining owner first returns just its charge. Repeated callbacks leave the
+original baseline intact. The host, upload and counters are synthetic. The draw holds a
+budget handle only, never a borrowed pixel array. This makes no device or SHOT claim.
+
+For the 155-case joint replay, set LIB as above and run in Bash from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `1af4a2ad1846c4f3f00979d51ba50ef8d5e139f6`
+and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
+Both are read-only inputs. Use the same tier fixture as K's visible.sh.
+
+```bash
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+p=proposals/book2/H
+k="$K_ROOT/proposals/book2/K/P47.05"
+texture="$BASE/render/scene3d/src/main/kotlin/studio/render/scene3d/filament/TextureChoice.kt"
+printf '%s  %s\n' d18f4b46280b971ded1c9cceb086d17c918a3d4ce2dbaf3be4b3d8af9516c9a3 "$texture" | sha256sum -c -
+printf '%s\n' 'package studio.platform.device' \
+    'public enum class DeviceTier { Lite, Floor, Mid, Reference }' > "$out/DeviceTier.kt"
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
+    -classpath "$cp" -d "$out/classes" "$out/DeviceTier.kt" "$texture" \
+    "$k"/platform/src "$k"/harness/{PairAllocation,PairPressure,ClosingViewer,PreloadRefund,VisiblePin}Test.kt \
+    "$p"/P37.{04,17}/src "$p"/P37.17/checks "$p"/P37.16/src/main \
+    "$p"/P37.13/src/main/kotlin/studio/render/scene3d/api/ViewPose.kt "$p"/P37.14/{src,k34}
+java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
+    studio.apps.evidence.{ObjectPair,ReferenceClose}Test studio.platform.MemoryBudgetTest \
+    studio.render.scene3d.{ObjectStates,StatePreload,PreloadPressure}Test \
+    PairAllocationTest PairPressureTest ClosingViewerTest PreloadRefundTest VisiblePinTest
 ```

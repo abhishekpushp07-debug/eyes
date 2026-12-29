@@ -760,6 +760,25 @@ internal class ObjectPairTest {
         }
     }
 
+    @Test fun closingBothLiveSlotsDoesNotRefundAnOutstandingWorker() {
+        val shared = 109_999_976L
+        val slots = BufferViewer({ shared }, { _, _ -> Growth(8, 4) }) { _, _, _, _ -> true }
+        val pair = ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Reference, slots)
+        assertEquals(listOf(true, true), pair.live())
+        whileWorkerHolds(slots, 7) {
+            assertEquals(Usage(shared, 8, 8, 7), slots.measure())
+            repeat(2) {
+                pair.close()
+                assertTrue(pair.frames(400.0).isEmpty())
+                pair.pick(Side.Lower, 400.0, { error("closed pick") }) { _, _ -> fail() }
+                assertEquals(Usage(shared, 0, 0, 7), slots.measure())
+                assertFalse(slots.withSharedBytes(1) { fail() })
+            }
+        }
+        assertEquals(Usage(shared, 0, 0), slots.measure())
+        assertFalse(slots.withSharedBytes(1) { fail() })
+    }
+
     @Test fun sharedReservationsRejectInvalidBoundsAndRefundOnFailure() {
         val slots = BufferViewer({ 109_999_998L }, { _, _ -> null }) { _, _, _, _ -> false }
         for (bytes in listOf(Long.MIN_VALUE, -1L, 0L, 2L, Long.MAX_VALUE)) {
