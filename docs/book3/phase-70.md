@@ -350,9 +350,12 @@ Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surface
 
 A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
 Tapping it says it in words.
+This pocket also hangs it: `room` has had an empty place for it since P70.14 (`wall`), and `hearing` hands the clock in whenever the sitting has a
+`custody`. So the room of P70.14, one table with two chairs and the wall clock, is complete only here.
 
 Done when:
-- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader; a sitting with a custody has the
+  clock in its room, one without has none
 - [SHOT] three hours left, eleven minutes left, over
 
 ## P70.21 [S] :app :surfaces: Wired, worded, coached
@@ -362,6 +365,11 @@ Depends on: P70.15 to P70.20, S11 wiring and lexicon files
 Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/main/kotlin/studio/script/model/words/P70Words.kt`, `script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt`
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
+
+Left open by P70.13 to P70.16:
+- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- The hearing stands only while a question is open: between two questions its page closes, and the room with it.
+- The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
 
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass

@@ -44,7 +44,13 @@ public interface RoomSound {
 internal class HushSenses(
     val sound: RoomSound,
     val touch: ((HapticSpec) -> Unit)?,
-)
+) {
+    /** The paper touches the wood. */
+    fun land() {
+        sound.knock()
+        touch?.invoke(Haptics.tick)
+    }
+}
 
 /**
  * From the moment a paper leaves his hand until the room answers. It is told which paper, and never what became of it:
@@ -75,8 +81,7 @@ internal class Hush(
         try {
             if (!still) animate(START, END, animationSpec = MotionTokens.timed(SLIDE_MS)) { value, _ -> way = value }
             pen.stopped = true
-            senses.sound.knock()
-            senses.touch?.invoke(Haptics.tick)
+            senses.land()
             senses.sound.sink(SINK_MS)
             delay(if (still) SHORT_MS else QUIET_MS)
         } finally {
