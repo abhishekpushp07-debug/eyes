@@ -1,14 +1,13 @@
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Call inside consume. Supply the build's JsonSlurper, readCsv and planned task paths. */
+/** Call inside consume. Supply the build's JsonSlurper and planned task paths. */
 internal fun bookInputs(
     docs: Path,
     parseIndex: (Path) -> Any?,
-    readCsv: (String) -> List<List<String>>,
     tasksFor: (id: String, module: String, test: String) -> Set<String>,
 ): ProducerSwitch.Inputs {
-    val records = readCsv(Files.readString(docs.resolve("ledger.csv")))
+    val records = ledgerRecords(Files.readString(docs.resolve("ledger.csv")))
     require(records.firstOrNull() == listOf("id", "status", "commit", "date", "checks", "notes")) {
         "Unexpected ledger header"
     }
@@ -50,4 +49,44 @@ internal fun bookInputs(
         Files.readString(docs.resolve("book2/pending-live.md"))
     } else ""
     return ProducerSwitch.Inputs(books, rows, plan)
+}
+
+// Parse evidence as CSV before selecting fields so quoted notes cannot shift the proof columns.
+private fun ledgerRecords(csv: String): List<List<String>> {
+    val text = csv.replace("\r\n", "\n")
+    val rows = mutableListOf<List<String>>()
+    var i = 0
+    while (i < text.length) {
+        val row = mutableListOf<String>()
+        fun invalid(column: Int = row.size + 1) = "Invalid ledger.csv record ${rows.size + 1}, column $column"
+        while (true) {
+            if (text.getOrNull(i) == '"') {
+                i++
+                val field = StringBuilder()
+                while (true) {
+                    val end = text.indexOf('"', i)
+                    require(end >= 0) { invalid() }
+                    field.append(text, i, end)
+                    i = end + 1
+                    if (text.getOrNull(i) != '"') break
+                    field.append('"')
+                    i++
+                }
+                row.add(field.toString())
+            } else {
+                val start = i
+                while (i < text.length && text[i] != ',' && text[i] != '\n') {
+                    require(text[i] != '"' && text[i] != '\r') { invalid() }
+                    i++
+                }
+                row.add(text.substring(start, i))
+            }
+            if (i == text.length) break
+            val separator = text[i++]
+            if (separator == '\n') break
+            require(separator == ',') { invalid(row.size) }
+        }
+        rows.add(row)
+    }
+    return rows
 }

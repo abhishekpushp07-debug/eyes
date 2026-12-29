@@ -23,9 +23,7 @@ class BookInputsTest {
             Files.writeString(dir.resolve("pockets.json"), n.toString())
             if (n == 1) Files.writeString(dir.resolve("pending-live.md"), "## P26.01 — Check\nMeasure the count.")
         }
-        return bookInputs(docs, { books[Files.readString(it).toInt()] }, { csv ->
-            csv.lines().map { it.split(',') }
-        }) { id, module, test ->
+        return bookInputs(docs, { books[Files.readString(it).toInt()] }) { id, module, test ->
             check(id == "P26.01" && module == ":m" && test == "Case")
             paths
         }
@@ -67,5 +65,45 @@ class BookInputsTest {
         LedgerEligibility.validate(good.books, good.rows)
         val bad = load("P26.01,done,result.png,,ok,", books)
         assertThrows(IllegalArgumentException::class.java) { LedgerEligibility.validate(bad.books, bad.rows) }
+    }
+    @Test fun realCsvAndDrainedTaskCoverBothBooks() {
+        val ids = (1..25).flatMap { phase ->
+            (1..25).map { number -> "P${phase.toString().padStart(2, '0')}.${number.toString().padStart(2, '0')}" }
+        }
+        val books = listOf(ids.map { entry(it, "BUILD") }, listOf(
+            entry("P26.01", "JVM", listOf("P25.25"), "Case"),
+            entry("P26.02", "LIVE", listOf("P26.01")),
+        ))
+        val rows = ids.joinToString("\r\n") { "$it,done,,,ok," } +
+            "\r\nP26.01,done,,,ok,\r\nP26.02,done,,,\"2, verified\",\"signed \"\"copy\"\"\r\nproof.png\""
+        val task = Any()
+        val path = ":m:test"
+        val producer = ProducerSwitch.Producer(path, task, listOf(reportId("m.Case", "run")))
+        TaskReports(ProducerSwitch(), listOf(producer), temp.root.toPath()).use { run ->
+            val dir = checkNotNull(run.start(task, path))
+            val leaf = Any()
+            check(run.beforeTest(task, path, leaf, "m.Case", "run"))
+            check(run.afterTest(task, path, leaf, true))
+            Files.writeString(dir.resolve("TEST-m.Case.xml"), """
+                <testsuite tests="1" skipped="0" failures="0" errors="0">
+                <testcase classname="m.Case" name="run"/></testsuite>
+            """.trimIndent())
+            check(run.finish(task, path, ProducerSwitch.Outcome.FRESH))
+            var count = 0
+            check(run.complete(true, { load(rows, books, setOf(path)) }) {
+                count = it.size
+                check(it.last().proof == "2, verified\nsigned \"copy\"\nproof.png")
+            })
+            check(count == 627)
+        }
+    }
+
+    @Test fun malformedQuotingCannotChangeStatusOrEvidence() {
+        for (field in listOf("do\"\"ne", "\"done\"x", "\"done", "done\r")) {
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                load("P01.01,$field,,,ok,", listOf(first, second))
+            }
+            check("record 2, column 2" in failure.message.orEmpty())
+        }
     }
 }

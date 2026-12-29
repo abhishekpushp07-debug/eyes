@@ -99,9 +99,11 @@ The test uses a separate local JVM to check contention and abrupt process loss.
 This does not recover partial external writes or fence independent orphan writers.
 
 Inside the inputs callback use
-`bookInputs(docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::readCsv, ::tasksFor)`.
+`bookInputs(docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::tasksFor)`.
 The last function supplies planned absolute task paths per credited pocket, module
 and test, independent of XML. The adapter reads every book index, the CSV and
 any required LIVE plan under the owner. Declare those inputs in the Gradle task.
-Tests inject parsed maps and simple unquoted CSV rows. Gradle registration, real
-parsing and owner inspection of named artefacts remain open.
+The index parser is injected. A reviewer must inspect named artefacts.
+The adapter reads UTF-8 CSV directly, including quoted notes, doubled quotes and embedded
+line breaks. The 627-row test uses synthetic definitions and a real temporary
+CSV and XML report. Actual Gradle registration and index parsing remain open.
