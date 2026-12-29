@@ -172,16 +172,10 @@ internal class CallLayerTest {
         }
     }
 
-    /** The story waits for him to call. After a while a chip says so, and it is the way to do it. */
+    /** The story waits for him to call. After a while a chip says so, and it is one way to do it. */
     @Test
-    fun aCallThatHeHasToPlaceStandsInTheChip() {
-        val dial = Op.Sys(SysEvent("call.dialing", mapOf("kind" to "voice", "who" to "Jo Carter")))
-        val ops = listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Call me")), dial) + words + later
-        val hand = mapOf("stage.${ops.indexOf(dial)}" to JsonObject(mapOf("hand" to JsonPrimitive("call"))))
-        withCall(ops, direction = hand) {
-            until { state.callLine == line }
-            settle()
-            assertEquals(CallState.Idle, state.call)
+    fun aCallThatHeHasToPlaceStandsInTheChip() =
+        waiting {
             assertNull(chip(PLACE))
             until { state.director.nudge?.context == line }
             settle()
@@ -191,6 +185,33 @@ internal class CallLayerTest {
             until { state.call == CallState.Idle }
             settle()
             assertEquals(listOf(OPEN_CHAT), shown())
+            assertNull(chip(CALL_BUTTON), "The story waits for no call any more")
+        }
+
+    /** The other way is the button of a page, and it needs no hint. The same button leads back to the call. */
+    @Test
+    fun aPageCanPlaceTheCallThatTheStoryWaitsFor() =
+        waiting {
+            tapChip(CALL_BUTTON)
+            assertEquals(listOf(CALL_ROOM), shown())
+            assertTrue(state.call != CallState.Idle)
+            until { state.call is CallState.Connected }
+            press()
+            assertEquals(listOf(OPEN_CHAT), shown())
+            tapChip(CALL_BUTTON)
+            assertEquals(listOf(CALL_ROOM), shown())
+            assertEquals(line, state.director.focus)
+        }
+
+    private fun waiting(play: CallScene.() -> Unit) {
+        val dial = Op.Sys(SysEvent("call.dialing", mapOf("kind" to "voice", "who" to "Jo Carter")))
+        val ops = listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Call me")), dial) + words + later
+        val hand = mapOf("stage.${ops.indexOf(dial)}" to JsonObject(mapOf("hand" to JsonPrimitive("call"))))
+        withCall(ops, direction = hand) {
+            until { state.callLine == line }
+            settle()
+            assertEquals(CallState.Idle, state.call)
+            play()
         }
     }
 
@@ -205,7 +226,7 @@ internal class CallLayerTest {
     private companion object {
         const val QUESTION = "Wait"
         const val ASIDE = "Look at this"
-        const val PLACE = "<call.a11y.place>"
+        const val PLACE = "Call Jo Carter"
         const val FIRST = 0
     }
 }

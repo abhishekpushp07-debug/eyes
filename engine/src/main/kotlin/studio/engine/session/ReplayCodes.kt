@@ -13,6 +13,7 @@ import studio.engine.vm.address
 import studio.engine.vm.addressed
 import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
+import studio.engine.vm.timeout
 import studio.engine.world.Attempt
 import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
@@ -226,7 +227,7 @@ internal class ReplayCodes(
 
             HINT -> Input.Hint(next())
 
-            TIMEOUT -> Input.Timeout(next())
+            TIMEOUT -> result.timeout(next())
 
             DISMISS -> Input.Dismiss(next())
 

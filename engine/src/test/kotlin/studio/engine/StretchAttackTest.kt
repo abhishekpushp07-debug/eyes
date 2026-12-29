@@ -54,7 +54,7 @@ internal class StretchAttackTest {
             opened(story).use { v ->
                 v.advance(if (late) END else END - TICK)
                 v.now(Intent.Play(Input.Choose(QUESTION, NOW)))
-                val answer = if (late) Input.Timeout(QUESTION) else Input.Choose(QUESTION, NOW)
+                val answer = if (late) Input.Timeout(QUESTION, ClockStory.LATE) else Input.Choose(QUESTION, NOW)
                 assertEquals(listOf<Input>(answer), v.inputs)
             }
         }
@@ -147,7 +147,7 @@ internal class StretchAttackTest {
             v.advance(SECOND - TICK)
             assertEquals(listOf<Input>(Input.Hint(QUESTION)), v.inputs)
             v.advance(TICK)
-            assertEquals(listOf(Input.Hint(QUESTION), Input.Timeout(QUESTION)), v.inputs)
+            assertEquals(listOf(Input.Hint(QUESTION), Input.Timeout(QUESTION, ClockStory.LATE)), v.inputs)
         }
     }
 

@@ -427,7 +427,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_INVALID` — use a supported key and value shape.
 - `BIND_OPTION_NOT_FOUND` — match an existing option label.
 - `BIND_TARGET_SHARED` — assign the target to one option.
-- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
+- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. As a warning: no message matches, so give chat, time and first words, `message(maa, 21:04, "first words")`.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
