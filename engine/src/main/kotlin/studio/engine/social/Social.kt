@@ -64,6 +64,12 @@ public object Social {
         app: AppId,
     ): Intent? = frame.attendTo(app)
 
+    /** The search in [feed]. Build it once for a feed, away from the screen. */
+    public fun search(
+        frame: SessionState,
+        feed: Feed,
+    ): Search = SocialSearch(feed, frame.view.raw.cast)
+
     /** The words of a system line, as a chat has them. Null for one that says nothing. */
     public fun words(
         frame: SessionState,
@@ -158,6 +164,11 @@ public object Social {
         val gone: Boolean,
     )
 
+    public interface Search {
+        /** The newest first, as in the feed. [Feed.at] leads from a comment to what it stands under. */
+        public fun find(text: String): PersistentList<Thing>
+    }
+
     /** Something with a place of its own, which the player can keep. */
     public sealed interface Thing {
         public val id: String
@@ -235,6 +246,7 @@ public object Social {
      * Posts newest first. Stories with the shortest time left first, then the empty rings.
      * [kept] holds what the player has, in the words of the moment he took it, also when it stands nowhere else any more.
      */
+    @Suppress("LongParameterList")
     public data class Feed(
         val minute: StoryInstant?,
         val entries: PersistentList<Entry>,
@@ -242,6 +254,8 @@ public object Social {
         val kept: PersistentList<Thing>,
         /** The line whose words another line changed. */
         internal val changed: Map<PlayerPin, PlayerPin> = emptyMap(),
+        /** When every line was said. */
+        internal val said: Map<PlayerPin, StoryInstant?> = emptyMap(),
     ) {
         /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
         public fun at(place: PlayerPin): Thing? {

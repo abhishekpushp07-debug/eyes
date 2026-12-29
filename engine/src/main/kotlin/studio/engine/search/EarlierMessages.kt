@@ -6,8 +6,10 @@ import studio.engine.edit.strayEdits
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.Social
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
@@ -17,7 +19,18 @@ import studio.script.model.ir.OpContext
 internal class EarlierMessages private constructor(
     private val threads: Map<ThreadId, List<HistoryItem>>,
     val edits: Int,
+    val past: Social.Past = Social.Past.None,
 ) {
+    /** The same without lines that a feed took away since. */
+    fun without(gone: Set<PlayerPin>): EarlierMessages =
+        EarlierMessages(
+            threads.mapValues { (thread, rows) ->
+                rows.filter { PlayerPin(thread, it.item.seq, it.episode) !in gone }
+            },
+            edits,
+            past,
+        )
+
     fun at(location: Location<Ctx>): HistoryItem? {
         if (location.field != SearchField.HISTORY) return null
         val context = location.context as? OpContext.InThread ?: return null
@@ -58,7 +71,8 @@ internal class EarlierMessages private constructor(
                 val past = session.history(thread).filter { it.earlierThan(episode) }
                 if (past.isNotEmpty()) rows[thread] = past
             }
-            return EarlierMessages(rows, frame.view.strayEdits).takeIf { session.state.value === frame }
+            val past = Social.Past(session.pastEpisodes(frame))
+            return EarlierMessages(rows, frame.view.strayEdits, past).takeIf { session.state.value === frame }
         }
 
         private fun HistoryItem.earlierThan(current: Int): Boolean =

@@ -5,6 +5,7 @@ import studio.kernel.ProblemCode
 import studio.script.model.StreamDef
 import studio.script.model.StreamTable
 import studio.script.model.ir.Op
+import studio.script.model.story.StoryLine
 
 /** A broadcast opens with a notice of its own app, and whatever its block names must be seen before it is over. */
 internal object StreamRules : SeasonCheck {
@@ -25,9 +26,10 @@ private class Broadcast(
     private val opens = lines.number(stream.open)
     private val cues =
         stream.captions.map { "captions" to it } + stream.effects.map { "effects" to it.at } +
+            stream.counts.map { "counts" to it.at } +
             listOfNotNull(stream.end).map { "end" to it }
 
-    fun fault(): Fault? = opening() ?: outside() ?: late()
+    fun fault(): Fault? = opening() ?: outside() ?: late() ?: silent()
 
     private fun opening(): Fault? {
         val app = lines.apps.first { it.id == stream.app }
@@ -76,6 +78,14 @@ private class Broadcast(
         return null
     }
 
+    /** A number for a part that the line does not have would never come. */
+    private fun silent(): Fault? {
+        val (at, beat) = stream.counts.find { it.beat !in FIRST..last(it.at) } ?: return null
+        return Fault("counts", "${lines.number(at)} has no part $beat. Between its dots it has ${last(at)}")
+    }
+
+    private fun last(line: StoryLine): Int = lines.op(line).numbered().maxOfOrNull { (beat) -> beat } ?: FIRST
+
     /** Whether everybody who gets to [later] has been at [pc]. */
     private fun passes(
         pc: Int,
@@ -83,6 +93,7 @@ private class Broadcast(
     ): Boolean = ops.withIndex().none { (at, op) -> op is Op.JumpUnless && pc in at..<op.to && later !in at..<op.to }
 
     private companion object {
+        const val FIRST = 1
         const val ROOM = "What people write in the room are messages and need no block"
     }
 }

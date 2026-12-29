@@ -21,14 +21,17 @@ import studio.media.video.api.VideoEngine
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 private const val FULL = 1f
 
-/** What stays the same object for a whole playback: the run of the story, and the one player of the phone. */
+/** What stays the same object for a whole playback: the run of the story, the one player of the phone, and where a search may take its time. */
 @Immutable
 internal class Playing(
     val session: TitleSession,
-    val video: VideoEngine?,
+    val video: VideoEngine? = null,
+    val background: CoroutineContext = EmptyCoroutineContext,
 )
 
 /**
@@ -48,6 +51,7 @@ internal fun SocialDesk(
             Show(
                 photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) },
                 playing.video,
+                playing.background,
             )
         }
     val watched = frame.viewState.player.watched

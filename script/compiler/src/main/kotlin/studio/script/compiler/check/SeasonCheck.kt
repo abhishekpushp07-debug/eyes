@@ -162,6 +162,7 @@ internal class SeasonRules(
                 SoundMaker,
                 // 63
                 SocialEvenings,
+                StreamCounts,
                 // 64
                 // 65
                 TableMaker(::fieldTables),
