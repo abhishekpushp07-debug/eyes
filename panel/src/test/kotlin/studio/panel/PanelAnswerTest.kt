@@ -67,6 +67,19 @@ class PanelAnswerTest {
         assertEquals(listOf("miss 40 tool"), tool.briefs(" 40"))
     }
 
+    /** Right or wrong: whoever opens his own page before the envelope does reads nothing there about his answer. */
+    @Test
+    fun aSealedAnswerIsNotOnHisPage() {
+        val open: (EpisodePack) -> EpisodePack = { it.asksAgain(SECOND_QUESTION, Resolution.COMMIT) }
+        val first = FIRST_CHAT.lines()[ONE] + "\n"
+        val right = FIRST_CHAT.lines()[ONE.inc()]
+        for ((answer, told) in listOf(right to "solved 14", OTHER_ANSWER to "miss 14 option 1")) {
+            assertEquals(listOf(told), played(first + answer, change = open).briefs(" 14"))
+            val sealed = played(first + answer) { open(it).sealed(SECOND_QUESTION) }
+            assertEquals(listOf("solved 6"), sealed.records.map { it.brief() })
+        }
+    }
+
     /** The clock runs out by itself, and the story chooses for him or goes on without him. He did nothing at all. */
     @Test
     fun aQuestionThatRanOutOfTimeWasNotAnswered() {
