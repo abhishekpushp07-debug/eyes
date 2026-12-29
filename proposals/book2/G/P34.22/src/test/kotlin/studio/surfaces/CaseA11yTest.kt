@@ -255,6 +255,83 @@ class CaseA11yTest {
         mount.dismiss()
     }
 
+    @Test fun replacingTheArmedLineDuringHighlightRequiresFreshLocalizedConfirmation() {
+        val question = HeardAgainstRead(lines, notes, listOf(0L, 10L))
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader) { "Ligne numéro $it" }
+        lateinit var page: CaseA11y.Hearing
+        val mount = reader.Mount({
+            host.hearing(question, "Document", "Note", "Play", "Pause", { true }, chosen::add) {
+                if (it) "Lecture" else "Pause"
+            }
+        }) { if (it != null) page = it }
+        fun choose(label: String) {
+            val row = requireNotNull(page.document).radios.single { it.text == label }
+            assertTrue(requireNotNull(row.choose).perform())
+        }
+        choose("Ligne numéro 1. Same")
+        assertTrue(requireNotNull(page.answer).perform())
+        page.note.redraw = mount::refresh
+        assertTrue(page.note.sample(true, 0L))
+        assertEquals(listOf(0), page.note.highlighted)
+        val armed = page
+        assertEquals("Confirm Ligne numéro 1", armed.answer?.label)
+        armed.note.redraw = { choose("Ligne numéro 3. Same") }
+        assertTrue(armed.note.sample(true, 10L))
+        assertEquals(listOf(1), page.note.highlighted)
+        assertFalse(requireNotNull(armed.answer).perform())
+        assertFalse(armed.note.sample(false, 0L))
+        assertEquals("Send Ligne numéro 3", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        page.note.redraw = mount::refresh
+        assertTrue(page.note.sample(true, 0L))
+        assertEquals("Confirm Ligne numéro 3", page.answer?.label)
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(3), chosen)
+        assertEquals(listOf("Final", "Lecture"), speech)
+        mount.dismiss()
+    }
+
+    @Test fun anEditOrCancellationDuringSampleValidationCannotAdvanceTheOldNote() {
+        val question = HeardAgainstRead(lines, notes, listOf(0L, 10L))
+        var interrupt: (() -> Unit)? = null
+        val reader = ForensicsA11y(words, true, speech::add) {
+            val pending = interrupt
+            interrupt = null
+            pending?.invoke()
+            Unit
+        }
+        val host = CaseA11y(reader)
+        lateinit var page: CaseA11y.Hearing
+        fun mount() = reader.Mount({ host.read(question) }) { if (it != null) page = it }
+        val first = mount()
+        assertTrue(requireNotNull(page.document?.radios?.first()?.choose).perform())
+        assertTrue(requireNotNull(page.answer).perform())
+        val armed = page
+        // A touch edit can replace the selection while the preview is being checked.
+        interrupt = { assertTrue(question.choose(2)) }
+        assertFalse(armed.note.sample(true, 10L))
+        assertFalse(question.playing)
+        assertFalse(requireNotNull(armed.answer).perform())
+        first.refresh()
+        assertEquals("Send 3", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        val next = page
+        interrupt = reader::cancel
+        assertFalse(next.note.sample(true, 0L))
+        assertFalse(question.playing)
+        assertFalse(requireNotNull(next.answer).perform())
+        val restored = mount()
+        assertEquals("Send 3", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(3), chosen)
+        assertEquals(listOf("Final"), speech)
+        restored.dismiss()
+    }
+
     @Test fun numberingUsesLocalizedDocumentPositionsOnlyWhenTheVisibleWordsRepeat() {
         val host = CaseA11y(ForensicsA11y(words, true, speech::add)) { "Line $it" }
         val unique = HeardAgainstRead(lines.take(2), listOf("Same", "Same"))

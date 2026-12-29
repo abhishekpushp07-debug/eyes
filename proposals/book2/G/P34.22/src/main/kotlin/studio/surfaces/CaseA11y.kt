@@ -101,9 +101,9 @@ internal class CaseA11y(
         val shown = question.answer
         val playing = question.playing
         // Playback belongs to the question. Confirmation belongs to the exact visible selection.
-        val page = reader.Page(question, if (document) shown else null) {
+        fun sameReading() =
             question.answer === shown && question.showDocument == document && question.showTranscript == transcript
-        }
+        val page = reader.Page(question, if (document) shown else null, ::sameReading)
         // Number the whole document on a collision. A literal line may already begin with a number.
         val seen = hashSetOf<String>()
         val numbered = document && question.lines.any { !seen.add(it.words) }
@@ -128,7 +128,10 @@ internal class CaseA11y(
                 playing != question.playing ||
                     highlighted.firstOrNull() != sentences.indices.firstOrNull(question::highlighted)
             }
-        }) { active, ms -> page.observe { question.playback(active, ms) } }
+        }) { active, ms ->
+            // The preview lookup can synchronously replace the line or switch tabs.
+            page.observe { sameReading() && question.playback(active, ms) }
+        }
         val switch = when {
             !document -> page.action(documentTitle) { question.tab(Panel.DOCUMENT) }
             !transcript -> page.action(noteTitle) { question.tab(Panel.TRANSCRIPT) }

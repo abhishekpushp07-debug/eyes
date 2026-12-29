@@ -63,7 +63,9 @@ leaves the current selection and any confirmation in place.
   Activating the checked radio again keeps the same line and its confirmation. Choosing another
   line, even one with identical text, requires a new Send and Confirm. A player transition already
   received before that edit is drawn and spoken once on the same preview. A later sample from
-  the retired page cannot alter playback. Switching tabs cancels confirmation.
+  the retired page cannot alter playback. If a touch edit changes the selected line or tab during
+  preview lookup, the old sample returns false without advancing the note. Cancelling the reader
+  during lookup also rejects the sample. Switching tabs cancels confirmation.
   Mark playback separately from the document radio selection and leave document focus in place.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
