@@ -43,6 +43,7 @@ class OpeningRecoveryTest {
     private var loseGate = false
     private var loseRelease = false
     private var dropAlarm = false
+    private var cleanup: OwnPaceCleanup? = null
     private var alarm: Installation? = Installation(key, null)
     private var releases = 0
     private var sends = 0
@@ -110,15 +111,19 @@ class OpeningRecoveryTest {
     }
     private fun fresh() = Visit(assertNotNull(Occurrence.recover(authorized, arrivals, CadenceMath::effectiveEnd)))
     private var visit = fresh()
-    private val app = ArrivalCoordinator({ visit.takeIf { authorized == key } }, { now }, CadenceMath::effectiveEnd,
+    private val app: ArrivalCoordinator = ArrivalCoordinator(
+        { visit.takeIf { authorized == key } }, { now }, CadenceMath::effectiveEnd,
         { _, wake, _ -> alarm = Installation(key, wake) },
         { _, _, _ ->
             sends++
             posted = true
             alarm = Installation(key, null)
         },
-        {
-            if (!dropAlarm) {
+        { source ->
+            val removal = cleanup
+            if (removal != null) {
+                if (source === visit) removal.clear(source, consumer()::state)
+            } else if (!dropAlarm) {
                 alarm = Installation(key, null)
                 posted = false
             }
@@ -170,7 +175,11 @@ class OpeningRecoveryTest {
             if (saved?.occurrence != active.occurrence || active != authorized || durable.setAt != active.setAt ||
                 durable.initial != GateControl.Saved(active.occurrence, first)) null else saved.gate != null
         },
-        { alarm?.let { OwnPaceConsumer.Effects(it.key, it.wake, posted) } },
+        {
+            val removal = cleanup
+            if (removal != null) removal.effects(edit)
+            else alarm?.let { OwnPaceConsumer.Effects(it.key, it.wake, posted) }
+        },
     ) { choice ->
         val saved = durable.current
         saved != null && choice == OwnPace(key, edit.after.selection.revision) && edit.current(settings, cadence) &&
@@ -460,5 +469,154 @@ class OpeningRecoveryTest {
         visit = fresh()
         assertEquals(Result.Waiting, request())
         assertEquals(end(early) - 120000, alarm?.wake?.due)
+    }
+
+    private fun shiftedWait(): CleanupEffects {
+        val effects = CleanupEffects(key)
+        now = effects.shifted.due
+        loseEdit = true
+        assertFalse(switch())
+        val edit = assertNotNull(own)
+        cleanup = OwnPaceCleanup(
+            effects.target, edit, { effects.read(authorized) }, effects::withdraw,
+        ) { target, present ->
+            effects.cancel(target, present)
+            alarm = Installation(target.key, null)
+        }
+        visit = fresh()
+        return effects
+    }
+
+    @Test fun confirmedWithdrawalResumesOnlyTheAlarmAndUnknownReadsHoldPlay() {
+        val effects = shiftedWait()
+        assertFalse(consumer().reconcile())
+        assertTrue(notice.closed)
+        assertNull(assertNotNull(durable.current).gate)
+        effects.verify(pending = true)
+        val reading = assertNotNull(effects.read(authorized))
+        val foreign = OwnPaceCleanup.Slot(effects.target.copy(revision = 0), true)
+        for (missing in listOf(null, reading.copy(budget = null), reading.copy(platform = null),
+            reading.copy(installed = null), reading.copy(posted = null), reading.copy(authorized = null),
+            reading.copy(installed = foreign), reading.copy(platform = foreign, installed = foreign))) {
+            effects.observe = { missing }
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        effects.verify(pending = true)
+        effects.observe = { it }
+        repeat(2) { assertTrue(consumer().reconcile()) }
+        effects.verify(pending = false)
+        assertEquals(0, sends + releases)
+    }
+
+    @Test fun agreeingForeignProjectionsCannotCloseTheArrivalOrGate() {
+        val effects = shiftedWait()
+        val original = effects.target
+        for (other in listOf(original.copy(id = original.id + 1), original.copy(revision = 0),
+            original.copy(due = key.initialEnd), original.copy(key = key.copy(episode = key.episode + 1)),
+            original.copy(key = key.copy(setAt = start - 1)), original.copy(key = key.copy(initialEnd = start + 1)),
+            original.copy(key = key.copy(title = "foreign")), original.copy(key = key.copy(occurrence = 99)))) {
+            val wrong = OwnPaceCleanup.Slot(other, true)
+            effects.observe = { it.copy(budget = wrong, platform = wrong, installed = wrong) }
+            assertFalse(consumer().reconcile())
+            effects.observe = { it.copy(installed = wrong) }
+            assertFalse(consumer().reconcile())
+            assertFalse(notice.closed)
+            assertEquals(first, durable.current?.gate)
+        }
+        effects.observe = { it.copy(budget = OwnPaceCleanup.Slot(original, false)) }
+        assertFalse(consumer().reconcile())
+        assertEquals(0, effects.withdrawals + sends + releases)
+        assertEquals(first, durable.current?.gate)
+    }
+
+    @Test fun successfulCancelStillRequiresIndependentInstallationConfirmation() {
+        val effects = shiftedWait()
+        effects.pause = false
+        effects.afterWithdrawal = { assertFalse(consumer().reconcile()) }
+        effects.afterCancellation = { effects.observe = { it.copy(installed = null) } }
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        effects.verify(pending = false)
+        visit = fresh()
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(Result.Released, playOwn(consumer()))
+        assertEquals(1, releases)
+    }
+
+    @Test fun residualNotificationRequiresItsOwnBindingAndDoesNotCancelTheAlarmTwice() {
+        val effects = shiftedWait()
+        effects.pause = false
+        effects.posted = true
+        effects.dropDismissal = true
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        val wrong = OwnPaceCleanup.Slot(effects.target.copy(id = 87), true)
+        effects.dropDismissal = false
+        effects.observe = { it.copy(posted = wrong) }
+        visit = fresh()
+        assertFalse(consumer().reconcile())
+        assertTrue(effects.posted)
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        assertFalse(effects.posted)
+        effects.verify(pending = false)
+        assertEquals(0, releases + sends)
+    }
+
+    @Test fun replacementDuringWithdrawalKeepsTheNewBudgetAlarmAndGate() {
+        val effects = shiftedWait()
+        val old = consumer()
+        val oldEdit = assertNotNull(own)
+        effects.pause = false
+        effects.afterWithdrawal = {
+            key = key.copy(occurrence = key.occurrence + 1)
+            authorized = key
+            durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
+            notice = Receipt(key)
+            visit = fresh()
+            now = start
+            assertTrue(app.finish(visit, Lines("sender", "sample", "public")))
+            effects.replace(key)
+        }
+        assertFalse(old.reconcile())
+        assertFalse(old.reconcile())
+        assertFalse(consumer(oldEdit).reconcile())
+        assertEquals(Result.Held, playOwn(consumer(oldEdit)))
+        effects.verifyReplacement()
+        assertEquals(first, durable.current?.gate)
+        assertFalse(notice.closed)
+        assertEquals(0, sends + releases)
+    }
+
+    @Test fun restoredCopiesCannotRepeatTheReleaseAfterPartialCleanup() {
+        val live = Triple(preference, durable, notice)
+        val effects = shiftedWait()
+        val pending = Triple(preference, durable, notice)
+        assertFalse(consumer().reconcile())
+        now = start - 60_000
+        visit = fresh()
+        assertTrue(consumer().reconcile())
+        loseRelease = true
+        assertFailsWith<IllegalStateException> { playOwn(consumer()) }
+        for ((prefs, saved, receipt) in listOf(live, pending)) {
+            val restored = LiveSettings.Visit.recover(
+                selection, prefs, cadence, false, NotificationPermission.Granted, null,
+            )
+            assertEquals(prefs == preference, restored != null)
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            assertFalse(app.finish(visit, assertNotNull(receipt.pending).lines))
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        effects.verify(pending = false)
+        assertNull(durable.current)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
     }
 }

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-out=$(mktemp -d)
-trap 'rm -rf -- "$out"' EXIT
+if [[ -n ${RESULT_DIR:-} ]]; then
+    out=$RESULT_DIR
+    mkdir "$out"
+else
+    out=$(mktemp -d)
+    trap 'rm -rf -- "$out"' EXIT
+fi
 cp=$(printf '%s:' "${LIB:?}"/*.jar)
 KERNEL=${KERNEL:-${BASE:?}/kernel/src/main/kotlin/studio/kernel}
 FACTS=${FACTS:-${BASE:?}/SeasonFacts.kt}
@@ -24,7 +29,10 @@ cp="$out/app:$out/hub:$out/core:$cp"
     "$J"/P43.07/handover/src/main \
     ../P39.11/ui/hub/src/main ../P39.11/delivery/src ../P39.0{7,8}/platform/src/main \
     ../P39.20/platform/src/main ../P39.10/ui/hub/src/test ui/hub/src/test \
-    ../P39.14/app/src/test ../P39.14/deadline/src hour/src/test
+    ../P39.14/app/src/test ../P39.14/deadline/src hour/src/test \
+    ../P39.06/services/core/src/test ../P39.08/platform/src/test ../P39.20/{platform/src/test,shift/src/test}
 "${jvm[@]}" -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore \
     studio.app.live.{OpeningRecoveryTest,ArrivalCoordinatorTest,ArrivalRecoveryTest,RequestEpisodeTest} \
-    studio.ui.hub.{DeliveryRowTest,LiveSettingsTest,LiveChoiceTest}
+    studio.ui.hub.{DeliveryRowTest,LiveSettingsTest,LiveChoiceTest} \
+    studio.platform.{MissedShiftTest,MissedArrivalTest,MissedRecoveryTest,ArrivalLinkTest,ArrivalAlarmsTest} \
+    studio.services.core.NotificationBudgetTest

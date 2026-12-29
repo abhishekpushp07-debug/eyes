@@ -130,3 +130,38 @@ A lost explicit play reply followed by restoring both older copies still gives
 one release. Repeat with a new occurrence at the same hour on the same title.
 The previous edit cannot clear that gate or cancel its alarm. Synthetic receipts
 and effects only. Durable storage, Android, device, SHOT and prior holds remain open.
+
+## Interrupted own-pace cleanup of a shifted arrival
+
+Retain OwnPaceCleanup with the exact OwnEdit outside both display copies. Bind
+its target at the trusted schedule or shift, before the edit. The full selected
+P39.14 key includes occurrence, title, episode, finish and original deadline.
+The registration adds its ID, actual alarm deadline and revision. The shifted
+alarm may differ from the original deadline. Never infer a target from a pair
+of matching projections at recovery time.
+
+Under one serial writer, supply cleanup.effects(edit) to OwnPaceConsumer.
+Read the independently authorized key, P39.06 budget projection, P39.08
+registration, actual installation and notification ownership. Every report,
+including confirmed absence, names its exact registration. Return null on
+unavailable or inconsistent observations. Never substitute an empty slot.
+These checks run before closing the arrival or clearing the gate.
+
+In the coordinator's clear callback call cleanup.clear with the current visit
+and the same consumer's state reader. Each effect must compare its exact owner
+atomically before mutation. Use P39.20 ArrivalLink.cancel to retire delivery
+and withdraw the confirmed budget grant. If the reply is lost after withdrawal,
+read all owners again. Only an independently confirmed withdrawal permits the
+remaining platform cancellation. A new same-title wait revokes this authority.
+Use P39.08 opened only for a confirmed installed alarm. A remaining notification
+alone requires the corresponding exact notifier dismissal. Confirm both absent
+before Ready. Cleanup never grants play. The release stays spent outside both
+saves even if the explicit play reply is lost.
+
+Run check-hour.sh with the same LIB and BASE, optionally with RESULT_DIR set to
+a new absolute scratch path for a reviewer. The synthetic clock moves a late
+08:30 wake at 22:15 to 07:00 UTC. Interrupt after withdrawal, restore the writer
+on a fresh visit, then withhold independent confirmation before and after alarm
+cancellation. A replacement or foreign registration must survive. The harness
+models receipts and platform observations in memory. Process durability,
+real Android effects, screenshots and prior dependencies and holds remain open.
