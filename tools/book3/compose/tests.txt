@@ -2,3 +2,6 @@
 :surfaces studio/surfaces/CrossShotsTest.kt
 :surfaces studio/surfaces/ArgumentSample.kt
 :surfaces studio/surfaces/grounds/RefusalShotsTest.kt
+:surfaces studio/surfaces/HearingWords.kt
+:surfaces studio/surfaces/RecordPageShotsTest.kt
+:surfaces studio/surfaces/RecordPageTest.kt

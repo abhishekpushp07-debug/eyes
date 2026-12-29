@@ -162,26 +162,15 @@ internal fun SeasonState.replay(
     val result = results[key.episode.dec()]
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
-    val world = result.journal(title, pack)?.let { Replayer.history(pack, start, it, story) }
-    return world?.takeIf { it.result.tells(result) }
+    val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
+    return world?.takeIf { it.result?.tells(result) == true }
 }
 
-/** Attempts know an option only by its number. What it left behind shows that the script still means the same by it. */
-internal fun EpisodeResult?.tells(old: EpisodeResult): Boolean =
-    this != null && attempts == old.attempts && flags == old.flags
-
-private fun EpisodeResult.journal(
-    title: TitlePack,
-    pack: EpisodePack,
-) = try {
-    ReplayCodes(title, pack, this).journal()
-} catch (_: IndexOutOfBoundsException) {
-    null
-} catch (_: NoSuchElementException) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
-}
+/**
+ * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing.
+ */
+internal fun EpisodeResult.tells(old: EpisodeResult): Boolean = attempts == old.attempts && flags.containsAll(old.flags)
 
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
 private fun EpisodePack.finished(): EpisodePack {

@@ -2,6 +2,7 @@ package studio.engine.casefile
 
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.runBlocking
+import studio.engine.director.silent
 import studio.engine.ending.Seasons
 import studio.engine.referenceId
 import studio.engine.session.History
@@ -100,6 +101,14 @@ internal class ChaptersTest {
         assertEquals(FourDays.FIRST, season.book(first.frame(), history).day(dates.first()))
     }
 
+    /** Row by row what the engine gave out, without the silent rows, which only the program reads. */
+    private fun Evening.shown(seen: Int): List<Int> =
+        steps
+            .flatMap { it.emits }
+            .mapNotNull { (it as? Emit.ItemAdded)?.item }
+            .filter { it.seq in FourDays.FIRST..seen && !it.silent }
+            .map { it.seq }
+
     /** The engine has the whole evening in the save while its last rows are still coming. */
     @Test
     fun anEveningInTheSaveIsNotToldBeforeItIsRead() {
@@ -117,7 +126,7 @@ internal class ChaptersTest {
                 val book = runBlocking { history.book(evening.frame(inputs, seen), saved) }
                 assertEquals(number, book.chapters.last().number)
                 val rows = book.chapters.last().rows
-                assertEquals(evening.pack.shown(evening.steps[inputs], seen), rows.map { it.item.seq })
+                assertEquals(evening.shown(seen), rows.map { it.item.seq })
             }
         }
     }
@@ -140,7 +149,7 @@ internal class ChaptersTest {
         for (evening in season.evenings) {
             for (frame in evening.frames()) {
                 val tonight = season.book(frame, history).chapters.last()
-                val shown = evening.pack.shown(evening.steps.last(), frame.view.revealed)
+                val shown = evening.shown(frame.view.revealed)
                 assertEquals(shown, tonight.rows.map { it.item.seq })
             }
         }

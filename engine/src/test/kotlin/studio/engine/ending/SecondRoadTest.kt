@@ -59,6 +59,8 @@ internal class SecondRoadTest {
                 val episode = index.inc()
                 for (record in result.attempts.filter { it.settled != null }) {
                     val cut = file.cut(season.title, season.pack(episode), Turn(episode, record.index, ROADS), LONG)
+                    val shuffled = assertNotNull(cut?.file?.current).seed
+                    assertEquals(result.replay.seed, shuffled, "every list stands in the order he knows")
                     opened(assertNotNull(cut).file, season.title) { first, later ->
                         val name = "question ${record.index} of ${first.episode}"
                         assertEquals(SessionStatus.PLAYING, first.status, name)

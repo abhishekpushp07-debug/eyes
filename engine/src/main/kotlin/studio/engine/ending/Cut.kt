@@ -80,11 +80,8 @@ private fun TitlePack.before(
             }
             inputs++
         }
-    val same =
-        replay is ReplayResult.Finished &&
-            replay.step.world.result
-                .tells(result)
-    return found.takeIf { same }
+    val again = (replay as? ReplayResult.Finished)?.step?.world?.result
+    return found.takeIf { again?.tells(result) == true }
 }
 
 private fun World.asks(question: Int): Boolean = pending.interaction == question || question in pending.optional

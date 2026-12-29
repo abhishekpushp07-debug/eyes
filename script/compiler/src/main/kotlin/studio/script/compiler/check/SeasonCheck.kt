@@ -85,7 +85,8 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
-                PhoneCheck, // 52
+                PhoneCheck,
+                SameCheck, // 52
                 // 53
                 // 54
                 // 57

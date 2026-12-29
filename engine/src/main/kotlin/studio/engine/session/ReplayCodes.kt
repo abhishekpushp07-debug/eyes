@@ -73,12 +73,12 @@ internal class ReplayCodes(
         }
         for ((index, attempt) in after.world.pending.attempts) {
             val prior = before.pending.attempt(index)
-            val selected = attempt.tried.firstOrNull { it !in prior.tried } ?: continue
+            if (attempt.answers.size == prior.answers.size) continue
             when (val answer = attempt.answer) {
                 is ClauseTarget -> composed(index, answer)
-                is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
+                is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
                 is SetOf -> laid(index, answer)
-                else -> write(Input.Choose(index, selected))
+                else -> write(Input.Choose(index, attempt.answers.last().option))
             }
             return
         }
@@ -110,7 +110,7 @@ internal class ReplayCodes(
 
     private fun paper(paper: Target): List<Int>? =
         when (paper) {
-            is Target.Pick -> listOf(ANSWER, paper.index)
+            is Target.Pick -> listOf(ANSWER, paper.option ?: ANY, paper.index)
             is Target.Pin -> listOf(PIN, pins.position(paper.id))
             is Target.File -> listOf(FILE, files.position(paper.id))
             is Target.Line -> listOf(FILE, files.position(paper.file))
@@ -215,7 +215,7 @@ internal class ReplayCodes(
 
             COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
 
-            ANSWER -> Input.Submit(next(), Target.Pick(next()))
+            ANSWER -> Input.Submit(next(), number())
 
             LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
 
@@ -225,9 +225,15 @@ internal class ReplayCodes(
             else -> choices[tag]
         }
 
+    /** The option first and then the place in it, so that an update may add to an earlier option. */
+    private fun Iterator<Int>.number(): Target.Pick {
+        val option = next().takeIf { it != ANY }
+        return Target.Pick(next(), option)
+    }
+
     private fun Iterator<Int>.paper(): Target =
         when (next()) {
-            ANSWER -> Target.Pick(next())
+            ANSWER -> number()
             PIN -> Target.Pin(pins[next()])
             FILE -> Target.File(files[next()])
             else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
@@ -246,6 +252,7 @@ internal class ReplayCodes(
 
     private companion object {
         const val ZERO = 0
+        const val ANY = -1
         const val SEND = -1
         const val PROOF = -2
         const val BOOKMARK = -3
