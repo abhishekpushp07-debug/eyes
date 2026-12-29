@@ -1,0 +1,5 @@
+[rooms]
+call = "highpass=f=350,lowpass=f=3100,lowpass=f=3100,acompressor=threshold=0.2:ratio=1.4:attack=8:release=80"
+speaker = "highpass=f=220,lowpass=f=6300,equalizer=f=2300:t=q:w=1:g=2"
+hall = "aecho=0.8:0.9:63|108:0.26|0.12"
+car = "highpass=f=75,lowpass=f=11500,equalizer=f=240:t=q:w=1:g=1.5"
