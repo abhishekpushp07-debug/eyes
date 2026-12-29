@@ -3,7 +3,13 @@ package studio.engine
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.casefile.FourDays
+import studio.engine.director.DirectorSnapshot
 import studio.engine.director.silent
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
+import studio.engine.session.SessionNotice
+import studio.engine.session.rebuild
 import studio.engine.world.Item
 import studio.engine.world.ThreadState
 import studio.engine.world.World
@@ -14,6 +20,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.SysEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What an evening writes down about the chats, and how the next one opens them. */
@@ -104,5 +111,39 @@ internal class SeasonChatsTest {
             now.toSet(),
         )
         assertTrue(now.size < group.members.size)
+    }
+
+    /** Another wording lets him go on where he was, another build of the evening starts it again. Both know who left. */
+    @Test
+    fun anEveningPlayedAgainAfterACorrectionBeginsWithTheSameFacts() {
+        val evening = FourDays().play().evenings.last()
+        val header = evening.pack.header
+        val began = assertNotNull(evening.carry.facts)
+        val file = SaveFile(title.manifest.id, title.manifest.version)
+        val at = DirectorSnapshot(revealed = evening.world.seq, ended = true)
+        for (structure in listOf(header.structureHash, "another")) {
+            val current =
+                CurrentEpisode(
+                    evening.world.episode,
+                    "before",
+                    structure,
+                    evening.carry,
+                    evening.seed,
+                    evening.journal,
+                    at,
+                )
+            val saved = assertNotNull(SaveCodec.decode(SaveCodec.encode(file.copy(current = current))).getOrNull())
+            val back = assertNotNull(rebuild(title, evening.pack, saved, evening.seed).getOrNull())
+            val again = structure != header.structureHash
+            assertEquals(SessionNotice.EPISODE_RESTARTED_BY_UPDATE.takeIf { again }, back.notice)
+            assertEquals(began, back.step.world.facts)
+            assertEquals(
+                began,
+                back.file
+                    ?.current
+                    ?.carry
+                    ?.facts,
+            )
+        }
     }
 }
