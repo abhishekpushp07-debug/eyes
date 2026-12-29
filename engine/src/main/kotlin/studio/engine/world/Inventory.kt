@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.save.SavedList
@@ -18,6 +20,7 @@ import studio.engine.save.SavedThreadId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.Target
 
 @Serializable
 internal data class PinUse(
@@ -29,10 +32,15 @@ internal data class PinUse(
 }
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class PlayerPin(
     val thread: ThreadId,
     val seq: Int,
     val episode: Int,
+    /** One frame, one phrase or one detail of what stands in the row. Null means the whole row, and that is another pin. */
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val part: Target? = null,
 )
 
 @Serializable
