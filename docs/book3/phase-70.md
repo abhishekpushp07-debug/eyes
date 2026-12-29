@@ -164,7 +164,7 @@ Done when:
 
 ## P70.08 [U] :script:model :script:compiler: Binding a sitting
 
-Depends on: P70.01, S01's registry of tables (P51.02)
+Depends on: P70.01, P51.01, S01's registry of tables (P51.02)
 
 Files: `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/bindings/sittings.md`
 
@@ -185,7 +185,7 @@ Done when:
 
 Depends on: P70.08, S02 `SetOf`, S15's way for `case` in `TargetBinding` (joined)
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt`
 
 `chain(claim, 2, pin(P01), line(register, 4), message(nell, "I closed"))` says: any two of these with different voices carry the claim. It becomes
 one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose

@@ -239,6 +239,7 @@ the tag exists. If the line can be reached on a road without that sentence, the 
 
 Done when:
 - [JVM] QuoteBindingTest: a paper of a later episode is refused; the warning names the branch; a line behind the right condition gives none
+- [JVM] QuoteBindingTest: whoever quotes the paper and could not have seen it on some road (the season's ledger, S03) gives a warning with the road (HOLES G58, G59)
 
 ## P71.13 [U] titles: The key, the two words, the reading
 
@@ -346,6 +347,7 @@ open it. Under the line that quotes him stands his sentence, set as a quotation 
 Done when:
 - [SHOT] QuotedPaperTest: a quotation of one line and of three, struck and not; the paper in the file list and open
 - [JVM] a tap on the quotation opens that line
+- [JVM] two episodes later and after an update that rewords the form, the pin opens the version he signed (HOLES G56)
 
 ## P71.21 [S] :engine: His own line as a proof
 
