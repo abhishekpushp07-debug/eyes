@@ -176,7 +176,7 @@ class RecordingIndexTest {
 }
 
 // Engine-side synthetic producer. Only the read-only destination crosses into the recorder module.
-fun syntheticHit(): studio.engine.search.RecordingDestination {
+fun syntheticSearch(): (String) -> studio.engine.search.RecordingDestination {
     val index = RecordingIndex()
     val take = index.start(ThreadId("studio"), "Studio")
     val at = StoryInstant(31)
@@ -185,5 +185,5 @@ fun syntheticHit(): studio.engine.search.RecordingDestination {
     check(index.reveal(take, 7, at, RecordingRow(250, null, "Amber", true), "selected"))
     check(index.reveal(take, 9, at, RecordingRow(250, ContactId("b"), "Green", false), "last"))
     check(index.stop(take, 600))
-    return checkNotNull(index.playback(index.query(Query("Amber")).single()))
+    return { word -> checkNotNull(index.playback(index.query(Query(word)).single())) }
 }
