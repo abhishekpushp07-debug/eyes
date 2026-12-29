@@ -134,12 +134,43 @@ public class SealedSourceTest {
             }
         }
 
-    /** What the app itself brings along, laid over the assets of the test. */
-    private fun bundle(files: Map<String, ByteArray>) {
-        val apk = File(app.cacheDir, "bundled.apk")
+    /** Nothing here hands the seal its keys: it finds them in the app, or it does not. */
+    @Test
+    public fun whomTheAppTrustsStandsInTheAppItself(): Unit =
+        runTest {
+            val plain = folder.plain(NEWER)
+            val sealed = folder.sealed(plain)
+            folder.install(plain)
+            assertNotNull(source(TitleSeal.of(app)).title(id).getOrNull(), "without a list a plain folder is read")
+            lay("trusted.apk", mapOf(LIST to folder.list.encodeToByteArray()))
+            assertIs<Outcome.Err>(source(TitleSeal.of(app)).title(id))
+            folder.install(sealed)
+            val source = source(TitleSeal.of(app))
+            assertIs<Outcome.Err>(source.title(id))
+            assertTrue(source.admit(id, folder.invitation))
+            assertNotNull(source.title(id).getOrNull())
+            lay("damaged.apk", mapOf(LIST to folder.list.drop(PIECE_OF_A_LINE).encodeToByteArray()))
+            for (files in listOf(plain, sealed)) {
+                folder.install(files)
+                val nobody = source(TitleSeal.of(app))
+                assertIs<Outcome.Err>(nobody.title(id), "a damaged list lets nobody in")
+                assertNull(nobody.lock(id))
+            }
+        }
+
+    /** What the app itself brings along. */
+    private fun bundle(files: Map<String, ByteArray>) =
+        lay("bundled.apk", files.mapKeys { (path, _) -> "titles/mini/$path" })
+
+    /** An archive laid over the assets of the test. The last one wins. */
+    private fun lay(
+        name: String,
+        files: Map<String, ByteArray>,
+    ) {
+        val apk = File(app.cacheDir, name)
         ZipOutputStream(apk.outputStream()).use { zip ->
             for ((path, bytes) in files) {
-                zip.putNextEntry(ZipEntry("assets/titles/mini/$path"))
+                zip.putNextEntry(ZipEntry("assets/$path"))
                 zip.write(bytes)
             }
         }
@@ -179,5 +210,7 @@ public class SealedSourceTest {
         const val NEWER = 3
         const val HALVES = 2
         const val PIECE = 64 * 1024
+        const val LIST = "seal/keys.txt"
+        const val PIECE_OF_A_LINE = 20
     }
 }
