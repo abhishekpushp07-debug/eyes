@@ -1,8 +1,9 @@
 @file:UseSerializers(
+    AssetIdSerializer::class,
     ContactIdSerializer::class,
     FactIdSerializer::class,
     FlagExprSerializer::class,
-    InstantSerializer::class,
+    PinSerializer::class,
     ThreadIdSerializer::class,
 )
 
@@ -12,19 +13,22 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.AssetIdSerializer
 import studio.script.model.ContactIdSerializer
 import studio.script.model.FactIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.ThreadIdSerializer
 import studio.script.model.frozenList
 import studio.script.model.ir.FlagExprSerializer
-import studio.script.model.ir.InstantSerializer
+import studio.script.model.ir.PinSerializer
 
 /**
  * One person came to know one fact. A message makes one row for everybody who can read it, watchers included, so the
@@ -56,27 +60,22 @@ public data class Told(
     val watch: String? = null,
 )
 
-/** At this op somebody does or says what only the fact explains. What the fact is, and whether it is true, never travels. */
-@OptIn(ExperimentalSerializationApi::class)
+/** The paper that hangs on a thing the player keeps. */
 @Serializable
-public data class Acted(
-    val fact: FactId,
-    val who: ContactId,
-    val at: Int,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val given: FlagExpr? = null,
+public data class Label(
+    val pin: PinId,
+    val file: AssetId,
 )
 
-/** Who had a thing, or who had an eye on it, from when to when. [until] is null while he still has it. */
-@OptIn(ExperimentalSerializationApi::class)
-@Serializable
+/**
+ * Who had a thing, or who had an eye on it, from when to when. [until] is null while he still has it. This is the truth
+ * behind a paper, so it stays with the compiler and its checks: a pack holds the paper and never this.
+ */
 public data class Held(
     val thing: String,
     val by: ContactId,
     val from: StoryInstant,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val until: StoryInstant? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val given: FlagExpr? = null,
 )
 
@@ -106,27 +105,22 @@ public fun List<Held>.gaps(
     }
 }
 
-/** Who was told, who had the thing, who was looking, who acted. The table travels in the pack under [NAME]. */
-@OptIn(ExperimentalSerializationApi::class)
+/**
+ * What a pack knows about knowledge. Not in it, because whoever opens a pack could read it: what a fact is about, whether
+ * it is a lie, who acts on it, and in which hour nobody answered for a thing.
+ */
 @Serializable
 @ConsistentCopyVisibility
 public data class LedgerTable private constructor(
     @Serializable(with = FrozenListSerializer::class)
     val told: List<Told>,
     @Serializable(with = FrozenListSerializer::class)
-    val held: List<Held>,
-    @Serializable(with = FrozenListSerializer::class)
-    val watched: List<Held>,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @Serializable(with = FrozenListSerializer::class)
-    val acted: List<Acted> = emptyList(),
+    val labels: List<Label>,
 ) {
     public constructor(
         told: Collection<Told> = emptyList(),
-        held: Collection<Held> = emptyList(),
-        watched: Collection<Held> = emptyList(),
-        acted: Collection<Acted> = emptyList(),
-    ) : this(told.frozenList(), held.frozenList(), watched.frozenList(), acted.frozenList())
+        labels: Collection<Label> = emptyList(),
+    ) : this(told.frozenList(), labels.frozenList())
 
     public companion object {
         public const val NAME: String = "ledger"

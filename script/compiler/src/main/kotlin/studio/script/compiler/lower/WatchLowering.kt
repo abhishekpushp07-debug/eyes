@@ -1,36 +1,41 @@
 package studio.script.compiler.lower
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ThreadId
-import studio.script.compiler.bind.SeasonPoint
-import studio.script.compiler.bind.WatchRow
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.check.MadeTables
+import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.WatchCodes
-import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.check.WatchRow
 import studio.script.model.ir.Op
 import studio.script.model.story.BEFORE_EPISODE
+import studio.script.model.story.DeviceNames
+import studio.script.model.story.StoryLine
 import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchTable
 
 /** What one episode takes from the file of watchers: its rules, and the words for the page of devices. */
 internal class EpisodeWatch(
     val table: WatchTable,
-    val direction: Map<String, JsonObject>,
-)
+    val names: DeviceNames,
+) {
+    fun into(
+        episode: Int,
+        tables: MadeTables,
+    ) {
+        tables.put(episode, WatchTable.TABLE, table)
+        if (names.device.isNotEmpty()) tables.put(episode, DeviceNames.TABLE, names)
+    }
+}
 
 /** The op at which a window opens or shuts. It counts only where it was played, that is in its [branch]. */
 private class Border(
-    val point: SeasonPoint,
+    val episode: Int,
     val pc: Int,
-    val branch: List<FlagExpr.Term>,
-) {
-    /** The last episode in which something lies before this border. */
-    val episode: Int get() = if (point.line == null) point.episode.dec() else point.episode
-}
+    val branch: Set<FlagExpr.Term> = emptySet(),
+)
 
 /**
  * A row between its borders. An episode cannot see which branch an earlier one took, so there the condition says it:
@@ -48,30 +53,30 @@ private class Window(
         shown: (ThreadId) -> Boolean,
     ): WatchRule? {
         val given = if (shut != null && episode > shut.episode) after else carried
-        val opens = episode == open.point.episode
-        if (episode < open.point.episode || given == null) return null
-        return with(row.rule) {
-            WatchRule(
-                id,
-                reader,
-                through,
-                threads.filter(shown).sortedBy { it.value },
-                way,
-                if (opens) open.pc else BEFORE_EPISODE,
-                shut?.pc?.takeIf { episode == shut.point.episode },
-                if (opens) this.given else given.takeIf { it.isNotEmpty() }?.let(::FlagExpr),
-                past,
-            )
-        }
+        val opens = episode == open.episode
+        if (episode < open.episode || given == null) return null
+        return WatchRule(
+            row.id,
+            row.reader,
+            row.through,
+            row.threads.filter(shown).sortedBy { it.value },
+            row.way,
+            if (opens) open.pc else BEFORE_EPISODE,
+            shut?.pc?.takeIf { episode == shut.episode },
+            if (opens) row.given else given.takeIf { it.isNotEmpty() }?.let(::FlagExpr),
+            row.past,
+        )
     }
 }
 
-/** Turns the rows of the season into ops. An episode that no row touches is left out. */
+/** Turns the rows into the tables of one season. An episode that no row touches is left out. */
 internal class WatchLowering(
-    private val season: SeasonTree,
-    episodes: List<LoweredEpisode>,
+    private val input: SeasonInput,
 ) {
-    private val episodes = episodes.associateBy { it.pack.header.episode }.toSortedMap()
+    private val episodes = input.episodes.associateBy { it.pack.header.episode }.toSortedMap()
+    private val seasons =
+        input.source.manifest.seasons
+            .map { it.id }
     private val problems = mutableListOf<Problem>()
 
     fun lower(rows: List<WatchRow>): Outcome<Map<Int, EpisodeWatch>> {
@@ -86,32 +91,29 @@ internal class WatchLowering(
         windows: List<Window>,
     ): EpisodeWatch {
         // A conversation that the season has not opened yet is not named in this pack.
-        val first = season.resolved.threads.first
+        val first = input.tree.resolved.threads.first
         val rules =
-            windows.mapNotNull { window ->
-                window.rule(number) { id -> first[id].let { it == null || it.episode <= number } }?.let {
-                    window.row to
-                        it
-                }
-            }
-        val words =
-            rules.filter { (row) -> row.label.isNotEmpty() }.associate { (row, rule) ->
-                "watch.${rule.id}" to JsonObject(row.label.mapValues { JsonPrimitive(it.value) })
-            }
-        return EpisodeWatch(WatchTable(rules.map { it.second }), words)
+            windows.mapNotNull { it.rule(number) { id -> first[id].let { it == null || it.episode <= number } } }
+        val names = windows.mapNotNull { window -> window.row.name?.let { window.row.id to it } }.toMap()
+        return EpisodeWatch(WatchTable(rules), DeviceNames(names.filterKeys { id -> rules.any { it.id == id } }))
     }
 
+    /** Null when nothing of the row lies in this season. A border in another one is a border outside. */
     private fun window(row: WatchRow): Window? {
-        val open = border(row, row.from) ?: return null
-        val shut = row.until?.let { border(row, it) ?: return null }
+        val here = input.tree.season.id
+        val opensLater = row.from != null && seasons.indexOf(row.from.season) > seasons.indexOf(here)
+        val shutBefore = row.until != null && seasons.indexOf(row.until.season) < seasons.indexOf(here)
+        if (opensLater || shutBefore) return null
+        val open = row.from?.takeIf { it.season == here }?.let(::border) ?: Border(episodes.firstKey(), BEFORE_EPISODE)
+        val shut = row.until?.takeIf { it.season == here }?.let(::border)
         val written =
-            row.rule.given
+            row.given
                 ?.terms
                 .orEmpty()
                 .toSet()
         val carried = written + open.branch
         val last = shut?.episode ?: episodes.lastKey()
-        if (last > open.point.episode && (open.branch - written).any { open.changes(it) }) refuse(row, "opens")
+        if (last > open.episode && (open.branch - written).any { open.changes(it) }) refuse(row, "opens")
         return Window(row, open, shut, carried, shut?.let { after(row, it, carried) })
     }
 
@@ -129,30 +131,34 @@ internal class WatchLowering(
         return left.firstOrNull()?.let { carried + it.opposite() }
     }
 
-    private fun border(
-        row: WatchRow,
-        point: SeasonPoint,
-    ): Border? {
-        val lowered = episodes[point.episode] ?: return null
-        if (point.line == null) return Border(point, FIRST_OP, emptyList())
-        val ops = lowered.pack.ops
-        val pc =
-            lowered.sources.refs.indices.firstOrNull {
-                lowered.sources.refs[it] == point.line &&
-                    ops[it] !is Op.Enter
-            }
-        if (pc != null) return Border(point, pc, ops.conditions()[pc]?.terms.orEmpty())
-        problems.add(
-            invalid(row.ref, "Line ${point.line.line} is never played, so nothing can begin or end there", CODE),
+    private fun border(line: StoryLine): Border {
+        val ops =
+            episodes
+                .getValue(line.episode)
+                .pack.ops
+        val block = ops.blocks()[line.pc]?.let { ops[it] as Op.JumpUnless }
+        return Border(
+            line.episode,
+            line.pc,
+            block
+                ?.expr
+                ?.terms
+                .orEmpty()
+                .toSet(),
         )
-        return null
     }
 
     /** Can an answer after this place still set the flag? Then the condition would not mean the same later on. */
-    private fun Border.changes(term: FlagExpr.Term): Boolean =
-        season.flags.flags[term.flag]
+    private fun Border.changes(term: FlagExpr.Term): Boolean {
+        val line =
+            episodes
+                .getValue(episode)
+                .sources.refs[pc]
+                .line
+        return input.tree.flags.flags[term.flag]
             .orEmpty()
-            .any { SeasonPoint(it.episode, it.ref) > point }
+            .any { it.episode > episode || (it.episode == episode && it.ref.line > line) }
+    }
 
     private fun refuse(
         row: WatchRow,
@@ -160,14 +166,12 @@ internal class WatchLowering(
     ) {
         val message =
             "This window $verb inside a branch, and a later episode cannot see which one was taken. Say it with 'given'"
-        problems.add(invalid(row.ref, message, CODE))
+        problems.add(invalid(row.ref, message, WatchCodes.ROW))
     }
 
     private fun FlagExpr.Term.opposite() = copy(negated = !negated)
 
     private companion object {
-        const val FIRST_OP = 0
         const val ONE = 1
-        val CODE = WatchCodes.ROW
     }
 }

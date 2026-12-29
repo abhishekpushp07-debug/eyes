@@ -1,7 +1,6 @@
 package studio.engine.query
 
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Input
 import studio.kernel.FlagId
 import studio.kernel.StoryClock
@@ -9,28 +8,31 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Op
 import studio.script.model.ir.Resolution
+import studio.script.model.story.DeviceName
+import studio.script.model.story.DeviceNames
 import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
 import kotlin.test.Test
 import kotlin.test.assertEquals
+
+/** The names of the page of devices, as they stand in a pack. */
+internal fun deviceNames(names: Map<String, DeviceName>): Map<String, JsonObject> =
+    mapOf(DeviceNames.TABLE.name to DeviceNames.TABLE.encode(DeviceNames(names)))
 
 // The numbers are items, ops and minutes of the small stories written beside them.
 @Suppress("MagicNumber")
 internal class WatchDevicesTest {
     private val noon = StoryInstant(StoryDate(2020, 3, 2), StoryClock(720))
     private val words =
-        mapOf(
-            "watch.laptop" to page("Lamp desk", "Harbour"),
-            "watch.tablet" to page("Old tablet", "Kitchen"),
-            "watch.torch" to page("Night Light"),
+        deviceNames(
+            mapOf(
+                "laptop" to DeviceName("Lamp desk", "Harbour"),
+                "tablet" to DeviceName("Old tablet", "Kitchen"),
+                "torch" to DeviceName("Night Light"),
+            ),
         )
     private val laptop = rule("laptop", through = PLAYER, given = "-CUT")
     private val tablet = own("tablet", given = "-OFF")
-
-    private fun page(
-        name: String,
-        place: String? = null,
-    ) = JsonObject(listOfNotNull("name" to JsonPrimitive(name), place?.let { "place" to JsonPrimitive(it) }).toMap())
 
     /** A second device of the player: it reads nothing that he does not. */
     private fun own(

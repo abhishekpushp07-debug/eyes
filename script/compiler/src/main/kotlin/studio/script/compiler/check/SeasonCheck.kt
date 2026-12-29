@@ -86,11 +86,13 @@ internal class SeasonRules(
                 // 51
                 // 52
                 // 53
+                WatchBooks,
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64
@@ -109,11 +111,13 @@ internal class SeasonRules(
             listOf<TableMaker>(
                 // 52
                 // 53
+                WatchBooks,
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 // 64

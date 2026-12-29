@@ -7,6 +7,7 @@
 15:21 Harm: Somebody opened Odell's shop in the night. The till is gone. The bell above the door is still there, but nobody heard it.
 15:22 Harm: I swept the counter myself this morning. Flour, two matches, one of his own hairs. Everything into bag 31.
 15:23 Harm: I open the bag just now and there is a glove in it. Grey wool. "Joss", on a tape. Sewn by somebody who is fond of him.
++ P01 | One glove | Grey wool, the right hand. A tape inside: Joss.
 15:24 ME: I sewed that.
 15:24 Harm: I was afraid you would say so.
 15:26 Harm: I am sixty-one. I would remember a glove.

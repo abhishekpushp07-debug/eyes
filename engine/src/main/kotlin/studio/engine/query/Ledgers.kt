@@ -5,7 +5,10 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDirectory
 import studio.script.model.story.LedgerTable
 
 /**
@@ -49,6 +52,21 @@ public object Ledgers {
         frame: SessionState,
         fact: FactId,
     ): PersistentList<Version> = frame.ledger()?.versions(fact) ?: persistentListOf()
+
+    /** The paper that hangs on a thing he keeps, once he can open it. [files] is the directory he sees. */
+    public fun label(
+        frame: SessionState,
+        files: FileDirectory,
+        pin: PinId,
+    ): FileDef? {
+        val labels =
+            frame.view.pack
+                ?.let(LedgerTable.TABLE::of)
+                ?.labels ?: return null
+        if (pin !in frame.visiblePins().held) return null
+        val paper = labels.find { it.pin == pin } ?: return null
+        return files.files.find { it.id == paper.file }
+    }
 
     /** What two sentences have in common, longest run first. */
     public fun shared(

@@ -1,0 +1,44 @@
+# `book/watch.toml`: who reads along
+
+One file for the whole title. A window is somebody who can read a conversation he is not in. Write it once and the phone does the rest:
+the second "online", the read marks, the unread count, the page of open devices. Nothing of it stands in the script.
+
+```toml
+[[watch]]
+id = "laptop"
+reader = "rask"                            # who reads
+through = "tove"                           # on whose account, or on whose phone
+way = "linked"
+over = ["app:chat"]
+from = 'e1 message(tove, "Where did")'     # without it: he read along before the story began
+given = "-CUT"                             # an answer that sets CUT shuts the window
+```
+
+The player can only cut what stands open on the phone in his hand, that is through himself. Any other window he notices by small signs, or
+not at all: then `told` names the line that tells him, and the check refuses a plot that hangs on a window nobody could notice.
+
+`[[watch]]` is one window. `[[device]]` is a second device of the player's own: it stands on the same page, so a row there is no verdict.
+
+| Block | Key | Meaning |
+|---|---|---|
+| `watch` | `id` | Its name for the studio, small letters with hyphens. The player never sees it. |
+| `watch` | `reader` | Who reads along, a contact. |
+| `watch` | `through` | Whose account or phone stands open, a contact of that conversation. |
+| `watch` | `way` | `linked` a second device on the account, `granted` an app that was allowed to, `in-hand` he holds the phone itself. |
+| `watch` | `over` | What he can read: conversations by id, `app:chat` for a whole app, `all` for everything. Never one he is in himself. |
+| `watch` | `from` | The first line he reads. Leave it out if he read along before the story began. |
+| `watch` | `until` | The first line he no longer reads. |
+| `watch` | `given` | Open only while this holds, `-CUT` or `KEPT_LEFT`. |
+| `watch` | `past` | `true` if he can scroll up to what was written before. |
+| `watch` | `told` | The line by which the player can find out when the phone itself shows nothing. |
+| `watch` | `name` | What the page of open devices calls it. Needed for a window through the player himself. |
+| `watch` | `place` | Where that page says it is, or what the app may do. |
+| `device` | `id` | Its name for the studio. |
+| `device` | `name` | What the page calls it. |
+| `device` | `place` | Where the page says it is. |
+| `device` | `from` | The line at which it appears. |
+| `device` | `until` | The line at which it is gone. |
+| `device` | `given` | On the page only while this holds. |
+
+A line that is played in one branch only opens or shuts the window in that branch only. When a later answer could still change that branch,
+the file is refused and `given` has to say it.

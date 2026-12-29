@@ -1,14 +1,13 @@
 package studio.script.compiler.lower
 
-import studio.kernel.Outcome
 import studio.script.compiler.SmallTitle
+import studio.script.compiler.bookFaults
 import studio.script.compiler.check.WatchCodes
-import studio.script.compiler.checkSeason
-import studio.script.compiler.storySource
 import studio.script.model.story.BEFORE_EPISODE
+import studio.script.model.story.DeviceNames
+import studio.script.model.story.WatchTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 @Suppress("MagicNumber") // Lines of a made-up season.
 internal class WatchLoweringTest {
@@ -52,15 +51,14 @@ internal class WatchLoweringTest {
         words: String,
     ) = "[[watch]]\nid = '$id'\nreader = 'runa'\nthrough = 'tove'\nway = 'linked'\nover = ['yard', 'tove']\n$words\n"
 
-    private fun lower(
-        text: String,
-        of: SmallTitle = title,
-    ): Outcome<Map<Int, EpisodeWatch>> =
-        WatchLowering(of.season, of.episodes).lower(assertNotNull(of.read(text).getOrNull()))
-
     private fun good(text: String): Map<Int, EpisodeWatch> {
-        val result = lower(text)
-        return assertNotNull(result.getOrNull(), result.problemsOrEmpty().toString())
+        val checked = title.with("watch" to text)
+        assertEquals(emptyList(), checked.bookFaults())
+        return checked.episodes
+            .mapNotNull { episode ->
+                val names = DeviceNames.TABLE.of(episode.pack) ?: DeviceNames()
+                WatchTable.TABLE.of(episode.pack)?.let { episode.pack.header.episode to EpisodeWatch(it, names) }
+            }.toMap()
     }
 
     /** Episode to `from..until given`, with the borders as lines of the script. */
@@ -76,9 +74,11 @@ internal class WatchLoweringTest {
     @Test
     fun aWindowOverThreeEpisodesStandsInEachOfThem() {
         val text =
-            row("a", "from = 'e2 · message(tove, \"Now\")'\nuntil = 'e4 · message(yard, \"Come\")'\ngiven = '-CUT'")
+            row("a", "from = 'e2 message(tove, \"Now\")'\nuntil = 'e4 message(yard, \"Come\")'\ngiven = '-CUT'")
         assertEquals(mapOf(2 to "4.. -CUT", 3 to "before.. -CUT", 4 to "before..9 -CUT"), shape(text))
-        assertEquals(mapOf(2 to "3..", 3 to "before.."), shape(row("a", "from = 'e2'\nuntil = 'e4'")))
+        val short = "from = 'e2 message(tove, \"He is\")'\nuntil = 'e4 message(rask, \"Now what\")'"
+        assertEquals(mapOf(2 to "3..", 3 to "before..", 4 to "before..3"), shape(row("a", short)))
+        assertEquals(mapOf(1 to "before..", 2 to "before..4"), shape(row("a", "until = 'e2 message(tove, \"Now\")'")))
         val named =
             good(text).mapValues {
                 it.value.table.rules
@@ -92,23 +92,30 @@ internal class WatchLoweringTest {
     @Test
     fun twoWindowsInOneConversationStayTwo() {
         val text =
-            row("a", "from = 'e2'\nuntil = 'e2 · message(tove, \"Now\")'\nname = 'Tablet'") +
-                row("b", "from = 'e2 · message(tove, \"Good\")'")
+            row("a", "from = 'e2 message(tove, \"He is\")'\nuntil = 'e2 message(tove, \"Now\")'\nname = 'Tablet'") +
+                row("b", "from = 'e2 message(tove, \"Good\")'")
         assertEquals("3..4, 11..", shape(text).getValue(2))
-        val words = good(text).mapValues { it.value.direction.map { (key, data) -> "$key $data" } }
-        assertEquals("""watch.a {"name":"Tablet"}""", words.getValue(2).single())
+        val words =
+            good(text).mapValues {
+                it.value.names.device
+                    .map { (id, name) -> "$id $name" }
+            }
+        assertEquals("a DeviceName(name=Tablet, place=)", words.getValue(2).single())
         assertEquals(emptyList(), words.getValue(3) + words.getValue(4) + words.getValue(5))
     }
 
     @Test
     fun aBorderInABranchTakesItsConditionIntoTheNextEpisode() {
-        val lent = row("a", "from = 'e2 · message(tove, \"He opened\")'")
+        val lent = row("a", "from = 'e2 message(tove, \"He opened\")'")
         assertEquals("9.. | before.. LENT | before.. LENT | before.. LENT", shape(lent).values.joinToString(" | "))
-        val back = "until = 'e4 · message(tove, \"I have\")'"
-        assertEquals(mapOf(4 to "3..6", 5 to "before.. -CUT"), shape(row("a", "from = 'e4'\n$back")))
-        val already = shape(row("a", "from = 'e4'\ngiven = '-CUT'\n$back"))
+        val back = "until = 'e4 message(tove, \"I have\")'"
+        assertEquals(
+            mapOf(4 to "3..6", 5 to "before.. -CUT"),
+            shape(row("a", "from = 'e4 message(rask, \"Now what\")'\n$back")),
+        )
+        val already = shape(row("a", "from = 'e4 message(rask, \"Now what\")'\ngiven = '-CUT'\n$back"))
         assertEquals(mapOf(4 to "3..6 -CUT", 5 to "before.. -CUT"), already)
-        val inside = row("a", "from = 'e4 · message(tove, \"I have\")'\nuntil = 'e4 · message(yard, \"Come\")'")
+        val inside = row("a", "from = 'e4 message(tove, \"I have\")'\nuntil = 'e4 message(yard, \"Come\")'")
         assertEquals(mapOf(4 to "6..9"), shape(inside))
     }
 
@@ -132,19 +139,17 @@ internal class WatchLoweringTest {
                 "@ Tove\n10:00 Tove: Three.",
             )
 
-        fun faults(words: String) = lower(row("a", words), more).problemsOrEmpty().map { it.code to it.ref?.line }
+        fun faults(words: String) = more.with("watch" to row("a", words)).bookFaults().map { it.code to it.ref?.line }
         val refused = listOf(WatchCodes.ROW to 1)
-        val two = "'e1 · message(tove, \"Two\")'"
+        val two = "'e1 message(tove, \"Two\")'"
         assertEquals(refused, faults("from = $two"))
-        assertEquals(refused, faults("from = 'e1'\nuntil = $two"))
+        assertEquals(refused, faults("until = $two"))
         assertEquals(emptyList(), faults("from = $two\ngiven = '-CUT'"), "the writer said it himself")
-        assertEquals(emptyList(), faults("from = $two\nuntil = 'e2'"), "it ends before the next episode begins")
     }
 
     @Test
     fun aTitleWithoutTheFileGetsNoTable() {
-        val mini = storySource("_fixtures/mini")
-        val checked = checkSeason(mini, mini.manifest.seasons.single())
-        assertEquals(emptyMap(), WatchLowering(checked.tree, checked.episodes).lower(emptyList()).getOrNull())
+        val checked = title.with()
+        assertEquals(emptyList(), checked.episodes.flatMap { it.pack.tables.keys })
     }
 }
