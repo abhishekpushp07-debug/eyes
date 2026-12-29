@@ -101,10 +101,11 @@ class WatchSkinShotsTest {
         val mini = WatchAppearance("Mini", "dot", clean = listOf(AppId("notes")))
         val plain = draw(WatchSkin.Plain)
         val watched = draw(WatchSkin.Watched("Mini", "dot"))
+        val foreground = phone.resume<String>()
         var state = PhoneUiState<String>(locked = false)
         fun commit(action: PhoneAction<String>, expected: IntArray): WatchSurface.Visit? {
             state = PhoneReducer.reduce(state, action)
-            val visit = phone.bind(state, mini, active = true, legacyLabel = "Mini")
+            val visit = foreground.bind(state, mini, active = true, legacyLabel = "Mini")
             assertArrayEquals(expected, draw(phone.frame))
             return visit
         }

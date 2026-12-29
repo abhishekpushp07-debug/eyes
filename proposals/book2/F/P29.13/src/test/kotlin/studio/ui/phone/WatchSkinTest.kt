@@ -5,9 +5,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import studio.kernel.AppId
 import studio.script.model.WatchAppearance
 import studio.script.model.WatchCondition
 import studio.script.model.WatchDef
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.WatchSkin
 import studio.ui.phone.shell.WatchSurface
 
@@ -140,5 +144,69 @@ class WatchSkinTest {
             current.interrupt()
             assertEquals(plain, phone.frame)
         }
+    }
+
+    @Test
+    fun newestObservationWinsEvenWithinOneVisit() {
+        val visit = phone.show("chat", mini)
+        val delayedOn = visit.queued(true)
+        val delayedOff = visit.queued(false)
+        delayedOn()
+        assertEquals(plain, phone.frame)
+        delayedOff()
+        visit.update(true)
+        delayedOff()
+        assertEquals(marked, phone.frame)
+        val staleOff = visit.queued(false)
+        val freshOn = visit.queued(true)
+        freshOn()
+        staleOff()
+        assertEquals(marked, phone.frame)
+        val staleOn = visit.queued(true)
+        visit.update(false)
+        staleOn()
+        assertEquals(plain, phone.frame)
+    }
+
+    private val state = PhoneReducer.reduce(
+        PhoneUiState<String>(locked = false),
+        PhoneAction.OpenApp(AppId("chat"), "inbox"),
+    )
+    private val appearance = WatchAppearance<AppId>("Mini", "dot")
+
+    @Test
+    fun stoppedCollectorCannotRebindOrDisposeItsReplacement() {
+        val first = phone.resume<String>()
+        val late = checkNotNull(first.bind(state, appearance, true)).queued(true)
+        first.interrupt()
+        assertEquals(plain, phone.frame)
+        assertNull(first.bind(state, appearance, true))
+        val next = phone.resume<String>()
+        val current = checkNotNull(next.bind(state, appearance, false))
+        late()
+        assertEquals(plain, phone.frame)
+        current.queued(true)()
+        first.interrupt()
+        assertNull(first.bind(null, null, false))
+        assertEquals(marked, phone.frame)
+        phone.resume<String>()
+        assertEquals(plain, phone.frame)
+        assertNull(next.bind(state, appearance, true))
+    }
+
+    @Test
+    fun visibilityMatchesTheShellThroughOpeningAndRemoval() {
+        val foreground = phone.resume<String>()
+        for (opening in listOf(0.49f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            val visit = checkNotNull(foreground.bind(state, appearance, true, opening = 0.5f))
+            assertEquals(marked, phone.frame)
+            val pending = visit.queued(true)
+            assertNull(foreground.bind(state, appearance, true, opening = opening))
+            pending()
+            assertEquals(plain, phone.frame)
+        }
+        checkNotNull(foreground.bind(state, appearance, true))
+        assertNull(foreground.bind(null, appearance, true))
+        assertEquals(plain, phone.frame)
     }
 }

@@ -34,19 +34,39 @@ internal class WatchSurface(private val plainLabel: String) {
     var frame = plain
         private set
 
-    /** Project each committed shell change. Covered apps can still be at the top of the stack. */
-    fun bind(
-        state: PhoneUiState<*>,
-        appearance: WatchAppearance<AppId>?,
-        active: Boolean,
-        legacyLabel: String = plainLabel,
-    ): Visit? {
-        val route = state.current as? PhoneRoute.App
-        if (route == null || state.locked || state.scene != null || state.modal?.coversContext == true) {
-            current?.interrupt()
-            return null
+    private var foreground: Foreground<*>? = null
+
+    /** Once per RESUMED interval above the predictive-back layers. */
+    fun <R> resume(): Foreground<R> {
+        current?.interrupt()
+        return Foreground<R>().also { foreground = it }
+    }
+
+    inner class Foreground<R> {
+        // Reuse the shell's opening, overlay and lock rules without sending a second focus intent.
+        private val visibility = FocusReporter<R, Any>({ app, _ -> app }, { Unit }, {})
+
+        fun bind(
+            state: PhoneUiState<R>?,
+            appearance: WatchAppearance<AppId>?,
+            active: Boolean,
+            legacyLabel: String = plainLabel,
+            opening: Float = 1f,
+        ): Visit? {
+            if (foreground !== this) return null
+            val app = visibility.visibleContext(state, opening) as? AppId
+            if (app == null) {
+                current?.interrupt()
+                return null
+            }
+            return show(app, appearance, legacyLabel, active)
         }
-        return show(route.app, appearance, legacyLabel, active)
+
+        fun interrupt() {
+            if (foreground !== this) return
+            foreground = null
+            current?.interrupt()
+        }
     }
 
     /** Capture this visit in the condition subscription, including on re-entry to the same app. */
@@ -68,8 +88,19 @@ internal class WatchSurface(private val plainLabel: String) {
     }
 
     inner class Visit internal constructor(private val off: Frame, private val on: Frame) {
+        private var pending: Any? = null
+
+        /** Capture on the UI thread before posting. Only the newest observation can paint, once. */
+        fun queued(active: Boolean): () -> Unit {
+            val token = Any()
+            pending = token
+            return { if (pending === token) update(active) }
+        }
+
         fun update(active: Boolean) {
-            if (current === this) frame = if (active) on else off
+            if (current !== this) return
+            pending = null
+            frame = if (active) on else off
         }
 
         fun interrupt() {

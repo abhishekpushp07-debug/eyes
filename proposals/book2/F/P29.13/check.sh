@@ -6,6 +6,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 shell="$root/ui/phone/src/main/kotlin/studio/ui/phone/shell"
 sed '/^import androidx.compose/d; /^@Immutable/d' "$shell/PhoneUiState.kt" > "$out/PhoneUiState.kt"
+sed '/^import androidx.compose/d; /^@Stable/d' "$shell/FocusReporter.kt" > "$out/FocusReporter.kt"
 # Only substitute the list implementation. Use all decisions in the reference shell reducer.
 cat > "$out/Lists.kt" <<'KOTLIN'
 package kotlinx.collections.immutable
