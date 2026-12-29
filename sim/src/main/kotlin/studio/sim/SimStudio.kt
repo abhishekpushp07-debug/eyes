@@ -11,6 +11,7 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.Step
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
@@ -77,24 +78,11 @@ public class SimStudio(
         )
     }
 
-    /** An episode at the writer's desk, begun as the shortest right play of the earlier ones leaves it. */
+    /** An episode of a title for the writer's desk. */
     public fun desk(
         title: String,
         episode: Int,
-    ): DeskRun? {
-        val inputs = input(title) ?: return null
-        val author = source(inputs.title.manifest.id.value)
-        val source = traced(inputs, author)?.getOrNull(episode.dec()) ?: return null
-        val script =
-            Files.readAllLines(
-                author.resolve(
-                    source.sources.refs
-                        .first()
-                        .file,
-                ),
-            )
-        return DeskRun(inputs.title, source, inputs.carry(episode) ?: return null, script)
-    }
+    ): Outcome<DeskBook> = TitleId.of(title).flatMap { DeskBook.open(source(it.value), episode) }
 
     /** Compiled packs with the lines of their source, when both come from the same script. */
     private fun traced(

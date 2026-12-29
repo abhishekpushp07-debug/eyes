@@ -2,15 +2,22 @@ package studio.desk
 
 import studio.engine.vm.Input
 import studio.engine.world.Status
+import studio.sim.DeskBook
 import studio.sim.DeskFrame
 import studio.sim.DeskRoad
 import studio.sim.DeskRun
 
 /** The hands at the desk. A run is for one thread at a time: [DeskRobot] is the only one that plays. */
 internal class DeskPlay(
-    private val run: DeskRun,
+    book: DeskBook,
     private val title: String,
 ) {
+    private val pen = DeskPen(book)
+    private val run: DeskRun get() = pen.book.run
+
+    /** The files that the page may ask for, by their names. */
+    val media: Map<String, Medium> get() = pen.table.media
+
     /** The moves so far and, after steps back, those that lie ahead. */
     private var road = emptyList<Input>()
 
@@ -49,14 +56,43 @@ internal class DeskPlay(
         return view(if (refused.isEmpty()) words else "$words · A fault to report, the engine refused: $refused")
     }
 
-    /** Forces a flag to the other side. An answer on this road may still set it again. */
+    /** Forces a flag to the other side. What is answered on this road may still set it again. */
     fun flip(index: Int): DeskView {
         val flag = run.flags.getOrNull(index) ?: return view()
         val on = flag !in run.frame.step.world.flags
-        run.force(flag, on)
-        val kept = (flag in run.frame.step.world.flags) == on
-        return view(if (kept) "" else "An answer on this road sets ${flag.value}, so it cannot be off here")
+        val whole = run.force(flag, on)
+        val words =
+            when {
+                (flag in run.frame.step.world.flags) != on -> {
+                    "An answer on this road sets ${flag.value}, so it cannot be off here"
+                }
+
+                whole -> {
+                    ""
+                }
+
+                else -> {
+                    "With this flag the road ends at line ${run.frame.lines.now.line}. Flip it back and the desk returns"
+                }
+            }
+        return view(words)
     }
+
+    /** Shows what the file would say with this touch. Nothing is written yet. */
+    fun point(touch: Touch): DeskView {
+        pen.point(touch)
+        return view()
+    }
+
+    /** The hand lets go of what it pointed at. */
+    fun drop(): DeskView {
+        pen.drop()
+        return view()
+    }
+
+    fun write(): DeskView = view(pen.write())
+
+    fun undo(): DeskView = view(pen.undo())
 
     fun view(message: String = ""): DeskView {
         val frame = run.frame
@@ -71,6 +107,7 @@ internal class DeskPlay(
                 frame.moves.mapIndexed { index, move -> Line(move.label, "${index.inc()}", Look.SEEN) },
                 flags(frame),
                 held.map { Line(run.title(it), it.value, Look.SEEN) },
+                pen.view(),
             ),
             talk(frame.step.world.status),
             message,
@@ -86,7 +123,7 @@ internal class DeskPlay(
                 Status.FAULTED -> "The engine stopped here with a fault"
                 Status.RUNNING -> talk.question ?: "What comes next"
             }
-        return Talk(talk.place, talk.rows.map { Row(it.side, it.text, it.name, it.time) }, question)
+        return talk.view(question)
     }
 
     private fun script(frame: DeskFrame): List<Line> {

@@ -3,10 +3,15 @@ package studio.desk
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.SecureRandom
 import java.util.HexFormat
+import java.util.concurrent.Executors
 
 /**
  * Serves the desk to the browser of this computer and to nobody else. It shows drafts that nobody has read yet, and every
@@ -22,16 +27,20 @@ internal class DeskServer(
 
     /** The page may run its own script, wear its own style and talk to this server. Everything else is closed to it. */
     private val policy =
-        "default-src 'none'; script-src 'nonce-$pass'; style-src 'nonce-$pass'; connect-src 'self'; img-src data:; " +
-            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'nonce-$pass'; style-src 'nonce-$pass'; connect-src 'self'; " +
+            "img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     private val page =
-        checkNotNull(javaClass.getResource("/studio/desk.html"))
-            .readText()
+        resource("desk.html")
             .replace("{{colors}}", colors.css)
             .replace("{{pass}}", pass)
+            .replace("{{point}}", resource("point.js"))
+
+    /** A thread for each call, so that a program that sends half a call and waits holds up nobody but itself. */
+    private val callers = Executors.newCachedThreadPool()
     private val server =
         HttpServer.create(InetSocketAddress(InetAddress.getByName(HERE), FREE_PORT), USUAL).also {
             it.createContext("/") { call -> call.use(::serve) }
+            it.executor = callers
         }
     private val host = "$HERE:${server.address.port}"
 
@@ -43,6 +52,7 @@ internal class DeskServer(
 
     override fun close() {
         server.stop(AT_ONCE)
+        callers.shutdownNow()
         robot.close()
     }
 
@@ -50,10 +60,14 @@ internal class DeskServer(
         val path = exchange.requestURI.path.orEmpty()
         val known = exchange.requestHeaders["Host"] == listOf(host) && path.startsWith("/$word/")
         val asked = "${exchange.requestMethod} ${path.removePrefix("/$word/")}"
-        val reply = if (known) reply(asked) else Reply(FORBIDDEN)
-        val body = reply.body.toByteArray()
+        val seen =
+            exchange.requestURI.query
+                ?.removePrefix("turn=")
+                ?.toIntOrNull()
+        val reply = if (known) reply(asked, seen, exchange.requestBody) else Reply(FORBIDDEN)
+        val body = reply.body
         exchange.responseHeaders.apply {
-            set("Content-Type", "${reply.type}; charset=utf-8")
+            set("Content-Type", reply.type)
             set("Content-Security-Policy", policy)
             for ((name, value) in GUARDS) set(name, value)
         }
@@ -61,32 +75,81 @@ internal class DeskServer(
         if (body.isNotEmpty()) exchange.responseBody.write(body)
     }
 
-    private fun reply(asked: String): Reply =
+    private fun reply(
+        asked: String,
+        seen: Int?,
+        body: InputStream,
+    ): Reply =
         when {
-            asked == "GET " -> Reply(FINE, page, "text/html")
-            asked == "GET state" || hand(asked) -> Reply(FINE, Json.encodeToString(robot.view), "application/json")
+            asked == "GET " -> Reply("text/html", page)
+            asked.startsWith(MEDIA) -> medium(asked.removePrefix(MEDIA))
+            asked == "POST point" -> if (point(body)) state() else Reply(WRONG)
+            asked == "GET state" || hand(asked) || hand(asked, seen ?: NEVER) -> state()
             else -> Reply(UNKNOWN)
         }
 
+    private fun state() = Reply("application/json", Json.encodeToString(robot.view))
+
+    /** A picture or a clip of the title by its name. A name that is not among them leads nowhere, whatever it looks like. */
+    private fun medium(name: String): Reply {
+        val medium = robot.media[name] ?: return Reply(UNKNOWN)
+        return try {
+            Reply(FINE, Files.newInputStream(medium.path, NOFOLLOW_LINKS).use(InputStream::readAllBytes), medium.type)
+        } catch (_: IOException) {
+            Reply(UNKNOWN)
+        }
+    }
+
+    /** False when this is not what the page sends. */
+    private fun point(body: InputStream): Boolean {
+        val touch =
+            try {
+                Json.decodeFromString<Touch>(body.readNBytes(LONGEST).decodeToString())
+            } catch (_: IllegalArgumentException) {
+                return false
+            }
+        robot.hand { point(touch) }
+        return true
+    }
+
     /** Gives a hand to the robot, such as `POST go/12`. False when there is none of that name. */
     private fun hand(asked: String): Boolean {
-        val number = asked.substringAfter('/', "0").toIntOrNull() ?: return false
+        val number = number(asked) ?: return false
         when (asked.substringBefore('/')) {
             "POST go" -> robot.hand("Looking for a road to line ${number.inc()} …") { go(number) }
-            "POST answer" -> robot.hand { answer(number) }
-            "POST flag" -> robot.hand { flip(number) }
             "POST back" -> robot.hand { back() }
             "POST forth" -> robot.hand { forth() }
+            "POST drop" -> robot.hand { drop() }
             else -> return false
         }
         return true
     }
 
+    /** The hands that mean what the page showed when they were raised: this answer, this flag, this draft. */
+    private fun hand(
+        asked: String,
+        seen: Int,
+    ): Boolean {
+        val number = number(asked) ?: return false
+        when (asked.substringBefore('/')) {
+            "POST answer" -> robot.hand(seen = seen) { answer(number) }
+            "POST flag" -> robot.hand(seen = seen) { flip(number) }
+            "POST write" -> robot.hand("Writing and compiling …", seen) { write() }
+            "POST undo" -> robot.hand("Taking it back …", seen) { undo() }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun number(asked: String): Int? = asked.substringAfter('/', "0").toIntOrNull()
+
     private class Reply(
         val status: Int,
-        val body: String = "",
+        val body: ByteArray = byteArrayOf(),
         val type: String = "text/plain",
-    )
+    ) {
+        constructor(type: String, words: String) : this(FINE, words.toByteArray(), "$type; charset=utf-8")
+    }
 
     private companion object {
         init {
@@ -101,8 +164,16 @@ internal class DeskServer(
         const val BYTES = 16
         const val FINE = 200
         const val FORBIDDEN = 403
+        const val WRONG = 400
         const val UNKNOWN = 404
+        const val MEDIA = "GET media/"
+
+        /** The bytes of an outline that a hand drew for a whole minute. */
+        const val LONGEST = 262_144
         const val NOTHING = -1L
+
+        /** The turn of a hand that does not say what it saw. */
+        const val NEVER = -1
         val GUARDS =
             mapOf(
                 "Cache-Control" to "no-store",
@@ -110,6 +181,9 @@ internal class DeskServer(
                 "Referrer-Policy" to "no-referrer",
                 "X-Content-Type-Options" to "nosniff",
             )
+
+        fun resource(name: String): String =
+            checkNotNull(DeskServer::class.java.getResource("/studio/$name")).readText()
 
         fun random(): String = HexFormat.of().formatHex(ByteArray(BYTES).also(SecureRandom()::nextBytes))
     }

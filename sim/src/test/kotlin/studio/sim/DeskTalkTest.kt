@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 internal class DeskTalkTest {
-    private val desk = assertNotNull(SimStudio(Fixtures.repoRoot()).desk("mini", 1))
+    private val desk = assertNotNull(SimStudio(Fixtures.repoRoot()).desk("mini", 1).getOrNull()).run
 
     @Test
     fun aChatShowsWhoSaidWhatAndTheQuestionThatIsOpen() {

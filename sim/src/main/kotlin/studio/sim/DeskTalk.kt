@@ -16,11 +16,13 @@ import studio.script.model.pack.TitlePack
 /** The side of the screen a row stands on. A note stands in the middle: an event, a narration, a pin. */
 public enum class DeskSide { THEM, YOU, NOTE }
 
+/** [line] is where it stands in the script. What an answer brought has the line of that. */
 public class DeskRow internal constructor(
     public val side: DeskSide,
     public val text: String,
     public val name: String? = null,
     public val time: String? = null,
+    public val line: Int? = null,
 )
 
 /** What the phone shows at this moment: the place, all that stands there so far, and the question that is open. */
@@ -38,10 +40,21 @@ internal class DeskWords(
 ) {
     private val lexicon = Lexicons.layered(title.lexicon).value
 
-    fun talk(steps: List<Step>): DeskTalk {
-        val emits = steps.flatMap { it.emits }
-        val added = emits.filterIsInstance<Emit.ItemAdded>()
-        val place = emits.mapNotNull(::context).lastOrNull() ?: OpContext.InScene
+    fun talk(steps: List<Step>): DeskTalk = talk(steps, place(steps))
+
+    fun talks(steps: List<Step>): List<DeskTalk> {
+        val places = steps.flatMap { it.emits }.filterIsInstance<Emit.ItemAdded>().map { it.context }
+        return (listOf(place(steps)) + places).distinct().map { talk(steps, it) }.filter { it.rows.isNotEmpty() }
+    }
+
+    private fun place(steps: List<Step>): OpContext =
+        steps.flatMap { it.emits }.mapNotNull(::context).lastOrNull() ?: OpContext.InScene
+
+    private fun talk(
+        steps: List<Step>,
+        place: OpContext,
+    ): DeskTalk {
+        val added = steps.flatMap { it.emits }.filterIsInstance<Emit.ItemAdded>()
         val world = steps.last().world
         val items =
             when (place) {
@@ -70,14 +83,15 @@ internal class DeskWords(
     ): DeskRow {
         val from = (item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from
         val words = words(item, pc)
-        if (from == null) return DeskRow(DeskSide.NOTE, words)
+        val line = pc?.let { episode.sources.refs[it].line }
+        if (from == null) return DeskRow(DeskSide.NOTE, words, line = line)
         val time = item.at?.clock?.format()
-        if (from == player) return DeskRow(DeskSide.YOU, words, time = time)
+        if (from == player) return DeskRow(DeskSide.YOU, words, time = time, line = line)
         val name =
             title.cast.contacts
                 .find { it.id == from }
                 ?.name
-        return DeskRow(DeskSide.THEM, words, name.takeIf { group }, time)
+        return DeskRow(DeskSide.THEM, words, name.takeIf { group }, time, line)
     }
 
     private fun words(

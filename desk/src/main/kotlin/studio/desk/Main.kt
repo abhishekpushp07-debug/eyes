@@ -15,11 +15,11 @@ public fun main(args: Array<String>) {
     val words = args.filterNot { it.startsWith("--") }
     val title = words.firstOrNull() ?: stop(USE)
     val episode = words.getOrNull(FIRST)?.let { it.toIntOrNull() ?: stop(USE) } ?: FIRST
-    val run =
-        SimStudio(Path.of("").toAbsolutePath()).desk(title, episode)
-            ?: stop("Compile $title first, or choose an episode it has: ./gradlew compileTitles")
-    val dark = if ("--light" in args) false else "--dark" in args || run.phone.dark
-    val server = DeskServer(DeskRobot(DeskPlay(run, "$title · episode $episode")), DeskColors(run.phone, dark))
+    val found = SimStudio(Path.of("").toAbsolutePath()).desk(title, episode)
+    val book = found.getOrNull() ?: stop(found.faults().joinToString("\n"))
+    val phone = book.run.phone
+    val dark = if ("--light" in args) false else "--dark" in args || phone.dark
+    val server = DeskServer(DeskRobot(DeskPlay(book, "$title · episode $episode")), DeskColors(phone, dark))
     System.out.appendLine("The desk is open until you stop it with Ctrl+C: ${server.address}")
     browse(server.address)
 }

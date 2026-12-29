@@ -55,13 +55,28 @@ public class DeskRun internal constructor(
     private val forced = mutableMapOf<FlagId, Boolean>()
     private val moves = mutableListOf<Move<Input>>()
     private val lost = mutableSetOf<Input>()
+
+    /** The road before the last flag, and how much of it that flag has left. */
+    private var whole = emptyList<Move<Input>>()
+    private var cut = emptyList<Move<Input>>()
     private val steps = mutableListOf(opening())
     private val words = DeskWords(title, episode, script)
     private val choices: List<Move<Input>> get() =
         VmMoves.valid(pack, steps.last(), Rng(SAMPLE), title.manifest.vocab)
 
+    internal val header get() = pack.header
     public val phone: PhoneProfile get() = title.manifest.phone
     public val talk: DeskTalk get() = words.talk(steps)
+
+    /** Every place where something stands by now, as the player would find it there, the open one first. */
+    public val talks: List<DeskTalk> get() = words.talks(steps)
+
+    /** The questions that are answered by touching something, and those of them that are open now. */
+    public val questions: List<DeskQuestion> = episode.pointed()
+    public val asked: List<DeskQuestion> get() {
+        val pending = steps.last().world.pending
+        return questions.filter { it.number == pending.interaction || it.number in pending.optional }
+    }
 
     /** Moves that the robot found on its way to a line and the engine refused. Each one is a fault to report. */
     public val refused: Set<Input> get() = lost.toSet()
@@ -119,22 +134,42 @@ public class DeskRun internal constructor(
 
     /**
      * Starts the episode as if an earlier one had left the flag so, and plays the same moves as far as they still go.
-     * Only one of [flags] can be forced: any other name is a slip that would change nothing.
+     * Only one of [flags] can be forced: any other name is a slip that would change nothing. False when a move no longer
+     * fits: the run stands where the road ends. From there the next flag tries the whole road again.
      */
     public fun force(
         flag: FlagId,
         on: Boolean,
-    ) {
+    ): Boolean {
         require(flag in flags) {
             val nearest = nearestKey(flag.value, flags.map { it.value })?.let { ". The nearest is $it" }
             "No flag ${flag.value} plays a part in this episode${nearest.orEmpty()}"
         }
         if (on == flag in carry.flags) forced.remove(flag) else forced[flag] = on
-        val again = moves.toList()
+        val again = whole.takeIf { moves == cut } ?: moves.toList()
         moves.clear()
         steps.clear()
         steps.add(opening())
-        for (move in again) if (!accept(move)) break
+        whole = again
+        cut = again.takeWhile(::accept)
+        return cut == whole
+    }
+
+    /**
+     * Plays what [before] played, the same episode before the writer changed it, as far as that still goes. The answer to a
+     * question may be a touch on something else by now. Where the moves break off, the shortest road leads on to the same line.
+     */
+    internal fun follow(before: DeskRun) {
+        forced.putAll(before.forced.filterKeys(flags::contains))
+        rewind(OPENING)
+        steps[OPENING] = opening()
+        for (old in before.moves) {
+            val same = choices.filter { it.key == old.key }
+            val move = same.find { it.input == old.input } ?: same.firstOrNull { old.key != null }
+            if (move == null || !accept(move)) break
+        }
+        val line = before.frame.lines.now
+        if (frame.lines.now != line) to(line)
     }
 
     /** The lines that move brought: the answer itself, then what came of it. */
