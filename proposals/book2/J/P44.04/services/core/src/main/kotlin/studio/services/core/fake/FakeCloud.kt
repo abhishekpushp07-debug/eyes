@@ -159,8 +159,19 @@ public class FakeCloud private constructor(
             }
         }
 
-        override suspend fun download(): CloudResult<ByteArray> = dispatch {
-            val bytes = store.saves[title]?.save?.second ?: return@dispatch Failure.Missing
+        suspend fun <T> read(admit: () -> Boolean, action: () -> CloudResult<T>): CloudResult<T> {
+            val context = currentCoroutineContext()
+            return dispatch {
+                if (!admit()) return@dispatch Failure.ConsentRequired
+                context.ensureActive()
+                invalid(Operation.Read) ?: action()
+            }
+        }
+
+        override suspend fun download(): CloudResult<ByteArray> = download { true }
+
+        override suspend fun download(admit: () -> Boolean): CloudResult<ByteArray> = read(admit) {
+            val bytes = store.saves[title]?.save?.second ?: return@read Failure.Missing
             downloadedBytes += bytes.size
             Success(bytes.copyOf())
         }
@@ -194,8 +205,10 @@ public class FakeCloud private constructor(
         }
     }
 
-    override suspend fun offer(title: TitleId): CloudResult<CloudOffer> =
-        observe(title).run { dispatch { Success(this) } }
+    override suspend fun offer(title: TitleId): CloudResult<CloudOffer> = offer(title) { true }
+
+    override suspend fun offer(title: TitleId, admit: () -> Boolean): CloudResult<CloudOffer> =
+        observe(title).run { read(admit) { Success(this) } }
 
     override suspend fun peek(title: TitleId): CloudResult<CloudMeta?> =
         observe(title).run { dispatch { Success(meta) } }

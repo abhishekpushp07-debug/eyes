@@ -131,3 +131,16 @@ removal. Earlier refusals and script failures skip admission. No suspension
 or reentry is allowed between the local decision and the conditional removal.
 False preserves the remote copy. Never fall back to an unguarded operation.
 An unknown outcome after admission still requires the local revision floor.
+
+## Conditional restore reads
+
+For a new installation use the guarded overloads of `offer(title, admit)`
+and `download(admit)`. A metadata lookup and a player's decision to continue
+are two separate actions. Check the applicable authority at entry and again
+in each synchronous callback. Keep the same signed-in profile, client, title,
+setting revision and remote revision through preparation. The fake calls
+admission once after a successful preparation, immediately before returning
+metadata or copying bytes. Refusal returns ConsentRequired. A provider
+without this boundary returns Conflict. Never retry through the raw methods.
+The reads leave the local upload choice unanswered. Test on a serialized
+owner with synthetic data only. Real conditional reads remain open.

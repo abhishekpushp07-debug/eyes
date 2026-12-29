@@ -761,4 +761,78 @@ class FakeCloudTest {
         check(b.delete(title) is Success)
         check(!deleted.isCurrent())
     }
+
+    @Test
+    fun metadataAndAcceptedDownloadHaveSeparateAdmissionAfterPreparation() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        var allowed = true
+        var calls = 0
+        val admit = {
+            calls++
+            allowed
+        }
+        a.enqueue {
+            allowed = false
+            null
+        }
+        check(a.offer(title, admit) == Failure.ConsentRequired)
+        check(calls == 1 && a.downloadedBytes == 0L)
+        allowed = true
+        val seen = (a.offer(title, admit) as Success).value
+        check(seen.meta == meta && calls == 2 && a.downloadedBytes == 0L)
+        a.enqueue {
+            allowed = false
+            null
+        }
+        check(seen.download(admit) == Failure.ConsentRequired)
+        check(calls == 3 && a.downloadedBytes == 0L)
+        allowed = true
+        check((seen.download(admit) as Success).value.contentEquals(bytes))
+        check(calls == 4 && a.downloadedBytes == bytes.size.toLong())
+        check(a.consent(title) == null && a.uploadAttempts == 0)
+        check(seen.upload(bytes, meta) == Failure.ConsentRequired)
+    }
+
+    @Test
+    fun aRetiredOrFailedReadNeverInvokesAdmission() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val seen = (a.offer(title) { true } as Success).value
+        a.enqueue { Failure.Offline }
+        check(seen.download { error("offline") } == Failure.Offline)
+        a.enqueue {
+            check(b.upload(title, bytes, meta) == Success(Unit))
+            null
+        }
+        check(seen.download { error("replaced") } == Failure.Conflict)
+        a.enqueue {
+            a.allow()
+            null
+        }
+        check(a.offer(title) { error("new setting") } == Failure.Conflict)
+        val pending = (a.offer(title) { true } as Success).value
+        a.enqueue {
+            phone.connect(store)
+            null
+        }
+        check(pending.download { error("new client") } == Failure.Conflict)
+        check(a.downloadedBytes == 0L && a.uploadAttempts == 0)
+    }
+
+    @Test
+    fun cancellationAtAdmissionCopiesNothing() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val seen = (a.offer(title) { true } as Success).value
+        val work = async {
+            val job = checkNotNull(coroutineContext[kotlinx.coroutines.Job])
+            seen.download {
+                job.cancel()
+                true
+            }
+        }
+        work.join()
+        check(work.isCancelled && a.downloadedBytes == 0L && a.consent(title) == null)
+    }
 }

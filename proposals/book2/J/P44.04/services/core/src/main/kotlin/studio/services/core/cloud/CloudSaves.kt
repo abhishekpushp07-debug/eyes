@@ -33,6 +33,10 @@ public interface CloudSaves {
 /** Retain this result with the displayed summary until the player acts. */
 public interface CloudOffers : CloudSaves {
     public suspend fun offer(title: TitleId): CloudResult<CloudOffer>
+
+    /** Ask once at the actual metadata read, after any preparation. No unguarded fallback. */
+    public suspend fun offer(title: TitleId, admit: () -> Boolean): CloudResult<CloudOffer> =
+        CloudResult.Failure.Conflict
 }
 
 /** Invoke once around the immediate adapter submission. Await any returned receipt outside this call. */
@@ -56,6 +60,9 @@ public interface CloudOffer {
     public fun isCurrent(): Boolean
 
     public suspend fun download(): CloudResult<ByteArray>
+
+    /** Require separate admission for the exact accepted observation, immediately before reading bytes. */
+    public suspend fun download(admit: () -> Boolean): CloudResult<ByteArray> = CloudResult.Failure.Conflict
 
     public suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit>
 
