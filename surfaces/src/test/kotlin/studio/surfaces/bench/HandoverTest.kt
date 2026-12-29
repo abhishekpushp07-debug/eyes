@@ -138,6 +138,7 @@ internal class HandoverTest {
             var unders = 0
             override val run = MutableStateFlow(BenchRun.RESTS)
             override val now get() = run.value
+            override val mute = MutableStateFlow(false)
             private var stood = 0L
             private var runs = false
 

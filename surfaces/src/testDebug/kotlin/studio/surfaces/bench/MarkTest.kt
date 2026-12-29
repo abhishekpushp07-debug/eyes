@@ -2,6 +2,7 @@ package studio.surfaces.bench
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -170,7 +171,15 @@ internal class MarkTest {
     }
 
     @Test
-    fun aPinMovesNoFader() {
+    fun aPinMovesNoFader() = staysAsHigh({ markBar(it, {}) }) { pin() }
+
+    @Test
+    fun aLaidHourMovesNoFader() = staysAsHigh({ clockBar(it) {} }) { lay(knownHours.first()) }
+
+    private fun staysAsHigh(
+        bar: @Composable (BenchDesk) -> Unit,
+        play: BenchDesk.() -> Unit,
+    ) {
         for ((scale, language) in listOf(1f, 1.15f, 1.3f, 1.5f, 2f).flatMap {
             listOf(
                 it to "en",
@@ -183,12 +192,12 @@ internal class MarkTest {
             fingerScreen({
                 CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
                     Box(Modifier.width(328.dp).onSizeChanged { high = it.height }) {
-                        benchWords(language) { markBar(desk, {}) }
+                        benchWords(language) { bar(desk) }
                     }
                 }
             }) {
                 val before = high
-                desk.pin()
+                desk.play()
                 pause(100)
                 assertEquals(before, high, "$language, letters at $scale")
             }
@@ -202,7 +211,7 @@ internal class MarkTest {
 
         fun saying(mix: Mix) =
             (0L until bench.lengthMs step 20L).filter { at ->
-                bench.page(at, false, mix).plain.any { it.text == words }
+                bench.page(at, mix).plain.any { it.text == words }
             }
         assertEquals(emptyList(), saying(Mix()), "somebody speaks over it")
         val seen = saying(Mix(voice = 40))

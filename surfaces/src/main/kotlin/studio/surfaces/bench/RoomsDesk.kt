@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import studio.kernel.AssetId
 import studio.script.model.ir.Target
+import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 
 /** Two rooms in turn, as the bench needs their sound. Main thread only. */
@@ -19,6 +20,9 @@ public interface RoomTurns : AutoCloseable {
 
     /** This phone cannot play them. Pictures and words go on under the finger. */
     public val broken: Flow<Boolean>
+
+    /** They run and nobody can hear them, as [BenchAudio.mute]. */
+    public val mute: Flow<Boolean>
 
     public fun play()
 
@@ -42,8 +46,8 @@ public fun interface RoomSounds {
 }
 
 /**
- * A recording that is laid against others. The places are those of the benches themselves, so whoever has found a quiet second
- * in a recording before has it here again. The choice stays as long as they do.
+ * A recording that is laid against others. The places are not those of the benches: there a recording opens where its player left
+ * it, and here two rooms must meet at the line with picture on both sides. Places and choice stay as long as the episode is played.
  */
 @Stable
 internal class RoomsDesk(
@@ -54,8 +58,15 @@ internal class RoomsDesk(
         private set
     var broken: Boolean by mutableStateOf(false)
         private set
+    var mute: Boolean by mutableStateOf(false)
+        private set
+    private val reels = mutableMapOf<AssetId, Reel>()
     private var turns: RoomTurns? = null
     private var goesOn = false
+
+    /** The place of one of them on this page, the same whichever it lies beside. */
+    fun reel(of: BenchDesk): Reel =
+        reels.getOrPut(of.bench.note) { Reel(of.bench.meetsAt(), within = of.bench.meets()) }
 
     /** Where there is only one other recording there is nothing to choose. */
     fun other(others: List<BenchDesk>): BenchDesk? =
@@ -77,16 +88,18 @@ internal class RoomsDesk(
         sounds: RoomSounds,
         other: BenchDesk,
     ) {
-        val mine = sounds.open(here.bench, here.reel.placeMs, other.bench, other.reel.placeMs)
+        val (left, right) = reel(here) to reel(other)
+        val mine = sounds.open(here.bench, left.placeMs, other.bench, right.placeMs)
         turns = mine
         try {
             coroutineScope {
                 launch {
-                    snapshotFlow { here.reel.placeMs to other.reel.placeMs }.collect { (a, b) ->
+                    snapshotFlow { left.placeMs to right.placeMs }.collect { (a, b) ->
                         mine.move(a, b)
                     }
                 }
                 launch { mine.broken.collect { broken = it } }
+                launch { mine.mute.collect { mute = it } }
                 if (goesOn) mine.play()
                 goesOn = false
                 mine.heard.collect { heard = it?.let(Heard.entries::getOrNull) }
@@ -95,6 +108,7 @@ internal class RoomsDesk(
             turns = null
             heard = null
             broken = false
+            mute = false
             mine.close()
         }
     }
@@ -102,3 +116,23 @@ internal class RoomsDesk(
     /** It was an answer once and was wrong. It may still be heard, and nothing forbids to say it again. */
     fun wrong(other: BenchDesk): Boolean = here.wrong(Target.File(other.bench.note))
 }
+
+/** Where a room may lie at the line: so far from both ends that its half is full and a whole turn of it can be heard. */
+internal fun SoundBench.meets(): LongRange = minOf(HALF_MS, lengthMs / ENDS).let { it..lengthMs - it }
+
+/** The middle of the longest pause in which the room has words, or else of the longest time in which nothing changes. */
+internal fun SoundBench.meetsAt(): Long {
+    val inside = meets()
+    val rooms =
+        slices().mapNotNull { slice ->
+            val span = maxOf(slice.fromMs, inside.first)..minOf(slice.toMs, inside.last)
+            if (span.isEmpty() || slice.sides(LayerKind.ROOM).isEmpty()) null else span to slice.cover.isEmpty()
+        }
+    val quiet = rooms.filter { (_, free) -> free }.ifEmpty { rooms }.map { (span, _) -> span }
+    return (quiet.maxByOrNull { it.last - it.first } ?: inside).let { (it.first + it.last) / MIDDLE }
+}
+
+/** As much as stands in half the width of a phone, and twice as long as a turn. */
+private const val HALF_MS = 4_000L
+private const val ENDS = 3
+private const val MIDDLE = 2

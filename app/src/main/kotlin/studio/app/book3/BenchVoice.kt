@@ -25,6 +25,7 @@ internal class BenchVoice(
     override val now: BenchRun get() =
         player.state.value.phase
             .run()
+    override val mute: Flow<Boolean> = player.state.map { it.mute }.distinctUntilChanged()
     override val placeMs: Long get() = player.positionMs
 
     init {
@@ -65,6 +66,7 @@ internal class BenchTurns(
 ) : RoomTurns {
     override val heard: Flow<Int?> = pair.heard
     override val broken: Flow<Boolean> = pair.broken
+    override val mute: Flow<Boolean> = pair.mute
 
     init {
         pair.open(here.first.sound(), here.second, other.first.sound(), other.second)

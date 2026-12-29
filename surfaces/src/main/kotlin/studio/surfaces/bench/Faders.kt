@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -81,11 +82,13 @@ private fun fader(
 ) {
     val light = layerLight(kind)
     val ground = Studio.colors.surface2
+    // Large letters need the room elsewhere, and a thumb finds a target of this height as well.
+    val high = if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
     val gone by remember(kind, hands) { derivedStateOf { hands().level(kind) == Hands.NONE } }
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = HEIGHT.dp)
+            .heightIn(min = high)
             .clip(Studio.shapes.card)
             .drawBehind {
                 val end = size.width * hands().ink(kind)

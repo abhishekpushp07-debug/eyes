@@ -78,7 +78,11 @@ public data class SoundBench private constructor(
         marks: Collection<SoundMark>,
     ) : this(note, file, lengthMs, layers.frozenList(), marks.frozenList())
 
-    public fun layer(mark: SoundMark): SoundLayer? = layers.firstOrNull { mark.channel in it.channels }
+    public fun layer(mark: SoundMark): SoundLayer? =
+        layers.firstOrNull {
+            mark.channel == it.left ||
+                mark.channel == it.right
+        }
 
     public fun side(mark: SoundMark): SoundSide {
         val layer = layer(mark)

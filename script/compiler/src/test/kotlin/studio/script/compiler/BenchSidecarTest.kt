@@ -12,6 +12,7 @@ import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.BenchFiles
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.fileSize
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -56,6 +57,44 @@ internal class BenchSidecarTest {
         put(root.resolve("assets/img/e1/attic-cellar.webp"), webp(8, 8))
         val found = AssetManifest.collect(source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
         assertEquals(listOf("assets/img/e1/attic-cellar.webp"), found.map { it.ref?.file })
+    }
+
+    /** Five channels and three pictures lie in every installation, whether somebody can open them or not. */
+    @Test
+    fun aRecordingThatNoBenchOpensIsNamedWithItsSize() {
+        val closed = SoundTitle.BINDING.replace(Regex("""\[\[bench]]\nnote = "porch"[\s\S]*(?=\[\[hour)"""), "")
+        val source = SoundTitle(root).write(SoundTitle.SCRIPT, closed, breaks = listOf(6_400))
+        val found = AssetManifest.collect(source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
+        val names = found.map { it.ref?.file?.substringAfterLast('/') }
+        assertEquals(
+            setOf("porch-layers.ogg", "porch-voice.webp", "porch-room.webp", "porch-behind.webp"),
+            names.toSet(),
+        )
+        val layers =
+            found.single {
+                it.ref
+                    ?.file
+                    .orEmpty()
+                    .endsWith("porch-layers.ogg")
+            }
+        val size = root.resolve(layers.ref?.file.orEmpty()).fileSize()
+        assertEquals("Unused asset, ${(size + 1023) / 1024} KB: no [[bench]] opens this recording", layers.message)
+    }
+
+    /** A recording may do without its room, but not when a question asks where it was made. */
+    @Test
+    fun twoRoomsAreComparedOnlyWhenBothAreInWords() {
+        val marks = Regex("""\[\[bench\.mark]]\n(?:[^\[].*\n)*?layer = "ROOM"\n.*\n""")
+        for (name in listOf("attic", "stair")) {
+            val title = root.resolve(name)
+            val rows = SoundTitle.BINDING.split("[[bench]]\n")
+            val silent = rows.map { if (it.startsWith("note = \"$name\"")) it.replace(marks, "") else it }
+            val source = SoundTitle(title).write(SoundTitle.SCRIPT, silent.joinToString("[[bench]]\n"), emptyList())
+            val sheet = BenchFixture(title, name).sheet
+            sheet.writeText(sheet.readText().replace(Regex("""\{"kind":"ROOM"[^}]*},"""), ""))
+            val fault = SoundTitle.season(source).problems.single { it.code == ProblemCode.BIND_BENCH_INVALID }
+            assertContains(fault.message, "No mark tells how the room of '$name' sounds")
+        }
     }
 
     @Test

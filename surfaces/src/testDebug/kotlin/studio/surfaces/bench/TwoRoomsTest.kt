@@ -71,7 +71,7 @@ internal class TwoRoomsTest {
         assertEquals(listOf(0, 100, 0), listOf(mix.voice, mix.room, mix.behind))
         val words =
             office.bench
-                .page(5_000L, false, mix)
+                .page(5_000L, mix)
                 .plain
                 .map { it.text }
         assertEquals(listOf("A low even hum"), words)
