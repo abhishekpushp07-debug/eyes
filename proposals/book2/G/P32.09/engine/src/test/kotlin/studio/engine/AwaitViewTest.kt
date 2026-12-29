@@ -3,6 +3,7 @@ package studio.engine
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.AwaitView
+import studio.engine.director.ViewWait
 import studio.script.model.ir.ViewCue
 import studio.script.model.ir.ViewKey
 import studio.script.model.ir.ViewKind
@@ -90,5 +91,69 @@ internal class AwaitViewTest {
         restored.resume(file)
         restored.advance(10)
         assertTrue(restored.canReveal(4, false))
+    }
+
+    @Test fun mailboxUsesElapsedVisibilityAndRejectsReplacedWake() {
+        val wait = ViewWait.start(8, cue, file, 100)
+        fun pump(now: Long, target: ViewKey?) = wait.pump(now, 8, target, false) { fail() }!!
+        val fallback = pump(100, file)
+        assertEquals(20000L, fallback.delayMs)
+        val settle = pump(500, pin)
+        assertEquals(2000L, settle.delayMs)
+        val left = pump(2300, file)
+        assertEquals(17800L, left.delayMs)
+        assertFalse(wait.accept(settle))
+        assertFalse(wait.accept(fallback))
+        assertTrue(wait.accept(left))
+        assertFalse(wait.accept(left))
+        assertEquals(2000L, pump(2600, pin).delayMs)
+    }
+
+    @Test fun pausedCheckpointRebasesOnFreshClockAndReleasesOnce() {
+        val wait = ViewWait.start(8, cue, pin, 400)
+        val first = wait.pump(400, 8, pin, false) { fail() }!!
+        wait.pause(1900)
+        assertFalse(wait.accept(first))
+        assertNull(wait.pump(2100, 8, null, true) { fail() })
+        val saved = wait.checkpoint(30000)!!
+        assertEquals(18500L, saved.fallbackLeftMs)
+        val resumed = ViewWait.restore(8, cue, saved, 0)!!
+        resumed.resume(5000, pin)
+        val last = resumed.pump(5000, 8, pin, false) { fail() }!!
+        assertEquals(500L, last.delayMs)
+        assertTrue(resumed.accept(last))
+        var arrivals = 0
+        assertNull(resumed.pump(5500, 8, null, false) {
+            arrivals++
+            resumed.pump(5500, 8, pin, true) { fail() }
+        })
+        assertEquals(1, arrivals)
+        assertNull(resumed.checkpoint(6000))
+    }
+
+    @Test fun instantAndReplacementRetireBeforeDispatch() {
+        for (head in listOf(8, 9)) {
+            val wait = ViewWait.start(8, cue, null, 0)
+            val old = wait.pump(0, 8, null, false) { fail() }!!
+            var count = 0
+            assertNull(wait.pump(1, head, pin, true) { count++ })
+            assertEquals(if (head == 8) 1 else 0, count)
+            assertFalse(wait.accept(old))
+            wait.resume(100, pin)
+            assertNull(wait.pump(101, 8, pin, true) { fail() })
+        }
+    }
+
+    @Test fun snapshotDuringWaitDoesNotResetItsDeadline() {
+        val wait = ViewWait.start(8, cue, null, 1000)
+        val wake = wait.pump(1000, 8, null, false) { fail() }!!
+        assertEquals(100L, wait.checkpoint(20900)!!.fallbackLeftMs)
+        assertTrue(wait.accept(wake))
+        val early = wait.pump(20900, 8, pin, false) { fail() }!!
+        assertEquals(100L, early.delayMs)
+        assertTrue(wait.accept(early))
+        var fired = false
+        wait.pump(21000, 8, pin, false) { fired = true }
+        assertTrue(fired)
     }
 }

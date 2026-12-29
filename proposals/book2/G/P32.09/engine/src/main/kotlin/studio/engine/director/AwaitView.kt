@@ -64,3 +64,75 @@ internal class AwaitView private constructor(
 
     fun canReveal(headSeq: Long, instant: Boolean): Boolean = headSeq == state.seq && delayMs(instant) == 0L
 }
+
+/** A single staged queue entry, driven exclusively by the director mailbox. */
+internal class ViewWait private constructor(private val timer: AwaitView, private var at: Long) {
+    class Wake(val delayMs: Long)
+
+    private var armed: Wake? = null
+    private var retired = false
+
+    companion object {
+        fun start(seq: Int, cue: ViewCue, visible: ViewKey?, now: Long): ViewWait =
+            ViewWait(AwaitView(seq.toLong(), cue, visible), now)
+
+        fun restore(seq: Int, cue: ViewCue, saved: AwaitView.Saved, now: Long): ViewWait? =
+            AwaitView.restore(seq.toLong(), cue, saved)?.let { ViewWait(it, now) }
+    }
+
+    private fun account(now: Long) {
+        if (now <= at) return
+        timer.advance(now - at)
+        at = now
+    }
+
+    fun checkpoint(now: Long): AwaitView.Saved? {
+        if (retired) return null
+        account(now)
+        return timer.save()
+    }
+
+    fun pause(now: Long) {
+        if (retired) return
+        account(now)
+        timer.pause()
+        armed = null
+    }
+
+    fun resume(now: Long, visible: ViewKey?) {
+        if (retired) return
+        account(now)
+        timer.resume(visible)
+    }
+
+    fun retire() {
+        retired = true
+        armed = null
+    }
+
+    /** Pump after a visibility, pace or lifecycle command. Null means no new sleeper. */
+    fun pump(now: Long, head: Int, visible: ViewKey?, instant: Boolean, reveal: () -> Unit): Wake? {
+        if (retired) return null
+        if (timer.save().seq != head.toLong()) {
+            retire()
+            return null
+        }
+        account(now)
+        timer.focus(visible)
+        armed = null
+        val delay = timer.delayMs(instant) ?: return null
+        if (delay == 0L) {
+            retire()
+            reveal()
+            return null
+        }
+        return Wake(delay).also { armed = it }
+    }
+
+    /** Only a current sleeper may trigger a pump. A stale callback cannot cancel its successor. */
+    fun accept(wake: Wake): Boolean {
+        if (wake !== armed) return false
+        armed = null
+        return true
+    }
+}
