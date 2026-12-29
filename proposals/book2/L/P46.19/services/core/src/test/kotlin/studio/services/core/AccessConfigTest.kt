@@ -1,14 +1,18 @@
 package studio.services.core
 
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.interfaces.RSAPublicKey
 import java.text.DateFormat
+import java.util.Base64
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import studio.services.core.access.*
 import studio.services.core.access.AccessConfig.NotReleased
-import studio.services.core.config.Config
-import studio.services.core.config.EpisodeKey
+import studio.services.core.config.*
 import studio.services.core.delivery.DeliveryState
 import studio.services.core.delivery.UnitId
 import studio.services.core.pay.Entitlements
@@ -74,6 +78,54 @@ class AccessConfigTest {
         check(local.row(current = unit.copy(file = "older", version = "v0")) == EpisodeAccess.Ready)
         check(local.row(finished = history + (unit.title to 2)) == EpisodeAccess.Ready)
         check(local.row(installed.copy(appTooOld = true), current = unit) == NeedsAppUpdate)
+    }
+
+    @Test fun restoredRestrictionsFollowTheEpisodeAcrossResumeAndNewStart() = runBlocking {
+        val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val pin = keys.public as RSAPublicKey
+        fun signed(episode: String): String {
+            val payload = """{"minVersion":4,"off":{"video":"*"},"release":{"$episode":12},"sampling":0.25}"""
+            val signer = Signature.getInstance("SHA256withRSA")
+            signer.initSign(keys.private)
+            signer.update(payload.toByteArray())
+            val encode = Base64.getEncoder()
+            val body = encode.encodeToString(payload.toByteArray())
+            return """{"payload":"$body","signature":"${encode.encodeToString(signer.sign())}"}"""
+        }
+
+        val saved = ConfigCache(ConfigVerify(pin, 1, 0.5f, mapOf(key to 7L)))
+        val doc = signed(key.value)
+        check(CachedConfig(saved, { 0L }) { doc }.refresh() == ConfigResult.Applied)
+        val tighter = ConfigVerify(pin, 3, 0.1f, mapOf(key to 11L))
+        check(tighter.read(doc) == null)
+        val restored = ConfigCache(tighter, saved.envelope, saved.lastAttempt)
+        val client = CachedConfig(restored, { now }) { error("access attempted refresh") }
+        check(client.current.value == saved.current.value.copy(sampling = 0.1f))
+        check(client.current.value.remaining(setOf(Feature.Video), "Other").isEmpty())
+        check(ConfigCache(tighter, signed("unknown")).current.value == tighter.defaults)
+
+        val first = unit.copy(file = "first", chapter = 1)
+        val catalogue = mapOf(
+            first to AccessConfig.Release(EpisodeKey("first"), null),
+            unit to AccessConfig.Release(key, 11L),
+        )
+        val owned = Entitlements(mapOf(TitleId(unit.title) to mapOf(1 to emptySet(), 2 to emptySet())), emptyMap())
+        fun consumer(version: Int) = AccessConfig(version, client.current, catalogue) { now }
+        val old = consumer(3)
+        val playing = old.Progress(emptySet(), first)
+        val complete = old.Progress(history, null)
+        val delivered = installed.copy(unit = first)
+        now = 11
+        check(old.access(next, first, playing, delivered, owned) == EpisodeAccess.Ready)
+        check(old.access(next, first, complete, delivered, owned) == EpisodeAccess.Ready)
+        check(old.access(next, unit, complete, installed, owned) == NeedsAppUpdate)
+        val updated = consumer(4)
+        check(updated.row() == NotReleased(12))
+        now = 12
+        check(updated.row() == EpisodeAccess.Ready)
+        check(updated.row(installed.copy(released = false)) == NotReleased(12))
+        check(old.access(next, unit, complete, installed, owned) == NeedsAppUpdate)
+        check(restored.envelope == doc && restored.lastAttempt == 0L)
     }
 
     @Test fun aDifferentProfileCannotSupplyProgressOrCompletion() {
