@@ -59,7 +59,7 @@ class NightSentencesTest {
                 File("").absoluteFile,
             ) { it.parentFile }.first { it.resolve("settings.gradle.kts").isFile }
         val text =
-            listOf("surfaces", "apps", "ui", "app", "engine", "sim")
+            listOf("surfaces", "apps", "ui", "app", "engine", "sim", "script")
                 .flatMap {
                     root.resolve(it).walkTopDown().filter { file ->
                         file.extension == "kt" &&
