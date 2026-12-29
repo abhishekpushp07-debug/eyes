@@ -156,7 +156,7 @@ internal class PlaceCamera(
         val behind = feet[Feet.SPAN] / slope(angle)
         // Who steps out while he looks up would go down through the floor.
         val room = if (ahead.y > AT_REST) maxOf(AT_REST, pivot.y - frames.floor - LOWEST_EYE) / ahead.y else behind
-        return PlaceSight(pivot - ahead * minOf(behind, room), look, angle, aspect)
+        return PlaceSight(pivot - ahead * minOf(behind, room), look, angle, aspect, feet[Feet.HORIZON])
     }
 
     fun view(sight: PlaceSight): CameraOutput {
@@ -169,6 +169,7 @@ internal class PlaceCamera(
         output.near = maxOf(NEAREST, distance - frames.radius * PADDING)
         output.far = distance + frames.radius * PADDING
         output.angle = sight.angle
+        output.horizon = sight.horizon
         return output
     }
 
@@ -188,7 +189,7 @@ internal class PlaceCamera(
 
     private fun tiltPerPixel(): Double =
         if (view is PlaceView.Inside) {
-            frames.insideAngle(aspect) / height
+            frames.insideHeight(aspect) / height
         } else {
             -HALF_TURN /
                 width

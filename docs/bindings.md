@@ -176,6 +176,9 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Target | Example |
 | --- | --- |
 | Claim and evidence | `against(arrival, pin(P01))` |
+| Case on its grounds | `grounds(pin(P01), pin(P02) \| file(receipt))` |
+| The same case with one ground empty | `lacks(2)` |
+| Any papers, in a sealed case | `grounds(*)` |
 | Ordered prefix | `sequence(pin(P01), file(receipt), *)` |
 | Message | `message(contact, 06:05, "I found it")` |
 | Pin | `pin(P01)` |
@@ -189,6 +192,11 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
+
+In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
+asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
+chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
+each ground can be held on every road that leads to the question.
 
 ## File directory
 
@@ -249,6 +257,105 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
+## Feed
+
+A post is an ordinary message. It stands under a heading with the name of an app of `kind = "social"`
+in `title.toml` and the name of a page, such as `@ Noticeboard · Ines`. Declare that heading in `cast.toml` with
+`kind = "APP"` and the app as its `host`. Without any block the line is a plain post. A block says what
+a line *is*. Its words, its writer and its minute stay in the script.
+
+```toml
+[[account]]
+who = "ines"
+about = "Late trains, early lunches"
+picture = "ines-face"
+followers = [{ count = 1204 }]
+
+[[post]]
+id = "platform"
+at = 'message(page, 21:40, "Last train")'
+likes = [{ count = 3 }, { time = "22:30", count = 12 }]
+
+[[story]]
+id = "night-bus"
+at = 'message(page, 22:05, "On the night bus")'
+lasts = "10h"
+watchers = [
+    { time = "22:06", who = "bruno" },
+    { time = "8 Mar 2031 · 07:10", who = "orla" },
+]
+
+[[reel]]
+id = "arrival"
+at = 'message(page, 22:20, "Look who is here")'
+clip = "bus-stop"
+poster = "bus-stop-still"
+words = "A bus pulls in. The clock over the door says ten past eleven."
+
+[[comment]]
+at = 'message(page, 21:55, "Nice coat")'
+on = "platform"
+```
+
+- `id` is a short name of your own. Comments and answers use it. A comment needs one only if an answer points at it.
+- `at` is the message, written like every other anchor. One line belongs to one block.
+- `lasts` is a number of hours or minutes, `"24h"` or `"90m"`. Without it a story stays up for a day. The shortest is
+  half an hour.
+- `time` is a minute of the story. A clock alone is on the day of the post. After midnight write the date too, as in
+  `"8 Mar 2031 · 07:10"`. The first number of a list needs no time: it stands there from the start.
+- `who` is a person of `cast.toml`, by id or by name.
+- `clip`, `poster` and `picture` are file names without folder and ending. `words` is what somebody reads
+  who cannot see or hear the clip.
+- `on` is the id of a post, story or reel further up, or of an earlier episode.
+
+## Changed words
+
+People edit and delete what they wrote, in a feed and in any chat. In the script that is a system line below the
+message. The block says which message it is about.
+
+```toml
+[[edit]]
+at = 'event("21:58 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+
+[[edit]]
+at = 'event("22:01 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+```
+
+- `at` is the system line, `of` the message further up under the same heading. A second change names the same message.
+- The words change where the message stands. Search and previews follow. A pin keeps the words it was made from.
+- `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part
+  called `text` is the new message, and `who` is its writer:
+
+```toml
+[[eventPatterns]]
+kind = "msg.edited"
+pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
+```
+
+## Broadcast
+
+A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
+them the window shows.
+
+```toml
+[[stream]]
+app = "beam"
+open = 'event("23:10 · Beam · Ines is live")'
+captions = ['event("Ines holds up a key")']
+effects = [{ at = 'event("The lamp goes out")', show = "lights-down" }]
+end = 'event("Beam · The broadcast has ended")'
+```
+
+- `open` is the notice of the app, a line that begins with the app's name: `* 23:10 · Beam · Ines is live · 61,204 watching`.
+- `captions` are lines that tell what the picture shows. They appear as written, beat by beat.
+- What people write in the room are ordinary messages between `open` and `end`. They need no block.
+- `effects` names a line and what happens there: `lights-down`, `white-out` or `cut`.
+- `end` may be left out. The broadcast then ends with the next scene elsewhere or with the episode.
+- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a
+  caption. Symbols become reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -286,10 +393,10 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
 - `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
-- `BIND_SOCIAL_LINE` — quote the post, story or comment exactly as the story text has it.
+- `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
 - `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
-- `BIND_STREAM_CUE` — name a comment, a frame and a clip that exist in this live room.
-- `BIND_EDIT_LINE` — name the message that was changed and give its earlier words.
+- `BIND_STREAM_CUE` — open with a notice of the app and point at lines that tell what the picture shows.
+- `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
 - `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.

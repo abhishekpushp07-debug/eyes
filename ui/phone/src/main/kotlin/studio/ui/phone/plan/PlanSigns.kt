@@ -6,7 +6,9 @@ import androidx.compose.ui.geometry.Size
 import studio.script.model.scene.FloorPlan
 import kotlin.math.abs
 
-private const val ONE_THIRD = 0.33f
+private const val A_SIXTH = 0.16f
+private const val A_THIRD = 0.33f
+private val shifts = listOf(NONE, -A_SIXTH, A_SIXTH, -A_THIRD, A_THIRD)
 private const val EVEN = 0
 private const val FARTHEST_STEP = 2
 private const val WALL_COST = 3
@@ -96,7 +98,7 @@ internal class PlanSigns(
         return PlacedPin(pin, box.center)
     }
 
-    /** Rooms, then things, large ones first. A number goes without its name rather than across a wall. */
+    /** Rooms, then things, large ones first. A number goes without its name rather than across a line. */
     private fun names(numbers: List<PlanPin>): List<PlacedLabel> {
         val areas =
             plan.areas.mapNotNull { area ->
@@ -111,7 +113,7 @@ internal class PlanSigns(
         val known = plan.marks.map { it.id }.toSet()
         val points =
             pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
-                placed.pin.label.placed { room.beside(Rect(placed.centre, sizes.disc), it, WALL_COST) }
+                placed.pin.label.placed { room.beside(Rect(placed.centre, sizes.disc), it, THING_COST) }
             }
         return areas + marks + points
     }
@@ -194,10 +196,9 @@ private class FreeRoom(
         area: Rect,
         size: Size,
     ): Rect? {
-        val steps = listOf(NONE, -ONE_THIRD, ONE_THIRD)
         val boxes =
-            steps.flatMap { y ->
-                steps.map { x ->
+            shifts.flatMap { y ->
+                shifts.map { x ->
                     size.around(area.center + Offset(x * area.width, y * area.height))
                 }
             }
@@ -220,14 +221,23 @@ private class FreeRoom(
 
     private fun Rect.free(): Boolean = fits(picture) && taken.none(::overlaps)
 
-    private fun price(box: Rect): Int = avoided.sumOf { (other, cost) -> if (box.overlaps(other)) cost else EVEN }
+    private fun price(box: Rect): Int =
+        avoided.sumOf { (other, cost) ->
+            if (box.overlaps(other) &&
+                !box.fits(other)
+            ) {
+                cost
+            } else {
+                EVEN
+            }
+        }
 
-    /** Below, above, right, left, each in the middle and then moved along by a third. */
+    /** Below, above, right, left, each in the middle and then moved along a little. */
     private fun around(
         thing: Rect,
         size: Size,
     ): List<Rect> =
-        listOf(NONE, -ONE_THIRD, ONE_THIRD).flatMap { shift ->
+        shifts.flatMap { shift ->
             val x = thing.center.x - size.width * HALF + shift * maxOf(thing.width, size.width)
             val y = thing.center.y - size.height * HALF + shift * maxOf(thing.height, size.height)
             listOf(

@@ -3,14 +3,14 @@ import bpy
 
 # Colour, how much of it shines by itself, and the pattern on it.
 TINTS = dict(
-    wall=("#CFC9BF", 0, "clay"), ceiling=("#D9D5CD", 0.1, "clay"), concrete=("#A9A59D", 0, "dust"),
+    wall=("#CFC9BF", 0, "clay"), ceiling=("#DFDBD3", 0.12, "ceiling"), concrete=("#A9A59D", 0, "dust"),
     clean=("#77736C", 0, "clay"), plank=("#BBA993", 0, "plank"), board=("#C9C5BC", 0, "clay"),
     cut=("#39434D", 0, "plain"), cut_open=("#8D989F", 0, "plain"), foot=("#7F8488", 0, "plain"),
-    wood=("#B08D66", 0, "clay"), dark_wood=("#85664A", 0, "clay"), crate=("#B97F5C", 0, "clay"),
+    wood=("#B08D66", 0, "clay"), dark_wood=("#85664A", 0, "clay"), crate=("#B98462", 0, "clay"),
     crate_lath=("#CB9672", 0, "clay"), steel=("#8397A1", 0, "clay"), sage=("#8E9F86", 0, "clay"),
-    sand=("#CDB88E", 0, "clay"), slate=("#66727C", 0, "clay"), rose=("#A8605A", 0, "clay"),
-    paper=("#E9E3D3", 0, "clay"), door=("#7E9292", 0, "clay"), frame=("#E4E0D8", 0, "clay"),
-    sky=("#DCEBF5", 7, "plain"), bulb=("#FFD9A0", 14, "plain"), shade=("#E7C98F", 0.5, "clay"),
+    sand=("#CDB88E", 0, "clay"), slate=("#66727C", 0, "clay"), rose=("#A56C66", 0, "clay"),
+    paper=("#E9E3D3", 0, "clay"), door=("#7E9292", 0, "clay"), frame=("#E4E0D8", 0, "plain"),
+    sky=("#DCEBF5", 9, "plain"), bulb=("#FFD9A0", 14, "plain"), shade=("#E7C98F", 0.5, "clay"),
     marker=("#F5BE1B", 0.45, "plain"), ink=("#23272B", 0, "plain"), disc=("#F3F1EC", 0.35, "plain"),
     tape=("#2468E8", 0.6, "plain"),
 )
@@ -37,18 +37,31 @@ def material(name, colour, shine, pattern):
     link(glow.outputs[0], both.inputs[1])
     side, clear = make("ShaderNodeNewGeometry"), make("ShaderNodeBsdfTransparent")
     seen, out = make("ShaderNodeMixShader"), make("ShaderNodeOutputMaterial")
-    link(side.outputs["Backfacing"], seen.inputs[0])
+    link(side.outputs["Backfacing"] if name != "ceiling" else _lid(make, link, side), seen.inputs[0])
     link(both.outputs[0], seen.inputs[1])
     link(clear.outputs[0], seen.inputs[2])
     link(seen.outputs[0], out.inputs["Surface"])
 
 
+def _lid(make, link, side):
+    """A ceiling is air for the light too, as if the lid were off. It is lit by the room below it."""
+    ray, any_of = make("ShaderNodeLightPath").outputs, side.outputs["Backfacing"]
+    for kind in ("Is Diffuse Ray", "Is Shadow Ray"):
+        more = make("ShaderNodeMath")
+        more.operation = "MAXIMUM"
+        link(any_of, more.inputs[0])
+        link(ray[kind], more.inputs[1])
+        any_of = more.outputs[0]
+    return any_of
+
+
 def _grain(make, link, pattern):
     """A grey from the place in the room, so that the pattern never repeats and never needs a picture."""
     where = make("ShaderNodeNewGeometry").outputs["Position"]
-    if pattern == "plank":
+    if pattern in ("plank", "ceiling"):
         boards = make("ShaderNodeTexBrick")
-        values = dict(zip(("Color1", "Color2", "Mortar"), ((g, g, g, 1) for g in (1.07, 0.93, 0.55))))
+        greys = (1.07, 0.93, 0.55) if pattern == "plank" else (1.03, 0.98, 0.8)
+        values = dict(zip(("Color1", "Color2", "Mortar"), ((g, g, g, 1) for g in greys)))
         values |= {"Scale": 1, "Brick Width": 1.9, "Row Height": 0.18, "Mortar Size": 0.003}
         for name, value in values.items():
             boards.inputs[name].default_value = value

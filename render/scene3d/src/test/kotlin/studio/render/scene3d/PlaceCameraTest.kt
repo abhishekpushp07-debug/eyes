@@ -104,6 +104,54 @@ internal class PlaceCameraTest {
         assertTrue(checkNotNull(looksRight.project(ScenePoint(3.0, 4.0, -3.0))).x < 0.5)
     }
 
+    /** The numbers of the baked stills: 3:4, 75 degrees, level, the horizon one third from the top. */
+    @Test
+    fun theHorizonOfAStillLiesAThirdFromTheTopAndUprightLinesStayUpright() {
+        val rise = tan(Math.toRadians(37.5))
+        for (stand in room.stands) {
+            val sight = at(stand.id).sight()
+            val ahead = stand.eye + sight.look.ahead * 2.0
+            val level = checkNotNull(sight.project(ahead))
+            assertEquals(1 / 3.0, level.y, EDGE)
+            val aside = ahead + sight.look.right * 0.7
+            val high = checkNotNull(sight.project(aside + ScenePoint(0.0, 0.5, 0.0)))
+            val low = checkNotNull(sight.project(aside + ScenePoint(0.0, -1.2, 0.0)))
+            assertEquals(high.x, low.x, EDGE)
+            assertEquals(1 / 3.0 - 0.5 / (4 * rise), high.y, EDGE)
+            assertEquals(1 / 3.0 + 1.2 / (4 * rise), low.y, EDGE)
+            assertEquals(0.5 + 0.7 / (4 * rise * 0.75), low.x, EDGE)
+        }
+    }
+
+    /** What the renderer is told must be what marks and touches are reckoned with, in the middle of a step as well. */
+    @Test
+    fun theEdgesForTheRendererAreThoseOfTheSight() {
+        val camera = camera()
+        camera.go(PlaceView.Inside("a"))
+        repeat(5) {
+            camera.advance(0.09)
+            camera.turn(9.0, 5.0)
+            val sight = camera.sight()
+            val lens = camera.view(sight)
+            for (corner in listOf(PicturePoint(0.0, 0.0), PicturePoint(1.0, 1.0))) {
+                val way = sight.through(corner) * lens.near
+                assertEquals(
+                    if (corner.x ==
+                        0.0
+                    ) {
+                        -lens.right(sight.aspect)
+                    } else {
+                        lens.right(sight.aspect)
+                    },
+                    way dot sight.look.right,
+                    EDGE,
+                )
+                assertEquals(if (corner.y == 0.0) lens.top else lens.bottom, way dot sight.look.up, EDGE)
+            }
+        }
+        assertEquals(2 / 3.0, camera.view(camera.sight()).run { top / (near * tan(Math.toRadians(37.5))) }, EDGE)
+    }
+
     @Test
     fun inEveryShapeOfPictureTheWholeStillIsSeen() {
         val still = room.stands.first().still
@@ -128,7 +176,13 @@ internal class PlaceCameraTest {
         assertEquals(360 - across, inside.sight().look.heading, EDGE)
         assertEquals(1.0, checkNotNull(inside.sight().project(leftEdge)).x, EDGE)
         inside.turn(-WIDTH, HEIGHT / 3)
-        assertEquals(PlaceLook(0.0, 25.0), inside.sight().look.run { PlaceLook(heading.roundTo(), tilt.roundTo()) })
+        val high = Math.toDegrees(atan(2 / 3.0 * tan(Math.toRadians(37.5))) + atan(4 / 3.0 * tan(Math.toRadians(37.5))))
+        assertEquals(
+            PlaceLook(0.0, (high / 3).roundTo()),
+            inside.sight().look.run {
+                PlaceLook(heading.roundTo(), tilt.roundTo())
+            },
+        )
         val outside = camera()
         val before = outside.sight().look.heading
         outside.turn(WIDTH, 0.0)

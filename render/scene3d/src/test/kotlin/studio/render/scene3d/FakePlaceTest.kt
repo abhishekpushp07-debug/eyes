@@ -25,19 +25,19 @@ internal class FakePlaceTest {
             firstFrame()
         }
 
-    private suspend fun FakePlace.middle(): String? = pick(WIDTH / 2f, HEIGHT / 2f)
+    private suspend fun FakePlace.ahead() = pick(WIDTH / 2f, (HEIGHT * sight.value.horizon).toFloat())
 
     @Test
-    fun aPickReturnsTheHoldInFront() =
+    fun aPickReturnsTheHoldInFrontFirst() =
         runTest {
             val viewer = open()
             viewer.go(PlaceView.Inside("a"))
-            assertEquals("near", viewer.middle())
+            assertEquals(listOf("near", "far"), viewer.ahead())
             viewer.go(PlaceView.Inside("b"))
-            assertEquals("far", viewer.middle())
+            assertEquals(listOf("far", "near"), viewer.ahead())
             viewer.go(PlaceView.Inside("a"), PlaceLook(90.0))
-            assertEquals("side", viewer.middle())
-            assertNull(viewer.pick(0f, 0f))
+            assertEquals(listOf("side"), viewer.ahead())
+            assertEquals(emptyList<String>(), viewer.pick(0f, 0f))
         }
 
     @Test
@@ -90,7 +90,7 @@ internal class FakePlaceTest {
             viewer.attach(WIDTH, HEIGHT)
             viewer.firstFrame()
             viewer.fail("late")
-            assertNull(viewer.middle())
+            assertEquals(emptyList<String>(), viewer.ahead())
             assertEquals(PlaceView.Inside("a"), viewer.view.value)
             assertEquals(before, viewer.sight.value)
             assertEquals(ViewerState.Showing, viewer.state.value)
@@ -106,7 +106,7 @@ internal class FakePlaceTest {
             assertEquals(ViewerState.Failed(room.asset, "memory"), viewer.state.value)
             assertEquals(PlaceView.Inside("b"), viewer.view.value)
             assertEquals(PlaceLook(150.0, 10.0), viewer.sight.value.look)
-            assertNull(viewer.middle())
+            assertEquals(emptyList<String>(), viewer.ahead())
         }
 
     @Test
