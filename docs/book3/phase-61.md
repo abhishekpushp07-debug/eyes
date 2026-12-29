@@ -303,7 +303,7 @@ Files:
 
 The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font).
 Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
-The lines come from `Ledgers.page`: a whole cell that names a stranger holds no words, only a number that is the same wherever that stranger signed this page, so the name never reaches the screen and the scrawl is known again.
+The lines come from `Ledgers.page`: a whole cell that names a stranger holds no words, only a number that is the same wherever that stranger signed this page, so the name never reaches the label, neither drawn nor spoken, and the scrawl is known again. An option of the question does not say it either: it names the minute and the place.
 
 Done when:
 - [JVM] CustodyLabelTest: rows, press between, marks, semantics "between 06:10 and 09:40"; [SHOT] two, four, nine lines, font 1.5
@@ -329,12 +329,13 @@ Files:
 - `apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt`
 - `apps/files/src/test/kotlin/studio/apps/files/NightBookTest.kt`
 - `ui/kit/src/main/kotlin/studio/ui/kit/components/PaperLines.kt`, with PaperBracket and Tick beside it (for the label of P61.18 too)
+- `ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt`, what the phone's own reader finds, and `ui/kit/src/test/kotlin/studio/ui/kit/PaperLinesSpokenTest.kt`
 
 A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, a page for each night, noon to noon, under each other so that the space over a page turn can be pressed too. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
 Lists of cameras keep the printed form.
 
 Done when:
-- [JVM] NightBookTest: the same rows and answers as the printed form; [SHOT] one night, two nights, font 1.5
+- [JVM] NightBookTest: the same rows and answers as the printed form; a question silences no line for the screen reader (PaperLinesSpokenTest); [SHOT] one night, two nights, font 1.5
 
 ## P61.21 [U] :sim: The bait, played
 
