@@ -61,6 +61,22 @@ internal class StretchAttackTest {
     }
 
     @Test
+    fun theLastRowComesByItselfAlsoBehindAQuestionThatDiesWithTheStretch() {
+        val story = evening(line("Now?", "21:10"), ask, Op.Enter(otherChat), line("Too late.", "21:20"), line("After."))
+        for (answered in listOf(true, false)) {
+            ClockedLoop(story).use { v ->
+                v.to(END - TICK)
+                if (answered) v.play(Input.Choose(QUESTION, NOW))
+                v.to(END)
+                // His answer is the third row, and hers is the fourth.
+                assertEquals(FOURTH, v.screen.revealed, "Answered $answered")
+                v.to(AWAY)
+                assertEquals(DirectorMode.WAITING_FOCUS to FOURTH, v.screen.mode to v.screen.revealed)
+            }
+        }
+    }
+
+    @Test
     fun aPauseAfterAChangeOfPolicyKeepsTheMomentOfTheRow() {
         val story = evening(line(LONG, "21:10"), line(LONG, "21:20"))
         ClockedLoop(story).use { v ->

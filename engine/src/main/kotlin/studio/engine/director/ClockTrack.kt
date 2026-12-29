@@ -54,9 +54,9 @@ internal class ClockTrack {
         if (fuse?.interaction != interaction) fuse = null
     }
 
-    /** The rows of its last minute still belong to a spent stretch. What comes after them does not. */
+    /** The rows of its last minute still belong to a spent stretch, also behind a question that ends with it. */
     fun closeSpent() {
-        if (limit?.spent == true) span = null
+        if (limit?.spent == true && fuse?.called != true) span = null
     }
 
     /** Whether the phone is in the player's hand, and whether the question stands in front of him. */
