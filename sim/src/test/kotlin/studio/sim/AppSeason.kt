@@ -25,6 +25,7 @@ internal fun CompiledInputs.evening(
     pack: EpisodePack,
     carry: Carry,
     seed: Long,
+    pace: Pace = Pace.INSTANT,
     look: (TitleSession, SessionState) -> Unit,
 ): Carry {
     val time =
@@ -38,7 +39,7 @@ internal fun CompiledInputs.evening(
     return time.use {
         val session = time.director
         time.observe(session.state) { look(session, it) }
-        session.intent(Intent.SetPace(Pace.INSTANT))
+        session.intent(Intent.SetPace(pace))
         var twin = Vm.run(pack, World.start(title, pack, carry))
         val same = {
             val alone = RevealedWorld(twin.world, twin.world.seq)

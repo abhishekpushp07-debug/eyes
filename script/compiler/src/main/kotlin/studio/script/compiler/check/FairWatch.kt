@@ -7,9 +7,12 @@ import studio.kernel.ThreadId
 import studio.script.compiler.lower.player
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.story.WatchBook
 import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
+import studio.script.model.story.comesOnTheLine
 
 /** Nobody is punished for a reader he could not have noticed: before the choice of the way there is a sign or a hint. */
 internal object FairWatch : SeasonCheck {
@@ -33,6 +36,21 @@ private class Signs(
     private val people = cast.contacts.filter { it.kind == ContactKind.PERSON }.map { it.id }
     private val told = book.watch.associate { it.id to it.told }
 
+    /** What comes on the line of a chat beside messages, such as a missed call. */
+    private val calls: List<Speech> =
+        input.episodes.flatMap { episode ->
+            val first =
+                talk.chapters
+                    .first { it.number == episode.pack.header.episode }
+                    .ops.first
+            var thread: ThreadId? = null
+            episode.pack.ops.mapIndexedNotNull { pc, op ->
+                if (op is Op.Enter) thread = (op.context as? OpContext.InThread)?.id
+                val comes = (op as? Op.Sys)?.event?.comesOnTheLine() == true
+                if (comes) silence(first + pc, episode.sources.refs[pc], thread) else null
+            }
+        }
+
     /** The windows that read one of these messages and gave no sign before the question, each with its problem. */
     fun unseen(question: ChannelQuestion): List<Pair<String, Problem>> {
         val chapter = talk.chapters.first { it.number == question.episode }
@@ -42,8 +60,11 @@ private class Signs(
             val rules = chapter.rules.values.filter { message.thread in it.threads && !sits(it, message.thread) }
             rules.mapNotNull { rule ->
                 val lines = chats(rule, asked, question.ref) + listOfNotNull(hint(rule, asked, question.ref))
-                val signs = lines.filterTo(mutableSetOf()) { shows(rule, it) }
-                val reach = Worlds(talk, lines, rule.reader, at, Watched(rule.id, signs)).verdict().reach
+                val signs =
+                    lines.associateWith { line ->
+                        devices(rule).filter { shows(it, line) }.map { it.id }.toSet()
+                    }
+                val reach = Worlds(talk, lines, rule.reader, Judged(at), Watched(rule.id, signs)).verdict().reach
                 val world = (reach as? Reach.Unless)?.flags?.let { " in the world $it" }.orEmpty()
                 if (reach == Reach.Yes) null else rule.id to problem(question, message, rule, world)
             }
@@ -56,14 +77,26 @@ private class Signs(
         thread: ThreadId,
     ): Boolean = Door.Seat(thread, rule.reader) in talk.seats
 
+    /** The same account open on another screen is one thing to notice, however often it was shut and opened again. */
+    private fun devices(rule: WatchRule): List<WatchRule> =
+        listOf(rule) +
+            talk.chapters
+                .flatMap { it.rules.values }
+                .filter { rule.way == WatchWay.LINKED && it.way == rule.way && it.through == rule.through }
+
     /** Everything in the chats that can show this window. While the question waits, the last sign of each still stands. */
     private fun chats(
         rule: WatchRule,
         before: Int,
         ref: SourceRef,
     ): List<Speech> {
-        val lines = talk.speeches.filter { it.at != null && it.at.op < before && it.thread in rule.threads }
-        val chats = lines.filter { shows(rule, it) }.mapNotNullTo(mutableSetOf()) { it.thread }
+        val threads = devices(rule).flatMap { it.threads }.toSet()
+        val lines = (talk.speeches + calls).filter { it.at != null && it.at.op < before && it.thread in threads }
+        val chats =
+            lines
+                .filter { line ->
+                    devices(rule).any { shows(it, line) }
+                }.mapNotNullTo(mutableSetOf()) { it.thread }
         return lines.filter { it.thread in chats } + chats.map { silence(before, ref, it) }
     }
 

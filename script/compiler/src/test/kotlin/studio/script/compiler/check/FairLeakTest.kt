@@ -65,8 +65,10 @@ internal class FairLeakTest {
         assertEquals(2, swapped.first)
         assertContains(swapped.second, "The right option")
         val message = "message(bea, 18:20, \\\"Half past six\\\")"
-        val (count, _) = unfair(binding, "contact(bea)" to message)
-        assertEquals(1, count, "her message is right only in the world in which it holds these words")
+        val his = "message(ivo, 18:24, \\\"Tomorrow at the weighbridge\\\")"
+        val (count, wrong) = unfair(binding, "contact(bea)" to message, "contact(ivo)" to his)
+        assertEquals(1, count, "her message is right only in the world in which it holds these words: $wrong")
+        assertContains(unfair(binding, "contact(bea)" to message).second, "Every option has to name a person")
     }
 
     @Test

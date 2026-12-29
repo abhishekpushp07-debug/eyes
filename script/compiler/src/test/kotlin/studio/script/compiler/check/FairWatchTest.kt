@@ -2,13 +2,17 @@ package studio.script.compiler.check
 
 import studio.kernel.Severity
 import studio.script.compiler.SmallTitle
+import studio.script.compiler.checkSeason
+import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 internal class FairWatchTest {
     private val laptop = watch("linked", "tove")
@@ -61,6 +65,12 @@ internal class FairWatchTest {
         )
         val told = "$laptop\ntold = 'e1 message(tove, \"His lamp\")'"
         assertEquals(null, unfair("09:01 Tove: His lamp is on again.", told))
+        val late = "$laptop\ntold = 'e1 message(tove, \"He reads\")'"
+        assertContains(
+            unfair("09:01 Tove: Hello.", late).orEmpty(),
+            "cannot know it.",
+            message = "he has chosen already",
+        )
     }
 
     @Test
@@ -81,6 +91,68 @@ internal class FairWatchTest {
         assertContains(unfair("09:01 ME: Hello?", rows, "09:02 ME: Hm?").orEmpty(), "'runa' reads 'tove'")
     }
 
+    /** Two rows for one device: it was shut and came back. He saw it the first time, before he had to choose. */
+    @Test
+    fun aDeviceThatCameBackIsTheSameDevice() {
+        val first = "$laptop\nreader = 'rask'\nuntil = 'e1 message(runa, \"Hi\")'\n"
+        val again = laptop.replace("'lamp'", "'again'") + "\nreader = 'rask'\nfrom = 'e1 message(runa, \"Bye\")'\n"
+        val runa = "@ Runa\n09:01 Runa: Hi.\n09:01 Runa: Bye.\n@ Tove"
+        assertEquals(null, unfair("09:01 ME: Are you there?\n09:01 Tove: Yes.\n$runa", first + again))
+        val late = unfair("09:01 ME: Are you there?\n$runa", first + again)
+        assertContains(
+            late.orEmpty(),
+            "'again', and the player cannot know it.",
+            message = "no window stood until she answered",
+        )
+        val other = first.replace("'tove'", "'runa'").replace("Hi", "Bye")
+        val chat = "@ Runa\n09:01 ME: Hello?\n09:01 Runa: Yes.\n09:01 Runa: Bye.\n@ Tove"
+        assertContains(unfair(chat, other + again).orEmpty(), "'again'")
+    }
+
+    @Test
+    fun aMissedCallTakesTheLineAway() {
+        val rows = "$laptop\npast = true\nfrom = 'e1 message(runa, \"Hi\")'"
+        val later = "@ Runa\n09:03 Runa: Hi.\n@ Tove"
+        assertEquals(null, unfair("09:01 ME: Are you there?\n$later", rows, ""), "without the call it stands")
+        val call = "09:01 ME: Are you there?\n* Missed voice call · Tove · 09.02\n$later"
+        assertContains(unfair(call, rows, "").orEmpty(), "cannot know it.")
+    }
+
+    @Test
+    fun whoSitsThereNeedsNoWindow() {
+        val group = "@ GROUP · Yard\n09:01 Rask: Who has a boat?\n@ Tove"
+        assertEquals(null, unfair(group, watch("linked", "yard"), way = "yard" to "GROUP · Yard"))
+    }
+
+    /** The same season once more, as the second one. Only what stands before the question is known by then. */
+    @Test
+    fun whatAnEarlierSeasonToldIsKnown() {
+        val folder = title("09:01 Tove: Hello.").source.titleDir
+        val two = Files.createDirectories(folder.resolve("seasons/s2"))
+        val files = listOf("e1.story", "e1.bind.toml")
+        files.forEach { Files.copy(folder.resolve("seasons/s1/$it"), two.resolve(it)) }
+        val page = folder.resolve("title.toml")
+        val head = Files.readString(page)
+        val one = "[[seasons]]" + head.substringAfter("[[seasons]]").substringBefore("[vocab]")
+        Files.writeString(page, "$head\n" + one.replace("\"s1\"", "\"s2\"").replace("\"e1\"", "\"later\""))
+        val book = Files.createDirectories(folder.resolve("book")).resolve("watch.toml")
+
+        fun unfair(
+            season: String,
+            told: String,
+        ): String? {
+            Files.writeString(book, "$laptop\nreader = 'rask'\ntold = '$told\")'")
+            val source = assertNotNull(ManifestReader.read(folder).getOrNull(), "manifest")
+            return checkSeason(
+                source,
+                source.manifest.seasons.single { it.id.value == season },
+            ).problems.singleOrNull()?.message
+        }
+        assertEquals(null, unfair("s2", "s1 e1 message(tove, \"He reads"))
+        assertContains(unfair("s2", "s2 e1 message(tove, \"He reads").orEmpty(), "cannot know it.")
+        assertContains(unfair("s1", "s2 e1 message(tove, \"Hello").orEmpty(), "cannot know it.")
+    }
+
     private fun watch(
         way: String,
         over: String,
@@ -92,24 +164,28 @@ internal class FairWatchTest {
         before: String,
         watch: String,
         last: String = "09:02 Tove: Where is the key?",
+        way: Pair<String, String> = "sms-tove" to "SMS · Tove",
     ): String? {
         val rows = if ("reader" in watch) watch else "$watch\nreader = 'rask'"
-        val season = title("$before\n$last").with("watch" to rows)
+        val season = title("$before\n$last", way).with("watch" to rows)
         assertEquals(emptyList(), season.problems.filter { it.code != WatchCodes.UNFAIR }.map { it.message })
         val problem = season.problems.singleOrNull()
         assertEquals(problem?.let { Severity.WARNING }, problem?.severity)
         return problem?.message
     }
 
-    private fun title(before: String): SmallTitle {
+    private fun title(
+        before: String,
+        way: Pair<String, String> = "sms-tove" to "SMS · Tove",
+    ): SmallTitle {
         val key = "09:09 ME: The key is in the blue boot."
         val script =
             "@ Tove\n$before\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] As a text => {TEXT}\n" +
-                "% IF HERE | Here\n$key\n% END\n% IF TEXT | There\n@ SMS · Tove\n$key\n% END"
+                "% IF HERE | Here\n09:08 Tove: He reads this.\n$key\n% END\n% IF TEXT | There\n@ ${way.second}\n$key\n% END"
         val ways =
             "[[choice]]\nat = 'Tell her.'\npresent = 'tool'\ntool = 'channel'\n" +
                 "[[choice.option]]\nat = 'Here'\ntargets = ['thread(tove)']\n" +
-                "[[choice.option]]\nat = 'As a text'\ntargets = ['thread(sms-tove)']\n"
+                "[[choice.option]]\nat = 'As a text'\ntargets = ['thread(${way.first})']\n"
         return SmallTitle(script).bind(EPISODE, ways)
     }
 

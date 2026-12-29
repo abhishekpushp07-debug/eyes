@@ -8,30 +8,15 @@ import studio.script.model.ir.Op
 import studio.script.model.story.WatchRule
 import java.util.SortedSet
 
-/** The answer of [Worlds]. [met] says that the two lines stand together in one world at all. */
-internal class Verdict(
-    val reach: Reach,
-    val met: Boolean,
-)
-
 /**
- * Asks about one window instead of a person: could the player notice it before that line? Only the worlds in which it
- * stands open at that line count. A message of [signs] shows it, and so does every line that is spoken aloud.
- */
-internal class Watched(
-    val rule: String,
-    val signs: Set<Speech>,
-)
-
-/**
- * Plays the season in every way that matters for one question: has [person] had one of [lines] when [by] is played?
+ * Plays the season in every way that matters for one question: has [person] had one of [lines] in time?
  * It touches only the ops that carry the lines, turn a door they pass or set a flag that one of those waits for.
  */
 internal class Worlds(
     private val talk: Talk,
     private val lines: Collection<Speech>,
     private val person: ContactId,
-    private val by: Moment,
+    private val judged: Judged,
     private val watched: Watched? = null,
 ) {
     /** One way to have come this far. A flag that nobody asks for any more is forgotten, so equal worlds fall together. */
@@ -39,10 +24,12 @@ internal class Worlds(
     private data class World(
         val flags: Set<FlagId> = emptySet(),
         val open: Set<Door> = emptySet(),
-        /** Conversations in which the words stand and wait for him. */
-        val unread: Set<ThreadId> = emptySet(),
+        /** Conversations in which the words stand and wait for him, or a sign of one window for the player. */
+        val unread: Set<Pair<ThreadId, String?>> = emptySet(),
         val met: Boolean = false,
         val knows: Boolean = false,
+        /** Whether he knew it in time. Null as long as that moment has not come. */
+        val had: Boolean? = null,
         /** The end of a branch that is not taken. */
         val skip: Int = 0,
         /** Questions the player has not answered yet. */
@@ -54,7 +41,7 @@ internal class Worlds(
         talk.chapters.associate { chapter ->
             chapter.number to
                 chapter.rules.values.filter { rule ->
-                    if (watched != null) rule.id == watched.rule else rule.isHis()
+                    if (watched != null) rule.id in watched.rules else rule.isHis()
                 }
         }
     private val doors =
@@ -67,12 +54,13 @@ internal class Worlds(
     private val spoken = lines.groupBy { it.at?.op }
 
     /** An answer may come long after its question, but not after the episode. */
-    private val end = if (by.option == null) by.op else talk.chapter(by.op).ops.last
+    private val end = judged.asked.run { if (option == null) op else talk.chapter(op).ops.last }
+    private val places = setOf(judged.by.op, judged.asked.op)
 
     /** The flags by which a world is named. */
     private val names: Set<FlagId> =
         buildSet {
-            val scenes = (spoken.keys + by.op).filterNotNull()
+            val scenes = (spoken.keys + places).filterNotNull()
             scenes
                 .flatMap {
                     talk
@@ -81,7 +69,7 @@ internal class Worlds(
                         ?.options
                         .orEmpty()
                 }.forEach { addAll(it.flags) }
-            (turns.keys + by.op + scenes).flatMap { talk.given(Moment(it)) }.forEach { add(it.flag) }
+            (turns.keys + scenes).flatMap { talk.given(Moment(it)) }.forEach { add(it.flag) }
             rules.values.flatten().forEach { addAll(it.given?.flags.orEmpty()) }
         }.filterTo(mutableSetOf()) { flag -> talk.setters[flag].orEmpty().any { it <= end } }
 
@@ -90,11 +78,11 @@ internal class Worlds(
     private val ops: SortedSet<Int> = sortedSetOf()
     private val good = mutableSetOf<Set<FlagId>>()
     private val bad = mutableSetOf<Set<FlagId>>()
-    private var met = false
+    private var together = false
 
     fun verdict(): Verdict {
         names.forEach(::follow)
-        (turns.keys + spoken.keys.filterNotNull() + by.op).forEach(::visit)
+        (turns.keys + spoken.keys.filterNotNull() + places).forEach(::visit)
         var worlds = setOf(beginning())
         for (op in ops) {
             worlds = worlds.flatMap { it.late(op) }.flatMapTo(mutableSetOf()) { it.play(op) }
@@ -103,13 +91,13 @@ internal class Worlds(
             if (worlds.size > LIMIT) return Verdict(Reach.Yes, met = true)
         }
         worlds.forEach { it.late(end) }
-        return Verdict(reach(), met)
+        return Verdict(reach(), together)
     }
 
     /** Words of an old conversation are known to everybody who sat in it. */
     private fun beginning(): World {
         val seated = World(open = doors.filterTo(mutableSetOf()) { it in talk.seated })
-        return spoken[null].orEmpty().fold(seated) { world, line -> world.hear(line, by.op) }
+        return spoken[null].orEmpty().fold(seated) { world, line -> world.hear(line, judged.by.op) }
     }
 
     /** This op matters, and so does whatever the branch around it waits for. */
@@ -199,20 +187,25 @@ internal class Worlds(
     ): World {
         val turning = turns[op].orEmpty().filter { it.at.option == option && !it.carried }.groupBy { it.at.part }
         val words = spoken[op].orEmpty().filter { it.at?.option == option }.groupBy { it.at?.part }
-        val speaks = by.takeIf { it.op == op && it.option == option }?.part
-        val parts = (turning.keys + words.keys + speaks).filterNotNull().sorted()
+        val stops = listOf(judged.by, judged.asked).filter { it.op == op && it.option == option }.map { it.part }
+        val parts = (turning.keys + words.keys + stops).filterNotNull().toSortedSet()
         return parts.fold(look(op)) { world, part ->
             val turned = turning[part].orEmpty().fold(world) { one, turn -> one.turn(turn) }.look(op)
-            if (part == speaks && turned.counts(op)) note(turned)
-            words[part].orEmpty().fold(turned) { one, line -> one.hear(line, op) }.look(op)
+            val judged = turned.weigh(Moment(op, option, part))
+            words[part].orEmpty().fold(judged) { one, line -> one.hear(line, op) }.look(op)
         }
     }
 
-    private fun World.counts(op: Int) = watched == null || knows || windows(op).isNotEmpty()
+    private fun World.counts(op: Int) = watched == null || knows || windows(op).any { it.id == watched.rule }
 
-    private fun note(world: World) {
-        met = met || world.met
-        (if (world.knows) good else bad).add(world.flags intersect names)
+    private fun World.weigh(at: Moment): World {
+        val world = if (at == judged.by && counts(at.op)) copy(had = knows) else this
+        if (at == judged.asked && world.had != null) {
+            together = together || world.met
+            val ways = if (world.had) good else bad
+            ways.add(world.flags intersect names)
+        }
+        return world
     }
 
     private fun World.turn(turn: DoorTurn): World =
@@ -227,7 +220,7 @@ internal class Worlds(
             person == line.from || person == talk.player ||
                 if (line.thread == null) line.near == null || person in line.near else reads(line.thread, op)
         if (hears) return knowing()
-        return copy(met = true, unread = unread + setOfNotNull(line.thread))
+        return copy(met = true, unread = unread + setOfNotNull(line.thread?.to(null)))
     }
 
     /** The next thing in a chat takes the sign away. It was there to see if the window has stood open until then. */
@@ -237,13 +230,11 @@ internal class Worlds(
         op: Int,
         watched: Watched,
     ): World {
-        val open = windows(op).isNotEmpty()
-        val past = rules[talk.chapter(op).number].orEmpty().any { it.past }
-        return when {
-            open && thread in unread -> knowing()
-            line in watched.signs && (open || past) -> copy(unread = unread + thread)
-            else -> copy(unread = unread - thread)
-        }
+        val open = windows(op).map { it.id }
+        val past = rules[talk.chapter(op).number].orEmpty().filter { it.past }.map { it.id }
+        if (open.any { thread to it in unread }) return knowing()
+        val shown = watched.signs[line].orEmpty().filter { it in open || it in past }
+        return copy(unread = unread.filterTo(mutableSetOf()) { it.first != thread } + shown.map { thread to it })
     }
 
     private fun World.knowing() = copy(open = emptySet(), unread = emptySet(), met = true, knows = true)
@@ -257,7 +248,7 @@ internal class Worlds(
     private fun World.look(op: Int): World {
         val sees =
             watched == null && unread.isNotEmpty() &&
-                windows(op).any { rule -> rule.past && rule.threads.any { it in unread } }
+                windows(op).any { rule -> rule.past && rule.threads.any { it to null in unread } }
         return if (sees) knowing() else this
     }
 

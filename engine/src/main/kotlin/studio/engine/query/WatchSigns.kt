@@ -10,6 +10,7 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.story.WatchWay
+import studio.script.model.story.comesOnTheLine
 
 /**
  * A second device on her account has the player's message open. It stands until something else happens in that chat, so a
@@ -108,7 +109,7 @@ private val Item.onTheLine: Boolean
     get() =
         when (this) {
             is Item.Bubble, is Item.Deleted -> true
-            is Item.Pill -> event.kind.substringBefore('.') !in silent && event.kind !in alerts
+            is Item.Pill -> event.comesOnTheLine()
             else -> false
         }
 
@@ -119,6 +120,4 @@ private fun Watching.gone(peer: ContactId): Boolean =
             .eventContact(it.event) == peer
     }
 
-private val silent = setOf("presence", "typing", "watch", "fact")
-private val alerts = setOf("reminder", "app.notice", "banners")
 private const val NOBODY = 0
