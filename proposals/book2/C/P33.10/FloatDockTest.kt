@@ -1,5 +1,7 @@
 package studio.ui.phone
 
+import studio.engine.director.RealtimeRun
+import studio.engine.director.StoryInstant
 import studio.ui.phone.shell.FloatDock
 import studio.ui.phone.shell.FloatDock.*
 import studio.ui.phone.shell.FloatingStream
@@ -9,7 +11,7 @@ private fun restoredDock() {
     val layer = FloatingStream(IntSize(320, 560), IntSize(100, 80), IntSize(24, 24), 48)
     val opening = Opening()
     val phone = Shell(Live(opening, "F", "L", listOf("A")))
-    val first = layer.attach(opening)
+    val first = checkNotNull(layer.attach(opening))
     check(layer.bind(phone, first))
     val old = checkNotNull(layer.target)
     layer.drag(old, Offset(0, 480))
@@ -17,14 +19,14 @@ private fun restoredDock() {
     layer.drag(old, Offset(180, 140))
     check(layer.pause(first) && layer.target == null && !layer.bind(phone, first))
 
-    val second = layer.attach(opening)
+    val second = checkNotNull(layer.attach(opening))
     check(layer.bind(phone, second))
     val window = checkNotNull(layer.target)
     check(window.translation == Offset(0, 480) && layer.activate(old) == null)
     layer.swipeOff(window)
     val tab = checkNotNull(layer.target)
     check(tab.surface == Surface.Tab && tab.translation == Offset(0, 512))
-    val third = layer.attach(opening)
+    val third = checkNotNull(layer.attach(opening))
     val tray = phone.copy(occupied = listOf(IntRect(0, 480, 320, 560)))
     check(layer.bind(tray, third) && !layer.pause(second) && !layer.bind(phone, second))
     val moved = checkNotNull(layer.target)
@@ -33,7 +35,7 @@ private fun restoredDock() {
     check(layer.activate(moved) == null && layer.target?.translation == Offset(0, 0))
     layer.swipeOff(checkNotNull(layer.target))
     val other = Opening()
-    val next = layer.attach(other)
+    val next = checkNotNull(layer.attach(other))
     check(!layer.bind(phone, next) && !layer.bind(phone) && layer.target == null)
     val fresh = Shell(Live(other, "F", "L", emptyList()))
     check(layer.bind(fresh, next) && layer.target?.surface == Surface.Window)
@@ -44,7 +46,40 @@ private fun restoredDock() {
     println("P33.10 restored dock, interrupted drag, moved tab, same-key successor and terminal close")
 }
 
+private fun selectedDock() {
+    for (pause in listOf(false, true)) for (rate in RealtimeRun.Rate.entries) {
+        val run = RealtimeRun(120_000, StoryInstant(2), emptyList())
+        val old = checkNotNull(run.restore(run.checkpoint(), 0))
+        val layer = FloatingStream(IntSize(320, 560), IntSize(100, 80), IntSize(24, 24), 48, run)
+        val opening = Opening()
+        val phone = Shell(Live(opening, "F", "L", listOf("A")))
+        check(!layer.bind(phone) && layer.attach(opening) == null)
+        val first = checkNotNull(layer.attach(opening, old))
+        check(layer.bind(phone, first) && old.change(30_000, rate))
+        val previous = checkNotNull(layer.target)
+        layer.drag(previous, Offset(10, 80))
+        val saved = if (pause) checkNotNull(old.pause(40_000)) else {
+            check(old.tick(40_000))
+            run.checkpoint()
+        }
+        val fresh = checkNotNull(run.restore(saved, if (pause) 940_000 else 40_000))
+        check(layer.target == null && !layer.bind(Shell(null), first))
+        layer.swipeOff(previous)
+        layer.release(previous)
+        check(layer.activate(previous) == null && previous.translation == Offset(10, 80))
+        val second = checkNotNull(layer.attach(opening, fresh))
+        check(layer.bind(phone, second) && layer.attach(opening, old) == null)
+        val current = checkNotNull(layer.target)
+        check(current.surface == Surface.Window && current.translation == Offset(220, 0))
+        check(layer.activate(current) === opening && !layer.pause(first))
+        check(run.checkpoint().activeMs == 40_000L && run.checkpoint().span == saved.span)
+        check(run.history().last().rate == rate)
+    }
+    println("P33.10 eight director switches with stale window actions rejected before and after attach")
+}
+
 fun main() {
+    selectedDock()
     restoredDock()
     val bounds = IntSize(320, 560)
     val window = IntSize(100, 80)

@@ -1,14 +1,17 @@
 package studio.ui.phone.shell
 
+import studio.engine.director.RealtimeRun
 import studio.ui.phone.shell.FloatDock.*
 
 /** Serial JVM model. The shell supplies the measured minimum target in pixels
  * and an existing accessible actions surface outside the floating layer.
  */
-internal class FloatingStream(bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int) {
+internal class FloatingStream(
+    bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int, private val run: RealtimeRun? = null
+) {
     /** Retain one token per opening, across page changes and controller replacement. */
     class Opening
-    class Host internal constructor(internal val opening: Opening?)
+    class Host internal constructor(internal val opening: Opening?, internal val director: RealtimeRun.Host?)
     enum class Scene { Phone, InHand, Away }
     data class Miniature(val stageKey: String, val liveMark: String, val newest: String?) {
         val maxLines = 2
@@ -52,17 +55,24 @@ internal class FloatingStream(bounds: IntSize, window: IntSize, tab: IntSize, mi
     private var scope: Scope? = null
     private var tuckedBy: Opening? = null
     var target: Target? = null
+        get() = if (owner?.active() == true) field else null
         private set
 
-    private val direct = Host(null)
+    private fun Host.active(): Boolean =
+        if (director == null) run == null else run?.current(director) == true
+
+    private val direct = Host(null, null)
     private var owner: Host? = direct
 
     /** A replacement keeps settled positions and the tuck but cancels any drag in progress. */
-    fun attach(opening: Opening): Host {
+    fun attach(opening: Opening, director: RealtimeRun.Host? = null): Host? {
+        val host = Host(opening, director)
+        if (!host.active()) return null
         scope = null
         target = null
         if (tuckedBy !== opening) tuckedBy = null
-        return Host(opening).also { owner = it }
+        owner = host
+        return host
     }
 
     fun pause(sender: Host): Boolean {
@@ -75,7 +85,7 @@ internal class FloatingStream(bounds: IntSize, window: IntSize, tab: IntSize, mi
 
     /** Direct binding is only for a single host. After attach, require its exact token. */
     fun bind(shell: Shell, sender: Host = direct): Boolean {
-        if (sender !== owner) return false
+        if (sender !== owner || !sender.active()) return false
         val live = shell.live
         if (sender !== direct && live != null && live.opening !== sender.opening) return false
         if (live?.opening != tuckedBy) tuckedBy = null

@@ -3,10 +3,16 @@
 Run here with Kotlin/JVM 2.x and a JDK.
 
 ```sh
-kotlinc *.kt -include-runtime -d /tmp/dock.jar
+kotlinc ../P33.04/RealtimeRun.kt *.kt -include-runtime -d /tmp/dock.jar
 java -cp /tmp/dock.jar studio.ui.phone.FloatDockTestKt
 java -cp /tmp/dock.jar studio.ui.phone.FloatingStreamShotsTestKt
 ```
+
+For a timed visit supply the retained RealtimeRun to the constructor and use
+attach(opening, selectedDirectorHost) after each restore. A null return rejects
+an inactive or foreign host without changing the layer. The director's pause
+or replacement immediately hides the target and disables pending actions, even
+before the new shell attaches. Standalone shells omit both arguments.
 
 Bind one shell sample per change. Use a stable Opening token for one live occurrence.
 Keep one FloatingStream for the measured shell. On a restored path call attach
