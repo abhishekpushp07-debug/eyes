@@ -3,15 +3,22 @@ package studio.script.compiler
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.FlagId
+import studio.kernel.PhoneId
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.lower.StoryData
+import studio.script.compiler.lower.Written
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TomlSource
 import studio.script.compiler.report.BranchMap
 import studio.script.compiler.report.flagsAsked
+import studio.script.model.LockWidgetDef
 import studio.script.model.PhoneProfile
 import studio.script.model.StatusIndicator
+import studio.script.model.story.Device
 import studio.script.model.story.EndingTable
+import studio.script.model.story.PhonesTable
 import studio.testkit.Fixtures
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
@@ -107,5 +114,21 @@ internal class BranchMapTest {
         val lamp = StatusIndicator(AssetId("icons/lamp"), "Lamp", "LEFT")
         val phone = PhoneProfile(indicators = listOf(lamp))
         assertEquals(setOf(FlagId("LEFT")), season.copy(books = StoryData()).flagsAsked(phone).keys)
+    }
+
+    /** Each phone of a title that is told on several has signs and lock screen lines of its own. */
+    @Test
+    fun aFlagThatOneOfSeveralPhonesShowsIsAskedFor() {
+        val lamp = StatusIndicator(AssetId("lamp"), "Lamp", "LEFT")
+        val line = LockWidgetDef("post", "One letter", "-KEPT")
+        val profile = PhoneProfile(indicators = listOf(lamp), widgets = listOf(line, line.copy(condition = "always")))
+        val phones = PhonesTable(listOf(Device(PhoneId("red"), ContactId("ash"), profile = profile)))
+        val source = storySource("_fixtures/mini")
+        val season = checkSeason(source, source.manifest.seasons.single())
+        val empty = assertNotNull(TomlSource.parse("phones.toml", "").getOrNull())
+        val books = StoryData(mapOf(PhonesTable.TABLE to Written(phones, "phones.toml", empty)))
+        val asked = season.copy(books = books).flagsAsked(PhoneProfile())
+        assertEquals(setOf(FlagId("LEFT"), FlagId("KEPT")), asked.keys)
+        assertEquals("phones.toml", asked.getValue(FlagId("KEPT")).single().file)
     }
 }
