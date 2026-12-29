@@ -18,6 +18,7 @@ jvm=(java -XX:-UsePerfData -XX:ActiveProcessorCount=1 -XX:TieredStopAtLevel=1 -X
     -Xfriend-paths="$recorder/engine,$recorder/app" -d "$out" \
     ../P27.02/fixtures/{Annotations,Manifest}.kt \
     ../P27.02/script/model/src/main/kotlin/studio/script/model/Recordings.kt \
-    ../P27.04/script/model/src/main script/compiler/src playback
+    ../P27.04/script/model/src/main ../P27.18/script/compiler/src/test script/compiler/src playback
 "${jvm[@]}" -cp "$out:$dependencies" org.junit.runner.JUnitCore \
-    studio.script.compiler.{RecordingResolverTest,ResolvedPlaybackTest,DivergentPlaybackTest}
+    studio.script.compiler.{RecordingResolverTest,RecordingAudioBindingTest,ResolvedPlaybackTest} \
+    studio.script.compiler.{DivergentPlaybackTest,LengthPlaybackTest}

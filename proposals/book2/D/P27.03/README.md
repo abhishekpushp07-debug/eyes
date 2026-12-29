@@ -44,6 +44,29 @@ Send the complete list of paths to P27.18 before choosing the authorized key.
 The bridge maps only that exact key to a P27.19 track. Keep the returned track
 while the take is authorized. Its VoicePath identity pairs the clip and the
 track even when two branches have identical words and ticks. P27.19 must
-reject a mismatch before retiring the active clip. The synthetic host uses an
-eight-second recording and matching clip. Handling different media lengths
-and enumerating a real graph still require compiler and title evidence.
+reject a mismatch before retiring the active clip. Real graph enumeration and
+media authorization remain open.
+
+## Written length and file length
+
+The synthetic host can request two views of one branch in `bindPaths`. Both
+come from the same snapshot. Publish neither until every path passes P27.18.
+Keep the writer's duration and offsets for the list and unvoiced recording.
+Use the file's duration and approved speech marks for the transport that
+controls the clip. Muting that transport keeps its checkpoint and the exact
+selected message. A screen copy cannot choose a different timeline.
+
+The test adapter keeps each notice at its written offset where possible.
+If it would cross speech, move it only as far as the adjacent mark or the
+file boundary. Equal offsets preserve source order. Notices have no tick,
+voice, target or preview. This projection is provisional. The title and
+interface still need a decision on displaying two different lengths.
+The fixture uses synthetic message IDs and treats each spoken line as mine.
+The real compiler and host must supply speaker and message identities.
+
+`verify.sh` also runs the eight P27.18 binding tests. `LengthPlaybackTest`
+checks an 11-second take with a 3-second clip and a 1-second take with an
+8-second clip. The final mark can sit one millisecond before the end.
+A mark at the end rejects the whole binding. The finished view seeks by
+caption even past the written length. Live playback stops at the next mark
+or the file end. Only the director can reveal the row.
