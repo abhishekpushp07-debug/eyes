@@ -135,7 +135,7 @@ private suspend fun SessionActor.handleDirectorOrRecovery(intent: Intent) {
     if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
     if (intent is Intent.DismissRecap) {
         val frame = output.current
-        if (frame.playback == intent.playback && frame.restoredRecap != null) {
+        if (frame.playback == intent.playback && (frame.restoredRecap != null || frame.director.recap != null)) {
             output.offer(frame.copy(restoredRecap = null))
             loop.dismissRecap()
             loop.sync()

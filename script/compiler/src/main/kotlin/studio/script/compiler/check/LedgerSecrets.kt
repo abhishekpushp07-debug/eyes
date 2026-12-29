@@ -17,15 +17,16 @@ internal object LedgerSecrets {
             }
         return facts.toMap().filterKeys { words -> said.none { Fold.normalize(words) in it } }
     }
-
-    private fun Item.said(): String =
-        when (this) {
-            is Item.Message -> text
-            is Item.Event -> text
-            is Item.Notif -> text
-            is Item.LedgerLine -> text
-            is Item.Pin -> "$title $description"
-            is Item.Choice -> (options.flatMap { listOf(it.label, it.outcome) } + prompt).joinToString("\n")
-            is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose -> ""
-        }
 }
+
+/** Every word of an item that can come to the screen. */
+internal fun Item.said(): String =
+    when (this) {
+        is Item.Message -> text
+        is Item.Event -> text
+        is Item.Notif -> text
+        is Item.LedgerLine -> text
+        is Item.Pin -> "$title $description"
+        is Item.Choice -> (options.flatMap { listOf(it.label, it.outcome) } + prompt).joinToString("\n")
+        is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose -> ""
+    }

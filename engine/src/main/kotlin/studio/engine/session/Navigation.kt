@@ -12,6 +12,7 @@ import studio.engine.director.DirectorState
 import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.Sleeper
+import studio.engine.director.TimePolicy
 import studio.engine.vm.Input
 import studio.engine.world.World
 import studio.kernel.WallClock
@@ -92,6 +93,7 @@ internal class SessionDirector(
     private val clock: WallClock,
     private val sleeper: Sleeper,
     private var autoSend: Boolean,
+    private val expire: (CoroutineScope, Int) -> Unit,
 ) {
     fun setAutoSend(
         loop: RevealLoop,
@@ -99,6 +101,18 @@ internal class SessionDirector(
     ) {
         autoSend = enabled
         loop.setAutoSend(enabled)
+    }
+
+    private var policy = TimePolicy.Standard
+
+    /** Who runs the clocks is a setting of the player. It also holds in the next episode, and before his next tap. */
+    suspend fun setTimePolicy(
+        loop: RevealLoop,
+        policy: TimePolicy,
+    ) {
+        this.policy = policy
+        loop.setTimePolicy(policy)
+        loop.sync()
     }
 
     fun start(
@@ -124,7 +138,9 @@ internal class SessionDirector(
                     sends.trySend(Unit)
                     submit(owner)
                 },
+                expire = { interaction -> expire(owner, interaction) },
             )
+        director.setTimePolicy(policy)
         return ActiveEpisode(owner, director, sends)
     }
 }

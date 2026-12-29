@@ -40,7 +40,7 @@ internal object SittingCheck : SeasonCheck {
 /** The finished episode a sitting is held against. */
 internal class SittingGround(
     input: SeasonInput,
-    episode: LoweredEpisode,
+    private val episode: LoweredEpisode,
 ) {
     private val script = input.tree.episodes.single { it.number == episode.pack.header.episode }
     private val file = script.bindings.overrides.file ?: BindingFile.none
@@ -62,6 +62,8 @@ internal class SittingGround(
         const val FIRST = 1
     }
 
+    fun line(pc: Int): SourceRef = episode.sources.refs[pc]
+
     fun isPaper(id: String): Boolean =
         PinId(id) in anchors.tree.pins.pins || AssetId(id) in anchors.directory?.byId.orEmpty()
 
@@ -78,7 +80,7 @@ internal class SittingRules(
     private val at: (String) -> SourceRef,
 ) {
     fun check(): List<Problem> =
-        span() + outcomes() + voices() + seats() +
+        span() + outcomes() + voices() + seats() + RecordGaps(ground, sitting).check() +
             sitting.moves.flatMapIndexed { row, move ->
                 MoveRules(ground, sitting, move) { at(".moves[$row]$it") }.check()
             }

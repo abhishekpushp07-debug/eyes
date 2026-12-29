@@ -365,12 +365,15 @@ Files:
 
 A dark frame, the gate in it, the clock of the story in the corner. Most of the time nothing happens, and that is the scene. One big round
 button keeps the picture. The roll below shows the kept pictures and the empty places left; a kept picture can be looked at while the watch goes on.
-A click and a short vibration in the same frame as the touch. Nothing blinks, nothing says "now". When the roll is full or he lays the camera
-down, the pictures are his answer. Without a clip the stills stand on one line of time.
+A click and a short vibration in the same frame as the touch. Nothing blinks, nothing says "now". A full roll never ends the scene by itself:
+it says so, refuses another picture, and laying the camera down becomes the one marked step; so it does when nothing new comes any more. He
+lays it down, says yes, and the pictures are his answer. Without a clip the stills stand on one line of time, each of them for four seconds or
+longer, and the clip's own number of frames makes a second. A look into a chat or the settings costs no picture and gives none back.
 
 Done when:
-- [JVM] WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word; laying down asks once
-- [SHOT] watch at 360 dp and tall, dark and light, font 1.0 and 1.5: running, one kept, roll full
+- [JVM] WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word and waits for his yes;
+  laying down asks once; the end of the watch is said; "you have this one" is said of no other picture
+- [SHOT] watch at 360 dp and tall, dark and light, font 1.0 and 1.5: running, one kept, roll full, over
 
 ## P65.18 [U] :surfaces: The walk
 
@@ -383,10 +386,13 @@ Files:
 
 The plan of the streets, drawn from the title's own data. He is a dot when the player sees him and a fading ring where he was last seen. Under the
 plan one line says what he does. The player taps a way, then close or far, and goes. Far, the picture is wide and he is small; close, it is
-narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back.
+narrow and he is large: the distance is felt and never written as a number. After the first notice he looks back. A way has the same number on
+the plan and in the list below, for its name on the plan would cover the man. How close he walks and the step itself stand under the page and
+never scroll away.
 
 Done when:
-- [JVM] FollowSceneTest: a way and a distance make one move; a step cannot be taken back; the ring replaces the dot when sight is lost
+- [JVM] FollowSceneTest: a way and a distance make one move; a step cannot be taken back; the ring replaces the dot when sight is lost; close, far
+  and go are in reach at 360 dp and font 1.5
 - [SHOT] a crossing, sight lost, noticed; 360 dp and tall, dark and light, font 1.0 and 1.5
 
 ## P65.19 [U] :surfaces: The plan of a raid
@@ -400,10 +406,13 @@ Files:
 
 The house from above with its doors. Below it the units as cards: call sign, how many, and how long to each door. Tap a unit, tap a door; or drag it.
 A path shows the way and the minute of arrival. A unit may stay behind, two may share a door. Giving the order is a heavy choice for every
-player in two ways: hold to send, or press and then "Send them" or "Not yet", the same road as the pen of P70.19. A sentence says in words who goes where. After that nothing can be moved.
+player in two ways: hold to send, or press and then "Send them" or "Not yet", the same road as the pen of P70.19. A sentence says in words who
+goes where. After that nothing can be moved. To send nobody is an order too, for the compiler asks an end for it: it is always asked about,
+also when the finger rests, because a plan that was not begun looks the same.
 
 Done when:
-- [JVM] RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit
+- [JVM] RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit;
+  an order that sends nobody is asked about and counts; the last question is in reach at 360 dp and font 1.5
 - [SHOT] empty plan, half planned, ready; 360 dp and tall, dark and light, font 1.0 and 1.5
 
 ## P65.20 [U] :surfaces: Playing it out

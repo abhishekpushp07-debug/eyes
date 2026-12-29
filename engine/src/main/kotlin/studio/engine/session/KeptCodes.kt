@@ -42,7 +42,7 @@ internal class KeptCodes(
             add(threads.position(thread))
             add(seq)
             if (episode != null) add(episode)
-            if (part != null || episode != null) addWord(part?.address.orEmpty())
+            if (part != null || episode != null) word(part?.address.orEmpty())
         }
 
     /** Null when [tag] is no such line. */
@@ -55,7 +55,7 @@ internal class KeptCodes(
         val thread = threads[codes.next()]
         val seq = codes.next()
         val episode = if (tag == form[EARLIER]) codes.next() else null
-        val letters = if (tag == form[WHOLE]) "" else codes.nextWord(limit)
+        val letters = if (tag == form[WHOLE]) "" else codes.word(limit)
         val part = if (letters.isEmpty()) null else requireNotNull(addressed(letters))
         if (form === DROP) return Input.DropPin(thread, seq, part, episode)
         val evidence = if (episode == null) NONE else codes.next()
@@ -79,16 +79,4 @@ internal class KeptCodes(
     }
 }
 
-private const val EMPTY = 0
-
 internal fun <T> List<T>.position(value: T): Int = indexOf(value).also { check(it in indices) }
-
-internal fun MutableList<Int>.addWord(text: String) {
-    add(text.length)
-    text.mapTo(this) { it.code }
-}
-
-/** No size in a replay is larger than the replay. */
-internal fun Iterator<Int>.nextSize(limit: Int): Int = next().also { require(it in EMPTY..limit) }
-
-internal fun Iterator<Int>.nextWord(limit: Int): String = String(CharArray(nextSize(limit)) { next().toChar() })

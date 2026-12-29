@@ -1,0 +1,17 @@
+[[contacts]]
+id = "ori"
+name = "Ori"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "una"
+name = "Una"
+brushOffs = ["Listen once more.", "Not yet."]
+
+[[threads]]
+id = "una"
+written = "Una"
+title = "Una"
+kind = "CHAT"
+host = "chat"
+members = ["ori", "una"]

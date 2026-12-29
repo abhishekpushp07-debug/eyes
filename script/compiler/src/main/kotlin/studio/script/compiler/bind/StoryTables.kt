@@ -7,13 +7,16 @@ import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.paper.writtenPapers
 import studio.script.compiler.read.TomlSource
 import studio.script.model.StreamTable
 import studio.script.model.ir.PackHeader
+import studio.script.model.story.BenchRows
 import studio.script.model.story.EditTable
 import studio.script.model.story.Excerpts
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.PlaceRows
 import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.SocialTable
@@ -84,17 +87,21 @@ internal class StoryTables(
                 // 58
                 WriterTable(photoRows),
                 // 59
+                WriterTable(writtenPapers),
                 // 61
                 // 62
+                WriterTable(BenchRows.TABLE, packed = false),
                 // 63
                 WriterTable(SocialTable.TABLE, packed = false),
                 WriterTable(StreamTable.TABLE, packed = false),
                 WriterTable(EditTable.TABLE),
+                WriterTable(Laters, packed = false),
                 // 64
                 // 65
                 WriterTable(FieldSpecs.TABLE, packed = false),
                 // 67
                 // 68
+                WriterTable(PlaceRows.TABLE, packed = false),
                 // 70
                 WriterTable(Sittings.TABLE),
                 // 71
@@ -121,6 +128,8 @@ internal class StoryTables(
                 // 65
                 // 67
                 // 68
+                // 69
+                WriterTable(LookRows.TABLE, packed = false),
                 // 70
                 // 71
                 // 72

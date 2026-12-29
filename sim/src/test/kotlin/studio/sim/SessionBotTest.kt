@@ -17,6 +17,11 @@ internal class SessionBotTest {
         runOpening(LocalSimulation.reference, REFERENCE_RUNS)
     }
 
+    @Test
+    fun noPhoneRingsForEver() {
+        runOpening(LocalSimulation.calls, MINI_RUNS)
+    }
+
     private fun runOpening(
         data: CompiledInputs,
         runs: Int,

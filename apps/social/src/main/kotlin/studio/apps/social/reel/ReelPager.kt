@@ -21,7 +21,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import studio.apps.social.PageBar
-import studio.apps.social.PictureSlot
+import studio.apps.social.Show
 import studio.apps.social.SignedLine
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.Signed
@@ -30,7 +30,6 @@ import studio.apps.social.story.rememberTurner
 import studio.apps.social.story.turnedUpAndDown
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.PlaybackState
-import studio.media.video.api.VideoEngine
 import studio.script.model.story.FilmDef
 import studio.ui.kit.Studio
 
@@ -70,12 +69,11 @@ internal fun ReelScreen(
     reels: PersistentList<ReelFace>,
     first: ReelPlace,
     acts: ReelActs,
-    video: VideoEngine?,
-    picture: PictureSlot,
+    show: Show,
 ) {
     val words = rememberWords()
     val order = remember { reels.map { it.post.id } }
-    val deck = remember(video) { ReelDeck(video, reels.map { it.film }) }
+    val deck = remember(show.video) { ReelDeck(show.video, reels.map { it.film }) }
     val pager = remember { PagerState(order.indexOf(first.id).coerceAtLeast(FIRST)) { order.size } }
     val starts = startsByItself()
     LaunchedEffect(deck, pager.settledPage) {
@@ -98,7 +96,7 @@ internal fun ReelScreen(
                         }
                     }
                 val playing = hand?.let { ticks(it, clip) } == true
-                ReelPage(ReelLook(reel, hand, clip, playing), words, acts, picture)
+                ReelPage(ReelLook(reel, hand, clip, playing), words, acts, show.picture)
             }
         }
     }
