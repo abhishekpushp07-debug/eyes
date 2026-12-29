@@ -29,13 +29,21 @@ internal class BenchShotsTest {
             "words-smudge",
             "words-clear",
             "hours-laid",
+            "bench-pin",
             "rooms-different",
         )) {
             capture(name, small.copy(dark = false))
             capture(name, ShotConfig.PhoneTall.copy(dark = true))
             capture(name, ShotConfig.PhoneTall.copy(dark = false))
         }
-        for (name in listOf("words-smudge", "words-clear", "words-two-sides", "hours-laid", "rooms-different")) {
+        for (name in listOf(
+            "words-smudge",
+            "words-clear",
+            "words-two-sides",
+            "hours-laid",
+            "bench-pin",
+            "rooms-different",
+        )) {
             capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
         }
     }

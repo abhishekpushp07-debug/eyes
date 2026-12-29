@@ -1,0 +1,181 @@
+package studio.surfaces.bench
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.bench.Mix
+import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class MarkTest {
+    private val bench = BenchFixture.bench
+    private val audio = QuietAudio(0L)
+    private val desk = BenchDesk(bench).also { it.open { _, _ -> audio } }
+
+    @Test
+    fun thePinStandsOnAColumnAndGoesInTenths() {
+        desk.reel.follow(15_013L)
+        audio.play()
+        desk.pin()
+        assertEquals(listOf<Any?>(15_000L, 15_000L, 15_000L), listOf(desk.mark.pinMs, desk.reel.placeMs, audio.placeMs))
+        assertEquals(BenchRun.RESTS, audio.now, "a strip that ran stops on the pin")
+        desk.nudge(1)
+        assertEquals(15_100L, desk.reel.placeMs)
+        repeat(3) { desk.nudge(-1) }
+        assertEquals(listOf<Any?>(14_800L, 14_800L), listOf(desk.mark.pinMs, audio.placeMs))
+        assertTrue(desk.mark.answersAt(desk.reel.placeMs))
+        assertFalse(desk.mark.answersAt(14_820L), "where the pin is not, the key sets it anew")
+        assertFalse(Mark().answersAt(0L))
+    }
+
+    @Test
+    fun noPinLeavesTheRecording() {
+        assertEquals(Mark(), Mark().nudged(1, 1_000L))
+        assertEquals(0L, Mark().set(50L, 1_000L).nudged(-1, 1_000L).pinMs)
+        val last = checkNotNull(Mark().set(1_000L, 1_000L).nudged(1, 1_000L).pinMs)
+        assertEquals(49, SoundBench.frameAt(last), "fifty columns, and the last of them")
+        assertEquals(0L..1_020L, Mark().set(20L, 9_000L).span(9_000L))
+        assertEquals(7_980L..9_000L, Mark().set(9_000L, 9_000L).span(9_000L))
+        assertNull(Mark().span(9_000L))
+    }
+
+    @Test
+    fun aWrongMarkLeavesEverythingAsItStood() {
+        desk.set(Hands(voice = 30f, room = 80f))
+        desk.reel.follow(4_000L)
+        desk.pin()
+        val before = listOf(desk.hands, desk.reel.placeMs, desk.mark.pinMs, audio.placeMs)
+        desk.missed()
+        assertEquals(before, listOf(desk.hands, desk.reel.placeMs, desk.mark.pinMs, audio.placeMs))
+        assertTrue(desk.mark.hollow && desk.mark.answersAt(4_000L))
+        desk.nudge(1)
+        assertFalse(desk.mark.hollow, "another place was never wrong")
+        desk.nudge(-1)
+        assertTrue(desk.mark.hollow)
+    }
+
+    @Test
+    fun aRoundIsOneSecondOnEachSideAndEndsOnThePin() {
+        desk.goRound()
+        assertFalse(desk.mark.round, "nothing to go round without a pin")
+        desk.reel.follow(15_000L)
+        desk.pin()
+        desk.goRound()
+        assertEquals("round 14000 16000", audio.told.last())
+        assertEquals(BenchRun.RUNS to 14_000L, audio.now to audio.placeMs)
+        assertTrue(desk.mark.answersAt(14_500L), "the key means the pin while its second is heard")
+        desk.nudge(1)
+        assertEquals("round 14100 16100", audio.told.last())
+        desk.press()
+        assertEquals(listOf<Any>(false, 15_100L, BenchRun.RESTS), listOf(desk.mark.round, desk.reel.placeMs, audio.now))
+        assertEquals("round null null", audio.told.last())
+    }
+
+    @Test
+    fun aFingerInsideTheSecondListensAndOneThatLeavesItLooksElsewhere() {
+        desk.reel.follow(15_000L)
+        desk.pin()
+        desk.goRound()
+        desk.reel.hold()
+        desk.reel.move(15_900L)
+        assertTrue(desk.mark.round)
+        desk.reel.move(16_100L)
+        assertEquals(false to 15_000L, desk.mark.round to desk.mark.pinMs)
+        assertEquals("round null null", audio.told.last())
+        assertFalse(desk.mark.answersAt(desk.reel.placeMs))
+    }
+
+    @Test
+    fun aBrokenSoundStillTakesAPinButGoesNoRounds() {
+        audio.run.value = BenchRun.BROKEN
+        desk.reel.follow(6_000L)
+        desk.pin()
+        desk.goRound()
+        assertEquals(false to 6_000L, desk.mark.round to desk.reel.placeMs)
+    }
+
+    @Test
+    fun aPinMovesNoFader() {
+        for ((scale, language) in listOf(1f, 1.15f, 1.3f, 1.5f, 2f).flatMap {
+            listOf(
+                it to "en",
+                it to "hi",
+                it to "hi-Latn",
+            )
+        }) {
+            val desk = BenchDesk(bench, 15_000L)
+            var high = 0
+            fingerScreen({
+                CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                    Box(Modifier.width(328.dp).onSizeChanged { high = it.height }) {
+                        benchWords(language) { markBar(desk, {}) }
+                    }
+                }
+            }) {
+                val before = high
+                desk.pin()
+                pause(100)
+                assertEquals(before, high, "$language, letters at $scale")
+            }
+        }
+    }
+
+    /** Eye and words lead to the same second as the ear: the line of the hum breaks there, and it says so. */
+    @Test
+    fun withoutASoundTheCutIsFoundByItsWords() {
+        val words = "The hum breaks off and starts again"
+
+        fun saying(mix: Mix) =
+            (0L until bench.lengthMs step 20L).filter { at ->
+                bench.page(at, false, mix).plain.any { it.text == words }
+            }
+        assertEquals(emptyList(), saying(Mix()), "somebody speaks over it")
+        val seen = saying(Mix(voice = 40))
+        desk.reel.follow(seen.first())
+        desk.pin()
+        assertTrue(abs(checkNotNull(desk.mark.pinMs) - BenchFixture.CUT) <= 500L)
+        assertTrue(seen.last() - seen.first() <= 500L, "the words are not longer than the answer allows")
+    }
+
+    @Test
+    fun aRecordingIsFoundAgainAsItWasLeft() {
+        val memory = BenchMemory()
+        assertNull(memory.desk(bench.note) { emptyList() }, "nobody has sent it yet")
+        val first = checkNotNull(memory.desk(bench.note) { listOf(bench) })
+        first.open { _, at -> QuietAudio(at) }
+        first.set(Hands().toggled(LayerKind.VOICE))
+        first.reel.follow(15_000L)
+        first.pin()
+        first.goRound()
+        first.close()
+        val again = memory.desk(bench.note) { error("shown once is shown") }
+        assertSame(first, again)
+        assertEquals(
+            listOf<Any?>(0f, 15_000L, 15_000L, false),
+            with(first) {
+                listOf(hands.voice, reel.placeMs, mark.pinMs, mark.round)
+            },
+        )
+        var from = 0L
+        first.open { _, at -> audio.also { from = at } }
+        assertEquals(15_000L to "voice 0", from to audio.told.last(), "the sound comes back as it was, too")
+    }
+}

@@ -103,6 +103,15 @@ internal class WrittenSoundTest {
         assertEquals(listOf(all, next), more.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
     }
 
+    @Test
+    fun ofTwoShortSoundsInOnePlaceTheLaterOneIsRead() {
+        val click = SoundMark("click", 3_110L, 3_150L, "A click", 3)
+        for (marks in listOf(listOf(all, knock, click), listOf(all, click, knock))) {
+            val two = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
+            assertEquals(listOf(all, click), two.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
+        }
+    }
+
     private companion object {
         val languages = listOf("hi-Latn", "hi", "en")
     }
