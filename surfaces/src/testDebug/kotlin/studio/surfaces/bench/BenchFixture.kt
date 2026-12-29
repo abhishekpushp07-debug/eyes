@@ -72,13 +72,16 @@ internal object BenchFixture {
     }
 
     /** A phone that shows the painted pictures and makes no sound. */
-    fun phone(sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) }): BenchPhone =
+    fun phone(
+        sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
+        wish: Boolean? = true,
+    ): BenchPhone =
         BenchPhone(
             { sounds },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
             { false },
             {
-                var asked by remember { mutableStateOf<Boolean?>(true) }
+                var asked by remember { mutableStateOf(wish) }
                 BenchWords(asked, false) { asked = it }
             },
         )

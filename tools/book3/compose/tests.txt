@@ -16,3 +16,4 @@
 :surfaces studio/surfaces/bench/TwoRoomsTest.kt
 :surfaces studio/surfaces/bench/RoomFrames.kt
 :surfaces studio/surfaces/bench/MarkTest.kt
+:surfaces studio/surfaces/bench/BenchA11yTest.kt
