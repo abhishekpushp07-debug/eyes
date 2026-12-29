@@ -18,7 +18,7 @@ row as `table.key`. A test fails when a key has no row.
        val id: String,                              // two rows with one id are a fault
        val at: StoryLine,                           // typed as words of the script, arrives as (season, episode, op)
        val proof: Target,                           // typed as in a question's options: 'hotspot(yard, gate)'
-       val feeds: List<AssetId>,
+       @property:Shows("image") val feeds: List<AssetId>,   // missing: a placeholder in debug, no release
        val seconds: Int = 150,
        @property:WriterOnly val why: String = "",   // read by the checks, never packed
    ) {
@@ -26,14 +26,18 @@ row as `table.key`. A test fails when a key has no row.
    }
    public val Walls: StoryTable<WallTable> = StoryTable("walls", WallTable.serializer())
    ```
+   A type with ids of its own file starts with `@file:UseSerializers(AssetIdSerializer::class)`, as the types beside it do.
 2. **One line** in `script/compiler/.../bind/StoryTables.kt` under the number of your phase, `WriterTable(Walls)`: in the first list for blocks of
    an episode's binding file, in the second for a file of the whole title, `book/walls.toml`. And the page here.
 3. **Read it back** with `Walls.of(pack)` or `Walls.of(title)`, decoded once.
 4. **Rules across rows and episodes** are a `SeasonCheck`, one line under your number in `check/SeasonCheck.kt`. It gets a `SeasonInput`: the
    script, every episode's instructions with their lines, `episode.tables.of(Walls)` and `books.of(Lanes)`; their `at("wall[2].id")` is the
    line to blame. It runs only when every episode and file could be read, so it never sees half a season.
-5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: `SeasonInput` in, tables by episode number
-   out, with `Table.encode(value)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
+5. **Tables nobody types** (who has read what, who was told) are a `TableMaker` in the same file: it gets the `SeasonInput` and writes
+   `into.put(episode, Table, value)`. The checks run after it and read such a table with `Table.of(episode.pack)`. What the writer types for it is then a `WriterTable(Source, packed = false)`.
+
+An `AssetId` says what it names with `@property:Shows("clip")` (or `image`, `place`, `bench`, `voice`, `model`; `Shows.PAPER` for an entry of
+`files.toml`). The file then counts as used, gets its placeholder while it is missing, and stops a release.
 
 A table is part of the hash that protects saved games. One that changes nothing but the picture is a `StoryTable(name, type, picture = true)`.
 

@@ -184,10 +184,35 @@ internal class SeasonRulesTest {
     @Test
     fun aTableThatIsWorkedOutStandsBesideTheWrittenOnes() {
         val made = Shelf("made", StoryLine(SeasonId("s1"), 2, 0))
-        val maker = TableMaker { mapOf(2 to mapOf(labels.name to labels.encode(Cellar(listOf(made))))) }
+        val glow = StoryTable("glow", Cellar.serializer(), picture = true)
+        val maker =
+            TableMaker { _, into ->
+                into.put(2, labels, Cellar(listOf(made)))
+                into.put(2, glow, Cellar(emptyList()))
+            }
         val (first, second) = finish(title(null), SeasonRules(emptyList(), listOf(maker))).single().episodes
         assertEquals(emptyMap(), first.pack.tables)
         assertEquals(listOf(made), labels.of(second.pack)?.shelf)
+        assertEquals(setOf("labels"), second.pack.tables.keys)
+        assertEquals(Cellar(emptyList()), glow.of(second.pack))
+
+        val seen = mutableListOf<Cellar?>()
+        val reader =
+            SeasonCheck { input ->
+                emptyList<Problem>().also { seen += labels.of(input.episodes.last().pack) }
+            }
+        finish(title(null), SeasonRules(listOf(reader), listOf(maker)))
+        assertEquals(listOf<Cellar?>(Cellar(listOf(made))), seen, "a rule sees what was worked out")
+
+        val twice = SeasonRules(emptyList(), listOf(maker, maker))
+        val broken = finish(title(null), twice).single()
+        assertEquals(
+            emptyMap(),
+            broken.episodes
+                .last()
+                .pack.tables,
+        )
+        assertTrue(broken.problems.any { it.code == ProblemCode.STORY_RULE_FAILED })
     }
 
     @Test

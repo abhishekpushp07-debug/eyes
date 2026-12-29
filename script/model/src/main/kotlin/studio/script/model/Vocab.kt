@@ -25,6 +25,8 @@ public data class Vocab private constructor(
     val actionWords: Set<String> = emptySet(),
     @Serializable(with = FrozenSetSerializer::class)
     val appNames: Set<String> = emptySet(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val callPrefix: String = "CALL",
     /** An answer wholly in double quotes is said and every other one is done. The word lists are not asked. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val quotedSpeech: Boolean = false,
@@ -40,6 +42,7 @@ public data class Vocab private constructor(
         saidWords: Collection<String> = emptySet(),
         actionWords: Collection<String> = emptySet(),
         appNames: Collection<String> = emptySet(),
+        callPrefix: String = "CALL",
         @IntroducedAt("1.1")
         quotedSpeech: Boolean = false,
     ) : this(
@@ -53,6 +56,7 @@ public data class Vocab private constructor(
         saidWords.frozenSet(),
         actionWords.frozenSet(),
         appNames.frozenSet(),
+        callPrefix,
         quotedSpeech,
     )
 

@@ -1,0 +1,156 @@
+package studio.script.model.seal
+
+import org.junit.Test
+import studio.kernel.Hash
+import studio.kernel.TitleId
+import java.io.IOException
+import java.security.KeyPairGenerator
+import java.security.SecureRandom
+import java.security.spec.ECGenParameterSpec
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+class SealedFolderTest {
+    private val random = SecureRandom()
+    private val title = TitleId("mini")
+    private val signer = keys()
+    private val trusted = assertNotNull(TrustedKeys.read(assertNotNull(TrustedKeys.line(signer.public))))
+    private val plain =
+        mapOf(
+            "index.json" to """{"files":[],"title":"mini"}""".encodeToByteArray(),
+            "title.pack" to "names and faces".encodeToByteArray(),
+            "s1/e01.pack" to "the first day".encodeToByteArray(),
+            "assets/a1" to "a photograph".encodeToByteArray(),
+        )
+    private val slots = mapOf("title.pack" to "title", "s1/e01.pack" to "s1/e01", "assets/a1" to "s1/e01")
+    private val ring = KeyRing(slots.values.toSet().associateWith { bytes(SealedPack.KEY_BYTES) })
+    private val place = DoorPlace(title, FIRST, BuildMark.create(bytes(BuildMark.LENGTH)))
+    private val doorKey = bytes(SealedPack.KEY_BYTES)
+
+    private fun bytes(size: Int) = ByteArray(size).also(random::nextBytes)
+
+    private fun keys() =
+        KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+
+    private fun statement(doors: List<Door>) =
+        SealStatement(title, FIRST, Hash.sha256(plain.getValue("index.json")).hex, listOf("s1/e01"), doors)
+
+    private fun signed(
+        files: Map<String, ByteArray>,
+        statement: SealStatement,
+    ) = files +
+        mapOf("seal.json" to statement.encode(), "seal.sig" to PackSignature.sign(statement.encode(), signer).encode())
+
+    private fun sealed(): Map<String, ByteArray> {
+        val files =
+            plain.mapValues { (path, bytes) ->
+                val slot = slots[path] ?: return@mapValues bytes
+                SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(SealedPack.NONCE), title, path)
+            }
+        return signed(files, statement(listOf(ring.wrap(place, doorKey, bytes(SealedPack.NONCE)))))
+    }
+
+    private fun open(
+        files: Map<String, ByteArray>,
+        keys: TrustedKeys? = trusted,
+        key: ByteArray? = doorKey,
+        id: TitleId = title,
+    ) = SealedFolder(id, keys) { files[it] ?: throw IOException("No $it") }.open { key }
+
+    private fun fault(
+        files: Map<String, ByteArray>,
+        keys: TrustedKeys? = trusted,
+        id: TitleId = title,
+    ) = assertIs<SealVerdict.Refused>(open(files, keys, id = id)).why
+
+    @Test
+    fun aSealedFolderReadsLikeThePlainOne() {
+        val files = sealed()
+        val verdict = assertIs<SealVerdict.Open>(open(files))
+        for ((path, bytes) in plain) assertContentEquals(bytes, verdict.read(path), path)
+        assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
+        assertFailsWith<IOException> { verdict.read("s1/e02.pack") }
+    }
+
+    @Test
+    fun withoutTrustedKeysEverythingIsAsItWas() {
+        val verdict = assertIs<SealVerdict.Open>(open(plain, keys = null))
+        assertNull(verdict.statement)
+        for ((path, bytes) in plain) assertSame(bytes, verdict.read(path))
+    }
+
+    @Test
+    fun aReleaseIsSignedAndNeedsNoInvitation() {
+        val verdict = assertIs<SealVerdict.Open>(open(signed(plain, statement(emptyList())), key = null))
+        for ((path, bytes) in plain) assertContentEquals(bytes, verdict.read(path))
+    }
+
+    @Test
+    fun aLockedFolderGivesNothingButItsStatement() {
+        for (key in listOf(null, bytes(SealedPack.KEY_BYTES))) {
+            assertEquals(FIRST, assertIs<SealVerdict.Locked>(open(sealed(), key = key)).statement.doors.size)
+        }
+    }
+
+    @Test
+    fun everyTamperingMeetsItsOwnWall() {
+        val files = sealed()
+        val other = keys()
+        val statement = files.getValue("seal.json")
+        assertEquals(SealFault.UNSIGNED, fault(plain))
+        assertEquals(SealFault.UNSIGNED, fault(files - "seal.sig"))
+        assertEquals(
+            SealFault.UNKNOWN_KEY,
+            fault(files + ("seal.sig" to PackSignature.sign(statement, other).encode())),
+        )
+        assertEquals(SealFault.UNKNOWN_KEY, fault(files, TrustedKeys.NOBODY))
+        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.json" to statement(emptyList()).encode())))
+        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.sig" to statement)))
+        assertEquals(SealFault.WRONG_INDEX, fault(files + ("index.json" to plain.getValue("title.pack"))))
+        assertEquals(SealFault.WRONG_TITLE, fault(files, id = TitleId("other")))
+    }
+
+    @Test
+    fun aFileThatIsNotTheSealedOneIsNotRead() {
+        val files = sealed()
+        val day = "s1/e01.pack"
+        val whole = files.getValue(day)
+        val strange = KeyRing(ring.slots.associateWith { bytes(SealedPack.KEY_BYTES) })
+        val broken =
+            mapOf(
+                "plain" to plain.getValue(day),
+                "of another path" to files.getValue("assets/a1"),
+                "cut" to whole.copyOf(whole.size.dec()),
+                "of another edition" to
+                    SealedPack.seal(
+                        whole,
+                        "s1/e01",
+                        assertNotNull(strange["s1/e01"]),
+                        bytes(SealedPack.NONCE),
+                        title,
+                        day,
+                    ),
+                "of an unknown slot" to
+                    SealedPack.seal(
+                        whole,
+                        "s1/e09",
+                        assertNotNull(ring["s1/e01"]),
+                        bytes(SealedPack.NONCE),
+                        title,
+                        day,
+                    ),
+            )
+        for ((name, bytes) in broken) {
+            assertNull(assertIs<SealVerdict.Open>(open(files + (day to bytes))).read(day), name)
+        }
+    }
+
+    private companion object {
+        const val FIRST = 1
+    }
+}

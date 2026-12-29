@@ -35,6 +35,9 @@ public sealed interface Emit {
         val pc: Int? = null,
         @IntroducedAt("1.2")
         val mediaOrigin: MediaOrigin? = null,
+        /** An answer's own lines have no [pc]: the cursor then only holds the place to go on. This names them. */
+        @IntroducedAt("1.3")
+        val answer: Input.Choose? = null,
     ) : Emit {
         // Older media clients used the third slot for their checked media address.
         @Deprecated("Binary compatibility with the P19 media event", level = DeprecationLevel.HIDDEN)
@@ -49,7 +52,7 @@ public sealed interface Emit {
             context: Ctx = this.context,
             item: Item = this.item,
             mediaOrigin: MediaOrigin? = this.mediaOrigin,
-        ): ItemAdded = ItemAdded(context, item, pc, mediaOrigin)
+        ): ItemAdded = ItemAdded(context, item, pc, mediaOrigin, answer)
 
         @Deprecated("Binary compatibility with the P19 media event", level = DeprecationLevel.HIDDEN)
         @JvmName("component3")
