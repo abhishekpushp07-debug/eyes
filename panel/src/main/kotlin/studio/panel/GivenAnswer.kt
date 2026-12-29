@@ -10,6 +10,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.CaseTable
 import studio.script.model.story.FieldTable
 
 /** What he answered, as far as it is certain. [option] is there when only one of the listed answers can have been it. */
@@ -22,7 +23,8 @@ public data class GivenAnswer(
  * The engine tells no screen whether an answer was right, so that no screen can give it away. But the script knows what
  * each answer is worth, and the [reply] on the screen says which one it was. Where the two together leave a doubt there
  * is no answer here: an answer that the clock gave in his place, one that nobody replied to while others were possible,
- * a question that went away by itself.
+ * a question that went away by itself. A sealed answer has none either: the story itself does not say yet whether it was
+ * right, and he can read in his own file what is written about him.
  *
  * [gone] is true when the question is open no more. Before that only a reply that has begun can tell anything.
  *
@@ -33,6 +35,7 @@ internal fun EpisodePack.given(
     reply: Item?,
     gone: Boolean,
 ): GivenAnswer? {
+    if (isSealed(index)) return null
     val question = interactions[index]
     val clock = clockTakes(index)
     val listed = question.options.withIndex()
@@ -46,6 +49,13 @@ internal fun EpisodePack.given(
     val result = sure.map { it.value.result }.distinct().singleOrNull() ?: return null
     return GivenAnswer(result, sure.singleOrNull()?.index)
 }
+
+private fun EpisodePack.isSealed(index: Int): Boolean =
+    CaseTable.TABLE
+        .of(this)
+        ?.seals
+        .orEmpty()
+        .any { it.interaction == index }
 
 /** The first thing on the screen after an answer: his own label, his own words, or what follows from them. */
 private fun OptionDef.beginsWith(reply: Item?): Boolean =
