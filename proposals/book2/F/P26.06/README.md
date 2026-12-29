@@ -6,16 +6,17 @@ kotlin-test-junit, JUnit 4.13.2 and Hamcrest 1.3. Set SERIAL to kotlinx-serializ
 and READING to the absolute proposals/book2/G/P26.05 directory at d90b4002613b5229339493a7b3a1ba4afe589f2b.
 Run `bash proposals/book2/F/P26.06/check.sh`. The G draft is read locally and compiled alongside the pinned model.
 
-Build one fromTimeline snapshot with every message and system line in the question's scope.
-The caller supplies path and panel evidence, resolved thread IDs, canonical clocks and a
-strict directory resolver for file, line, app and pin anchors. System events stand alone.
-The literal prefix and optional clock must identify one row. The complete folded display
-must also distinguish that row within the thread.
+Build one fromDirectory snapshot with the complete timeline and resolved file, line, app
+and pin facts. Supply accurate panel and reachability evidence. Duplicate facts for an ID
+make it unusable. Lines use positive one-based decimal numbers. Use the resolved thread ID
+for the context in event(context, "prefix"). The prefix must be literal and contain a
+nonempty folded key. This additional restriction excludes punctuation-only anchors.
+The full folded display must distinguish the row within its thread. Events stand alone.
 
-After validating option prefixes, call bindChoice once with the ordered script source refs,
-all decoded overrides (including empty lists), the declared tool and its inferred default.
-An absent override retains fallback. Repeated targets keep their first spelling. Gather mode
-rejects mixed forms, including secondary targets. No pack version is assigned here.
+Pass the pinned AST Choice and all decoded option rows to bindChoice with the declared
+and inferred tool. Every at prefix must uniquely identify an original label. A null
+targets field preserves fallback, an empty list clears it and nothing() binds a deliberate
+empty answer. Bind all options together to detect shared answers and mixed gather forms.
 
-Open work includes the real AST and directory adapter, mixed legacy choices, TOML integration,
-dedicated diagnostic codes, serialization, the reader and episode evidence. LOG_ROW stays on hold.
+Open work includes the TOML reader, extraction of path and panel facts, mixed legacy
+targets, dedicated diagnostics, serialization and episode evidence. LOG_ROW stays held.

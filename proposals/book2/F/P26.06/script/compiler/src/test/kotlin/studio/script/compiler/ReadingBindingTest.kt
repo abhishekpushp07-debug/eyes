@@ -3,6 +3,13 @@ package studio.script.compiler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import studio.kernel.AppId
+import studio.kernel.ProblemCode
+import studio.script.compiler.ast.Item.Choice
+import studio.script.compiler.ast.Option
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
+import studio.script.compiler.bind.ReadingBinding.Override
 import studio.kernel.AssetId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
@@ -148,5 +155,53 @@ class ReadingBindingTest {
         assertTrue(issue.message.endsWith("script line 3"))
         val valid = listOf(option(0, pair), option(2, "nothing()"))
         assertEquals(setOf(0, 2), timeline.bindChoice(valid, refs, "cross", null).getOrNull()!!.keys)
+    }
+
+    private val choice = Choice("Select", listOf("Blue.", "Blue?", "Other", "Last").mapIndexed { i, label ->
+        Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, label, "", emptyList(), refs[i])
+    }, SourceRef("script", 20))
+    private val binding = SourceRef("bindings", 31)
+
+    @Test fun literalPrefixesKeepOriginalOrderAndOmissions() {
+        val rows = listOf(Override("Las", emptyList(), binding), Override("Blue?", null, binding),
+            Override("Blue.", listOf("nothing()"), binding))
+        val result = timeline.bindChoice(choice, rows, null, null)
+        assertEquals(mapOf(0 to listOf(EmptyAnswer), 3 to emptyList()), result.getOrNull())
+    }
+
+    @Test fun ambiguousAndRepeatedPrefixesDoNotShiftAnswers() {
+        val first = Override("Blue?", null, binding)
+        for (prefix in listOf("Blue", "blue.", " ", "", "Blue?")) {
+            val rows = listOf(first, Override(prefix, listOf("nothing()"), binding.copy(line = 32)))
+            val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, issue.code)
+            assertEquals(rows.last().binding, issue.ref)
+            assertTrue(issue.message.endsWith(if (prefix == "Blue?") "script line 2" else "script line 20"))
+        }
+    }
+
+    @Test fun directoryFactsUseKindAndPhysicalLine() {
+        val facts = mutableListOf(Item(line, "Blue tag", true), Item(document, hasPanel = true),
+            Item(Target.App(AppId("note")), hasPanel = false))
+        val indexed = ReadingBinding.fromDirectory(listOf(entry), facts)
+        facts.clear()
+        assertTrue(indexed.accepts("set(file(note), line(note,1))"))
+        assertTrue(indexed.accepts("""phrase(line(note, 1), "tag")"""))
+        assertTrue(indexed.accepts("details(file(note))"))
+        for (key in listOf("app(note)", "file(note,1)", "file(other)", "line(note)", "row(note,1)")) {
+            assertTrue(!indexed.accepts("details($key)"))
+        }
+        for (number in listOf("0", "-1", "2", "4294967297")) {
+            assertTrue(!indexed.accepts("""phrase(line(note,$number), "Blue")"""))
+        }
+    }
+
+    @Test fun ambiguousFactsFailWithPhysicalOptionLine() {
+        val fact = Item(document, hasPanel = true)
+        val indexed = ReadingBinding.fromDirectory(emptyList(), listOf(fact, fact.copy(hasPanel = false)))
+        val rows = listOf(Override("Last", listOf("details(file(note))"), binding))
+        val issue = indexed.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+        assertEquals(binding, issue.ref)
+        assertEquals("BIND_READING_ITEM at script line 4", issue.message)
     }
 }

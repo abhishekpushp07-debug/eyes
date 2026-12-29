@@ -1,5 +1,9 @@
 package studio.script.compiler.bind
 
+import studio.script.compiler.ast.Item.Choice
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
@@ -32,6 +36,25 @@ internal class ReadingBinding(
     companion object {
         private val message = Regex("""message\(\s*([^,]+),\s*(?:(\d{1,2}[.:]\d\d),\s*)?"([^"]+)"\s*\)""")
         private val event = Regex("""event\(\s*([^,]+),\s*"([^"]+)"\s*\)""")
+
+        private val anchor = Regex("""(file|app|pin|line)\(\s*([^\s(),"]+)\s*(?:,\s*([1-9][0-9]*)\s*)?\)""")
+
+        /** Index resolved facts once. A repeated directory ID must never select an arbitrary row. */
+        fun fromDirectory(entries: List<Entry>, facts: List<Item>): ReadingBinding {
+            val directory = facts.groupBy { it.id }
+            return fromTimeline(entries) { raw ->
+                val (kind, name, number) = anchor.matchEntire(raw)?.destructured ?: return@fromTimeline null
+                if ((kind == "line") != number.isNotEmpty()) return@fromTimeline null
+                val key = when (kind) {
+                    "file" -> Target.File(AssetId(name))
+                    "app" -> Target.App(AppId(name))
+                    "pin" -> Target.Pin(PinId(name))
+                    "line" -> Target.Line(AssetId(name), number.toIntOrNull() ?: return@fromTimeline null)
+                    else -> return@fromTimeline null
+                }
+                directory[key]?.singleOrNull()
+            }
+        }
 
         /** Use the pinned anchor's literal prefix rule, then the model's full folded message key. */
         fun fromTimeline(entries: List<Entry>, directory: (String) -> Item?): ReadingBinding {
@@ -91,6 +114,29 @@ internal class ReadingBinding(
     data class Input(val option: Int, val expression: String, val binding: SourceRef, val script: SourceRef)
 
     data class Option(val index: Int, val targets: List<String>, val binding: SourceRef)
+
+    data class Override(val at: String, val targets: List<String>?, val binding: SourceRef)
+
+    /** Check every prefix, including speech-only options. Missing targets retain the fallback. */
+    fun bindChoice(
+        choice: Choice,
+        overrides: List<Override>,
+        tool: String?,
+        inferredTool: String?,
+    ): Outcome<Map<Int, List<Target>>> {
+        val seen = mutableSetOf<Int>()
+        val options = mutableListOf<Option>()
+        for (row in overrides) {
+            val index = choice.options.indices.singleOrNull { choice.options[it].label.startsWith(row.at) }
+            if (row.at.isBlank() || index == null || !seen.add(index)) {
+                val ref = index?.let { choice.options[it].ref } ?: choice.ref
+                val issue = "BIND_OPTION_NOT_FOUND at ${ref.file} line ${ref.line}"
+                return Outcome.Err(listOf(Problem(ProblemCode.BIND_OPTION_NOT_FOUND, Severity.ERROR, issue, row.binding)))
+            }
+            row.targets?.let { options.add(Option(index, it, row.binding)) }
+        }
+        return bindChoice(options, choice.options.map { it.ref }, tool, inferredTool)
+    }
 
     /** Supply all decoded overrides and the ordered script option refs, including unbound options. */
     fun bindChoice(
