@@ -42,7 +42,7 @@ Files:
 - `settings.gradle.kts`
 - `docs/architecture/modules.toml`
 - `docs/decisions/ADR-3065-book3-modules.md`
-- `build-logic/convention/src/main/kotlin/CheckModuleGraphTask.kt`
+- `build-logic/convention/src/test/kotlin/StudioModulesTest.kt`
 
 Seven modules with their edges, so that no crew waits for a shared file: `:media:video`, `:apps:calls`, `:apps:photos`, `:apps:social`,
 `:apps:casefile` for Android, `:desk` and `:panel` pure. A module may be the parent of another one.
@@ -302,9 +302,9 @@ Depends on: P65.14
 
 Files:
 - `titles/_fixtures/p65/title.toml`
-- `titles/_fixtures/p65/cast.toml`
 - `titles/_fixtures/p65/seasons/s1/e1.story`
 - `titles/_fixtures/p65/seasons/s1/e1.bind.toml`
+- `sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt`
 
 One evening in a made-up market: a watch on a gate, a walk behind a man with an umbrella, a raid on a printing shed. Each outcome says a different
 line and sets a different flag. The cues are fair: a reader who thinks finds the clean way without luck.
@@ -469,5 +469,5 @@ Files:
 One page: what is there, measured numbers, what is open.
 
 Done when:
-- [SIM] the exit gate above, line by line, with its number
+- [BUILD] the exit gate above, line by line, with its number
 - [DOC] phase-65-report.md
