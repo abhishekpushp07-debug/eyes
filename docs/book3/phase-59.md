@@ -346,12 +346,13 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt`, `TornPose.kt`, `TornDrawing.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/paper/TornPoseTest.kt`
 
-The held piece above, other pieces in a tray. A chosen piece lies a little askew; one finger moves it, two turn it, two buttons turn it by 5 degrees. Let go near
-the held piece, it is pushed up until the first teeth touch. The true half, within 3 degrees and 8 dp, closes with a small tick and the writing runs
-across the tear. A stranger stays where the teeth stop it, with light between. The confirm word appears for any piece that lies against the held one.
+The held piece above, other pieces in a tray. A chosen piece lies a little askew; one finger moves it, two turn it. Let go near the held piece, it is
+pushed up until the first teeth touch, and then turns by itself until it sits as well as it can: a hand does that without thinking. The true half closes
+with a small tick and the writing runs across the tear. A stranger stays where the teeth stop it, with light between. One action, "Lay it against the
+tear", does the same as the drag. The confirm word appears for any piece that lies against the held one.
 
 Done when:
-- [JVM] TornPoseTest: the true half closes from every start within reach; no stranger ever closes; pieces never overlap; the buttons alone reach the fit
+- [JVM] TornPoseTest: the true half closes from every start within reach; no stranger ever closes; pieces never overlap; the one action alone reaches the fit
 - [SHOT] tray, askew, touching with light between, closed; 360 dp; dark and light
 
 ## P59.20 [U] :surfaces: Folded for one envelope
@@ -404,7 +405,7 @@ Done when:
 Depends on: P59.14 to P59.22
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/PaperWords.kt` (one lexicon file by prefix `paper.`)
+- `script/model/src/main/kotlin/studio/script/model/words/P59Words.kt` (S11's slot, prefix `paper.`)
 - `surfaces/src/main/kotlin/studio/surfaces/coach/CoachedSurface.kt` (one gesture for each form)
 - `surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt`
 
