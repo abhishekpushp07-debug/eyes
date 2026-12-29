@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -65,3 +65,12 @@ less-than signs and lines starting with a square bracket.
 Additional future sections are allowed. The check only matches section IDs
 and requires body text. Reviewers still verify visible steps and proof criteria.
 No checklist or proof is published by this code.
+
+For typed listeners use TestEvents with a list of task instances paired with
+their inventory of (class name, XML case name) pairs. Bind Task::getPath,
+TestDescriptor::getClassName and TestDescriptor::getName when the runner
+uses that exact name in XML. Keep parameter suffixes. Forward atomic leaves
+only to before and after using the same task and descriptor instances.
+Only a successful leaf may pass true. Reject runners whose names cannot be
+matched exactly. A changed name, path or failing accessor cancels the run.
+The JVM tests use synthetic descriptors. Real Gradle listeners remain pending.

@@ -52,9 +52,9 @@ internal class TaskReports(
     }
 
     @Synchronized
-    fun afterTest(task: Any, path: String, descriptor: Any, passed: Boolean): Boolean {
+    fun afterTest(task: Any, path: String, descriptor: Any, passed: Boolean, caseId: String? = null): Boolean {
         val started = running.remove(descriptor) ?: return reject()
-        if (started.task !== task || started.path != path) return reject()
+        if (started.task !== task || started.path != path || (caseId != null && started.case != caseId)) return reject()
         return run.result(task, path, started.case, passed)
     }
 
