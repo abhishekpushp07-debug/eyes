@@ -104,7 +104,8 @@ internal class TwoRoomsTest {
                 val here = office.side("One", 8_000L)
                 val there = garage.side("Two", 12_000L)
                 CompositionLocalProvider(LocalLayoutDirection provides way) {
-                    benchWords { twoRooms(here, there, { null }, words = true, Modifier.width(360.dp).height(300.dp)) }
+                    val size = Modifier.width(360.dp).height(300.dp)
+                    benchWords { Box { twoRooms(here, there, { null }, words = true, size) } }
                 }
             }) {
                 val seam = bounds("One") { it.description }.right
@@ -141,10 +142,28 @@ internal class TwoRoomsTest {
     }
 
     @Test
+    fun theRoomThatIsNotHeardGrowsFaint() {
+        val clear =
+            listOf(null, Heard.HERE, Heard.OTHER).map { heard ->
+                val ink = Ink()
+                spokenScreen({
+                    val size = Modifier.width(360.dp).height(300.dp)
+                    val (here, there) = office.side("One", 8_000L) to garage.side("Two", 12_000L)
+                    benchWords { Box { twoRooms(here, there, { heard }, words = false, size.then(ink.taken)) } }
+                }) { nodes() }
+                listOf(100, 260).map { x -> ink.clear(x, 60 until 280) }
+            }
+        val (both, here, other) = clear
+        assertEquals(both, listOf(here.first(), other.last()), "what is heard stays as it was")
+        assertTrue(here.last() < both.last() * 0.7f && other.first() < both.first() * 0.7f, "$clear")
+    }
+
+    @Test
     fun aRoomThatChangesIsDescribedAsItIsUnderTheLine() {
         val quiet = SoundMark("first", 0L, 9_000L, "Quiet", 2)
         val loud = SoundMark("then", 9_000L, 20_000L, "A pump runs", 2)
-        val bench = with(office.bench) { SoundBench(note, file, lengthMs, layers, listOf(quiet, loud)) }
+        val remark = SoundMark("remark", 0L, 20_000L, "Somebody laughs")
+        val bench = with(office.bench) { SoundBench(note, file, lengthMs, layers, listOf(quiet, loud, remark)) }
         lateinit var reel: Reel
         spokenScreen({
             val picture = office.side("One", 8_000L)
