@@ -19,8 +19,14 @@ import studio.script.model.ir.SpokenMarks
 internal class FakeLineClips : LineClips {
     var failPosition = false
     var onOpen: () -> Unit = {}
+    var onPosition: () -> Unit = {}
     override var positionMs = 0L
-        get() = if (failPosition) error("position") else field
+        get() {
+            if (failPosition) error("position")
+            val sample = field
+            onPosition()
+            return sample
+        }
     var durationMs: Int? = 1000
     var opens = 0
     var plays = 0
@@ -175,6 +181,32 @@ class SpokenLinePlayerTest {
         clips.positionMs = 25
         assertEquals(0.25f, player.fraction.floatValue, 0f)
         clips.failPosition = true
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.drain(true)
+    }
+
+    @Test fun olderPositionReadCannotOverwriteANewerFrameOnTheSameLine() {
+        start(2)
+        clips.positionMs = 225
+        clips.onPosition = {
+            clips.onPosition = {}
+            clips.positionMs = 275
+            assertEquals(0.75f, player.fraction.floatValue, 0f)
+        }
+        assertEquals(0.75f, player.fraction.floatValue, 0f)
+        clips.failPosition = true
+        assertEquals(0.75f, player.fraction.floatValue, 0f)
+        clips.drain(true)
+    }
+
+    @Test fun failedNestedReadLeavesThePendingSampleUsable() {
+        start(2)
+        clips.positionMs = 225
+        clips.onPosition = {
+            clips.failPosition = true
+            assertEquals(0f, player.fraction.floatValue, 0f)
+        }
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
         assertEquals(0.25f, player.fraction.floatValue, 0f)
         clips.drain(true)
     }

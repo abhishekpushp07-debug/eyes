@@ -5,7 +5,11 @@ and a zero-based index. Run calls, callbacks and position reads on one player th
 may lend its own grant and must keep it until the line drains. Issue a fresh grant for each other start.
 Use cut(owner) to match the grant and cut() for the current director. Reject stale occurrence IDs
 before cutting, especially across lines that share a call grant. Cancel before releasing a surface
-and wait for the result. Sample fraction.floatValue during draw.
+and wait for the result. Sample fraction.floatValue during draw. If reading the position
+synchronously triggers another draw, the newer sample wins. In the synthetic 200–300 ms
+span, a 275 ms read during a pending 225 ms read leaves the caption at 75% even if
+the next read fails. If the nested read itself fails, the pending 225 ms
+sample still advances the caption to 25%.
 
 The isolated LineClips port models the missing range and drain operations. Open silently, seek before
 output, fade over the final 30 ms or shorter remaining span, and preserve the open asset after drain.

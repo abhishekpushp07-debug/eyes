@@ -32,6 +32,7 @@ public class SpokenLinePlayer internal constructor(
 ) {
     private class Line(val owner: VoiceOwner, val from: Int) {
         var until = from
+        var sampleRevision = 0L
         var started = false
         var cutting = false
         var drained = false
@@ -47,12 +48,17 @@ public class SpokenLinePlayer internal constructor(
             get() {
                 val line = active ?: return last
                 if (!line.started || line.drained) return last
+                // The clip can synchronously deliver a newer frame during this read.
+                val revision = line.sampleRevision
                 val position = try {
                     clips.positionMs.coerceIn(line.from.toLong(), line.until.toLong())
                 } catch (_: Exception) {
                     return last
                 }
-                if (line === active && !line.drained) last = (position - line.from).toFloat() / (line.until - line.from)
+                if (line === active && !line.drained && revision == line.sampleRevision) {
+                    last = (position - line.from).toFloat() / (line.until - line.from)
+                    line.sampleRevision++
+                }
                 return last
             }
     }
