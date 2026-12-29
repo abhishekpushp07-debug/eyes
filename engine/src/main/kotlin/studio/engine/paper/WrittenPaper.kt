@@ -19,7 +19,7 @@ public class WrittenPaper internal constructor(
     /** Absent while the paper is still being written. */
     public val signed: Signature? = null,
 ) {
-    public enum class Kind { RECORD, STATEMENT, CHRONOLOGY }
+    public enum class Kind { RECORD, STATEMENT, CHRONOLOGY, SPEECH }
 
     /**
      * [says] are the writer's tags of a composed line, for the ledger of who knows what. [mark] stands beside what somebody
