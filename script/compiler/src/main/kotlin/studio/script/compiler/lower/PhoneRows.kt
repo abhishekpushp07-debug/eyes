@@ -3,7 +3,6 @@ package studio.script.compiler.lower
 import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
-import studio.script.compiler.resolve.LaidBefore
 import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.Turn
@@ -19,11 +18,12 @@ internal class PhoneRows(
     private val times: Map<SourceRef, StoryInstant>,
 ) {
     private val notes = episode.story.notes<StoryNote.Phone>().map { it.note.ref }
-    private val laid = LaidBefore(episode, times)
+    private val away = episode.story.notes<StoryNote.Away>().map { it.lines }
     private var hand: Turn? = null
 
     /** It came before the player took the phone up, so its minute is not the one at which the episode begins. */
-    fun cameAway(item: Item): Boolean = laid.holds(item.ref)
+    fun cameAway(item: Item): Boolean =
+        away.any { item.ref.line in it } || (phones != null && (item as? Item.Message)?.time?.contains(':') == false)
 
     /** What has to stand before [item], when its line belongs to another turn than the line before. */
     fun before(

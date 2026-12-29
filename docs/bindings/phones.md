@@ -11,7 +11,7 @@ What follows from the script by itself, without a line here:
 - `# PHONE` inside an `% IF` ends with it, and the phone from before is back in the hand.
 - The clock may go back at a `# PHONE`, inside one day and by ten hours at most: `# PHONE: Asha, from 09:05, the same morning again`.
 - `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up at the note above.
-- A message with an earlier date (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays as if it came now, also not inside an `% IF`.
+- A message with a day in place of a minute (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays as if it came now, also not inside an `% IF`.
 
 ```toml
 [[phone]]

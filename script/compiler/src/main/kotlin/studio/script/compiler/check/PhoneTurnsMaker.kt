@@ -2,7 +2,6 @@ package studio.script.compiler.check
 
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.SameMessages
-import studio.script.compiler.resolve.LaidBefore
 import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
@@ -22,9 +21,8 @@ internal object PhoneTurnsMaker : TableMaker {
             val tree = trees.getValue(number)
             val first = tree.story.notes<StoryNote.Phone>().firstNotNullOfOrNull { phones.turn(it.note) } ?: continue
             val copies = copies(SameMessages(tree, input.tree.resolved.contexts), episode)
-            val old = earlier(phones, tree.story, episode, LaidBefore(tree, input.tree.resolved.times))
-            val away = (away(phones, tree.story, episode) + old).sortedBy { it.from }
-            val turns = PhoneTurns(first.device.id, first.holder, away, copies)
+            val away = away(phones, tree.story, episode) + dated(phones, tree.story, episode)
+            val turns = PhoneTurns(first.device.id, first.holder, away.sortedBy { it.from }, copies)
             into.put(number, PhoneTurns.TABLE, turns)
         }
     }
@@ -42,20 +40,21 @@ internal object PhoneTurnsMaker : TableMaker {
             if (rows.isEmpty()) null else PhoneTurns.Away(phone, rows.first(), rows.last())
         }
 
-    /** Each run of lines from an earlier day that no block holds. */
-    private fun earlier(
+    /**
+     * A message with a day in place of a minute cannot come now. It lay there, also when an `% IF` stands around it, and
+     * nobody waits until it is opened: on somebody else's phone that would take the player's minutes.
+     */
+    private fun dated(
         phones: PhoneCast,
         notes: StoryNotes,
         episode: LoweredEpisode,
-        laid: LaidBefore,
     ): List<PhoneTurns.Away> {
-        val refs = episode.sources.refs
-        val rows =
-            episode.pack.ops.indices
-                .filter { laid.ofEarlierDay(refs[it]) && !laid.inBlock(refs[it]) }
-        return rows.filter { it.dec() !in rows }.mapNotNull { first ->
-            val phone = phones.turnAt(notes, refs[first].line)?.device?.id ?: return@mapNotNull null
-            PhoneTurns.Away(phone, first, generateSequence(first) { it.inc() }.takeWhile(rows::contains).last())
+        val blocks = notes.notes<StoryNote.Away>().map { it.lines }
+        val lines = episode.sources.refs.map { it.line }
+        return episode.pack.ops.indices.mapNotNull { row ->
+            val old = (episode.pack.ops[row] as? Op.Say)?.meta?.dated == true && blocks.none { lines[row] in it }
+            val phone = if (old) phones.turnAt(notes, lines[row])?.device?.id else null
+            phone?.let { PhoneTurns.Away(it, row, row) }
         }
     }
 
