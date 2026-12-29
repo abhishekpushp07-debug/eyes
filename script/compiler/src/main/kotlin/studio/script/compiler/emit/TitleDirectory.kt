@@ -26,7 +26,7 @@ internal fun writeTitle(
     try {
         val files = writePacks(stage, source, prepared)
         Files.createDirectories(stage.resolve("assets"))
-        for (asset in prepared.assets.files.distinctBy { it.sha256 }) {
+        for (asset in prepared.assets.installed.distinctBy { it.sha256 }) {
             val bytes = Files.readAllBytes(source.titleDir.resolve(asset.path))
             val name = "assets/${asset.sha256}"
             if (digest(bytes) != asset.sha256) throw IOException("Asset changed during compilation")

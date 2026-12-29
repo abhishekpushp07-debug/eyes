@@ -49,6 +49,36 @@ internal class BookRoadsTest {
         }
     }
 
+    @Test fun theLargeFilmStaysInTheWorkshop() {
+        val root = title()
+        for (same in listOf(false, true)) {
+            if (same) Files.write(root.resolve(LARGE), Files.readAllBytes(root.resolve(CLIP)))
+            val out = assertNotNull(Emitter.emit(read(root), temporary.newFolder().toPath()).getOrNull())
+            val pack = assertNotNull(TitlePack.decode(Files.readAllBytes(out.resolve("title.pack"))).getOrNull())
+            assertEquals(setOf("gate"), pack.assets.keys.filterTo(mutableSetOf()) { it.startsWith("gate") })
+            val (small, large) = listOf(CLIP, LARGE).map { digest(Files.readAllBytes(root.resolve(it))) }
+            val index = Files.readString(out.resolve("index.json"))
+            for (hash in setOf(small, large)) {
+                assertEquals(hash == small, hash in index)
+                assertEquals(hash == small, Files.exists(out.resolve("assets/$hash")))
+            }
+            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues[1] }
+            assertEquals(named, assertNotNull(Emitter.look(read(root)).getOrNull()).digests)
+        }
+    }
+
+    @Test fun aFilmWithOnlyALargeSizeIsNamed() {
+        val root = title()
+        Files.delete(root.resolve(CLIP))
+        val told = AssetManifest.collect(read(root)).problems.single { it.ref?.file == LARGE && it.code == ProblemCode.ASSET_MISSING }
+        assertEquals(Severity.WARNING, told.severity)
+        assertEquals("Only the large film is here, and that one is never installed. Missing asset: gate", told.message)
+        val released = Emitter.prepare(read(root), CompileOptions(release = true)).compilation.problems
+        assertTrue(told.copy(severity = Severity.ERROR) in released)
+        put(root, CLIP, movie())
+        assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
+    }
+
     @Test fun aBookFileIsFoundByItsName() {
         val root = title()
         put(root, "book/desk.toml", "[[row]]\nid = \"one\"\n".encodeToByteArray())
@@ -80,7 +110,7 @@ internal class BookRoadsTest {
         assertRefused(ProblemCode.ASSET_TOO_LARGE, CLIP, movie(CLIP_LIMIT))
         assertRefused(ProblemCode.ASSET_TOO_LARGE, BENCH, media("tone.ogg") + page(BENCH_EXTRA))
         val large = title()
-        Files.write(large.resolve("assets/clip/e1/gate.large.mp4"), movie(CLIP_LIMIT))
+        Files.write(large.resolve(LARGE), movie(CLIP_LIMIT))
         assertEquals(emptyList(), oversized(large))
     }
 
@@ -142,7 +172,7 @@ internal class BookRoadsTest {
         val root = temporary.newFolder().toPath()
         for (file in TitleWalker.files(base)) put(root, base.relativize(file).toString(), Files.readAllBytes(file))
         put(root, CLIP, movie())
-        put(root, "assets/clip/e1/gate.large.mp4", movie(HEAD))
+        put(root, LARGE, movie(HEAD))
         put(root, PLACE, media("triangle.glb"))
         put(root, VIEW, media("square.webp"))
         put(root, "assets/place/room.json", "{}\n".encodeToByteArray())
@@ -185,6 +215,7 @@ internal class BookRoadsTest {
 
     private companion object {
         const val CLIP = "assets/clip/e1/gate.mp4"
+        const val LARGE = "assets/clip/e1/gate.large.mp4"
         const val PLACE = "assets/place/room.glb"
         const val VIEW = "assets/place/room-door.webp"
         const val BENCH = "assets/audio/bench/e1/street.ogg"

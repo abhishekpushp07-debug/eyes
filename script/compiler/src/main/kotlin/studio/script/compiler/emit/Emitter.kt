@@ -48,7 +48,7 @@ public class Look internal constructor(
 
     /** Of every file that `index.json` names when these sources are compiled. */
     public val digests: Set<String> by lazy {
-        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.files.map { it.sha256 }
+        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.installed.map { it.sha256 }
     }
 }
 
@@ -171,7 +171,7 @@ public object Emitter {
         problems: MutableList<Problem>,
     ): Map<String, String> =
         buildMap {
-            for (file in assets.files) {
+            for (file in assets.installed) {
                 val previous = putIfAbsent(file.id, file.sha256)
                 if (previous != null && previous != file.sha256) {
                     val message = "Asset ID resolves to different files: ${file.id}"
