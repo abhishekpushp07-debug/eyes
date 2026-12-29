@@ -18,11 +18,25 @@ class AccessBinding private constructor(val free: Set<Int>, val passes: List<Pas
     companion object {
         private val keys = setOf("kind", "id", "store_id", "name_key", "description_key", "season", "episodes")
 
-        // Raw tables from the compiler TOML decoder. Null means the file is absent.
+        // Structural checks for callers that don't resolve title text, including the story boundary scan.
         fun bind(data: Map<String, *>?, seasonByEpisode: Map<Int, Int>): Result<AccessBinding> = try {
             Result.success(parse(data, seasonByEpisode))
         } catch (bad: IllegalArgumentException) {
             Result.failure(bad)
+        }
+
+        // Pass the current title's declared keys only. Null data means the file is absent.
+        fun bind(
+            data: Map<String, *>?,
+            seasonByEpisode: Map<Int, Int>,
+            titleTextKeys: Set<String>,
+        ): Result<AccessBinding> {
+            val result = bind(data, seasonByEpisode)
+            val access = result.getOrNull() ?: return result
+            if (access.passes.any { it.nameKey !in titleTextKeys || it.descriptionKey !in titleTextKeys }) {
+                return Result.failure(IllegalArgumentException("ACCESS_UNKNOWN_TEXT_KEY"))
+            }
+            return result
         }
 
         private fun parse(data: Map<String, *>?, seasonByEpisode: Map<Int, Int>): AccessBinding {
@@ -52,7 +66,7 @@ class AccessBinding private constructor(val free: Set<Int>, val passes: List<Pas
                     val season = number(row["season"])
                     seasonByEpisode.filterValues { it == season }.keys.toSet()
                 }
-                require(covered.isNotEmpty()) { "ACCESS_EMPTY_PASS" }
+                require(covered.any { it !in free }) { "ACCESS_EMPTY_PASS" }
                 Pass(text("id"), text("store_id"), text("name_key"), text("description_key"), covered)
             }
             require(passes.distinctBy { it.id }.size == passes.size &&

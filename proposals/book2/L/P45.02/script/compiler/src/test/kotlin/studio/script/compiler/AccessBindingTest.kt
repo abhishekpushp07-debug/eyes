@@ -32,6 +32,22 @@ object AccessBindingTest {
         reject("ACCESS_NUMBER", table(pass + ("season" to 4294967297L)))
         reject("ACCESS_TEXT", table(paid - "description_key"))
         reject("ACCESS_DUPLICATE_PRODUCT", table(paid) + ("products" to listOf(paid, paid)))
-        println("AccessBindingTest 15 checks passed")
+        reject("ACCESS_EMPTY_PASS", table(pass + ("episodes" to listOf(1)), listOf(1, 2, 3)))
+        reject("ACCESS_EMPTY_PASS", table(pass + ("season" to 1), listOf(1, 2, 3)))
+        val titleKeys = setOf("key.name", "key.description")
+        check(AccessBinding.bind(null, episodes, emptySet()).getOrThrow().free == episodes.keys)
+        check(AccessBinding.bind(table(paid), episodes, titleKeys).getOrThrow().passes.single().nameKey == "key.name")
+        fun rejectText(products: List<Map<String, *>>, keys: Set<String>) {
+            val data = table(paid) + ("products" to products)
+            check(AccessBinding.bind(data, episodes, keys).exceptionOrNull()?.message == "ACCESS_UNKNOWN_TEXT_KEY")
+        }
+        rejectText(listOf(paid), titleKeys - "key.name")
+        rejectText(listOf(paid), titleKeys - "key.description")
+        val other = paid + mapOf("id" to "p2", "store_id" to "fixture2", "name_key" to "other.name")
+        rejectText(listOf(paid, other), titleKeys)
+        val both = table(paid) + ("products" to listOf(paid, other))
+        check(AccessBinding.bind(both, episodes, titleKeys + "other.name").getOrThrow().coverage[2]?.toList() ==
+            listOf("fixture", "fixture2"))
+        println("AccessBindingTest 23 checks passed")
     }
 }
