@@ -68,6 +68,29 @@ class StoryWords(unittest.TestCase):
         self.write("ui/Card.kt", "fun marrowCard() = BRASS_WHISTLE + tomorrow + marrows")
         self.assertEqual(["ui/Card.kt:1: 'marrow'", "ui/Card.kt:1: 'brass whistle'"], self.found())
 
+    def test_a_name_in_hindi_and_one_with_an_accent_are_whole_words(self):
+        cast = '[[contacts]]\nname = "Al"\naliases = ["\u092e\u093e\u092f\u093e", "\u0930\u093f\u092f\u093e"]\n[[contacts]]\nname = "Zoe\u0308 Bye"\n'
+        self.title("other", cast=cast, script="+ P02 | \u0932\u093e\u0932 \u091a\u093e\u092c\u0940 | Red.\n")
+        self.write("app/res/hi.xml", "<string>\u092e\u093e\u092f\u093e</string>\n\u0932\u093e\u0932 \u091a\u093e\u092c\u0940\n\u092e\u093e\u092f\u093e\u0935\u0940 \u0932\u093e\u0932\nZo\u00eb Bye")
+        self.assertEqual(
+            ["app/res/hi.xml:1: '\u092e\u093e\u092f\u093e'", "app/res/hi.xml:2: '\u0932\u093e\u0932 \u091a\u093e\u092c\u0940'", "app/res/hi.xml:4: 'zo\u00eb bye'"],
+            self.found(),
+        )
+
+    def test_an_alias_is_found_and_only_a_reason_lets_a_word_through(self):
+        self.write("ui/Card.kt", "val a = \"Odd Sound\"\nval b = \"Lantern\"\nval c = sound")
+        self.title("other", cast='[[contacts]]\nname = "Al Lantern"\n')
+        self.assertEqual(["ui/Card.kt:1: 'odd sound'", "ui/Card.kt:2: 'lantern'"], self.found())
+        self.write("config/genericity/allow.txt", "sound # audio\nlantern #\n")
+        self.assertEqual(["ui/Card.kt:1: 'odd sound'", "ui/Card.kt:2: 'lantern'"], self.found())
+        self.write("config/genericity/allow.txt", "sound # audio\nlantern # a lamp of the panel\n")
+        self.assertEqual(["ui/Card.kt:1: 'odd sound'"], self.found())
+
+    def test_chapters_are_read_under_both_names(self):
+        self.write("titles/lamp/seasons/s1/e2.txt", "+ P02 | Copper kettle | It is cold.\n")
+        self.write("ui/Card.kt", "copperKettle")
+        self.assertEqual(["ui/Card.kt:1: 'copper kettle'"], self.found())
+
     def test_a_title_added_now_is_covered_and_a_template_is_none(self):
         self.write("ui/Card.kt", "val a = \"Pelham\" // Brine")
         self.title("_template", cast='[[contacts]]\nname = "Al Brine"\n')
