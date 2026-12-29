@@ -1,0 +1,21 @@
+id = "bad-watch"
+name = "The Copper Lantern"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Two days beside a pump. For the check of quotations only."
+[[seasons]]
+id = "s1"
+name = "One"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="The Pump"},
+  {id="e2", number=2, file="e2.story", name="The Teapot"},
+]
+
+[vocab]
+me = "ME"
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chat"

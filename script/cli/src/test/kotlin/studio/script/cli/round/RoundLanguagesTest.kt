@@ -74,6 +74,19 @@ class RoundLanguagesTest {
     }
 
     @Test
+    fun whereNothingIsSaidThereIsNothingToTranslate() {
+        val silent = TwinLine("e1.pause", " ", "", "e1.story:5")
+        assertEquals(listOf(3, 3), hindi(whole + (1 to silent)).let { listOf(it.lines, it.withWords) })
+    }
+
+    @Test
+    fun aYesToNoWordsIsNone() {
+        val open = key.copy(target = "")
+        val reader = SecondReader(TRANSLATOR, listOf(assertNotNull(SecondReader.read(open, SECOND))))
+        assertEquals(0, hindi(listOf(THROUGH to open), reader = reader).read)
+    }
+
+    @Test
     fun theLanguageOfTheStoryIsKnownByItsTag() {
         val tags = listOf("hi-Latn", "hi-Latn-IN", "hi", "hi-IN", "en", "en-GB", "fr")
         val spoken = tags.map(::languageOf)

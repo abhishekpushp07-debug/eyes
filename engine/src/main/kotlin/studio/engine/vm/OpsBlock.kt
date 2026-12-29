@@ -38,7 +38,7 @@ internal fun Execution.page(op: Op.Page) {
 }
 
 internal fun Execution.hold(op: Op.Hold) {
-    if (publish) emits.add(Emit.Held(op.storyMinutes))
+    if (publish && away == null) emits.add(Emit.Held(op.storyMinutes))
 }
 
 internal fun Execution.lock(op: Op.Lock) {

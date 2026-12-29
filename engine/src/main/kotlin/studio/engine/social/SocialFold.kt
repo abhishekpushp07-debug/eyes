@@ -98,10 +98,16 @@ internal fun FeedSource.feed(): Social.Feed {
         entries = (posts + notes).sortedWith(newest).toPersistentList(),
         stories = stories.filter { it.life().leavesARing(minute) }.sortedWith(burning).toPersistentList(),
         kept = kept.sortedByDescending { it.line.at }.toPersistentList(),
+        changed =
+            lines
+                .flatMap { line ->
+                    line.sources().map { it to line.place }
+                }.filter { (at, of) -> at != of }
+                .toMap(),
     )
 }
 
-private fun FeedSource.shown(
+internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
 ): Line {
@@ -147,7 +153,7 @@ private class Host(
         now: StoryInstant?,
         line: Line = this.line,
     ): PostView {
-        val likes = (row as? Post)?.likes?.lastOrNull { now != null && it.at <= now }?.count
+        val likes = (row as? Post)?.likes?.countedAt(now)
         return PostView(row?.id ?: line.name(), line, likes, row as? Reel, comments.toPersistentList())
     }
 

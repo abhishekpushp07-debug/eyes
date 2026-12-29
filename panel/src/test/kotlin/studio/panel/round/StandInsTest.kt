@@ -57,6 +57,12 @@ class StandInsTest {
     }
 
     @Test
+    fun aVoiceDoesNotHideAPictureOfTheSameName() {
+        val face = voice.copy(kind = "image", digest = CHANGED)
+        assertEquals(listOf(face), list(listOf(voice, face), voice.asset to SEEN).open.map { it.standIn })
+    }
+
+    @Test
     fun anAssetAfterTheRoundIsNotListed() {
         assertEquals(emptyList(), list(listOf(later)).rows)
         assertEquals(listOf(clip), list(listOf(clip, later)).rows.map { it.standIn })

@@ -12,8 +12,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import studio.app.RootHost
 import studio.kernel.TitleId
 import studio.panel.PanelDesk
+import studio.script.model.Words
 import studio.script.model.words.P57PageWords
-import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeTop
 import studio.ui.settings.LocalSettingsRows
 import studio.ui.settings.SettingsRow
@@ -30,7 +30,7 @@ internal object P57Wiring : PhaseWiring {
     ) {
         val panel = LocalPanel.current ?: return content()
         val titles by panel.invitedTo.collectAsState()
-        val words = Studio.lexicon
+        val words = remember { Words.of(null) }
         val rows =
             titles.map {
                 SettingsRow(words.text(P57PageWords.PAGE_HEAD), words.text(P57PageWords.PAGE_STAYS), "") {

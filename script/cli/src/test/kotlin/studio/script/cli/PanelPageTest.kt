@@ -46,7 +46,7 @@ class PanelPageTest {
         val seconds = (System.nanoTime() - start) / NANOS
         watch.interrupt()
         watch.join()
-        println("three files on the page after $seconds s")
+        System.out.appendLine("three files on the page after $seconds s")
         assertTrue(seconds < MINUTE, "$seconds s")
         assertContains(evening.page, "<q>23:50 Nell: Someone just returned the book we lost last year.</q>")
         assertContains(

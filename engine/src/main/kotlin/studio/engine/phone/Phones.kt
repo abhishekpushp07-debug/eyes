@@ -56,5 +56,8 @@ public object Phones {
             .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
     }
 
+    /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */
+    public fun meanwhile(frame: SessionState): Meanwhile = frame.meanwhile(inHand(frame)?.since ?: NO_ROW)
+
     private const val NO_ROW = 0
 }

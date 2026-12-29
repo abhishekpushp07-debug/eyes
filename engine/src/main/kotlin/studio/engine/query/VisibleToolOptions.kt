@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.phone.UNLOCK
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -130,7 +132,9 @@ private fun TitleSession.visibleMessage(
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =
     sequence {
-        val board = frame.interaction?.let { argumentView(frame, it) } ?: return@sequence
+        val prompt = frame.interaction ?: return@sequence
+        if (prompt.tool == TIMELINE) return@sequence yieldAll(lineMessages(frame))
+        val board = argumentView(frame, prompt) ?: return@sequence
         yieldAll(board.evidence.map { it.first })
         for (page in argumentFiles(frame)) yieldAll(page.passages.map { it.first })
     }
@@ -143,12 +147,22 @@ private fun TitleSession.visibleInput(
     when {
         prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
-        prompt.tool == "clock" -> visibleClockTarget(frame, input)
-        prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
-        prompt.tool == "compare" -> frame.pickerRow(this, input.target)
-        prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
-        else -> false
+        prompt.tool == "compare" && visiblePaperTarget(frame, prompt, input.target) -> true
+        else -> TAKES[prompt.tool]?.invoke(this, frame, input) == true
     }
+
+/** What a tool takes as its one answer: only what the player can see there now. A new tool adds its line. */
+private val TAKES =
+    mapOf<String?, TitleSession.(SessionState, Input.Submit) -> Boolean>(
+        "channel" to { frame, input -> input.target in frame.channel()?.ways.orEmpty() },
+        "clock" to { frame, input -> visibleClockTarget(frame, input) },
+        "compare" to { frame, input -> frame.pickerRow(this, input.target) },
+        "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
+        "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
+        BENCH to { frame, input -> visibleSound(frame, input.target) },
+        TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
+        UNLOCK to { frame, input -> frame.acceptsCode(input.target) },
+    )
 
 private fun SessionState.pickerRow(
     owner: TitleSession,

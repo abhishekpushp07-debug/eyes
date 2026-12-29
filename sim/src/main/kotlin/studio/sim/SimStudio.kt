@@ -16,6 +16,7 @@ import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.story.PhoneTurns
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -36,26 +37,52 @@ public class SimStudio(
         request: SimRequest,
         directory: Path? = null,
     ): SimSummary {
-        val invalid = SimSummary(ZERO, request.runs, FIRST, ZERO)
-        val inputs = input(request.title) ?: return invalid
+        val played = play(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
+        val report = directory ?: root.resolve("build/reports/sim").resolve(played.id)
+        played.result.write(report, request)
+        val torn = played.episodes.indices.count { !played.inputs.agree(it.inc(), Rng(request.seed)) }
+        val summary = played.result.summary(request)
+        return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
+    }
+
+    /**
+     * Whole seasons up to the episode of [request]: what keeps them from being finished, or null when the title cannot
+     * be read. [closed] are places shut on purpose, as `s1.e4:120`. Those of later episodes wait for their turn.
+     */
+    public fun through(
+        request: SimRequest,
+        closed: Set<String> = emptySet(),
+    ): List<String>? =
+        play(request)?.run {
+            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later }) +
+                FairMedia(inputs.title, episodes).unfair(request.runs, request.seed)
+        }
+
+    private class Played(
+        val inputs: CompiledInputs,
+        val episodes: List<LoweredEpisode>,
+        val result: PlaytestResult,
+    ) {
+        val id: String get() = inputs.title.manifest.id.value
+        val later: List<String> get() = inputs.episodes.drop(episodes.size).map { it.address }
+    }
+
+    private fun play(request: SimRequest): Played? {
+        val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = DevelopmentInputs.read(author).getOrNull() ?: return invalid
-        val rules = expectations(author, inputs.episodes.size) ?: return invalid
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return invalid
-        val selected = mutableListOf<LoweredEpisode>()
-        for (index in ZERO until end) {
-            val pack = inputs.episodes[index]
-            val origins = source[index].sources
-            if (origins.refs.size != pack.ops.size) return invalid
-            selected.add(LoweredEpisode(pack, origins))
-        }
+        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return null
+        val selected =
+            source.take(end).mapIndexed { index, written ->
+                val pack = inputs.episodes[index]
+                if (written.sources.refs.size != pack.ops.size) return null
+                LoweredEpisode(pack, written.sources)
+            }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        val result = playtest.run(request.runs, request.seed)
-        val report = directory ?: root.resolve("build/reports/sim").resolve(id)
-        result.write(report, request)
-        return result.summary(request)
+        return Played(inputs, selected, playtest.run(request.runs, request.seed))
     }
 
     public fun step(
@@ -132,6 +159,16 @@ public class SimStudio(
             root.resolve("titles/_fixtures").resolve(id)
         }
     }
+}
+
+/** Whichever phone the player takes up first, he knows the same at the end of the episode. */
+private fun CompiledInputs.agree(
+    episode: Int,
+    seed: Rng,
+): Boolean {
+    val pack = episodes[episode.dec()]
+    if (PhoneTurns.TABLE.of(pack) == null) return true
+    return start(episode)?.let { PhoneOrders(title, pack, it, seed).agree() } ?: false
 }
 
 internal fun CompiledInputs.start(

@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 403 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 450 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -16,11 +16,18 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### bench (3)
+### bench (6)
 
-- `studio.engine.bench.Clarity`
+- `studio.engine.bench.Bench`
+- `studio.engine.bench.Bench$Clarity`
+- `studio.engine.bench.Bench$Form`
+- `studio.engine.bench.Bench$Mix`
+- `studio.engine.bench.Bench$Sent`
 - `studio.engine.bench.HearingKt`
-- `studio.engine.bench.Mix`
+
+### casefile (1)
+
+- `studio.engine.casefile.CaseFilesKt`
 
 ### director (52)
 
@@ -32,7 +39,6 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.ClockSnapshot$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
-- `studio.engine.director.DeadlineState`
 - `studio.engine.director.Director`
 - `studio.engine.director.DirectorMode`
 - `studio.engine.director.DirectorSnapshot`
@@ -69,13 +75,18 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.SceneStarts$Companion`
 - `studio.engine.director.Silence`
 - `studio.engine.director.Sleeper`
-- `studio.engine.director.SpanState`
 - `studio.engine.director.Tension`
 - `studio.engine.director.Tension$$serializer`
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.TimePolicy`
 - `studio.engine.director.TimePolicy$Companion`
+- `studio.engine.director.TimePolicy$Deadline`
+- `studio.engine.director.TimePolicy$Span`
 - `studio.engine.director.Typing`
+
+### edit (1)
+
+- `studio.engine.edit.WordedKt`
 
 ### ending (2)
 
@@ -90,33 +101,54 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.find.Finds$Place`
 - `studio.engine.find.Finds$Span`
 
-### paper (13)
+### paper (17)
 
 - `studio.engine.paper.Composition`
 - `studio.engine.paper.Composition$Line`
 - `studio.engine.paper.Composition$Missing`
 - `studio.engine.paper.Composition$Place`
 - `studio.engine.paper.Composition$Sentence`
-- `studio.engine.paper.Signing`
+- `studio.engine.paper.Papers`
+- `studio.engine.paper.Papers$Question`
+- `studio.engine.paper.Papers$Sheet`
+- `studio.engine.paper.Papers$Trait`
 - `studio.engine.paper.StatementReader`
-- `studio.engine.paper.Writing`
+- `studio.engine.paper.StatementReader$Signing`
+- `studio.engine.paper.StatementReader$Writing`
 - `studio.engine.paper.WrittenPaper`
 - `studio.engine.paper.WrittenPaper$Kind`
 - `studio.engine.paper.WrittenPaper$Line`
+- `studio.engine.paper.WrittenPaper$Shelf`
 - `studio.engine.paper.WrittenPaper$Signature`
-- `studio.engine.paper.WrittenPapers`
 
-### phone (5)
+### phone (8)
 
 - `studio.engine.phone.Examination`
 - `studio.engine.phone.Examination$Seen`
 - `studio.engine.phone.ExaminationKt`
+- `studio.engine.phone.Meanwhile`
+- `studio.engine.phone.Meanwhile$Waiting`
+- `studio.engine.phone.PhoneNamesKt`
 - `studio.engine.phone.Phones`
 - `studio.engine.phone.Phones$Hand`
 
-### query (66)
+### place (6)
+
+- `studio.engine.place.AnsweredKt`
+- `studio.engine.place.Places`
+- `studio.engine.place.Places$Ask`
+- `studio.engine.place.Places$Question`
+- `studio.engine.place.Places$Reading`
+- `studio.engine.place.TapePinsKt`
+
+### query (92)
 
 - `studio.engine.query.AnchorView`
+- `studio.engine.query.CallLog`
+- `studio.engine.query.CallLog$Entry`
+- `studio.engine.query.CallLog$Way`
+- `studio.engine.query.CallLogKt`
+- `studio.engine.query.CallRolesKt`
 - `studio.engine.query.CaseFile`
 - `studio.engine.query.CaseFile$Answer`
 - `studio.engine.query.CaseFile$Day`
@@ -127,6 +159,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.CaseFile$MomentKind`
 - `studio.engine.query.CaseFile$Person`
 - `studio.engine.query.CaseFile$Question`
+- `studio.engine.query.CaseFile$RoadMap`
+- `studio.engine.query.CaseFile$RoadMap$Turn`
 - `studio.engine.query.Cases`
 - `studio.engine.query.Cases$Board`
 - `studio.engine.query.Cases$Paper`
@@ -136,6 +170,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Cases$Weak$Foreign`
 - `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
+- `studio.engine.query.Field`
+- `studio.engine.query.Field$Moment`
+- `studio.engine.query.Field$Run`
+- `studio.engine.query.Field$View`
 - `studio.engine.query.FilmQueryKt`
 - `studio.engine.query.FilmQuestion`
 - `studio.engine.query.FilmQuestion$Ask`
@@ -145,6 +183,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.GalleryView$Picture`
 - `studio.engine.query.GalleryView$Sender`
 - `studio.engine.query.GalleryViewKt`
+- `studio.engine.query.HeldThingsKt`
 - `studio.engine.query.InteractionView`
 - `studio.engine.query.InteractionView$ArgumentView`
 - `studio.engine.query.InteractionView$ClockInputs`
@@ -154,6 +193,12 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.InteractionView$DecisionInfo`
 - `studio.engine.query.InteractionView$FileAnswers`
 - `studio.engine.query.InteractionViewKt`
+- `studio.engine.query.Ledgers`
+- `studio.engine.query.Ledgers$Came`
+- `studio.engine.query.Ledgers$Gaps`
+- `studio.engine.query.Ledgers$Knows`
+- `studio.engine.query.Ledgers$Leak`
+- `studio.engine.query.Ledgers$Version`
 - `studio.engine.query.LockView`
 - `studio.engine.query.LockViewKt`
 - `studio.engine.query.MediaPreviewQueryKt`
@@ -161,8 +206,6 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Pins`
 - `studio.engine.query.ReplyLineKt`
 - `studio.engine.query.RevealedMessagesKt`
-- `studio.engine.query.RoadMap`
-- `studio.engine.query.RoadMap$Turn`
 - `studio.engine.query.Selectors`
 - `studio.engine.query.Selectors$ArgumentFile`
 - `studio.engine.query.Selectors$Conversation`
@@ -182,8 +225,18 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
+- `studio.engine.query.Timelines`
+- `studio.engine.query.Timelines$Board`
+- `studio.engine.query.Timelines$Companion`
+- `studio.engine.query.Timelines$Entry`
+- `studio.engine.query.Watch`
+- `studio.engine.query.Watch$Channel`
+- `studio.engine.query.Watch$Device`
+- `studio.engine.query.Watch$OnTheWay`
+- `studio.engine.query.Watch$Seen`
+- `studio.engine.query.Watch$Sign`
 
-### save (11)
+### save (10)
 
 - `studio.engine.save.AtomicFile`
 - `studio.engine.save.AtomicStore`
@@ -195,9 +248,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile`
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
-- `studio.engine.save.SaveSlot`
 
-### session (87)
+### session (89)
 
 - `studio.engine.session.CallSelectorKt`
 - `studio.engine.session.CallState`
@@ -241,7 +293,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Watch`
 - `studio.engine.session.Intent$Write`
 - `studio.engine.session.Loader`
+- `studio.engine.session.Loader$Slot`
 - `studio.engine.session.PackSource`
+- `studio.engine.session.PackSource$DefaultImpls`
 - `studio.engine.session.PackSourceKt`
 - `studio.engine.session.Progress`
 - `studio.engine.session.SaveHealth`
@@ -307,9 +361,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.Tender$Unmoved`
 - `studio.engine.sitting.TenderKt`
 
-### social (13)
+### social (15)
 
 - `studio.engine.social.Social`
+- `studio.engine.social.Social$AccountView`
 - `studio.engine.social.Social$Change`
 - `studio.engine.social.Social$CommentView`
 - `studio.engine.social.Social$Entry`
@@ -319,6 +374,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.social.Social$Past`
 - `studio.engine.social.Social$Past$Companion`
 - `studio.engine.social.Social$PostView`
+- `studio.engine.social.Social$RoomView`
 - `studio.engine.social.Social$StoryView`
 - `studio.engine.social.Social$Thing`
 - `studio.engine.social.Social$Thing$DefaultImpls`

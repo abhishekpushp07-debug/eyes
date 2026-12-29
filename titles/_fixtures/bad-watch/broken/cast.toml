@@ -1,0 +1,48 @@
+[[contacts]]
+id = "ona"
+name = "Ona"
+kind = "ME"
+
+[[contacts]]
+id = "tove"
+name = "Tove"
+
+[[contacts]]
+id = "rask"
+name = "Rask"
+
+[[contacts]]
+id = "runa"
+name = "Runa"
+
+[[threads]]
+id = "tove"
+written = "Tove"
+title = "Tove"
+kind = "CHAT"
+host = "chat"
+members = ["ona", "tove"]
+
+[[threads]]
+id = "rask"
+written = "Rask"
+title = "Rask"
+kind = "CHAT"
+host = "chat"
+members = ["ona", "rask"]
+
+[[threads]]
+id = "runa"
+written = "Runa"
+title = "Runa"
+kind = "CHAT"
+host = "chat"
+members = ["ona", "runa"]
+
+[[threads]]
+id = "yard"
+written = "GROUP · Yard"
+title = "Yard"
+kind = "GROUP"
+host = "chat"
+members = ["ona", "tove", "rask"]

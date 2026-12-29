@@ -1,0 +1,19 @@
+[[phone]]
+id = "ash"
+owner = "ash"
+names = { kit = "Kit from the shop" }
+[phone.profile]
+carrier = "Net One"
+battery = 64
+
+[[phone]]
+id = "kit"
+owner = "kit"
+
+[[phone]]
+id = "nell"
+owner = "nell"
+guests = ["joe"]
+skin = "KEYPAD"
+[phone.profile]
+battery = 31

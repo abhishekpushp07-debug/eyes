@@ -51,12 +51,10 @@ internal class HotspotMathTest {
         val pending = mutableListOf<(Point3?) -> Unit>()
         val frames = mutableListOf<Unit>()
         val surface = VisibleSurface { _, _, callback -> pending += callback }
-        val parts = mutableListOf(broad)
-        val picker = Picker(surface, parts) { frames += Unit }
+        val picker = Picker(surface, { HotspotMath.hit(it, listOf(broad)) }) { frames += Unit }
         val hits = mutableListOf<String?>()
         picker.pick(TAP, TAP, pose, hits::add)
         picker.pick(TAP, TAP, pose, hits::add)
-        parts.add(narrow)
         pending.first()(null)
         pending.last()(world)
         pending.last()(world)

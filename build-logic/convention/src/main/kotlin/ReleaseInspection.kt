@@ -9,6 +9,7 @@ internal fun Project.installReleaseInspection() {
     val practice =
         rootProject.fileTree("titles") { include("_template/title.toml", "_fixtures/*/title.toml") }
     val seeds = rootProject.layout.projectDirectory.file("config/genericity/seed.txt")
+    val honest = rootProject.layout.projectDirectory.file("config/genericity/harmless.txt")
     val requested = providers.gradleProperty("studio.solo").orElse(providers.gradleProperty("studio.titles"))
     components.onVariants(components.selector().withBuildType("release")) { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
@@ -24,6 +25,8 @@ internal fun Project.installReleaseInspection() {
             choose()
             mapping.set(obfuscation)
             seed.set(seeds)
+            sealedBuild.set(providers.gradleProperty(SEALED_TITLES).isPresent)
+            harmless.set(honest)
             fixtures.from(practice)
             requestedTitles.set(
                 requested.orNull

@@ -154,6 +154,20 @@ internal class TapeBrush(
         }
     }
 
+    /** The pin goes with the recording. Under the line it is the head of the line itself; hollow where it was wrong. */
+    fun DrawScope.pin(
+        shift: Float,
+        mark: Mark,
+        color: Color,
+    ) {
+        val x = shift + tape.px(mark.pinMs ?: return)
+        val round = density * if (map) TICK else HEAD
+        val foot = size.height - bottom
+        drawLine(color, Offset(x, top + round), Offset(x, foot), density, alpha = if (map) WHOLE else FAINT)
+        drawCircle(color, round, Offset(x, top + round))
+        if (mark.hollow) drawCircle(scene.ground, round - density * LINE, Offset(x, top + round))
+    }
+
     fun DrawScope.line(
         x: Float,
         color: Color,
@@ -178,6 +192,8 @@ internal class TapeBrush(
         const val TICK = 4f
         const val LONG_TICK = 9f
         const val LINE = 2f
+        const val HEAD = 7f
+        const val FAINT = 0.7f
         const val SIGHT = 0.16f
     }
 }

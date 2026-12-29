@@ -6,6 +6,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.log10
 import kotlin.math.sin
@@ -34,8 +36,28 @@ class LayerPcmTest {
     ) = ShortArray(frames * channels).also { read(from, it) }.map { it.toInt() }
 
     @Test
+    fun twoThatOpenAtTheSameMomentDoNotShareAFile() {
+        val start = CyclicBarrier(2)
+        val pool = Executors.newFixedThreadPool(2)
+        repeat(500) {
+            val two = List(2) { LayerPcm(1, 100) }
+            val opened =
+                two.map {
+                    pool.submit {
+                        start.await()
+                        it.open(dir)
+                    }
+                }
+            opened.forEach { it.get() }
+            two.forEachIndexed { at, pcm -> pcm.append(shorts(List(20) { at })) }
+            assertEquals(listOf(0, 1), two.map { it.piece(0, 1).single() })
+            two.forEach(LayerPcm::close)
+        }
+        pool.shutdown()
+    }
+
+    @Test
     fun theFileHasNoNameFromTheFirstMomentAndIsGoneWithItsReader() {
-        File(dir, "bench.pcm").writeText("left by an app that was killed")
         val pcm = LayerPcm(2, 100)
         pcm.open(dir)
         assertEquals(emptyList(), dir.list().orEmpty().toList())
