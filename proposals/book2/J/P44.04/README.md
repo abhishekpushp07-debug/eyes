@@ -88,3 +88,14 @@ see the current remote revision in memory. A provider with no proof must return
 false. A true result does not cover the local save, navigation, current title,
 session ownership or a later write. Reconcile all of them with the original
 offer under the writer before acting. Real conditional storage remains open.
+
+## Conditional app upload
+
+Use the three-argument offer upload for coordinated saves. After any delay,
+the fake checks cancellation, the original offer, consent revision and player
+before passing the immediate conditional write to UploadDispatch. Submit once
+synchronously, with no queue or suspension inside the gate. A null answer
+refuses the write. A scripted transport failure occurs inside submission.
+The existing uploadAttempts counter measures preparations, including those
+later refused. Only the outbound gate counts admitted sends. Providers without
+this boundary return Conflict. Never fall back to an unguarded call.

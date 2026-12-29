@@ -13,6 +13,7 @@ import studio.services.core.cloud.CloudOffers
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.cloud.ConsentPrompts
+import studio.services.core.cloud.UploadDispatch
 import studio.services.core.fake.FakeCloud
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.IdentityState.SignedOut
@@ -650,5 +651,57 @@ class FakeCloudTest {
         check(!priorClient.isCurrent() && fresh.isCurrent())
         check(b.delete(title) == Success(Unit))
         check(!fresh.isCurrent())
+    }
+
+    @Test
+    fun dispatchAfterDelayRefusesWithoutChangingTheRemote() = runBlocking {
+        a.allow()
+        val offer = a.present()
+        var allowed = true
+        var calls = 0
+        val gate = object : UploadDispatch {
+            override fun <T : Any> submit(send: () -> T): T? {
+                if (!allowed) return null
+                calls++
+                return send()
+            }
+        }
+        a.enqueue {
+            allowed = false
+            null
+        }
+        check(offer.upload(bytes, meta, gate) == Failure.ConsentRequired)
+        check(calls == 0 && b.peek(title) == Success(null))
+        allowed = true
+        a.enqueue { Failure.Quota }
+        check(offer.upload(bytes, meta, gate) == Failure.Quota)
+        check(calls == 1 && b.peek(title) == Success(null))
+        check(offer.upload(bytes, meta, gate) == Success(Unit))
+        check(calls == 2 && b.peek(title) == Success(meta))
+    }
+
+    @Test
+    fun retainedOrRepeatedSubmissionCannotUseAnOldOffer() = runBlocking {
+        a.allow()
+        var retained: (() -> Any)? = null
+        val gate = object : UploadDispatch {
+            override fun <T : Any> submit(send: () -> T): T? {
+                retained = send
+                return null
+            }
+        }
+        check(a.present().upload(bytes, meta, gate) == Failure.ConsentRequired)
+        check(checkNotNull(retained)() == Failure.Conflict)
+        check(b.peek(title) == Success(null))
+        val stale = object : UploadDispatch {
+            override fun <T : Any> submit(send: () -> T): T {
+                check(checkNotNull(a.editConsent(title))(false))
+                val result = send()
+                check(send() == Failure.Conflict)
+                return result
+            }
+        }
+        check(a.present().upload(bytes, meta, stale) == Failure.ConsentRequired)
+        check(b.peek(title) == Success(null))
     }
 }

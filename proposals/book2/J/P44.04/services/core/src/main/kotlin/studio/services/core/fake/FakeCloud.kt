@@ -10,6 +10,7 @@ import studio.services.core.cloud.CloudResult
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.cloud.ConsentPrompts
+import studio.services.core.cloud.UploadDispatch
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.PlayerRef
@@ -128,6 +129,7 @@ public class FakeCloud private constructor(
 
         suspend fun <T> dispatch(
             operation: Operation = Operation.Read,
+            gate: UploadDispatch? = null,
             action: () -> CloudResult<T>,
         ): CloudResult<T> {
             currentCoroutineContext().ensureActive()
@@ -136,7 +138,17 @@ public class FakeCloud private constructor(
             val failure = script.removeFirstOrNull()?.invoke()
             currentCoroutineContext().ensureActive()
             invalid(operation)?.let { return it }
-            return failure ?: action()
+            if (gate == null) return failure ?: action()
+            var pending = true
+            try {
+                return gate.submit {
+                    if (!pending) return@submit Failure.Conflict
+                    pending = false
+                    invalid(operation) ?: failure ?: action()
+                } ?: Failure.ConsentRequired
+            } finally {
+                pending = false
+            }
         }
 
         override suspend fun download(): CloudResult<ByteArray> = dispatch {
@@ -145,10 +157,16 @@ public class FakeCloud private constructor(
             Success(bytes.copyOf())
         }
 
-        override suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> {
+        override suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> =
+            transfer(bytes, meta, null)
+
+        override suspend fun upload(bytes: ByteArray, meta: CloudMeta, dispatch: UploadDispatch): CloudResult<Unit> =
+            transfer(bytes, meta, dispatch)
+
+        private suspend fun transfer(bytes: ByteArray, meta: CloudMeta, gate: UploadDispatch?): CloudResult<Unit> {
             invalid(Operation.Upload)?.let { return it }
             val snapshot = bytes.copyOf()
-            return dispatch(Operation.Upload) {
+            return dispatch(Operation.Upload, gate) {
                 store.saves[title] = Store.Revision(meta to snapshot)
                 Success(Unit)
             }

@@ -34,6 +34,11 @@ public interface CloudOffers : CloudSaves {
     public suspend fun offer(title: TitleId): CloudResult<CloudOffer>
 }
 
+/** Invoke once around the immediate adapter submission. Await any returned receipt outside this call. */
+public interface UploadDispatch {
+    public fun <T : Any> submit(send: () -> T): T?
+}
+
 /** A metadata-only observation. Each action targets exactly this profile, title and remote revision. */
 public interface CloudOffer {
     public val title: TitleId
@@ -45,6 +50,10 @@ public interface CloudOffer {
     public suspend fun download(): CloudResult<ByteArray>
 
     public suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit>
+
+    /** A provider without a synchronous submission boundary must refuse the guarded operation. */
+    public suspend fun upload(bytes: ByteArray, meta: CloudMeta, dispatch: UploadDispatch): CloudResult<Unit> =
+        CloudResult.Failure.Conflict
 
     public suspend fun delete(): CloudResult<Unit>
 }
