@@ -18,20 +18,29 @@ for this check.
 
 For an approved offline analysis, put the build tools' `retrace` on PATH.
 Verify that the mapping tree matches the release build artefacts first.
-Read one scrubbed P46.09 crash object per JSONL line, in original order.
+Read one compact UTF-8 P46.09 crash object per JSONL line in original order.
+Keep the collector's bytes intact. Whitespace changes, duplicate or unknown
+fields and values outside its synthetic registry invalidate a row. The tool
+also requires a positive system version and at least one frame. Only the
+accepted frame names reach the retracer.
 
 ```bash
 set -o pipefail
 sh tools/crash/retrace.sh "$MAPPING_ROOT" "$REPORTS_JSONL" | python3 tools/crash/group.py
 ```
 
-The retrace step emits one projected JSON object per line. The summary ranks
+The retrace step emits one projected JSON object or unreadable marker per
+line. The summary reads only that stream. A raw export sent straight to the
+summary is unreadable. The projection contains only appVersion, buildId,
+model, systemVersion and frames. The summary ranks
 the ten largest groups by the first two restored methods, breaking ties by
 method names. A single method forms its own group. Unreadable entries are
 listed by one-based line number, including absent mappings, malformed rows,
 empty stacks, tool failures and ambiguous output. No fallback across builds.
 
-P46.14's synthetic models and studio method grammar still apply. A wrong file
+The export fixture accepts only SampleModel and studio.sample.Main.run.
+Restored fixture tests cover both P46.14 models and studio method grammar.
+A projected shape alone proves neither provenance nor restoration. A wrong file
 at the right path cannot be detected by these tools. Verify provenance, real
 R8 output without source lines, package preservation, the export format and
 the approved model list before integration. P13.21 and P46.15 remain open.
