@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
+import studio.engine.director.TimePolicy
 import studio.engine.session.FileSpace
 import studio.kernel.TitleId
 import kotlin.coroutines.ContinuationInterceptor
@@ -35,6 +36,8 @@ internal class SettingsStoreTest {
                     quality = Quality.LOW,
                     objects3d = false,
                     lastTitle = TitleId("mini"),
+                    timePolicy = TimePolicy.Extended,
+                    countdownsMet = setOf(TitleId("mini"), TitleId("p64")),
                 )
             assertTrue(store.update { expected })
             assertEquals(expected, store.state.value)

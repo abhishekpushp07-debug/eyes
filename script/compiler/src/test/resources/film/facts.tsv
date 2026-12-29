@@ -2,6 +2,6 @@ broadcast	avc1	160	90	30	-	10	false	true
 cut	avc1	160	90	40	20	10	false	true
 other	mp4v	160	90	40	20	10	false	true
 plain.large	avc1	960	540	15	15	7	true	true
-plain.small	avc1	640	360	15	15	7	true	true
+plain	avc1	640	360	15	15	7	true	true
 uneven	avc1	160	90	40	-	10	false	true
 wild	avc1	160	90	40	20	40	true	false

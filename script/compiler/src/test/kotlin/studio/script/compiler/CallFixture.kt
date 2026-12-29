@@ -22,6 +22,7 @@ internal class CompiledCalls(
     val errors: List<Problem> = problems.filter { it.severity == Severity.ERROR }
     val title: TitlePack by lazy { assertNotNull(TitlePack.decode(file("title.pack")).getOrNull()) }
     val pack: EpisodePack by lazy { assertNotNull(PackCodec.V1.decode(file("s1/e01.pack")).getOrNull()) }
+    val film: String? = prepared.compilation.reports["film"]
     val calls: List<CallScript> by lazy { CallScript.of(title.cast, pack) }
 
     private fun file(name: String): ByteArray = assertNotNull(prepared.files[name], problems.toString())
@@ -35,10 +36,11 @@ internal class CallFixture(
         script: String,
         binding: String = "",
         apps: String = "",
+        cast: String = CAST,
     ): TitleSource {
         val season = Files.createDirectories(root.resolve("seasons/s1"))
         Files.writeString(root.resolve("title.toml"), MANIFEST + apps)
-        Files.writeString(root.resolve("cast.toml"), CAST)
+        Files.writeString(root.resolve("cast.toml"), cast)
         Files.writeString(season.resolve("e1.txt"), script)
         Files.writeString(season.resolve("e1.bind.toml"), binding)
         return assertNotNull(ManifestReader.read(root).getOrNull())
@@ -48,7 +50,8 @@ internal class CallFixture(
         script: String,
         binding: String = "",
         apps: String = "",
-    ): CompiledCalls = CompiledCalls(Emitter.prepare(title(script, binding, apps), CompileOptions()))
+        cast: String = CAST,
+    ): CompiledCalls = CompiledCalls(Emitter.prepare(title(script, binding, apps, cast), CompileOptions()))
 
     companion object {
         const val CALLS_APP = "\n[[apps]]\nid = \"phone\"\nkind = \"calls\"\nlabel = \"Phone\"\n"
@@ -72,7 +75,7 @@ id = "chat"
 kind = "chat"
 label = "Chats"
 """
-        private const val CAST =
+        const val CAST =
             """
 [[contacts]]
 id = "asha"

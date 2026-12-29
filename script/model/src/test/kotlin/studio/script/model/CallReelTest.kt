@@ -96,6 +96,34 @@ internal class CallReelTest {
     }
 
     @Test
+    fun aFaceStandsInFrontOfHisTurnOnEveryRoad() {
+        assertEquals(true, reel.isFaced(ASKS))
+        assertEquals(false, reel(hello).isFaced(ASKS))
+        val warmOnly = reel(piece(WARM, "smiles", loop = true))
+        assertEquals(false, warmOnly.isFaced(MINE), "Who chose the other road looks at nobody")
+        val both = reel(piece(WARM, "smiles", loop = true), piece(COLD, "frowns", loop = true))
+        assertEquals(true, both.isFaced(MINE), "Two faces on two roads are a face on every road")
+    }
+
+    @Test
+    fun aPieceLosesTheWordsBehindAFork() {
+        val told = ops.toMutableList().also { it[ASKS] = say(jay, "Listen.") }
+        val split = CallReel(pack(told), call.copy(video = VideoCall(AssetId("jay-still"), listOf(hello, warm))), me)
+        assertEquals(listOf(COLD), split.lost(hello), "The warm road has a piece of its own")
+        assertEquals(emptyList(), split.lost(warm), "What two roads share belongs to each of them")
+        assertEquals(emptyList(), reel(hello).lost(hello), "He has his turn before the fork")
+    }
+
+    @Test
+    fun theSpokenFilmOfEachRoadIsCounted() {
+        val lengths = listOf(HELLO to LONG, WARM to LONG, COLD to SHORT, BYE to SHORT)
+        val spoken = lengths.map { (at, ms) -> VideoCall.Piece(at, AssetId("p$at"), lengthMs = ms) }
+        val film = reel(face.copy(lengthMs = LONG), *spoken.toTypedArray())
+        assertEquals(LONG + SHORT + SHORT..LONG + LONG + SHORT, film.spokenMs())
+        assertEquals(NOTHING..NOTHING, reel(face).spokenMs())
+    }
+
+    @Test
     fun aJumpBackDoesNotHoldTheFilm() {
         val round = ops.toMutableList().also { it[MINE] = Op.Jump(HELLO) }
         val broken = CallReel(pack(round), call.copy(video = VideoCall(AssetId("jay-still"), listOf(cold))), me)
@@ -134,6 +162,9 @@ internal class CallReelTest {
 
     private companion object {
         const val YEAR = 2030
+        const val NOTHING = 0L
+        const val SHORT = 2_000L
+        const val LONG = 5_000L
         const val QUESTION = 0
         const val FIRST = 1
         const val CONNECTED = 1

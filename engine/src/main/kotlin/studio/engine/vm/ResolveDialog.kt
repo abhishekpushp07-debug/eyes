@@ -3,6 +3,7 @@ package studio.engine.vm
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import studio.engine.field.fieldSilence
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
@@ -15,11 +16,15 @@ internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
 internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
     (choiceDirection(index)?.get("closesAt") as? JsonPrimitive)?.longOrNull?.let(::StoryInstant)
 
-/** The director owns the clock. Replay only needs this input and the declared deadline. */
+/**
+ * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
+ * that names only what an empty purse answers. Replay needs nothing but the input.
+ */
 internal fun Execution.timeout(index: Int): String? {
     val def = open(index) ?: return "Interaction is not open"
-    pack.deadlineSeconds(index) ?: return "Interaction has no deadline"
-    val option = (pack.choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+    val named = (pack.choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+    if (pack.deadlineSeconds(index) == null && named == null) return "Interaction has no deadline"
+    val option = named ?: pack.fieldSilence(index)
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)

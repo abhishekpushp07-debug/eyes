@@ -3,6 +3,7 @@
 @ Orla
 00:52 Orla: Are you home yet?
 00:53 ME: On the porch. My key is inside.
++ P02 | My own key | It hangs inside, next to the door.
 00:53 Orla: Wait. I'm calling you.
 # A call that is answered, with one line of mine, one choice, and two roads that end it.
 * 00:54 · Incoming voice call · Orla
@@ -23,6 +24,12 @@
 ? Reply
 - [ok] It's Lin from number nine. => Wim: "The one with the bicycle."
 - [ok] Please. I'm locked out. => Wim: "People say that."
+00:57 Wim: Who says I have a key?
+# The proof is a line of the call with Orla. Somebody kept it, so it can be heard again and shown.
++ P01 | Wim has a key | Orla, on the phone: he has her spare key since the flood.
+? Show Wim who says so.
+- [pin P01] Wim has a key => Wim: "The flood. I remember the flood."
+- [pin P02 x] My own key => Wim: "That one is on your side of the door."
 * Missed voice call · Tove · 00:57
 # A call that is answered at the other end.
 * 00:58 · Calling · Wim · ringing

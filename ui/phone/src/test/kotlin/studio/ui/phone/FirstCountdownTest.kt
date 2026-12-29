@@ -21,6 +21,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.clock.FirstCountdown
 import studio.ui.phone.clock.PlayerTime
+import studio.ui.phone.clock.countdownMs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -47,7 +48,7 @@ internal class FirstCountdownTest {
                 CompositionLocalProvider(LocalStudioLexicon provides words) {
                     FirstCountdown(
                         time.value,
-                        state.value,
+                        state.value.countdownMs,
                         ::choose,
                     ) {
                         Box(

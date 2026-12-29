@@ -15,4 +15,7 @@ P75.04,built,c3f1323c2,2026-12-29,"[TOOL] test_season_debt.py 5 tests, 0 failed"
 P75.05,built,201a6b2e1,2026-12-29,"[TOOL] test_screens.py 5 tests, 0 failed; [DOC] every line has its reason",the numbers are estimates until a phone has measured them; not checked by a second agent yet
 P75.07,built,70715fd78,2026-12-29,"[TOOL] test_season_limits.py 7 tests, 0 failed; [DOC] each number of our own has its reason",S13 writes no weights yet; not checked by a second agent yet
 P75.08,pending-device,2e45539ed,2026-12-29,"[TOOL] test_screen_health.py 7 tests, 0 failed, on samples written by hand; [DEV] not run","The order asks for recorded reports of three Android versions. There is no phone here, so none is recorded: the first phone brings them"
+P75.13,built,f86f02452,2026-12-29,"[TOOL] test_endings.py 7 tests, 0 failed; [DOC] docs/book3/endings.md, one page",Not checked by a second agent yet; waits for campaign.json of P75.03
+P75.16,built,18634b933,2026-12-29,"[TOOL] test_season_gate.py 9 tests, 0 failed: each of the five faults is named, any single report away gives 2, failed and waiting give 1","Its reports campaign, panel and phone-* do not exist yet; not checked by a second agent yet"
+P75.17,built,a9bdf115b,2026-12-29,"[TOOL] test_season_report.py 4 tests, 0 failed",Not checked by a second agent yet
 P75.20,built,fd5442810,2026-12-29,"[TOOL] test_handoff.py 5 tests, 0 failed; [DOC] the page comes from the tool alone",not checked by a second agent yet

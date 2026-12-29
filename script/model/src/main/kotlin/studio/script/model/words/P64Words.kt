@@ -8,6 +8,10 @@ public object P64Words {
     public const val CLOCK_EXTENDED: String = "call.clock.extended"
     public const val CLOCK_UNTIMED: String = "call.clock.untimed"
     public const val CLOCK_LATER: String = "call.clock.later"
+    public const val CLOCK_TITLE: String = "call.clock.title"
+    public const val CLOCK_ABOUT: String = "call.clock.about"
+    public const val CLOCK_AS_TOLD: String = "call.clock.asTold"
+    public const val CLOCK_THREEFOLD: String = "call.clock.threefold"
     public const val CLOCK_SECONDS: String = "call.clock.seconds"
     public const val CLOCK_MINUTES: String = "call.clock.minutes"
     public const val VOICE: String = "call.kind.voice"
@@ -35,6 +39,15 @@ public object P64Words {
                     "बाद में सेटिंग्स में बदल सकते हो",
                     "You can change this later in the settings",
                 ),
+            CLOCK_TITLE to Line("Jawab ka time", "जवाब का समय", "Time to answer"),
+            CLOCK_ABOUT to
+                Line(
+                    "Kuch sawaal aur calls ruk kar nahi rehte.",
+                    "कुछ सवाल और कॉल रुक कर नहीं रहते।",
+                    "Some questions and calls do not wait.",
+                ),
+            CLOCK_AS_TOLD to Line("Jaisa kahani mein", "जैसा कहानी में", "As in the story"),
+            CLOCK_THREEFOLD to Line("Teen guna", "तीन गुना", "Three times as long"),
             CLOCK_SECONDS to Line("{count} second", "{count} सेकंड", "{count} seconds"),
             CLOCK_MINUTES to Line("{count} minute", "{count} मिनट", "{count} minutes"),
             VOICE to Line("Voice call", "वॉइस कॉल", "Voice call"),

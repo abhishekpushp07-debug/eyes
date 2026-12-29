@@ -3,9 +3,11 @@ package studio.script.compiler
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.Severity
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.bindCalls
 import studio.script.compiler.bind.callProblems
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
@@ -116,6 +118,6 @@ internal fun verifyEpisodes(
         val lowered = result.getOrNull() ?: return@mapNotNull null
         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
         problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
-        lowered
+        lowered.bindCalls(source, Anchors(tree, episode), problems)
     }
 }

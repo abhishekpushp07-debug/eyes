@@ -246,7 +246,7 @@ Done when:
 
 Depends on: P64.02, P64.03. Builder W1 (the line and the ring), L (the first countdown).
 
-Files: `ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/MinuteRing.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FuseTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt`
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt` with the ring, the three choices and the first countdown beside it, `app/src/main/kotlin/studio/app/book3/PlayerClock.kt` (the line in the settings), `ui/phone/src/test/kotlin/studio/ui/phone/FuseTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt`
 
 For everybody who shows a countdown (63, 65, 70, 71): `rememberFuse(deadline)` returns a fraction that is read only in the draw phase; `FuseLine` drains over it, takes the alert colour in the last fifth and a mark that is not colour. `MinuteRing` runs around the status clock
 once a story minute. Under Untimed there is no line, and `LetItPass` stands as the last option in the writer's order. No digits, nothing flashes. Ten ticks in the last minute, five in the last five seconds, by touch.

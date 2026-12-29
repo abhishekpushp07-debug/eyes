@@ -1,5 +1,6 @@
 package studio.script.compiler.emit
 
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -13,8 +14,10 @@ import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
+import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.filmReport
 import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -22,6 +25,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.PhonesTable
 import java.io.IOException
 import java.nio.file.Path
 
@@ -87,17 +91,23 @@ public object Emitter {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
             val title = titlePack(source, cast, words, episodes, media, options.release, history)
-            files["title.pack"] = title.copy(files = directory.getOrNull(), tables = seasons.tables()).encode()
+            files["title.pack"] =
+                title.copy(files = directory.getOrNull(), tables = seasons.tables() + seasons.phones(source)).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
         if (files.isNotEmpty()) {
             val leaks = SpoilerScan.check(source, seasons, files, options.release, authorRules)
             if (problems.addAll(leaks)) files.clear()
         }
-        val reports = report(seasons, options)
+        val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
         val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
+    }
+
+    private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
+        val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
+        return mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(table))
     }
 
     /** Every season has read the same files of the title. */
