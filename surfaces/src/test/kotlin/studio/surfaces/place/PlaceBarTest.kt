@@ -69,6 +69,21 @@ internal class PlaceBarTest {
     }
 
     @Test
+    fun theLengthHeHasReadStaysInTheLineUntilTheNextOneIsThere() {
+        fun SpokenScreen.line() = nodes().single { "second corner" in it.label }.label
+        asked(Ask.TAPE) {
+            pick("Plan")
+            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
+            val read = line()
+            custom(name("square-a"))
+            assertEquals("From ${name("square-a")} to where?\n$read", line())
+            assertTrue(waits() && reads("Keep"))
+            custom(name("square-b"))
+            assertFalse(read in line())
+        }
+    }
+
+    @Test
     fun theButtonWaitsUntilThereIsSomethingToGive() {
         val start = "Touch it in the picture"
         asked(Ask.TOUCH) {
