@@ -11,3 +11,4 @@ P53.04,done,4888f03fc,2026-12-29,"SIM#1=seasons=400, episodes=800, stuck=0, faul
 P61.03,done,896d98735,2026-12-29,"JVM#1=tests=4, bad_files=17, failed=0, mutations_caught=2 of 2","built by lead, checked by A; two silent halves found and mended (who beside by, until beside covers); a typed table since 4888f03fc"
 P61.11,done,4888f03fc,2026-12-29,"JVM#1=tests=2, failed=0, mutations_caught=2 of 3","built by lead, checked by A; the uncaught one: a label in an episode before its paper"
 P53.05,done,c5cbf84d1,2026-12-29,"JVM#1=tests=8, failed=0, mutations_caught=5 of 5","built by A, checked by B; all eight cases of the contract have a test; Unless.flags may be null where no flag tells the worlds apart; above 20000 worlds the answer is Yes, so a check that is not sure accuses nobody"
+P53.06,done,9f29bd1d0,2026-12-29,"JVM#1=tests=11, seeded_faults=5, failed=0, mutations_caught=6 of 6","built by A, checked by B; four holes in the tests found and closed"
