@@ -1,0 +1,17 @@
+919e47b54ee2cb934d3adead1c24ec99682d3c186c9c78d50e2471145748fe4b  kernel/src/main/kotlin/studio/kernel/Ids.kt
+7fac6f2cea8decf7ae6848251f360b58755e479e63323e0d1fbaff1eb9dc91a7  kernel/src/main/kotlin/studio/kernel/Outcome.kt
+99fea44febe540ad564fb0349f22781b38785b2964006164ba3611f74d9feb21  kernel/src/main/kotlin/studio/kernel/Problem.kt
+c3ae4de84cbc7df5240c337ac0d1f077a4ecf6812c35ccc200489aac8e0d45b4  kernel/src/main/kotlin/studio/kernel/SourceRef.kt
+fb2baa92a98daf494eaa015fa3b3224fa2e311f22a178093c408096a318408d1  kernel/src/main/kotlin/studio/kernel/StoryTime.kt
+e0b215104e9565f61517308b4b8b00d541f01a46b6ac01a6d69792f263fca30f  kernel/src/main/kotlin/studio/kernel/FlagExpr.kt
+97cf992006d5d99f76d3fbff669c5665e46f5bdcef25ee7f28ccf72231c3de82  kernel/src/main/kotlin/studio/kernel/Split.kt
+544e9bb0d9637075ea8b4bbcb7c206c4dcb560ae3dda762a6365cc02cf720660  kernel/src/main/kotlin/studio/kernel/Slug.kt
+b5e86ec238a4930cb8cb9975a7293f6e21f9b9d61e471a6cef9b5f8ff91560c1  script/model/src/main/kotlin/studio/script/model/Apps.kt
+d4bc0f669940fd1fbed1602ceba8304c4158fbbafb00ebdcfc9f7a428749ff4f  script/model/src/main/kotlin/studio/script/model/ir/Op.kt
+74109baeff974f9663a0647edad0ad091f7b026a35533ebcf90e4219e153df71  script/model/src/main/kotlin/studio/script/model/ir/Body.kt
+5f05022d16ca35eeb6b9ae0f9a9bc704492bb9675411917a05f713875bc7c508  script/model/src/main/kotlin/studio/script/model/FrozenCollections.kt
+05234264eaec99f8cf8b946faccf806920a6615d49bd5a8152807dd3672445aa  script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
+7463baa4812fe3083116fc54a0106207eba4b2ccfc7a7adf07d650682231fbd4  script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
+8c1d21c7d7fa982303879c7b73b589ac8a55e7fe3c92051140bfbdc0345da905  script/compiler/src/main/kotlin/studio/script/compiler/sem/Narration.kt
+52505351318c192ed77c73275c7f56d11299fec9f12d6df216f5849c95b1a691  kernel/src/main/kotlin/studio/kernel/Hash.kt
+dd83e8e52ea89cce9cbfa72564f834cf8c5c9f67e53aa288eebaef0418022f7f  kernel/src/main/kotlin/studio/kernel/Fold.kt

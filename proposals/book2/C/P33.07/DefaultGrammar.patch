@@ -1,0 +1,25 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
+@@ -135,8 +135,11 @@
+     )
+ 
+ private fun appRules(title: TitleManifest): List<EventRule> {
+-    fun labels(kind: String): String {
+-        val names = title.apps.filter { it.kind == kind }.map { Regex.escape(it.label) }
++    fun labels(vararg kinds: String): String {
++        val names = title.apps.filter { it.kind in kinds }.map {
++            // EventRule scans the pattern for named groups before matching a label.
++            it.label.split('?').joinToString("\\?") { part -> Regex.escape(part) }
++        }
+         return if (names.isEmpty()) "(?!)" else names.joinToString("|", "(?:", ")")
+     }
+     return listOf(
+@@ -162,7 +165,7 @@
+         ),
+         EventRule(
+             EventKinds.APP_NOTICE,
+-            "^(?<app>${labels("external")}) · (?<text>.+)$",
++            "^(?<app>${labels("external", "stream")}) · (?<text>.+)$",
+         ),
+     )
+ }

@@ -2,7 +2,15 @@ package studio.script.compiler
 
 import studio.script.compiler.bind.*
 import studio.script.compiler.bind.StreamItem.*
+import studio.kernel.ContactId
+import studio.kernel.PlaceId
+import studio.script.compiler.sem.EventKinds
+import studio.script.model.AppDef
 import studio.script.model.AppId
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
+import studio.script.model.ir.StreamEffect
 import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 import studio.script.model.ir.StreamEffect.*
@@ -39,6 +47,30 @@ fun main() {
     check(words.count(items[0]) == Stated(0, 61_204L))
     check(words.reaction(items[2]) == Stated(1, symbols))
     check(items[stream.cues.first { it.kind == Caption }.item].beats == beats)
+    val carrier = AppDef(app, "stream", "Frame.+")
+    val other = AppDef(AppId("b"), "external", "Other")
+    val notice = mapOf("app" to carrier.label, "text" to items[0].beats.single())
+    fun event(fields: Map<String, String>, kind: String = EventKinds.APP_NOTICE) = Op.Sys(SysEvent(kind, fields))
+    val ops = listOf(
+        event(notice), Op.Say(ContactId("c"), Body.Text("7 viewers")), Op.Narrate(beats),
+        Op.Narrate(listOf("C.")), Op.Scene(PlaceId("p"), emptyList()), Op.Narrate(listOf("D."))
+    )
+    fun typed(
+        apps: List<AppDef> = listOf(carrier, other),
+        opening: Op = ops.first(),
+        captions: Set<Int> = setOf(2, 3, 5),
+        effects: Map<Int, List<StreamEffect>> = mapOf(2 to listOf(LightsDown, WhiteOut, Cut))
+    ) = bindStream("s", app, apps, listOf(opening) + ops.drop(1), words, 0, captions, effects, 4)
+    check(typed().getOrThrow() == stream)
+    check(typed(captions = setOf(1)).exceptionOrNull()?.message == "BIND_STREAM_CAPTION_KIND")
+    check(typed(captions = setOf(4)).exceptionOrNull()?.message == "BIND_STREAM_CAPTION_KIND")
+    check(typed(effects = mapOf(1 to emptyList())).exceptionOrNull()?.message == "BIND_STREAM_EFFECT")
+    for (bad in listOf(emptyList(), listOf(other), listOf(carrier, carrier), listOf(carrier.copy(kind = "external")),
+        listOf(carrier, other.copy(label = carrier.label)))) check(typed(apps = bad).isFailure)
+    for (bad in listOf(event(notice, "other"), event(notice - "text"), event(notice - "app"),
+        event(notice + ("text" to " ")), event(notice + ("app" to app.value)),
+        event(notice + ("app" to other.label)), ops[1], ops[2])) check(typed(opening = bad).isFailure)
+    check(typed(opening = event(notice + ("text" to "x"))).getOrThrow().cues.none { it.kind == Count })
     check(bind(captions = setOf(1)).exceptionOrNull()?.message == "BIND_STREAM_CAPTION_KIND")
     check(bind(kind = "external").isFailure && bind(open = 1).isFailure)
     check(bind(listOf(Notice(AppId("b"), "0 viewers")) + items.drop(1)).isFailure)
@@ -84,4 +116,5 @@ fun main() {
     val finish = checkNotNull(bind(end = null).getOrThrow().report(listOf(start, end, away.copy(away = false))))
     check(finish.close == StreamClose.Episode && finish.at == null && finish.window.last().step.item == 5)
     println("P33.07 synthetic, 1 count, 1 quoted reaction, 3 effects, 4 paths, 20,000 spaced symbols")
+    println("Typed ops match, 5 invalid app lists, 8 invalid openings, 2 rejected caption kinds, empty effects rejected")
 }
