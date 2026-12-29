@@ -126,6 +126,22 @@ internal class WordingTest {
     }
 
     @Test
+    fun theLastMessageIsMeantEmptyWordsChangeNothingAndADeletionMayHaveWords() {
+        val lines =
+            listOf(
+                said(1, "One"),
+                said(2, "Two"),
+                system(3, "msg.edited", "who" to "Ann", "text" to "Three"),
+                system(4, "msg.edited", "text" to " "),
+                system(5, "msg.deleted", "text" to "This message was deleted"),
+            )
+        val after = wordings(lines, listOf(Edit(at(4), at(1)), Edit(at(5), at(2))))
+        assertEquals(listOf("One", "Three"), listOf(1, 2).map { after.asOf(it, 4)?.text })
+        assertEquals(listOf("One", null), listOf(1, 2).map { after.now(it)?.text })
+        assertEquals(setOf(3, 5), after.spent)
+    }
+
+    @Test
     fun aChangeThatFindsNoMessageStaysAnOrdinaryLine() {
         val lines =
             listOf(
