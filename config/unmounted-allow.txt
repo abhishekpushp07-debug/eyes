@@ -3,4 +3,3 @@ sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates th
 sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
 render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FrameHistory.kt P24.24 reads native renderer history only from benchmark ViewerActivity. Sampling would add allocations to normal playback.
 ui/kit/src/main/kotlin/studio/ui/kit/layout/PhoneHinge.kt posture of a half-open phone: a later phase
-script/model/src/main/kotlin/studio/script/model/story/Field.kt P65.09 plays these scenes; published first because Phase 70 waits for the types.

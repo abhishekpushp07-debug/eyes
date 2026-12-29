@@ -174,13 +174,15 @@ Files:
 Every unit walks to its door and stands there from its minute on. Every runner leaves at his minute, tries his doors one a minute, and stops at the
 first door that is held in that minute. Units at one door add their strength. Stopped by enough: clean. Stopped by too few: costly, somebody is
 hurt. Not stopped: lost if he matters, costly if he does not. A unit that comes after him sees the open door and says so. The run is a list
-of steps with the minute, who moved where and what happened, each with a name (`left.one`, `reached.gate`, `held.gate`, `gone.gate`, `hurt.one`),
-so that the picture, the voices and the text all read the same list. A unit sent to a door out of its reach never arrives. An order with an
-unknown unit or door is no order. Pure, no random, no clock.
+of steps in time, each with the minute, who moved where and what happened, and a name (`left.one`, `reached.gate`, `open.gate`, `gone.gate`,
+`held.gate`, `hurt.one`), so that the picture, the voices and the text all read the same list. `open` is the door he went through, seen before
+anybody says it; `gone` is the unit that finds it open. He tries his first door in the minute he leaves. A unit sent to a door out of its reach
+leaves and never arrives. An order with an unknown unit or door, or with one unit at two doors, is no order. Pure, no random, no clock.
 
 Contract:
 ```kotlin
 internal fun FieldScene.play(order: Order): FieldRun? ; internal data class FieldRun(val degree: Degree, val steps: List<Step>)
+data class Step(val minute: Int, val event: Event, val who: String, val at: String) { val name: String }   // both inside FieldRun
 ```
 
 Done when:
