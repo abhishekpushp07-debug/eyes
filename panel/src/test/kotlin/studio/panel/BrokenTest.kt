@@ -4,9 +4,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.engine.session.SessionNotice
+import studio.engine.vm.Input
 import studio.script.model.seal.BuildMark
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -70,8 +72,41 @@ class BrokenTest {
         MiniPhone(Kept()).use { assertTrue(start(it).broken().isEmpty()) }
     }
 
+    /** The notice stays on the screen until he taps it away, and he may play on beside it. */
+    @Test
+    fun aNoticeThatStaysIsOneEvent() {
+        nextStart().agree(yes)
+        MiniPhone(Kept()).use { phone ->
+            val desk = nextStart()
+            desk.see(phone.state.copy(notice = SessionNotice.EPISODE_RESTARTED_BY_UPDATE))
+            val first = desk.line.value
+            phone.play(FIRST_ANSWER)
+            desk.see(phone.state.copy(notice = SessionNotice.EPISODE_RESTARTED_BY_UPDATE))
+            assertNotEquals(first, desk.line.value)
+            assertEquals(ONE, desk.broken().size)
+        }
+    }
+
+    /** The engine itself says it once: after that the save belongs to the new edition. */
+    @Test
+    fun anUpdateIsNotedOnceHoweverOftenHeComesBack() {
+        nextStart().agree(yes)
+        val kept = Kept()
+        MiniPhone(kept).use { it.play(FIRST_ANSWER) }
+        repeat(STARTS) { evening ->
+            today = PanelNow(PanelDay(SOME_DAY + evening), HOUR_MS)
+            MiniPhone(kept) { it.asksAgain(NONE).withHashes() }.use { phone ->
+                val desk = nextStart().apply { see(phone.state) }
+                assertEquals(listOf(BrokenHow.RESTARTED), desk.broken().map { it.how })
+            }
+        }
+    }
+
     private companion object {
+        const val NONE = 0
         const val ONE = 1
+        const val STARTS = 3
         const val SOME_DAY = 20_000
+        val FIRST_ANSWER = Input.Choose(NONE, NONE)
     }
 }

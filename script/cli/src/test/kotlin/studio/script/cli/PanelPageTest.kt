@@ -135,6 +135,28 @@ class PanelPageTest {
     }
 
     @Test
+    fun aRoadStandsUnderItsNameAsText() {
+        val all = evening.roadOf("<i>Quartz")
+        assertContains(all, "The road of &lt;i&gt;Quartz")
+        assertFalse("<i>Q" in all)
+    }
+
+    private fun PanelEvening.roadOf(name: String): String {
+        panel("invite", "$folder", "--name", name)
+        val book = checkNotNull(PanelBook.read(Files.readString(folder.resolve(PanelFolder.BOOK))))
+        val mark =
+            checkNotNull(
+                BuildMark.of(
+                    book.guests
+                        .single()
+                        .door.mark,
+                ),
+            )
+        player("3, option, Which number, 1", yes = PanelYes(FIRST, FIRST, FIRST), mark = mark)
+        return write()
+    }
+
+    @Test
     fun whatTheWriterAnswersIsTheFileTheNextBuildTakes() {
         evening.nine()
         val boxes = Regex("data-reply=\"(.*?)\"").findAll(evening.write()).map { plain(it.groupValues.last()) }.toList()

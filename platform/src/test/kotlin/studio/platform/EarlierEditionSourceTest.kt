@@ -65,6 +65,18 @@ public class EarlierEditionSourceTest {
             assertNull(source(TitleSeal.of(app)).earlier(today, structure), "another episode lies under this name")
         }
 
+    /** Only words can differ between two files of one structure, and the later build has the better ones. */
+    @Test
+    public fun theLastBuildIsAskedBeforeTheOneBeforeIt(): Unit =
+        runTest {
+            folder.install(folder.plain(FIRST))
+            val pack = assertNotNull(source(TitleSeal.of(app)).episode(today).getOrNull())
+            val name = "s1/e01/${pack.header.structureHash}.pack"
+            val other = folder.bundled("s1/e02.pack")
+            folder.install(folder.plain(FIRST, mapOf("earlier/1/$name" to bytes, "earlier/2/$name" to other)))
+            assertEquals(pack, source(TitleSeal.of(app)).earlier(today, pack.header.structureHash))
+        }
+
     private companion object {
         /** The first version of the title, and its first day. */
         const val FIRST = 1
