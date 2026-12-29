@@ -30,9 +30,12 @@ import studio.app.titleLexicon
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.panel.PanelReply
+import studio.platform.CrashGuard
+import studio.platform.CrashReport
 import studio.script.model.Lexicons
 import studio.script.model.Words
 import studio.script.model.words.P57Words
+import studio.testkit.FakeWallClock
 import java.io.File
 import java.time.Duration
 import kotlin.test.Test
@@ -78,6 +81,42 @@ internal class PanelScreensTest {
             assertFalse(owner.get().shows(words(P57Words.DOOR_HEAD)), "the door opens once")
         }
     }
+
+    @Test
+    fun aFallLeavesThePlaceAndNothingThatTheProgramSaid() {
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            await { owner.get().shows(words(P57Words.DOOR_HEAD)) }
+            comesIn(owner.get())
+            await {
+                owner
+                    .get()
+                    .host
+                    ?.startup
+                    ?.value != null
+            }
+        }
+        app.graph.recovery.prompt.value = fall()
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val host = checkNotNull(owner.get().host)
+            await { host.startup.value != null }
+            host.open(MINI_ID)
+            await { "\"broken\"" in pages }
+            assertTrue("\"fell\"" in pages)
+            val kept =
+                app.folder
+                    .walk()
+                    .filter(File::isFile)
+                    .joinToString("") { it.readText() }
+            assertFalse(SENTENCE in kept || "Exception" in kept)
+        }
+    }
+
+    private fun fall(): CrashReport =
+        CrashGuard({ app.cacheDir }, FakeWallClock(), "test").run {
+            enter(MINI_ID, FIRST)
+            uncaughtException(Thread.currentThread(), IllegalStateException(SENTENCE))
+            assertNotNull(takePrevious()).also { assertTrue("IllegalStateException" in it.debugText) }
+        }
 
     private fun comesIn(activity: StudioActivity) {
         activity.tap(words(P57Words.YES_PROMISE))
@@ -135,6 +174,8 @@ internal class PanelScreensTest {
 
     private companion object {
         const val MAX_FRAMES = 2_000
+        const val FIRST = 1
+        const val SENTENCE = "The lake was never searched"
         const val REAL_MS = 5L
         const val FRAME_MS = 20L
         const val A_WHILE_MS = 10_000L

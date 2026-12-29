@@ -36,6 +36,18 @@ internal fun PanelGate(
         door?.let { PanelDoor(panel, it) }
     }
     Watched(host, panel)
+    Fallen(host, panel)
+}
+
+/** The report of a crash stays where it is. The panel learns only that there was one, and in which title. */
+@Composable
+private fun Fallen(
+    host: RootHost,
+    panel: PanelHost,
+) {
+    val crash by host.graph.recovery.prompt
+        .collectAsState()
+    LaunchedEffect(panel, crash) { crash?.title?.let(panel::fell) }
 }
 
 /** Alone, so that nothing above it is composed again when a title opens. */

@@ -3,6 +3,7 @@ package studio.script.cli
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.Away
+import studio.panel.BrokenHow
 import studio.panel.GroupCounts
 import studio.panel.LostWhy
 import studio.panel.MissKind
@@ -60,12 +61,24 @@ internal class PanelSentences(
         tried: Boolean,
     ): String? =
         when (record) {
-            is PanelRecord.Stop -> "stopped, " + if (record.away == Away.DAY) "back the next day" else "back days later"
-            is PanelRecord.Lost -> "said: this lost me" + record.why?.let { ", ${reason(it)}" }.orEmpty()
+            is PanelRecord.Stop -> stopped(record.away)
+            is PanelRecord.Lost -> lost(record.why)
             is PanelRecord.Solved -> passed(record.hint).takeIf { tried || record.hint > NONE }
             is PanelRecord.Answer -> "${asked(record.question)} ${spoken(record.answer)}"
+            is PanelRecord.Broken -> broken(record.how)
             is PanelRecord.Finished -> "finished the episode"
             is PanelRecord.Left, is PanelRecord.Miss -> null
+        }
+
+    private fun stopped(away: Away) = "stopped, " + if (away == Away.DAY) "back the next day" else "back days later"
+
+    private fun lost(why: LostWhy?) = "said: this lost me" + why?.let { ", ${reason(it)}" }.orEmpty()
+
+    private fun broken(how: BrokenHow) =
+        when (how) {
+            BrokenHow.FELL -> "the app fell over here"
+            BrokenHow.RESTARTED -> "had to begin the episode again after an update"
+            BrokenHow.BACKUP -> "went on from an older copy of the save"
         }
 
     private fun missed(

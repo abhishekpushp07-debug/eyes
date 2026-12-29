@@ -126,6 +126,11 @@ internal class PanelHost(
         afterwards.launch { work(desk) }
     }
 
+    /** The app fell over in this title the last time. */
+    fun fell(id: TitleId) {
+        afterwards.launch { deskOf(id)?.fell() }
+    }
+
     /** The app goes away with the story open, and is here again. */
     fun away() = atDesk(PanelDesk::leave)
 
