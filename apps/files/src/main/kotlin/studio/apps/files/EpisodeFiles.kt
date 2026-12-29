@@ -50,6 +50,7 @@ import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.examine.mayShow
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -113,7 +114,7 @@ private class EpisodeFiles(
             withFileVisit({ selected === hit }) {
                 Column(Modifier.fillMaxSize()) {
                     fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
-                    reading(hit, frame, host)
+                    if (mayShow(Target.File(hit.file.id))) reading(hit, frame, host)
                 }
             }
         }

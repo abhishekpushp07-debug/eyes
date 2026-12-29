@@ -3,6 +3,7 @@ package studio.ui.phone.examine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,18 +21,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
+import studio.script.model.story.LookCost
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Text
 
-/** What is written on the tape: whose phone lies here and how much time is left. Null: nobody is waiting for it. */
+/**
+ * What is written on the tape: whose phone lies here, how much time is left, and what the first look at a thing takes.
+ * [left] null: nobody is waiting for the phone, so nothing has a price.
+ */
 internal data class StripFace(
     val note: String,
     val left: Int?,
-    val over: Boolean,
-)
+    val cost: LookCost = LookCost(),
+) {
+    val over: Boolean get() = left == NOTHING
+
+    private companion object {
+        const val NOTHING = 0
+    }
+}
 
 /** One line of the custody page: the minute, and the thing by the name the player saw. */
 internal data class CustodyRow(
@@ -39,7 +51,10 @@ internal data class CustodyRow(
     val text: String?,
 )
 
-/** Tape over a stranger's glass. It never blinks and never counts by itself: only what the player opens takes time. */
+/**
+ * Tape over a stranger's glass. It never blinks and never counts by itself: it stands still while he reads and steps at
+ * the first look at a thing. Its height stays when the time is over, so the line under his eyes does not move.
+ */
 @Composable
 internal fun examStrip(
     face: StripFace,
@@ -47,44 +62,57 @@ internal fun examStrip(
     modifier: Modifier = Modifier,
 ) {
     val words = Studio.lexicon
-    val time =
-        when {
-            face.over -> words.text(P58Words.STRIP_OVER)
-            face.left == null -> null
-            face.left == ONE -> words.text(P58Words.STRIP_LAST)
-            else -> words.text(P58Words.STRIP_LEFT, "count" to face.left.toString())
-        }
-    Row(
+    val ink = Studio.colors.onPaper
+    Column(
         modifier
             .fillMaxWidth()
             .background(Studio.colors.paper)
-            .ruled(Studio.colors.onPaper, TAPE_EDGE)
+            .ruled(ink, TAPE_EDGE)
             .clickable(onClickLabel = words.text(P58Words.STRIP_OPEN), role = Role.Button, onClick = open)
             .heightIn(min = Studio.dimens.minTouchTarget)
             .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.Center,
     ) {
-        if (!face.over) {
-            Text(
-                face.note,
-                Modifier.weight(FILL),
-                style = Studio.type.label,
-                color = Studio.colors.onPaper,
-                maxLines = NOTE_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
+            val note = Modifier.weight(FILL).alignByBaseline()
+            // The page behind the tape has the whole note.
+            Text(face.note, note, Studio.type.label, ink, maxLines = ONE, overflow = TextOverflow.Ellipsis)
+            face.time(words)?.let {
+                Text(it, Modifier.alignByBaseline().liveRegion(polite = true), Studio.type.mono, ink)
+            }
         }
-        // Minutes are typed on the tape, a sentence is spoken.
-        val print = if (face.over) Studio.type.label else Studio.type.mono
-        time?.let { Text(it, Modifier.liveRegion(polite = true), print, Studio.colors.onPaper) }
+        face.terms(words)?.let { Text(it, Modifier.liveRegion(polite = true), Studio.type.meta, ink) }
     }
 }
+
+private fun StripFace.time(words: Lexicon): String? =
+    when (left) {
+        null -> null
+        ONE -> words.text(P58Words.STRIP_LAST)
+        else -> words.text(P58Words.STRIP_LEFT, "count" to left.toString())
+    }
+
+/** The price stands there before anything is opened. When the time is over, what may still be done stands there. */
+private fun StripFace.terms(words: Lexicon): String? =
+    when {
+        left == null -> null
+        over -> words.text(P58Words.STRIP_OVER)
+        else -> cost.said(words)
+    }
+
+private fun LookCost.said(words: Lexicon): String =
+    words.text(
+        P58Words.STRIP_COST,
+        "chat" to chat.toString(),
+        "paper" to paper.toString(),
+        "picture" to picture.toString(),
+    )
 
 /** The page that somebody will read to the player one day. It is in the order in which he looked. */
 @Composable
 internal fun custodyPage(
+    note: String,
     rows: List<CustodyRow>,
     modifier: Modifier = Modifier,
 ) {
@@ -92,12 +120,10 @@ internal fun custodyPage(
     val inset = Studio.dimens.space16
     LazyColumn(modifier.fillMaxWidth().background(Studio.colors.paper).padding(horizontal = inset)) {
         item(contentType = "title") {
-            Text(
-                words.text(P58Words.CUSTODY),
-                Modifier.padding(vertical = inset).heading(),
-                Studio.type.header,
-                Studio.colors.onPaper,
-            )
+            Column(Modifier.padding(vertical = inset)) {
+                Text(note, Modifier.heading(), Studio.type.header, Studio.colors.onPaper)
+                Text(words.text(P58Words.CUSTODY), Modifier, Studio.type.label, Studio.colors.onPaper)
+            }
         }
         if (rows.isEmpty()) {
             item(contentType = "none") {
@@ -138,7 +164,6 @@ private fun Modifier.ruled(
 
 private const val ONE = 1
 private const val FILL = 1f
-private const val NOTE_LINES = 2
 private const val TIME_DP = 48
 private const val LINE_DP = 1
 private const val LEFT = 0f
