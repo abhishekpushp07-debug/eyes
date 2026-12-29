@@ -93,4 +93,32 @@ internal fun bindTimes(
     return TimeBinding.Bound(result)
 }
 
+/** Use for clips with the validated P48.06 strip at frames 0, fps, ... strictly before frameCount. */
+internal fun bindStripTimes(
+    clip: AssetId,
+    frameCount: Int,
+    fps: Int,
+    forms: List<TimeForm>,
+    visible: (RegionId, Int) -> Boolean,
+): TimeBinding {
+    val bound = bindTimes(clip, frameCount, fps, forms, visible)
+    if (bound !is TimeBinding.Bound) return bound
+    fun hasStill(start: Int, end: Int): Boolean {
+        val first = maxOf(0, start)
+        val next = ((first + fps - 1) / fps) * fps
+        return next < frameCount && next <= end
+    }
+    fun near(frame: Int, within: Int) = hasStill(frame - within, frame + within)
+
+    for ((index, option) in bound.options.withIndex()) {
+        val shown = when (option) {
+            is TimeOption.At -> near(option.target.frame, option.within)
+            is TimeOption.During -> near(option.target.from, option.within) && near(option.target.to, option.within)
+            is TimeOption.Region -> hasStill(option.span.first, option.span.last)
+        }
+        if (!shown) return TimeBinding.Refused(index, "BIND_TIME_NO_STILL")
+    }
+    return bound
+}
+
 private val HALF = BigDecimal("0.5")

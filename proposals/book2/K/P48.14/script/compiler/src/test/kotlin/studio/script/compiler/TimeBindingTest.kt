@@ -8,6 +8,7 @@ import studio.script.compiler.bind.TimeForm.At
 import studio.script.compiler.bind.TimeForm.During
 import studio.script.compiler.bind.TimeForm.Region
 import studio.script.compiler.bind.TimeOption
+import studio.script.compiler.bind.bindStripTimes
 import studio.script.compiler.bind.bindTimes
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionId
@@ -84,5 +85,27 @@ class TimeBindingTest {
             assertEquals(Refused(0, "BIND_TIME_EDGE"), bind(At(time, "0.5")))
         }
         assertIs<Bound>(bind(At("0.04", "0.5"), At("19.959999999999", "0.5")))
+    }
+
+    @Test
+    fun lastStillHasAnInclusiveWindowButNoPhantomSuccessor() {
+        fun strip(vararg forms: TimeForm) = bindStripTimes(clip, 120, 24, forms.toList()) { _, _ -> true }
+        val noStill = Refused(0, "BIND_TIME_NO_STILL")
+        assertIs<Bound>(strip(At("0.05", "0.5"), At("4.5", "0.5")))
+        assertEquals(noStill, strip(At("4.55", "0.5")))
+        assertEquals(noStill, strip(At("4.92", "0.5")))
+        assertIs<Bound>(strip(At("4.92", "0.92")))
+        assertEquals(Refused(0, "BIND_TIME_EDGE"), strip(At("4.96", "0.5")))
+        assertIs<Bound>(strip(During("0", "4.5", "0.5"), Region(id, "3.95", "4.95")))
+        assertEquals(Refused(1, "BIND_TIME_NO_STILL"), strip(At("1", "0.5"), During("0", "4.55", "0.5")))
+    }
+
+    @Test
+    fun partialSecondAndOddFrameRateUseTheActualStrip() {
+        val form = At("19.959999999999", "0.5")
+        fun strip(count: Int) = bindStripTimes(clip, count, 25, listOf(form)) { _, _ -> false }
+        assertIs<Bound>(bind(form))
+        assertEquals(Refused(0, "BIND_TIME_NO_STILL"), strip(500))
+        assertIs<Bound>(strip(501))
     }
 }
