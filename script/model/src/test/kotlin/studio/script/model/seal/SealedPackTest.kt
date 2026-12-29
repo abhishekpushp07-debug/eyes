@@ -25,10 +25,10 @@ class SealedPackTest {
 
     @Test
     fun everySizeComesBackUnchanged() {
-        for (size in listOf(EMPTY, SINGLE, words.size, LARGE)) {
+        for (size in listOf(EMPTY, SINGLE, words.size, PIECE.dec(), PIECE, PIECE.inc(), PIECE + PIECE, LARGE)) {
             val plain = bytes(size)
             val sealed = seal(plain)
-            assertEquals(size + SealedPack.overhead(slot), sealed.size)
+            assertEquals(SealedPack.sealedSize(size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, assertNotNull(SealedPack.read(sealed)).open(key, title, path))
         }
     }
@@ -83,6 +83,7 @@ class SealedPackTest {
     }
 
     private companion object {
+        const val PIECE = 64 * 1024
         const val LARGE = 3 * 1024 * 1024
         const val SHORT = 3
         const val EMPTY = 0

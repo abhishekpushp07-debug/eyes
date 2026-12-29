@@ -208,9 +208,12 @@ public class AssetPackSource(
         val entry = index.asset(hash) ?: return missing()
         val path = "assets/${hash.hex}"
         val version = AssetVersion(title.manifest.id, hash, installed?.let { File(it, path).lastModified() })
+        // Each piece of a sealed film proves itself when it is read. To read all of it before would delay its first picture.
+        val proven = seal?.sealed == true && entry.size > LARGE
         verified.computeIfAbsent(version) {
             open(path).use { input ->
                 require(input.available() == entry.size)
+                if (proven) return@computeIfAbsent true
                 val digest = MessageDigest.getInstance("SHA-256")
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var count = input.read(buffer)
@@ -248,5 +251,8 @@ public class AssetPackSource(
 
     private companion object {
         const val ZERO = 0
+
+        /** Pictures and voices are small enough to be proven whole before anybody sees them. */
+        const val LARGE = 4 * 1024 * 1024
     }
 }

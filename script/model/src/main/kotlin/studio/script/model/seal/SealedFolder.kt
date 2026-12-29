@@ -3,16 +3,25 @@ package studio.script.model.seal
 import studio.kernel.Hash
 import studio.kernel.TitleId
 import java.io.IOException
+import java.io.InputStream
 
 /** Why a folder is not played. Each has its own cause, so a test can tell which wall stopped a tampering. */
 public enum class SealFault { UNSIGNED, UNKNOWN_KEY, BAD_SIGNATURE, WRONG_TITLE, WRONG_INDEX }
 
 public sealed interface SealVerdict {
     /** [read] gives the plain bytes of a path. Null means the file is not the one that was sealed. */
-    public class Open(
+    public class Open internal constructor(
         public val statement: SealStatement?,
+        private val sealed: ((String, InputStream, Long) -> InputStream?)?,
         public val read: (String) -> ByteArray?,
-    ) : SealVerdict
+    ) : SealVerdict {
+        /** The same for a [file] of this [length] that is too large to hold, see [SealedPack.stream]. */
+        public fun stream(
+            path: String,
+            file: InputStream,
+            length: Long,
+        ): InputStream? = if (sealed == null) file else sealed(path, file, length)
+    }
 
     /** Genuine, and waiting for its invitation. Nothing of the story can be read. */
     public class Locked(
@@ -44,7 +53,7 @@ public class SealedFolder(
      * @throws IOException when the folder has no index, which is a missing title and not a broken seal.
      */
     public fun open(key: (Door) -> ByteArray?): SealVerdict {
-        if (trusted == null) return SealVerdict.Open(null, load)
+        if (trusted == null) return SealVerdict.Open(null, null, load)
         val (statement, fault) = statement(trusted)
         // The bytes that were checked are the ones that are given out: the file may change behind them.
         val index = load(INDEX)
@@ -52,7 +61,7 @@ public class SealedFolder(
             statement == null -> SealVerdict.Refused(fault)
             statement.title != title -> SealVerdict.Refused(SealFault.WRONG_TITLE)
             Hash.sha256(index).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
-            !statement.sealed -> SealVerdict.Open(statement) { if (it == INDEX) index else load(it) }
+            !statement.sealed -> SealVerdict.Open(statement, null) { if (it == INDEX) index else load(it) }
             else -> unlock(statement, index, key)
         }
     }
@@ -81,7 +90,10 @@ public class SealedFolder(
     ): SealVerdict {
         val ring = statement.doors.firstNotNullOfOrNull { door -> key(door)?.let { KeyRing.open(door, it, title) } }
         if (ring == null) return SealVerdict.Locked(statement)
-        return SealVerdict.Open(statement) { if (it == INDEX) index else unseal(it, ring) }
+        val stream = { path: String, file: InputStream, length: Long ->
+            SealedPack.stream(file, length, title, path, ring::get)
+        }
+        return SealVerdict.Open(statement, stream) { if (it == INDEX) index else unseal(it, ring) }
     }
 
     private fun unseal(

@@ -54,13 +54,13 @@ public class TitleSeal(
     }
 }
 
-/** Sealed files are opened whole and in memory, never on disk. The others are streamed as they lie there. */
+/** Every file as it is read, a sealed one opened piece by piece in memory and never on disk. The index is the checked one. */
 internal fun SealVerdict.Open.files(open: (String) -> InputStream): (String) -> InputStream =
     { path ->
-        val signed = statement
-        if (signed != null && (signed.sealed || path == SealedFolder.INDEX)) {
+        if (statement != null && path == SealedFolder.INDEX) {
             (read(path) ?: throw PackIntegrityFailure()).inputStream()
         } else {
-            open(path)
+            val file = open(path)
+            stream(path, file, file.available().toLong()) ?: file.use { throw PackIntegrityFailure() }
         }
     }

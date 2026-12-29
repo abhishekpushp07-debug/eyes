@@ -65,9 +65,10 @@ internal class PracticeFolder(
         val pack = assertNotNull(PackReader.readTitle(bundled("title.pack"), ID, release = false).getOrNull())
         val old = pack.manifest
         val manifest = TitleManifest(ID, old.name, version, old.engineApi, seasons = old.seasons)
-        val assets = mapOf(CLIP.value to picture.substringAfter('/'))
+        val film = "assets/${Hash.sha256(FILM).hex}"
+        val assets = mapOf(CLIP.value to picture.substringAfter('/'), FILM_ID.value to film.substringAfter('/'))
         val title = pack.copy(manifest = manifest, catalog = CatalogEntry.from(manifest), assets = assets)
-        val files = days + mapOf("title.pack" to title.encode(), picture to PICTURE, NOTE to PICTURE)
+        val files = days + mapOf("title.pack" to title.encode(), picture to PICTURE, film to FILM, NOTE to PICTURE)
         return files + ("index.json" to index(files, version, manifest.engineApi))
     }
 
@@ -132,7 +133,10 @@ internal class PracticeFolder(
         val ID = TitleId("mini")
         val CLIP = AssetId("clip")
         val PICTURE = "a photograph".encodeToByteArray()
+        val FILM_ID = AssetId("film")
+        val FILM = ByteArray(FILM_SIZE) { (it / Byte.SIZE_BITS).toByte() }
         const val DOOR = 1
+        private const val FILM_SIZE = 5 * 1024 * 1024
         const val NOTE = "note.json"
         private const val ONE = 8
         private const val NONCE = SealedPack.NONCE

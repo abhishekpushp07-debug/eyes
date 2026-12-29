@@ -10,6 +10,7 @@ import studio.platform.seal.TitleSeal
 import studio.platform.seal.files
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.BrokenSeal
 import studio.script.model.seal.Door
 import studio.script.model.seal.SealStatement
 import studio.script.model.seal.SealVerdict
@@ -121,6 +122,8 @@ internal fun <R> checked(read: () -> Outcome<R>): Outcome<R> =
     try {
         read()
     } catch (_: PackIntegrityFailure) {
+        mismatch()
+    } catch (_: BrokenSeal) {
         mismatch()
     } catch (_: IOException) {
         missing()

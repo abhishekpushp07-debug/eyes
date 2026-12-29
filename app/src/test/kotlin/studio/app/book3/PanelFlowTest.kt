@@ -132,7 +132,11 @@ internal class PanelFlowTest {
         line: PanelLine,
     ) {
         val desk = assertNotNull(host.desk.value)
-        assertEquals(ONE, desk.page.value.records.count { it is PanelRecord.Stop })
+        assertEquals(
+            ONE,
+            desk.page.value.records
+                .count { it is PanelRecord.Stop },
+        )
         assertEquals(listOf("We changed this."), host.replies(MINI_ID).map { it.text })
         host.atDesk { it.read(reply) }
         assertTrue(host.replies(MINI_ID).isEmpty(), "nobody is told a thing twice")
