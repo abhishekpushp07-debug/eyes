@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in eleven modes for 33 cases. Compile the internal drafts together for this check only.
+in thirteen modes for 39 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -30,7 +30,7 @@ the wipe to stills before dispatch. Require the first hit to answer before
 its repeat, with no reload when shared usage returns to baseline. These are
 synthetic counters. They exercise recovery after a breach, not peak prevention.
 
-The last four modes interrupt the shared byte counter after both slots open
+Four modes interrupt the shared byte counter after both slots open
 and all three taps queue. The counter returns null, returns −1 or throws
 an IllegalStateException or OutOfMemoryError. These faults are injected
 without exhausting the heap. On the next draw both slots must be empty before
@@ -38,6 +38,23 @@ the first pick. Inspect their pixel arrays directly while the counter is down.
 The queued hit must still answer exactly once. Restore the counter after
 dispatch and check that the pair and wipe stay on stills with the same poses,
 no additional loads and usage back at baseline before closing.
+
+## Mid replacement during replay
+
+In MID_EXACT and MID_DENIED the host opens one live slot. Queue a miss on
+the lower still ahead of the three question taps. Picking the displayed
+still requests a swap. With 109,999,958 shared bytes, releasing the upper
+slot leaves 41 bytes for the replacement. The lower slot needs 32 bytes
+and initially quotes 8 bytes of staging. After release its new quote
+requires 9 bytes in MID_EXACT or 10 in MID_DENIED. The exact fit loads the
+lower slot. The extra byte leaves both sides on stills without a lower load.
+
+The upper wipe must use stills before dispatch in both cases, even when the
+lower side is live. The three queued taps must still produce one answer.
+To reproduce the stale wipe, change the upper check in drawAndDispatch
+to `if (frames.none { it.live }) upper.useStills()` and run the command below.
+All three MID_EXACT cases then fail because the upper layer still claims
+to be live after its slot was released.
 
 Real controls, app input delivery and fault callbacks, frame timing, mini title,
 engine hashes and full accounting remain open. Preserve CAST-01, level zero,
