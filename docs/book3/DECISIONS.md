@@ -267,3 +267,8 @@ Twenty-second round, 29 December, 11:00 UTC.
 90. **A phone in the hand wears its own face**: wallpaper, colours, grid and dock come from `profileInHand()`. S06 draws them in `InstalledDesktop`, `SurfaceDrawing` and the theme and tells S02, who has no hand free. A title
     with one phone keeps its pictures.
 91. **Decision 30 stands, and S04 puts it into `TitleDirectory.kt` itself** (83): a `.large.mp4` never goes into the installed title. A film that has only a large one is named by the compiler.
+
+At the pause, 29 December, 11:15 UTC.
+
+92. **Films are weighed apart, everywhere.** S13 reads 74 rightly: `episode_bytes_N` is what one episode installs without its films (12,000,000), `films_small_bytes_N` (8,000,000) and `films_large_bytes_N`
+    (24,000,000) stand beside it. S11 changes `season.toml` and `season_limits.py`, which add them up today. The season's average of 8,000,000 is without films too.
