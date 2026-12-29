@@ -1,0 +1,61 @@
+package studio.script.compiler.bind
+
+import java.util.Collections
+import studio.kernel.Fold
+import studio.script.compiler.check.Transcription
+import studio.script.model.ir.Document
+
+internal object PinSourcesBinding {
+    data class Pin(val id: String, val description: String, val sources: List<String>)
+    data class Passage(val text: String, val file: String?)
+    data class Report(
+        val pin: String,
+        val passages: List<Passage>,
+        val additions: Map<String, List<String>>,
+        val errors: Set<String>,
+    )
+
+    /** Include single-file pins in the same batch so sharing cannot depend on declaration order. */
+    fun bind(pins: List<Pin>, files: Map<String, Document>, shared: Set<String> = emptySet()): List<Report> {
+        val uses = pins.flatMap { it.sources.distinct() }.groupingBy { it }.eachCount()
+        return pins.map { pin ->
+            val errors = linkedSetOf<String>()
+            val ids = pin.sources.distinct()
+            if (ids.isEmpty()) errors.add("BIND_PIN_NO_SOURCE")
+            if (ids.size != pin.sources.size) errors.add("BIND_PIN_SOURCE_TWICE")
+            if (ids.any { it !in shared && uses.getValue(it) > 1 }) errors.add("BIND_PIN_SOURCE_SHARED")
+            val vocabulary = Fold.tokens(pin.description).toSet()
+            val additions = linkedMapOf<String, List<String>>()
+            val papers = ids.map { id ->
+                val doc = files[id]?.takeIf { it.id == id }
+                if (doc == null) errors.add("BIND_PIN_SOURCE_UNKNOWN")
+                val words = doc?.indexedLines().orEmpty().flatMap { Fold.tokens(it.text) }
+                additions[id] = (words.toSet() - vocabulary).toList()
+                words
+            }
+
+            // The earliest match leaves the longest suffix available to later passages.
+            var paper = 0
+            var offset = 0
+            val passages = Transcription.split(pin.description).filter { it.quoted }.map { part ->
+                val phrase = Fold.tokens(part.text)
+                var match: String? = null
+                if (part.closed && phrase.isNotEmpty()) {
+                    for (i in paper until papers.size) {
+                        val words = papers[i]
+                        val start = if (i == paper) offset else 0
+                        val at = Collections.indexOfSubList(words.subList(start, words.size), phrase)
+                        if (at < 0) continue
+                        paper = i
+                        offset = start + at + phrase.size
+                        match = ids[i]
+                        break
+                    }
+                }
+                if (match == null) errors.add("BIND_PIN_PASSAGE_MISSING")
+                Passage(part.text, match)
+            }
+            Report(pin.id, passages, additions, errors)
+        }
+    }
+}
