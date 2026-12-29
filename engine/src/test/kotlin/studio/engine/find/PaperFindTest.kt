@@ -86,7 +86,7 @@ internal class PaperFindTest {
                 long.find(if (it % 2 == 0) "row 19" else "insulin")
                 mark.elapsedNow().inWholeMicroseconds
             }.sorted()
-        println("P63.32 find in 2000 lines: median ${times[100]} us, slowest ${times.last()} us")
+        System.out.appendLine("P63.32 find in 2000 lines: median ${times[100]} us, slowest ${times.last()} us")
         assertTrue(times[100] < 4_000, "median ${times[100]} us")
     }
 

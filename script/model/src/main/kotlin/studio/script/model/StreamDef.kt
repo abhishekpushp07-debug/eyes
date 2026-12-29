@@ -3,18 +3,15 @@
 package studio.script.model
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.AppId
-import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.model.ir.Op
 import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind
+import studio.script.model.story.StoryTable
 
 /** A broadcast on [app], as an ordered list of script lines. It exists only where its opening line is revealed. */
 @Serializable
@@ -37,27 +34,20 @@ public data class StreamDef(
             }
         }
 
-    /** The table `stream` of an episode. */
-    @Serializable
-    private data class Table(
-        @Serializable(with = FrozenListSerializer::class)
-        val streams: List<StreamDef> = emptyList(),
-    )
-
     public companion object {
-        public const val NAME: String = "stream"
         private const val ONCE = 1
 
-        public fun table(streams: List<StreamDef>): JsonObject =
-            Json.encodeToJsonElement(Table.serializer(), Table(streams)) as JsonObject
+        private fun refuse(text: String) = Problem(ProblemCode.BIND_STREAM_CUE, Severity.ERROR, text)
+    }
+}
 
-        public fun read(table: JsonObject?): Outcome<List<StreamDef>> =
-            try {
-                Outcome.Ok(table?.let { Json.decodeFromJsonElement(Table.serializer(), it).streams }.orEmpty())
-            } catch (failure: SerializationException) {
-                Outcome.Err(listOf(refuse("The stream table cannot be read: ${failure.message}")))
-            }
-
-        private fun refuse(text: String) = Problem(ProblemCode.BIND_INVALID, Severity.ERROR, text)
+/** The table `stream` of an episode. */
+@Serializable
+public data class StreamTable(
+    @Serializable(with = FrozenListSerializer::class)
+    val streams: List<StreamDef> = emptyList(),
+) {
+    public companion object {
+        public val TABLE: StoryTable<StreamTable> = StoryTable("stream", serializer())
     }
 }

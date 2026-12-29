@@ -4,13 +4,11 @@ package studio.script.model.story
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
 import studio.kernel.Fold
-import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.FrozenMapSerializer
@@ -37,17 +35,15 @@ public data class Excerpts(
 ) {
     public fun of(file: AssetId): Excerpt? = papers.firstOrNull { it.file == file }
 
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this).jsonObject
-
     /** What cannot stand on its own. The compiler also holds every count against the shown pages. */
     public fun problems(): List<Problem> {
         val twice = papers.groupBy(Excerpt::file).filterValues { it.size > ONCE }.keys
-        return twice.map { refused("${it.value} is listed twice") } +
-            papers.filter { it.pages < ONCE }.map { refused("${it.file.value} needs its number of pages") } +
+        return twice.map { refuse("${it.value} is listed twice") } +
+            papers.filter { it.pages < ONCE }.map { refuse("${it.file.value} needs its number of pages") } +
             papers
                 .flatMap { paper ->
                     paper.counts.mapNotNull { (words, count) -> paper.problem(words, count) }
-                }.map(::refused)
+                }.map(::refuse)
     }
 
     private fun Excerpt.problem(
@@ -62,10 +58,10 @@ public data class Excerpts(
         }
 
     public companion object {
-        public const val NAME: String = "finds"
+        public val TABLE: StoryTable<Excerpts> = StoryTable("finds", serializer())
         private const val ONCE = 1
         private const val NONE = 0
 
-        public fun read(table: JsonObject?): Outcome<Excerpts> = readTable(NAME, table, Excerpts(), serializer())
+        private fun refuse(text: String) = Problem(ProblemCode.BIND_FIND_COUNT, Severity.ERROR, text)
     }
 }

@@ -29,17 +29,14 @@ class SocialTableTest {
 
     @Test
     fun theFourKindsComeBackEqual() {
-        assertEquals(table, SocialTable.read(table.encode()).getOrNull())
+        assertEquals(table, SocialTable.TABLE.decode(SocialTable.TABLE.encode(table)))
         assertEquals(Story.ONE_DAY, table.stories.single().minutes)
         assertTrue(table.problems(ops).isEmpty())
     }
 
     @Test
-    fun anEpisodeWithoutTheTableHasAnEmptyOne() = assertEquals(SocialTable(), SocialTable.read(null).getOrNull())
-
-    @Test
     fun aDamagedTableIsAProblemAndNotACrash() {
-        assertNull(SocialTable.read(JsonObject(mapOf("posts" to JsonPrimitive(1)))).getOrNull())
+        assertNull(SocialTable.TABLE.decode(JsonObject(mapOf("posts" to JsonPrimitive(1)))))
     }
 
     @Test

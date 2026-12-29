@@ -12,11 +12,10 @@ internal class ExcerptsTest {
     private val book = Excerpt(AssetId("book"), 340, mapOf("north gate" to 214, "insulin" to 0))
 
     @Test
-    fun theTableRoundTripsAndNoTableIsAnEmptyOne() {
+    fun theTableRoundTripsAndADamagedOneReadsAsAbsent() {
         val table = Excerpts(listOf(book))
-        assertEquals(table, Excerpts.read(table.encode()).getOrNull())
-        assertEquals(Excerpts(), Excerpts.read(null).getOrNull())
-        assertEquals(1, Excerpts.read(JsonObject(mapOf("papers" to JsonPrimitive("x")))).problemsOrEmpty().size)
+        assertEquals(table, Excerpts.TABLE.decode(Excerpts.TABLE.encode(table)))
+        assertNull(Excerpts.TABLE.decode(JsonObject(mapOf("papers" to JsonPrimitive("x")))))
     }
 
     @Test
