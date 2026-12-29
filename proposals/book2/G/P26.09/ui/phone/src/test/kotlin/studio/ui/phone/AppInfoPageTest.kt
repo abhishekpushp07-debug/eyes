@@ -1,0 +1,351 @@
+package studio.ui.phone
+
+import studio.engine.query.AppEvent.Answered
+import studio.engine.query.AppEvent.Installed
+import studio.engine.query.AppEvent.Requested
+import studio.engine.query.appFacts
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.AppDef
+import studio.script.model.ir.Details
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.ui.phone.shell.AppInfoHost
+import studio.ui.phone.shell.AppInfoPage
+import studio.ui.phone.shell.AppInfoPage.Attempt
+import studio.ui.phone.shell.AppInfoPage.Frame
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+@Suppress("MagicNumber")
+internal class AppInfoPageTest {
+    private val id = AppId("notebook")
+    private val app = AppDef(id, "notes", "Notebook", AssetId("book"))
+    private val other = AppId("other")
+    private val start = StoryInstant(StoryDate(2024, 2, 29), StoryClock(1438))
+    private val permissions = listOf("Keyboard", "Files", "Calendar")
+    private val install = Installed(id, 1, start, "Owner")
+    private val request = Requested(id, 2, start + 1, permissions)
+    private val allow = Answered(id, 3, start + 4, 2, true)
+    private val timeline = listOf(install, request, allow)
+    private val labels =
+        AppInfoPage.Labels(
+            "App info", "Installed by", "Installed on", "Permissions", "None", "Storage", "Use as answer",
+        ) {
+            it.date.format() + " " + it.clock.format()
+        }
+    private val attempt = Attempt(10, 3)
+    private val target = Details(Target.App(id))
+    private val search = question(target)
+    private val sent = mutableListOf<Pair<Attempt, Details>>()
+    private var current: Frame? = null
+
+    private fun question(item: Target, mode: Presentation = Presentation.TOOL) =
+        InteractionDef(mode, "search", Resolution.RETRY, "Find", null, listOf(OptionDef("A", targets = listOf(item))))
+
+    private fun facts(through: Long, question: InteractionDef? = search) =
+        assertNotNull(appFacts(app, "12 MB", timeline, through, question))
+
+    private fun show(frame: Frame): AppInfoPage {
+        current = frame
+        return AppInfoPage(frame, labels, { current }) { owner, item -> sent.add(owner to item) }
+    }
+
+    @Test
+    fun onlyTheVisibleDecisionRevealsPermissionsEvenAcrossMidnightAndRewind() {
+        assertNull(facts(0).install)
+        for (through in listOf(1L, 2L, 3L, 2L)) {
+            val page = show(Frame(facts(through), attempt))
+            assertEquals("App info", page.menuLabel)
+            assertEquals("Notebook", page.app.label)
+            assertEquals(AssetId("book"), page.app.icon)
+            val rows = page.rows.map { it.label to it.value }
+            assertEquals(listOf("Installed by" to "Owner", "Installed on" to "29 Feb 2024"), rows.take(2))
+            assertEquals("Storage" to "12 MB", rows.last())
+            val expected =
+                if (through == 3L) permissions.map { it to "1 Mar 2024 00:02" } else listOf("Permissions" to "None")
+            assertEquals(expected, rows.drop(2).dropLast(1))
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun unansweredOrDeniedOrUnrelatedRequestsNeverAuthorizeGrants() {
+        val events =
+            listOf(
+                install,
+                request,
+                Answered(other, 3, start, 2, true),
+                Answered(id, 4, start, 2, false),
+                Answered(id, 5, start, 2, true),
+                Requested(other, 6, start, permissions),
+                Answered(id, 7, start, 6, true),
+                Answered(id, 8, start, 9, true),
+                Requested(id, 9, start, permissions),
+            )
+        assertTrue(assertNotNull(appFacts(app, null, events, 9, null)).grants.isEmpty())
+        assertNull(appFacts(app, null, listOf(install, request, request, allow), 3, null))
+        assertNull(appFacts(null, null, events, 9, search))
+    }
+
+    @Test
+    fun grantsKeepTheirFirstDecisionTimeAndReinstallClearsBothGrantsAndOpenRequests() {
+        val names = mutableListOf("Files", "Location", "Location")
+        val events =
+            timeline +
+                listOf(
+                    Requested(id, 4, start, names),
+                    Answered(id, 5, start, 4, true),
+                    Requested(id, 6, start, permissions),
+                    Installed(id, 7, start + 5, "Guest"),
+                    Answered(id, 8, start + 6, 6, true),
+                )
+        names.clear()
+        val before = assertNotNull(appFacts(app, null, events, 6, null))
+        assertEquals(permissions + "Location", before.grants.map { it.permission })
+        assertEquals(listOf(start + 4, start + 4, start + 4, start), before.grants.map { it.at })
+        val after = assertNotNull(appFacts(app, null, events, 8, null))
+        assertEquals("Guest", after.install?.by)
+        assertTrue(after.grants.isEmpty())
+    }
+
+    @Test
+    fun everyRowAndThePageShareOneExplicitPanelAnswerIncludingForAMiss() {
+        val frame = Frame(facts(3, question(Details(Target.App(other)))), attempt)
+        val page = show(frame)
+        val answer = assertNotNull(page.answer)
+        assertEquals("Use as answer", answer.label)
+        for (row in page.rows) assertSame(answer, row.answer)
+        assertTrue(sent.isEmpty())
+        assertTrue(assertNotNull(page.rows.first().answer).confirm())
+        assertFalse(answer.confirm())
+        assertEquals(listOf(attempt to target), sent)
+    }
+
+    @Test
+    fun missingOrIncompatibleQuestionsNeverOfferConfirmation() {
+        for (question in listOf(null, question(Target.App(id)), question(target, Presentation.ACTION))) {
+            val page = show(Frame(facts(3, question), attempt))
+            assertNull(page.answer)
+            assertTrue(page.rows.all { it.answer == null })
+        }
+        assertNull(show(Frame(facts(3), null)).answer)
+    }
+
+    @Test
+    fun stalePressCannotAnswerAfterClosingRewindingOrRetryingTheSameQuestion() {
+        val frame = Frame(facts(3), attempt)
+        for (replacement in listOf(null, Frame(facts(2), attempt), Frame(facts(3), Attempt(10, 3)))) {
+            val action = assertNotNull(show(frame).answer)
+            current = replacement
+            assertFalse(action.confirm())
+            current = frame
+            assertFalse(action.confirm())
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun failedDispatchCannotReenterThroughAnotherRow() {
+        val frame = Frame(facts(2), attempt)
+        lateinit var page: AppInfoPage
+        page = AppInfoPage(frame, labels, { frame }) { owner, item ->
+            sent.add(owner to item)
+            assertFalse(assertNotNull(page.rows.last().answer).confirm())
+            false
+        }
+        assertFalse(assertNotNull(page.answer).confirm())
+        assertEquals(listOf(attempt to target), sent)
+    }
+
+    @Test
+    fun remountDuringDispatchAndAfterSuccessCannotSendTwice() {
+        val frame = Frame(facts(3), attempt)
+        current = frame
+        val page = AppInfoPage(frame, labels, { current }) { owner, item ->
+            assertFalse(assertNotNull(show(frame).answer).confirm())
+            sent.add(owner to item)
+        }
+        assertTrue(assertNotNull(page.answer).confirm())
+        assertFalse(assertNotNull(show(frame).answer).confirm())
+        assertEquals(listOf(attempt to target), sent)
+        assertTrue(assertNotNull(show(Frame(frame.facts, Attempt(10, 3))).answer).confirm())
+    }
+
+    @Test
+    fun failedSendReleasesTheAttemptForANewPress() {
+        val frame = Frame(facts(3), attempt)
+        current = frame
+        val page = AppInfoPage(frame, labels, { current }) { _, _ -> false }
+        assertFalse(assertNotNull(page.answer).confirm())
+        assertTrue(assertNotNull(show(frame).answer).confirm())
+    }
+    private val journal = AppInfoHost.Journal()
+    private val frame = Frame(facts(3), attempt)
+    private fun host(read: () -> Frame? = { current }) =
+        AppInfoHost(labels, journal, read) { owner, item -> sent.add(owner to item) }
+
+    private fun AppInfoHost.open(): AppInfoPage {
+        val menu = longPress(assertNotNull(current))
+        assertEquals("App info", menu.label)
+        val placement = assertNotNull(menu.open())
+        assertNull(menu.open())
+        return assertNotNull(placement.mount())
+    }
+
+    @Test
+    fun onlyTheLastVisibleIconCanOpenEvenIfReplacedInsideLookup() {
+        current = frame
+        lateinit var slot: AppInfoHost
+        var inside = false
+        slot = host {
+            if (!inside) {
+                inside = true
+                slot.longPress(frame).dismiss()
+            }
+            current
+        }
+        assertNull(slot.longPress(frame).open())
+        val stale = slot.longPress(frame)
+        current = frame.copy()
+        assertNull(stale.open())
+        val old = assertNotNull(slot.open().answer)
+        val page = slot.open()
+        assertFalse(old.confirm())
+        for (row in page.rows) assertSame(page.answer, row.answer)
+        assertTrue(assertNotNull(page.rows.last().answer).confirm())
+        assertEquals(listOf(attempt to target), sent)
+    }
+
+    @Test
+    fun delayedPlacementCannotRevealOldGrantsAfterRewindOrDeparture() {
+        val slot = host()
+        for (held in listOf(false, true)) {
+            if (held) journal.lost()
+            for (replacement in listOf(null, Frame(facts(2), attempt), frame.copy())) {
+                current = frame
+                val placement = assertNotNull(slot.longPress(frame).open())
+                current = replacement
+                assertNull(placement.mount())
+            }
+        }
+    }
+
+    @Test
+    fun grantFormatterCannotReturnAnObsoletePage() {
+        for (replaceAfter in listOf(1, permissions.size)) {
+            var formatted = 0
+            current = frame
+            val changing = with(labels) {
+                AppInfoPage.Labels(appInfo, installedBy, installedOn, permissions, none, storage, useAsAnswer) {
+                    if (++formatted == replaceAfter) current = Frame(facts(2), attempt)
+                    grantTime(it)
+                }
+            }
+            val slot = AppInfoHost(changing, journal, { current }) { _, _ -> error("unexpected answer") }
+            assertNull(assertNotNull(slot.longPress(frame).open()).mount())
+            assertEquals(replaceAfter, formatted)
+        }
+    }
+
+    @Test
+    fun receiptRequiresAcknowledgementAndReopeningEvenAcrossOwnerReplacement() {
+        for (applied in listOf(false, true)) {
+            val owner = Attempt(10, 3)
+            current = frame.copy(attempt = owner)
+            val old = assertNotNull(host().open().answer)
+            val edit = Any()
+            assertTrue(journal.begin(edit))
+            assertFalse(journal.begin(Any()))
+            assertFalse(journal.acknowledge(edit))
+            assertFalse(journal.record(Any(), applied))
+            assertTrue(journal.record(edit, applied))
+            assertTrue(journal.record(edit, applied))
+            val replacement = host()
+            assertNull(replacement.open().answer)
+            assertTrue(journal.acknowledge(edit))
+            assertFalse(old.confirm())
+            val fresh = assertNotNull(replacement.open().answer)
+            assertTrue(journal.acknowledge(edit))
+            assertTrue(fresh.confirm())
+            assertEquals(owner to target, sent.last())
+        }
+        assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun conflictingTerminalReceiptsHoldBothBeforeAndAfterAcknowledgement() {
+        for (acknowledged in listOf(false, true)) {
+            val shared = AppInfoHost.Journal()
+            val slot = AppInfoHost(labels, shared, { frame }) { _, _ -> error("unexpected answer") }
+            val edit = Any()
+            assertTrue(shared.begin(edit))
+            assertTrue(shared.record(edit, true))
+            if (acknowledged) assertTrue(shared.acknowledge(edit))
+            assertFalse(shared.record(edit, false))
+            assertFalse(shared.acknowledge(edit))
+            assertFalse(shared.begin(Any()))
+            assertNull(assertNotNull(slot.longPress(frame).open()?.mount()).answer)
+        }
+    }
+
+    @Test
+    fun losingTheJournalDuringLookupBlocksTheStaleActionAndLeavesThePageReadable() {
+        current = frame
+        var lose = false
+        val slot = host {
+            if (lose) journal.lost()
+            frame
+        }
+        val old = assertNotNull(slot.open().answer)
+        lose = true
+        assertFalse(old.confirm())
+        val page = host().open()
+        assertNull(page.answer)
+        assertTrue(page.rows.all { it.answer == null })
+        assertEquals(permissions, page.rows.drop(2).dropLast(1).map { it.label })
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun aLateReceiptCannotRepairTheLostJournal() {
+        current = frame
+        val edit = Any()
+        assertTrue(journal.begin(edit))
+        assertTrue(journal.record(edit, true))
+        journal.lost()
+        assertFalse(journal.record(edit, true))
+        assertFalse(journal.acknowledge(edit))
+        assertFalse(journal.begin(Any()))
+        assertNull(host().open().answer)
+    }
+
+    @Test
+    fun throwAfterWriteDoesNotEnableAnotherAnswerOnRemount() {
+        current = frame
+        val fault = IllegalStateException("unknown outcome")
+        val slot = AppInfoHost(labels, journal, { current }) { owner, item ->
+            assertFalse(journal.begin(Any()))
+            sent.add(owner to item)
+            throw fault
+        }
+        val action = assertNotNull(slot.open().answer)
+        assertSame(fault, assertFailsWith<IllegalStateException> { action.confirm() })
+        assertFalse(assertNotNull(show(frame).answer).confirm())
+        current = frame.copy(attempt = Attempt(10, 3))
+        assertNull(host().open().answer)
+        assertEquals(listOf(attempt to target), sent)
+    }
+}
