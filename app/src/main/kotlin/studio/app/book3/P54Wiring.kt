@@ -1,4 +1,27 @@
 package studio.app.book3
 
-/** Phase 54: camera walls. */
-internal object P54Wiring : PhaseWiring
+import androidx.compose.runtime.Composable
+import studio.app.PhonePlayback
+import studio.app.RootHost
+import studio.media.video.api.VideoEngine
+import studio.ui.phone.plugin.VideoSlot
+
+/** Phase 54: camera walls, and the one player that every phase shares. */
+internal object P54Wiring : PhaseWiring {
+    /**
+     * PlayPhone calls this each time the phone opens, also when it comes back from the settings, and hands the player
+     * on as `at.tools.media?.video`. Null until P54.13 has a real one. Remember it here and close it in onDispose, as
+     * rememberRenderer in ViewerMedia does. The phone before this one is closed a moment later, so take no decoder
+     * before the first clip opens.
+     */
+    @Composable
+    @Suppress("UnusedParameter")
+    fun rememberVideo(
+        host: RootHost,
+        source: PhonePlayback,
+    ): VideoEngine? = null
+
+    /** The same player for a page that does not see it, such as a conversation. Null: the poster is the page. */
+    @Suppress("UnusedParameter")
+    fun slot(at: PlayingTitle): VideoSlot? = null
+}
