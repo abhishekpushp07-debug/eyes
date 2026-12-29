@@ -215,10 +215,10 @@ class BenchTapeTest {
         val tape = BenchTape(pcm, LayerMix(List(5) { BenchSide.MIDDLE }, RATE))
         tape.order = BenchOrder(run = true, slow = true, round = 0L until 10_000L)
         val out = ByteBuffer.allocateDirect(HOP * 4).order(ByteOrder.nativeOrder())
-        repeat(500) { tape.fill(out.clear()) }
+        repeat(500) { tape.fill(out.apply { clear() }) }
         val before = allocated()
         val start = System.nanoTime()
-        repeat(500) { tape.fill(out.clear()) }
+        repeat(500) { tape.fill(out.apply { clear() }) }
         val second = (System.nanoTime() - start) / 10 / 1_000
         val bytes = allocated() - before
         assertTrue(second < 50_000 && bytes < 50_000, "$second us, $bytes bytes")
@@ -231,7 +231,7 @@ class BenchTapeTest {
         tape.order = BenchOrder(run = true)
         val out = ByteBuffer.allocateDirect(HOP * 4).order(ByteOrder.nativeOrder())
         var piece = 0
-        while (tape.fill(out.clear()) == TapeStep.SOUND) {
+        while (tape.fill(out.apply { clear() }) == TapeStep.SOUND) {
             if (piece in 1 until 30_000) {
                 assertEquals(saw((piece + 1) * HOP - 1), out.getShort(HOP * 4 - 4).toInt())
             }

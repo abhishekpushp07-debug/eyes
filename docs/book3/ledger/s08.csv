@@ -2,5 +2,12 @@ id,status,commit,date,checks,notes
 P62.01,built,:/^P62.01:,2026-12-29,"JVM#1=SoundBenchTest 4 of 4; layer and side from the channel; 10 of 10 damaged benches refused; bench and hour survive the pack",Joined in round one. Waits for its second reader.
 P62.02,built,:/^P62.02:,2026-12-29,"JVM#1=SoundTableTest 3 of 3; round trip; 5 kinds of damage each leave the other two benches; 4 empty shapes",Not run: a pack without a table keeps its bytes.
 P62.03,done,:/^P62.03:,2026-12-29,"JVM#1=HearingTest 5 of 5; 27 cases on both edges of every limit; a smudge gives no hint","Second agent: clean merge green, 5 breaks tried, 4 noticed, the fifth changes no result."
-P62.11,pending-build,:/^P62.11:,2026-12-29,"JVM#1=LayerMixTest 10 of 10; 1 s of four channels in 2.3 ms; 0 allocations a frame; 30000 clicks in ten minutes each in its own frame",Ran in a plain Kotlin build over the real files. The module :media itself was not compiled here. Second agent agreed.
-P62.12,pending-build,:/^P62.12:,2026-12-29,"JVM#1=BenchTapeTest 12 of 12 and BenchPlayerTest 10 of 10; 3000 random commands without a click",As P62.11. Second agent found one missing case: a call while the finger drags.
+P62.11,pending-build,:/^P62.11:,2026-12-29,"JVM#1=LayerMixTest 10 of 10; 1 s of four channels in 2.3 ms; 0 allocations a frame; 30000 clicks in ten minutes each in its own frame",Real module :media on Robolectric since 4af2805da. Second agent agreed.
+P62.12,pending-build,:/^P62.12:,2026-12-29,"JVM#1=BenchTapeTest 12 of 12 and BenchPlayerTest 10 of 10; 3000 random commands without a click",As P62.11. Second agent found one missing case, a call while the finger drags; it has a test now.
+P62.04,built,:/^P62.04:,2026-12-29,"TOOL#1=test_soundscape.py 5 of 5, run by the lead","Nobody has listened to it."
+P62.05,built,:/^P62.05:,2026-12-29,"TOOL#1=test_soundprint.py 9 of 9, run by the lead; ten minutes in 37 s; voice at most -65 dB in the other layers; 66 of 72 cuts found, 11 ms off at most","The 6 missed cuts move the hum by less than 30 degrees."
+P62.13,built,:/^P62.13:,2026-12-29,"BUILD#1=:media compiles; LayerPcmTest 6 of 6 | DEV pending","Decoder order of the five channels is not confirmed on a phone."
+P62.14,built,:/^P62.14:,2026-12-29,"JVM#1=StripTest 8 of 8, BenchFingerTest 5 of 6 on Android | SHOT not recorded","One finger test fails on real Android; being repaired."
+P62.15,built,:/^P62.15:,2026-12-29,"JVM#1=FadersTest 6 of 6 | SHOT not recorded","Second agent: 24 of 24; found the fog that gave a covered sound away, repaired."
+P62.16,built,:/^P62.16:,2026-12-29,"JVM#1=WrittenSoundTest 6 of 6 | SHOT not recorded","Second agent: 19 breaks in 14 to 16, 13 noticed, tests for the rest are asked for."
+P62.19,built,:/^P62.19:,2026-12-29,"JVM#1=SoundClockTest 4 of 4, HourRailTest 4 of 4 on Android | SHOT not recorded","Laid with one press and not by dragging: the same for every hand and for the reader."
