@@ -16,6 +16,6 @@ P70.15,done,33cde7012,2026-12-29,"real Android build: TableTest 7 green, 40 pict
 P70.16,built,72324dedb,2026-12-29,"real Android build: whole :surfaces, 217 tests, 0 failed",wants a second agent
 P71.01,done,7eeecf7ee,2026-12-29,"JVM CompositionTest 9 green; confirmed by AUDIT-1 (decision 41)",
 P71.02,done,56aaeb1a2,2026-12-29,"JVM StatementReaderTest 6 green; confirmed by AUDIT-1 (decision 41); its S14.11, a page signed again unchanged, has a test now",
-P71.03,done,51653cbcc,2026-12-29,"JVM ComposedReplyTest green; built by the lead, broken by B; the rules that lived (reply only, his own line, closing signs) have tests now, each seen red alone","whether a signed page is judged again on replay (decision 52) is being looked at"
+P71.03,done,51653cbcc,2026-12-29,"JVM ComposedReplyTest green; built by the lead, broken by B; the rules that lived (reply only, his own line, closing signs) have tests now, each seen red alone","open with S02: after an update a signed page is judged again on replay (decision 52), test in docs/book3/hand/s14-signed.patch"
 P71.04,done,51653cbcc,2026-12-29,"JVM SignedStatementsTest green; built by the lead, broken by B; newest first, its own minute, nobody answers: tests written, each seen red alone",History needs no change: S02's pastEpisodes gives each finished episode at its end
 P71.05,built,51653cbcc,2026-12-29,"JVM ComposedJournalTest and HalfWrittenTest green; broken by B, three rules that lived have tests now","open: no test yet that a journal without a page keeps its bytes; A is on it"

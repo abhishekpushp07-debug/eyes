@@ -16,6 +16,7 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
+import studio.engine.vm.history
 import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.AssetId
@@ -44,8 +45,10 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
+import studio.script.model.story.Clauses
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.Statement
 import studio.script.model.story.StoryLine
 import kotlin.test.assertNotNull
 
@@ -128,6 +131,7 @@ internal class Room(
     pins: Map<String, String> = emptyMap(),
     sittings: Map<String, Sitting> = emptyMap(),
     carry: Carry = Carry(),
+    statements: Map<String, Statement> = emptyMap(),
 ) {
     val title =
         sample().first.copy(
@@ -163,7 +167,11 @@ internal class Room(
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
             direction = notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES },
-            tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
+            tables =
+                mapOf(
+                    Sittings.TABLE.name to Sittings.TABLE.encode(sittings),
+                    Clauses.TABLE.name to Clauses.TABLE.encode(statements),
+                ),
         )
     private val start = World.start(title, pack, carry)
     private var journal = Journal()
@@ -184,6 +192,13 @@ internal class Room(
     /** The world as a restart finds it: nothing is left but the inputs. */
     fun rebuild() {
         world = Replayer.replay(pack, start, journal).step.world
+    }
+
+    /** The finished episode, as somebody finds it who opens it again later. */
+    fun end(): RevealedWorld {
+        val story = StoryRows.Builder()
+        val last = assertNotNull(Replayer.history(pack, start, journal, story))
+        return RevealedWorld(last, last.seq, pack, story.build())
     }
 
     fun frame(revealed: Int = world.seq): SessionState =
