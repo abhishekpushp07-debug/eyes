@@ -4,6 +4,9 @@ import studio.kernel.AssetId
 import studio.kernel.ProblemCode
 import studio.kernel.ProblemCode.BIND_CLIP_INVALID
 import studio.kernel.ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT
+import studio.script.compiler.FilmText.GATE
+import studio.script.compiler.FilmText.GATE_SEEN
+import studio.script.compiler.FilmText.STORY
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.AssetRecord
 import studio.script.compiler.emit.Lack
@@ -13,8 +16,8 @@ import studio.script.compiler.emit.Placeholders
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
+import studio.script.model.ir.Target
 import studio.script.model.story.FilmTable
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -40,7 +43,7 @@ internal class FilmBindingTest {
             assertEquals(
                 listOf(3 * fps, 9 * fps),
                 film.things
-                    .single()
+                    .last()
                     .path
                     .map { it.frame },
             )
@@ -55,7 +58,7 @@ internal class FilmBindingTest {
         fun fault(title: FilmTitle) = title.faults().single().also { assertEquals(BIND_CLIP_INVALID, it.code) }
         val lie = fault(made().change("frames = 15", "frames = 16"))
         assertEquals("film 'yard': the row says 16 frames at 15 a second, the file has 15 frames at 15", lie.message)
-        assertEquals("id = \"yard\"", bind().lines()[assertNotNull(lie.ref).line - 1])
+        assertEquals("id = \"yard\"", FilmText.bind().lines()[assertNotNull(lie.ref).line - 1])
         assertContains(
             fault(made().change("fps = 15", "fps = 12")).message,
             "15 frames at 12 a second, the file has 15 frames at 15",
@@ -76,12 +79,45 @@ internal class FilmBindingTest {
     }
 
     @Test
+    fun theFileSaysHowLargeItIsAndWhatMayRunLonger() {
+        val narrow = made().film("yard.mp4", "narrow.mp4").picture("yard-strip", 640, 360).pack()
+        val size =
+            FilmTable.TABLE
+                .of(narrow)
+                ?.get(yard)
+                ?.size
+        assertEquals(480 to 360, size?.width to size?.height)
+        val long = FilmText.bind(200, 2).withoutPlaces()
+        val told = FilmTitle(STORY, long).film("yard.mp4", "long.mp4").faults().single()
+        assertContains(told.message, "BIND_FILM_LENGTH")
+        val opening = FilmTitle(STORY, "[[film]]\nopening = true" + long.removePrefix("[[film]]"))
+        assertEquals(emptyList(), opening.film("yard.mp4", "long.mp4").faults())
+    }
+
+    @Test
     fun wordsSayWhatIsThereAndNotWhatItProves() {
         val line = "Down, just after the gate, somebody puts a bag."
         val told = title().change("Somebody puts a bag down.", line).faults().map { it.message }
         assertEquals(listOf("film 'yard': \"$line\" gives away \"Just after the gate\""), told)
         val heard = title().change("The gate falls shut.", "It was just after the gate.").faults()
         assertEquals(emptyList(), heard, "what is said is written down as it is said")
+        val wrong = title().change("Somebody puts a bag down.", "The bag itself stands there.").faults()
+        assertEquals(emptyList(), wrong, "a wrong option is no secret")
+        assertEquals(emptyList(), title().change(GATE, GATE_SEEN).faults(), "another film is not asked about")
+    }
+
+    /** Three misses open the list, and there every option is one line, also one that keeps a proof. */
+    @Test
+    fun anOptionWithoutAPlaceIsALineOfTheList() {
+        val proof =
+            STORY
+                .replace(
+                    "? When",
+                    "+ P01 | Key | It fits the gate.\n? When",
+                ).replace("[ok] While", "[pin P01] While")
+        val question = FilmTitle(proof, short()).pack().interactions.single()
+        assertEquals(List(3) { listOf(Target.Pick(it)) }, question.options.map { it.targets })
+        assertEquals(1, question.options[1].pins.size)
     }
 
     @Test
@@ -94,7 +130,11 @@ internal class FilmBindingTest {
                 ?: error("$old: ${all.map { it.message }}")
         }
 
-        assertContains(fault("to = 4.00", "to = 12.0").message, "second 12.0 lies outside the film")
+        for (change in listOf("to = 4.00" to "to = 11.0", "to = 1.00" to "to = 11.0", "at = 9.00" to "at = 11.0")) {
+            assertContains(fault(change.first, change.second).message, "second 11.0 lies outside the film")
+        }
+        val end = assertNotNull(FilmTable.TABLE.of(title().change("to = 4.00", "to = 10.0").pack())?.get(yard))
+        assertEquals(listOf(149), end.words.seen.map { it.to }, "the very end is the last frame")
         val shape = fault("coords = [0.5,", "coords = [0.95,")
         assertEquals(
             "film 'yard': 'bag' has no name, no shape, or leaves the film" to 2,
@@ -103,14 +143,32 @@ internal class FilmBindingTest {
         for ((old, new, words) in listOf(
             Triple("id = \"yard\"", "id = \"Yard\"", "'Yard' cannot name a file"),
             Triple("frames = 150, fps = 15", "frames = 150, fps = 0", "No film has 150 frames at 0 a second"),
+            Triple("moment(yard, 8.40)", "moment(yard, 8.40, -0.6)", "Such an answer looks like moment(yard, 12.4)"),
+            Triple("(yard, 2.00, 4.00, 1.00)", "(yard, 4.00, 2.00, 1.00)", "looks like stretch(yard, 12, 15.5)"),
         )) {
             val told = title().change(old, new).faults().map { it.message }
             assertTrue(told.any { words in it }, "$told")
         }
+    }
+
+    @Test
+    fun aQuestionOpensOneFilmOrTwoAndAsksForNothingElse() {
+        fun fault(artifact: String) = title().change("\"film(yard)\"", "\"$artifact\"").faults().single()
+
         for (artifact in listOf("film(roof)", "film(yard,yard)", "film(yard,gate,roof)", "yard")) {
-            assertContains(fault("\"film(yard)\"", "\"$artifact\"").message, "names a film", message = artifact)
+            assertContains(fault(artifact).message, "names a film", message = artifact)
         }
-        val strange = fault("\"film(yard)\"", "\"film(gate)\"")
+        val shed =
+            FilmTitle(
+                STORY,
+                FilmText.bind().replace(
+                    GATE,
+                    GATE.substringBefore("[[art]]").replace("gate", "shed") + GATE,
+                ),
+            )
+        val three = shed.change("\"film(yard)\"", "\"film(yard,gate,shed)\"").faults().single()
+        assertContains(three.message, "names a film")
+        val strange = fault("film(gate)")
         assertEquals(
             BIND_TARGET_NOT_IN_ARTIFACT to "An option points outside film(gate)",
             strange.code to strange.message,
@@ -121,12 +179,18 @@ internal class FilmBindingTest {
     fun oneFilmCanOpenTheEvening() {
         val pack = title().change("id = \"yard\"", "opening = true\nid = \"yard\"").pack()
         assertEquals(yard, FilmTable.TABLE.of(pack)?.opening)
-        val both = FilmTitle(STORY, bind().replace("[[film]]", "[[film]]\nopening = true")).faults().map { it.message }
+        val both =
+            FilmTitle(
+                STORY,
+                FilmText.bind().replace("[[film]]", "[[film]]\nopening = true"),
+            ).faults().map { it.message }
         assertEquals(listOf("an episode has one opening film"), both)
         val gate = "[[film]]\nid = \"gate\""
         val dumb = title().change(gate, "$gate\nopening = true").faults().single()
         assertEquals("the opening film has no words for somebody who cannot see it", dumb.message)
-        assertEquals("id = \"gate\"", bind().lines()[assertNotNull(dumb.ref).line - 1])
+        assertEquals("id = \"gate\"", FilmText.bind().lines()[assertNotNull(dumb.ref).line - 1])
+        val late = title().change(GATE, GATE_SEEN.replaceFirst("[[film]]", "[[film]]\nopening = true"))
+        assertEquals("gate", needs(late).first().id, "it comes before the first line, whatever shows it later")
     }
 
     @Test
@@ -169,82 +233,17 @@ internal class FilmBindingTest {
             .picture("yard-strip", 640, 270)
             .picture("yard-poster", 960, 540)
 
-    private fun short() = bind(15, 15, 0.1).lines().filterNot { it.startsWith("targets") }.joinToString("\n")
+    private fun short() = FilmText.bind(15, 15, 0.1).withoutPlaces()
+
+    private fun String.withoutPlaces() = lines().filterNot { it.startsWith("targets") }.joinToString("\n")
 
     private fun title(
         frames: Int = 150,
         fps: Int = 15,
         second: Double = 1.0,
-    ) = FilmTitle(STORY, bind(frames, fps, second))
-
-    private fun bind(
-        frames: Int = 150,
-        fps: Int = 15,
-        second: Double = 1.0,
-    ): String {
-        fun at(seconds: Double) = "%.2f".format(Locale.ROOT, seconds * second)
-        return """
-            |[[film]]
-            |id = "yard"
-            |size = { frames = $frames, fps = $fps }
-            |poster = "yard-poster"
-            |strip = { sheet = "yard-strip", columns = 4, rows = 3, count = 12 }
-            |[[film.seen]]
-            |from = ${at(2.0)}
-            |to = ${at(4.0)}
-            |text = "Somebody puts a bag down."
-            |[[film.heard]]
-            |from = ${at(0.5)}
-            |to = ${at(1.0)}
-            |text = "The gate falls shut."
-            |[[film.things]]
-            |id = "bag"
-            |label = "bag"
-            |path = [{ at = ${at(
-            3.0,
-        )}, coords = [0.5, 0.5, 0.1, 0.1] }, { at = ${at(9.0)}, coords = [0.6, 0.5, 0.1, 0.1] }]
-            |$GATE
-            |[[choice]]
-            |at = "When does the bag appear?"
-            |present = "tool"
-            |tool = "film"
-            |artifact = "film(yard)"
-            |[[choice.option]]
-            |at = "Just after"
-            |targets = ["moment(yard, ${at(8.4)})"]
-            |[[choice.option]]
-            |at = "While somebody"
-            |targets = ["stretch(yard, ${at(2.0)}, ${at(4.0)}, ${at(1.0)})"]
-            |[[choice.option]]
-            |at = "The bag"
-            |targets = ["thing(yard, bag)"]
-            |
-            """.trimMargin()
-    }
+    ) = FilmTitle(STORY, FilmText.bind(frames, fps, second))
 
     private companion object {
         const val HEAVY = 25 * 1024 * 1024
-        const val GATE =
-            """[[film]]
-id = "gate"
-size = { frames = 20, fps = 20 }
-poster = "gate-poster"
-strip = { sheet = "gate-strip", columns = 4, rows = 3, count = 12 }
-[[art]]
-at = 'message(brae, 17:14, "[video")'
-assets = ["yard"]
-[[art]]
-at = 'message(brae, 17:16, "[video")'
-assets = ["gate"]"""
-        const val STORY =
-            """* 17:10 · You are at the depot · alone
-@ Brae
-17:14 Brae: [video, 0.01] The yard.
-? When does the bag appear?
-- [ok] Just after the gate => Brae: "There."
-- [ok] While somebody walks => Brae: "There, too."
-- [x] The bag itself => Brae: "That is no time."
-17:16 Brae: [video, 0.01] The gate.
-"""
     }
 }

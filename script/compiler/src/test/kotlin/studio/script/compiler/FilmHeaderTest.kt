@@ -27,7 +27,7 @@ import java.nio.ByteBuffer
 /** The films are real files of ffmpeg, and facts.tsv is what ffprobe says of them: tools/video/tests/film_fixtures.py. */
 @Suppress("MagicNumber") // Frame counts, offsets and sizes of the films beside this test.
 internal class FilmHeaderTest {
-    private val names = listOf("broadcast", "cut", "other", "plain.large", "plain", "uneven", "wild")
+    private val names = listOf("broadcast", "cut", "long", "narrow", "other", "plain.large", "plain", "uneven", "wild")
 
     @Test
     fun readsWhatAnotherProgramReadsInTheSameFiles() {
@@ -61,6 +61,8 @@ internal class FilmHeaderTest {
             mapOf(
                 "broadcast" to listOf(BIND_FILM_RATE, side),
                 "cut" to listOf(BIND_FILM_CUT, side),
+                "long" to listOf(side, BIND_FILM_LENGTH),
+                "narrow" to listOf(side),
                 "other" to listOf(BIND_FILM_CODEC, side),
                 "plain.large" to emptyList(),
                 "plain" to listOf(side),

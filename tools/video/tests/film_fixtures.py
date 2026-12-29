@@ -22,6 +22,9 @@ FILMS = {
     "uneven": (*STILL, "-vf", "setpts='PTS+gt(N,25)*0.3/TB'", "-fps_mode", "vfr", *HOUSE),
     "broadcast": ("-f", "lavfi", "-i", "color=gray:s=160x90:r=30000/1001:d=1,format=yuv420p", *HOUSE),
     "other": (*STILL, "-c:v", "mpeg4", "-g", 10, "-movflags", "+faststart"),
+    # Longer than a clip may be and shorter than an opening. And a picture that is not 16 to 9.
+    "long": ("-f", "lavfi", "-i", "color=gray:s=640x360:r=2:d=100,format=yuv420p", *HOUSE, "-g", 1),
+    "narrow": ("-f", "lavfi", "-i", "color=gray:s=480x360:r=15:d=1,format=yuv420p", *HOUSE, "-g", 7),
 }
 
 
