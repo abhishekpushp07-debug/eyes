@@ -1,0 +1,117 @@
+package studio.script.compiler.bind
+
+import kotlinx.serialization.Serializable
+import studio.kernel.Problem
+import studio.kernel.Severity
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.check.MadeTables
+import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.emit.AssetFile
+import studio.script.model.story.Credits
+import studio.script.model.story.StoryTable
+
+/**
+ * Who made it, `book/credits.toml`. A line says with `covers` which files below `assets/` it speaks of, and [ours] names those
+ * that need no line. A `*` stands for anything.
+ */
+@Serializable
+internal data class CreditBook(
+    val section: List<Section>,
+    val ours: List<String> = emptyList(),
+) {
+    @Serializable
+    data class Section(
+        val title: String,
+        val line: List<Line>,
+    )
+
+    @Serializable
+    data class Line(
+        val name: String,
+        val role: String? = null,
+        val rights: String? = null,
+        val covers: List<String> = emptyList(),
+    )
+
+    companion object {
+        /** `book/credits.toml`. It is never packed as it is written. */
+        val TABLE: StoryTable<CreditBook> = StoryTable("credits", serializer())
+    }
+}
+
+/** From the last evening on every pack holds the roll, in the order of the file. A name that is still missing leaves no gap in it. */
+internal fun makeCredits(
+    input: SeasonInput,
+    into: MadeTables,
+) {
+    val book = input.books.of(CreditBook.TABLE)?.value ?: return
+    val evenings = input.episodes.map { it.pack.header.episode }
+    val after = input.endings()?.getOrNull()?.after ?: evenings.max()
+    val sections =
+        book.section.mapNotNull { section ->
+            val named = section.line.filter { it.name.isNotBlank() }
+            val lines = named.map { Credits.Line(it.name, it.role, it.rights) }
+            if (lines.isEmpty()) null else Credits.Section(section.title, lines)
+        }
+    evenings.filter { it >= after }.forEach { into.put(it, Credits.TABLE, Credits(sections)) }
+}
+
+/** Every one of the [files] has somebody who made it. A draft may still have gaps, a [release] may not. */
+internal fun List<CheckedSeason>.creditProblems(
+    files: List<AssetFile>,
+    release: Boolean,
+): List<Problem> {
+    val book = firstOrNull()?.books?.of(CreditBook.TABLE) ?: return emptyList()
+    return CreditCheck(book, files.map { it.path.removePrefix("assets/") }, release).problems()
+}
+
+private class CreditCheck(
+    private val book: Written<CreditBook>,
+    private val files: List<String>,
+    release: Boolean,
+) {
+    private val severity = if (release) Severity.ERROR else Severity.WARNING
+
+    /** Every pattern with the place where it is written. */
+    private val patterns =
+        book.value.ours.mapIndexed { index, text -> "ours[$index]" to text } +
+            lines().flatMap { (at, line) -> line.covers.mapIndexed { index, text -> "$at.covers[$index]" to text } }
+
+    private fun lines() =
+        book.value.section.flatMapIndexed { section, own ->
+            own.line.mapIndexed { index, line -> "section[$section].line[$index]" to line }
+        }
+
+    fun problems(): List<Problem> = unnamed() + idle() + uncovered()
+
+    private fun unnamed() =
+        lines().filter { (_, line) -> line.name.isBlank() }.map { (at, line) ->
+            gap("$at.name", "The name is still missing" + line.role?.let { ": $it" }.orEmpty())
+        }
+
+    private fun idle() =
+        patterns.filter { (_, text) -> files.none(pattern(text)::matches) }.map { (at, text) ->
+            invalid(book.at(at), "No file is called like \"$text\"").copy(severity = Severity.WARNING)
+        }
+
+    /** One line for each folder: a hundred voices of one evening are one gap and not a hundred. */
+    private fun uncovered(): List<Problem> {
+        val known = patterns.map { (_, text) -> pattern(text) }
+        val open = files.filter { file -> known.none { it.matches(file) } }.groupBy { it.substringBeforeLast('/', "") }
+        return open.map { (folder, own) ->
+            val more = if (own.size == ONE) "" else " and ${own.size.dec()} more in $folder"
+            gap("section", "Nobody is named for ${own.first()}$more. Let a line cover it, or write it under ours")
+        }
+    }
+
+    private fun gap(
+        at: String,
+        message: String,
+    ) = invalid(book.at(at), message).copy(severity = severity)
+
+    private fun pattern(text: String) = Regex(text.split('*').joinToString(".*", transform = Regex::escape))
+
+    private companion object {
+        const val ONE = 1
+    }
+}

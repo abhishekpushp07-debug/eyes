@@ -139,6 +139,7 @@ internal class StoryTables(
                 WriterTable(SuspectBook.TABLE, packed = false),
                 // 73
                 WriterTable(EndingBook.TABLE, packed = false),
+                WriterTable(CreditBook.TABLE, packed = false),
             )
 
         val all = StoryTables(rows, books)

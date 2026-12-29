@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.makeCredits
 import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeSuspects
@@ -180,6 +181,7 @@ internal class SeasonRules(
                 TableMaker(::makeSuspects),
                 // 73
                 TableMaker(::makeEndings),
+                TableMaker(::makeCredits),
             )
 
         val all = SeasonRules(rules, derived)

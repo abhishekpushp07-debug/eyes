@@ -45,7 +45,13 @@ internal class GroundsBinding(
         } else if (null in sentences && sentences.any { it != null }) {
             problem("Either every option of this question names a sentence with against(...), or none does.")
         }
-        if (right.isNotEmpty()) unproved().forEach { problem("\"$it\" is right and stands on nothing, so nobody can say it.") }
+        if (right.isNotEmpty()) {
+            unproved().forEach {
+                problem(
+                    "\"$it\" is right and stands on nothing, so nobody can say it.",
+                )
+            }
+        }
         val targets = cases.mapNotNull { case -> target(case)?.let { case to it } }
         targets.groupBy({ it.second }) { it.first }.values.forEach(::once)
         if (problems.isNotEmpty()) return Outcome.Err(problems)
