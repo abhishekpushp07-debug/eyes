@@ -1,0 +1,30 @@
+# P47.09 · A season of history on a small phone
+
+From a checkout run `bash proposals/book2/K/P47.09/run.sh lib build-history` or from
+an extracted checkpoint run `bash K/P47.09/run.sh lib build-history`. Use a fresh
+output directory, JDK 17+ and the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The isolated
+runner supplies the two-field TimelinePosition declaration from Timeline.kt at base
+5318a2bce38e7d2a08aaed51390d89613e977155. The module uses the existing type.
+
+Use one serialized owner and one HistoryWindow per open conversation. Pass only a
+revealed, append-only snapshot. Read pages by oldest-first ordinal and share the
+underlying item references. Before paging capture ordinalAt(firstVisibleIndex)
+and its pixel offset. Apply the returned index and offset to the reverse timeline.
+Invalidate on history replacement. A short or interrupted read clears partial rows.
+Close with a compact preview and discard the window when leaving the conversation.
+
+The host maps Lite, Floor, Mid and Reference to provisional pages of 24, 48, 72 and
+96 rows. The window retains at most two pages. Stream each revealed row once to
+SeasonIndex. Queries match a single whole token after locale-independent lowercasing.
+An unavailable index returns false. Rebuild or fall back to uncached search.
+
+The 2,999,936-byte cap and bytes() measure the retained encoded array payload only.
+Transient reconstruction maps, JVM overhead, layout caches and engine history require
+separate measurement. Chat has no direct platform dependency. The host must connect
+bytes() and trim() to the P47.05 search pool, reserve growth and handle pressure.
+
+The synthetic fixture models P47.15 chat counts only, with 3,050 rows in one thread
+and 50 in each of 39 others. Its variable-height pixel model does not measure Compose.
+The actual stress title, real layout restoration, P17.22 heap, P35.04 lazy rebuild and
+P47.05 integration remain open. Keep P25.25, owner Book 1 GO, approved immutable
+P26.01 and P42.25 GO on hold. No formal acceptance or device evidence.
