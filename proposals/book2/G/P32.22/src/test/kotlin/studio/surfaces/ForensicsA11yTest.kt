@@ -303,4 +303,31 @@ class ForensicsA11yTest {
         assertTrue(sets.isEmpty())
         assertEquals(listOf("Cannot be changed", "Ordinary", "Staged"), spoken)
     }
+
+    @Test fun pageSpeechRequiresALivePreviewAndLeavesTheArmedActionUsable() {
+        var preview: Any? = Any()
+        val host = ForensicsA11y(words, true, spoken::add) { preview }
+        val owner = Any()
+        val stale = host.Page(owner)
+        preview = Any()
+        assertFalse(stale.speak("Replaced"))
+        preview = null
+        assertFalse(host.Page(owner).speak("Inactive"))
+        preview = Any()
+        val interrupted = host.Page(owner) {
+            host.cancel()
+            true
+        }
+        assertFalse(interrupted.speak("Interrupted"))
+        val first = host.Page(owner)
+        first.answer { error("single press") }.press()
+        assertFalse(first.speak("Consumed"))
+        val armed = host.Page(owner)
+        val confirm = requireNotNull(armed.answer { true })
+        assertEquals("Confirm", confirm.label)
+        assertTrue(armed.speak("Visible"))
+        confirm.press()
+        assertFalse(host.Page(owner).speak("Closed"))
+        assertEquals(listOf("Cannot be changed", "Visible"), spoken)
+    }
 }

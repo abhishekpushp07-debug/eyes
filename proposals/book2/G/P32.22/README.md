@@ -10,6 +10,8 @@ Supply localized labels, time and tie formatting, and the ordinary speech callba
 answer bar supplies the warning once per opening and defaults to two activations in commit mode.
 Each displayed page accepts one action. Re-read after every action, including a refused submission.
 Call depart before leaving the question. Feed arrival only when a message is actually revealed.
+For speech tied to a displayed view, use Page.speak with localized text. It checks the current
+preview and page again and leaves the answer, confirmation and available action intact.
 
 - On hosts with interruptions pass a pure currentPreview getter. Return the same object until
   the preview changes, null while inactive and a fresh identity on every replacement or return.

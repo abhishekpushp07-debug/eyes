@@ -78,10 +78,25 @@ internal class ForensicsA11y(
             current = this
         }
 
-        fun action(label: String, edit: Boolean = true, invoke: () -> Boolean) = Action(label) {
-            if (closed || current !== this || preview == null || used) return@Action false
+        private fun claim(): Boolean {
+            if (closed || current !== this || preview == null || used) return false
             used = true
-            if (!unchanged() || currentPreview() !== preview || closed || current !== this) return@Action false
+            return unchanged() && currentPreview() === preview && !closed && current === this
+        }
+
+        /** Only speak for the current view. Speech neither spends an activation nor edits the preview. */
+        fun speak(spoken: String): Boolean {
+            if (!claim()) return false
+            try {
+                announce(spoken)
+            } finally {
+                used = false
+            }
+            return true
+        }
+
+        fun action(label: String, edit: Boolean = true, invoke: () -> Boolean) = Action(label) {
+            if (!claim()) return@Action false
             current = null
             if (edit) bar.cancel()
             invoke()
