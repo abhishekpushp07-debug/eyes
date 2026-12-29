@@ -138,6 +138,20 @@ internal class GalleryViewTest {
     }
 
     @Test
+    fun whatWasThrownAwayFromALockedAlbumLiesInTheBinWhenTheLockIsOpen() {
+        val secret = photo("secret", "trip").copy(deleted = sample.at(500))
+        val table = table(secret, photo("inside", "trip"), albums = listOf(trip))
+        val pack = sample.episode(photos = table, lock = sample.lock(before = LockDef.Door.Album("trip")))
+        sample.open(pack).use { time ->
+            fun view() = GalleryPictures(sample.contents(time.director.state.value, sample.spare), pack).view()
+            assertEquals(emptyList(), view().bin.names())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertEquals(listOf("secret"), view().bin.names())
+            assertEquals(1, view().albums.single().count)
+        }
+    }
+
+    @Test
     fun theSessionShowsThePhoneInTheHandAndNoPageThatIsGone() {
         val both = table(photo("mine").copy(phone = sample.own), photo("yours"))
         sample.open(sample.episode(photos = both)).use { time ->
