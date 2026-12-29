@@ -1,0 +1,126 @@
+package studio.surfaces.bench
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import studio.kernel.AssetId
+import studio.script.model.Lexicons
+import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundLayer
+import studio.script.model.story.SoundMark
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.Studio
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Two people talk. Behind them a tone, then wheels; under all of it a hum that is broken once, at fifteen seconds. */
+@Suppress("MagicNumber")
+internal object BenchFixture {
+    const val TONE: Long = 9_000L
+    const val CUT: Long = 15_000L
+    private const val LENGTH = 36_000L
+    private const val HIGH = 128
+    private val spoken = listOf(1_000L..5_200L, 6_100L..12_400L, 13_000L..20_000L, 22_000L..33_000L)
+
+    val bench: SoundBench =
+        SoundBench(
+            AssetId("note"),
+            AssetId("layers"),
+            LENGTH,
+            listOf(
+                SoundLayer(LayerKind.VOICE, 0, 1, AssetId("front")),
+                SoundLayer(LayerKind.ROOM, 2, 2, AssetId("room")),
+                SoundLayer(LayerKind.BEHIND, 3, 3, AssetId("back")),
+            ),
+            spoken.mapIndexed { row, at ->
+                SoundMark("said-$row", at.first, at.last, "Someone says he will be late", row % 2)
+            } +
+                listOf(
+                    SoundMark("tone", 8_000L, 10_400L, "A long high tone, far away", 3),
+                    SoundMark("wheels", 10_600L, 12_300L, "Iron wheels over a gap, again and again", 3),
+                    SoundMark("hum", 0L, CUT, "A low even hum", 2),
+                    SoundMark("break", CUT, CUT + 400L, "The hum breaks off and starts again", 2),
+                    SoundMark("hum-after", CUT + 400L, LENGTH, "The same hum, a little higher", 2),
+                ),
+        ).also { check(it.valid()) }
+
+    /** Drawn like the tool draws them: a wave above, the pitch below, one column for 20 ms. */
+    val pictures: Map<LayerKind, ImageBitmap> by lazy {
+        mapOf(
+            LayerKind.VOICE to paint { ms -> if (spoken.any { ms in it }) voice(ms / 1000f) },
+            LayerKind.ROOM to
+                paint { ms ->
+                    if (ms !in CUT..CUT + 120L) {
+                        wave(0.05f)
+                        line(118, 2, 0.6f)
+                        line(108, 1, 0.35f)
+                    }
+                },
+            LayerKind.BEHIND to paint { ms -> behind(ms) },
+        )
+    }
+
+    private fun Column.voice(at: Float) {
+        val loud = abs(sin(at * 9)) * (0.55f + 0.4f * sin(at * 2.3f)) + 0.08f
+        wave(loud)
+        for (tone in 1..7) line((126 - tone * (7 + 1.4f * sin(at * 3))).toInt(), 2, loud * (1 - tone * 0.1f))
+    }
+
+    private fun Column.behind(ms: Long) {
+        if (ms in 8_000L..10_400L) {
+            val pitch = 78 + (6 * sin(ms / 500f)).toInt()
+            wave(0.34f + 0.06f * sin(ms / 90f))
+            line(pitch, 3, 0.95f)
+            line(pitch - 8, 1, 0.4f)
+        } else if (ms in 10_600L..12_300L && ms % 340 < 90) {
+            wave(0.5f)
+            line(100, 28, 0.8f)
+        }
+    }
+
+    private fun paint(column: Column.(Long) -> Unit): ImageBitmap {
+        val columns = (LENGTH / SoundBench.FRAME_MS).toInt()
+        val image = ImageBitmap(columns, HIGH)
+        val pen = Column(Canvas(image))
+        for (x in 0 until columns) {
+            pen.x = x.toFloat()
+            pen.column(x * SoundBench.FRAME_MS.toLong())
+        }
+        return image
+    }
+
+    private class Column(
+        private val canvas: Canvas,
+    ) {
+        var x = 0f
+
+        fun line(
+            y: Int,
+            high: Int,
+            light: Float,
+        ) {
+            val paint = Paint().also { it.color = Color.White.copy(alpha = light.coerceIn(0f, 1f)) }
+            canvas.drawRect(Rect(x, y.toFloat(), x + 1, (y + high).toFloat()), paint)
+        }
+
+        fun wave(level: Float) = line(32 - (30 * level).toInt(), 1 + (60 * level).toInt(), 0.95f)
+    }
+}
+
+@Composable
+internal fun benchScene(): StripScene {
+    val inks = BenchFixture.pictures.map { (kind, picture) -> LayerInk(kind, picture, layerLight(kind)) }
+    val colors = Studio.colors
+    return remember(colors) { StripScene(BenchFixture.bench, inks, colors.surface1, colors.outline) }
+}
+
+@Composable
+internal fun benchWords(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalStudioLexicon provides BenchWords.under(Lexicons.defaults), content = content)
+}
