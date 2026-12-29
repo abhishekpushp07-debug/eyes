@@ -14,6 +14,11 @@ internal sealed interface Place {
         override val parent = Newest
     }
 
+    /** What was thrown away. The way there leads through the albums, and nothing else points to it. */
+    data object Bin : Place {
+        override val parent = Albums
+    }
+
     data class Album(
         val id: String,
     ) : Place {

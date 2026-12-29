@@ -37,6 +37,9 @@ class PhotosShotsTest {
             }
         }
 
+    private val bin =
+        listOf(picture("x", 27).thrown(29), picture("y", 3, frames = 3).thrown(1), picture("z", 1).thrown(0))
+
     private fun gallery(count: Int): Gallery {
         val family = (0 until count).filter { it % 3 == 0 }
         val albums =
@@ -45,7 +48,7 @@ class PhotosShotsTest {
                 "Things to print before the end of the month" to listOf(1),
                 "Private" to null,
             )
-        return gallery(pictures(count), if (count > 1) albums else emptyMap())
+        return gallery(pictures(count), if (count > 1) albums else emptyMap(), bin.takeIf { count > 1 }.orEmpty())
     }
 
     private fun shoot(
@@ -73,5 +76,12 @@ class PhotosShotsTest {
     fun albums() {
         for (look in looks) shoot("albums", look, gallery(40), Visit(Place.Albums))
         shoot("album", ShotConfig.PhoneSmall, gallery(40), Visit(Place.Album("Family")), "hi")
+    }
+
+    @Test
+    fun bin() {
+        for (look in looks) shoot("bin", look, gallery(5), Visit(Place.Bin))
+        shoot("bin-hindi", ShotConfig.PhoneSmall, gallery(5), Visit(Place.Bin), "hi")
+        shoot("bin-none", ShotConfig.PhoneSmall, gallery(1), Visit(Place.Bin), "hi-Latn")
     }
 }

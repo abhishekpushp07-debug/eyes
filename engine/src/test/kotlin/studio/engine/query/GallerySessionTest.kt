@@ -9,6 +9,7 @@ import studio.engine.perform
 import studio.engine.phone.ExamSample
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.kernel.AssetId
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -16,11 +17,13 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.Photo
+import studio.script.model.story.PhotoTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@Suppress("MagicNumber") // How many moments there were at least.
+@Suppress("MagicNumber") // How many moments there were at least, minutes and days.
 internal class GallerySessionTest {
     private val sample = ExamSample
 
@@ -54,6 +57,30 @@ internal class GallerySessionTest {
             val view = checkNotNull(frame.gallery(sample.title))
             assertEquals(sample.spare, view.phone)
             assertEquals(GalleryPictures(sample.contents(frame), checkNotNull(frame.view.pack)).view(), view)
+        }
+    }
+
+    @Test
+    fun theBinCountsWholeDaysAtTheClockOfTheFrame() {
+        fun thrown(
+            id: String,
+            days: Int,
+        ) = Photo(AssetId(id), sample.spare, deleted = sample.at(500) + -days * 1_440L)
+        val days = mapOf("now" to 0, "next" to 29, "last" to 30, "gone" to 31)
+        val table = PhotoTable(emptyList(), days.map { (id, ago) -> thrown(id, ago) })
+        sample.open(sample.episode(photos = table)).use { time ->
+            val bin =
+                checkNotNull(
+                    time.director.state.value
+                        .gallery(sample.title),
+                ).bin
+            assertEquals(
+                mapOf("now" to 30, "next" to 1, "last" to 0),
+                bin.associate {
+                    it.cover.asset.value to
+                        it.daysLeft
+                },
+            )
         }
     }
 

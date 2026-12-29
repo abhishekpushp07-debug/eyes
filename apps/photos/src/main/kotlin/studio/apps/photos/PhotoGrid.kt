@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import studio.apps.photos.bin.daysLeft
 import studio.engine.query.GalleryView
-import studio.kernel.StoryDate
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -135,11 +135,12 @@ internal fun photoGrid(
             items(
                 items = rows.rows,
                 key = GridRow::key,
-                span = { row -> GridItemSpan(if (row is GridRow.Day) maxLineSpan else ONE) },
-                contentType = { it is GridRow.Day },
+                span = { row -> GridItemSpan(if (row is GridRow.Tile) ONE else maxLineSpan) },
+                contentType = { it is GridRow.Tile },
             ) { row ->
                 when (row) {
-                    is GridRow.Day -> dayHeading(row.date)
+                    is GridRow.Day -> gridHeading(row.date?.format() ?: Studio.lexicon.text(P58Words.NO_DAY))
+                    is GridRow.Left -> gridHeading(daysLeft(row.days, Studio.lexicon))
                     is GridRow.Tile -> photoTile(row.picture, prints, open)
                 }
             }
@@ -148,9 +149,9 @@ internal fun photoGrid(
 }
 
 @Composable
-private fun dayHeading(date: StoryDate?) {
+private fun gridHeading(words: String) {
     Text(
-        date?.format() ?: Studio.lexicon.text(P58Words.NO_DAY),
+        words,
         Modifier
             .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12)
             .semantics { heading() },

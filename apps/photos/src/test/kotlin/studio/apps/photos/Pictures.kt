@@ -54,10 +54,13 @@ internal fun picture(
     return Picture(GalleryView.Picture(files.toPersistentList(), kind, null, persistentListOf(), at, null), seconds)
 }
 
+internal fun Picture.thrown(daysLeft: Int): Picture = copy(held = held.copy(daysLeft = daysLeft))
+
 /** One phone. An album holds the pictures at the places named, and a closed one holds nothing that can be seen. */
 internal fun gallery(
     pictures: List<Picture>,
     albums: Map<String, Collection<Int>?> = emptyMap(),
+    bin: List<Picture> = emptyList(),
 ): Gallery {
     val inside = albums.flatMap { (name, places) -> places.orEmpty().map { it to name } }.toMap()
     val held = pictures.mapIndexed { index, it -> it.held.copy(album = inside[index]) }
@@ -66,7 +69,16 @@ internal fun gallery(
             val cover = places?.firstOrNull()?.let { held[it].cover }
             GalleryView.Album(name, name, places?.size, cover)
         }
-    val view = GalleryView(PhoneId("phone"), held.toPersistentList(), shelves.toPersistentList(), persistentListOf())
-    val lengths = pictures.associate { it.held.cover.asset to it.seconds }
+    val view =
+        GalleryView(
+            PhoneId("phone"),
+            held.toPersistentList(),
+            shelves.toPersistentList(),
+            bin
+                .map {
+                    it.held
+                }.toPersistentList(),
+        )
+    val lengths = (pictures + bin).associate { it.held.cover.asset to it.seconds }
     return Gallery(view, lengths::get)
 }
