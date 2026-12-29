@@ -1,0 +1,33 @@
+# MicroPreview
+
+This compiler draft encodes a 28-byte preview per image. Supply straight sRGB
+RRGGBBAA pixels in row order at the intake size (1 to 2048 pixels per side).
+Transparent pixels are composited over black in sRGB. This matte and the packing
+order are draft choices to confirm with intake and the media reader.
+
+Store the bytes directly alongside the existing indexed dimensions. The first
+27 bytes are RGB triples for a 3 by 3 orthonormal cosine basis, horizontal
+frequency first within each row. Divide each weighted sum by pixel count.
+The first triple is unsigned. The remaining coefficients are signed, rounded
+to nearest with ties toward positive infinity and clamped to the signed byte
+range. The final unsigned byte is the average relative luminance of the input
+in linear light, scaled by 255. Decode at the indexed aspect ratio using a
+small raster (up to 256 pixels for the preview cache). Output is opaque.
+
+Four deterministic vectors include two gradients and two constant fields.
+Each must stay below 12 mean absolute RGB levels per channel on a 0 to 255
+scale. This synthetic threshold does not measure perceptual quality on art.
+Provenance, compiler index wiring, final serialized overhead and runtime
+decode budget checks depend on the actual P36.03 and P06.10 inputs.
+
+## Reproduce from the checkout with existing Kotlin and JUnit jars
+
+```bash
+set -eu
+src=proposals/book2/H/P36.04/src
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.assets.MicroPreviewTest
+```
