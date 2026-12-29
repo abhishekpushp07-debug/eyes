@@ -15,7 +15,10 @@ import studio.kernel.Rng
 import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRules
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.read.ManifestReader
+import studio.script.model.story.EpisodeStandard
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -56,6 +59,22 @@ public class SimStudio(
         val report = directory ?: root.resolve("build/reports/sim").resolve(id)
         result.write(report, request)
         return result.summary(request)
+    }
+
+    /** Every episode in numbers beside the standard of its title. Null when the title is not compiled or has a fault. */
+    public fun standard(title: String): StandardReport? {
+        val inputs = input(title) ?: return null
+        val author = source(inputs.title.manifest.id.value)
+        val lines = DevelopmentInputs.read(author).getOrNull()?.map { it.sources.refs } ?: return null
+        val files =
+            ManifestReader
+                .read(author)
+                .getOrNull()
+                ?.let(AssetManifest::collect)
+                ?.files ?: return null
+        if (lines.size != inputs.episodes.size) return null
+        val episodes = lines.indices.map { inputs.numbers(it.inc(), files) }
+        return StandardReport(EpisodeStandard.TABLE.of(inputs.title) ?: EpisodeStandard(), episodes, lines)
     }
 
     public fun step(
@@ -137,7 +156,13 @@ public class SimStudio(
 internal fun CompiledInputs.start(
     episode: Int,
     earlier: List<List<Input>>? = null,
-): World? {
+): World? = carryInto(episode, earlier)?.let { World.start(title, episodes[episode.dec()], it) }
+
+/** What the episodes before this one leave behind, played by somebody who is right at once or as [earlier] says. */
+internal fun CompiledInputs.carryInto(
+    episode: Int,
+    earlier: List<List<Input>>? = null,
+): Carry? {
     val current = episodes.getOrNull(episode.dec()) ?: return null
     var carry = Carry()
     for ((index, prior) in episodes.take(episode.dec()).withIndex()) {
@@ -153,7 +178,7 @@ internal fun CompiledInputs.start(
             }
         carry = after.result?.carry ?: return null
     }
-    return World.start(title, current, carry)
+    return carry
 }
 
 private const val DEFAULT_SEED = 1L

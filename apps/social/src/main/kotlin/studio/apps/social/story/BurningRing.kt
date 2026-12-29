@@ -1,7 +1,9 @@
 package studio.apps.social.story
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
@@ -14,10 +16,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.Dimens
+import studio.ui.kit.tokens.MotionTokens
 
 private const val WHOLE = 1f
 private const val OUT = 0f
 private const val HALF = 2f
+private const val RUN_MS = 400
+private const val AT_ONCE = 0
 
 /** [line] is what is left, [track] is where it has been. */
 @Immutable
@@ -34,6 +39,13 @@ internal fun ringInk(life: StoryLife): RingInk {
     val line = if (life.kept) colors.pin else colors.accent
     val track = if (life.up || life.kept) colors.outline else colors.onSurfaceLow
     return RingInk(line, track, if (life.seen && !life.kept && !life.last) Dimens.space2 else Dimens.space4)
+}
+
+/** Runs from one state into the next: out when its time is up, closed when it is kept. */
+@Composable
+internal fun ringPart(life: StoryLife): State<Float> {
+    val pace = if (Studio.reduceMotion) AT_ONCE else RUN_MS
+    return animateFloatAsState(life.part, MotionTokens.timed(pace), label = "ring")
 }
 
 /** A fuse: it starts in the middle above and burns with the clock. [part] is read while drawing only. */

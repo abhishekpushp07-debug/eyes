@@ -2,32 +2,54 @@ package studio.script.compiler.bind
 
 import studio.kernel.AppId
 import studio.kernel.SourceRef
+import studio.script.compiler.film.FilmTargets
 import studio.script.model.ir.Target
+import studio.script.model.nearestKey
 
 private const val TOP = 0
 private const val MAX_DEPTH = 16
 
+/** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
+internal class TargetHead(
+    val example: String,
+    val read: (TargetCall) -> Target?,
+)
+
 /**
- * Every answer a binding can name, by the word before its bracket. A new answer is one entry here and one function
- * from [TargetCall] to its target, in a file of its own. A function returns null for words it cannot use.
+ * Every answer a binding can name, by the word before its bracket. A new answer is one entry here, its row in
+ * docs/bindings/targets.md, and one function from [TargetCall] to its target in a file of its own.
  */
 internal object TargetHeads {
-    val all: Map<String, (TargetCall) -> Target?> =
-        mapOf(
-            "sequence" to PhoneTargets::sequence,
-            "against" to PhoneTargets::against,
-            "message" to PhoneTargets::message,
-            "text" to PhoneTargets::text,
-            "hotspot" to PhoneTargets::hotspot,
-            "time" to PhoneTargets::time,
-            "pin" to PhoneTargets::pin,
-            "info" to PhoneTargets::info,
-            "thread" to PhoneTargets::thread,
-            "app" to PhoneTargets::app,
-            "file" to PhoneTargets::file,
-            "line" to PhoneTargets::line,
-            "row" to PhoneTargets::row,
-        )
+    val all: Map<String, TargetHead> =
+        listOf(
+            TargetHead("sequence(pin(P01), file(receipt), *)", PhoneTargets::sequence),
+            TargetHead("against(arrival, pin(P01))", PhoneTargets::against),
+            TargetHead("""message(contact, 06:05, "I found it")""", PhoneTargets::message),
+            TargetHead("""text("early")""", PhoneTargets::text),
+            TargetHead("hotspot(note-photo, folder)", PhoneTargets::hotspot),
+            TargetHead("time(06:00, 06:05)", PhoneTargets::time),
+            TargetHead("pin(P01)", PhoneTargets::pin),
+            TargetHead("info(contact, notice)", PhoneTargets::info),
+            TargetHead("thread(contact)", PhoneTargets::thread),
+            TargetHead("app(files)", PhoneTargets::app),
+            TargetHead("file(receipt)", PhoneTargets::file),
+            TargetHead("line(receipt, 2)", PhoneTargets::line),
+            TargetHead("row(calls, 2)", PhoneTargets::row),
+            TargetHead("""phrase(message(contact, "I found"), "found it")""", ReadingHeads::phrase),
+            TargetHead("set(2 of pin(P01), pin(P02), file(receipt))", ReadingHeads::set),
+            TargetHead("nothing()", ReadingHeads::nothing),
+            TargetHead("details(file(receipt))", ReadingHeads::details),
+            TargetHead("detail(receipt, made)", ReadingHeads::detail),
+            TargetHead("control(recorder-stop)", ReadingHeads::control),
+            TargetHead("clauses(came, ~alone, left)", ReadingHeads::clauses),
+            TargetHead("contact(anna)", ReadingHeads::contact),
+            TargetHead("post(beach)", ReadingHeads::post),
+            TargetHead("comment(beach-3)", ReadingHeads::comment),
+            TargetHead("moment(yard, 12.4)", FilmTargets::moment),
+            TargetHead("stretch(yard, 12, 15.5)", FilmTargets::stretch),
+            TargetHead("thing(yard, door)", FilmTargets::thing),
+            TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
+        ).associateBy { it.example.substringBefore('(') }
 }
 
 /** What the season and this episode declare, for a head to look its words up in. */
@@ -43,7 +65,16 @@ internal class TargetScope(
     ): Target? {
         if (depth > MAX_DEPTH || !raw.endsWith(')')) return null
         val head = TargetHeads.all[raw.substringBefore('(')] ?: return null
-        return head(TargetCall(raw, ref, this, depth))
+        return head.read(TargetCall(raw, ref, this, depth))
+    }
+
+    /** What to say about [raw] when it names nothing: the right form, or the nearest word that has one. */
+    fun advice(raw: String): String {
+        val word = raw.substringBefore('(').trim()
+        val head = TargetHeads.all[word]
+        if (head != null) return "Unknown or malformed target $raw. Such an answer looks like ${head.example}"
+        val near = TargetHeads.all[nearestKey(word, TargetHeads.all.keys)]?.example
+        return "Unknown or malformed target $raw. The nearest form is $near"
     }
 }
 
@@ -60,6 +91,9 @@ internal class TargetCall(
     val parts: List<String> by lazy { splitArguments(arg) }
 
     fun nested(raw: String): Target? = scope.target(raw, ref, depth.inc())
+
+    /** All of them, or null as soon as one names nothing. */
+    fun nested(raws: List<String>): List<Target>? = raws.mapNotNull(::nested).takeIf { it.size == raws.size }
 }
 
 private fun splitArguments(input: String): List<String> {

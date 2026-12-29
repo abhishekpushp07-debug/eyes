@@ -42,12 +42,12 @@ Tool kinds: `exhibit`, `chain`, `objection`, `plea`. Ring: whoever builds never 
 
 ## P70.01 [U] :script:model :engine: The shared types
 
-Files: `script/model/.../story/Clauses.kt`, `story/Sittings.kt`, `engine/.../paper/WrittenPaper.kt`, `engine/.../sitting/{SittingView,ChainVerdict}.kt`, tests
+Files: `script/model/src/main/kotlin/studio/script/model/story/{Clauses,Sittings}.kt`, `engine/src/main/kotlin/studio/engine/{paper/WrittenPaper,sitting/SittingView,sitting/ChainVerdict}.kt`, `script/model/src/test/kotlin/studio/script/model/story/{Clauses,Sittings}Test.kt`, `engine/src/test/kotlin/studio/engine/sitting/ChainVerdictTest.kt`
 
 One table record per sitting: name, kind, first instruction and the one after the last, seats, moves, degrees, floors, custody, voices.
 
 Done when:
-- [JVM] SittingsTest, ClausesTest: a record comes back unchanged; what the writer left out is not written; an unreadable record hides only itself
+- [JVM] SittingsTest, ClausesTest: a record comes back unchanged; what the writer left out is not written (a damaged table reads as absent: `StoryTableTest`)
 - [JVM] ChainVerdictTest: two voices carry two; one voice twice is named with both places, before a missing proof is
 
 ## P70.02 [U] :engine: Whose voice is it
@@ -162,34 +162,28 @@ Done when:
 - [JVM] CustodyClockTest: it follows the revealed clock and not the machine; midnight and a month's end count right; the line at zero comes once and
   survives a rebuild from the journal
 
-## P70.08 [U] :script:compiler: Binding a sitting
+## P70.08 [U] :script:model :script:compiler: Binding a sitting
 
-Depends on: P70.01, S01 `TableSpec`
+Depends on: P70.01, S01's registry of tables (P51.02)
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SittingBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/book3/bind/sitting.md`
+Files: `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/bindings/sittings.md`
 
-```toml
-[[sitting]]
-id = "first"            kind = "hearing"          name = "First sitting"
-from = 'event("All rise")'                        until = 'event("The bench rises")'
-custody = { who = "nell", since = "29 Feb 2028 06:00", until = "1 Mar 2028 06:00" }
-[[sitting.seat]]   who = "kit"   role = "Chair"   side = "bench"
-[[sitting.floor]]  from = 'message(nell, "I closed")'   who = "nell"
-[[sitting.move]]   at = "What do you show?"   kind = "exhibit"
-[[sitting.degree]] id = "won"   words = "The loan is struck."   when = "SHOWN-LATE"
-[sitting.voices]   P04 = "nell"
-```
+A sitting is one row `[sittings.first]` in `eNN.bind.toml`. The type `Sitting` is the whole schema: S01's registry reads it, so there is no reader of our
+own. The writer names lines (`from`, `until`, a floor, a move) and the first words of an option; the engine turns them into its numbers once for a pack
+(`PlayedMove`). The example with every key is `docs/bindings/sittings.md`.
 
-Anchors become instruction indexes, prompts become question indexes, a seat gets the aliases of the cast as `names`. The tool kind of the move is set
-on the question if the writer's keyword did not. A sitting changes no line, no order and no outcome of the episode.
+Changed while building: a seat has no `names`, the engine asks the cast (a name can say who hides behind a number); and the tool of a question is never set
+behind the writer's back. A move that needs a table and has none is refused, with the two words to write (P70.10). A sitting changes no line, no order and
+no outcome of the episode.
 
 Done when:
-- [JVM] SittingBindingTest: the example lowers to the record of `SittingsTest`; the operations of the pack are byte for byte those without the
-  block; an unknown anchor, contact or question is refused with the block's own line number
+- [JVM] SittingBindingTest: the example becomes the record the engine reads; the pack without its tables is byte for byte the pack of an episode without the
+  row; an unknown line, contact or question is refused at its own line number, and all mistakes at once
+- [JVM] BindingsReferenceTest: every key is explained to the writer
 
 ## P70.09 [U] :script:compiler: Any two of these
 
-Depends on: P70.08, S01 heads, S02 `SetOf`
+Depends on: P70.08, S02 `SetOf`, S15's way for `case` in `TargetBinding` (joined)
 
 Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
 
@@ -197,7 +191,11 @@ Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets
 one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose
 sets meet are an error, and so is a chain that no pair can carry.
 
+A single `SetOf` with `enough = 2` would be shorter and is not enough: a finished episode keeps the file of a laid paper and not its line, so the record would
+say less tomorrow than today. A pair is one number, kept exactly. `TargetBinding` hands the questions with `tool = "chain"` to `ChainTargets`, one line.
+
 Done when:
+- [JVM] PracticeHearingTest: "What carries it?" of the practice title is a chain in the compiled pack
 - [JVM] ChainTargetsTest: three proofs, two of them of one voice, give two sets and not three; eight choose three (56) passes, nine choose three (84)
   is refused; a set in two options is `BIND_TARGET_SHARED`
 
@@ -361,13 +359,13 @@ Done when:
 
 Depends on: P70.15 to P70.20, S11 wiring and lexicon files
 
-Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, the lexicon file of `p70.*`, `surfaces/.../coach` row
+Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/main/kotlin/studio/script/model/words/P70Words.kt`, `script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt`
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
-- [JVM] every key has its three languages and no word is longer than its button at 360 dp, font 1.5
+- [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
 
 ## P70.22 [U] :engine :apps:files: The record in the files
 

@@ -17,7 +17,9 @@ public data class LanePart(
     val until: Long,
     val film: AssetId? = null,
     val cut: Long = NONE,
-)
+) {
+    public fun holds(place: Long): Boolean = place in from..<until
+}
 
 /** The lanes of a wall as they lie now. Everything the page draws, jumps to and marks comes from here. */
 public class WallLanes(
@@ -37,7 +39,7 @@ public class WallLanes(
     private val films = lanes.values.flatten().filter { it.film != null }
 
     /** Somebody moves somewhere. In between, the clock may hurry. */
-    public fun busy(place: Long): Boolean = films.any { place >= it.from && place < it.until }
+    public fun busy(place: Long): Boolean = films.any { it.holds(place) }
 
     public fun next(place: Long): Long? = films.map { it.from }.filter { it > place }.minOrNull()
 

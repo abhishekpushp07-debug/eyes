@@ -1,5 +1,6 @@
 package studio.script.compiler.emit
 
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -21,6 +22,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.PhonesTable
 import java.io.IOException
 import java.nio.file.Path
 
@@ -48,7 +50,12 @@ public object Emitter {
         try {
             val prepared = prepare(source, options)
             val stops = if (options.release) prepared.needs.stops() else emptyList()
-            val diagnostics = prepared.compilation.problems + stops
+            // The list names every missing file with its place and in the order of the story, so nothing says it twice.
+            val others =
+                prepared.compilation.problems.filter {
+                    stops.isEmpty() || it.code != ProblemCode.ASSET_MISSING
+                }
+            val diagnostics = stops + others
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {
@@ -86,13 +93,8 @@ public object Emitter {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
             val title = titlePack(source, cast, words, episodes, media, options.release, history)
-            val books =
-                seasons
-                    .firstOrNull()
-                    ?.books
-                    ?.packed
-                    .orEmpty()
-            files["title.pack"] = title.copy(files = directory.getOrNull(), tables = books).encode()
+            files["title.pack"] =
+                title.copy(files = directory.getOrNull(), tables = seasons.tables() + seasons.phones(source)).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
         if (files.isNotEmpty()) {
@@ -101,12 +103,28 @@ public object Emitter {
         }
         val reports = report(seasons, options)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
-        val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
+        val needs = lacking(source, seasons, assets, episodes.takeUnless { options.release })
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
+    }
+
+    private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
+        val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
+        return mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(table))
     }
 
     /** Every season has read the same files of the title. */
     private fun List<CheckedSeason>.tables() = firstOrNull()?.books?.packed.orEmpty()
+
+    /** A release has no pack for an episode that lacks a file, and its other lacks shall be seen all the same. */
+    private fun lacking(
+        source: TitleSource,
+        seasons: List<CheckedSeason>,
+        assets: AssetManifest,
+        ready: List<EpisodePack>?,
+    ): List<Need> {
+        val packs = ready ?: seasons.flatMap { Placeholders.resolve(source, it, assets).getOrNull().orEmpty() }
+        return Missing(assets, Missing.lines(source), Missing.records(source.titleDir)).needs(seasons, packs)
+    }
 
     private fun assetProblems(
         assets: AssetManifest,

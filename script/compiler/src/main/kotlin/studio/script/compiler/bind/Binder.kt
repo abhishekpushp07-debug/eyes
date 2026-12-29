@@ -7,6 +7,8 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.film.FILM_TOOL
+import studio.script.compiler.film.FilmChoices
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Target
@@ -257,10 +259,12 @@ private class EpisodeBinder(
     ): BoundTargets {
         val parser = TargetBinding(anchors, file, anchors.tree.apps)
         val clocks = ClockBinding(anchors, documents)
+        val films = FilmChoices(file)
         val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
         val byOption = mutableMapOf<SourceRef, List<Target>>()
         choices.forEach { choice ->
-            val checked = clocks.resolve(choice, parser).checked()
+            val film = choice.block["tool"] == FILM_TOOL
+            val checked = (if (film) films.resolve(choice, parser) else clocks.resolve(choice, parser)).checked()
             byChoice[choice.item.ref] = checked?.choice ?: choice
             checked?.targets?.forEach { (index, targets) ->
                 if (targets.isNotEmpty()) byOption[choice.item.options[index].ref] = targets

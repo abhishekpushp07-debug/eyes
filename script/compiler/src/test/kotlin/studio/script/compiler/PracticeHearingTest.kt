@@ -1,0 +1,77 @@
+package studio.script.compiler
+
+import studio.kernel.FlagId
+import studio.script.compiler.ast.Item
+import studio.script.model.story.Sitting
+import studio.testkit.Fixtures
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The practice title of phase 70: what the script says at the end is what the sitting calls its outcome. */
+internal class PracticeHearingTest {
+    private val title = Fixtures.repoRoot().resolve("titles/_fixtures/p70")
+
+    private fun sitting(number: Int): Pair<Room, Sitting> {
+        val room = Room(title, number)
+        assertEquals(emptyList(), room.problems.map { it.message })
+        return room to room.sittings.values.single()
+    }
+
+    /** Every set of flags the player can leave with, the ruling he then reads and the degree that is written down. */
+    private fun endings(
+        number: Int,
+        rulings: Map<String, String>,
+        possible: (Set<String>) -> Boolean = { true },
+    ): Set<String> {
+        val (room, sitting) = sitting(number)
+        val branches =
+            room.anchors.items
+                .filterIsInstance<Item.BranchOpen>()
+                .filter { it.description in rulings }
+        val names = sitting.degrees.flatMap { it.whenever?.flags.orEmpty() }.map { it.value } + branches.flags()
+        return names.toSet().subsets().filter(possible).mapTo(mutableSetOf()) { held ->
+            val flags = held.mapTo(mutableSetOf(), ::FlagId)
+            val ruling = branches.single { it.expr.holds(flags) }.description
+            val degree = sitting.degrees.first { it.whenever?.holds(flags) != false }.id
+            assertEquals(rulings[ruling], degree, "$held reads \"$ruling\"")
+            degree
+        }
+    }
+
+    private fun List<Item.BranchOpen>.flags() = flatMap { it.expr.flags }.map { it.value }
+
+    private fun Set<String>.subsets(): List<Set<String>> =
+        fold(listOf(emptySet())) { sets, name -> sets + sets.map { it + name } }
+
+    @Test
+    fun theFourOutcomesOfTheHearingAreTheRulingsThePlayerReads() {
+        val rulings =
+            mapOf(
+                "Struck" to "struck",
+                "Reduced" to "reduced",
+                "Upheld" to "upheld",
+                "Put off, one voice" to "put-off",
+                "Put off, the stamp" to "put-off",
+                "Put off, the man in the lane" to "put-off",
+            )
+        val reached = endings(FIRST, rulings) { ("ALL" in it) != ("PART" in it) }
+        assertEquals(setOf("struck", "reduced", "upheld", "put-off"), reached)
+    }
+
+    @Test
+    fun theClockOfTheInterrogationRunsOutUnlessSheSigns() {
+        val rulings =
+            mapOf(
+                "He caught his train" to "charged",
+                "The slip is his problem now" to "cleared",
+                "Until Monday" to "monday",
+                "Nothing to hold her with" to "released",
+            )
+        assertEquals(rulings.values.toSet(), endings(SECOND, rulings))
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val SECOND = 2
+    }
+}

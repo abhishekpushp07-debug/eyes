@@ -169,11 +169,11 @@ internal class WallClockTest {
                 for ((feed, picture) in feeds.zip(seen)) {
                     val part = lanes[feed].singleOrNull { place >= it.from && place < it.until }
                     assertEquals((picture as? FeedPicture.Film)?.film, part?.film)
-                    assertEquals(picture == FeedPicture.Dark, part != null && part.film == null)
+                    assertEquals(picture is FeedPicture.Dark, part != null && part.film == null)
                 }
                 assertEquals(seen.any { it is FeedPicture.Film }, lanes.busy(place))
                 assertEquals(
-                    seen.all { it == FeedPicture.Dark },
+                    seen.all { it is FeedPicture.Dark },
                     lanes.holes.any { place >= it.from && place < it.until },
                 )
                 val next = lanes.next(place) ?: 60_000L

@@ -8,12 +8,17 @@ import studio.script.compiler.emit.AssetFacts
 import studio.script.compiler.emit.AssetFile
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.AssetRecord
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Lack
 import studio.script.compiler.emit.Missing
 import studio.script.compiler.emit.Need
 import studio.script.compiler.emit.Placeholders
 import studio.script.compiler.emit.stops
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleWalker
+import studio.script.compiler.report.MissingPage
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.PictureMetadata
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -88,13 +93,98 @@ internal class MissingTest {
     }
 
     @Test
+    fun aReleaseNamesEverythingAtOnceAndEachThingOnce() {
+        val slot = source.titleDir.resolve("assets/img/e1/return-gate.webp")
+        Files.createDirectories(slot.parent)
+        Files.copy(Fixtures.repoRoot().resolve(PICTURE), slot)
+        val done = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
+        val missing = done.problemsOrEmpty().filter { it.code == ProblemCode.ASSET_MISSING }
+        val photo = "image image-e1-l18-1"
+        val first =
+            listOf(
+                "has no file: image return-slip",
+                "has no file: $photo",
+                "has no words for somebody who cannot see or hear it: $photo",
+            )
+        assertEquals(first, missing.map { it.message }.take(first.size))
+        assertEquals(1, missing.count { "return-slip" in it.message })
+        assertEquals(missing, missing.distinct())
+        val open = missing.single { "return-gate" in it.message }
+        assertEquals("has no record of where it comes from: image return-gate", open.message)
+        val place = assertNotNull(open.ref)
+        assertTrue("P02" in Files.readAllLines(source.titleDir.resolve(place.file))[place.line - 1], "$place")
+    }
+
+    @Test
+    fun whatIsShownTwiceIsDescribedTwice() {
+        val told = AssetRef("gate", "image", false, op = 3, picture = PictureMetadata("A gate.", emptyList()))
+        val untold = told.copy(picture = null, op = 5)
+        val shelf = AssetManifest(listOf(file("assets/img/e1/gate.webp", "image")), emptySet(), emptyList())
+
+        fun lacks(vararg refs: AssetRef) =
+            packs(shelf).map { it.withAssets(false, refs.toList()) }.let { packs ->
+                Missing(shelf) { good }.needs(seasons, packs).filter { it.id == "gate" }.map { it.lacks }
+            }
+        assertEquals(listOf(emptySet()), lacks(told, told.copy(op = 5)))
+        assertEquals(listOf(setOf(Lack.WORDS)), lacks(told, untold))
+        assertEquals(listOf(setOf(Lack.WORDS)), lacks(untold, told))
+    }
+
+    @Test
+    fun aFileOfTheTitleItselfIsPlacedWhereItIsAskedFor() {
+        val cast = source.titleDir.resolve("cast.toml")
+        val lines = Files.readAllLines(cast) + "# avatar = \"night-porter\""
+        Files.write(cast, lines)
+        val asked = Missing.lines(source)
+        assertEquals(SourceRef("cast.toml", lines.size), asked("night-porter"))
+        assertEquals(SourceRef("title.toml", 1), asked("nobody asks for this"))
+        val need = Need(0, "file", "ring", setOf(Lack.FILE), SourceRef("cast.toml", 7))
+        assertEquals("cast.toml:7 · file ring has no file", "$need")
+    }
+
+    @Test
+    fun thePageLeadsToTheLastFileAndSaysWhereItGoes() {
+        fun need(
+            episode: Int,
+            kind: String,
+            id: String,
+            vararg lacks: Lack,
+        ) = Need(episode, kind, id, lacks.toSet(), SourceRef("e$episode.story", 7))
+        val gone =
+            listOf(
+                need(1, "image", "gate", Lack.FILE),
+                need(2, "voice", "call", Lack.FILE),
+                need(3, "clip", "yard", Lack.FILE),
+            )
+        val page =
+            MissingPage.of(
+                listOf(need(1, "image", "slip")) + gone + need(3, "image", "roof", Lack.STAND_IN, Lack.WORDS),
+            )
+        assertTrue("4 of 5 are not ready" in page && "3 without a file" in page)
+        assertTrue("the last is <a href=#\"clip-yard\">" in page && "<li id=\"clip-yard\">" in page)
+        assertTrue("<tr><td>image<td>1 of 3<td>1<td>1<td>1<tr>" in page, page)
+        assertTrue("too big" !in page && "no licence" !in page, "a column of nothing says nothing")
+        val homes = Regex("goes to ([^<]+)<").findAll(page).map { it.groupValues[1] }.toList()
+        assertEquals(gone.size, homes.size)
+        val dir = createTempDirectory()
+        for (home in homes) {
+            Files.write(
+                Files.createDirectories(dir.resolve(home).parent).resolve(home.substringAfterLast('/')),
+                byteArrayOf(1),
+            )
+        }
+        assertEquals(homes.sorted(), TitleWalker.files(dir).map { "${dir.relativize(it)}" }.sorted())
+        assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
+    }
+
+    @Test
     fun filesOfOneThingShareOneRecord() {
         val dir = createTempDirectory()
         val folder = Files.createDirectories(dir.resolve("assets/clip/e1"))
         folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
         folder.resolve("gate.asset.toml").writeText("licence = \n")
         val records = Missing.records(dir)
-        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.mp4", "clip")))
+        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
         assertNull(records(file("assets/clip/e1/gate.large.mp4", "clip")), "a broken record is no record")
         assertNull(records(file("assets/img/e1/roof.strip.webp", "image")))
     }
@@ -136,7 +226,7 @@ internal class MissingTest {
     private fun needs(
         assets: AssetManifest,
         record: (AssetFile) -> AssetRecord?,
-    ): List<Need> = Missing(assets, record).needs(seasons, packs(assets))
+    ): List<Need> = Missing(assets, record = record).needs(seasons, packs(assets))
 
     private fun packs(assets: AssetManifest) =
         seasons.flatMap { assertNotNull(Placeholders.resolve(source, it, assets).getOrNull()) }
@@ -156,5 +246,6 @@ internal class MissingTest {
 
     private companion object {
         const val KINDS = 3
+        const val PICTURE = "script/compiler/src/test/resources/media/square.webp"
     }
 }

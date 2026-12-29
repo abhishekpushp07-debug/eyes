@@ -1,0 +1,58 @@
+# Until Six. The clock on the wall runs against the man who asks.
+
+[[choice]]
+at = "She looks at you"
+route = "scene"
+deadline = 8
+[[choice.option]]
+at = "Let her answer"
+onTimeout = true
+
+[[choice]]
+at = "What do you show the inspector?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("05:47 · Dunne:")'
+missLimit = 3
+[[choice.claim]]
+id = "friday"
+from = 'text("Friday night, a quarter past ten.")'
+[[choice.claim]]
+id = "slip"
+from = 'text("released to bearer. 3 March, 22.15.")'
+[[choice.option]]
+at = "The custody sheet"
+targets = ["against(friday, pin(P06))", "against(slip, pin(P06))"]
+
+[sittings.until-six]
+kind = "interrogation"
+name = "I. Odell, Quay Street station"
+from = 'event("05:14 · Dunne switches")'
+until = 'event("The door stands open")'
+custody = { who = "odell", since = "3 Mar 2028, 06:00", until = "4 Mar 2028, 06:00" }
+voices = { P06 = "ollis", P07 = "dunne" }
+seats = [
+  { who = "dunne", role = "Inspector", side = "theirs", mark = "Q-" },
+  { who = "odell", role = "Held since yesterday", side = "ours" },
+  { who = "pell", role = "At her side", side = "ours", mark = "R-" },
+  { who = "ollis", role = "Keeps the custody sheet", side = "bench" },
+]
+floors = [
+  { from = 'event("05:14 · Dunne switches")', who = "dunne" },
+  { from = 'event("05:34 · Dunne:")', who = "pell" },
+  { from = 'event("05:47 · Dunne:")', who = "dunne" },
+]
+moves = [
+  { at = "She looks at you", kind = "objection", strikes = ["Object"] },
+  { at = "What do you show the inspector?", kind = "exhibit" },
+  { at = "What do you say to him?", kind = "question" },
+  { at = "Which paper does she sign?", kind = "plea" },
+]
+degrees = [
+  { id = "charged", words = "Charged, at one minute to six.", when = "SIGNED" },
+  { id = "cleared", words = "Six o'clock. Released. The slip stays with the inspector.", when = "CHAIR" },
+  { id = "monday", words = "Six o'clock. Released until Monday.", when = "TALKED" },
+  { id = "released", words = "Six o'clock. Released." },
+]

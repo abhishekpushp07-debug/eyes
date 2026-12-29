@@ -1,0 +1,215 @@
+package studio.surfaces.hearing
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.heading
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.StudioLazyColumn
+import studio.ui.kit.components.Text
+import studio.ui.kit.components.rememberStableCallback
+import studio.ui.kit.icons.Icons
+
+/** The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. */
+@Composable
+internal fun recordPage(
+    sheet: RecordSheet,
+    pen: RecordPen,
+    held: Int?,
+    take: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val look = recordLook()
+    val stable = rememberStableCallback(take)
+    val hand = remember(pen, look) { RecordHand(pen, look, stable) }
+    val end = sheet.rows.size + ONE
+    val list = rememberLazyListState(end)
+    val reading = remember(list) { RecordReading(list) }
+    pageLife(sheet.rows.lastOrNull(), pen) { still -> reading.follow(end, still) }
+    LaunchedEffect(reading) { reading.watch() }
+    Box(modifier.background(look.ink.paper).border(HAIR.dp, look.ink.hair).ruled(look)) {
+        list.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
+            item(HEAD, HEAD) { recordHead(sheet.title, look) }
+            items(sheet.rows.size, { sheet.rows[it].number }, { LINE }) { at ->
+                val row = sheet.rows[at]
+                recordLine(row, sheet.opens(at), row.number == held, hand)
+            }
+            item(FOOT, FOOT) { Spacer(Modifier.height(FOOT_ROOM.dp)) }
+        }
+        backToNewest(reading, look, end)
+    }
+}
+
+/** What happens by itself on a page: the newest line is typed, kept in sight, read aloud, and the cursor waits. */
+@Composable
+private fun pageLife(
+    newest: RecordRow?,
+    pen: RecordPen,
+    follow: suspend (still: Boolean) -> Unit,
+) {
+    val still = Studio.reduceMotion
+    LaunchedEffect(pen, newest?.number, still) {
+        if (newest == null) return@LaunchedEffect
+        launch { follow(still) }
+        pen.write(newest, still)
+    }
+    LaunchedEffect(pen, still) { if (!still) pen.blink() }
+    val lexicon = Studio.lexicon
+    if (newest != null) {
+        val spoken = remember(newest, lexicon) { newest.spoken(lexicon) }
+        Spacer(
+            Modifier.size(HAIR.dp).semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = spoken
+            },
+        )
+    }
+}
+
+/** The last word of a sitting is nobody's: it stands without a label. */
+private fun RecordSheet.opens(at: Int): Boolean {
+    val row = rows[at]
+    val before = rows.getOrNull(at - ONE)
+    return row.time.isNotEmpty() || (row.who.isNotEmpty() && row.who != before?.who)
+}
+
+@Composable
+private fun recordHead(
+    title: String,
+    look: RecordLook,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawLine(look.ink.hair, Offset(START, size.height), Offset(size.width, size.height), HAIR.dp.toPx())
+            }.padding(start = look.margin + COLUMN.dp, top = HEAD_ROOM.dp, end = EDGE_ROOM.dp, bottom = HEAD_FOOT.dp),
+    ) {
+        Text(Studio.lexicon.text(RECORD), style = look.who, color = look.ink.quiet)
+        Text(title, Modifier.heading(), look.title, look.ink.words)
+    }
+}
+
+/** Only for a reader who has gone back. He finds the way to the end again, nobody takes him there. */
+@Composable
+private fun BoxScope.backToNewest(
+    reading: RecordReading,
+    look: RecordLook,
+    end: Int,
+) {
+    if (!reading.away) return
+    val scope = rememberCoroutineScope()
+    val still = Studio.reduceMotion
+    Pressable(
+        onClick = { scope.launch { reading.toEnd(end, still) } },
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(look.ink.paper)
+                .border(HAIR.dp, look.ink.hair)
+                .heightIn(min = Studio.dimens.minTouchTarget),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(Studio.lexicon.text(LATEST), style = Studio.type.label, color = look.ink.own)
+            Icon(
+                Icons.Chevron,
+                null,
+                Modifier.padding(start = Studio.dimens.space8).size(ARROW.dp).rotate(DOWN),
+                look.ink.own,
+            )
+        }
+    }
+}
+
+/** Follows the newest line until the reader goes back. Then it waits until he is at the end again. */
+@Stable
+internal class RecordReading(
+    private val list: LazyListState,
+) {
+    var away: Boolean by mutableStateOf(false)
+        private set
+    private var ours by mutableStateOf(false)
+
+    suspend fun follow(
+        end: Int,
+        still: Boolean,
+    ) {
+        if (!away) toEnd(end, still)
+    }
+
+    suspend fun toEnd(
+        end: Int,
+        still: Boolean,
+    ) {
+        ours = true
+        try {
+            if (still) list.scrollToItem(end) else list.animateScrollToItem(end)
+            away = false
+        } finally {
+            ours = false
+        }
+    }
+
+    suspend fun watch() {
+        snapshotFlow { if (list.isScrollInProgress && !ours) list.canScrollForward else null }
+            .filterNotNull()
+            .collect { away = it }
+    }
+}
+
+private fun Modifier.ruled(look: RecordLook): Modifier =
+    drawBehind {
+        val x = look.margin.toPx()
+        drawLine(look.ink.hair, Offset(x, START), Offset(x, size.height), HAIR.dp.toPx())
+    }
+
+private const val RECORD = "hearing.record"
+private const val LATEST = "hearing.record.latest"
+internal const val HAIR = 1
+private const val HEAD = "head"
+private const val LINE = "line"
+private const val FOOT = "foot"
+private const val HEAD_ROOM = 20
+private const val HEAD_FOOT = 12
+private const val FOOT_ROOM = 24
+private const val ARROW = 14
+private const val DOWN = 90f

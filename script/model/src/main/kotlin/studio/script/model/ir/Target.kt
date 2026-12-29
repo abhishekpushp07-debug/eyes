@@ -26,10 +26,15 @@ import studio.script.model.frozenList
 
 @Serializable
 public sealed interface Target {
+    /** A number of a declared thing: its place inside [option]. Without one it counts through all options, as Book 1 did. */
     @Serializable
     @SerialName("pick")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Pick(
         val index: Int,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @IntroducedAt("1.1")
+        val option: Int? = null,
     ) : Target
 
     @Serializable

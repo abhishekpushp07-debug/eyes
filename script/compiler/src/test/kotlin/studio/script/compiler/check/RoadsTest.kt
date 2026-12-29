@@ -188,6 +188,7 @@ internal class RoadsTest {
         val first = Turn(FIRST, NONE, NONE)
         assertEquals(mapOf(listOf("A", "C") to listOf(first), listOf("B") to listOf(first.copy(option = FIRST))), named)
         assertEquals(branch, season.guards(Fact.Flagged(FlagId("C"))).single())
+        assertEquals(listOf(null, branch, null), season.last().let { pack -> pack.ops.indices.map(pack::guard) })
     }
 
     @Test

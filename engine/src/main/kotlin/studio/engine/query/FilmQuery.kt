@@ -24,21 +24,21 @@ import studio.script.model.story.FilmTable
 import studio.script.model.story.WallClock
 import studio.script.model.story.WallTable
 
-/** What a question about a film or a wall wants pointed at. The form only: the place never leaves the engine. */
-public enum class FilmAsk { MOMENT, STRETCH, THING, CAMERA, WAY, GAP }
-
 /** The question on the screen and what its page opens: one film, two takes of one, or a wall. */
 public class FilmQuestion internal constructor(
-    public val asks: PersistentSet<FilmAsk>,
+    public val asks: PersistentSet<Ask>,
     public val films: PersistentList<FilmDef>,
     public val wall: WallClock?,
-)
+) {
+    /** What it wants pointed at. The form only: the place never leaves the engine. */
+    public enum class Ask { MOMENT, STRETCH, THING, CAMERA, WAY, GAP }
+}
 
 /** Null until a message has shown the film, or the wall it belongs to. */
 public fun SessionState.film(id: AssetId): FilmDef? {
     val pack = view.pack ?: return null
     val film = FilmTable.TABLE.of(pack)?.get(id) ?: return null
-    return film.takeIf { view.shows(id) || view.shownWalls(pack).any { wall -> id in wall.films() } }
+    return film.takeIf { view.shows(id) || view.shownWalls(pack).any { id in it.films } }
 }
 
 /** Null until the wall was handed over. No name of a camera and no length is given out before. */
@@ -53,7 +53,7 @@ public fun TitleSession.filmQuestion(frame: SessionState): FilmQuestion? =
 internal fun TitleSession.visibleFilmTarget(
     frame: SessionState,
     target: Target,
-): Boolean = filmQuestion(frame)?.let { frame.canPoint(it, target) } == true
+): Boolean = filmQuestion(frame)?.canPoint(target) == true
 
 private fun SessionState.filmQuestion(): FilmQuestion? {
     val prompt = interaction?.takeIf { it.tool == "film" } ?: return null
@@ -77,33 +77,27 @@ private fun EpisodePack.artifact(index: Int): Pair<String, List<String>>? {
     return (kind to ids.split(',')).takeIf { (_, all) -> all.size == ONE || (kind == "film" && all.size == TWO) }
 }
 
-private fun ask(target: Target): FilmAsk? =
+private fun ask(target: Target): FilmQuestion.Ask? =
     when (target) {
-        is Moment -> FilmAsk.MOMENT
-        is Stretch -> FilmAsk.STRETCH
-        is RegionAt -> FilmAsk.THING
-        is Target.Hotspot -> FilmAsk.CAMERA
-        is Target.Sequence -> FilmAsk.WAY
-        is SpanTarget -> FilmAsk.GAP
+        is Moment -> FilmQuestion.Ask.MOMENT
+        is Stretch -> FilmQuestion.Ask.STRETCH
+        is RegionAt -> FilmQuestion.Ask.THING
+        is Target.Hotspot -> FilmQuestion.Ask.CAMERA
+        is Target.Sequence -> FilmQuestion.Ask.WAY
+        is SpanTarget -> FilmQuestion.Ask.GAP
         else -> null
     }
 
-private fun SessionState.canPoint(
-    question: FilmQuestion,
-    target: Target,
-): Boolean =
+private fun FilmQuestion.canPoint(target: Target): Boolean =
     when (target) {
-        is Moment -> clip(question, target.clip).holds(target.frame)
-        is Stretch -> clip(question, target.clip).holds(target.to)
-        is RegionAt -> clip(question, target.clip)?.shows(target) == true
-        else -> question.wall?.holds(target) == true
+        is Moment -> clip(target.clip).holds(target.frame)
+        is Stretch -> clip(target.clip).holds(target.to)
+        is RegionAt -> clip(target.clip)?.shows(target) == true
+        else -> wall?.holds(target) == true
     }
 
 /** A question about a wall can also want something in one of its films. */
-private fun SessionState.clip(
-    question: FilmQuestion,
-    id: AssetId,
-): FilmDef? = question.films.firstOrNull { it.id == id } ?: question.wall?.takeIf { id in it.films() }?.let { film(id) }
+private fun FilmQuestion.clip(id: AssetId): FilmDef? = films.firstOrNull { it.id == id } ?: wall?.films?.get(id)
 
 /** The last frame of a target is enough: no target begins before zero or after its own end. */
 private fun FilmDef?.holds(last: Int): Boolean = this != null && last < size.frames
@@ -126,8 +120,6 @@ private fun WallClock.isInside(gap: SpanTarget): Boolean {
     val ends = span.starts + (span.lengthMs + MINUTE_MS - ONE) / MINUTE_MS
     return gap.lane == wall.id && gap.from >= span.starts && gap.to <= ends
 }
-
-private fun WallClock.films(): List<AssetId> = wall.feeds.flatMap { feed -> feed.record.films.map { it.film } }
 
 private fun RevealedWorld.shownWalls(pack: EpisodePack): List<WallClock> {
     val films = FilmTable.TABLE.of(pack) ?: FilmTable()

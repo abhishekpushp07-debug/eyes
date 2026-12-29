@@ -2,9 +2,8 @@ package studio.apps.files
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.apps.files.archive.BookRow
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.list.FilesList
 import studio.engine.vm.Input
@@ -50,13 +49,10 @@ internal class RevealedArchiveTest {
         val data = history.toMutableList()
         val view = checkNotNull(open(data))
         data.clear()
-        assertEquals(listOf(date, (start + DAY.toLong()).date), view.days.map { it.date })
-        assertEquals(history, view.days.flatMap { it.messages })
+        val rows = checkNotNull(view.book).rows
+        assertEquals(listOf(date, (start + DAY.toLong()).date), rows.filterIsInstance<BookRow.Day>().map { it.date })
+        assertEquals(history, rows.filterIsInstance<BookRow.Message>().map { it.entry })
         val first = history.first()
-        assertThrows(UnsupportedOperationException::class.java) {
-            (view.days.first().messages as MutableList<SeedEntry>).add(first)
-        }
-        assertEquals(listOf(first.seq), view.search("ROW 0"))
         assertEquals(Input.Submit(ONE, thread, first.seq.toInt()), view.answer(first.seq, ONE))
         assertEquals(Input.SavePin(thread, first.seq.toInt()), view.save(first.seq))
         assertNull(view.save(first.seq.inc()))
@@ -67,8 +63,7 @@ internal class RevealedArchiveTest {
     fun switchingToAnIdenticalInventoryRevokesAllPriorActionsAndSearch() {
         val view = checkNotNull(open(history))
         scope = inventory(folder)
-        assertTrue(view.days.isEmpty())
-        assertTrue(view.search("row").isEmpty())
+        assertNull(view.book)
         assertNull(view.save(history.last().seq))
         assertNull(view.answer(history.last().seq, ONE))
         assertNull(

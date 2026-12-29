@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""What was planned and what was built: the work orders of Book 3 held against the ledgers of all crews.
+
+python3 tools/book3/handoff.py            prints the page
+python3 tools/book3/handoff.py --check    prints only the faults, exit 1 if there is one
+"""
+import csv
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pockets as orders
+
+ROOT = Path(__file__).resolve().parents[2]
+PHASES = range(51, 76)
+FIELDS = 6  # id, status, commit, date, checks, notes
+FREE = "not begun"
+# The marks of decision 16, in the order in which a pocket comes nearer to done.
+MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
+NEEDS = {"built": "a second reader", "pending-device": "a phone", "pending-live": "an account, a server or people", "pending-story": "the story",
+         "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
+RUN = ("JVM", "SIM", "SHOT", "BUILD", "TOOL", "DEV", "LIVE")
+DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
+
+
+def silent(pocket, row):
+    """The kinds of check that a done pocket orders and its row says nothing about."""
+    ordered = dict.fromkeys(check["kind"] for check in pocket["checks"] if check["kind"] in RUN)
+    return [kind for kind in ordered if not re.search(rf"\b{kind}\b", row["checks"])]
+
+
+def compare(pockets, rows):
+    """({pocket id: mark}, faults). A pocket without a row is not begun, and a row without a pocket is a fault."""
+    marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
+    for row in rows:
+        key, mark = row["id"], row["status"]
+        if key not in known:
+            faults.append(f"{key}: has a row and no order")
+        elif key in marks:
+            faults.append(f"{key}: has two rows")
+        elif mark not in MARKS or mark == FREE:
+            faults.append(f"{key}: '{mark}' is no mark")
+        else:
+            marks[key] = mark
+            if mark == "done":
+                faults += [f"{key}: is done, and its row says nothing about [{kind}]" for kind in silent(known[key], row)]
+    return {key: marks.get(key, FREE) for key in known}, faults
+
+
+def page(pockets, rows, marks, faults):
+    used = [mark for mark in MARKS if mark in marks.values()]
+    by_phase = {phase: Counter(marks[pocket["id"]] for pocket in pockets if pocket["phase"] == phase) for phase in PHASES}
+    whole = Counter(marks.values())
+    lines = ["# Book 3: planned and built", "", "Made by `tools/book3/handoff.py` from the work orders and the ledgers. Do not edit it: run it again.", ""]
+    lines += [f"{len(marks)} pockets are ordered. " + ", ".join(f"{whole[mark]} {mark}" for mark in used) + ".", ""]
+    lines += ["| Phase | Ordered | " + " | ".join(used) + " |", "| ---: |" + " ---: |" * (len(used) + 1)]
+    for phase, count in by_phase.items():
+        lines.append(f"| {phase} | {count.total()} | " + " | ".join(str(count[mark] or "") for mark in used) + " |")
+    lines += ["", "## What the open ones need", ""]
+    for mark in used:
+        if mark != "done":
+            keys = [key for key in sorted(marks) if marks[key] == mark]
+            lines.append(f"- **{NEEDS[mark]}** ({len(keys)}): " + (", ".join(keys) if mark != FREE else spans(keys)))
+    other = [(row["id"], found[1]) for row in rows if (found := DIFFERS.search(row["notes"] or ""))]
+    lines += ["", "## Built differently from the order", ""] + ([f"- {key}: {text}" for key, text in sorted(other)] or ["Nobody has said so."])
+    lines += ["", "## Faults", ""] + ([f"- {fault}" for fault in faults] or ["None."])
+    return "\n".join(lines) + "\n"
+
+
+def spans(keys):
+    """P53.01, P53.02, P53.03 is P53.01 to .03."""
+    runs = []
+    for key in keys:
+        phase, number = key[:3], int(key[4:])
+        if runs and runs[-1][0] == phase and runs[-1][2] == number - 1:
+            runs[-1][2] = number
+        else:
+            runs.append([phase, number, number])
+    return ", ".join(f"{phase}.{first:02d}" + (f" to .{last:02d}" if last > first else "") for phase, first, last in runs)
+
+
+def load(root):
+    folder, pockets, faults, rows = root / "docs/book3", [], [], []
+    for phase in PHASES:
+        path = folder / f"phase-{phase}.md"
+        if path.is_file():
+            pockets += orders.parse(path, path.name)[0]
+        else:
+            faults.append(f"phase {phase}: has no work orders in this tree")
+    for path in sorted(folder.glob("ledger/s*.csv")):
+        with path.open(newline="", encoding="utf-8") as lines:
+            for row in csv.DictReader(lines):
+                if len(row) != FIELDS or None in row.values():
+                    faults.append(f"{path.name}: {row['id']} needs {FIELDS} fields. A comma in a field needs quotes around the field")
+                rows.append(row)
+    return pockets, rows, faults
+
+
+def main(argv):
+    pockets, rows, faults = load(ROOT)
+    marks, wrong = compare(pockets, rows)
+    faults += wrong
+    if argv == ["--check"]:
+        print("\n".join(faults) or f"{len(marks)} pockets, no fault")
+        return 1 if faults else 0
+    print(page(pockets, rows, marks, faults), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

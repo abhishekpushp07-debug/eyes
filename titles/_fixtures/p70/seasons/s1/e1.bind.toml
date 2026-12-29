@@ -1,0 +1,130 @@
+# Room Four. What the player holds, where the questions stand and how long the table is open.
+
+[[doc]]
+id = "register"
+template = "typewritten"
+pages = ["Counter two, night of 2 February\n20.41 · 4470 · in, shelf C\n21.00 · shutter down\n4471 · in, shelf C\nKept by I. Odell"]
+
+[[doc]]
+id = "repair"
+template = "typewritten"
+pages = ["Stamp, counter two\nRuns fast, eight to twelve minutes\nSent for mending 3 February\nThe depot"]
+
+[[pin]]
+id = "P02"
+source = "file(register)"
+
+[[pin]]
+id = "P05"
+source = 'message(bea, "I was at her side hatch")'
+
+[[choice]]
+at = "She breathes in"
+route = "scene"
+deadline = 8
+[[choice.option]]
+at = "Let her answer"
+onTimeout = true
+
+# Before the sentence. Every paper gets an answer, and the receipt gets an excuse.
+[[choice]]
+at = "What do you show Miss Odell?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("Miss Odell: "So you see")'
+missLimit = 3
+[[choice.claim]]
+id = "nothing"
+from = 'text("Nothing came in after nine.")'
+[[choice.claim]]
+id = "nobody"
+from = 'text("Nobody. Me and the radio.")'
+[[choice.option]]
+at = "The counter receipt"
+targets = ["against(nothing, pin(P01))", "against(nobody, pin(P01))"]
+[[choice.option]]
+at = "The night register"
+targets = [
+  "against(nothing, pin(P02))", "against(nobody, pin(P02))",
+  "against(nothing, line(register, 4))", "against(nobody, line(register, 4))",
+]
+[[choice.option]]
+at = "The label"
+targets = ["against(nothing, pin(P03))", "against(nobody, pin(P03))"]
+[[choice.option]]
+at = "The house rules"
+targets = ["against(nothing, pin(P04))", "against(nobody, pin(P04))"]
+[[choice.option]]
+at = "Bea's message"
+targets = ["against(nothing, pin(P05))", "against(nobody, pin(P05))"]
+
+[[choice]]
+at = "What do you ask her?"
+route = "scene"
+
+# After the sentence. Only the paper that kills it counts: a wrong one is a "Go on", and the table stays open
+# until the player himself says that he is done with the witness.
+[[choice]]
+at = "What do you show Miss Odell now?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("10:26 · Marsh: "You say the counter was open")'
+missLimit = 3
+[[choice.claim]]
+id = "stamp"
+from = 'text("It has never been a minute out.")'
+[[choice.option]]
+at = "The receipt"
+targets = ["against(stamp, pin(P01))"]
+
+[[choice]]
+at = "Anything else"
+route = "scene"
+
+[[choice]]
+at = "What carries it?"
+route = "scene"
+
+[[choice]]
+at = "Which paper do you sign?"
+route = "scene"
+
+# The hearing. "What carries it?" becomes a chain as soon as a head can say several answers:
+#   [[choice.claim]]   id = "open"   from = 'text("the counter was open after nine")'
+#   [[choice.option]]  at = "One of hers"
+#   targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+[sittings.room-four]
+kind = "hearing"
+name = "Parcel 4471, the depot against T. Rusk"
+from = 'event("All rise")'
+until = 'event("The bench rises")'
+voices = { P01 = "odell", P02 = "odell", P03 = "tobin", register = "odell", repair = "fenn" }
+seats = [
+  { who = "marsh", role = "Chair", side = "bench" },
+  { who = "pell", role = "For Tobin Rusk", side = "ours", mark = "R-" },
+  { who = "fenn", role = "For the depot", side = "theirs", mark = "D-" },
+  { who = "odell", role = "Clerk, counter two", side = "witness" },
+]
+floors = [
+  { from = 'event("10:04 · Fenn:")', who = "fenn" },
+  { from = 'event("10:11 · Marsh:")', who = "pell" },
+]
+moves = [
+  { at = "She breathes in", kind = "objection", strikes = ["Object"] },
+  { at = "What do you show Miss Odell?", kind = "exhibit", answers = [{ option = "The counter receipt", by = "fenn", item = "file(repair)" }] },
+  { at = "What do you ask her?", kind = "question" },
+  { at = "What do you show Miss Odell now?", kind = "exhibit" },
+  { at = "Anything else for this witness?", kind = "question" },
+  { at = "What carries it?", kind = "question" },
+  { at = "Which paper do you sign?", kind = "plea" },
+]
+degrees = [
+  { id = "struck", words = "The charge is struck.", when = "ALL+QUIET+TWO-LANE" },
+  { id = "reduced", words = "The charge is cut to ninety.", when = "PART" },
+  { id = "upheld", words = "The charge stands.", when = "-QUIET-TWO" },
+  { id = "put-off", words = "Put off to Thursday, 9 March." },
+]

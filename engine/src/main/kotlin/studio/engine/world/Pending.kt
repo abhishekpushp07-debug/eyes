@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import studio.kernel.ContactId
 import studio.kernel.PinId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -27,6 +28,14 @@ internal data class ProofAnchor(
     val contact: ContactId,
 )
 
+/** One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. */
+internal data class Answered(
+    val option: Int,
+    val given: Target?,
+    val seq: Int,
+    val clock: StoryInstant?,
+)
+
 public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
 
 @Suppress("LongParameterList")
@@ -43,9 +52,11 @@ public data class Attempt internal constructor(
     internal val anchor: ProofAnchor? = null,
     internal val presentation: Presentation? = null,
     internal val state: AttemptState = AttemptState.OPEN,
+    internal val answers: PersistentList<Answered> = persistentListOf(),
+) {
     /** The composed paper, or a [Target.Pick] where several things fit one option. Null when the option says it all. */
-    internal val answer: Target? = null,
-)
+    internal val answer: Target? get() = answers.lastOrNull()?.given
+}
 
 @ConsistentCopyVisibility
 public data class Pending internal constructor(
