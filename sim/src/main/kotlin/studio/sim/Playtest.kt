@@ -76,7 +76,7 @@ internal class Playtest(
                 expectations[episode.dec()].start(start),
                 sample = run.inc() % INVARIANT_INTERVAL == ZERO,
             )
-        val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
+        val trace = VmRun(pack, title.manifest.vocab, observe = evidence::observe).play(start, policy, rng)
         if (trace.stop != Stop.ENDED) {
             val index = episode.dec()
             evidence.diagnosis = Stuck.diagnose(refs[index].id, episodes[index], start, trace)

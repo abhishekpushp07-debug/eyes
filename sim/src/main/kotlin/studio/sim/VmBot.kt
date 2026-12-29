@@ -22,6 +22,7 @@ internal fun Bot.Companion.play(
 internal class VmRun(
     private val pack: EpisodePack,
     private val vocab: Vocab? = null,
+    private val sources: List<MoveSource> = MoveSources.all,
     private val observe: (Step) -> Unit = {},
 ) {
     fun play(
@@ -35,7 +36,7 @@ internal class VmRun(
         val runner =
             Bot<Step, Input>(
                 terminal = ::stop,
-                valid = { step, seed -> VmMoves.valid(pack, step, seed, vocab) },
+                valid = { step, seed -> VmMoves.valid(pack, step, seed, vocab, sources) },
                 apply = ::advance,
             )
         val run = runner.play(initial, policy, rng, budget)

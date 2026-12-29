@@ -28,6 +28,7 @@ internal object VmMoves {
         step: Step,
         rng: Rng,
         vocab: Vocab? = null,
+        sources: List<MoveSource> = MoveSources.all,
     ): List<Move<Input>> {
         val world = step.world
         if (world.status != Status.RUNNING) return emptyList()
@@ -57,6 +58,7 @@ internal object VmMoves {
                 return emptyList()
             }
         }
+        for (source in sources) options.append(source.moves(pack, step))
         return options.valid()
     }
 
