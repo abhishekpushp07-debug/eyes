@@ -1,6 +1,7 @@
 package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.director.RevealedWorld
 import studio.engine.director.TimePolicy
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -57,7 +58,7 @@ internal fun SessionState.examination(
     val pack = view.pack?.takeIf { status == SessionStatus.PLAYING } ?: return null
     val hand = Phones.inHand(this) ?: return null
     val exam = ExamTable.TABLE.of(pack)?.of(hand.phone) ?: return null
-    val since = hand.at ?: opening(pack)
+    val since = view.start(hand)
     val minutes = LookMinutes(title, pack, exam.cost)
     val seen = looks(hand.phone, since, looks.during(episode, hand), minutes)
     return Examination(
@@ -70,9 +71,9 @@ internal fun SessionState.examination(
     )
 }
 
-/** The phone lay there when the episode began, and no row says when. */
-private fun SessionState.opening(pack: EpisodePack): StoryInstant =
-    view.openingMinute ?: StoryInstant(pack.header.date, StoryClock(MIDNIGHT))
+/** The minute at which the phone came. One that lay there when the episode began has no row that says when. */
+internal fun RevealedWorld.start(hand: Phones.Hand): StoryInstant =
+    hand.at ?: openingMinute ?: StoryInstant(checkNotNull(episodeDate), StoryClock(MIDNIGHT))
 
 private fun Int.at(pace: TimePolicy): Int? =
     when (pace) {
