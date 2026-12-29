@@ -70,7 +70,8 @@ internal class InstalledSurfaces(
 
     val arguments =
         ArgumentLinks(session, { host?.pin(it) }) {
-            shown?.kind == "cross" && host != null && mount.controller.state.overlay
+            val tool = shown?.takeIf { it.kind == it.interaction.tool }?.interaction
+            tool?.roams == true && host != null && mount.controller.state.overlay
                 ?.pinned == true
         }
 
