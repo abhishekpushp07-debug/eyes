@@ -32,14 +32,16 @@ internal class GalleryPictures(
                 .sortedWith(newest)
                 .map(Placed::picture)
                 .partition { it.daysLeft != null }
-        val open = there.filterNot { it.album?.let(contents::closed) == true }
         return GalleryView(
             contents.phone,
-            open.toPersistentList(),
+            there.unlocked(),
             albums(there).toPersistentList(),
-            thrown.toPersistentList(),
+            thrown.unlocked(),
         )
     }
+
+    private fun List<GalleryView.Picture>.unlocked() =
+        filterNot { it.album?.let(contents::closed) == true }.toPersistentList()
 
     private val PhoneContents.Shelved.press: Any get() = photo.burst?.let { it to (shelf is Shelf.Bin) } ?: photo.asset
 

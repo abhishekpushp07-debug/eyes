@@ -37,7 +37,7 @@ internal data class ExamTitle(
     fun refusal(): Refusal {
         val problem = compile().errors.let { all -> all.singleOrNull() ?: error(all.joinToString("\n") { it.message }) }
         val ref = checkNotNull(problem.ref)
-        val text = if (ref.file.endsWith(".toml")) bind else script
+        val text = if (ref.file.endsWith(".toml")) bind else script.told("book/phones.toml" in files)
         val line = if (ref.file == "files.toml") "" else text.trimIndent().lines()[ref.line - 1]
         return Refusal(line, problem.message)
     }
@@ -73,20 +73,20 @@ private const val SCRIPT = """
 @ Nell
 10:00 Nell: She moved in on the fourteenth of July.
 10:01 Nell: The bag is yours for a quarter of an hour.
-* PHONE found ash
+# PHONE: Desk
 @ Kit and Nell
-10:02 Kit: Where did you leave the car?
+10:02 Nell: Where did you leave the car?
 ? UNLOCK · What opens it?
 - [ok] The day she moved in => It opens.
 - [x] Four times one => It shakes.
 - [x] Give it back => You close the bag.
 ? Who asks for the car?
-- [ok] Kit does => So Kit has no key.
+- [ok] Nell does => So Nell has no key.
 - [x] Leave it => You close the bag.
 ? What stands in front of the gate?
 - [ok] The car => Nobody has moved it.
 - [x] Leave it => You close the bag.
-* PHONE mine ash
+# PHONE: Ash
 @ Nell
 11:00 Nell: Thank you.
 11:01 ME: It was not hers.
@@ -106,7 +106,7 @@ pad = { kind = "digits", length = 4, marks = [0, 1, 4, 7] }
 minutes = 4
 before = { phone = "found" }
 at = "UNLOCK"
-clues = ['message(nell, 10.00, "She moved")']
+clues = ['message(mine-nell, 10.00, "She moved")']
 
 [[photo]]
 asset = "gate"
@@ -133,8 +133,8 @@ onTimeout = true
 [[choice]]
 at = "Who asks"
 [[choice.option]]
-at = "Kit"
-targets = ['message(kit-nell, 10.02, "Where")']
+at = "Nell"
+targets = ['message(found-nell, 10.02, "Where")']
 [[choice.option]]
 at = "Leave"
 onTimeout = true

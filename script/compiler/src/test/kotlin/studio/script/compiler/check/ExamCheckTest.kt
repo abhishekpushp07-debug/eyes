@@ -29,7 +29,7 @@ class ExamCheckTest {
             "$ROW phone = \"spare\" never lies in the player's hand in this episode",
         )
         assertRefused(
-            good.script("PHONE found ash", "PHONE found kit"),
+            good.script("PHONE: Desk", "PHONE: Kit"),
             ROW,
             "$ROW phone = \"found\" is in the hand of its own owner, kit",
         )
@@ -47,14 +47,14 @@ class ExamCheckTest {
         fun lasting(minutes: Int) = good.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
         ExamTitle.assertGood(lasting(10))
         assertRefused(lasting(9), ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
-        val again = "11:01 ME: It was not hers.\n* PHONE found ash\n@ Kit and Nell\n11:02 Kit: Bye.\n"
+        val again = "11:01 ME: It was not hers.\n# PHONE: Desk\n@ Kit and Nell\n11:02 Nell: Bye.\n"
         val twice = lasting(9).script("11:01 ME: It was not hers.\n", again)
         assertRefused(twice, ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
     }
 
     @Test
     fun `a paper that two answers need is paid once`() {
-        val twice = good.bind("['message(kit-nell, 10.02, \"Where\")']", "['file(cars)']")
+        val twice = good.bind("['message(found-nell, 10.02, \"Where\")']", "['file(cars)']")
 
         fun lasting(minutes: Int) = twice.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
         ExamTitle.assertGood(lasting(4))
@@ -99,6 +99,12 @@ class ExamCheckTest {
             line,
             "$ROW nobody can write on phone found while it is examined, hand it back before this message",
         )
+        val first = "# PHONE: Desk\n@ Kit and Nell\n09:58 ME: Hello?\n# PHONE: Ash\n@ Nell\n10:00"
+        assertRefused(
+            good.script("@ Nell\n10:00", first),
+            "09:58 ME: Hello?",
+            "$ROW nobody can write on phone found while it is examined, hand it back before this message",
+        )
         ExamTitle.assertGood(good.script("? What stands", "02 May 2031 ME: Hello?\n? What stands"))
     }
 
@@ -131,6 +137,6 @@ class ExamCheckTest {
         const val LEAVE = "at = \"Leave\""
         const val SLEEP = "? Does Nell sleep?\n- [ok] Yes => Good.\n- [x] Say nothing => Good.\n"
         const val SLEEPLESS = "[[choice]]\nat = \"Does\"\n[[choice.option]]\nat = \"Say nothing\"\nonTimeout = true\n"
-        const val SPARE = "[[devices]]\nid = \"spare\"\nowner = \"kit\"\nthreads = []\n"
+        const val SPARE = "[[phone]]\nid = \"spare\"\nowner = \"nell\"\n"
     }
 }
