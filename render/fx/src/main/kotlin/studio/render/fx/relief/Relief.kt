@@ -21,6 +21,7 @@ import studio.render.fx.FxParams
 import studio.render.fx.SHADER_API
 import studio.render.fx.ShaderCache
 import studio.render.fx.forget
+import studio.script.model.story.LampSpot
 import studio.ui.kit.effects.DeviceTier
 
 /** Where the lamp stands now: a point in the unit circle, y down. The middle is overhead, the rim lies flat. */
@@ -84,6 +85,7 @@ private class Light(
         shader.setFloatUniform("mapSize", params.heights.width.toFloat(), params.heights.height.toFloat())
         shader.setFloatUniform("size", scope.size.width, scope.size.height)
         shader.setFloatUniform("lamp", lamp.x, lamp.y)
+        shader.setFloatUniform("shows", LampSpot.shows(lamp.getDistance()))
         scope.drawRect(brush, blendMode = BlendMode.Modulate)
     }
 }

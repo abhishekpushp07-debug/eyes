@@ -13,6 +13,7 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.SamplingMode
 import studio.render.fx.relief.ReliefParams
+import studio.script.model.story.LampSpot
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import java.io.File
@@ -42,6 +43,7 @@ public fun Modifier.fx(id: String, params: FxParams): Modifier {
                     uniform("mapSize", heights.width.toFloat(), heights.height.toFloat())
                     uniform("size", size.width, size.height)
                     uniform("lamp", lamp.x, lamp.y)
+                    uniform("shows", LampSpot.shows(lamp.getDistance()))
                 }.makeShader()
             drawRect(ShaderBrush(shader), blendMode = BlendMode.Modulate)
         }

@@ -31,9 +31,11 @@ class LampFingersTest {
             fingers { click(pad.center) }
             assertEquals(emptyList<String>(), places("Pressed"))
             // The finger starts anywhere, here in a corner, and never leaves the sheet.
-            fingers { down(pad.bottomRight - Offset(20f, 20f)); repeat(8) { moveBy(Offset(-12f, 0f)) } }
-            assertEquals("$tier: seen, not yet low", 0, places("Pressed").size)
-            fingers { repeat(6) { moveBy(Offset(-12f, 0f)) }; up() }
+            fingers { down(pad.bottomRight - Offset(20f, 20f)); repeat(6) { moveBy(Offset(-12f, 0f)) } }
+            assertEquals("$tier: nothing shows yet", 0, places("Pressed").size)
+            fingers { repeat(3) { moveBy(Offset(-12f, 0f)) } }
+            assertEquals("$tier: what shows can be touched, the finger still down", 2, places("Pressed").size)
+            fingers { repeat(5) { moveBy(Offset(-12f, 0f)) }; up() }
             assertEquals(2, places("Pressed").size)
             val number = nodes().single { it.clickable && it.description.endsWith("3864") }.boundsInRoot
             fingers { click(number.center) }

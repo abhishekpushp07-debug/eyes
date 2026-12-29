@@ -2,6 +2,7 @@ package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -35,14 +36,23 @@ public object Phones {
     /** Null for a title that is one phone. */
     public fun inHand(frame: SessionState): Hand? = handAt(frame, frame.view.revealed)
 
-    /** Whose phone it was at that row, so that an old message still knows who the player was when he wrote it. */
+    /**
+     * Whose phone it was at that row, so that an old message still knows who the player was when he wrote it.
+     * Only for rows of the running episode: every episode counts its rows from one, so an earlier one asks its own world.
+     */
     public fun handAt(
         frame: SessionState,
         seq: Int,
+    ): Hand? = handAt(frame.view, seq)
+
+    /** The same for a row of [episode], which may be one of the finished ones from `TitleSession.pastEpisodes`. */
+    internal fun handAt(
+        episode: RevealedWorld,
+        seq: Int,
     ): Hand? {
-        val first = frame.view.pack?.let(PhoneTurns.TABLE::of) ?: return null
-        val row = minOf(seq, frame.view.revealed)
-        return frame.view.raw.hands
+        val first = episode.pack?.let(PhoneTurns.TABLE::of) ?: return null
+        val row = minOf(seq, episode.revealed)
+        return episode.raw.hands
             .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
     }
 

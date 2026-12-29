@@ -24,7 +24,7 @@ import kotlin.random.Random
  */
 internal fun Modifier.dusk(lamp: LampState): Modifier =
     graphicsLayer {
-        alpha = smooth(DARKENS, FLAT, lamp.at.getDistance())
+        alpha = lamp.shows
         blendMode = BlendMode.Multiply
         clip = true
     }.drawWithCache {
@@ -32,7 +32,7 @@ internal fun Modifier.dusk(lamp: LampState): Modifier =
         val reach = Offset(half, size.height * HALF) + Offset(half, half) * BESIDE
         val fall = Brush.radialGradient(FALL, Offset.Zero, half * FALL.lastIndex)
         onDrawBehind {
-            val low = maxOf(lamp.at.getDistance(), DARKENS)
+            val low = maxOf(lamp.at.getDistance(), HIGH)
             val far = WHOLE + WHOLE - low
             val at = center + Offset(lamp.at.x * reach.x, lamp.at.y * reach.y) * far
             translate(at.x, at.y) { drawRect(fall, -at, size) }
@@ -100,5 +100,6 @@ private const val FAR = 0xFF39342C
 private const val FARTHEST = 0xFF211F1D
 private val FALL = listOf(AT_THE_LAMP, NEAR, AWAY, FAR, FARTHEST).map(::Color)
 private const val BESIDE = 0.9f // Of half the width: the lamp stands beside the sheet.
+private const val HIGH = 0.35f // Nearer to overhead nothing of this is drawn.
 private const val HALF = 0.5f
 private const val WHOLE = 1f

@@ -6,7 +6,6 @@ import studio.script.model.story.Sitting
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 /** The practice title of phase 70: what the script says at the end is what the sitting calls its outcome. */
 internal class PracticeHearingTest {
@@ -14,9 +13,8 @@ internal class PracticeHearingTest {
 
     private fun sitting(number: Int): Pair<Room, Sitting> {
         val room = Room(title, number)
-        val bound = room.read()
-        assertEquals(emptyList(), bound.problemsOrEmpty().map { it.message })
-        return room to assertNotNull(bound.getOrNull()).sitting
+        assertEquals(emptyList(), room.problems.map { it.message })
+        return room to room.sittings.values.single()
     }
 
     /** Every set of flags the player can leave with, the ruling he then reads and the degree that is written down. */
@@ -27,7 +25,7 @@ internal class PracticeHearingTest {
     ): Set<String> {
         val (room, sitting) = sitting(number)
         val branches =
-            room.scope.anchors.items
+            room.anchors.items
                 .filterIsInstance<Item.BranchOpen>()
                 .filter { it.description in rulings }
         val names = sitting.degrees.flatMap { it.whenever?.flags.orEmpty() }.map { it.value } + branches.flags()

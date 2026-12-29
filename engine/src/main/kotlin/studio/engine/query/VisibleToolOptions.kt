@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.phone.UNLOCK
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -11,9 +12,11 @@ import studio.engine.vm.ToolKinds
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.matches
 import studio.engine.vm.matchingOption
+import studio.engine.vm.pairUp
 import studio.engine.vm.selection
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.withParts
 
@@ -101,20 +104,36 @@ private fun TitleSession.concrete(
     when (pattern) {
         is Target.Message -> visibleMessage(frame, pattern)
         is Grounds -> OpenCase.of(this, frame)?.papersFor(pattern)
+        is SetOf -> shownSet(frame, pattern)
         else -> pattern.withParts { concrete(frame, it) }
     }
+
+/** As many parts as he can see, when they are enough. Each is a thing of its own, however loose two of them are. */
+private fun TitleSession.shownSet(
+    frame: SessionState,
+    pattern: SetOf,
+): Target? {
+    val lines = pattern.items.filterIsInstance<Target.Message>()
+    val sources = if (lines.isEmpty()) emptyList() else messageSources(frame).toList()
+    val rows = pairUp(lines.map { line -> sources.indices.filter { line.matches(sources[it]) } })
+    val shown =
+        rows.values.map { sources[it] } +
+            pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) }
+    return shown.toSet().takeIf { it.size >= pattern.enough }?.let { SetOf(it) }
+}
 
 private fun TitleSession.visibleMessage(
     frame: SessionState,
     message: Target.Message,
-): Target? {
-    val prompt = frame.interaction ?: return null
-    val board = argumentView(frame, prompt) ?: return null
-    val live = board.evidence.firstOrNull { message.matches(it.first) }?.first
-    return live ?: argumentFiles(frame).firstNotNullOfOrNull { page ->
-        page.passages.firstOrNull { message.matches(it.first) }?.first
+): Target? = messageSources(frame).firstOrNull { message.matches(it) }
+
+/** What lies in the chats comes before the pages of an old one. */
+private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =
+    sequence {
+        val board = frame.interaction?.let { argumentView(frame, it) } ?: return@sequence
+        yieldAll(board.evidence.map { it.first })
+        for (page in argumentFiles(frame)) yieldAll(page.passages.map { it.first })
     }
-}
 
 private fun TitleSession.visibleInput(
     frame: SessionState,
@@ -126,7 +145,9 @@ private fun TitleSession.visibleInput(
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" && visiblePaperTarget(frame, prompt, input.target) -> true
+        prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
+        prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
         else -> false
     }
 

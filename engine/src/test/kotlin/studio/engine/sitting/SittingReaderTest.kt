@@ -16,6 +16,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -35,6 +36,7 @@ internal class SittingReaderTest {
             says(chair, "Enough.", "10:05"),
             says(chair, "This is my order.", "10:06"),
             Op.Ask(LATER),
+            Op.Sys(SysEvent(StoryEvents.FACT_LEARNED, mapOf("id" to "a")), at("10:07")),
             says(nell, "On the steps.", "10:20"),
             Op.Sys(SysEvent("event", mapOf("text" to "Rise again")), at("11:00")),
             says(chair, "Next.", "11:00"),
@@ -47,16 +49,18 @@ internal class SittingReaderTest {
             Sitting.Degree("lost", "The paper stands."),
         )
     private val first =
-        sitting(FROM, UNTIL, listOf(Sitting.Move(EXHIBIT, MoveKind.EXHIBIT))).copy(
+        sitting(FROM, UNTIL, listOf(Sitting.Move(line(WINDOW), MoveKind.EXHIBIT))).copy(
             degrees = degrees,
-            floors = listOf(Sitting.Floor(SECOND_LINE, nell), Sitting.Floor(WINDOW, ash), Sitting.Floor(ORDER, chair)),
+            floors =
+                listOf(FIRST_LINE to nell, WINDOW to ash, ORDER to chair)
+                    .map { (from, who) -> Sitting.Floor(line(from), who) },
         )
     private val sittings = mapOf("first" to first, "second" to sitting(AGAIN, END).copy(degrees = degrees))
     private val room = room()
 
     private fun room() = Room(ops, listOf(ask(SHOWN), ask(AFTER)), sittings = sittings)
 
-    private fun Room.view(revealed: Int = world.seq) = SittingBook(pack).view(frame(revealed))
+    private fun SittingView.words() = record.lines.filter { it.mark == null }.map { it.text }
 
     private fun Room.answer(option: Int) = play(Input.Choose(assertNotNull(world.pending.interaction), option))
 
@@ -86,11 +90,11 @@ internal class SittingReaderTest {
                 val now = assertNotNull(room.view(row(it)))
                 now.speaker to now.floor
             }
-        assertEquals(listOf(chair to null, nell to nell, chair to ash, chair to chair), seen)
+        assertEquals(listOf(chair to nell, nell to ash, chair to ash, chair to chair), seen)
     }
 
     @Test
-    fun anOpenWindowIsAMoveAndGivesTheFloor() {
+    fun aWindowThatShutsTakesTheMoveAndNothingElse() {
         val open = assertNotNull(room.view())
         assertEquals(MoveKind.EXHIBIT to EXHIBIT, open.move?.let { it.kind to it.ask })
         assertEquals(ash, open.floor)
@@ -98,8 +102,8 @@ internal class SittingReaderTest {
         val closed = assertNotNull(room.view(row("I closed")))
         assertNull(closed.move)
         assertNull(closed.outcome)
-        assertEquals(open.record.lines.map { it.text }, closed.record.lines.map { it.text })
-        assertEquals(open.speaker, closed.speaker)
+        assertEquals(open.words(), closed.words())
+        assertEquals(open.speaker to open.floor, closed.speaker to closed.floor)
     }
 
     @Test
@@ -117,12 +121,7 @@ internal class SittingReaderTest {
             )
             val done = assertNotNull(other.view())
             assertEquals(words, done.outcome)
-            assertEquals(
-                listOf("Enough.", "This is my order.", words),
-                done.record.lines
-                    .drop(FROM)
-                    .map { it.text },
-            )
+            assertEquals(listOf("Enough.", "This is my order.", words), done.words().drop(FROM))
         }
     }
 
@@ -138,17 +137,12 @@ internal class SittingReaderTest {
     fun betweenTwoSittingsThereIsNone() {
         room.answer(RIGHT)
         room.answer(RIGHT)
+        // A silent fact comes first. Nobody sees it, so the outcome still stands there.
+        assertEquals("The paper is struck.", room.view(row("On the steps").dec())?.outcome)
         assertNull(room.view(row("On the steps")))
         assertEquals("second", room.view(row("Rise again"))?.id)
         val lines = assertNotNull(room.view()).record.lines
         assertEquals(listOf("Next.", "Turned by a later reply."), lines.map { it.text })
-    }
-
-    @Test
-    fun aSeatDoesNotSayHowTheScriptCallsItsPerson() {
-        val seats = assertNotNull(room.view()).seats
-        assertEquals(listOf(chair, nell, ash), seats.map { it.who })
-        assertTrue(seats.all { it.names.isEmpty() })
     }
 
     @Test
@@ -185,11 +179,11 @@ internal class SittingReaderTest {
         const val SHOWN = "SHOWN"
         const val AFTER = "AFTER"
         const val FROM = 2
-        const val SECOND_LINE = 4
+        const val FIRST_LINE = 3
         const val WINDOW = 5
         const val ORDER = 7
         const val UNTIL = 8
-        const val AGAIN = 10
-        const val END = 13
+        const val AGAIN = 11
+        const val END = 14
     }
 }

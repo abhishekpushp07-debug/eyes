@@ -286,9 +286,11 @@ Files:
 
 Builder B.
 
-ExoPlayer from the pack, straight from the file. While the finger moves only key frames are asked for and the still stands in; when it stops the exact frame comes.
-A codec that fails is tried once in the small size, then the clip is `Failed` and the page goes on with stills. No sound but MAIN's. One function says how many
-decoders this phone lends us, 0, 1 or 2, from its tier and its memory. A film in a sealed pack plays from the middle without being opened as a whole (decision 32).
+ExoPlayer from the pack, straight from the file. While the finger moves the still stands in and the player is asked for the exact frame, one wish at a time and
+always the newest: our films have a key frame every half second, so the exact frame costs little more than the nearest key and is never the wrong one.
+A codec that fails is tried once in the small size, then the film goes on as stills on its running clock, so no answer changes. `Failed` is only for a film that
+is not there or cannot be read. No sound but MAIN's. One function says how many decoders this phone lends us from its tier and its memory: none under 1.5 GB, two
+from 5 GB unless the tier is LOW, else one. A film in a sealed pack plays from the middle without being opened as a whole (decision 32).
 
 Done when:
 - [JVM] FilmNumbersTest: 0, 1 and 2 decoders at each side of every border of tier and memory; the frame of a time at 24, 25 and 30 a second

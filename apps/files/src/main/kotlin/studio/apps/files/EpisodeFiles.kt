@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,9 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import studio.apps.files.archive.ArchiveActions
+import studio.apps.files.archive.ArchiveCover
+import studio.apps.files.archive.ArchiveShelf
+import studio.apps.files.archive.ArchiveShelves
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
@@ -40,7 +44,6 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -78,6 +81,8 @@ private class EpisodeFiles(
     override val labelKey = "app.files"
     override val defaultIcon get() = Icons.Folder
 
+    private val shelves = ArchiveShelves { ArchiveShelf(background, ::archive) }
+
     override fun badge(state: SessionState) = 0
 
     @Composable
@@ -97,7 +102,8 @@ private class EpisodeFiles(
         val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
         val plugin =
             remember(frame.playback, route, directory) {
-                val queries = FileQueries(background) { file -> lines(file, directory.files) }
+                val books = shelves.of(frame.playback)
+                val queries = FileQueries(background) { file -> lines(file, books) }
                 FilesPlugin(labelKey, { null }, { _, row -> selected = row }, queries, session)
             }
         if (hit == null) {
@@ -124,7 +130,7 @@ private class EpisodeFiles(
 
     private fun lines(
         file: FileDef,
-        directory: List<FileDef>,
+        books: ArchiveShelf,
     ): List<String> =
         when (val content = file.source) {
             is FileContent.Document -> {
@@ -132,13 +138,15 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                log(content).lines
+                LogTable.of(pack, content).lines
             }
 
             is FileContent.OldChat -> {
-                archive(file, directory)?.days.orEmpty().flatMap { day ->
-                    day.messages.map { it.text }
-                }
+                books
+                    .read(file)
+                    ?.book
+                    ?.lines
+                    .orEmpty()
             }
 
             is FileContent.Image -> {
@@ -165,7 +173,7 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                val table = remember(content) { log(content) }
+                val table = remember(content) { LogTable.of(pack, content) }
                 val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
                 val answers =
                     LogAnswers(
@@ -233,19 +241,21 @@ private class EpisodeFiles(
         question: Int?,
     ) {
         val file = hit.file
-        val current = session.revealedFiles(frame) ?: return
-        val book = remember(file, current) { archive(file, current.files) } ?: return
+        val books = shelves.of(frame.playback)
+        var reading by remember(books, file) { mutableStateOf(books.ready(file.id)) }
+        LaunchedEffect(books, file) { reading = books.open(file) }
+        val book = reading?.archive
         val miss = LocalAnswerMiss.current
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
         val actions =
             ArchiveActions(
-                { seq -> book.save(seq)?.let { session.sendFile(frame, it) } },
+                { seq -> book?.save(seq)?.let { session.sendFile(frame, it) } },
                 question?.let { index ->
-                    { seq -> book.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
+                    { seq -> book?.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
                 },
                 hit.line,
             )
-        archiveScreen(file.details.name, remember(book) { book.days.toPersistentList() }, user.id, actions)
+        archiveScreen(ArchiveCover(file.details.name, file.details.date), reading, user.id, actions)
     }
 
     @Composable
@@ -272,22 +282,16 @@ private class EpisodeFiles(
         }
     }
 
+    /** A file that is revealed later leaves an open book alone. Only the book's own file can close it. */
     private fun archive(
         file: FileDef,
-        directory: List<FileDef>,
+        alive: () -> Unit,
     ): RevealedArchive? {
-        val visible = FilesList.project(directory, FileDef::id) { true }
-        val hidden = FilesList.project(directory, FileDef::id) { false }
-        return RevealedArchive.openSession(file.id, session) {
-            if (session.revealedFiles(session.state.value)?.files === directory) visible else hidden
+        val visible = FilesList.project(listOf(file), FileDef::id) { true }
+        val hidden = FilesList.project(listOf(file), FileDef::id) { false }
+        return RevealedArchive.openSession(file.id, session, alive) {
+            val shown = session.revealedFiles(session.state.value)?.files.orEmpty()
+            if (shown.any { it === file }) visible else hidden
         }
     }
-
-    private fun log(source: FileContent.Log): LogTable {
-        val sourceKey = "log.${source.id}"
-        return LogTable.read(if (current(source.origin)) pack.direction[sourceKey] else null)
-    }
-
-    private fun current(origin: FileOrigin) =
-        origin.season == pack.header.season && origin.episode == pack.header.episode
 }

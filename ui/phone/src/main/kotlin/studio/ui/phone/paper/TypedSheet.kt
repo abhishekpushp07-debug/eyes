@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -24,11 +22,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import kotlinx.collections.immutable.ImmutableList
@@ -65,23 +67,18 @@ public fun TypedSheet(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .aspectRatio(paper.size.width.toFloat() / paper.size.height)
+            .atLeast(paper.size)
             .background(Studio.colors.paper)
             .clipToBounds(),
+        propagateMinConstraints = true,
     ) {
         val left = maxWidth * habits.margin / WHOLE
         val size = with(LocalDensity.current) { (maxWidth * TYPE).toSp() }
-        val style =
-            TextStyle(
-                color = Studio.colors.onPaper,
-                fontFamily = FontFamily.Monospace,
-                fontSize = size,
-                lineHeight = size * (SINGLE * habits.leading / WHOLE),
-            )
+        val style = habits.style(size)
         val edge = with(LocalDensity.current) { left.toPx() }
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .drawBehind { if (marked == TypeHabits.MARGIN) ruler(edge, pen) }
                 .padding(start = left, end = maxWidth * EDGE, top = maxWidth * EDGE),
         ) {
@@ -97,6 +94,25 @@ public fun TypedSheet(
         }
     }
 }
+
+/** A machine turns its roller as far after a paragraph as inside it. */
+@Composable
+private fun TypeHabits.style(size: TextUnit) =
+    TextStyle(
+        color = Studio.colors.onPaper,
+        fontFamily = FontFamily.Monospace,
+        fontSize = size,
+        lineHeight = size * (SINGLE * leading / WHOLE),
+        lineHeightStyle = EVEN,
+    )
+
+/** As long as its paper, and longer when more is written on it: no line is ever out of reach. */
+private fun Modifier.atLeast(paper: PaperSize): Modifier =
+    layout { measurable, constraints ->
+        val height = constraints.constrainHeight(constraints.maxWidth * paper.height / paper.width)
+        val sheet = measurable.measure(constraints.copy(minHeight = height))
+        layout(sheet.width, sheet.height) { sheet.place(NOTHING, NOTHING) }
+    }
 
 private data class Marks(
     val sought: TypeHabits,
@@ -156,6 +172,7 @@ private fun DrawScope.ruler(
     drawLine(pen, Offset(edge, START), Offset(edge, size.height), LINE.dp.toPx())
 }
 
+private val EVEN = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 private const val NOTHING = 0
 private const val START = 0f
 private const val WHOLE = 100

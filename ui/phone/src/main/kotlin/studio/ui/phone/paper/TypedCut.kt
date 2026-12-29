@@ -16,8 +16,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.kernel.Graphemes
 import studio.script.model.story.TypeHabits
-import studio.script.model.story.WrittenLetters
 import studio.ui.kit.Studio
 
 /** The words of the page that show the habit best, or null when the page never comes to it. */
@@ -58,23 +58,23 @@ public fun TypedPaper.cut(trait: String): String? {
 private fun List<String>.word(letter: String?): String? {
     if (letter == null) return null
     val words = flatMap { it.split(' ') }.map(String::bare).filter { letter in it }
-    return words.firstOrNull { WrittenLetters.of(it).size in SHORTEST..SHORT } ?: words.maxByOrNull(String::length)
+    return words.firstOrNull { Graphemes.count(it) in SHORTEST..SHORT } ?: words.maxByOrNull(String::length)
 }
 
 /** The word without the marks around it. A vowel sign at its end is no mark. */
 private fun String.bare(): String =
-    WrittenLetters
-        .of(this)
+    Graphemes
+        .split(this)
         .dropWhile { !it.first().isLetterOrDigit() }
         .dropLastWhile { !it.first().isLetterOrDigit() }
         .joinToString("")
 
-private fun String.letters(count: Int): String = WrittenLetters.of(this).take(count).joinToString("")
+private fun String.letters(count: Int): String = Graphemes.take(this, count)
 
 /** The end of one sentence and the beginning of the next. */
 private fun String.roundTheStop(): String? {
     val room = MachineText().places(TypeHabits.AFTER_STOP, this).firstOrNull() ?: return null
-    val before = WrittenLetters.of(take(room.min).substringAfterLast(' ')).takeLast(BESIDE.inc())
+    val before = Graphemes.split(take(room.min).substringAfterLast(' ')).takeLast(BESIDE.inc())
     return before.joinToString("") + " " + drop(room.max).substringBefore(' ').letters(BESIDE)
 }
 

@@ -17,7 +17,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.render.fx.relief.RELIEF_SOURCE
 import studio.render.fx.relief.ReliefParams
+import studio.script.model.story.LampSpot
 import studio.ui.kit.effects.DeviceTier
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -73,6 +75,7 @@ internal class ReliefTest {
         shader.setInputBuffer("heights", BitmapShader(heights(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
         for (name in listOf("size", "mapSize")) shader.setFloatUniform(name, SIDE.toFloat(), SIDE.toFloat())
         shader.setFloatUniform("lamp", lamp, NONE)
+        shader.setFloatUniform("shows", LampSpot.shows(abs(lamp)))
         val picture = Picture()
         val canvas = picture.beginRecording(SIDE, SIDE)
         canvas.drawColor(Color.WHITE)

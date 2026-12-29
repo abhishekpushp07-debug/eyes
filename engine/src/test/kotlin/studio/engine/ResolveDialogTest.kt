@@ -83,10 +83,25 @@ internal class ResolveDialogTest {
         assertEquals(Emit.Closed(FIRST, CloseReason.TIMED_OUT), done.emits.first())
     }
 
-    private fun timed(marked: Boolean): EpisodePack {
+    /** The purse of an examination has no real seconds. The option it leads to is enough. */
+    @Test
+    fun anAnswerForTheTimeNeedsNoClock() {
+        val program = timed(marked = true, clock = false)
+        val ask = CheckedVm.run(program, World.start(fixture.first, program))
+        assertTrue(flag in validStep(program, ask.world, Input.Timeout(FIRST)).world.flags)
+        val waiting = timed(marked = false, clock = false)
+        val open = CheckedVm.run(waiting, World.start(fixture.first, waiting))
+        val issue = CheckedVm.apply(waiting, open.world, Input.Timeout(FIRST)).problemsOrEmpty().single()
+        assertEquals(ProblemCode.ENGINE_INPUT_INVALID, issue.code)
+    }
+
+    private fun timed(
+        marked: Boolean,
+        clock: Boolean = true,
+    ): EpisodePack {
         val fields =
             buildMap {
-                put("deadline", JsonPrimitive(SECONDS))
+                if (clock) put("deadline", JsonPrimitive(SECONDS))
                 if (marked) put("onTimeout", JsonPrimitive(FIRST))
             }
         val option = OptionDef("Later", flags = listOf(flag))

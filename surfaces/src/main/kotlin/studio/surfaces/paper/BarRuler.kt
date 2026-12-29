@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.kernel.Graphemes
 import studio.script.model.story.PaperBar
-import studio.script.model.story.WrittenLetters
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.phone.paper.MachineText
@@ -171,7 +171,7 @@ private fun BoxScope.barRuler(
     val paper = Studio.colors.paper
     val letters =
         remember(word, style, measurer) {
-            WrittenLetters.of(word.orEmpty().trim()).map { measurer.measure(it, style, softWrap = false) }
+            Graphemes.split(word.orEmpty().trim()).map { measurer.measure(it, style, softWrap = false) }
         }
     Box(
         Modifier.matchParentSize().drawWithCache {

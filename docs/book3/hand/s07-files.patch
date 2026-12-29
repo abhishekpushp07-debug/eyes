@@ -47,7 +47,7 @@ index bad3c1619..f5e30a0c9 100644
 +    }
  }
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
-index 9917a7b22..7d80f2e98 100644
+index 14b616a55..f7dfb5e86 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
 @@ -1,6 +1,5 @@
@@ -57,7 +57,7 @@ index 9917a7b22..7d80f2e98 100644
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.runtime.Composable
-@@ -11,7 +10,6 @@ import androidx.compose.runtime.remember
+@@ -12,7 +11,6 @@ import androidx.compose.runtime.remember
  import androidx.compose.runtime.rememberCoroutineScope
  import androidx.compose.runtime.setValue
  import androidx.compose.ui.Modifier
@@ -65,7 +65,7 @@ index 9917a7b22..7d80f2e98 100644
  import kotlinx.collections.immutable.persistentListOf
  import kotlinx.collections.immutable.persistentSetOf
  import kotlinx.collections.immutable.toPersistentList
-@@ -30,6 +28,9 @@ import studio.apps.files.log.LogAnswers
+@@ -34,6 +32,9 @@ import studio.apps.files.log.LogAnswers
  import studio.apps.files.log.LogTable
  import studio.apps.files.log.logScreen
  import studio.apps.files.log.withMatch
@@ -75,7 +75,7 @@ index 9917a7b22..7d80f2e98 100644
  import studio.engine.query.fileAnswers
  import studio.engine.query.selectors
  import studio.engine.session.SessionState
-@@ -52,7 +53,6 @@ import studio.ui.phone.plugin.AppPluginHost
+@@ -55,7 +56,6 @@ import studio.ui.phone.plugin.AppPluginHost
  import studio.ui.phone.plugin.AppRoute
  import studio.ui.phone.plugin.ImageServices
  import studio.ui.phone.plugin.LocalArgumentLinks
@@ -83,7 +83,7 @@ index 9917a7b22..7d80f2e98 100644
  import studio.ui.phone.plugin.SessionPhoneHost
  import studio.ui.phone.plugin.evidenceViewer
  import studio.ui.phone.shell.LocalAnswerMiss
-@@ -200,7 +200,7 @@ private class EpisodeFiles(
+@@ -208,7 +208,7 @@ private class EpisodeFiles(
      ) {
          evidenceViewer()
          val file = hit.file
@@ -92,7 +92,7 @@ index 9917a7b22..7d80f2e98 100644
          val pin =
              frame.view.offers.entries
                  .singleOrNull { it.value.source == "file(${file.id.value})" }
-@@ -218,11 +218,17 @@ private class EpisodeFiles(
+@@ -226,11 +226,17 @@ private class EpisodeFiles(
              remember(file.id, pins, pin) {
                  if (pin == null) pins.savedLines(file.id) else persistentSetOf()
              }
@@ -112,7 +112,7 @@ index 9917a7b22..7d80f2e98 100644
          }
      }
  
-@@ -259,14 +265,7 @@ private class EpisodeFiles(
+@@ -269,14 +275,7 @@ private class EpisodeFiles(
          val service = (host.services as? ImageServices)?.images
          val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
          if (asset != null && service != null) {
