@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * How long a voice needs. A breath is taken between two sentences, not after the last one. Three dots are a silence, and
- * it is heard: twice the pause before an answer.
+ * it is heard: twice as long as somebody takes before they reply.
  */
 @Serializable
 public data class SpeechProfile(
