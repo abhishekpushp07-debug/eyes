@@ -1,0 +1,82 @@
+package studio.engine.vm
+
+import studio.kernel.Fold
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ControlTarget
+import studio.script.model.ir.Details
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Stretch
+import studio.script.model.ir.Target
+import kotlin.math.abs
+
+/** The forms that hold other things. A selection of another form arrives in its arm as null. */
+internal fun Target.holdingMatch(submitted: Target): Boolean =
+    when (this) {
+        is Phrase -> accepts(submitted as? Phrase)
+        is Details -> accepts(submitted as? Details)
+        is SetOf -> accepts(submitted as? SetOf)
+        is ControlTarget -> accepts(submitted as? ControlTarget)
+        is ClauseTarget -> submitted is ClauseTarget && allows(submitted.picked)
+        else -> timedMatch(submitted)
+    }
+
+/** How near is near enough belongs to the declaration alone. What a submission says about it is not read. */
+private fun Target.timedMatch(submitted: Target): Boolean =
+    when (this) {
+        is Moment -> accepts(submitted as? Moment)
+        is Stretch -> accepts(submitted as? Stretch)
+        is RegionAt -> accepts(submitted as? RegionAt)
+        is SpanTarget -> accepts(submitted as? SpanTarget)
+        else -> this == submitted
+    }
+
+/** The words are folded, and no word more is allowed. */
+private fun Phrase.accepts(selected: Phrase?): Boolean =
+    selected != null && of.matches(selected.of) && Fold.tokens(words) == Fold.tokens(selected.words)
+
+private fun Details.accepts(selected: Details?): Boolean = selected != null && of.matches(selected.of)
+
+private fun SetOf.accepts(selected: SetOf?): Boolean =
+    selected != null && selected.items.size >= enough && selected.items.toList().fit(items.toList())
+
+/** Each selected thing needs a declared one of its own. Two loose declarations may both fit the same thing. */
+private fun List<Target>.fit(declared: List<Target>): Boolean {
+    val selected = firstOrNull() ?: return true
+    return declared.any { it.matches(selected) && drop(ONE).fit(declared - it) }
+}
+
+private fun ControlTarget.accepts(selected: ControlTarget?): Boolean {
+    if (selected == null || control != selected.control) return false
+    val declared = on ?: return selected.on == null
+    return selected.on?.let(declared::matches) == true
+}
+
+private fun Moment.accepts(selected: Moment?): Boolean =
+    selected != null && clip == selected.clip && near(frame, selected.frame, within)
+
+private fun Stretch.accepts(selected: Stretch?): Boolean =
+    selected != null && clip == selected.clip && near(from, selected.from, within) && near(to, selected.to, within)
+
+private fun near(
+    declared: Int,
+    selected: Int,
+    within: Int,
+): Boolean = abs(declared - selected) <= within
+
+private fun RegionAt.accepts(selected: RegionAt?): Boolean =
+    selected != null && clip == selected.clip && region == selected.region && selected.frame in frame..through
+
+/** Like a time of day: at least half of what was marked lies inside. */
+private fun SpanTarget.accepts(selected: SpanTarget?): Boolean {
+    if (selected == null || lane != selected.lane) return false
+    val inside = minOf(to, selected.to) - maxOf(from, selected.from)
+    val outside = selected.to - selected.from - inside
+    return inside >= maxOf(outside, NOTHING)
+}
+
+private const val ONE = 1
+private const val NOTHING = 0L
