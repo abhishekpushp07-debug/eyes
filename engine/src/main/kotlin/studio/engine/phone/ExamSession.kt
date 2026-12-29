@@ -58,6 +58,7 @@ internal fun SessionActor.looked(intent: Intent.Look): ViewState {
     val hand = Phones.inHand(frame)?.takeIf { frame.looks.size < MAX_ENTRIES } ?: return view
     val phone = PhoneContents(title, frame, hand.phone, files.visible(frame)?.visible)
     val thing = phone.looked(frame.looks, intent.target) ?: return view
-    val look = Look(frame.episode.season.value, frame.episode.episode, hand.phone, thing, hand.since)
+    val look =
+        Look(frame.episode.season.value, frame.episode.episode, hand.phone, thing, Phones.visit(frame.view, hand))
     return view.copy(player = view.player.copy(looks = frame.looks.adding(look)))
 }

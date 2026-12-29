@@ -29,7 +29,7 @@ internal fun PhoneContents.looked(
 
             else -> target.thing()?.takeIf(::holds)
         }
-    return thing?.takeIf { it !in looks.during(frame.episode, hand) }
+    return thing?.takeIf { it !in looks.during(frame.view, hand) }
 }
 
 /** The lock in front of which the story waits right now. */

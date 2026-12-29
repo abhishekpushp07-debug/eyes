@@ -84,7 +84,7 @@ internal fun SessionState.examination(
     val exam = ExamTable.TABLE.of(pack)?.of(hand.phone) ?: return null
     val since = view.start(hand)
     val minutes = LookMinutes(title, pack, exam.cost)
-    val seen = looks(hand.phone, since, looks.during(episode, hand), minutes)
+    val seen = looks(hand.phone, since, looks.during(view, hand), minutes)
     return Examination(
         exam = exam,
         since = since,
