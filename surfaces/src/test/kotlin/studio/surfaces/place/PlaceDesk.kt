@@ -2,11 +2,13 @@ package studio.surfaces.place
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,10 +20,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import org.robolectric.Shadows.shadowOf
 import studio.engine.place.Places.Ask
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.fake.FakePlace
@@ -36,6 +40,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plan.PlanLayout
 import studio.ui.testkit.ViewFrames
+import java.time.Duration
 
 private const val WIDTH = 360
 private const val HEIGHT = 640
@@ -50,7 +55,15 @@ internal fun InWords(page: @Composable () -> Unit) {
     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
 }
 
-/** The plainest hand: it lets the session judge, and remembers with which eyes the page has drawn. */
+/** A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first. */
+@Composable
+internal fun Settled(page: @Composable () -> Unit) {
+    val view = LocalView.current
+    page()
+    LaunchedEffect(view) { view.post { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS)) } }
+}
+
+/** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
 internal class TestHand(
     private val place: PlaceRef,
     state: PlaceState,
@@ -59,6 +72,10 @@ internal class TestHand(
     private val session = PlaceSession(place)
     override var state by mutableStateOf(state)
     var misses = FIRST
+        private set
+
+    /** Whether a picture of the room has been drawn. */
+    var looked = false
         private set
 
     /** Where each name was drawn last in the picture and on the plan, from the middle of it. */
@@ -78,6 +95,7 @@ internal class TestHand(
 
     override fun DrawScope.over(sight: PlaceSight) {
         val size = size
+        looked = true
         picture = { name ->
             val at =
                 StoreRoomPlace.scene.holds

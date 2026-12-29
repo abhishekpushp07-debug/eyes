@@ -118,6 +118,15 @@ internal class PlaceScreenTest {
     }
 
     @Test
+    fun theDrawingIsNotCalledTheModelWhileTheModelIsNotReady() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.MODEL))) {
+            assertTrue("Plan" in chosen() && "Model" !in chosen())
+            firstFrame()
+            assertTrue("Model" in chosen() && "Plan" !in chosen())
+        }
+    }
+
+    @Test
     fun theOwnLetterLooksStraightAheadAgainAndAPinchIsAStepLikeAnyOther() {
         PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
             firstFrame()

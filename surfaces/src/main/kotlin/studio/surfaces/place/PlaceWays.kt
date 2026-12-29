@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import studio.kernel.Lexicon
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlaceRef
@@ -23,9 +25,12 @@ import studio.ui.phone.plan.pins
 
 private const val ONE = 1
 
-/** Where he can go. Exactly one of the first row is chosen, and none of them ever does nothing. */
+/** Where he can go. Of the first row exactly the one that he sees now is chosen, and none of them ever does nothing. */
 @Composable
-internal fun PlaceWays(page: PlacePage) {
+internal fun PlaceWays(
+    page: PlacePage,
+    seen: Showing = page.hand.state.at.showing,
+) {
     val state = page.hand.state
     val at = state.at
     val words = Studio.lexicon
@@ -37,13 +42,13 @@ internal fun PlaceWays(page: PlacePage) {
     ) {
         FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
             for (stand in page.place.stands) {
-                val here = at.showing == Showing.ROOM && at.stand == stand.id
+                val here = seen == Showing.ROOM && at.stand == stand.id
                 Way(letters.getValue(stand.id), here, stand.label) { page.go(stand.id) }
             }
             if (state.tier == PlaceTier.FULL) {
-                Way(words.text(P68Words.MODEL), at.showing == Showing.MODEL) { page.show(Showing.MODEL) }
+                Way(words.text(P68Words.MODEL), seen == Showing.MODEL) { page.show(Showing.MODEL) }
             }
-            Way(words.text(P68Words.PLAN), at.showing == Showing.PLAN) { page.show(Showing.PLAN) }
+            Way(words.text(P68Words.PLAN), seen == Showing.PLAN) { page.show(Showing.PLAN) }
         }
         if (page.place.floors.size > ONE) {
             FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
@@ -76,13 +81,16 @@ private fun Way(
     go: () -> Unit,
 ) {
     val colors = Studio.colors
+    val type = Studio.type.label
+    val style = remember(type) { type.copy(textAlign = TextAlign.Center) }
     Pressable(go, Modifier.semantics { selected = chosen }, description = said) {
         Text(
             name,
             Modifier
                 .background(if (chosen) colors.accent else colors.surface2, Studio.shapes.pill)
-                .padding(Studio.dimens.space12),
-            Studio.type.label,
+                .padding(Studio.dimens.space12)
+                .widthIn(min = Studio.dimens.space16),
+            style,
             if (chosen) colors.onAccent else colors.onSurfaceHigh,
         )
     }

@@ -34,12 +34,16 @@ internal fun PlaceScreen(
     val inside = rememberSaveable(place.id.value) { mutableStateOf(false) }
     val page = remember(place, media, hand) { PlacePage(place, media, hand, enters = !inside.value) }
     LaunchedEffect(page) { inside.value = true }
+    val at = hand.state.at
+    val model = rememberModel(page)
+    // Until the model can be seen the drawing stands in its place, and nobody shall take one for the other.
+    val waits = at.showing == Showing.MODEL && !model.shows()
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Box(Modifier.fillMaxWidth().weight(WHOLE)) {
-            PlacePicture(page, Modifier.matchParentSize())
+            PlacePicture(page, model, waits, Modifier.matchParentSize())
             over()
         }
-        PlaceWays(page)
+        PlaceWays(page, if (waits) Showing.PLAN else at.showing)
         below()
     }
 }
