@@ -1,7 +1,58 @@
+@file:UseSerializers(SavedPinId::class, SavedThreadId::class)
+
 package studio.engine.world
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import studio.engine.save.SavedList
+import studio.engine.save.SavedMap
+import studio.engine.save.SavedPinId
+import studio.engine.save.SavedSet
+import studio.engine.save.SavedThreadId
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
+
+@Serializable
+internal data class PinUse(
+    val interaction: Int,
+    @get:JvmSynthetic internal val result: ChoiceResult,
+    val episode: Int,
+) {
+    override fun toString(): String = "PinUse(interaction=$interaction, episode=$episode)"
+}
+
+@Serializable
+public data class PlayerPin(
+    val thread: ThreadId,
+    val seq: Int,
+    val episode: Int,
+)
+
+@Serializable
+@ConsistentCopyVisibility
+public data class PinState internal constructor(
+    val grantedSeq: Int,
+    val source: String? = null,
+    @Serializable(with = SavedList::class)
+    internal val usedIn: PersistentList<PinUse> = persistentListOf(),
+)
+
+@Serializable
+public data class Inventory(
+    @Serializable(with = SavedMap::class)
+    val pins: PersistentMap<PinId, PinState> = persistentMapOf(),
+    @Serializable(with = SavedSet::class)
+    val playerPins: PersistentSet<PlayerPin> = persistentSetOf(),
+) {
+    public operator fun contains(pin: PinId): Boolean = pin in pins
+}
 
 internal fun Inventory.grant(
     pin: PinId,
