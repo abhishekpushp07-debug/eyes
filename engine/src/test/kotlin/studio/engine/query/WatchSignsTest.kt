@@ -10,6 +10,7 @@ import studio.engine.query.Watch.Sign.ALONE
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -73,6 +74,16 @@ internal class WatchSignsTest {
         assertEquals("ll", played(linked, say(PLAYER), say(PLAYER)).signs())
         assertEquals("l.", played(linked, say(PLAYER), pill("call.missed", "who" to "Ona")).signs())
         assertEquals("l.", played(linked, say(PLAYER), pill("msg.deleted", "who" to "Ona")).signs())
+        assertEquals(
+            "lll",
+            played(linked, say(PLAYER), pill("reminder"), pill("app.notice")).signs(),
+            "not in this chat",
+        )
+        val taken = played(linked, say(PLAYER), say(PLAYER))
+        assertNull(
+            taken.of(taken.frame().deleting(ONA_CHAT, 2)).sign(ONA_CHAT),
+            "the one before does not light up again",
+        )
         val monday = StoryInstant(StoryDate(2020, 3, 2), StoryClock(1_430))
         val elsewhere = arrayOf(inThread(TOVE_CHAT), say(TOVE, at = monday + 700L), say(TOVE, at = monday + 1_500L))
         assertEquals("lll", played(linked, say(PLAYER, at = monday), *elsewhere).signs(), "the next day")
@@ -177,6 +188,9 @@ internal class WatchSignsTest {
         assertEquals(0, opened(story.frame().copy(status = SessionStatus.EPISODE_ENDED)))
         assertEquals(1, played(mine, say(ONA), thread = CLUB).at().openedElsewhere(CLUB))
         assertEquals(0, played(mine, say(ONA), thread = OLD_CHAT).at().openedElsewhere(OLD_CHAT))
+        val scrolls = played(listOf(rule(through = PLAYER, past = true)), say(ONA))
+        val seeded = scrolls.frame().rows(ONA_CHAT) { rows -> rows.map { (it as Item.Bubble).copy(seq = -3) } + rows }
+        assertEquals(1, opened(seeded), "old messages are on no badge")
         val others = listOf(rule(), rule("app", through = PLAYER, way = WatchWay.GRANTED))
         assertEquals(0, played(others, say(ONA)).at().openedElsewhere(ONA_CHAT))
     }

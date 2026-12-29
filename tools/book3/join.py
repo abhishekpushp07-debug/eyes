@@ -46,5 +46,9 @@ for n in range(1, 16):
         print("     ", line[:150])
     files = git("diff", "--name-only", f"{JOINED}...{ref}").splitlines()
     foreign = [(owner(f), f) for f in files if owner(f) not in (None, crew)]
+    # A file that a crew only carries because it merged the owner's branch is the owner's work, some commits old at most.
+    touched = set(git("log", "--no-merges", "--format=", "--name-only", f"{JOINED}..{ref}",
+                      *(f"^origin/book3/s{o:02}" for o in range(1, 16) if o != n)).splitlines())
+    foreign = [(who, f) for who, f in foreign if f in touched]
     for who, f in foreign:
         print(f"      ! {f} belongs to {who}")

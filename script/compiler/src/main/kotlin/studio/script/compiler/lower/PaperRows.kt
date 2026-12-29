@@ -73,7 +73,7 @@ internal class PaperRows(
                     clock?.let { from.next(it) }
                 }
             }
-        return PaperLine(number, from, Held(paper.subject.name, by, from, until))
+        return PaperLine(number, from, Held(paper.subject.name, by, from, until, paper.given))
     }
 
     private fun person(
