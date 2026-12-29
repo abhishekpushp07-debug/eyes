@@ -101,7 +101,7 @@ internal class MediaGate(
     }
 }
 
-/** Question and option, counted from nought, that only the better form of this row could answer. */
+/** Question and option, counted from nought, that need the better form of this row. */
 internal fun MediaRow.unanswerable(pack: EpisodePack): List<Pair<Int, Int>> =
     questions.flatMap { question ->
         val options = pack.interactions[question].options

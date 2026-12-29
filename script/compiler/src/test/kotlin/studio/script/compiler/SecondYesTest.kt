@@ -109,7 +109,7 @@ internal class SecondYesTest {
             "a story that has changed",
         )
         val swapped = answered("yes").apply(again(lamp, crate)).problemsOrEmpty().single()
-        assertContains(swapped.message, "right with an earlier wrong answer")
+        assertContains(swapped.message, "right where an earlier answer was wrong")
     }
 
     @Test

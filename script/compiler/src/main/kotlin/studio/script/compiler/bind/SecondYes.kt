@@ -120,7 +120,7 @@ internal class SecondYes(
 
             said == Said.YES && now?.gives(
                 earlier,
-            ) != true -> "would be right with an earlier wrong answer. Bind it otherwise."
+            ) != true -> "would be right where an earlier answer was wrong. Bind it otherwise."
 
             said != Said.YES && same && now != earlier -> "was bound a second time without a yes."
 
