@@ -8,7 +8,10 @@ import studio.kernel.StoryDate
 import studio.kernel.TitleId
 import studio.script.cli.DiffSince.Episode
 import studio.script.cli.DiffSince.Revision
+import studio.script.cli.DiffSince.Script
 import studio.script.cli.DiffSince.Text
+import studio.script.cli.Handoff.Ids
+import studio.script.cli.Handoff.Kind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -20,6 +23,8 @@ import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DiffSinceTest {
@@ -88,6 +93,16 @@ class DiffSinceTest {
     }
 
     @Test
+    fun removedProducerStillNamesTheRemovalWhenItBreaksTheSeason() {
+        val producer = episode(1, listOf(Op.Grant(pin)))
+        val reader = episode(2, answers = listOf(OptionDef("A", pins = listOf(pin))))
+        val lines = report(revision(producer, reader), revision(reader))
+        assertTrue("BREAKING" in lines.first())
+        assertTrue("- s1/e1 to s1/e2 removed pin p" in lines)
+        assertTrue(lines.any { "s1/e1" in it && "episode removed" in it })
+    }
+
+    @Test
     fun missingFlagForANewReaderBreaksButEarlierAndOtherSeasonReadersDoNot() {
         val read = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(flag, true))), 1)
         val first = episode(1, listOf(read, line))
@@ -153,5 +168,102 @@ class DiffSinceTest {
         assertEquals(1, DiffSince { null }.run(args, lines::add))
         assertEquals(1, DiffSince { throw IOException("local") }.run(args, lines::add))
         assertTrue(lines.isEmpty())
+    }
+
+    private val tag = Handoff.Tag("tag1", Handoff.Revision())
+    private val current = Handoff.Revision(tag)
+
+    private fun Episode.source(id: String, version: String = "v1") = copy(script = Script(id, version))
+
+    private fun compare(old: Revision, now: Revision) =
+        DiffSince { old to now }.project(tag.id, tag.revision, current)
+
+    @Test
+    fun sourceIdentitySurvivesIdenticalPacksAndEqualInventoryCounts() {
+        val old = revision(episode(1).source("a"), episode(2).source("b"), episode(3).source("c"))
+            .copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(episode(3).source("c"), episode(2).source("d"), episode(1).source("a", "v2"))
+            .copy(occurrence = current)
+        val result = assertNotNull(compare(old, now))
+        assertEquals(listOf("a", "b", "d"), result.changedScripts)
+        assertEquals(listOf("b"), result.removedScripts)
+        assertFalse(result.seasonBreak)
+        assertEquals("- No changes reported", result.lines.last())
+        val reordered = old.copy(episodes = old.episodes.reversed(), occurrence = current)
+        assertEquals(emptyList(), assertNotNull(compare(old, reordered)).changedScripts)
+        val moved = revision(episode(1).source("b"), episode(2).source("a"), episode(3).source("c"))
+            .copy(occurrence = current)
+        assertEquals(listOf("a", "b"), assertNotNull(compare(old, moved)).changedScripts)
+    }
+
+    @Test
+    fun projectionNeedsDistinctPinnedOccurrencesAndEveryScriptWitness() {
+        val a = episode(1).source("a")
+        val old = revision(a).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(a).copy(occurrence = current)
+        val unopened = DiffSince { error("unexpected read") }
+        assertNull(unopened.project(tag.id, current, current))
+        assertNull(unopened.project("../tag", tag.revision, current))
+        for (bad in listOf(
+            old.copy(occurrence = null), old.copy(occurrence = Handoff.Revision()), old.copy(tag = "tag2"),
+            old.copy(episodes = listOf(episode(1))), old.copy(episodes = listOf(a, episode(2).source("a"))),
+        )) assertNull(compare(bad, now))
+        for (bad in listOf(
+            now.copy(occurrence = Handoff.Revision(tag)), now.copy(episodes = listOf(episode(1))),
+            now.copy(episodes = listOf(a.source("a", " "))), now.copy(episodes = listOf(a.source("b/c"))),
+            now.copy(assetBytes = mapOf("bad" to -1L)),
+        )) assertNull(compare(old, bad))
+    }
+
+    @Test
+    fun stableScriptsDoNotHideABreakInCompiledAnswers() {
+        val options = listOf(OptionDef("A"), OptionDef("B"))
+        val old = revision(episode(1, answers = options).source("a")).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(episode(1, answers = options.reversed()).source("a")).copy(occurrence = current)
+        val result = assertNotNull(compare(old, now))
+        assertTrue(result.seasonBreak)
+        assertEquals(emptyList(), result.changedScripts)
+    }
+
+    @Test
+    fun builderReconcilesRemovedAndChangedIdsAndRetainsAnExplicitBreak() {
+        val producer = episode(1, listOf(Op.Grant(pin))).source("a")
+        val reader = episode(2, answers = listOf(OptionDef("A", pins = listOf(pin))))
+        val old = revision(producer, reader.source("b")).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(reader.source("b", "v2")).copy(occurrence = current)
+        var claimed = emptyList<String>()
+        var reads = 0
+        val input = object : Handoff.Inputs {
+            override val revision = current
+            override fun current() = true
+            override fun expected(kind: Kind) = when (kind) {
+                Kind.CHANGED_SCRIPTS -> Ids(current, kind, claimed, tag)
+                Kind.DIFF -> Ids(current, kind, listOf(tag.id))
+                else -> Ids(current, kind, emptyList())
+            }
+            override fun listed(kind: Kind) = expected(kind)
+            override fun artLedger() = null
+            override fun owedPapers() = null
+            override fun paperWriting() = null
+            override fun paperScans() = null
+            override fun diff(): Handoff.Diff {
+                val result = assertNotNull(DiffSince { name ->
+                    assertEquals(tag.id, name)
+                    reads++
+                    old to now
+                }.project(tag.id, tag.revision, current))
+                assertEquals(listOf("a"), result.removedScripts)
+                val since = Handoff.Tag(result.tag, result.baseline)
+                val ids = Ids(result.current, Kind.CHANGED_SCRIPTS, result.changedScripts, since)
+                return Handoff.Diff(result.current, result.tag, result.seasonBreak, result.baseline, ids)
+            }
+        }
+        val builder = Handoff(current) { input }
+        for (mask in 0 until 8) {
+            claimed = listOf("c", "b", "a").filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+            val index = builder.index(listOf("--to", "builder"))
+            if (mask == 6) assertEquals(true, assertNotNull(index).seasonBreak) else assertNull(index)
+        }
+        assertEquals(8, reads)
     }
 }

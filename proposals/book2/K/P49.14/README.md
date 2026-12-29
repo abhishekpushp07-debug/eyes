@@ -5,6 +5,7 @@ Use proposals/book2/K in a checkout. Supply JDK 17+, existing Kotlin 2.5.0 and J
 jars and reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner checks both source
 hashes, keeps the P06.21 classifier without its file reader, and builds StructureHash over
 synthetic IR signatures. Its local envelope compares the complete shape string directly.
+It compiles the unmodified sibling P49.23 Handoff.kt only in the test module.
 
 Pass `--since <revision>` after the verb and a local line sink. The host must resolve an
 authorized revision name, enroll before reads and supply stable, verified baseline and
@@ -17,10 +18,30 @@ Status 2 means usage, 1 missing or invalid evidence, 0 a report, even for a seas
   locales appear. Use opaque ASCII identifiers without spaces. No story text enters output.
 - Same-season later readers in either revision count. Renames report the lost ID without
   guessing its successor. Position-only breaks still require signature. TEXT follows P06.21
-  and can include retiming. The final list omits unchanged episodes and asset reductions.
+  and can include retiming. Deleting a producer reports both the deletion and any break.
+  The final list omits unchanged episodes and asset reductions.
 
-Eight synthetic tests. P49.02 capture, P06.21 real pack reads, P42.05 matching, revision
-resolution, CLI registration, Gradle and release checks remain open. Preserve independent
-recovery and dispatch, CAST-01, LOG_ROW, level 0, 2D fallback, P25.25, owner GO, approved
-immutable P26.01, P26.25, independent P35 and P42 reviews, P42.25 GO and P50 owner GO.
+For the synthetic builder check, call `project(tag, baseline, current)` inside the serialized
+P49.23 diff read. Independently pin the authorized last tag and both distinct revision
+objects before enrollment. Set the baseline tag and each snapshot's occurrence to match.
+Keep both occurrences live throughout collection and discard on loss. The projection checks
+identities and tag on a single read. The host owns enrollment, liveness and retirement.
+
+- Supply one Script per episode in both revisions. Give it a unique opaque ID and stable
+  nonblank version for the exact source contents. The tag and script IDs use the builder's
+  `[a-z0-9][a-z0-9-]{0,47}` format. No paths or source text.
+- The sorted changedScripts list includes additions, removals, moves between episode slots
+  and version changes. A replacement with a new ID includes both IDs. Keep removedScripts as
+  explicit deletion metadata. Those IDs have no current payload. The P49.23 index alone
+  cannot convey that distinction. An empty list still requires complete source evidence.
+- The generated report and seasonBreak refer to the compiled revisions. Source edits can
+  leave packs equal. A binding change can affect a pack while the script stays unchanged.
+  Never infer changed script IDs or permission from the report or the exit code.
+
+Thirteen synthetic JVM tests, including eight builder subsets within one test. P49.02
+capture, P06.21 real pack reads, P42.05 matching, trusted revision and source resolution,
+archive handling, CLI registration, Gradle and release checks remain open. Preserve F0
+inventory and enrollment, H3 recovery and dispatch, CAST-01, LOG_ROW, level 0, 2D fallback,
+P25.25, owner GO, approved immutable P26.01, P26.25, independent P35 and P42 reviews,
+P42.25 GO and P50 owner GO.
 No title, approval, integration or ledger evidence.

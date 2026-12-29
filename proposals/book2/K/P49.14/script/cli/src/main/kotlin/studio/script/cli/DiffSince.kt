@@ -11,29 +11,71 @@ internal class DiffSince(
     // The extractor supplies explicit one-to-one matches against this exact baseline.
     data class Text(val previousKey: String? = null, val staleIn: Set<String> = emptySet())
 
-    data class Episode(val pack: EpisodePack, val keys: Map<String, Text>)
+    // Script identity and content evidence are independent of the compiled episode.
+    data class Script(val id: String, val version: String)
+
+    data class Episode(val pack: EpisodePack, val keys: Map<String, Text>, val script: Script? = null)
 
     data class Revision(
         val episodes: List<Episode>,
         val titleKeys: Map<String, Text>,
         val assetBytes: Map<String, Long>,
+        val occurrence: Any? = null,
+        val tag: String? = null,
+    )
+
+    class Projection<T : Any>(
+        val tag: String,
+        val baseline: T,
+        val current: T,
+        val changedScripts: List<String>,
+        val removedScripts: List<String>,
+        val seasonBreak: Boolean,
+        val lines: List<String>,
     )
 
     fun run(args: List<String>, write: (String) -> Unit): Int {
         if (args.size != 2 || args.first() != "--since" || !revision.matches(args.last())) return 2
-        val lines = try {
-            val (before, after) = resolve(args.last()) ?: return 1
-            report(before, after)
-        } catch (_: IllegalArgumentException) {
-            return 1
-        } catch (_: IOException) {
-            return 1
-        }
-        lines.forEach(write)
+        val result = read(args.last(), ::report) ?: return 1
+        result.lines.forEach(write)
         return 0
     }
 
-    private fun report(before: Revision, after: Revision): List<String> {
+    /** The serialized host checks liveness on both sides of this single read. */
+    fun <T : Any> project(tag: String, baseline: T, current: T): Projection<T>? {
+        if (!scriptId.matches(tag) || baseline === current) return null
+        return read(tag) { before, after ->
+            require(before.tag == tag && before.occurrence === baseline && after.occurrence === current)
+            val old = before.scripts()
+            val now = after.scripts()
+            val removed = (old.keys - now.keys).sorted()
+            val changed = (old.keys + now.keys).filter { old[it] != now[it] }.sorted()
+            val result = report(before, after)
+            Projection(tag, baseline, current, changed, removed, result.seasonBreak, result.lines)
+        }
+    }
+
+    private fun Revision.scripts() = episodes.associate { episode ->
+        val script = requireNotNull(episode.script)
+        require(scriptId.matches(script.id) && script.version.isNotBlank())
+        val header = episode.pack.header
+        script.id to Triple(header.season.value, header.episode, script.version)
+    }.also { require(it.size == episodes.size) }
+
+    private fun <T> read(name: String, compare: (Revision, Revision) -> T): T? {
+        return try {
+            val (before, after) = resolve(name) ?: return null
+            compare(before, after)
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    private class Report(val lines: List<String>, val seasonBreak: Boolean)
+
+    private fun report(before: Revision, after: Revision): Report {
         val title = requireNotNull(before.episodes.firstOrNull()?.pack?.header?.title)
         fun index(input: Revision): Map<Pair<String, Int>, Episode> {
             require(input.episodes.isNotEmpty())
@@ -49,6 +91,7 @@ internal class DiffSince(
         val order = (old.keys + now.keys).sortedWith(compareBy({ it.first }, { it.second }))
         val notes = mutableListOf<String>()
         val lines = mutableListOf<String>()
+        var seasonBreak = false
         for (key in order) {
             val name = "${key.first}/e${key.second}"
             val a = old[key]?.pack
@@ -67,6 +110,8 @@ internal class DiffSince(
             lines += row
             if (kind != DiffKind.SAME) notes += row
             if (kind == DiffKind.BREAKING) {
+                seasonBreak = true
+                if (b == null) notes += "$name episode removed"
                 val flags = a.flags() - b.flags()
                 val pins = a.pins() - b.pins()
                 for (reader in readers) {
@@ -95,7 +140,7 @@ internal class DiffSince(
         }
         lines += "Change notes"
         lines += notes.distinct().ifEmpty { listOf("No changes reported") }.map { "- $it" }
-        return lines
+        return Report(lines, seasonBreak)
     }
 
     private fun EpisodePack?.flags() = this?.interactions.orEmpty().flatMap { it.options }.flatMap { it.flags }.toSet()
@@ -126,5 +171,6 @@ internal class DiffSince(
     }
 
     private val revision = Regex("[A-Za-z0-9][A-Za-z0-9._/~-]*")
+    private val scriptId = Regex("[a-z0-9][a-z0-9-]{0,47}")
     private val token = Regex("[A-Za-z0-9_./:#@+-]+")
 }

@@ -77,6 +77,9 @@ compiler=("${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 "${compiler[@]}" -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/model" \
     "$out"/{Kernel,Model,StructureHash,Envelope}.kt
 "${compiler[@]}" -classpath "$out/model:$jars" -d "$out/check" "$out/Diff.kt" \
-    "$root/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt" \
+    "$root/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt"
+# Only the synthetic test fixture sees the downstream handoff contract.
+"${compiler[@]}" -classpath "$out/model:$out/check:$jars" -Xfriend-paths="$out/check" -d "$out/tests" \
+    "$root/../P49.23/script/cli/src/main/kotlin/studio/script/cli/Handoff.kt" \
     "$root/script/cli/src/test/kotlin/studio/script/cli/DiffSinceTest.kt"
-"${jvm[@]}" -cp "$out/check:$out/model:$jars" org.junit.runner.JUnitCore studio.script.cli.DiffSinceTest
+"${jvm[@]}" -cp "$out/tests:$out/check:$out/model:$jars" org.junit.runner.JUnitCore studio.script.cli.DiffSinceTest
