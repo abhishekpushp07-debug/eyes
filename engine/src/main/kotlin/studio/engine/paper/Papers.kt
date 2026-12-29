@@ -10,6 +10,7 @@ import studio.engine.query.filePage
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
@@ -59,7 +60,8 @@ public object Papers {
 
     /**
      * [form] is the word of the binding: hand, machine, light, layers, fit or bars. [held] is the paper it calls the earlier
-     * one. [others] are the later one or, for a fit, every revealed paper that could belong to the held one.
+     * one. [others] are the later one or, for a fit, every revealed paper that could belong to the held one, a right one
+     * among them.
      */
     public class Question(
         public val form: String,
@@ -93,7 +95,14 @@ public object Papers {
         val form = fields.word("form") ?: return null
         val held = fields.word("earlier")?.let { desk.sheet(AssetId(it)) } ?: return null
         val later = fields.word("later")?.let { desk.sheet(AssetId(it)) ?: return null }
-        val others = if (form == FIT) desk.partners(held) else listOfNotNull(later)
+        val others =
+            if (form ==
+                FIT
+            ) {
+                desk.partners(held).orWait(desk.pack.right(prompt.index))
+            } else {
+                listOfNotNull(later)
+            }
         return Question(form, held, others, fields.words(), desk.pack.owed(prompt.index)).takeIf {
             NEEDS[form]?.invoke(it) ==
                 true
@@ -157,6 +166,17 @@ private fun TitleSession.desk(frame: SessionState): RevealedPapers? {
     val records = PAPERS.of(pack) ?: return null
     return revealedFiles(frame)?.let { RevealedPapers(pack, it.files, records) }
 }
+
+/** Among wrong pieces alone he could only be wrong. The question waits for its table until a right one has come. */
+private fun List<Papers.Sheet>.orWait(right: List<Target>): List<Papers.Sheet> =
+    takeIf { pieces -> pieces.any { Target.File(it.file) in right } }.orEmpty()
+
+private fun EpisodePack.right(question: Int): List<Target> =
+    interactions[question]
+        .options
+        .filter { it.result != ChoiceResult.WRONG }
+        .flatMap { it.targets }
+        .map { (it as? Target.Against)?.target ?: it }
 
 private fun EpisodePack.owed(question: Int): Int =
     interactions[question]

@@ -14,7 +14,13 @@ import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.check.SeasonCheck
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.place
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Written
+import studio.script.model.ContactKind
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.story.PaperSheet
 import studio.script.model.story.PaperTable
 import studio.script.model.story.StoryTable
@@ -40,12 +46,16 @@ internal object PaperRules : SeasonCheck {
                 .getOrNull()
                 ?.files
                 .orEmpty()
+        val roads = input.roads()
         return input.tree.episodes.zip(input.episodes).flatMap { (episode, lowered) ->
             val overrides = episode.bindings.overrides
             val pages = overrides.file?.pages(files).orEmpty()
             val papers = lowered.tables.of(writtenPapers)
             val records = papers?.records(pages).orEmpty()
-            papers?.faults(pages).orEmpty().ifEmpty { PaperChecks.problems(records) + overrides.questions(records) }
+            papers?.faults(pages).orEmpty().ifEmpty {
+                PaperChecks.problems(records) +
+                    overrides.questions(records, lowered, roads)
+            }
         }
     }
 
@@ -67,13 +77,29 @@ internal object PaperRules : SeasonCheck {
             }
         }
 
-    private fun Overrides.questions(records: List<PaperRecord>): List<Problem> {
+    private fun Overrides.questions(
+        records: List<PaperRecord>,
+        episode: LoweredEpisode,
+        roads: PaperRoads?,
+    ): List<Problem> {
         val desk = PaperQuestions(records.associateBy(PaperRecord::file))
-        return choices.values.flatMap { choice ->
+        return choices.flatMap { (line, choice) ->
             val answers = choice.item.options.flatMap { targets[it.ref].orEmpty() }
-            answers.mapNotNull { desk.fault(choice.block, it) }
+            answers.mapNotNull { desk.fault(choice.block, it) }.ifEmpty {
+                val place = episode.place(line) ?: return@ifEmpty emptyList()
+                val needs = desk.needs(choice.block, episode.pack.options(place.op))
+                roads?.problems(choice.block.ref, place, needs).orEmpty()
+            }
         }
     }
+
+    private fun EpisodePack.options(pc: Int): List<OptionDef> =
+        (ops[pc] as? Op.Ask)?.let { interactions[it.interaction].options }.orEmpty()
+
+    private fun SeasonInput.roads(): PaperRoads? =
+        source.cast.contacts
+            .singleOrNull { it.kind == ContactKind.ME }
+            ?.let { PaperRoads(this, it.id) }
 
     private fun path(file: String) = "${PaperTable.NAME}.$file"
 }
