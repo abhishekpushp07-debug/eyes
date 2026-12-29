@@ -2,31 +2,26 @@ package studio.surfaces.place
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
-import org.robolectric.Shadows.shadowOf
 import studio.engine.place.Places.Ask
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.fake.FakePlace
@@ -41,13 +36,11 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plan.PlanLayout
 import studio.ui.testkit.ViewFrames
-import java.time.Duration
 
 private const val WIDTH = 360
 private const val HEIGHT = 640
 private const val SETTLE_MS = 700L
 private const val ONE_FRAME = 16L
-private const val FRAMES = 5
 private const val FIRST = 0
 private const val HALF = 2f
 
@@ -55,24 +48,6 @@ private const val HALF = 2f
 @Composable
 internal fun InWords(page: @Composable () -> Unit) {
     CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
-}
-
-/**
- * A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first.
- * A looper that was cleared after another test has lost the message by which Compose hears of a change: it is told here.
- */
-@Composable
-internal fun Settled(page: @Composable () -> Unit) {
-    val view = LocalView.current
-    page()
-    LaunchedEffect(view) {
-        view.post {
-            repeat(FRAMES) {
-                Snapshot.sendApplyNotifications()
-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ONE_FRAME))
-            }
-        }
-    }
 }
 
 /** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
@@ -137,15 +112,18 @@ internal class PlaceDesk(
 ) {
     val model: FakePlace get() = checkNotNull(scene?.lastPlace)
 
-    fun pass(ms: Long = SETTLE_MS) {
+    /** What is to be seen after this time. */
+    fun pass(ms: Long = SETTLE_MS): Bitmap {
         frames.advance(ms)
         view.measure(
             MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
         )
         view.layout(FIRST, FIRST, WIDTH, HEIGHT)
-        view.draw(Canvas(Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)))
+        val seen = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(seen))
         frames.advance(ONE_FRAME)
+        return seen
     }
 
     fun nodes(): List<SemanticsNode> {

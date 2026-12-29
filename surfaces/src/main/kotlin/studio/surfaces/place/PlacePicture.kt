@@ -83,7 +83,7 @@ internal fun PlacePicture(
     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
     Moves(page, model, pictures, shot, waits)
     Box(modifier.clipToBounds()) {
-        if (model != null) ModelView(page, model.viewer, hidden = covered && ready)
+        if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
         if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
     }
@@ -151,6 +151,7 @@ internal fun rememberModel(page: PlacePage): OpenModel? {
 private fun BoxScope.ModelView(
     page: PlacePage,
     viewer: PlaceViewer,
+    ready: Boolean,
     hidden: Boolean,
 ) {
     val state = page.hand.state
@@ -162,7 +163,9 @@ private fun BoxScope.ModelView(
     }
     val hand =
         Modifier.placeGestures(viewer, Studio.reduceMotion) { x, y -> page.hand.touch(viewer.pick(x, y)) }
-    Box(Modifier.matchParentSize().background(Color(PLACE_BACKDROP)).say(page.place.label)) {
+    // Its sky comes with it. Before that a light ground would flash in the dark theme.
+    val ground = if (ready) Color(PLACE_BACKDROP) else Studio.colors.surface0
+    Box(Modifier.matchParentSize().background(ground).say(page.place.label)) {
         SceneSurface({ viewer }, Modifier.matchParentSize().then(hand), visible = !hidden)
         Canvas(Modifier.matchParentSize()) { with(page.hand) { over(sight.value) } }
     }
