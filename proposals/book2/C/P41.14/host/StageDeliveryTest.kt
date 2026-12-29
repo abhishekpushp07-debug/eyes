@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import studio.apps.stream.StreamDirector
 import studio.engine.director.RealtimeRun
 import studio.engine.director.StoryInstant
 import studio.platform.a11y.ComfortPort
@@ -22,7 +23,26 @@ import studio.render.fx.stream.StreamEffects.Cue
 private fun director() = RealtimeRun(60_000, StoryInstant(100),
     listOf(RealtimeRun.Cue(4, 100), RealtimeRun.Cue(8, 500)))
 
-private fun resumed(file: Path, phone: ComfortPort, input: MutableStateFlow<ComfortSnapshot>) {
+private class Slot : RealtimeRun.Handoff {
+    private var state: RealtimeRun.Snapshot? = null
+    private var published = false
+
+    override fun publish(snapshot: RealtimeRun.Snapshot): Boolean {
+        if (published) return false
+        published = true
+        state = snapshot.copy(events = snapshot.events.map {
+            when (it) {
+                is RealtimeRun.Reveal -> it.copy()
+                is RealtimeRun.Decision -> it.copy()
+            }
+        })
+        return true
+    }
+
+    override fun claim() = state.also { state = null }
+}
+
+private fun resumed(file: Path, phone: ComfortPort, input: MutableStateFlow<ComfortSnapshot>, transfer: Boolean) {
     val flags = listOf(null, false, true)
     var cases = 0
     for (motion in Follow.entries) {
@@ -32,8 +52,9 @@ private fun resumed(file: Path, phone: ComfortPort, input: MutableStateFlow<Comf
             input.value = ComfortSnapshot(animationsOff = system)
             val restored = SettingsV2(file)
             val run = director()
-            val delivery = StageDelivery(run)
-            val first = checkNotNull(run.restore(run.checkpoint(), 900))
+            val visit = StreamDirector(run)
+            val delivery = if (transfer) StageDelivery(visit::sample, visit::reveals) else StageDelivery(run)
+            val first = checkNotNull(visit.attach(900))
             val view = checkNotNull(delivery.attach(first, restored, phone) { override })
             val safe = motion == Follow.On || (motion == Follow.System && system == true) || override == true
             val start = checkNotNull(view.frame(run.checkpoint()))
@@ -45,24 +66,81 @@ private fun resumed(file: Path, phone: ComfortPort, input: MutableStateFlow<Comf
             check(entry.freezeField == safe && entry.channel(1.0) == if (safe) 0.5 else 0.8)
             check(first.tick(1200))
             val before = checkNotNull(view.frame(run.checkpoint()))
-            val paused = checkNotNull(first.pause(1200))
+            check(visit.pause(first, 1200))
+            val paused = run.checkpoint()
             check(view.frame(paused) == null)
-            val second = checkNotNull(run.restore(paused, 0))
-            val replacement = checkNotNull(delivery.attach(second, SettingsV2(file), phone) { override })
+            if (transfer) {
+                val slot = Slot()
+                check(visit.replace(null, slot) && slot.claim() == null)
+            }
+            val second = checkNotNull(visit.attach(0))
+            val reopened = SettingsV2(file)
+            val replacement = checkNotNull(delivery.attach(second, reopened, phone) { override })
             check(delivery.attach(first, restored, phone) == null)
-            check(view.frame(run.checkpoint(), Event(1, Cue.Cut, reveal)) == null)
+            val latest = checkNotNull(visit.sample(second))
+            val fresh = visit.reveals().single()
+            check(latest.activeMs == 300L && fresh == reveal && (fresh !== reveal) == transfer)
+            check(view.frame(latest, Event(1, Cue.Cut, fresh)) == null)
             view.detach()
-            val after = checkNotNull(replacement.frame(run.checkpoint(), Event(0, Cue.WhiteOut, reveal)))
+            check(replacement.frame(paused) == null)
+            if (transfer) check(replacement.frame(latest, white) == null)
+            check(replacement.frame(latest, Event(0, Cue.WhiteOut, fresh.copy())) == null)
+            val after = checkNotNull(replacement.frame(latest, Event(0, Cue.WhiteOut, fresh)))
             check(after.channel(0.0) == before.channel(0.0) && after.channel(1.0) == before.channel(1.0))
             check(second.tick(200))
-            val advanced = checkNotNull(replacement.frame(run.checkpoint()))
+            val advanced = checkNotNull(replacement.frame(checkNotNull(visit.sample(second))))
             check(abs(advanced.channel(0.0) - if (safe) 0.2 else 0.68) < 1e-10)
-            check(restored.changes.value == 0L && restored.get(ClockTiming) == ClockChoice.Untimed)
+            check(reopened.changes.value == 0L && reopened.get(ClockTiming) == ClockChoice.Untimed)
             check(saved.contentEquals(Files.readAllBytes(file)))
             cases++
         }
     }
-    println("StageDelivery: $cases restored motion, phone and flash choices, pause and host changes, no writes")
+    println("StageDelivery: $cases pause/restore, transfer=$transfer, reopened settings, no writes")
+}
+
+private fun activeTransfer(file: Path, phone: ComfortPort) {
+    val settings = SettingsV2(file)
+    settings.set(ReduceMotion, Follow.Off)
+    val run = RealtimeRun(60_000, StoryInstant(1), listOf(RealtimeRun.Cue(2, 10), RealtimeRun.Cue(1, 10)))
+    val visit = StreamDirector(run)
+    val delivery = StageDelivery(visit::sample, visit::reveals)
+    val owner = checkNotNull(visit.attach(0))
+    val slot = Slot()
+    var transfer = false
+    val view = checkNotNull(delivery.attach(owner, settings, phone) {
+        if (transfer) check(visit.replace(owner, slot))
+        null
+    })
+    check(owner.tick(210))
+    val sample = checkNotNull(visit.sample(owner))
+    val last = visit.reveals().last()
+    val white = Event(0, Cue.WhiteOut, last)
+    check(checkNotNull(view.frame(sample, white)).channel(1.0) == 0.8)
+    settings.set(ReduceMotion, Follow.On)
+    val clamp = checkNotNull(view.frame(sample))
+    check(clamp.freezeField && clamp.channel(1.0) == 0.5)
+    check(owner.tick(410))
+    val before = checkNotNull(visit.sample(owner))
+    transfer = true
+    check(view.frame(before, Event(1, Cue.Cut, last)) == null)
+    settings.set(ReduceMotion, Follow.Off)
+    val bytes = Files.readAllBytes(file)
+    val next = checkNotNull(visit.attach(9000))
+    val restored = checkNotNull(delivery.attach(next, SettingsV2(file), phone))
+    val now = checkNotNull(visit.sample(next))
+    val (older, current) = visit.reveals()
+    check(now.activeMs == 410L && !visit.replace(next, slot))
+    check(restored.frame(now, Event(1, Cue.Cut, older)) == null)
+    check(restored.frame(now, Event(0, Cue.LightsDown, current)) == null)
+    check(restored.frame(now, Event(1, Cue.Cut, last)) == null)
+    val fade = checkNotNull(restored.frame(now))
+    check(fade.freezeField && abs(fade.channel(1.0) - 0.4) < 1e-10)
+    check(next.tick(9800))
+    val end = checkNotNull(visit.sample(next))
+    check(checkNotNull(restored.frame(end)).channel(1.0) == 0.0)
+    check(checkNotNull(restored.frame(end, Event(1, Cue.Cut, current))).mark("live", "ended") == "ended")
+    check(bytes.contentEquals(Files.readAllBytes(file)))
+    println("StageDelivery: active transfer during policy read, refused republish, ordered ties and retained fade")
 }
 
 private fun transitions(file: Path, phone: ComfortPort, input: MutableStateFlow<ComfortSnapshot>) {
@@ -123,8 +201,10 @@ fun main() {
         Files.writeString(file, "schema=2\nclockTiming=Untimed\n")
         val input = MutableStateFlow(ComfortSnapshot())
         val phone = ComfortPort(scope, input)
-        resumed(file, phone, input)
+        resumed(file, phone, input, transfer = false)
+        resumed(file, phone, input, transfer = true)
         transitions(file, phone, input)
+        activeTransfer(file, phone)
     } finally {
         scope.cancel()
         Files.deleteIfExists(file)
