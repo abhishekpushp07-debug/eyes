@@ -94,7 +94,9 @@ internal class BookWordsTest {
     fun nobodyIsHisOwnWitnessAndALongStayIsNearAtBothEnds() {
         val seen = CLUE.replace("28 Feb 2028", "3 Jan 2014")
         val twice = seen + CLUE.replace("28 Feb 2028", "4 Jan 2014")
-        assertContains(title.refused(twice).first, "nothing else")
+        assertEquals(TWO, title.read(twice).problemsOrEmpty().count { "nothing else" in it.message })
+        val slip = fact("line(note, 3)", "who = \"kit\"\nat = \"28 Feb 2018 · 21:07\"")
+        for (good in listOf(LINE + slip, CLUE + seen)) assertContains(title.refused(good).first, "nothing else")
         val stay = CLUE.replace("28 Feb 2028", "1 Feb 2018") + "lasts = 44640\n"
         val after = fact("pin(P02)", "who = \"kit\"\nat = \"5 Mar 2018 · 01:10\"")
         for (book in listOf(stay + after, after + stay)) assertEquals(TWO, title.book(book).facts.size)

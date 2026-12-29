@@ -104,24 +104,21 @@ internal class TimelineReader(
 
     /**
      * A slip in a date would make the night years long. Nothing tells of a day after the one on which it is found, and
-     * an old night has more than one witness, so a witness alone in another year is a slip. All rows of a paper stand
-     * under one date: together they are one witness, and what is wrong with it is told once.
+     * an old night has more than one witness, so a witness alone in another year is a slip. What a paper prints
+     * itself stands under one date and is told once; a day that the writer has written stands for itself.
      */
     private fun alone(facts: List<BookFact>) {
-        for ((witness, words) in facts.groupBy { it.witness }) {
-            val noon = sources.noon(words.first().found.home)
-            val others = facts.filter { it.witness != witness }.map { it.fact }
+        for (words in facts.groupBy { it.witness to it.writtenDay }.values) {
+            val first = words.first()
+            val noon = sources.noon(first.found.home)
+            val others = facts.filter { it.witness != first.witness }.map { it.fact }
             val late = words.find { it.fact.last > noon + TWO_DAYS.toLong() }
             if (late != null) {
                 page.say(late.ref, "It is on ${late.fact.last.date}, and the player finds it on ${noon.date} already")
             } else if (words.none { it.fact.near(noon) || it.fact.meets(others) }) {
-                val day =
-                    words
-                        .first()
-                        .fact.at.date
                 page.say(
-                    words.first().ref,
-                    "It is on $day, and nothing else of this book is within two days of it. $WAY_OUT",
+                    first.ref,
+                    "It is on ${first.fact.at.date}, and nothing else of this book is within two days of it. $WAY_OUT",
                 )
             }
         }
@@ -130,6 +127,9 @@ internal class TimelineReader(
     private fun Fact.meets(others: List<Fact>) = others.any { it.near(at) || near(it.at) }
 
     private val BookFact.witness: Any get() = found.paper ?: fact.source
+
+    /** The day, unless the paper prints this very moment itself. */
+    private val BookFact.writtenDay: StoryDate? get() = fact.at.date.takeIf { fact.at != found.at }
 
     private val Fact.last: StoryInstant get() = at + lasts.toLong()
 
