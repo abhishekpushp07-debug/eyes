@@ -139,6 +139,24 @@ class LockCheckTest {
         ExamTitle.assertGood(inside.bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'"))
     }
 
+    /** Branches do not nest, so a longer visit is told in several with the same flag. */
+    @Test
+    fun `a clue behind a flag counts where the same flag leads on`() {
+        val bag = "10:01 Nell: The bag is yours for a quarter of an hour.\n"
+        val asked = "? Is it hers?\n- [ok] Yes => So be it. {HERS}\n- [ok] No => So be it.\n"
+        val title =
+            good
+                .script(bag, "$asked% IF HERS | She said so\n$bag% END\n")
+                .script("? UNLOCK", "% IF HERS | She said so\n? UNLOCK")
+                .script("? Who asks", "% END\n? Who asks")
+                .bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'")
+        ExamTitle.assertGood(title)
+        val text = "clue 1 is not read on every road before the question at e1.story line"
+        val late = asked.replace("Is it hers?", "Is it really?")
+        assertRefused(title.script("% END\n# PHONE", "% END\n$late# PHONE"), "$text 18")
+        assertRefused(title.script("% IF HERS | She said so\n? UNLOCK", "% IF -HERS | No\n? UNLOCK"), "$text 15")
+    }
+
     /** Four different marks are 24 codes. One in five is four tries: four minutes each, or sixteen for one. */
     @Test
     fun `less than a fifth of the codes can be tried`() {
