@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -45,6 +45,7 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
+import studio.apps.files.paper.LiftWord
 import studio.apps.files.readerColumn
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
@@ -53,6 +54,8 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
+import studio.ui.phone.paper.MachineText
+import studio.ui.phone.paper.TypedLine
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 internal class DocumentActions(
@@ -60,6 +63,7 @@ internal class DocumentActions(
     val answer: ((Target) -> Unit)? = null,
     val acceptsLine: Boolean = true,
     val saved: ImmutableSet<Int> = persistentSetOf(),
+    val lift: ((Int) -> Unit)? = null,
 )
 
 internal fun Iterable<Target.Line>.savedLines(file: AssetId): ImmutableSet<Int> {
@@ -117,14 +121,14 @@ internal fun documentScreen(
                     val number = starts[pageIndex] + line.index.inc()
                     val hit = location?.takeIf { it.line == number }?.search
                     val selected = if (selection?.number == number) position else null
-                    viewport.fileLine(line, style, selected, hit) {
+                    viewport.fileLine(line, page.machine, style, selected, hit) {
                         if (viewer.select(pageIndex.inc(), line.index.inc())) {
                             position.select(it)
                             selection = LineSelection(number)
                         }
                     }
                 }
-                pageFooter(pageIndex.inc(), pages.size)
+                pageFooter(pageIndex.inc(), pages.size, actions.lift)
             }
         }
     }
@@ -134,7 +138,8 @@ internal fun documentScreen(
 private fun pageFooter(
     page: Int,
     count: Int,
-) {
+    lift: ((Int) -> Unit)?,
+) = Row(verticalAlignment = Alignment.CenterVertically) {
     Text(
         Studio.lexicon.text(
             LexKeys.FILES_PAGE,
@@ -145,6 +150,7 @@ private fun pageFooter(
         Studio.type.meta,
         Studio.colors.onSurfaceMedium,
     )
+    lift?.let { LiftWord { it(page.dec()) } }
 }
 
 private fun List<Int>.pageOf(line: Int?): Int = if (line == null) FIRST else indexOfLast { it < line }
@@ -206,9 +212,7 @@ private fun pageLayer(
     ) {
         page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper, paperSize = page.readerPaper()) { line, style ->
             val writing =
-                if (page.template.face ==
-                    DocumentFace.SERIF
-                ) {
+                if (page.face == DocumentFace.SERIF) {
                     style.copy(fontStyle = FontStyle.Italic)
                 } else {
                     style
@@ -218,9 +222,11 @@ private fun pageLayer(
     }
 }
 
+@Suppress("LongParameterList") // One call, and each of them is a different thing.
 @Composable
 private fun DocumentViewport.fileLine(
     line: DocumentLine,
+    machine: MachineText,
     style: TextStyle,
     position: DocumentPosition?,
     hit: String?,
@@ -231,13 +237,13 @@ private fun DocumentViewport.fileLine(
     val rule = Studio.colors.onPaper.copy(alpha = RULE)
     var placed by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val chosen = position != null
-    if (position != null) {
-        DisposableEffect(position) { onDispose { position.release(placed) } }
-    }
+    if (position != null) DisposableEffect(position) { onDispose { position.release(placed) } }
     withRowChoice({ select(placed) }) { choose ->
         val press = { choose(false) }
-        BasicText(
-            content,
+        TypedLine(
+            content.text,
+            machine,
+            style,
             searchHit(hit)
                 .onPlaced {
                     placed = it
@@ -260,7 +266,7 @@ private fun DocumentViewport.fileLine(
                     this[DocumentLineText] = line.text
                     selected = chosen
                 },
-            style,
+            content.spanStyles,
         )
     }
 }

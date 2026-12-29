@@ -50,7 +50,7 @@ internal data class Stretch(
 
 private fun Reader.reads(words: Int): Double = words * MINUTE / wordsPerMinute
 
-/** [thinkMs] is for the usual reader. A question that runs out leaves nobody more than [limitMs]. */
+/** [thinkMs] is for the usual reader. In a question that runs out [limitMs] is the last moment at which an answer counts. */
 internal data class Asked(
     val words: Int,
     val thinkMs: Long,

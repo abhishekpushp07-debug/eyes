@@ -75,9 +75,15 @@ internal class LogTable private constructor(
         fun of(
             pack: EpisodePack,
             source: FileContent.Log,
-        ): LogTable {
+        ): LogTable = read(record(pack, source))
+
+        /** What the binding says of a log of this episode. A log of an earlier one lies in that one's pack. */
+        fun record(
+            pack: EpisodePack,
+            source: FileContent.Log,
+        ): JsonObject? {
             val here = FileOrigin(pack.header.season, pack.header.episode)
-            return read(if (source.origin == here) pack.direction["log.${source.id}"] else null)
+            return if (source.origin == here) pack.direction["log.${source.id}"] else null
         }
 
         fun read(record: JsonObject?): LogTable {

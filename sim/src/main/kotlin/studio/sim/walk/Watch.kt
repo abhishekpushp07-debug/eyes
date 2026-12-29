@@ -9,6 +9,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
+import studio.sim.POLL_MS
 import studio.sim.countWords
 import studio.sim.readable
 
@@ -70,7 +71,9 @@ internal class Watch(
                 else -> NONE to HAND
             }
         val first = known.add(question ?: input)
-        return Asked(if (first) words else NONE, seconds * SECOND, state.director.deadline?.remainingMs)
+        // The screen says how long he had when the question came. Whoever answers with the last tick is too late.
+        val last = state.director.deadline?.let { it.remainingMs - POLL_MS }
+        return Asked(if (first) words else NONE, seconds * SECOND, last)
     }
 }
 
