@@ -11,6 +11,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.shownText
 
 public sealed interface AnchorRef {
     public data class Choice(
@@ -51,14 +52,27 @@ public class Anchors internal constructor(
             }
 
             is AnchorRef.Message -> {
-                find<Item.Message>(anchor.textStart, ref) {
-                    val thread = tree.resolved.contexts[it.ref] as? Context.InThread
-                    val clock = anchor.time?.let { time -> StoryClock.parse(time).getOrNull()?.format() }
-                    it.text.takeIf { _ ->
-                        thread?.id?.value == anchor.thread &&
-                            (anchor.time == null || clock == it.time)
-                    }
+                val written = message(anchor, ref) { it.text }
+                if (written is Outcome.Ok) {
+                    written
+                } else {
+                    message(anchor, ref) { it.shownText() }.takeIf { it is Outcome.Ok }
+                        ?: written
                 }
+            }
+        }
+
+    private fun message(
+        anchor: AnchorRef.Message,
+        ref: SourceRef?,
+        words: (Item.Message) -> String,
+    ): Outcome<Item> =
+        find<Item.Message>(anchor.textStart, ref) {
+            val thread = tree.resolved.contexts[it.ref] as? Context.InThread
+            val clock = anchor.time?.let { time -> StoryClock.parse(time).getOrNull()?.format() }
+            words(it).takeIf { _ ->
+                thread?.id?.value == anchor.thread &&
+                    (anchor.time == null || clock == it.time)
             }
         }
 

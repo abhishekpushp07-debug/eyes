@@ -29,7 +29,7 @@ internal class ChainTargets(
         val proofs = args.drop(HEAD).map { it to read(it)?.takeIf(::isProof) }
         val unknown = proofs.filter { it.second == null }.map { it.first }
         val groups =
-            groups(proofs.mapNotNull { it.second }.map { Proof(it, voices.of(it).heard) }, maxOf(count, NONE))
+            groups(proofs.mapNotNull { it.second }.map { Proof(it, voices.of(it)) }, maxOf(count, NONE))
                 .take(MOST + ONE)
                 .toList()
         val mistake =
@@ -71,13 +71,16 @@ internal class ChainTargets(
     ): Sequence<List<Proof>> {
         if (count == NONE) return sequenceOf(emptyList())
         return proofs.asSequence().withIndex().flatMap { (place, first) ->
-            groups(proofs.drop(place + ONE).filter { it.voice != first.voice }, count - ONE).map { listOf(first) + it }
+            groups(proofs.drop(place + ONE).filterNot { it.voice.mayBe(first.voice) }, count - ONE).map {
+                listOf(first) +
+                    it
+            }
         }
     }
 
     private class Proof(
         val item: Target,
-        val voice: String,
+        val voice: Voice,
     )
 
     private companion object {
