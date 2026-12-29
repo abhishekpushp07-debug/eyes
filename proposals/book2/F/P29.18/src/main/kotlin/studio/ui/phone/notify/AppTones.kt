@@ -60,7 +60,7 @@ internal class AppTones private constructor(
                 arrival.source == Source.EXTERNAL -> base.sound.token
                 arrival.fresh && stranger != null -> stranger
                 else -> contacts[arrival.sender] ?: apps[arrival.app]
-                    ?: if (messages) Sounds.receiveOther else base.sound.token
+                    ?: if (messages) Sounds.receive else base.sound.token
             }
             if (tone != null && tone != "none" && reserve(nowMs)) sound(tone)
             if (active === this && base.haptic != null) {

@@ -9,8 +9,12 @@ import studio.ui.phone.notify.AppTones
 import studio.ui.phone.notify.AppTones.Arrival
 import studio.ui.phone.notify.AppTones.Source
 import studio.ui.phone.notify.NoticeHaptic
+import studio.ui.phone.notify.NoticeKind
 import studio.ui.phone.notify.NoticeSound
 import studio.ui.phone.notify.NotifyCue
+import studio.ui.phone.notify.NotifyCues
+import studio.ui.phone.notify.Ringer
+import studio.ui.phone.notify.Situation
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -23,7 +27,8 @@ class AppTonesTest {
     private val contact = ContactId("one")
     private val chat = Arrival(0, Source.CHAT, AppId("chat"))
     private val message = Arrival(1, Source.MESSAGES, app)
-    private val default = NotifyCue(NoticeSound.NOTIFY, NoticeHaptic.SOFT)
+    private val cues = NotifyCues()
+    private val default = cues.resolve(NoticeKind.DIRECT, Situation.ELSEWHERE, Ringer.NORMAL)
     private val sounds = mutableListOf<String>()
     private val pulses = mutableListOf<NoticeHaptic>()
 
@@ -35,8 +40,16 @@ class AppTonesTest {
         val live = tones().start()
         live.arrive(chat, 0) { default }
         live.arrive(message, 0) { default }
-        assertEquals(listOf("ui.notify", "ui.receive.other"), sounds)
+        assertEquals(listOf("ui.notify", "ui.receive"), sounds)
         assertEquals(listOf(NoticeHaptic.SOFT, NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun messagesHaveTheirOwnCueEvenNextToAChatGroupOnTheLockScreen() {
+        val live = tones().start()
+        live.arrive(chat, 0) { cues.resolve(NoticeKind.GROUP, Situation.LOCKED, Ringer.NORMAL) }
+        live.arrive(message, 1) { cues.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.NORMAL) }
+        assertEquals(listOf(Sounds.receiveOther, Sounds.receive), sounds)
+        assertEquals(listOf(NoticeHaptic.LONG_SOFT, NoticeHaptic.PAIR), pulses)
     }
 
     @Test fun birthIsAnExceptionThenContactWinsOverAppAndExternalKeepsSystemCue() {
@@ -50,7 +63,7 @@ class AppTonesTest {
         live.arrive(from.copy(order = 2), 1) { default }
         live.arrive(message.copy(order = 3), 2) { default }
         val external = from.copy(order = 4, source = Source.EXTERNAL, fresh = true)
-        live.arrive(external, 3) { NotifyCue(NoticeSound.APP, NoticeHaptic.LONG_SOFT) }
+        live.arrive(external, 3) { cues.resolve(NoticeKind.APP, Situation.LOCKED, Ringer.NORMAL) }
         assertEquals(listOf("new", "personal", "custom", "ui.notify"), sounds)
         assertEquals(NoticeHaptic.LONG_SOFT, pulses.last())
     }
@@ -89,8 +102,8 @@ class AppTonesTest {
 
     @Test fun silentAndVibrateChannelsStayMutedWithoutSpendingSoundBudget() {
         val live = tones(1).start()
-        live.arrive(chat, 0) { NotifyCue(null, null) }
-        live.arrive(message, 0) { NotifyCue(null, NoticeHaptic.SOFT) }
+        live.arrive(chat, 0) { cues.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.SILENT) }
+        live.arrive(message, 0) { cues.resolve(NoticeKind.DIRECT, Situation.ELSEWHERE, Ringer.VIBRATE) }
         live.arrive(chat.copy(order = 2), 0) { default }
         tones(0).start().arrive(chat, 0) { default }
         assertEquals(listOf(Sounds.notify), sounds)
@@ -135,7 +148,7 @@ class AppTonesTest {
         live.arrive(message.copy(order = 100), 0) { error("retired listener") }
         next.arrive(chat, 0) { error("interrupted replay") }
         next.arrive(message, 0) { default }
-        assertEquals(listOf(Sounds.receiveOther), sounds)
+        assertEquals(listOf(Sounds.receive), sounds)
         assertEquals(listOf(NoticeHaptic.PAIR), pulses)
     }
 
