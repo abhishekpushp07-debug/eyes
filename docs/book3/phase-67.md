@@ -206,8 +206,8 @@ Files:
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/SilenceMarkTest.kt`
 
 A touch on a bare stretch starts the bracket at the finger in the next frame. It grows to both ends in 180 ms, bites with one short tick of the phone at each end, and the
-length and both times appear. The finger may also be drawn from one end to the other. Lifting keeps the bracket; a touch elsewhere lets it go. Ten minutes
-from the finger or more, a drag wins over the bracket, so that scrolling never marks. With reduced motion the bracket is there at once.
+length and both times appear. The finger may also be drawn from one end to the other. Lifting keeps the bracket; a touch elsewhere lets it go. A finger
+that travels further than the touch slop before 120 ms is a scroll and opens nothing. With reduced motion the bracket is there at once.
 
 Done when:
 - [JVM] SilenceMarkTest: a touch anywhere in the silence gives the same ends; a scroll gives none; the numbers are the gap's; no touch on ink opens a bracket

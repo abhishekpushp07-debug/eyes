@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
 import studio.script.model.frozenList
+import studio.script.model.ir.PlaceSerializer
 import studio.script.model.ir.Target
 
 /** One line of the timeline: a person, a phone, a car. A phone is not the hand that held it, so each has its own. */
@@ -70,8 +71,11 @@ public data class Clash(
 }
 
 /** The road between two places, the same both ways. Zero minutes joins two names of one spot. */
+@Serializable
 public data class Way(
+    @Serializable(with = PlaceSerializer::class)
     val from: PlaceId,
+    @Serializable(with = PlaceSerializer::class)
     val to: PlaceId,
     val minutes: Int,
 )
