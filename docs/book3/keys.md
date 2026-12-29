@@ -70,6 +70,9 @@ studioc seal <compiled title> --through s1/e01 --doors <your private list> --out
 studioc seal-check <that folder> --title <compiled title>
 ```
 
+If the writer has answered lost players, add `--replies <the list of replies>` to the second command. The answers then lie sealed in
+the build. Like your list of doors, that list stays outside every repository.
+
 The last command looks for lines of the story that can still be read, and must say `No line in clear`. Close the terminal when you
 are done. It forgets the pass phrase.
 
