@@ -35,6 +35,9 @@ internal class SocialWordsTest {
         assertEquals("Story by Ann. 59 min left.", words.spoken(card(59)))
         assertEquals("Story by Ann. 1 min left.", words.spoken(card(1)))
         assertEquals("Ann’s story ended at 08:10.", words.spoken(card(0, seen = true)))
+        val down = StoryCard("a", "Ann", StoryLife(0, 1440, "08:10", gone = true))
+        assertEquals("Ann’s story was taken down at 08:10.", words.spoken(down))
+        assertEquals("Story by Ann, kept.", words.spoken(down.copy(life = down.life.copy(kept = true))))
     }
 
     @Test

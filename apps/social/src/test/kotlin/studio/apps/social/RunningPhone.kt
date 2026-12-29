@@ -34,6 +34,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.EditTable
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
@@ -106,10 +107,12 @@ internal fun at(
 /** [row] is the place of a line in the list of operations. */
 internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
 
+@Suppress("LongParameterList")
 internal fun evening(
     vararg ops: Op,
     social: SocialTable = SocialTable(),
     streams: StreamTable = StreamTable(),
+    edits: EditTable = EditTable(),
     films: List<FilmDef> = emptyList(),
 ): EpisodePack {
     val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
@@ -117,8 +120,12 @@ internal fun evening(
         EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
     val table = StoryTable(FilmTable.NAME, FilmTable.serializer()).encode(FilmTable(films))
     return pack.withTables(
-        mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), FilmTable.NAME to table),
-        mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(streams)),
+        mapOf(FilmTable.NAME to table),
+        mapOf(
+            SocialTable.TABLE.name to SocialTable.TABLE.encode(social),
+            StreamTable.TABLE.name to StreamTable.TABLE.encode(streams),
+            EditTable.TABLE.name to EditTable.TABLE.encode(edits),
+        ),
     )
 }
 

@@ -67,11 +67,11 @@ public object Social {
         note: Item,
     ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
 
-    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
+    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now, or nothing is left to take. */
     public fun keep(
         frame: SessionState,
         line: Line,
-    ): Input? = frame.touchKeep(line.keep)
+    ): Input? = frame.touchKeep(line.keep).takeIf { line.body != null || it is Input.DropPin }
 
     /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
     public fun keep(
@@ -194,6 +194,9 @@ public object Social {
         override val comments: PersistentList<CommentView>,
     ) : Thing {
         public val up: Boolean get() = left > GONE
+
+        /** Somebody took it down before its time was over. */
+        public val takenDown: Boolean get() = line.change?.run { gone && at == endsAt } == true
     }
 
     /**

@@ -50,14 +50,16 @@ private const val GONE = 0
 private const val HOUR = 60
 private const val FIRST = 0
 
-/** [left] minutes of [of] remain. [until] is the minute it ends or ended. */
+/** [left] minutes of [of] remain. [until] is the minute it ends or ended, by itself or because it was taken down when [gone]. */
 @Immutable
+@Suppress("LongParameterList")
 internal data class StoryLife(
     val left: Int,
     val of: Int,
     val until: String,
     val seen: Boolean = false,
     val kept: Boolean = false,
+    val gone: Boolean = false,
 ) {
     val up: Boolean get() = left > GONE
 
@@ -188,7 +190,7 @@ private fun CardFace(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(size.space2)) {
         UprightCard(ringInk(card.life), { part.value }) {
             if (face == null) {
-                Hole(words.until(card.life.until))
+                Hole(words.ended(card.life))
             } else {
                 CardContent(face.picture, face.words, picture)
             }
