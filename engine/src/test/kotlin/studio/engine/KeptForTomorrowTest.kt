@@ -29,6 +29,7 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 internal class KeptForTomorrowTest {
     private val pin = PinId("P01")
+    private val clock = PinId("P02")
     private val offered = PlayerPin(pond, 1, 1)
     private val evening =
         pack(
@@ -39,12 +40,18 @@ internal class KeptForTomorrowTest {
                 say("Good night", day(1, 23, 20)),
                 Op.Grant(pin, GrantMode.MANUAL),
                 say("Sleep well", day(1, 23, 30), me.id),
+                Op.Grant(clock, GrantMode.MANUAL),
                 Op.Lock("Night", true),
             ),
         ).run {
-            val source = JsonPrimitive("message(pond, 23:10, \"Walking home\")")
-            val pins = listOf(PinDef(pin, "The way home", "Tove, 23.10"))
-            EpisodePack(header, ops, pins = pins, direction = mapOf("pin.3" to JsonObject(mapOf("source" to source))))
+            fun from(source: String) = JsonObject(mapOf("source" to JsonPrimitive(source)))
+            val direction =
+                mapOf(
+                    "pin.3" to from("message(pond, 23:10, \"Walking home\")"),
+                    "pin.5" to from("moment(quay, 310, 4)"),
+                )
+            val pins = listOf(PinDef(pin, "The way home", "Tove, 23.10"), PinDef(clock, "The clock", "Ten to seven"))
+            EpisodePack(header, ops, pins = pins, direction = direction)
         }
 
     /** The last line is his own, so he has all the time he wants before it. */
@@ -84,6 +91,23 @@ internal class KeptForTomorrowTest {
                 .toSet(),
         )
         assertTrue(morning(late.later(Input.DropPin(pond, 1))).inventory.pins.isEmpty())
+    }
+
+    /** The clock can be read in nine pictures of the clip. The writer named the middle one. */
+    @Test
+    fun onePictureOfAClipIsEvidenceOfItsOwn() {
+        for ((frame, counts) in listOf(305 to false, 306 to true, 314 to true, 315 to false)) {
+            val kept = after(Input.SavePin(pond, 1, Moment(AssetId("quay"), frame)))
+            assertEquals(
+                if (counts) setOf(clock) else emptySet(),
+                morning(kept)
+                    .inventory.pins.keys
+                    .toSet(),
+                "$frame",
+            )
+        }
+        val other = after(Input.SavePin(pond, 1, Moment(AssetId("counter"), 310)))
+        assertTrue(morning(other).inventory.pins.isEmpty())
     }
 
     @Test

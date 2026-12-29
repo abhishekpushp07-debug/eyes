@@ -14,13 +14,17 @@ import studio.engine.query.signedPage
 import studio.engine.vm.Input
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
+import studio.engine.vm.evidenceIn
 import studio.engine.vm.history
+import studio.engine.vm.pinSources
 import studio.engine.vm.yields
 import studio.engine.world.EpisodeKey
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -101,15 +105,23 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
-    /** Whether the player had this row in an earlier episode, and whether [input] names a part that is in it. */
-    suspend fun showed(
+    /** [input] with the story's own pin for it. Null when the player never had this row, or [input] names a part that is not in it. */
+    suspend fun found(
         key: EpisodeKey,
         season: SeasonState,
         input: Input.SavePin,
-    ): Boolean {
-        val end = episodes(key, season).find { it.raw.episode.episode == input.episode } ?: return false
-        val row = end.items(OpContext.InThread(input.thread)).find { it.seq == input.seq } ?: return false
-        return row.seq >= FIRST_LIVE && input.part?.let { row.yields(input.thread, it) } != false
+    ): Input.SavePin? {
+        val episode = input.episode ?: return null
+        val played =
+            mutex.withLock {
+                if (season !== cached) update(key, season)
+                episodes.take(key.episode.dec()).getOrNull(episode.dec())
+            }
+        val rows = played?.end?.items(OpContext.InThread(input.thread)).orEmpty()
+        val row = rows.find { it.seq == input.seq && it.seq >= FIRST_LIVE }
+        if (row == null || input.part?.let { row.yields(input.thread, it) } == false) return null
+        val pin = PlayerPin(input.thread, input.seq, episode, input.part)
+        return input.copy(evidence = row.evidenceIn(played?.sources.orEmpty(), pin))
     }
 
     private suspend fun update(
@@ -158,12 +170,13 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
+        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages, pack.pinSources())
     }
 
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
+        val sources: List<Pair<PinId, String>> = emptyList(),
     )
 
     private companion object {
