@@ -26,8 +26,9 @@ class DeliveryCoordinatorTest {
     private val files = mutableListOf<File>()
     private val cells = mutableMapOf<UnitId, MutableStateFlow<DeliveryState>>()
     private val generations = mutableMapOf<UnitId, Long>()
-    private val uncharged = mutableMapOf<UnitId, Long>()
-    private var installations = InstallationReceipts<ForegroundAttempts.Dispatch>()
+    private lateinit var owner: SettledGenerations
+    private lateinit var installations: InstallationReceipts<ForegroundAttempts.Dispatch>
+    private val settledDir get() = temp.root.toPath().resolve("settled")
     private var bound = emptyList<ForegroundAttempts.Pending>()
     private var inspecting: () -> Unit = {}
     private var beforeVerdict: () -> Unit = {}
@@ -90,9 +91,9 @@ class DeliveryCoordinatorTest {
         override lateinit var receipts: DispatchReceipts
         override var installationWriter = transport.authority
         override val installationsCurrent get() = installationWriter === transport.authority &&
-            transport.matchesPending(bound)
+            installations.owner === owner && transport.matchesPending(bound)
         override fun generation(id: UnitId) =
-            if (installationsCurrent) installations.generation(id, generations[id], uncharged[id]) else null
+            if (installationsCurrent) installations.generation(id, generations[id]) else null
         override fun state(unit: UnitId) = cells.getValue(unit)
         override val discards get() = installations.discards
         override fun recordDiscard(event: Discard): Boolean {
@@ -102,14 +103,15 @@ class DeliveryCoordinatorTest {
                 transport.discard(installationWriter, issued, event.generation, event.at) { original, generation ->
                     scanning()
                     if (interruptScan) throw java.io.IOException("interrupted scan")
-                    original === issued && Files.notExists(temp.root.toPath().resolve(generation.toString()),
-                        java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    val folder = temp.root.toPath().resolve(generation.toString())
+                    installationsCurrent && original === issued &&
+                        Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 }
             }
             if (!settled) return false
             bound = bound.filterNot { it.attempt.id == id }
             generations.remove(id)
-            uncharged.remove(id)
+            check(owner.clear(id))
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             return true
         }
@@ -117,16 +119,13 @@ class DeliveryCoordinatorTest {
             beforeVerdict()
             if (writer !== installationWriter || !installationsCurrent ||
                 state(id).value != DeliveryState.Installed) return false
-            val settled = installations.verify(id, generation, generations[id], uncharged[id]) { issued ->
+            val settled = installations.verify(id, generation, generations[id], valid) { issued ->
                 transport.verify(writer, issued, generation, valid, now)
             }
             if (!settled) return false
             bound = bound.filterNot { it.attempt.id == id }
-            if (valid) {
-                uncharged[id] = generation
-            } else {
+            if (!valid) {
                 generations.remove(id)
-                uncharged.remove(id)
                 state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             }
             afterCheck(id)
@@ -171,21 +170,22 @@ class DeliveryCoordinatorTest {
     }
     @org.junit.Before fun install() {
         DispatchReceipts(temp.root.toPath()).provision()
+        owner = SettledGenerations(Files.createDirectory(settledDir))
     }
 
     private fun restore() = check(restore(port.transport.pending()))
 
     private fun restore(input: List<ForegroundAttempts.Pending>, afterBind: () -> Unit = {}): Boolean {
         val entries = input.toList()
-        val fresh = InstallationReceipts<ForegroundAttempts.Dispatch>()
+        val fresh = InstallationReceipts<ForegroundAttempts.Dispatch>(owner)
         val complete = port.transport.bindPending(entries) { snapshot ->
             val issued = snapshot.attempt
             if (!fresh.bind(issued.id, issued.client, issued.transfer, issued,
                     snapshot.generation, snapshot.discardedAt)) return@bindPending false
             afterBind()
-            true
+            fresh.owner === owner
         }
-        if (!complete) return false
+        if (!complete || fresh.owner !== owner) return false
         port.installationWriter = port.transport.authority
         bound = entries
         installations = fresh
@@ -200,6 +200,7 @@ class DeliveryCoordinatorTest {
     }
 
     private fun open(): DeliveryCoordinator {
+        owner = SettledGenerations(settledDir)
         restore()
         port.receipts = DispatchReceipts(temp.root.toPath())
         port.client = Any()
@@ -240,9 +241,9 @@ class DeliveryCoordinatorTest {
         port.active = null
         if (issued != null) {
             check(port.transport.settle(issued, null, now, generation))
-            uncharged.remove(id)
+            check(owner.clear(id))
         } else {
-            uncharged[id] = generation
+            check(owner.attest(id, generation))
         }
         generations[id] = generation
         if (rebind) restore()
@@ -864,7 +865,7 @@ class DeliveryCoordinatorTest {
         val id = file(1)
         val client = Any()
         val transfer = Attempt(client, id, true, false, false)
-        val book = InstallationReceipts<Any>()
+        val book = InstallationReceipts<Any>(owner)
         val dispatch = Any()
         check(!book.bind(id, Any(), transfer, dispatch, 2, 3))
         check(!book.bind(id.copy(version = "2"), client, transfer, dispatch, 2, 3))
@@ -1148,10 +1149,10 @@ class DeliveryCoordinatorTest {
         beforeVerdict = {}
         check(port.transport.pending().single().attempt === pending.attempt && !port.beginForeground(1))
         check(!port.recordVerification(writer, id, pending.generation, true))
-        check(id !in uncharged && checked == 1)
+        check(!owner.confirms(id, pending.generation) && checked == 1)
         files[0] = storage(id)
         repeat(2) { check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready) }
-        check(uncharged[id] == pending.generation && checked == 1 && starts == listOf(id))
+        check(owner.confirms(id, pending.generation) && checked == 1 && starts == listOf(id))
         check(port.transport.pending().isEmpty() && port.beginForeground(1))
     }
 
@@ -1168,14 +1169,14 @@ class DeliveryCoordinatorTest {
         files[0] = storage(id)
         check(files[0].storage.installed(pending.generation) != null)
         for (stale in listOf(null, pending.generation + 1)) {
-            if (stale == null) uncharged.remove(id) else uncharged[id] = stale
+            check(if (stale == null) owner.clear(id) else owner.attest(id, stale))
             val fresh = open()
             check(port.installationsCurrent && port.transport.pending().isEmpty())
             check(port.generation(id) == null)
             check(!port.recordVerification(port.installationWriter, id, pending.generation, true))
             check(fresh.reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
         }
-        uncharged[id] = pending.generation
+        check(owner.attest(id, pending.generation))
         check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
         check(checked == 1 && starts == listOf(id))
     }
@@ -1228,5 +1229,128 @@ class DeliveryCoordinatorTest {
         check(delayed.size == 2 && delayed.last()() && stops == 2 && namedStops == 0)
         drain()
         check(port.beginForeground(1))
+    }
+
+    @Test fun coldReturnAfterMarkerRequiresStorageBeforeSettlementOrAnotherPress() = runBlocking {
+        val first = file(1)
+        val next = file(2)
+        val old = open()
+        old.reconcile(select(first, Trigger.CurrentRequested))
+        arrive(first)
+        val pending = port.transport.pending().single()
+        beforeVerdict = { open() }
+        check(old.reconcile(select(first, Trigger.CurrentRequested)) == null)
+        beforeVerdict = {}
+        files[0] = storage(first)
+        check(files[0].storage.installed(pending.generation) != null && checked == 1)
+        generations.clear()
+        val fresh = open()
+        val stale = select(next, Trigger.Entered)
+        check(stale.client !== pending.attempt.client)
+        check(fresh.reconcile(stale) != EpisodeAccess.Ready)
+        check(port.transport.pending().single().attempt === pending.attempt && !port.beginForeground(1))
+        generations[first] = pending.generation
+        restore()
+        fresh.reconcile(stale)
+        check(checked == 1 && port.transport.pending().isEmpty())
+        check(starts == listOf(first)) { "old entry started the next file after storage returned" }
+        fresh.reconcile(select(next, Trigger.Entered))
+        check(starts == listOf(first, next) && port.active?.current == false)
+    }
+
+    @Test fun withdrawalDuringDiscardRebindStopsOnlyTheActiveReplacement() = runBlocking {
+        val old = file(1)
+        val replacement = file(1, 2)
+        val app = open()
+        app.reconcile(select(old, Trigger.CurrentRequested))
+        val original = checkNotNull(port.active)
+        arrive(old)
+        val generation = generations.getValue(old)
+        link.set(Link.Metered)
+        app.reconcile(select(replacement, Trigger.CurrentRequested, always = true))
+        val issued = checkNotNull(port.transport.active)
+        terminal(original, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        scanning = { restore() }
+        val withdrawn = select(replacement, Trigger.CurrentRequested)
+        check(app.reconcile(withdrawn) == null)
+        check(stopping && stops == 1 && cancelled === issued) { "consent withdrawal skipped during rebind" }
+        check(port.transport.pending().single().attempt.transfer === original && port.transport.active === issued)
+        check(!port.terminal(original) && !port.beginForeground(1))
+        scanning = {}
+        app.reconcile(withdrawn)
+        check(port.transport.pending().isEmpty() && stopping && stops == 1 && namedStops == 0)
+        drain()
+        link.set(Link.Unmetered)
+        app.reconcile(withdrawn)
+        check(starts == listOf(old, replacement))
+        app.reconcile(select(replacement, Trigger.CurrentRequested))
+        check(port.transport.active?.number == 2 && starts == listOf(old, replacement, replacement))
+    }
+
+    @Test fun ownerTurnoverAloneInterruptsSettlementEvenWithTheSameTransportWriter() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val writer = port.installationWriter
+        val pending = port.transport.pending().single()
+        beforeVerdict = { owner = SettledGenerations(settledDir) }
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        beforeVerdict = {}
+        check(writer === port.installationWriter && !port.installationsCurrent)
+        check(files.single().storage.installed(pending.generation) != null && checked == 1)
+        check(!owner.confirms(id, pending.generation) && !port.beginForeground(1))
+        check(!port.recordVerification(writer, id, pending.generation, true))
+        check(port.transport.pending().single().attempt === pending.attempt)
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(owner.confirms(id, pending.generation) && port.beginForeground(1) && checked == 1)
+    }
+
+    @Test fun settledGenerationSurvivesOwnerLossButDamagedOrForeignEvidenceCannotReplaceIt() = runBlocking {
+        val id = file(1)
+        val old = open()
+        old.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val generation = generations.getValue(id)
+        check(old.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        val path = Files.list(settledDir).use { it.toList().single() }
+        val proof = Files.readAllBytes(path)
+        files[0] = storage(id)
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(port.transport.pending().isEmpty() && checked == 1)
+        val other = id.copy(version = "2")
+        check(!owner.confirms(other, generation) && !owner.confirms(id, generation + 1))
+        check(owner.attest(other, generation))
+        val foreign = Files.list(settledDir).use { it.toList().single { file -> file != path } }
+        for (bad in listOf(Files.readAllBytes(foreign), proof.copyOf(8), proof + 0, proof.clone().also { it[32]++ })) {
+            Files.write(path, bad)
+            check(open().reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
+            check(port.generation(id) == null && checked == 1)
+        }
+        Files.delete(path)
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
+        check(owner.attest(id, generation))
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 1 && starts == listOf(id))
+    }
+
+    @Test fun interruptedSettlementPublicationNeedsIndependentConfirmation() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val pending = port.transport.pending().single()
+        beforeVerdict = { Files.delete(settledDir) }
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        beforeVerdict = {}
+        check(port.transport.pending().isEmpty() && !port.installationsCurrent)
+        Files.createDirectory(settledDir)
+        files[0] = storage(id)
+        check(files[0].storage.installed(pending.generation) != null)
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) != EpisodeAccess.Ready)
+        check(owner.attest(id, pending.generation))
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 1 && starts == listOf(id))
     }
 }

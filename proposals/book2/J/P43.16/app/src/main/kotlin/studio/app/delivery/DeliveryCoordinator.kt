@@ -9,6 +9,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.WRITE
+import java.security.MessageDigest
 import studio.platform.net.Connectivity
 import studio.platform.net.Link
 import studio.platform.packs.DeliveredPacks
@@ -49,8 +50,59 @@ internal class Attempt(val client: Any, val id: UnitId, current: Boolean, val re
     fun promote() { current = true }
 }
 
+private fun publishReceipt(path: Path, bytes: ByteBuffer) {
+    val temp = Files.createTempFile(path.parent, "receipt-", ".tmp")
+    try {
+        FileChannel.open(temp, WRITE).use { channel ->
+            while (bytes.hasRemaining()) channel.write(bytes)
+            channel.force(true)
+        }
+        Files.move(temp, path, ATOMIC_MOVE)
+    } finally {
+        Files.deleteIfExists(temp)
+    }
+}
+
+/** One replaceable record per versioned unit. The trusted storage owner must never reuse a generation. */
+internal class SettledGenerations(private val directory: Path) {
+    private fun key(id: UnitId): ByteArray = with(id) {
+        val value = "$chapter:${title.length}:$title${file.length}:$file${version.length}:$version"
+        MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
+    }
+
+    private fun record(key: ByteArray, generation: Long) =
+        ByteBuffer.allocate(48).put(key).putLong(generation).putLong(generation.inv()).flip()
+
+    private inline fun access(id: UnitId, action: (Path, ByteArray) -> Boolean): Boolean = try {
+        val key = key(id)
+        action(directory.resolve(key.toHexString()), key)
+    } catch (_: IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    fun confirms(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
+        val expected = record(key, generation).array()
+        Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
+            it.readNBytes(expected.size + 1).contentEquals(expected)
+        }
+    }
+
+    /** Only after exact transport settlement, or independent positive confirmation of a base or settled unit. */
+    fun attest(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
+        publishReceipt(path, record(key, generation))
+        true
+    }
+
+    fun clear(id: UnitId) = access(id) { path, _ ->
+        Files.deleteIfExists(path)
+        true
+    }
+}
+
 /** Bind the complete transport snapshot on the serialized writer. D stays opaque to the shell. */
-internal class InstallationReceipts<D : Any> {
+internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
     private class Bound<D>(val dispatch: D, val generation: Long, val discard: Discard?)
     private val pending = mutableMapOf<UnitId, Bound<D>>()
 
@@ -63,8 +115,11 @@ internal class InstallationReceipts<D : Any> {
 
     val discards get() = pending.values.mapNotNull { it.discard }
     /** Only an independent, trusted inventory can identify a base or already settled generation. */
-    fun generation(id: UnitId, current: Long?, uncharged: Long?): Long? =
-        current?.takeIf { it > 0 && (pending[id]?.generation ?: uncharged) == it }
+    fun generation(id: UnitId, current: Long?): Long? {
+        if (current == null || current <= 0) return null
+        val prior = pending[id]
+        return current.takeIf { if (prior == null) owner.confirms(id, it) else prior.generation == it }
+    }
 
     fun discard(event: Discard, current: Long?, now: Long, confirm: (D) -> Boolean): Boolean {
         val id = event.attempt.id
@@ -81,12 +136,12 @@ internal class InstallationReceipts<D : Any> {
         return true
     }
 
-    fun verify(id: UnitId, expected: Long, current: Long?, uncharged: Long?, confirm: (D) -> Boolean): Boolean {
-        if (expected != generation(id, current, uncharged)) return false
-        val prior = pending[id] ?: return true
+    fun verify(id: UnitId, expected: Long, current: Long?, valid: Boolean, confirm: (D) -> Boolean): Boolean {
+        if (expected != generation(id, current)) return false
+        val prior = pending[id] ?: return valid || owner.clear(id)
         if (prior.discard != null || !confirm(prior.dispatch)) return false
         pending.remove(id)
-        return true
+        return if (valid) owner.attest(id, expected) else owner.clear(id)
     }
 }
 
@@ -120,19 +175,8 @@ internal class DispatchReceipts(private val directory: Path) {
         }
     }
 
-    private fun publish(epoch: Long) {
-        val temp = Files.createTempFile(directory, "receipt-", ".tmp")
-        try {
-            val bytes = ByteBuffer.allocate(16).putLong(epoch).putLong(epoch.inv()).flip()
-            FileChannel.open(temp, WRITE).use { channel ->
-                while (bytes.hasRemaining()) channel.write(bytes)
-                channel.force(true)
-            }
-            Files.move(temp, path, ATOMIC_MOVE)
-        } finally {
-            Files.deleteIfExists(temp)
-        }
-    }
+    private fun publish(epoch: Long) =
+        publishReceipt(path, ByteBuffer.allocate(16).putLong(epoch).putLong(epoch.inv()).flip())
 }
 
 /** The transport owns the reservation even when a start has no definitive reply. */
@@ -145,7 +189,7 @@ internal interface DeliveryWriter : PackDelivery {
     /** Check the calling shell and enqueue cancellation of the original dispatch in one writer turn. */
     fun requestStop(caller: Any, attempt: Attempt): Boolean
     val receipts: DispatchReceipts
-    /** A stale binding cannot authorize work, even when no file was verified on this pass. */
+    /** Check both the exact storage owner and the complete, current transport binding. */
     val installationsCurrent: Boolean
     val installationWriter: Any
     fun generation(id: UnitId): Long?
@@ -199,15 +243,16 @@ internal class DeliveryCoordinator(
         val bound = port.installationsCurrent
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
         for (event in if (bound) port.discards else emptyList()) {
-            if (!current(r) || writer !== port.installationWriter) return null
-            if (!port.installationsCurrent) break
+            if (!current(r)) return null
+            if (writer !== port.installationWriter || !port.installationsCurrent) break
             val id = event.attempt.id
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
             if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
             if (event.generation > 0 && port.generation(id) == event.generation) port.recordDiscard(event)
         }
-        if (!current(r) || writer !== port.installationWriter) return null
+        // A rebind invalidates new work, but the same client can still withdraw consent for its live transfer.
+        if (!current(r)) return null
         val active = port.active
         val receipt = port.reserved
         if (active !== receipt || port.stopping || active != null && active.client !== client) {
@@ -227,14 +272,18 @@ internal class DeliveryCoordinator(
             return EpisodeAccess.Unavailable(AccessBlock.InvalidManifest)
         }
 
+        val relevant = (source + target).distinctBy { it.id }
         val inventory = if (!bound || r.appTooOld) emptyMap() else
-            (source + target).distinctBy { it.id }.mapNotNull { file ->
+            relevant.mapNotNull { file ->
                 checked(r, writer, file)?.let { file.id to it }
             }.toMap()
         val verified = inventory.keys
         fun stillVerified(): Boolean {
             val discarded = port.discards
             if (!bound || writer !== port.installationWriter || !port.installationsCurrent) return false
+            if (relevant.any { port.state(it.id).value == DeliveryState.Installed && port.generation(it.id) == null }) {
+                return false
+            }
             return inventory.all { (unit, generation) ->
                 port.generation(unit) == generation && port.state(unit).value == DeliveryState.Installed &&
                     discarded.none { it.attempt.id == unit }
