@@ -5,7 +5,11 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.Overrides
+import studio.script.compiler.bind.assets
+import studio.script.compiler.film.ShownFilms
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.AssetRef
@@ -66,18 +70,52 @@ public class Missing(
         seasons: List<CheckedSeason>,
         packs: List<EpisodePack>,
     ): List<Need> {
-        val places = seasons.flatMap { it.episodes }.associate { it.pack.header.episode to it.sources.refs }
-        val bound = seasons.flatMap { it.tree.episodes }.associate { it.number to it.bindings.overrides }
+        // Episode 1 of the second season is another one than episode 1 of the first.
+        val finished = packs.associateBy { it.header.season to it.header.episode }
         val met =
-            packs.sortedBy { it.header.episode }.flatMap { pack ->
-                val refs = places.getValue(pack.header.episode)
-                val own = bound.getValue(pack.header.episode)
-                val shown = pack.header.assetRefs.map { asset -> pack.need(asset, asset.op?.let(refs::getOrNull), own) }
-                (shown + pack.cards(own)).sortedBy { it.place.line }
+            seasons.flatMap { season ->
+                val bound = season.tree.episodes.associate { it.number to it.bindings.overrides }
+                season.episodes.flatMap { own ->
+                    val header = own.pack.header
+                    val pack = finished[header.season to header.episode]
+                    pack?.shown(own, bound.getValue(header.episode)).orEmpty()
+                }
             }
         // Shown twice, the file is the same: only the words can be missing in one place and not in the other.
         val once = met.groupBy { it.kind to it.id }.values.map { all -> all.maxBy { it.lacks.size } }
         return title(met) + once
+    }
+
+    /** What one episode shows, line by line of its script. An opening film comes first, what only a table names last. */
+    private fun EpisodePack.shown(
+        own: LoweredEpisode,
+        bound: Overrides,
+    ): List<Need> {
+        val films = ShownFilms(own)
+        val messages = header.assetRefs.mapNotNull { file -> file.op?.let { need(file, own.sources.refs[it], bound) } }
+        val tables =
+            bound.file
+                ?.story
+                ?.assets()
+                .orEmpty()
+                .map { it.need(this, films) }
+        val (opening, later) = tables.partition { films.opens(it.id) }
+        val (told, rest) = later.partition { films.line(it.id) != null }
+        val script = messages + cards(bound).filterNot { it.id in films } + told
+        return opening + script.sortedBy { it.place.line } + rest
+    }
+
+    /** Only a film says in its table what is to be seen and heard. For other tables their own rules ask. */
+    private fun NamedAsset.need(
+        pack: EpisodePack,
+        films: ShownFilms,
+    ): Need {
+        val file = shelf.files.firstOrNull { it.kind == kind && it.matches(id) }
+        // The film for large screens and the views of a place are parts of it.
+        val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
+        val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
+        val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
+        return Need(pack.header.episode, kind, id, lacks + parts.flatMap(::lacks), films.line(id) ?: ref)
     }
 
     /** Pictures on cards come from the binding alone; no message carries them. */
@@ -90,14 +128,14 @@ public class Missing(
     private fun title(met: List<Need>): List<Need> {
         val unused = shelf.places(ProblemCode.ASSET_UNUSED)
         val absent = shelf.missing.filter { name -> met.none { it.id == name } }
-        val files = shelf.files.filter { file -> file.path !in unused && met.none { file.matches(it.id) } }
+        val files = shelf.files.filter { file -> file.path !in unused && met.none { file.serves(it.id) } }
         return absent.map { Need(TITLE, "file", it, setOf(Lack.FILE), asked(it)) } +
             files.map { Need(TITLE, it.kind, it.id, lacks(it), SourceRef(it.path, FIRST)) }
     }
 
     private fun EpisodePack.need(
         asset: AssetRef,
-        place: SourceRef?,
+        place: SourceRef,
         bound: Overrides,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
@@ -108,7 +146,7 @@ public class Missing(
                 ?.children("stills")
                 ?.firstOrNull { it["asset"] == asset.id }
         val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
-        return Need(header.episode, asset.kind, asset.id, lacks + silent, place ?: SourceRef(asset.id, FIRST))
+        return Need(header.episode, asset.kind, asset.id, lacks + silent, place)
     }
 
     private fun EpisodePack.tells(asset: AssetRef): Boolean =

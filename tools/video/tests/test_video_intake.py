@@ -70,7 +70,8 @@ class IntakeTest(unittest.TestCase):
     def test_the_record_says_where_it_came_from_and_what_it_is(self):
         whence = {"source": "composed", "maker": "tests", "licence": "own work", "date": "2026-01-01"}
         size, strip = {"frames": 150, "fps": 15}, {"columns": 4, "rows": 6, "count": 24}
-        self.assertEqual({"film": [{"id": "loud", "size": size, "strip": strip}]}, tomllib.loads(self.loud.stdout))
+        row = {"id": "loud", "size": size, "poster": "loud-poster", "strip": {"sheet": "loud-strip", **strip}}
+        self.assertEqual({"film": [row]}, tomllib.loads(self.loud.stdout))
         part = {"part_of": f"{CLIP}/loud.mp4"}
         for place, more, names in ((CLIP, size | strip, ("loud.mp4", "loud.large.mp4")), (IMG, part, ("loud-poster.webp",)),
                                    (IMG, part, ("loud-strip.webp",))):
@@ -105,7 +106,8 @@ class IntakeTest(unittest.TestCase):
         self.ffmpeg("-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=60:d=1", "-preset", "ultrafast", self.dir / "tall.mp4")
         done = self.take("tall.mp4", "tall")
         row = tomllib.loads(done.stdout)["film"][0]
-        self.assertEqual(({"frames": 30, "fps": 30}, {"columns": 6, "rows": 4, "count": 24}), (row["size"], row["strip"]))
+        self.assertEqual({"frames": 30, "fps": 30}, row["size"])
+        self.assertEqual({"sheet": "tall-strip", "columns": 6, "rows": 4, "count": 24}, row["strip"])
         track, _, keys, _ = intake.probe(self.dir / "out" / CLIP / "tall.mp4")
         self.assertEqual((360, 640, [0, 15]), (track["width"], track["height"], keys))
 

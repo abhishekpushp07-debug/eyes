@@ -29,7 +29,7 @@ public data class FilmSize(
 /** One sheet of [count] stills, row by row, spread evenly over the film. It stands in wherever nothing moves. */
 @Serializable
 public data class FilmStrip(
-    val sheet: AssetId,
+    @property:Shows("image") val sheet: AssetId,
     val columns: Int,
     val rows: Int,
     val count: Int = columns * rows,
