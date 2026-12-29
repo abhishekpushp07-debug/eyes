@@ -28,6 +28,7 @@ public class SeasonReach private constructor(
     public fun report(
         title: String,
         hash: String,
+        said: SaidOfEnding? = null,
     ): String =
         buildJsonObject {
             put("title", title)
@@ -38,6 +39,7 @@ public class SeasonReach private constructor(
                 put("players", players)
                 put("ended", ended)
                 put("playing", playing)
+                said?.counts.orEmpty().forEach { (ending, filed) -> put("said:$ending", filed) }
             }
         }.toString()
 
