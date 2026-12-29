@@ -101,6 +101,13 @@ internal class StreamRulesTest {
             ),
             caption("* 23:12 · You are at the stairs · Dark."),
         )
+        val home = "* 23:01 · You are at the stairs · Dark."
+        val live = "* 23:10 · Beam · Ines is live"
+        val back = listOf("* 23:00 · You are at the quay · Rain.", home, live, "* 23:12 · You are at the quay · Rain.")
+        assertEquals(
+            1,
+            faults(captions("event(\"Ines waves\")"), script = back.plus("* Ines waves.").joinToString("\n")).size,
+        )
         val aside =
             arrayOf(
                 "? Go?",
