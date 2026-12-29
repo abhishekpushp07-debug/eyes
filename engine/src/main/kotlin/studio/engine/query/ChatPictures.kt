@@ -19,7 +19,10 @@ internal class ChatPicture(
     val kind: Photo.Kind,
     val thread: ThreadId,
     val message: Item.Bubble,
-)
+) {
+    /** The words under it, if there are any. */
+    val caption: String? get() = (message.body as? Body.Media)?.caption?.ifBlank { null }
+}
 
 /** Every picture that the messages of these conversations brought so far, in the order of each conversation. */
 internal fun RevealedWorld.chatPictures(threads: Collection<ThreadId>): List<ChatPicture> {

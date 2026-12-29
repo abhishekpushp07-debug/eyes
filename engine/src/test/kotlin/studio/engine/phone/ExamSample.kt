@@ -122,7 +122,7 @@ internal object ExamSample {
             if (again) {
                 listOf(
                     Op.Enter(OpContext.InThread(group.id)),
-                    Op.Say(kit, Body.Media("photo"), at(543)),
+                    Op.Say(kit, Body.Media("photo", caption = "Once more"), at(543)),
                 )
             } else {
                 emptyList()
