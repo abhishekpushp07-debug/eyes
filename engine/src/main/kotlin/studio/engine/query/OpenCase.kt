@@ -6,6 +6,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
+import studio.engine.vm.grounds
 import studio.engine.vm.matches
 import studio.engine.vm.matchesSource
 import studio.engine.vm.matchingOption
@@ -13,7 +14,6 @@ import studio.engine.vm.messageRow
 import studio.engine.vm.papers
 import studio.engine.vm.refused
 import studio.engine.vm.selection
-import studio.engine.vm.settledBy
 import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.kernel.AssetId
@@ -76,7 +76,7 @@ internal class OpenCase private constructor(
     /** The last table as he left it, with the words that its messages have on the screen now. */
     fun refused(): Cases.Table? {
         val last = submissions().lastOrNull()?.target ?: return null
-        val said = last as? Target.Against ?: question.settledBy(last)?.let(question::declared) as? Target.Against
+        val said = last as? Target.Against ?: world.grounds(pack, index, last) as? Target.Against
         val papers = last.table()?.items.orEmpty()
         return Cases.Table(said?.claim, papers.mapNotNull(::onTable).toPersistentList())
     }

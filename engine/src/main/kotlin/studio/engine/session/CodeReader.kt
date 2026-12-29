@@ -4,6 +4,7 @@ import studio.engine.field.wordsOrder
 import studio.engine.session.ReplayCodes.Companion.ANSWER
 import studio.engine.session.ReplayCodes.Companion.BOOKMARK
 import studio.engine.session.ReplayCodes.Companion.BOOKMARK_PART
+import studio.engine.session.ReplayCodes.Companion.CHOSEN
 import studio.engine.session.ReplayCodes.Companion.COMPOSED
 import studio.engine.session.ReplayCodes.Companion.DISMISS
 import studio.engine.session.ReplayCodes.Companion.DROP
@@ -19,6 +20,7 @@ import studio.engine.session.ReplayCodes.Companion.PROOF
 import studio.engine.session.ReplayCodes.Companion.SAVE
 import studio.engine.session.ReplayCodes.Companion.SAVE_PART
 import studio.engine.session.ReplayCodes.Companion.SEND
+import studio.engine.session.ReplayCodes.Companion.SHOWN
 import studio.engine.session.ReplayCodes.Companion.SIGNED
 import studio.engine.session.ReplayCodes.Companion.SILENCE
 import studio.engine.session.ReplayCodes.Companion.TIMEOUT
@@ -30,6 +32,7 @@ import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -37,12 +40,16 @@ import studio.script.model.pack.TitlePack
 /** Reads what [ReplayCodes] wrote. It throws where the codes and the script no longer fit together. */
 internal class CodeReader(
     private val title: TitlePack,
-    private val choices: List<Input.Choose>,
+    private val pack: EpisodePack,
     private val pins: List<PinId>,
-    private val episode: Int,
     private val codes: List<Int>,
 ) {
+    private val episode = pack.header.episode
     private val source = codes.iterator()
+    private val choices =
+        pack.interactions.flatMapIndexed { question, def ->
+            def.options.indices.map { option -> Input.Choose(question, option) }
+        }
 
     fun inputs(): List<Input> =
         buildList {
@@ -53,7 +60,7 @@ internal class CodeReader(
     private fun read(): Input =
         when (val tag = next()) {
             SEND -> Input.Send
-            PROOF -> Input.Present(next(), pins[next()])
+            PROOF -> Input.Present(next(), pin())
             BOOKMARK -> Input.Present(next(), PlayerPin(thread(), next(), episode))
             PIN -> Input.PinIt(pins[next()])
             SAVE -> Input.SavePin(thread(), next())
@@ -72,6 +79,8 @@ internal class CodeReader(
             MISS -> Input.Submit(next(), UNMATCHED, option = Input.UNANSWERED)
             SIGNED -> Input.Fill.signed(next(), List(size()) { word() })
             SILENCE -> Input.Timeout(next(), next())
+            SHOWN -> shown()
+            CHOSEN -> Input.Choose(next(), next()).also { require(it in choices) }
             else -> choices[tag]
         }
 
@@ -79,6 +88,18 @@ internal class CodeReader(
         val interaction = next()
         val option = next()
         return Input.Submit(interaction, given(option), option = option)
+    }
+
+    private fun shown(): Input {
+        val option = next()
+        val left = next().takeIf { it >= ZERO }
+        return requireNotNull(read() as? Input.Present).copy(option = option, left = left)
+    }
+
+    /** One that he showed as a line of his own may stand in no list of what he holds. */
+    private fun pin(): PinId {
+        val code = next()
+        return if (code < ZERO) pack.pins.first { it.id.value.code == code }.id else pins[code]
     }
 
     /** A file that an update took away has left the table. */

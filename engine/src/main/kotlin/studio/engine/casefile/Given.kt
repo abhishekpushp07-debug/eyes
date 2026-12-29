@@ -8,8 +8,8 @@ import studio.engine.query.withoutKeyword
 import studio.engine.vm.Input
 import studio.engine.vm.declared
 import studio.engine.vm.given
+import studio.engine.vm.grounds
 import studio.engine.vm.messageRow
-import studio.engine.vm.settledBy
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -124,7 +124,7 @@ internal class Answers(
     private fun sentence(index: Int): String? {
         val def = pack.interactions[index]
         val given = answered(index)
-        val said = given as? Target.Against ?: given?.let(def::settledBy)?.let(def::declared) as? Target.Against
+        val said = given as? Target.Against ?: given?.let { world.grounds(pack, index, it) } as? Target.Against
         return pack.sentences(index).firstOrNull { it.id == said?.claim }?.words
     }
 

@@ -7,6 +7,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
+import studio.engine.paper.Desk.replay
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
@@ -86,8 +87,8 @@ internal class ComposedJournalTest {
                 val live = RevealedWorld(played.first, played.first.seq, desk.second).words()
                 assertEquals(ONE, live.size, "$seed")
                 val (journal, season) = desk.saved(played)
-                assertEquals<List<Input>>(route, journal.inputs, "$seed")
-                assertEquals<List<Input>>(route, desk.kept(played).inputs, "$seed")
+                assertEquals<List<Input>>(route, journal.written(), "$seed")
+                assertEquals<List<Input>>(route, desk.kept(played).written(), "$seed")
                 val key = played.first.episode
                 val past = History(desk.first) { desk.second }.episodes(key.copy(episode = key.episode.inc()), season)
                 assertEquals(live, past.single().words(), "$seed")
@@ -110,11 +111,19 @@ internal class ComposedJournalTest {
                     Desk.form.copy(clauses = Desk.form.clauses.filter { it.id != "knew" }),
                     listOf(anything),
                 )
-            val world = later.play(*journal.inputs.toTypedArray()).first
+            val world = later.replay(journal)
             val paper = RevealedWorld(world, world.seq, later.second).words().single()
             assertEquals(listOf(expected to false), paper.first)
         }
     }
+
+    /** The pages as they were handed in. What came of each one stands beside it in the journal. */
+    private fun Journal.written() =
+        inputs.map { input ->
+            input as Input.Submit
+            assertNotNull(input.option)
+            input.copy(option = null)
+        }
 
     private fun option(
         vararg example: String,
@@ -136,7 +145,7 @@ internal class ComposedJournalTest {
                 "another option takes it now" to listOf(option("monday", terms = day), option("opened")),
             )) {
                 val later = Desk.episode(options = options)
-                val world = later.play(*journal.inputs.toTypedArray()).first
+                val world = later.replay(journal)
                 assertEquals(taken, RevealedWorld(world, world.seq, later.second).words(), "running, $name")
                 assertEquals(
                     NONE,

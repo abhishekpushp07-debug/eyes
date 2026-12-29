@@ -5,6 +5,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
+import studio.engine.paper.Desk.replay
 import studio.engine.vm.Input
 import studio.engine.world.World
 import studio.kernel.StoryClock
@@ -79,7 +80,7 @@ internal class SignedStatementsTest {
         val played = desk.play(*route)
         val live = desk.papers(played.first).single()
         for (journal in listOf(played.second, desk.kept(played))) {
-            val again = desk.papers(desk.play(*journal.inputs.toTypedArray()).first).single()
+            val again = desk.papers(desk.replay(journal)).single()
             assertEquals(live.words(), again.words())
             assertEquals(live.signed?.at, again.signed?.at)
         }

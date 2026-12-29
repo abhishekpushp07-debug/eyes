@@ -176,14 +176,24 @@ internal fun SeasonState.replay(
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
     val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
-    return world?.takeIf { it.result?.tells(result) == true }
+    return world?.takeIf { it.result?.tells(result, pack) == true }
 }
 
 /**
  * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
- * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing.
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing. A flag
+ * that no option leaves any more has got another name or is gone, and says nothing about an answer. How many hints there were
+ * to take is the writer's.
  */
-internal fun EpisodeResult.tells(old: EpisodeResult): Boolean = attempts == old.attempts && flags.containsAll(old.flags)
+internal fun EpisodeResult.tells(
+    old: EpisodeResult,
+    pack: EpisodePack,
+): Boolean {
+    val known = pack.interactions.flatMapTo(mutableSetOf()) { question -> question.options.flatMap { it.flags } }
+    return answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })
+}
+
+private fun EpisodeResult.answers() = attempts.map { it.copy(hints = NO_HINTS) }
 
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
 private fun EpisodePack.finished(): EpisodePack {
@@ -193,3 +203,5 @@ private fun EpisodePack.finished(): EpisodePack {
 
 /** Groups of the direction whose keys end in the place of an operation. */
 private val BY_OPERATION = setOf("art", "choice", "pin", "stage")
+
+private const val NO_HINTS = 0
