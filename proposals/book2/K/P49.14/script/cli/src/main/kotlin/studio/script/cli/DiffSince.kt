@@ -1,0 +1,130 @@
+package studio.script.cli
+
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import java.io.IOException
+
+/** Resolve two complete, enrolled snapshots together. No path access or build dispatch. */
+internal class DiffSince(
+    private val resolve: (String) -> Pair<Revision, Revision>?,
+) {
+    // The extractor supplies explicit one-to-one matches against this exact baseline.
+    data class Text(val previousKey: String? = null, val staleIn: Set<String> = emptySet())
+
+    data class Episode(val pack: EpisodePack, val keys: Map<String, Text>)
+
+    data class Revision(
+        val episodes: List<Episode>,
+        val titleKeys: Map<String, Text>,
+        val assetBytes: Map<String, Long>,
+    )
+
+    fun run(args: List<String>, write: (String) -> Unit): Int {
+        if (args.size != 2 || args.first() != "--since" || !revision.matches(args.last())) return 2
+        val lines = try {
+            val (before, after) = resolve(args.last()) ?: return 1
+            report(before, after)
+        } catch (_: IllegalArgumentException) {
+            return 1
+        } catch (_: IOException) {
+            return 1
+        }
+        lines.forEach(write)
+        return 0
+    }
+
+    private fun report(before: Revision, after: Revision): List<String> {
+        val title = requireNotNull(before.episodes.firstOrNull()?.pack?.header?.title)
+        fun index(input: Revision): Map<Pair<String, Int>, Episode> {
+            require(input.episodes.isNotEmpty())
+            require(input.assetBytes.all { (id, size) -> token.matches(id) && size >= 0 })
+            return input.episodes.associateBy { episode ->
+                val header = episode.pack.header
+                require(header.title == title && token.matches(header.season.value) && header.episode > 0)
+                header.season.value to header.episode
+            }.also { require(it.size == input.episodes.size) }
+        }
+        val old = index(before)
+        val now = index(after)
+        val order = (old.keys + now.keys).sortedWith(compareBy({ it.first }, { it.second }))
+        val notes = mutableListOf<String>()
+        val lines = mutableListOf<String>()
+        for (key in order) {
+            val name = "${key.first}/e${key.second}"
+            val a = old[key]?.pack
+            val b = now[key]?.pack
+            // A simultaneous rename of the producer and reader must not hide the old carry.
+            val readers = order.filter { it.first == key.first && it.second > key.second }
+                .flatMap { listOfNotNull(old[it]?.pack, now[it]?.pack) }
+            val kind = Diff.compare(a, b, readers)
+            val effect = when {
+                kind == DiffKind.BREAKING -> "season break, writer signature required"
+                a == null -> "episode added"
+                b == null -> "episode removed"
+                else -> kind.saveEffect
+            }
+            val row = "$name ${kind.name} · $effect"
+            lines += row
+            if (kind != DiffKind.SAME) notes += row
+            if (kind == DiffKind.BREAKING) {
+                val flags = a.flags() - b.flags()
+                val pins = a.pins() - b.pins()
+                for (reader in readers) {
+                    val at = "$name to ${key.first}/e${reader.header.episode}"
+                    val reads = reader.ops.filterIsInstance<Op.JumpUnless>().flatMap { it.expr.flags }
+                    val proof = reader.interactions.flatMap { ask -> ask.options.flatMap { it.pins } }
+                    for (flag in flags.intersect(reads).map { it.value }.sorted()) {
+                        require(token.matches(flag))
+                        notes += "$at removed flag $flag"
+                    }
+                    for (pin in pins.intersect(proof).map { it.value }.sorted()) {
+                        require(token.matches(pin))
+                        notes += "$at removed pin $pin"
+                    }
+                }
+            }
+            notes += textChanges(name, old[key]?.keys.orEmpty(), now[key]?.keys.orEmpty())
+        }
+        notes += textChanges("title", before.titleKeys, after.titleKeys)
+        for ((id, size) in after.assetBytes.toSortedMap()) {
+            val was = before.assetBytes[id]
+            when {
+                was == null -> notes += "asset $id added ($size bytes)"
+                size > was -> notes += "asset $id grew from $was to $size bytes"
+            }
+        }
+        lines += "Change notes"
+        lines += notes.distinct().ifEmpty { listOf("No changes reported") }.map { "- $it" }
+        return lines
+    }
+
+    private fun EpisodePack?.flags() = this?.interactions.orEmpty().flatMap { it.options }.flatMap { it.flags }.toSet()
+
+    private fun EpisodePack?.pins() = this?.ops.orEmpty().filterIsInstance<Op.Grant>().map { it.pin }.toSet()
+
+    private fun textChanges(
+        scope: String,
+        old: Map<String, Text>,
+        now: Map<String, Text>,
+    ): List<String> = buildList {
+        require((old.keys + now.keys).all(token::matches))
+        val removed = (old.keys - now.keys).toSortedSet()
+        for ((key, text) in now.toSortedMap()) {
+            val previous = text.previousKey
+            if (previous != null) {
+                require(key !in old && removed.remove(previous))
+                add("$scope text key $previous -> $key")
+            } else if (key !in old) {
+                add("$scope added text key $key")
+            }
+            for (locale in (text.staleIn - old[key]?.staleIn.orEmpty()).sorted()) {
+                require(token.matches(locale))
+                add("$scope stale translation $locale $key")
+            }
+        }
+        for (key in removed) add("$scope removed text key $key")
+    }
+
+    private val revision = Regex("[A-Za-z0-9][A-Za-z0-9._/~-]*")
+    private val token = Regex("[A-Za-z0-9_./:#@+-]+")
+}
