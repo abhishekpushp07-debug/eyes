@@ -1,8 +1,6 @@
 package studio.app
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,28 +11,26 @@ import kotlinx.coroutines.withContext
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
-import studio.engine.session.SessionStatus
 import studio.kernel.TitleId
-import studio.platform.Settings
 import studio.script.model.pack.TitlePack
 import java.io.IOException
-import kotlin.coroutines.coroutineContext
 
 @Stable
 internal class RootHost(
     val graph: AppGraph,
     val scope: CoroutineScope,
     savedId: String?,
-    private val solo: TitleId? = soloTitle,
+    val solo: TitleId? = soloTitle,
 ) {
     private val holder = SessionHolder(graph, scope)
-    private val current = MutableStateFlow(initialRoot(solo, savedId))
+    val current = MutableStateFlow(initialRoot(solo, savedId))
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
-    private var exiting = false
-    private var pendingLink: TitleLink? = null
+    var exiting = false
+        private set
+    var pendingLink: TitleLink? = null
     private var trimImages: (() -> Unit)? = null
-    private var systemReducedMotion: Boolean? = null
+    var systemReducedMotion: Boolean? = null
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
@@ -77,7 +73,7 @@ internal class RootHost(
             val initialMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
             if (systemReducedMotion == null) systemReducedMotion = initialMotion
             refreshPreferences()
-            scope.launch { graph.settings.state.collect(::refreshPreferences) }
+            scope.launch { graph.settings.state.collect { refreshPreferences(it) } }
             // An exit can wait for disk while the catalog finishes. Back still needs its shelf.
             library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
@@ -87,59 +83,6 @@ internal class RootHost(
             loaded.value = data
         }
         scope.launch { preferences.collect(::applySettings) }
-    }
-
-    /** The window recomposer already observes Android's animation scale. */
-    suspend fun observeMotionScale() {
-        val scale = coroutineContext[MotionDurationScale] ?: return
-        // The first read initializes Compose state, before snapshotFlow enters a read-only snapshot.
-        applyMotionScale(scale.scaleFactor <= STOPPED)
-        snapshotFlow { scale.scaleFactor <= STOPPED }.collect(::applyMotionScale)
-    }
-
-    private fun applyMotionScale(reduced: Boolean) {
-        if (systemReducedMotion == reduced) return
-        systemReducedMotion = reduced
-        if (loaded.value != null) refreshPreferences()
-    }
-
-    private fun refreshPreferences(settings: Settings = graph.settings.state.value) {
-        preferences.value = settings.phone(graph.device, graph.recovery.rendering, systemReducedMotion)
-    }
-
-    private fun routeStartup(
-        link: TitleLink?,
-        data: StartupData,
-        restore: TitleId?,
-    ) {
-        when {
-            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(solo)
-            link != null && solo == null -> selectPage(link, data)
-            restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
-            restore != null -> boot(restore)
-        }
-    }
-
-    /** Keep only the latest request while the catalog opens or a writer closes. */
-    fun follow(link: TitleLink) {
-        if (solo != null || graph.recovery.prompt.value != null) return
-        pendingLink = link
-        val data = loaded.value ?: return
-        if (exiting || data.catalog.getOrNull() == null) return
-        if (current.value is RootState.Hub) selectPage(link, data) else exit()
-    }
-
-    private fun selectPage(
-        link: TitleLink,
-        startup: StartupData,
-    ) {
-        pendingLink = null
-        settingsVisible.value = false
-        resetPrompt.value = null
-        val installed = startup.catalog.getOrNull()?.map { it.entry.id }
-        val destination = installed?.let { link.resolve(it) }
-        detail.value = (destination as? LinkDestination.TitleScreen)?.link?.id
-        current.value = RootState.Hub((destination as? LinkDestination.Hub)?.message)
     }
 
     fun open(id: TitleId) = open(id, solo != null)
@@ -160,31 +103,6 @@ internal class RootHost(
         if (!exiting && current.value is RootState.InTitle) settingsVisible.value = true
     }
 
-    fun leaveTitle(finish: () -> Unit) {
-        val frame = (current.value as? RootState.InTitle)?.session?.state?.value
-        val id = solo
-        if (id ==
-            null
-        ) {
-            return exit { if (frame?.status == SessionStatus.EPISODE_ENDED) detail.value = frame.episode.title }
-        }
-        val next = frame?.let { display.value?.nextEpisode(it) }
-        exit { if (next == null) finish() else open(id) }
-    }
-
-    // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.
-    fun requestReset(failure: RootState.Hub) {
-        val active = current.value as? RootState.Hub ?: return
-        if (active == failure) resetPrompt.value = active
-    }
-
-    fun startOver(failure: RootState.Hub) {
-        val id = failure.failedTitle ?: return
-        if (exiting || current.value !== failure || failure.message != BootResult.Failure.SaveDamaged.message) return
-        current.value = RootState.Booting(id)
-        boot(id, clear = true)
-    }
-
     private suspend fun clearSave(id: TitleId): Boolean =
         try {
             holder.reset(id)
@@ -192,7 +110,7 @@ internal class RootHost(
             false
         }
 
-    private fun boot(
+    fun boot(
         id: TitleId,
         clear: Boolean = false,
         advance: Boolean = solo != null,
@@ -295,6 +213,5 @@ internal class RootHost(
     }
 }
 
-private const val STOPPED = 0f
 private const val PREVIEW_BUFFER = 1
 private const val NO_TENSION = 0f
