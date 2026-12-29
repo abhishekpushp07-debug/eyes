@@ -13,6 +13,7 @@ import studio.apps.recorder.play.RecordingView.Entry
 import studio.apps.recorder.play.RecordingView.MessageTarget
 import studio.apps.recorder.play.RecordingView.Request
 import studio.apps.recorder.play.RecordingView.Question
+import studio.apps.recorder.play.RecordingView.Selection
 import studio.apps.recorder.play.Scrubber
 import studio.engine.query.RecordingRow
 import studio.kernel.ContactId
@@ -274,5 +275,117 @@ class RecordingViewTest {
         assertNull(view.longPress(0))
         assertTrue(issued.isEmpty())
         view.close()
+    }
+
+    @Test
+    fun twoOldCopiesCannotReplayALostAnswerOrRestoreAnOldMenu() {
+        val first = line(1, 250)
+        val tied = Entry(first.row, MessageTarget(thread, "other"))
+        val entries = mutableListOf(Entry(RecordingRow.notification(250), null), first, tied)
+        question = Question("search")
+        val owner = Selection("take-1", entries, 1_000, { question }) {
+            issued += it
+            if (issued.size == 1) error("lost reply")
+        }
+        entries.clear()
+        val start = assertNotNull(owner.replace())
+        start.tap(1)
+        val old = assertNotNull(start.longPress(2))
+        val saved = assertNotNull(owner.save(start))
+        val copies = listOf(saved.copy(), saved.copy())
+        val next = assertNotNull(owner.replace(saved))
+        val pending = assertNotNull(next.longPress(1))
+        assertFailsWith<IllegalStateException> { pending.choose(Action.ANSWER) }
+        for (copy in copies) {
+            val restored = assertNotNull(owner.replace(copy))
+            assertFalse(restored.scrubber.playing)
+            assertEquals(250L, restored.scrubber.positionMs)
+            assertEquals(first, restored.selected)
+            assertEquals(tied, restored.highlighted)
+            assertNull(restored.longPress(0))
+            old.choose(Action.SAVE)
+            pending.choose(Action.ANSWER)
+            assertNull(next.longPress(1))
+            val menu = assertNotNull(restored.longPress(1))
+            assertEquals(listOf(Action.SAVE), menu.actions)
+            menu.choose(Action.ANSWER)
+        }
+        assertEquals<Request>(Request.Answer("search", MessageTarget(thread, "message-1")), issued.single())
+        question = Question("search")
+        val retry = assertNotNull(owner.replace(saved))
+        assertNotNull(retry.longPress(2)).choose(Action.ANSWER)
+        assertEquals<Request>(Request.Answer("search", MessageTarget(thread, "other")), issued.last())
+        assertEquals(2, issued.size)
+    }
+
+    @Test
+    fun onlyTheRetainedCursorCanReplaceTheScreenAndDepartureSettlesTheClock() {
+        var now = 10L
+        val owner = Selection("one", rows, 1_000, { null }, issued::add)
+        val first = assertNotNull(owner.replace { now })
+        first.tap(1)
+        first.scrubber.play()
+        now += 150
+        val copy = assertNotNull(owner.save(first))
+        assertEquals(Selection.Saved("one", 400, null), copy)
+        now += 90_000
+        val next = assertNotNull(owner.replace(copy) { now })
+        assertEquals(400L, next.scrubber.positionMs)
+        assertEquals("line-3", next.highlighted?.text)
+        assertFalse(next.scrubber.playing)
+        assertNull(owner.save(first))
+        assertNull(owner.replace(copy.copy(occurrence = "two")))
+        assertNull(owner.replace(copy.copy(positionMs = 401)))
+        assertNull(owner.replace(copy.copy(selected = rows[3].target)))
+        assertNotNull(next.longPress(3)).choose(Action.SAVE)
+        assertEquals<Request>(Request.Save(MessageTarget(thread, "message-3")), issued.single())
+        next.tap(5)
+        val recent = assertNotNull(owner.save(next))
+        assertNull(owner.replace(copy))
+        val current = assertNotNull(owner.replace(recent))
+        val menu = assertNotNull(current.longPress(5))
+        owner.withdraw()
+        menu.choose(Action.SAVE)
+        assertNull(owner.replace(recent))
+        assertNull(owner.replace())
+        assertEquals(1, issued.size)
+    }
+
+    @Test
+    fun equalTranscriptsCannotSubstituteAnotherOccurrenceOrItsMessageTargets() {
+        val first = Selection("one", rows, 1_000, { null }, issued::add)
+        val second = Selection("two", rows, 1_000, { null }, issued::add)
+        val copy = assertNotNull(first.save(assertNotNull(first.replace())))
+        first.withdraw()
+        assertNull(second.replace(copy))
+        val replaced = assertNotNull(second.replace())
+        val menu = assertNotNull(replaced.longPress(0))
+        assertNotNull(second.replace())
+        menu.choose(Action.SAVE)
+        replaced.tap(5)
+        assertEquals(0L, replaced.scrubber.positionMs)
+        assertTrue(issued.isEmpty())
+        for (wrong in listOf(rows[0].target, MessageTarget(ThreadId("foreign"), "message-2"))) {
+            val bad = listOf(rows[0], Entry(rows[1].row, wrong))
+            assertFailsWith<IllegalArgumentException> { RecordingView(bad, 1_000, { null }, issued::add) }
+        }
+    }
+
+    @Test
+    fun replacementDuringAnAnswerLookupCannotSpendTheCurrentOpening() {
+        question = Question("search")
+        lateinit var owner: Selection
+        var replace = false
+        owner = Selection("one", rows, 1_000, {
+            if (replace) owner.replace()
+            question
+        }, issued::add)
+        val menu = assertNotNull(owner.replace()?.longPress(1))
+        replace = true
+        menu.choose(Action.ANSWER)
+        assertTrue(issued.isEmpty())
+        replace = false
+        assertNotNull(owner.replace()?.longPress(1)).choose(Action.ANSWER)
+        assertEquals<Request>(Request.Answer("search", MessageTarget(thread, "message-2")), issued.single())
     }
 }

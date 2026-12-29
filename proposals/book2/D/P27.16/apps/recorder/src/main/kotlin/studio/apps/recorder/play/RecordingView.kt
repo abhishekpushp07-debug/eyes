@@ -16,8 +16,17 @@ internal class RecordingView(
     player: Playback? = null,
     clockMs: (() -> Long)? = null,
 ) {
-    /** The host supplies a fresh instance for each opening, including same-ID retries. */
-    class Question(val id: String)
+    /** Retain this opening across screen replacements. Only a real retry gets a new instance. */
+    class Question(val id: String) {
+        var answered = false
+            private set
+
+        fun claim(): Boolean {
+            if (answered) return false
+            answered = true
+            return true
+        }
+    }
 
     data class MessageTarget(val thread: ThreadId, val messageId: String) {
         init {
@@ -45,6 +54,55 @@ internal class RecordingView(
         ANSWER("Use as answer"),
     }
 
+    /** Serial owner of one finished, silent take. Keep outside both restorable screens. */
+    class Selection(
+        occurrence: String,
+        entries: List<Entry>,
+        private val writtenLengthMs: Long,
+        private val openQuestion: () -> Question?,
+        private val submit: (Request) -> Unit,
+    ) {
+        data class Saved(val occurrence: String, val positionMs: Long, val selected: MessageTarget?)
+
+        private val rows = buildList { addAll(entries) }
+        private var latest = Saved(occurrence, 0, null)
+        private var active: RecordingView? = null
+        private var retired = false
+
+        init {
+            require(occurrence.isNotBlank())
+        }
+
+        /** A local copy may confirm the retained cursor. It never supplies rows, menus or a question. */
+        fun replace(copy: Saved? = null, clockMs: (() -> Long)? = null): RecordingView? {
+            if (retired || (copy != null && copy != latest)) return null
+            active?.close()
+            val view = RecordingView(rows, writtenLengthMs, openQuestion, submit, clockMs = clockMs)
+            view.scrubber.seek(latest.positionMs)
+            latest.selected?.let { target -> view.selected = rows.single { it.target == target } }
+            active = view
+            return view
+        }
+
+        fun save(view: RecordingView): Saved? {
+            if (view !== active || view.closed) return null
+            view.scrubber.pause()
+            if (view !== active || view.closed) return null
+            val position = view.scrubber.positionMs
+            val target = view.selected?.takeIf { it.offsetMs == position }?.target
+            latest = latest.copy(positionMs = position, selected = target)
+            active = null
+            view.close()
+            return latest
+        }
+
+        fun withdraw() {
+            retired = true
+            active?.close()
+            active = null
+        }
+    }
+
     val rows = buildList { addAll(entries) }
     private val captions = rows.filter { it.selectable }
     private val offsets = captions.map { it.offsetMs }
@@ -54,13 +112,18 @@ internal class RecordingView(
     private val closed get() = disposed || scrubber.isClosed
     val highlighted: Entry?
         get() = scrubber.activeTick?.let { captions[it] }
+    var selected: Entry? = null
+        private set
 
     init {
         require(player == null || clockMs == null)
         require(scrubber.lengthMs == writtenLengthMs && scrubber.ticksMs == offsets)
+        val thread = captions.firstOrNull()?.target?.thread
+        val ids = mutableSetOf<String>()
         var previous = 0L
         for (entry in rows) {
             require(entry.offsetMs in previous..writtenLengthMs)
+            entry.target?.let { require(it.thread == thread && ids.add(it.messageId)) }
             previous = entry.offsetMs
         }
         scrubber.attach(rows)
@@ -69,7 +132,9 @@ internal class RecordingView(
     fun tap(index: Int) {
         if (closed) return
         val entry = rows.getOrNull(index) ?: return
-        if (entry.selectable) scrubber.seek(entry.offsetMs)
+        if (!entry.selectable) return
+        selected = entry
+        scrubber.seek(entry.offsetMs)
     }
 
     private var menu: Menu? = null
@@ -85,7 +150,7 @@ internal class RecordingView(
         if (closed) return null
         menu = null
         val target = rows.getOrNull(index)?.target ?: return null
-        val question = openQuestion()
+        val question = openQuestion()?.takeUnless { it.answered }
         if (closed || menu != null) return null
         menu = Menu(target, question)
         return menu
@@ -105,7 +170,7 @@ internal class RecordingView(
             menu = null
             when (action) {
                 Action.SAVE -> submit(Request.Save(target))
-                Action.ANSWER -> if (question != null && openQuestion() === question && !closed) {
+                Action.ANSWER -> if (question != null && openQuestion() === question && !closed && question.claim()) {
                     submit(Request.Answer(question.id, target))
                 }
             }
