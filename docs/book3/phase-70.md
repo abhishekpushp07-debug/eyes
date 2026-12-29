@@ -47,7 +47,7 @@ Files: `script/model/.../story/Clauses.kt`, `story/Sittings.kt`, `engine/.../pap
 One table record per sitting: name, kind, first instruction and the one after the last, seats, moves, degrees, floors, custody, voices.
 
 Done when:
-- [JVM] SittingsTest, ClausesTest: a record comes back unchanged; what the writer left out is not written; an unreadable record hides only itself
+- [JVM] SittingsTest, ClausesTest: a record comes back unchanged; what the writer left out is not written (a damaged table reads as absent: `StoryTableTest`)
 - [JVM] ChainVerdictTest: two voices carry two; one voice twice is named with both places, before a missing proof is
 
 ## P70.02 [U] :engine: Whose voice is it

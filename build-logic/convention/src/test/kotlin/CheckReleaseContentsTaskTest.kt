@@ -302,6 +302,17 @@ class CheckReleaseContentsTaskTest {
         inspectBundle(season, names.associate { "base/$it" to text })
     }
 
+    @Test
+    fun aFilmOrARecordingLiesOpenInTheApk() {
+        val asset = payloads("harbour").keys.single { it.startsWith("assets/") }
+        val apk = valid.mapKeys { "assets/titles/${it.key}" }
+        writeArchive(apkDir.resolve("release.apk"), apk)
+        apkTask.inspect()
+        writeArchive(apkDir.resolve("release.apk"), apk, open = false)
+        val refused = "Release contains compressed asset assets/titles/harbour/$asset"
+        assertEquals(refused, rejection(apkTask::inspect))
+    }
+
     private fun rejection(inspect: () -> Unit): String? =
         assertThrows(GradleException::class.java) { inspect() }.message
 
