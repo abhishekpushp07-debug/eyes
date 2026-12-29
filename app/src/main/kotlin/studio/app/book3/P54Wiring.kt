@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import studio.app.PhonePlayback
 import studio.app.RootHost
 import studio.media.video.api.VideoEngine
-import studio.script.model.ir.EpisodePack
 import studio.ui.phone.plugin.VideoSlot
 
 /** Phase 54: camera walls, and the one player that every phase shares. */
@@ -19,7 +18,6 @@ internal object P54Wiring : PhaseWiring {
     fun rememberVideo(
         host: RootHost,
         source: PhonePlayback,
-        pack: EpisodePack,
     ): VideoEngine? = null
 
     /** The same player for a page that does not see it, such as a conversation. Null: the poster is the page. */

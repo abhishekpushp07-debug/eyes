@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import studio.app.RootHost
 import studio.script.model.pack.TitlePack
@@ -12,6 +13,7 @@ import studio.ui.phone.plugin.SurfacePlugin
  * What one phase of Book 3 adds to the phone. A phase fills its own file and edits neither this one nor PluginWiring.
  * Badges and routes come with the [AppPlugin]. A kind that is registered twice stops the start and is named.
  */
+@Stable
 internal interface PhaseWiring {
     /** Apps while a title plays. The launcher shows only the kinds that the title declares. */
     fun apps(at: PlayingTitle): List<AppPlugin> = emptyList()

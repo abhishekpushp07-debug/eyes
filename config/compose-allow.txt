@@ -105,3 +105,4 @@ files.studio.apps.files.doc.searchHit | Returns the query-bound modifier that br
 app.studio.app.book3.P54Wiring.rememberVideo | Returns the one player of the mounted playback, or null while there is none.
 app.studio.app.book3.PhaseWiring.Around | Overridable frame around the phone. It only calls its content, which is checked separately.
 app.studio.app.book3.PhaseWiring.Outside | Overridable frame around the library. It only calls its content, which is checked separately.
+phone.studio.ui.phone.plugin.VideoSlot.Clip | Abstract interface method with no body to skip. The player's own implementation is checked separately.

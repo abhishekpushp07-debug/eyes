@@ -180,7 +180,7 @@ private fun rememberMedia(
     images: AppImages,
 ): PlaybackMedia {
     val packs = host.graph.packs
-    val video = P54Wiring.rememberVideo(host, source, pack)
+    val video = P54Wiring.rememberVideo(host, source)
     return remember(pack, images, video) {
         PlaybackMedia(images, viewerMedia(source.title, pack, source.owner, images, packs), packs, video)
     }
