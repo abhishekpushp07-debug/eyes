@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import studio.kernel.TitleId
+import studio.services.core.cloud.Absence
 import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudOffer
 import studio.services.core.cloud.CloudOffers
@@ -703,5 +704,21 @@ class FakeCloudTest {
         }
         check(a.present().upload(bytes, meta, stale) == Failure.ConsentRequired)
         check(b.peek(title) == Success(null))
+    }
+
+    @Test fun deletionSurvivesClientReplacementWithoutAByteRead() = runBlocking {
+        val empty = a.present()
+        check(empty.meta == null && empty.absence == Absence.NeverWritten)
+        b.allow()
+        check(b.upload(title, bytes, meta) is Success)
+        check(b.delete(title) is Success)
+        check(!empty.isCurrent())
+        val fresh = FakeCloud.Phone(signed).connect(store)
+        val deleted = fresh.present()
+        check(deleted.meta == null && deleted.absence == Absence.Deleted)
+        check((fresh.offer(other) as Success).value.absence == Absence.NeverWritten)
+        check(fresh.downloadedBytes == 0L)
+        check(b.delete(title) is Success)
+        check(!deleted.isCurrent())
     }
 }

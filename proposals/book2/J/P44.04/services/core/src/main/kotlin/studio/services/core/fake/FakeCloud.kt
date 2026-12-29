@@ -3,6 +3,7 @@ package studio.services.core.fake
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import studio.kernel.TitleId
+import studio.services.core.cloud.Absence
 import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudOffer
 import studio.services.core.cloud.CloudOffers
@@ -110,6 +111,11 @@ public class FakeCloud private constructor(
         observed: Store.Revision?,
     ) : CloudOffer {
         override val meta = observed?.save?.first
+        override val absence = when {
+            observed == null -> Absence.NeverWritten
+            meta == null -> Absence.Deleted
+            else -> Absence.Unknown
+        }
         private val revision = observed?.token
         private val session = identity.session
         private val choice = profile.choices[title]

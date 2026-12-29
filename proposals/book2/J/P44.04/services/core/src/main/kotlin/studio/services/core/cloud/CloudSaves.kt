@@ -39,10 +39,14 @@ public interface UploadDispatch {
     public fun <T : Any> submit(send: () -> T): T?
 }
 
+/** Evidence for an absent summary, scoped to the same conditional offer. */
+public enum class Absence { NeverWritten, Deleted, Unknown }
+
 /** A metadata-only observation. Each action targets exactly this profile, title and remote revision. */
 public interface CloudOffer {
     public val title: TitleId
     public val meta: CloudMeta?
+    public val absence: Absence get() = Absence.Unknown
 
     /** No I/O. False when continuity cannot be established. True grants no permission to write. */
     public fun isCurrent(): Boolean

@@ -99,3 +99,12 @@ refuses the write. A scripted transport failure occurs inside submission.
 The existing uploadAttempts counter measures preparations, including those
 later refused. Only the outbound gate counts admitted sends. Providers without
 this boundary return Conflict. Never fall back to an unguarded call.
+
+## Absent summaries after restart
+
+For an offer with no summary, use its conditional absence evidence. The
+fake keeps a distinct tombstone after deletion across phone replacements.
+The offer reports NeverWritten only for an untouched slot. Unknown is the
+default for providers without this history. Never infer first use from a
+null peek. The evidence expires with the offer and carries no authority to
+send. This is fake-store history only. The real provider remains held.
