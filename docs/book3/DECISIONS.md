@@ -174,3 +174,6 @@ Twelfth round, 29 December, 08:34 UTC.
     P70.08. The crews check the ground first (P57.02, P57.06, P54.01, P70.01, P51.01) and only set the rows back if it does not hold. S11 switches the check on when these are through.
 66. **Each crew mends its own work orders for the index**: `python3 tools/book3/pockets.py` names 156 faults, mostly a check that names no test file by its whole path. After that S11 writes
     `docs/book3/pockets.json`, reads `phase-63-forms.md` too, and the ledger check is worth something.
+67. **`sim/.../ThroughEpisode.kt` belongs to P69.11 (S13)**, where it stands with its test since 50681913d. P60.02 (S05) extends it and depends on it: what S13 has says in words why a season is
+    not finished; S05 adds the contract of its order beside it in the same file (`ThroughEpisode`, `EpisodeThrough`, the seasons in and out, the seed of the one that stood still) and
+    does not write a second search for unseen passages and ungiven answers.
