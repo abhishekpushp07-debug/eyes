@@ -2,11 +2,14 @@ plugins {
     `kotlin-dsl`
 }
 
+// Without Google's repository the Android plugins stay out and build-logic/pure stands in for the few names the rest uses.
+val pure = providers.environmentVariable("STUDIO_PURE").isPresent
+
 dependencies {
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.serialization.plugin)
-    implementation(libs.agp)
-    compileOnly(libs.bundletool) { isTransitive = false }
+    if (!pure) implementation(libs.agp)
+    if (!pure) compileOnly(libs.bundletool) { isTransitive = false }
     implementation(libs.compose.compiler)
     implementation(libs.kover.gradle.plugin)
     runtimeOnly(libs.binary.validator)
@@ -53,4 +56,13 @@ gradlePlugin {
 
 kotlin.sourceSets.named("main") {
     kotlin.srcDir("../src/main/kotlin")
+    if (pure) {
+        kotlin.srcDir("../pure")
+        kotlin.exclude("StudioAndroid*.kt", "StudioShots.kt", "SizeReportTask.kt", "**/SizeBudget.kt", "**/NativeReport.kt")
+    }
+}
+if (pure) {
+    kotlin.sourceSets.named("test") {
+        kotlin.exclude("SizeReportTaskTest.kt", "PackagedProfileTest.kt", "**/SizeBudget*.kt", "**/NativeReport*.kt")
+    }
 }

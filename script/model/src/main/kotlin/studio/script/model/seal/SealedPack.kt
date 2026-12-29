@@ -17,7 +17,7 @@ public class SealedPack private constructor(
     public val slot: String,
     private val bytes: ByteArray,
 ) {
-    /** The plain bytes, or nothing at all. A wrong key, another place and a broken file are the same answer. */
+    /** The plain bytes, or nothing at all. A wrong key, another place and a broken file look the same. */
     public fun open(
         key: ByteArray,
         title: TitleId,
