@@ -34,12 +34,12 @@ internal class PanelScreensTest : PanelScreens() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val activity = owner.get()
             val host = checkNotNull(activity.host)
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
             assertFalse(activity.shows("Loading titles…"), "what lies behind the door is not read out")
             assertTrue(host.startup.value == null)
             comesIn(activity)
             await { host.startup.value != null }
-            assertFalse(activity.shows(words(P57Words.DOOR_HEAD)))
+            assertFalse(activity.shows(atDoor(P57Words.DOOR_HEAD)))
             assertTrue("\"counts\"" in pages)
             if (soloTitle == null) host.open(MINI_ID)
             await { host.state.value is RootState.InTitle }
@@ -48,14 +48,14 @@ internal class PanelScreensTest : PanelScreens() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val host = checkNotNull(owner.get().host)
             await { host.startup.value != null }
-            assertFalse(owner.get().shows(words(P57Words.DOOR_HEAD)), "the door opens once")
+            assertFalse(owner.get().shows(atDoor(P57Words.DOOR_HEAD)), "the door opens once")
         }
     }
 
     @Test
     fun aFallLeavesThePlaceAndNothingThatTheProgramSaid() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
-            await { owner.get().shows(words(P57Words.DOOR_HEAD)) }
+            await { owner.get().shows(atDoor(P57Words.DOOR_HEAD)) }
             comesIn(owner.get())
             await {
                 owner
@@ -84,7 +84,7 @@ internal class PanelScreensTest : PanelScreens() {
     @Test
     fun heIsAskedOnTheNextStartAndNeverAgain() {
         start { activity ->
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
             comesIn(activity)
             await { activity.inLibrary }
         }
