@@ -60,6 +60,7 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
         else -> null
     }
 
+    fun queue() = described.queueButtons(player.frame(), player.state.value)
     fun buttons() = described.buttons(player.frame(), player.state.value)
     fun tap(vararg labels: String) = labels.forEach { findButton(buttons(), it).activate() }
 }
@@ -211,6 +212,81 @@ class DescribedClipTest {
                 assertEquals(Moment(clip.assetId, 13), sent.single())
             }
         }
+    }
+
+    @Test fun dismissedCoversCannotRestoreQueuedPresentationsEvenOnTheSameFrame() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            val before = queue()
+            val dismiss = described.block()
+            dismiss()
+            assertNull(before())
+            assertNull(answer.preview)
+
+            val next = described.block()
+            val during = queue()
+            next()
+            assertNull(during())
+            assertNull(answer.preview)
+
+            val stale = queue()
+            described.block()()
+            val fresh = queue()
+            val arm = findButton(checkNotNull(fresh()), "ARM")
+            assertNull(stale())
+            assertNull(fresh())
+            arm.activate()
+            tap("CONFIRM")
+            if (!small) assertEquals(25, engine.stillFrame())
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+        }
+    }
+
+    @Test fun aQueuedDrawCannotOverwriteANewerDrawOrUndoNavigationOrClose() = with(ClipRoute(ClipForm.MOMENT)) {
+        tap("DESCRIPTION", "First change")
+        val old = queue()
+        val current = queue()
+        assertNull(old())
+        val next = findButton(checkNotNull(current()), "NEXT")
+        val pending = queue()
+        next.activate()
+        assertNull(pending())
+        assertNull(answer.preview)
+        assertEquals(14, player.frame())
+
+        val early = queue()
+        val arm = findButton(buttons(), "ARM")
+        assertNull(early())
+        arm.activate()
+        val closing = queue()
+        described.close()
+        assertNull(closing())
+        assertNull(queue()())
+        assertNull(answer.preview)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun aQueuedDrawInterruptedByANewMenuCannotClearIt() = with(ClipRoute(ClipForm.MOMENT)) {
+        lateinit var replacement: ClipButton
+        beforeLabel = {
+            beforeLabel = {}
+            described.block()()
+            replacement = findButton(buttons(), "NEXT")
+        }
+        assertNull(queue()())
+        replacement.activate()
+        assertEquals(1, player.frame())
+    }
+
+    @Test fun schedulingDuringLabelLookupSupersedesTheDrawInProgress() = with(ClipRoute(ClipForm.MOMENT)) {
+        lateinit var replacement: () -> List<ClipButton>?
+        beforeLabel = {
+            beforeLabel = {}
+            replacement = queue()
+        }
+        assertNull(queue()())
+        findButton(checkNotNull(replacement()), "NEXT").activate()
+        assertEquals(1, player.frame())
     }
 
     @Test fun coversCancelPlayingControlsBeforeAnyRedraw() = with(ClipRoute(ClipForm.MOMENT)) {

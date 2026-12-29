@@ -35,8 +35,12 @@ retained controls and any menu under construction, including during playback, an
 answer.leave(). A cover during presentation or departure retires the pending menu or move,
 even if dismissed immediately. A replacement during label lookup leaves only the new menu usable.
 
-Dismissal alone never restores the menu. Call buttons only on a fresh authorized presentation,
-including fallback or a return to the same frame. Discard queued pre-cover draws.
+Dismissal alone never restores the menu. For immediate draws call buttons on a fresh authorized
+presentation, including fallback or a return to the same frame. For a delayed draw call
+queueButtons(displayed, state) when scheduling and enqueue the returned callback. On delivery,
+publish a non-null result immediately. Null means discard the draw and leave the host untouched.
+A cover, close, action or newer draw retires pending work. A callback can publish only once.
+Keep scheduling, delivery and input serialized. Delaying a direct buttons call loses this protection.
 A rebind during a press's clock read retires that press. A completed arm on the same preview
 keeps its original deadline through a redraw. Expiry offers Arm again. Close the visit before
 changing question or content. The host owns these notifications. In the film fixture, invalidate on restore

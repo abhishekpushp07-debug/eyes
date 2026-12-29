@@ -50,6 +50,7 @@ internal class DescribedClip(
 ) : AutoCloseable {
     private var expanded = false
     private var closed = false
+    private var queued: Any? = null
     private var revision = 0L
     private val blockers = mutableSetOf<Any>()
 
@@ -58,6 +59,7 @@ internal class DescribedClip(
         if (closed) return {}
         val token = Any()
         blockers.add(token)
+        queued = null
         revision++
         // Playing and poster frames can have navigation buttons even when leave() has nothing to clear.
         twins.cancel()
@@ -65,9 +67,24 @@ internal class DescribedClip(
         return { blockers.remove(token) }
     }
 
+    // A dropped draw must not clear a newer host menu. Null means leave the host untouched.
+    fun queueButtons(displayed: Int, state: PlaybackState): () -> List<ClipButton>? {
+        if (closed || blockers.isNotEmpty()) return { null }
+        val token = Any()
+        queued = token
+        return {
+            if (queued !== token) null
+            else {
+                val request = revision + 1
+                buttons(displayed, state).takeIf { !closed && revision == request && queued == null }
+            }
+        }
+    }
+
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
         if (closed || blockers.isNotEmpty()) return emptyList()
+        queued = null
         val request = ++revision
         fun current() = !closed && revision == request
         twins.rebind()
@@ -77,6 +94,7 @@ internal class DescribedClip(
         return twins.actions.bind { add ->
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {
                 add(name) {
+                    queued = null
                     if (!bar) twins.cancel()
                     run()
                 }
@@ -125,6 +143,7 @@ internal class DescribedClip(
 
     override fun close() {
         closed = true
+        queued = null
         blockers.clear()
         twins.cancel()
         answer.retire()
