@@ -30,6 +30,7 @@ internal class PanelSentences(
             is PanelFact.Because -> "thought: ${reason(fact.why)}"
             is PanelFact.Missed -> missed(fact.how, fact.option)
             is PanelFact.Solved -> passed(fact.hint)
+            is PanelFact.Broke -> broken(fact.how)
             PanelFact.Unsolved -> "never got past it"
             PanelFact.Finished -> "finished"
             is PanelFact.Said -> "${asked(fact.question)} ${spoken(fact.answer)}"
@@ -76,7 +77,7 @@ internal class PanelSentences(
 
     private fun broken(how: BrokenHow) =
         when (how) {
-            BrokenHow.FELL -> "the app fell over here"
+            BrokenHow.FELL -> "had the app fall over here"
             BrokenHow.RESTARTED -> "had to begin the episode again after an update"
             BrokenHow.BACKUP -> "went on from an older copy of the save"
         }
@@ -110,6 +111,7 @@ internal class PanelSentences(
         private val LATER = PanelFact.Loss.entries.size
         private val order =
             listOf(
+                PanelFact.Broke::class,
                 PanelFact.Because::class,
                 PanelFact.Missed::class,
                 PanelFact.Unsolved::class,

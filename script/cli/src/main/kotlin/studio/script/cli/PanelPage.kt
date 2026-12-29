@@ -206,7 +206,10 @@ internal class PanelPage(
     }
 
     private fun GroupCounts<PanelFact>.troubled() =
-        answers.any { it is PanelFact.Loss || it is PanelFact.Missed || (it is PanelFact.Solved && it.hint > NONE) }
+        answers.any {
+            it is PanelFact.Loss || it is PanelFact.Broke || it is PanelFact.Missed ||
+                (it is PanelFact.Solved && it.hint > NONE)
+        }
 
     private companion object {
         const val NONE = 0

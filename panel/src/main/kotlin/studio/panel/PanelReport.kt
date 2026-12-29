@@ -31,6 +31,11 @@ public sealed interface PanelFact {
         val hint: Int,
     ) : PanelFact
 
+    /** The app, an update or the save gave way under him here. That is ours, and never something he got wrong. */
+    public data class Broke(
+        val how: BrokenHow,
+    ) : PanelFact
+
     /** He tried, and never got it. */
     public data object Unsolved : PanelFact
 
@@ -137,7 +142,10 @@ private class Player(
     fun facts(): Map<PanelLine, Set<PanelFact>> {
         val facts = records.groupBy({ place(it.at) }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
         silentAt()?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
-        for (all in facts.values) if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
+        for (all in facts.values) {
+            if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
+            if (all.isOurFault()) all.removeAll { it is PanelFact.Loss }
+        }
         return facts.filterValues { it.isNotEmpty() }
     }
 
@@ -153,6 +161,9 @@ private class Player(
         val silent = (handed ?: last.day).number - last.day.number >= PanelReport.SILENT_DAYS
         return place(last.at).takeIf { at -> silent && finished.none { it.whole == at.whole } }
     }
+
+    /** Whoever stops where something broke was not lost by the story, unless he says so himself. */
+    private fun Set<PanelFact>.isOurFault() = any { it is PanelFact.Broke } && PanelFact.Loss.SAID_SO !in this
 
     private fun Set<PanelFact>.isTriedInVain() = any { it is PanelFact.Missed } && none { it is PanelFact.Solved }
 }
@@ -175,7 +186,11 @@ private fun PanelRecord.facts(): List<PanelFact> =
             listOf(PanelFact.Solved(hint))
         }
 
-        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Broken, is PanelRecord.Finished -> {
+        is PanelRecord.Broken -> {
+            listOf(PanelFact.Broke(how))
+        }
+
+        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Finished -> {
             emptyList()
         }
     }

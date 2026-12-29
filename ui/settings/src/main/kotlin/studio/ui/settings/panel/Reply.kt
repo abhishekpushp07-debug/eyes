@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.panel.PanelReply
+import studio.panel.ReplyAbout
 import studio.script.model.words.P57AfterWords
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
@@ -64,9 +65,13 @@ public fun Reply(
         Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(d.space8)) {
             val place = words.text(P57AfterWords.REPLY_HEAD, "day" to "${reply.at.episode}", "clock" to reply.clock)
             Text(place, Modifier.heading(), Studio.type.label, colors.accent)
-            Text(words.text(P57AfterWords.REPLY_CHANGED), style = Studio.type.header)
+            replyLead(reply)?.let { Text(words.text(it), style = Studio.type.header) }
             Text(reply.text)
         }
         QuietButton(words.text(P57AfterWords.REPLY_READ), state::next, Modifier.align(Alignment.End))
     }
 }
+
+/** Our own line stands only over a place that was unclear and is different now. The sentence below it says the rest. */
+internal fun replyLead(reply: PanelReply): String? =
+    P57AfterWords.REPLY_CHANGED.takeIf { reply.about == ReplyAbout.CHANGED }

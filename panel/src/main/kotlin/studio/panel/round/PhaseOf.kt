@@ -2,6 +2,7 @@ package studio.panel.round
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import studio.panel.BrokenHow
 import studio.panel.LostWhy
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -45,8 +46,27 @@ public data class PhaseOf(
             return PhaseOf(part.phase, if (words) Hands.WRITER else Hands.BOTH)
         }
 
+        /** The app falls over at what stood on the screen. The other two are the save's. All of it is the builder's. */
+        public fun of(
+            pack: EpisodePack,
+            operation: Int,
+            how: BrokenHow,
+        ): PhaseOf {
+            val part =
+                when (how) {
+                    BrokenHow.FELL -> pack.part(operation)
+                    BrokenHow.RESTARTED, BrokenHow.BACKUP -> Part.SAVES
+                }
+            return PhaseOf(part.phase, Hands.BUILDER)
+        }
+
         /** Nothing for a kind of tool that nobody has entered here. */
         internal fun ofTool(kind: String): PhaseOf? = tools[kind]?.let { PhaseOf(it.phase, Hands.BOTH) }
+
+        /** Nothing for a kind of event that nobody has entered here. */
+        internal fun ofEvent(kind: String): PhaseOf? = event(kind)?.let { PhaseOf(it.phase, Hands.BOTH) }
+
+        private fun event(kind: String): Part? = events[kind] ?: events[kind.substringBefore('.')]
 
         private fun story(episode: Int): Part = stories.last { (from, _) -> from <= maxOf(episode, FIRST) }.second
 
@@ -54,7 +74,7 @@ public data class PhaseOf(
             when (val op = ops.getOrNull(operation)) {
                 is Op.Ask -> question(op.interaction)
                 is Op.Say -> op.part()
-                is Op.Sys -> events.getOrDefault(op.event.kind.substringBefore('.'), Part.CHAT)
+                is Op.Sys -> event(op.event.kind) ?: Part.CHAT
                 is Op.Narrate, is Op.Scene -> Part.SCENES
                 is Op.Grant -> Part.PROOF
                 is Op.Page -> Part.PAPERS
@@ -110,15 +130,31 @@ public data class PhaseOf(
                 "unlock" to Part.SEIZED,
             )
 
+        /** A whole kind, or everything that begins alike. Whatever the story learns to say adds its line here. */
         private val events =
             mapOf(
                 "app" to Part.NOTICES,
                 "banners" to Part.NOTICES,
                 "call" to Part.CALLS,
+                "card" to Part.PAPERS,
+                "contact" to Part.CHAT_LIST,
+                "draft" to Part.TIME,
                 "email" to Part.NOTICES,
+                "fact" to Part.LEDGERS,
+                "group" to Part.CHAT,
                 "ledger" to Part.PAPERS,
+                "msg" to Part.CHAT,
+                "msg.media" to Part.ATTACHMENTS,
+                "perm" to Part.ACTIONS,
+                "phone" to Part.PHONES,
+                "presence" to Part.CHAT_LIST,
                 "recorder" to Part.RECORDER,
                 "reminder" to Part.NOTICES,
+                "ride" to Part.ATTACHMENTS,
+                "seal" to Part.CASE,
+                "thing" to Part.LEDGERS,
+                "typing" to Part.TIME,
+                "watch" to Part.WATCHERS,
             )
     }
 }
@@ -130,7 +166,9 @@ private enum class Part(
     val shown: String,
 ) {
     TIME(9, "Time, typing and silence"),
+    SAVES(10, "Saves and updates"),
     NOTICES(15, "Lock screen and notifications"),
+    CHAT_LIST(16, "The list of chats and who is there"),
     CHAT(17, "The conversation"),
     REPLIES(18, "Sending a reply"),
     ATTACHMENTS(19, "Photographs, voice notes and documents"),
@@ -141,6 +179,7 @@ private enum class Part(
     RECORDER(27, "The recorder"),
     CALLS(28, "Calls"),
     SCENES(30, "Scenes away from the phone"),
+    PHONES(52, "Several phones in turn"),
     WATCHERS(53, "Channels and who reads them"),
     CAMERAS(54, "Camera walls and film"),
     STORY_1_TO_3(55, "The story of episodes 1 to 3"),

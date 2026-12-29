@@ -16,6 +16,7 @@ import studio.panel.PanelRecord
 import studio.panel.PanelReply
 import studio.panel.PanelWords
 import studio.panel.PanelYes
+import studio.panel.ReplyAbout
 import studio.script.model.seal.BuildMark
 import studio.script.model.words.P57AfterWords
 import kotlin.test.assertEquals
@@ -110,5 +111,12 @@ internal class AfterEpisodeTest {
         state.next()
         assertNull(state.reply)
         assertEquals(emptyList(), desk().replies(listOf(mine, foreign)))
+    }
+
+    @Test
+    fun nothingSaysThatItWasChangedWhereItStaysAsItIs() {
+        val reply = PanelReply(end, clock = "21:14", text = "He is meant to be a stranger here.")
+        assertEquals(P57AfterWords.REPLY_CHANGED, replyLead(reply))
+        for (about in ReplyAbout.entries - ReplyAbout.CHANGED) assertNull(replyLead(reply.copy(about = about)))
     }
 }
