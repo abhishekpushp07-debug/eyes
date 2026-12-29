@@ -80,6 +80,7 @@ place = "the harbour gate"
 by = "pell"
 covers = 60
 forged = [4]
+against = ['e3 message(odell, "There is nobody in this kiln")']
 given = "HEARD"
 [[paper]]
 file = "gate-book"
@@ -87,4 +88,5 @@ place = "the harbour gate"
 by = "pell"
 covers = 60
 forged = [7]
+against = ["e3 message(harm, \"I can't sleep\")"]
 given = "UNHEARD"

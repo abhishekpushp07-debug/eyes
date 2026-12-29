@@ -52,8 +52,21 @@ internal class LedgerLines(
             val at = moment(path, row) ?: return@mapNotNull null
             val who = row.who.ifEmpty { words(at).mapNotNull { it.from } }.toSet()
             if (who.isEmpty()) fault(path, "Nobody speaks in this line. Write an [[acts]] that says 'who'")
-            Deed(row.fact, who, at, ref(row))
+            Deed(row.fact, who, at, ref(row.at))
         }
+
+    /** In which worlds has the player seen one of these lines when the question is asked? */
+    fun seen(
+        shown: List<StoryLine>,
+        by: Moment,
+    ): Reach {
+        val player = setOfNotNull(talk.player)
+        val lines = shown.filter { it.season == input.tree.season.id }
+        val words = lines.map { Speech(ref(it), Moment(op(it)), null, null, player, emptyList()) }
+        return player.map { readable.reaches(words, it, by) }.firstOrNull() ?: Reach.Yes
+    }
+
+    fun at(path: String): SourceRef = book.at(path)
 
     /** A line that stands with its fact and a row that stands for itself are the same thing. */
     private fun rows(
@@ -74,10 +87,7 @@ internal class LedgerLines(
         path: String,
         row: Witness,
     ): Moment? {
-        val op =
-            talk.chapters
-                .first { it.number == row.at.episode }
-                .ops.first + row.at.pc
+        val op = op(row.at)
         val question = talk.step(op).question
         val words = row.option
         if (question == null || words == null) {
@@ -106,12 +116,17 @@ internal class LedgerLines(
     private fun spoken(
         row: Witness,
         at: Moment,
-    ) = Speech(ref(row), at, null, null, row.who.toSet(), emptyList())
+    ) = Speech(ref(row.at), at, null, null, row.who.toSet(), emptyList())
 
-    private fun ref(row: Witness): SourceRef =
+    private fun op(line: StoryLine): Int =
+        talk.chapters
+            .first { it.number == line.episode }
+            .ops.first + line.pc
+
+    private fun ref(line: StoryLine): SourceRef =
         input.episodes
-            .first { it.pack.header.episode == row.at.episode }
-            .sources.refs[row.at.pc]
+            .first { it.pack.header.episode == line.episode }
+            .sources.refs[line.pc]
 
     private fun fault(
         path: String,

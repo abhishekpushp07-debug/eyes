@@ -132,12 +132,12 @@ Done when:
 Depends on: P61.03
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/lower/PaperRows.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/PaperLines.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/CustodyCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/CustodyCheckTest.kt`
 
 Turns the lines of a paper into `Held` rows: the day comes from the file, an hour that goes backwards is the next day, a name must be somebody in the cast. A forged line makes no row. A question answered by a stretch of time over such a paper must meet exactly one gap of the ledger, and the paper must show it to somebody who reads it: the two
-lines at its ends are neighbours. A forged line needs another paper or line that shows the truth before the question. Two people who hold one thing at one time are `STORY_HELD_TWICE`.
+lines at its ends are neighbours. A forged line names in `against` the lines of the script that give it away, and the player has seen one of them in every world in which the question is asked. Two people who hold one thing at one time are `STORY_HELD_TWICE`.
 
 Done when:
 - [JVM] CustodyCheckTest: a night that passes midnight, two gaps for one question, a gap no line shows, a forged line without its counterpart, a thing held twice
