@@ -1,0 +1,9 @@
+id,status,commit,date,checks,notes
+P65.01,built,719263385,2026-12-29,"[BUILD] checkModuleGraph, checkPurity, checkGenericity, mountCheck exit 0 in the join at 02c7ddba1; [JVM] StudioModulesTest green in build-logic (94 tests, 0 failed)","a second agent read it and its faults are repaired; the panel got its serialization plugin afterwards, so it is read once more"
+P65.02,built,57add2d16+94de38b37,2026-12-29,"[JVM] PluginWiringTest 7, TitleLexiconTest 2, GestureCoachTest 4, SettingsRowTest 1 (Robolectric), 0 failed, on the Android build","the frame, the door and the one player (94de38b37) are not checked by a second agent yet"
+P65.03,built,e5433b912+a194075ae,2026-12-29,"[JVM] WordsTest green in the module run of the join (1320 tests)","not checked by a second agent yet; decision 11 changes where Hinglish may stand"
+P65.04,built,fe471019c,2026-12-29,"[JVM] LedgerCheckTaskTest green in build-logic; [BUILD] ledgerCheck exit 0 with Book 1's rows unchanged","a second agent found four faults (A to D), being repaired"
+P65.05,built,49c042542,2026-12-29,"[JVM] CheckReleaseContentsTaskTest green in build-logic (94 tests, 0 failed)","a second agent found it sound; counts as done once P65.01 does"
+P65.06,built,cdea23664,2026-12-29,"[JVM] GateScopeTest green in build-logic (94 tests, 0 failed)","a second agent found one fault (E), being repaired"
+P65.07,built,87c2015f6,2026-12-29,"[BUILD] the pure modules compile and test without the Android SDK: 1320 tests at 02c7ddba1, one of them (LoaderTest) green only when measured alone","not checked by a second agent yet"
+P65.08,built,cc9e079fd,2026-12-29,"[JVM] FieldTest green in the module run of the join (1320 tests)","not checked by a second agent yet"
