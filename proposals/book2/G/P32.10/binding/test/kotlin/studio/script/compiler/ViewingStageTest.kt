@@ -5,6 +5,9 @@ import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 import studio.kernel.SourceRef
+import studio.kernel.PinId
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.script.compiler.bind.*
 import studio.script.compiler.bind.WhileViewingBinding as V
 import studio.script.compiler.read.TomlSource
@@ -78,5 +81,34 @@ internal class ViewingStageTest {
             read(stage, flags = site.copy(realTime = true)).problemsOrEmpty().single().message)
         assertEquals("BIND_VIEWING_OUTCOME",
             read(stage, flags = site.copy(outcome = true)).problemsOrEmpty().single().message)
+    }
+
+    private fun program(
+        second: Op = Op.Grant(PinId("a")),
+        deliveries: Set<Int> = setOf(0, 3),
+        others: Map<ViewKey, Set<Int>> = emptyMap(),
+    ) = run {
+        val root = JsonObject(mapOf("stage" to JsonArray(listOf(JsonObject(stage)))))
+        TomlSource.input = TomlSource(root, mapOf("stage[0]" to 17))
+        val event = Op.Sys(SysEvent("card"))
+        val ops = listOf(event, Op.Grant(PinId("a")), second, event)
+        readProgramViewingStages(path, order, ops, mapOf(3 to site), deliveries, setOf(1, 2), others) { 3 }
+    }
+
+    @Test fun grantIdentitiesComeFromBothLoweredBranches() {
+        assertEquals(pin, program().getOrNull()!!.cues.getValue(3).target)
+        val error = program(Op.Grant(PinId("b"))).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_UNREACHABLE", error.message)
+        assertEquals(17, error.ref?.line)
+    }
+
+    @Test fun rejectUnverifiedGrants() {
+        val results = listOf(program(Op.Hold(1)), program(Op.Grant(PinId("!"))), program(others = mapOf(pin to setOf(0))))
+        for (result in results) assertEquals("BIND_VIEWING_PROGRAM", result.problemsOrEmpty().single().message)
+    }
+
+    @Test fun aGrantIsNotAnEarlierDeliveredItem() {
+        assertEquals("BIND_VIEWING_FIRST", program(deliveries = setOf(3)).problemsOrEmpty().single().message)
+        assertEquals("BIND_VIEWING_SITE", program(deliveries = setOf(0)).problemsOrEmpty().single().message)
     }
 }

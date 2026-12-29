@@ -13,3 +13,10 @@ conservative site flags from the same lowering. Mark a site unsafe if any path i
 Include only grants that persist until the stage. Model initial access with a separate entry
 grant node. Multiple branches may grant the same target. Errors point to the stage header.
 Production TOML, graph extraction, pack output and actual chapter verification remain open.
+
+For a main-program graph with matching indices, readProgramViewingStages takes the pinned
+Op list, guaranteed Say/Sys delivery PCs and committed Grant PCs. Include bypass edges for
+skipped deliveries. Supply only grants known to persist. File and thread access remain explicit.
+The adapter derives pin names from instructions and checks every path for a previous delivery
+even if the first-item flag is false. Use the lower-level reader for other delivery types or
+pre-existing pins. Graph extraction and completion facts remain the caller's responsibility.

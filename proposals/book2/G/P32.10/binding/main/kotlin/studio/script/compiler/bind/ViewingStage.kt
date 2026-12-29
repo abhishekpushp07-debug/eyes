@@ -4,6 +4,9 @@ import java.nio.file.Path
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import studio.kernel.Outcome
+import studio.kernel.PinId
+import studio.script.model.ir.Op
+import studio.script.model.ir.ViewKind
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.WhileViewingBinding as V
 import studio.script.model.ir.ViewKey
@@ -40,4 +43,30 @@ internal fun readViewingStages(
         is V.Bound -> Outcome.Ok(result)
         is V.Invalid -> Outcome.Err(listOf(invalid(refs.getValue(result.pc), result.code)))
     }
+}
+
+/** Main-program PCs only. Supply committed grants and guaranteed deliveries from the same lowering. */
+internal fun readProgramViewingStages(
+    path: Path,
+    order: DeliveryOrder,
+    program: List<Op>,
+    sites: Map<Int, V.Site>,
+    deliveries: Set<Int>,
+    committedPins: Set<Int>,
+    otherAccess: Map<ViewKey, Set<Int>>,
+    resolve: (String) -> Int?,
+): Outcome<V.Bound> {
+    fun bad() = Outcome.Err(listOf(invalid(SourceRef(path.fileName.toString(), 1), "BIND_VIEWING_PROGRAM")))
+    if (deliveries.any { program.getOrNull(it) !is Op.Say && program.getOrNull(it) !is Op.Sys }) return bad()
+    if (otherAccess.any { (key, pcs) -> key.kind == ViewKind.PIN || pcs.any { it !in program.indices } }) return bad()
+    val pins = mutableMapOf<ViewKey, MutableSet<Int>>()
+    for (pc in committedPins) {
+        val grant = program.getOrNull(pc) as? Op.Grant ?: return bad()
+        val id = PinId.of(grant.pin.value).getOrNull() ?: return bad()
+        pins.getOrPut(ViewKey(ViewKind.PIN, id.value)) { mutableSetOf() }.add(pc)
+    }
+    val checked = sites.filterKeys { it in deliveries }.mapValues { (pc, flags) ->
+        flags.copy(first = flags.first || !order.grantedBefore(deliveries, pc))
+    }
+    return readViewingStages(path, order, checked, otherAccess + pins, resolve)
 }
