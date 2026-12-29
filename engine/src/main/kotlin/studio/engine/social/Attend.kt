@@ -34,7 +34,7 @@ private fun SessionState.read(
 ): Intent? {
     val unread = pages.filter { unreadCount(it.id) > NONE }
     val page = unread.find { it == here } ?: unread.firstOrNull() ?: return null
-    if (page == here) return Intent.Read(page.id, view.incomingMessages().getValue(page.id).last(), playback)
+    if (page == here) return view.incomingMessages()[page.id]?.lastOrNull()?.let { Intent.Read(page.id, it, playback) }
     return Intent.Focus(page).takeIf { director.composing == null && director.ready == null }
 }
 
