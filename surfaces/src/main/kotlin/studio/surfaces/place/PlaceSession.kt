@@ -42,6 +42,12 @@ internal class PlaceSession(
         return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
     }
 
+    /** The same room once more: he is where he was, with an empty hand and in the best tier there is. */
+    fun again(
+        was: Whereabouts,
+        means: PlaceMeans,
+    ): PlaceState = restore(save(PlaceState(PlaceTier.FULL, was)), means)
+
     /** Things he has touched and the end of a tape come with him, so that he can measure from one stand to another. */
     fun go(
         state: PlaceState,
