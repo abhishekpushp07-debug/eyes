@@ -87,7 +87,11 @@ internal fun hearing(
                 if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }
         }
-        state.hush.paper?.let { paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail } }
+        state.hush.paper?.let {
+            // Leaving now would take back what he has laid down.
+            PageBackHandler {}
+            paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail }
+        }
     }
 }
 

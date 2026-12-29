@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import studio.engine.director.DirectorState
+import studio.engine.director.TimePolicy
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.sitting.SittingReader
@@ -92,7 +94,10 @@ public class HearingPlugin(
         rememberCoroutineScope(),
     )
 
-    /** Weighed in the moment he lays it down, answered after the quiet: until then the page shows what it showed before. */
+    /**
+     * Weighed in the moment he lays it down, answered after the quiet: until then the page shows what it showed before.
+     * What he laid down in time counts, so the quiet gives way to a clock, whatever the paper is worth.
+     */
     private fun HearingPlace.lay(
         item: Target,
         line: Int?,
@@ -100,9 +105,12 @@ public class HearingPlugin(
     ) {
         if (state.hush.paper != null) return
         var answer: Target? = null
+        val hurried = session.state.value.director.runsOut
         val tender = reader.tender(turn.frame, listOf(item), line) { answer = it.target }
         turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (tender != Tender.Late && tender !is Tender.OutOfTurn) quiet(turn.view, turn.around)
+            if (tender != Tender.Late && tender !is Tender.OutOfTurn) {
+                if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
+            }
             answer?.let(turn.host::submit)
             state.answered(tender, turn.around.lexicon, cast)
             if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
@@ -118,6 +126,10 @@ public class HearingPlugin(
             ?: HearingPlace(key, HearingState(view.record.lines.size)).also { place = it }
     }
 }
+
+/** Something ends without him: his question, a stretch of real time, or the wait before his own words are sent. */
+internal val DirectorState.runsOut: Boolean
+    get() = ready?.autoSendRemainingMs != null || (timePolicy != TimePolicy.Untimed && (deadline ?: span) != null)
 
 private class HisTurn(
     val frame: SessionState,
