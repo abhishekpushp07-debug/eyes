@@ -25,3 +25,7 @@ Do not include a delivery if it may be skipped at that instruction. Supply only 
 The adapter derives pin names from instructions and checks every path for a previous delivery
 even if the first-item flag is false. Use the lower-level reader for other delivery types or
 pre-existing pins. The caller must supply completion facts, verify IR and exclude any nonlocal transfers.
+
+An episode-ending Lock has no successor, matching Execution.lock. Its branch cannot
+reach a later item and needs no grant for that item. An ordinary Lock falls through.
+A stage with no reachable delivery is rejected at its source header.

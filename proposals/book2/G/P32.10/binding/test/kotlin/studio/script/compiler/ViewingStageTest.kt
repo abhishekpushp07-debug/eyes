@@ -135,4 +135,18 @@ internal class ViewingStageTest {
             assertEquals("BIND_VIEWING_PROGRAM", bad.problemsOrEmpty().single().message)
         }
     }
+
+    @Test fun onlyAContinuingBranchMustGrantTheTarget() {
+        val ending = Op.Lock("stop", endsEpisode = true)
+        assertEquals(pin, program(ending, committed = setOf(2)).getOrNull()!!.cues.getValue(5).target)
+        val continuing = program(ending.copy(endsEpisode = false), committed = setOf(2))
+        assertEquals("BIND_VIEWING_UNREACHABLE", continuing.problemsOrEmpty().single().message)
+    }
+
+    @Test fun stageBeyondAnUnconditionalEndIsNotADeliverySite() {
+        val result = program(Op.Lock("stop", endsEpisode = true), committed = setOf(2), jump = 4)
+        val problem = result.problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_SITE", problem.message)
+        assertEquals(17, problem.ref?.line)
+    }
 }

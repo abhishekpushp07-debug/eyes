@@ -66,6 +66,7 @@ internal fun readProgramViewingStages(
         }
         if (target != null && target !in next..program.lastIndex) return bad()
         when {
+            op is Op.Lock && op.endsEpisode -> emptyList()
             op is Op.Jump -> listOf(op.to)
             op is Op.JumpUnless -> listOf(next, op.to)
             next in program.indices -> listOf(next)
@@ -81,7 +82,7 @@ internal fun readProgramViewingStages(
         val id = PinId.of(grant.pin.value).getOrNull() ?: return bad()
         pins.getOrPut(ViewKey(ViewKind.PIN, id.value)) { mutableSetOf() }.add(pc)
     }
-    val checked = sites.filterKeys { it in deliveries }.mapValues { (pc, flags) ->
+    val checked = sites.filterKeys { it in deliveries && order.reachable(it) }.mapValues { (pc, flags) ->
         flags.copy(first = flags.first || !order.grantedBefore(deliveries, pc))
     }
     return readViewingStages(path, order, checked, otherAccess + pins, resolve)
