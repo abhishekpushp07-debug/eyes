@@ -77,9 +77,8 @@ internal class Clip(
 /** Every film of an episode. A damaged table has none, and its clips lie in the grid without a picture. */
 internal fun EpisodePack.clips(player: VideoSlot?): Map<AssetId, Clip> {
     val films =
-        FilmTable
-            .read(tables[FilmTable.NAME])
-            .getOrNull()
+        FilmTable.TABLE
+            .of(this)
             ?.films
             .orEmpty()
     val files = if (films.isEmpty()) emptyMap() else header.assetRefs.associateBy { it.id }
