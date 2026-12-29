@@ -101,11 +101,14 @@ internal class FairMediaTest {
         assertEquals(2, said.count { "in 20 of 20 seasons it was not there yet. Show it first." in it })
     }
 
-    /** Asks about the film and shows nothing. */
-    private fun later(first: LoweredEpisode): LoweredEpisode {
+    /** Asks about the film, after [where], and shows nothing. */
+    private fun later(
+        first: LoweredEpisode,
+        vararg where: Op,
+    ): LoweredEpisode {
         val header = first.pack.header.copy(episode = 2, assetRefs = emptyList())
-        val pack = first.pack.again(header, listOf(Op.Ask(1), Op.Lock("End", true)))
-        return LoweredEpisode(pack, OpSourceMap(first.sources.refs.take(2)))
+        val ops = where.toList() + Op.Ask(1) + Op.Lock("End", true)
+        return LoweredEpisode(first.pack.again(header, ops), OpSourceMap(first.sources.refs.take(ops.size)))
     }
 
     private fun EpisodePack.again(
@@ -138,15 +141,18 @@ internal class FairMediaTest {
         assertEquals(1, said.count { it == "s1.e2:10 asks about film call" })
     }
 
+    /** Two chats, and each of them lies on a phone of its own. */
+    private val chats =
+        title.cast.threads
+            .take(2)
+            .map { it.id }
+    private val phones = chats.map { Device(PhoneId(it.value.substringBefore('-') + "phone"), player, listOf(it)) }
+    private val table = PhonesTable.TABLE.run { name to encode(PhonesTable(phones)) }
+    private val pair = title.copy(tables = title.tables + table)
+    private val enter = chats.map { Op.Enter(OpContext.InThread(it)) }
+
     /** The film comes on the first phone. The question is asked on [asked], after a word on the second one. */
     private fun onTwoPhones(asked: Int): List<String> {
-        val chats =
-            title.cast.threads
-                .take(2)
-                .map { it.id }
-        val phones = chats.map { Device(PhoneId(it.value.substringBefore('-') + "phone"), player, listOf(it)) }
-        val pair = title.copy(tables = title.tables + (PhonesTable.TABLE.run { name to encode(PhonesTable(phones)) }))
-        val enter = chats.map { Op.Enter(OpContext.InThread(it)) }
         val shown = listOf(enter[0]) + both + enter[1] + Op.Say(player, Body.Text("Here too.")) + enter[asked]
         return FairMedia(pair, listOf(episode(shown, branch = false))).unfair(20, 1)
     }
@@ -156,6 +162,26 @@ internal class FairMediaTest {
         assertEquals(emptyList(), onTwoPhones(asked = 0))
         val said = onTwoPhones(asked = 1).single()
         assertTrue("asks about film call, and in 20 of 20 seasons it was not on the phone in hand." in said, said)
+    }
+
+    @Test
+    fun aFilmOfAnEarlierEpisodeStaysOnThePhoneItCameOn() {
+        val first = episode(listOf(enter[0]) + both, branch = false)
+
+        fun asked(phone: Int) = FairMedia(pair, listOf(first, later(first, enter[phone]))).unfair(20, 1)
+        assertEquals(emptyList(), asked(0))
+        assertTrue("in 20 of 20 seasons it was not on the phone in hand." in asked(1).single())
+    }
+
+    @Test
+    fun whatIsShownOrAskedOutsideEveryChatIsOnEachPhone() {
+        val word = Op.Say(player, Body.Text("A word."))
+        val scene = Op.Enter(OpContext.InScene)
+        val shownThere = listOf(enter[0], word, scene) + both + enter[1]
+        val askedThere = listOf(enter[0]) + both + enter[1] + word + scene
+        for (ops in listOf(shownThere, askedThere)) {
+            assertEquals(emptyList(), FairMedia(pair, listOf(episode(ops, branch = false))).unfair(20, 1))
+        }
     }
 
     private fun parse(text: String) =
