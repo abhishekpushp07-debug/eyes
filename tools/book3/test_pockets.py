@@ -14,8 +14,8 @@ import pockets  # noqa: E402
 
 def order(key, deps="nothing", files=1, checks="- [JVM] AbcTest: seven answers\n", name=None):
     paths = "".join(f"- `engine/src/test/kotlin/{name or key + '-' + str(n)}Test.kt`\n" for n in range(files))
-    return (f"## {key} [U] :script:model: Title of {key}: whole\n\nDepends on: {deps}\n\nFiles:\n{paths}\nWhat it does.\n\n"
-            f"Contract:\n```kotlin\n## not a pocket\n```\n\nDone when:\n{checks}\n")
+    return (f"## {key} [U] :script:model: Title of {key}: whole\n\nDepends on: {deps}\n\nFiles:\n{paths}\n"
+            f"What it does.\n\nContract:\n```kotlin\n## not a pocket\n```\n\nDone when:\n{checks}\n")
 
 
 def phase(number, **changed):

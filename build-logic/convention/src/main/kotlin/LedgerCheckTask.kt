@@ -5,6 +5,8 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.PathSensitive
@@ -55,12 +57,20 @@ abstract class LedgerCheckTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val reports: ConfigurableFileCollection
 
+    /** False where only a part of the tests ran: then the rows and what they stand on are checked, not the reports. */
+    @get:Input
+    abstract val evidence: Property<Boolean>
+
+    init {
+        evidence.convention(true)
+    }
+
     @TaskAction
     fun verify() {
         val problems = sortedSetOf<String>()
         val definitions = indexes.files.map(::pockets).fold(emptyMap<String, Pocket>()) { all, book -> all + book }
         val rows = joinedRows(ledgers.files, problems)
-        val evidence = testEvidence(reports.files, root.get().asFile)
+        val results = if (evidence.get()) testEvidence(reports.files, root.get().asFile) else null
         for ((id, status) in rows) {
             val pocket = definitions[id]
             if (pocket == null) {
@@ -76,15 +86,7 @@ abstract class LedgerCheckTask : DefaultTask() {
                 val ground = rows[dependency] ?: "missing"
                 if (ground !in standing) problems.add("$id needs $dependency, which is $ground")
             }
-            for (test in pocket.tests) {
-                val results = evidence[test].orEmpty().filter {
-                    !pocket.module.startsWith(':') || it.module == pocket.module
-                }
-                when {
-                    results.any { it.failed } -> problems.add("$id: $test failed")
-                    results.none { it.ran } -> problems.add("$id: missing JUnit result for $test in ${pocket.module}")
-                }
-            }
+            if (results != null) problems += pocket.unproven(id, results)
         }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
         logger.lifecycle("Ledger verified: ${rows.size} rows")
@@ -119,6 +121,16 @@ private data class Pocket(
     val tests: List<String>,
     val kinds: Set<Any?>,
 )
+
+private fun Pocket.unproven(id: String, results: Map<String, List<Evidence>>): List<String> =
+    tests.mapNotNull { test ->
+        val runs = results[test].orEmpty().filter { !module.startsWith(':') || it.module == module }
+        when {
+            runs.any { it.failed } -> "$id: $test failed"
+            runs.none { it.ran } -> "$id: missing JUnit result for $test in $module"
+            else -> null
+        }
+    }
 
 private fun pockets(index: File): Map<String, Pocket> {
     val entries = JsonSlurper().parse(index, "UTF-8") as List<*>

@@ -1,3 +1,4 @@
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -53,6 +54,12 @@ class StudioGatePlugin
                 root.gradle.startParameter.taskNames
                     .map { it.trimStart(':') }
             val fast = requested.singleOrNull() == "gateFast"
+            // The keeper of a join names the commit before the merge. The whole gate never reads this.
+            val base =
+                root.providers
+                    .gradleProperty("studio.gate.base")
+                    .orNull
+                    .takeIf { fast }
             val verifying = requested.any { it == "gate" || it == "gateFast" }
             if (verifying) {
                 val service =
@@ -65,12 +72,14 @@ class StudioGatePlugin
             val gateFast = root.tasks.register("gateFast") { group = "verification" }
             root.gradle.projectsEvaluated {
                 val modules = root.subprojects.filter { it.plugins.hasPlugin(StudioQualityPlugin::class.java) }
-                val scope = if (fast) root.affected(modules) else modules
-                if (fast) {
+                val change = if (fast) root.change(modules, base) else null
+                val scope = modules.filter { change == null || it.path in change.modules }
+                if (change != null && !change.rules) {
                     val files = scope.map { it.fileTree("src") { include("**/*.kt", "**/*.kts") } }
                     root.tasks.withType<StudioLintTask>().configureEach { sources.setFrom(files) }
                 }
-                val checks = root.orderedChecks(scope, verifying)
+                val joined = change?.takeIf { base != null && it.wide == null }
+                val checks = root.orderedChecks(scope, verifying, joined)
                 gate.configure { dependsOn(checks) }
                 gateFast.configure { dependsOn(checks) }
             }
@@ -87,6 +96,7 @@ class StudioGatePlugin
         private fun Project.orderedChecks(
             modules: List<Project>,
             verifying: Boolean,
+            joined: GateScope?,
         ): List<TaskProvider<Task>> {
             val stages = linkedMapOf<String, List<TaskProvider<Task>>>()
             val guards =
@@ -105,7 +115,7 @@ class StudioGatePlugin
                     if (name == "studioModuleEdges") mustRunAfter(analysis)
                     if (this is Test || name.startsWith("compile")) mustRunAfter(guard)
                     // Android's test task is an aggregate. Gate the actual test workers, too.
-                    if (verifying && this is Test) dependsOn(checkBuildLogic)
+                    if (verifying && this is Test && joined?.buildLogic != false) dependsOn(checkBuildLogic)
                 }
             }
             // Android unit tests consume the generated asset directory. Compile packs before those tests.
@@ -131,7 +141,11 @@ class StudioGatePlugin
             val mounts = tasks.named("mountCheck")
             mounts.configure { mustRunAfter(":app:checkNativeLibsRelease") }
             stages["mountCheck"] = listOf(mounts)
-            return planChecks(modules, stages)
+            if (joined == null) return planChecks(modules, stages)
+            // Fresh results exist only for the modules of this join, so check just the rows and what they stand on.
+            tasks.named("ledgerCheck", LedgerCheckTask::class.java).configure { evidence.set(false) }
+            val left = joined.leftToTheWholeGate()
+            return planChecks(modules, stages.mapValues { (name, checks) -> checks.takeIf { name !in left }.orEmpty() })
         }
 
         private fun Project.planChecks(
@@ -140,7 +154,7 @@ class StudioGatePlugin
         ): List<TaskProvider<Task>> {
             val plan =
                 stages.entries.joinToString(" -> ") { (label, checks) ->
-                    if (checks.isEmpty()) "$label (skipped, no tasks)" else label
+                    if (checks.isEmpty()) "$label (skipped)" else label
                 }
             val scope = modules.joinToString { it.path }.ifEmpty { "global checks only" }
             val start =
@@ -159,17 +173,16 @@ class StudioGatePlugin
             return listOf(start) + stages.values.flatten()
         }
 
-        private fun Project.affected(modules: List<Project>): List<Project> {
-            val tracked = git("diff", "--name-only", "-z", "--no-renames", "origin/main", "--") ?: return modules
-            val untracked = git("ls-files", "--others", "--exclude-standard", "-z") ?: return modules
-            val selected = mutableSetOf<String>()
-            for (file in tracked + untracked) {
-                val owner = modules.find { file.startsWith(it.path.drop(1).replace(':', '/') + "/") }
-                if (owner != null) {
-                    selected += owner.path
-                } else if (!file.startsWith("docs/") && !file.startsWith("titles/")) {
-                    return modules // A shared build or tool input can affect every module.
-                }
+        private fun Project.change(
+            modules: List<Project>,
+            base: String?,
+        ): GateScope {
+            val tracked = git("diff", "--name-only", "-z", "--no-renames", base ?: "origin/main", "--")
+            val untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+            if (tracked == null || untracked == null) {
+                if (base != null) throw GradleException("studio.gate.base=$base is no commit of this clone")
+                logger.lifecycle("Cannot compare with origin/main. gateFast will run all modules.")
+                return GateScope(modules.map { it.path }.toSet())
             }
             val dependencies =
                 modules.associate { module ->
@@ -179,33 +192,15 @@ class StudioGatePlugin
                                 configuration.dependencies.withType<ProjectDependency>().map { it.path }
                             }.toSet()
                 }
-            do {
-                val before = selected.size
-                dependencies.forEach { (path, edges) -> if (edges.any { it in selected }) selected += path }
-            } while (selected.size != before)
-            return modules.filter { it.path in selected || ("ledgerCheck" in tasks.names && it.needsResults()) }
+            val change = gateScope(tracked + untracked, dependencies, join = base != null)
+            change.wide?.let { logger.lifecycle("$it can reach every module. gateFast will run all modules.") }
+            if (base != null || "ledgerCheck" !in tasks.names) return change
+            return change.copy(modules = change.modules + modules.filter { it.needsResults() }.map { it.path })
         }
 
         private fun Project.needsResults(): Boolean =
             fileTree("src/test") { include("**/*.kt", "**/*.java") }.files.isNotEmpty() &&
                 fileTree(layout.buildDirectory.dir("test-results")) { include("**/TEST-*.xml") }.files.isEmpty()
-
-        private fun Project.git(vararg arguments: String): List<String>? {
-            val command =
-                providers.exec {
-                    workingDir(rootDir)
-                    commandLine("git", *arguments)
-                    isIgnoreExitValue = true
-                }
-            if (command.result.get().exitValue != 0) {
-                logger.lifecycle("Cannot compare with origin/main. gateFast will run all modules.")
-                return null
-            }
-            return command.standardOutput.asText
-                .get()
-                .split('\u0000')
-                .filter(String::isNotEmpty)
-        }
     }
 
 // A Gradle build service receives task failures even if the gate itself never executes.

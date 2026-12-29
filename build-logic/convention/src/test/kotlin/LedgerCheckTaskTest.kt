@@ -75,6 +75,24 @@ class LedgerCheckTaskTest {
         assertThrows(IllegalArgumentException::class.java) { problems("s02" to "P52.01,finished") }
     }
 
+    @Test
+    fun aJoinChecksTheRowsAndLeavesTheReportsToTheWholeGate() {
+        val index = temporary.newFile("one.json")
+        index.writeText(
+            """[{"id":"P52.01","module":":engine","deps":[],"tests":["PhoneTest"]},
+               {"id":"P52.02","module":":engine","deps":["P52.03"],"tests":["PhoneTest"]}]""",
+        )
+        val ledger = temporary.newFile("s02.csv").apply { writeText("${HEADER}P52.01,done,,,ok,\nP52.02,done,,,ok,\n") }
+        task.indexes.from(index)
+        task.ledgers.from(ledger)
+        val whole = assertThrows(GradleException::class.java) { task.verify() }.message.orEmpty().lines()
+        assertEquals(3, whole.size)
+        assertTrue("P52.01: missing JUnit result for PhoneTest in :engine" in whole)
+        task.evidence.set(false)
+        val join = assertThrows(GradleException::class.java) { task.verify() }
+        assertEquals("P52.02 needs P52.03, which is missing", join.message)
+    }
+
     private fun books() {
         val first = temporary.newFile("one.json")
         first.writeText("""[{"id":"P14.01","module":":ui:phone","deps":[],"tests":[]}]""")

@@ -41,3 +41,13 @@ It limits lint, unit tests, screenshots and coverage to these modules. Shared bu
 unavailable comparison ref trigger the full gate. Global guards and the included build’s tests still run.
 The ledger needs actual test results, so modules missing their JUnit XML also run.
 Use the full gate for release evidence.
+
+## After a merge
+
+`./gradlew gateFast -Pstudio.gate.base=<commit before the merge>` checks what the merge brought and nothing else: all source
+guards, the rows of the ledgers, `mountCheck`, and API, tests and screenshots of the changed modules and of those that depend
+on them. A change of a title adds `compileTitles`, `simTitles` and the modules that read titles, a change of `build-logic`
+its own tests. New lines in `settings.gradle.kts`, `config/`, `docs/`, `tools/` and `build-logic/` do not start the whole tree.
+Everything else outside a module does, for instance `gradle/libs.versions.toml`, and the gate names the file.
+An unknown commit fails at once. Left to the whole gate: `composeReportCheck`, `clockTest`, `koverVerify` and the test
+reports behind each done row.
