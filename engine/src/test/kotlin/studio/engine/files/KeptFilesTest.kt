@@ -134,8 +134,7 @@ internal class KeptFilesTest {
         assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
     }
 
-    private fun TitleSession.held(): List<String> =
-        assertNotNull(revealedFiles(state.value)).files.map { it.id.value }
+    private fun TitleSession.held(): List<String> = assertNotNull(revealedFiles(state.value)).files.map { it.id.value }
 
     @Test
     fun whatHeSawLastEveningIsStillThereAndWhatHeMissedIsNot() {
@@ -219,7 +218,7 @@ internal class KeptFilesTest {
         }
     }
 
-    /** The save after [evenings] played to their end, each by the first right answer. */
+    /** The save after [evenings] played to their end, always with the first option that is right. */
     private fun seasonUntil(
         id: String,
         evenings: Int,
@@ -238,7 +237,10 @@ internal class KeptFilesTest {
                     world.episode,
                     pack.header.contentHash,
                     pack.header.structureHash,
-                    carry = file.season.results.lastOrNull()?.carry ?: Carry(),
+                    carry =
+                        file.season.results
+                            .lastOrNull()
+                            ?.carry ?: Carry(),
                     journal = journal,
                     director = DirectorSnapshot(revealed = world.seq, ended = true),
                 )

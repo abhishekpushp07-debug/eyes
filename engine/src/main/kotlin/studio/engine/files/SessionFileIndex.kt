@@ -104,7 +104,11 @@ internal class SessionFileIndex(
 
     /** What only the finished evenings know. Empty for nearly every title, and then nobody asks them. */
     fun openedBefore(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
-        current?.files?.at(FIRST_LIVE)?.before(now).orEmpty()
+        current
+            ?.files
+            ?.at(FIRST_LIVE)
+            ?.before(now)
+            .orEmpty()
 
     fun visible(state: SessionState): RevealedFiles? {
         val frame = current ?: return null
