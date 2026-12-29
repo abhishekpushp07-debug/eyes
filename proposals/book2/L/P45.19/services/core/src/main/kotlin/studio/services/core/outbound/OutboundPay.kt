@@ -7,13 +7,13 @@ enum class OutboundKind { CloudSave, AchievementUnlock, Purchase }
 /** One per service writer. The shared Outbound gate consumes the press synchronously for Purchase only. */
 class OutboundPay {
     private var binding: Any? = null
-    private var pending = false
+    private var pending: (() -> Boolean)? = null
     private var sending = false
 
     internal fun consumeBuyPress(): Boolean {
-        if (!pending) return false
-        pending = false
-        return true
+        val current = pending ?: return false
+        pending = null
+        return current()
     }
 
     // Bind once per enabled offer. Only the latest binding can call the Buy button handler.
@@ -22,28 +22,34 @@ class OutboundPay {
         offer: Offer,
         product: (Offer) -> ProductId,
         pressBuy: () -> Offer?,
-        launch: (ProductId) -> Unit,
-    ): () -> Boolean {
+        current: () -> Boolean,
+        begin: suspend (ProductId) -> ((ProductId) -> Unit)?,
+    ): suspend () -> Boolean {
         val id = product(offer)
         val key = Any()
         binding = key
+        var used = false
+        fun active() = binding === key && current()
         return press@{
-            if (binding !== key || sending || id.value.isBlank()) return@press false
-            binding = null
-            if (pressBuy() !== offer) return@press false
+            if (used || sending || id.value.isBlank()) return@press false
+            used = true
+            if (!active() || pressBuy() !== offer || !active()) return@press false
+            // Capture the attempt before admission. The writer may switch sessions or rebind while waiting.
+            val launch = begin(id) ?: return@press false
+            if (!active()) return@press false
             sending = true
             var live = true
-            pending = true
+            pending = ::active
             try {
                 outbound.send(OutboundKind.Purchase) {
-                    if (!live || pending) return@send false
+                    if (!live || pending != null || !active()) return@send false
                     live = false
                     launch(id)
                     true
                 } == true
             } finally {
                 live = false
-                pending = false
+                pending = null
                 sending = false
             }
         }
