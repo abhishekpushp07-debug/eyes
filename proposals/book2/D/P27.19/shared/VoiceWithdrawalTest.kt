@@ -14,9 +14,12 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
     private val call = CallOccurrence(false)
     private val selection = RecordingPlayback.Selection()
     private val track = Track(listOf(Caption(200, "A"), Caption(5000, "B")), 8000)
-    private val live = RecordingPlayback(track, selection.select(track, this)) { error("late reveal") }
+    private val live by lazy { RecordingPlayback(track, selection.select(track, this)) { error("late reveal") } }
     private val events = mutableListOf<String>()
     private var sounding = false
+    private lateinit var finished: RecordingPlayback
+    private var interrupt = false
+    private var loseReply = false
     private var atStart = false
     private var pendingFade = false
     private var loseFocus = false
@@ -30,12 +33,17 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
     }
 
     override val positionMs = 300L
-    override fun seek(toMs: Long) = error("unexpected seek")
+    override fun seek(toMs: Long) {
+        assertFalse(finished.playing)
+        withdraw(finished)
+        events += "seek $toMs"
+        check(!interrupt) { "seek interrupted" }
+    }
 
-    private fun withdraw() {
+    private fun withdraw(owner: RecordingPlayback = live) {
         selection.withdraw()
-        assertTrue(live.isClosed)
-        assertFalse(live.playing)
+        assertTrue(owner.isClosed)
+        assertFalse(owner.playing)
         assertSame(recording, path.current.value)
         assertFalse(calls.resumeConnected(call, null, "B"))
         assertEquals(listOf(CallMix()), mixes)
@@ -66,6 +74,7 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
 
     override fun confirmSilence(): Boolean {
         events += "confirm"
+        check(!loseReply) { "silence reply lost" }
         return !sounding
     }
 
@@ -74,16 +83,17 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
         path.release(recording)
     }
 
-    private fun checkCall(expected: List<String>) {
+    private fun checkCall(expected: List<String>, owner: RecordingPlayback = live) {
         assertNull(path.current.value)
         assertTrue(calls.resumeConnected(call, null, "B"))
         val grant = assertNotNull(path.current.value)
         assertEquals(VoiceOwner.Kind.CALL, grant.kind)
         repeat(2) {
             queued()
-            live.finishLine(0)
-            live.play()
-            live.close()
+            owner.finishLine(0)
+            owner.seekLine(0)
+            owner.play()
+            owner.close()
             selection.withdraw()
         }
         assertSame(grant, path.current.value)
@@ -148,5 +158,103 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
         assertEquals(listOf("play 200..<5000", "fade 40", "confirm"), events)
         val other = object : RecordingPlayback.VoiceClip by this {}
         assertFailsWith<IllegalStateException> { selection.select(track, other) }
+    }
+
+    @Test fun pausedSeekCommitsBeforeSilenceAndBeforeTheNextCall() {
+        finished = RecordingPlayback(track, selection.select(track, this))
+        finished.seekLine(1)
+        checkCall(listOf("seek 5000"), finished)
+    }
+
+    @Test fun interruptedPausedSeekStillRetiresOnceBeforeTheNextCall() {
+        finished = RecordingPlayback(track, selection.select(track, this))
+        interrupt = true
+        val failure = assertFailsWith<IllegalStateException> { finished.seekLine(1) }
+        assertEquals("seek interrupted", failure.message)
+        checkCall(listOf("seek 5000"), finished)
+    }
+
+    @Test fun lostAcknowledgementRequiresIndependentReconciliationBeforeACall() {
+        finished = RecordingPlayback(track, selection.select(track, this))
+        interrupt = true
+        loseReply = true
+        val failure = assertFailsWith<IllegalStateException> { finished.seekLine(1) }
+        assertEquals("seek interrupted", failure.message)
+        assertEquals("silence reply lost", failure.suppressed.single().message)
+        loseReply = false
+        repeat(2) {
+            finished.close()
+            selection.withdraw()
+            val next = object : RecordingPlayback.VoiceClip by this {}
+            assertFailsWith<IllegalStateException> { selection.select(track, next) }
+        }
+        assertFalse(calls.resumeConnected(call, null, "B"))
+        assertSame(recording, path.current.value)
+        assertEquals(listOf("seek 5000", "confirm"), events)
+        mixes.clear()
+        // Independent host observes silence on this exact grant. The retired cursor cannot retry.
+        assertFalse(sounding)
+        path.release(recording)
+        assertTrue(calls.resumeConnected(call, null, "B"))
+        val successor = assertNotNull(path.current.value)
+        assertEquals(VoiceOwner.Kind.CALL, successor.kind)
+        path.release(recording)
+        finished.seekLine(0)
+        finished.play()
+        finished.close()
+        selection.withdraw()
+        assertSame(successor, path.current.value)
+        assertEquals(listOf("seek 5000", "confirm"), events)
+        assertEquals(listOf(CallMix(blip = "connect", line = "B")), mixes)
+        assertTrue(calls.end(call))
+    }
+
+    @Test fun restoreReplacementWaitsForTheOldSeekToReturn() {
+        lateinit var reserved: RecordingPlayback.Selection.Occurrence
+        val replacement = object : RecordingPlayback.VoiceClip by this {
+            override fun release() { events += "unused release" }
+        }
+        val old = object : RecordingPlayback.VoiceClip by this {
+            override fun seek(toMs: Long) {
+                reserved = selection.select(track, replacement)
+                assertFalse(reserved.availableFor(track))
+                assertSame(recording, path.current.value)
+                events += "seek $toMs"
+            }
+        }
+        finished = RecordingPlayback(track, selection.select(track, old))
+        finished.seekLine(1)
+        assertTrue(finished.isClosed)
+        assertTrue(reserved.availableFor(track))
+        selection.withdraw()
+        assertEquals(listOf("seek 5000", "confirm", "release", "confirm", "unused release"), events)
+    }
+
+    @Test fun missingConfirmationQuarantinesTheReservationUntilUnusedHandleWithdrawal() {
+        lateinit var reserved: RecordingPlayback.Selection.Occurrence
+        val replacement = object : RecordingPlayback.VoiceClip by this {
+            override fun confirmSilence() = true
+            override fun release() { events += "unused release" }
+        }
+        val old = object : RecordingPlayback.VoiceClip by this {
+            override fun seek(toMs: Long) {
+                reserved = selection.select(track, replacement)
+                assertFailsWith<IllegalStateException> { RecordingPlayback(track, reserved) }
+                events += "seek $toMs"
+            }
+        }
+        loseReply = true
+        finished = RecordingPlayback(track, selection.select(track, old))
+        val failure = assertFailsWith<IllegalStateException> { finished.seekLine(1) }
+        assertEquals("silence reply lost", failure.message)
+        assertTrue(finished.isClosed)
+        repeat(2) {
+            assertFalse(reserved.availableFor(track))
+            assertFailsWith<IllegalStateException> { RecordingPlayback(track, reserved) }
+            selection.withdraw()
+        }
+        assertEquals(listOf("seek 5000", "confirm", "unused release"), events)
+        assertFalse(calls.resumeConnected(call, null, "B"))
+        assertSame(recording, path.current.value)
     }
 }

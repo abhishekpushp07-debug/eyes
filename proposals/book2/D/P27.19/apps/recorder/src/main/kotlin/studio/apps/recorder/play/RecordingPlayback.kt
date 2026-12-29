@@ -71,6 +71,7 @@ internal class RecordingPlayback private constructor(
         attached = true
     }
 
+    private var seeking = false
     private var starting = false
     private var pauseAfterStart = false
     private var visible = true
@@ -105,7 +106,9 @@ internal class RecordingPlayback private constructor(
         }
 
         fun select(track: Track, clip: VoiceClip): Occurrence {
-            check(!uncertain && busy == 0 && issued.put(clip, Unit) == null)
+            // A restore can reserve its replacement during seek, but cannot claim it yet.
+            val replacingSeek = busy == 1 && player?.seeking == true && pendingStop == null
+            check(!uncertain && (busy == 0 || replacingSeek) && issued.put(clip, Unit) == null)
             val next = Occurrence(track, clip)
             val previous = retire
             current = next
@@ -186,7 +189,8 @@ internal class RecordingPlayback private constructor(
         inner class Occurrence(private val track: Track, private val clip: VoiceClip) {
             private var claimed = false
 
-            fun availableFor(request: Track) = current === this && request === track && !claimed
+            fun availableFor(request: Track) =
+                !uncertain && busy == 0 && current === this && request === track && !claimed
 
             fun claim(request: Track, owner: RecordingPlayback): VoiceClip {
                 check(availableFor(request) && owner.claiming === this)
@@ -203,7 +207,7 @@ internal class RecordingPlayback private constructor(
             }
         }
 
-        // A withdrawn clip can still commit its start or fade before returning to the writer.
+        // A withdrawn clip can still commit its start, seek or fade before returning to the writer.
         private fun output(command: () -> Unit) {
             busy++
             try {
@@ -252,7 +256,7 @@ internal class RecordingPlayback private constructor(
         get() = if (reveal == null) cursor.activeTick?.let(lines::get) else null
 
     override fun play() {
-        if (isClosed || starting || playing || !visible || !focused) return
+        if (isClosed || seeking || starting || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
         cursor.play()
         if (playing && active != null) pressWindow = Any()
@@ -328,24 +332,33 @@ internal class RecordingPlayback private constructor(
     fun seekLine(index: Int) = seek(lines[index].markMs)
 
     override fun seek(offsetMs: Long) {
-        if (isClosed) return
+        if (isClosed || seeking) return
         check(reveal == null)
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
         if (isClosed) return
         sampleRevision++
         cursor.seek(target)
+        if (voice == null) return
+        var interrupted: Throwable? = null
         try {
-            voice?.seek(target)
-        } catch (failure: Throwable) {
-            // An ambiguous seek invalidates the cursor and any menu bound to this screen.
-            try {
-                close()
-            } catch (stopFailure: Throwable) {
-                if (stopFailure !== failure) failure.addSuppressed(stopFailure)
+            output {
+                seeking = true
+                try {
+                    voice.seek(target)
+                } catch (failure: Throwable) {
+                    // Close the cursor now, then drain its stop once the seek has unwound.
+                    interrupted = failure
+                    close()
+                } finally {
+                    seeking = false
+                }
             }
-            throw failure
+        } catch (stopFailure: Throwable) {
+            val failure = interrupted ?: throw stopFailure
+            if (stopFailure !== failure) failure.addSuppressed(stopFailure)
         }
+        interrupted?.let { throw it }
     }
 
     override fun close() {

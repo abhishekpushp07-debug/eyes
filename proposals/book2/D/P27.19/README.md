@@ -133,3 +133,21 @@ selecting another clip or resuming a waiting call with fresh focus.
 Focus loss inside start pauses the cursor at its requested mark. Pause the clip
 only after its start completes, once even if withdrawal follows the loss.
 A new focus gain still requires explicit resume and a fresh hurry action.
+
+## Paused seek and the following call
+
+Keep the original voice grant through a synchronous seek, even when a callback
+withdraws a paused cursor. A replacement can be reserved during restore but
+cannot claim the path until the old seek and silence check finish. A withdrawn
+cursor ignores further seeks and play. If both seek and silence confirmation
+fail, the seek error retains the confirmation error as a suppressed failure.
+
+A lost reply blocks reuse of that selection. Only an independent host observation
+of silence for the exact outstanding grant can free the shared path. The shared
+fixture models that observation separately and replays a late release after the
+call connects. The recorder never retries the stop or accepts a stale reply.
+
+When the old stop loses confirmation during restore, the reserved successor stays
+unclaimable. Withdraw the selection to retire that unused handle exactly once on
+its own silence check. This does not release the original grant or clear the
+selection's uncertainty. Never alias the two handles.
