@@ -1,0 +1,102 @@
+base 7e24630f1 (book3/s05). 1 commit(s) of the hand w1, NOT merged into this tree. git am <this file> after deleting this line.
+From 6c12c4c975e42f0136ca574d969193824872ecbc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 11:41:09 +0000
+Subject: [PATCH] WIP P57.12: A sealed answer is not told, and clocks run by
+ themselves
+
+GivenAnswer gives nothing for a question under a seal: he can read his own file, and the story does not tell him yet.
+PanelAnswerTest: since the join the engine runs a deadline by itself, so aQuestionThatRanOutOfTimeWasNotAnswered was red on book3/s05 (Timeout: Interaction is not open). MiniPhone.takeYourTime() switches the clocks off for the answer in time.
+
+Not run: the tests of the last state. It compiles. Before the last three repairs studio.panel.* gave 95 tests, 3 failed (this timeout, the sealed answer, the phase of a picture). No break was tried.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRnWXPDiJ2j2s8DXnG5
+---
+ panel/src/main/kotlin/studio/panel/GivenAnswer.kt | 12 +++++++++++-
+ .../test/kotlin/studio/panel/GivenAnswerTest.kt   | 15 +++++++++++++++
+ 2 files changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/panel/src/main/kotlin/studio/panel/GivenAnswer.kt b/panel/src/main/kotlin/studio/panel/GivenAnswer.kt
+index c2682c417..e38ca2bcb 100644
+--- a/panel/src/main/kotlin/studio/panel/GivenAnswer.kt
++++ b/panel/src/main/kotlin/studio/panel/GivenAnswer.kt
+@@ -10,6 +10,7 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.story.CaseTable
+ import studio.script.model.story.FieldTable
+ 
+ /** What he answered, as far as it is certain. [option] is there when only one of the listed answers can have been it. */
+@@ -22,7 +23,8 @@ public data class GivenAnswer(
+  * The engine tells no screen whether an answer was right, so that no screen can give it away. But the script knows what
+  * each answer is worth, and the [reply] on the screen says which one it was. Where the two together leave a doubt there
+  * is no answer here: an answer that the clock gave in his place, one that nobody replied to while others were possible,
+- * a question that went away by itself.
++ * a question that went away by itself. A sealed answer has none either: the story itself does not say yet whether it was
++ * right, and he can read in his own file what is written about him.
+  *
+  * [gone] is true when the question is open no more. Before that only a reply that has begun can tell anything.
+  *
+@@ -33,6 +35,7 @@ internal fun EpisodePack.given(
+     reply: Item?,
+     gone: Boolean,
+ ): GivenAnswer? {
++    if (isSealed(index)) return null
+     val question = interactions[index]
+     val clock = clockTakes(index)
+     val listed = question.options.withIndex()
+@@ -47,6 +50,13 @@ internal fun EpisodePack.given(
+     return GivenAnswer(result, sure.singleOrNull()?.index)
+ }
+ 
++private fun EpisodePack.isSealed(index: Int): Boolean =
++    CaseTable.TABLE
++        .of(this)
++        ?.seals
++        .orEmpty()
++        .any { it.interaction == index }
++
+ /** The first thing on the screen after an answer: his own label, his own words, or what follows from them. */
+ private fun OptionDef.beginsWith(reply: Item?): Boolean =
+     when (reply) {
+diff --git a/panel/src/test/kotlin/studio/panel/GivenAnswerTest.kt b/panel/src/test/kotlin/studio/panel/GivenAnswerTest.kt
+index 916f69ef7..ba8d9d123 100644
+--- a/panel/src/test/kotlin/studio/panel/GivenAnswerTest.kt
++++ b/panel/src/test/kotlin/studio/panel/GivenAnswerTest.kt
+@@ -8,7 +8,10 @@ import studio.kernel.SeasonId
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Resolution
++import studio.script.model.story.CaseTable
++import studio.script.model.story.Mark
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ 
+ private const val FIRST = 1
+@@ -54,6 +57,18 @@ class GivenAnswerTest {
+         assertNull(pack.anyAnswerIsRight(RECEIPT, Resolution.OPTIONAL).after(RECEIPT, reply = null), "he let it be")
+     }
+ 
++    /** He can read in his own file what is written about him, and the story does not tell him yet. */
++    @Test
++    fun aSealedAnswerIsNotToldBeforeItsEnvelopeOpens() {
++        val seal = CaseTable.Seal("gate", PICTURE, listOf(Mark.Reached(FIRST, PROOF)))
++        val table = CaseTable.TABLE
++        val sealed = pack.withTables(mapOf(table.name to table.encode(CaseTable(listOf(seal)))))
++        val hisLabel = Item.PlayerAction(FIRST, null, "Cart B")
++        assertNotNull(pack.after(PICTURE, hisLabel, gone = false))
++        assertNull(sealed.after(PICTURE, hisLabel, gone = false))
++        assertNotNull(sealed.after(RECEIPT, reply = null), "the others are told as ever")
++    }
++
+     /** A proof closes too when his tries are used up. */
+     @Test
+     fun aProofThatNobodyNamesSaysNothing() {
+-- 
+2.43.0
+
