@@ -55,7 +55,7 @@ public class BenchPlugin(
             session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
         }
         val form = BenchForm { markBar(desk, { at -> answer(Moment(desk.bench.note, SoundBench.frameAt(at))) }) }
-        benchScreen(desk, phone, memory, form)
+        benchScreen(desk, phone, form)
     }
 }
 

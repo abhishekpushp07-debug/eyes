@@ -105,9 +105,8 @@ private const val QUESTION = "Where was a piece cut out?"
 private fun deskFrame(play: BenchDesk.() -> Unit = {}) {
     val phone = remember { BenchFixture.phone() }
     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
-    val memory = remember { BenchMemory().apply { wordsAsked = true } }
     questionFrame(QUESTION, "bench") {
-        benchScreen(desk, phone, memory, BenchForm { markBar(desk, {}) })
+        benchScreen(desk, phone, BenchForm { markBar(desk, {}) })
     }
 }
 
