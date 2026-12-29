@@ -5,7 +5,9 @@ import studio.engine.SaveRig
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.director.TimePolicy
+import studio.engine.query.KeptThings
 import studio.engine.query.heldThings
+import studio.engine.query.papers
 import studio.engine.query.visiblePins
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
@@ -95,6 +97,10 @@ class KeptPictureTest {
             )
             rig.give(session, kept(300, umbrella, face))
             pin = session.saved()
+            val frame = session.state.value
+            assertTrue(frame.papers().isEmpty(), "the line of Moss is not what he saved")
+            val pack = assertNotNull(frame.view.pack)
+            assertTrue(KeptThings(session, frame, pack, all = false).messages.isEmpty())
             rig.close(session)
         }
         rig().use { rig ->

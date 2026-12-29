@@ -43,7 +43,7 @@ internal enum class FieldForm(
     WORDS(clock = false, pictures = false),
 }
 
-/** Until he chooses one himself: words for whoever listens to his phone, no clock for whoever has asked for more [time]. */
+/** Until he chooses himself: words for whoever listens to his phone, no clock for whoever has asked for more [time]. */
 @Composable
 internal fun suitedForm(time: TimePolicy): FieldForm =
     when {
