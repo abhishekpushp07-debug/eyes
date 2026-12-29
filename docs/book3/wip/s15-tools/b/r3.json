@@ -1,0 +1,40 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "SealSilenceTest",
+    "EnvelopesTest",
+    "ChaptersTest",
+    "BookEdgesTest",
+    "SessionBookTest",
+    "CaseFilesTest",
+    "CaseProofsTest",
+    "OpenThingsTest",
+    "PreviouslyTest",
+    "LateAnswerTest",
+    "SuspicionsTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.13 the minute of the message instead of the paper",
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "at = found.item.at,",
+    "at = origin?.item?.at,"
+   ],
+   [
+    "S15/2 the clock leaves no mark",
+    "engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt",
+    "retry = false, late = true)",
+    "retry = false)"
+   ],
+   [
+    "P72.21 the title page instead of the day it ended",
+    "engine/src/main/kotlin/studio/engine/casefile/Suspicions.kt",
+    "val date = evening.date(evening.place(evening.view.revealed))",
+    "val date = evening.date"
+   ]
+  ]
+ }
+]
