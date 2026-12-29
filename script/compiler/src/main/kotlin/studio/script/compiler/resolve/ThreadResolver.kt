@@ -86,22 +86,26 @@ private class ThreadCollector(
         id: ThreadId,
         ref: SourceRef,
     ): ThreadDef {
-        val severity = if (strict) Severity.ERROR else Severity.WARNING
-        problems.add(
-            Problem(
-                ProblemCode.SEMANTIC_THREAD_UNDECLARED,
-                severity,
-                "Declare the thread in the cast to supply its members and host app.",
-                ref,
-            ),
-        )
         val name = ThreadNames.classify(written, manifest.vocab).value
+        val call = name.kind == ThreadKind.CALL
+        // The heading of a call names its one member. There is nothing left to declare.
+        if (!call) problems.add(undeclared(ref))
         val hostKind =
             when (name.kind) {
                 ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> "messages"
+                ThreadKind.CALL -> "calls"
                 else -> "chat"
             }
         val app = manifest.apps.find { it.label == written } ?: manifest.apps.find { it.kind == hostKind }
-        return ThreadDef(id, written, name.kind, name.title, app?.id ?: AppId(hostKind))
+        val members = if (call) listOfNotNull(cast.caller(name.title)) else emptyList()
+        return ThreadDef(id, written, name.kind, name.title, app?.id ?: AppId(hostKind), members)
     }
+
+    private fun undeclared(ref: SourceRef): Problem =
+        Problem(
+            ProblemCode.SEMANTIC_THREAD_UNDECLARED,
+            if (strict) Severity.ERROR else Severity.WARNING,
+            "Declare the thread in the cast to supply its members and host app.",
+            ref,
+        )
 }

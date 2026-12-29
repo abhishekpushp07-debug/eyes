@@ -8,17 +8,24 @@ public sealed interface CallState {
 
     public data class Dialing(
         val with: ContactId,
+        val video: Boolean = false,
     ) : CallState
 
     public data class Ringing(
         val from: ContactId,
+        val video: Boolean = false,
     ) : CallState
 
-    /** The time and the speaker as of the last spoken line. The screen lets the clock run between two of them. */
+    /**
+     * The time and the speaker as of the last spoken line. While that line lasts, [overMs] of the player's time, the clock on
+     * the screen runs from [elapsedMs] to [reachesMs], so that it says the written length when the call ends.
+     */
     public data class Connected(
         val with: ContactId,
         val elapsedMs: Long,
         val speaking: ContactId?,
+        val reachesMs: Long = elapsedMs,
+        val overMs: Long = 0,
     ) : CallState
 
     /** Held only for the moment in which a hand takes the phone from the ear. */

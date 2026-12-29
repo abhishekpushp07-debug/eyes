@@ -14,6 +14,7 @@ import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
@@ -61,7 +62,7 @@ public object Emitter {
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty())
         problems.addAll(seeds.problemsOrEmpty())
-        val cast = initialGroupCast(source, seasons, problems)
+        val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap {
                 val result = Placeholders.resolve(source, it, assets, options.release)

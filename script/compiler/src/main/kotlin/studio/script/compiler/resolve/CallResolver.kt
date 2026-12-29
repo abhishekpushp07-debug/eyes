@@ -1,0 +1,179 @@
+package studio.script.compiler.resolve
+
+import studio.kernel.ContactId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
+import studio.script.model.Cast
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+
+/** The person at the other end of a line. The player cannot ring himself. */
+internal fun Cast.caller(name: String): ContactId? = resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
+
+/** What the title declares, and every call that the script opened by itself. */
+internal fun Cast.withCalls(tree: SeasonTree): Cast {
+    val calls = tree.resolved.threads.threads.values
+    val opened = calls.filter { it.kind == ThreadKind.CALL && it !in threads }
+    return if (opened.isEmpty()) this else Cast(contacts, threads + opened)
+}
+
+/** A call that could not be played is refused here, at its own line, before anybody's phone hangs in it. */
+internal object CallResolver {
+    fun check(
+        tree: SeasonTree,
+        manifest: TitleManifest,
+        cast: Cast,
+    ): List<Problem> {
+        val table = tree.resolved.threads
+        val nobody =
+            table.threads.values.filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == null }.map {
+                unknown(table.first.getValue(it.id).ref)
+            }
+        val grammar = EventGrammar(manifest)
+        return nobody +
+            tree.episodes.mapNotNull { it.ast }.flatMap { episode ->
+                CallWalk(tree.resolved, cast, grammar).also { episode.items.forEach(it::read) }.finish()
+            }
+    }
+
+    internal fun unknown(ref: SourceRef): Problem =
+        Problem(
+            ProblemCode.SEMANTIC_CONTACT_UNKNOWN,
+            Severity.ERROR,
+            "Nobody in the cast can be at the other end. Use the name or an alias of one contact.",
+            ref,
+        )
+}
+
+/** Follow file order. Alternatives may each speak and end the same call. */
+private class CallWalk(
+    private val resolved: ResolvedEpisodes,
+    private val cast: Cast,
+    private val grammar: EventGrammar,
+) {
+    private class Open(
+        val line: ThreadDef,
+        val ref: SourceRef,
+    )
+
+    private val problems = mutableListOf<Problem>()
+    private val strayEnds = mutableListOf<SourceRef>()
+    private var writtenHere = false
+    private var inside = false
+    private var open: Open? = null
+    private var beforeBranch: Open? = null
+
+    /** Ended in one alternative only. The other road still has to end it. */
+    private var half: Open? = null
+
+    /** The phone rings with this person, or dials them. */
+    private var ringing: ContactId? = null
+
+    fun read(item: Item) {
+        when (item) {
+            is Item.BranchOpen -> branch(true)
+
+            is Item.BranchClose -> branch(false)
+
+            is Item.Event -> event(item)
+
+            // A question on a ringing phone neither answers it nor hangs up.
+            is Item.Choice -> if (ringing == null) spoken(item.ref)
+
+            is Item.Message, is Item.Pin -> spoken(item.ref)
+
+            else -> Unit
+        }
+    }
+
+    private fun branch(opens: Boolean) {
+        inside = opens
+        if (opens) {
+            beforeBranch = open
+        } else if (open == null && beforeBranch != null) {
+            half = beforeBranch
+        }
+    }
+
+    private fun event(item: Item.Event) {
+        val event = grammar.classify(item.text)
+        val who = event.fields["who"]?.let(cast::caller)
+        when (event.kind) {
+            EventKinds.CALL_INCOMING -> ring(who, item.ref, incoming = true)
+            EventKinds.CALL_DIALING -> ring(who, item.ref, incoming = false)
+            EventKinds.CALL_ENDED -> end(who, item.ref)
+            else -> spoken(item.ref)
+        }
+    }
+
+    private fun ring(
+        who: ContactId?,
+        ref: SourceRef,
+        incoming: Boolean,
+    ) {
+        if (open != null) return refuse(ref, BUSY)
+        if (incoming && who == null) problems.add(CallResolver.unknown(ref))
+        writtenHere = writtenHere || incoming
+        ringing = who
+    }
+
+    /** Any item of the story: on the line it opens the call, on the main road elsewhere it needs the line closed. */
+    private fun spoken(ref: SourceRef) {
+        ringing = null
+        val id = (resolved.contexts[ref] as? Context.InThread)?.id
+        val line = resolved.threads.threads[id]?.takeIf { it.kind == ThreadKind.CALL }
+        val before = open?.line
+        if (line == null) {
+            if (!inside) half?.let(::neverEnds)
+        } else if (before != line) {
+            if (before != null) refuse(ref, BUSY)
+            open = Open(line, ref)
+            writtenHere = true
+        }
+        if (line != null || !inside) half = null
+    }
+
+    private fun end(
+        who: ContactId?,
+        ref: SourceRef,
+    ) {
+        val call = open ?: half
+        if (call == null) {
+            if (ringing == null || ringing != who) strayEnds.add(ref)
+        } else if (call.line.members.singleOrNull() != who) {
+            refuse(ref, "Somebody else is on the line.")
+        }
+        open = null
+        half = null
+        ringing = null
+    }
+
+    fun finish(): List<Problem> {
+        listOfNotNull(open, half).forEach(::neverEnds)
+        if (writtenHere) strayEnds.forEach { refuse(it, OFF_SCREEN, Severity.WARNING) }
+        return problems.sortedBy { it.ref?.line }
+    }
+
+    private fun neverEnds(call: Open) = refuse(call.ref, NEVER_ENDS)
+
+    private fun refuse(
+        ref: SourceRef,
+        message: String,
+        severity: Severity = Severity.ERROR,
+    ) {
+        problems.add(Problem(ProblemCode.STORY_RULE_FAILED, severity, message, ref))
+    }
+
+    private companion object {
+        const val BUSY = "One call at a time. End the first call before the next one."
+        const val NEVER_ENDS = "This call never ends. Close it with '* Voice call ended · …' on every road."
+        const val OFF_SCREEN = "No call is open here. Was it off the screen?"
+    }
+}
