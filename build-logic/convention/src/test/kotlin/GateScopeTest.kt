@@ -2,6 +2,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+
+private const val MODULE_DEPTH = 3
 
 class GateScopeTest {
     private val modules =
@@ -56,6 +59,63 @@ class GateScopeTest {
             val scope = gateScope(listOf("engine/A.kt", file), modules, join = true)
             assertEquals(GateScope(modules.keys, wide = file), scope)
         }
+    }
+
+    @Test
+    fun aChangedCompilerRunsTheTestsThatReadItsProducts() {
+        val products = mapOf(":engine" to setOf(":script:compiler"), ":media" to setOf(":script:cli"))
+        val change = listOf("script/compiler/src/main/kotlin/A.kt")
+        val readers = setOf(":script:compiler", ":script:cli", ":sim", ":engine", ":media")
+        for (join in listOf(true, false)) {
+            assertEquals(readers, gateScope(change, modules, join, products).modules)
+        }
+        assertEquals(setOf(":app"), gateScope(listOf("app/A.kt"), modules, join = true, products).modules)
+    }
+
+    /** The build files of this tree, so that a new way of naming a foreign task is noticed. */
+    @Test
+    fun everyBuildFileThatReadsCompiledTitlesIsFound() {
+        val root = File("../..")
+        val signs =
+            listOf("""dir("titles")""", "build/titles", "script/compiler/build", "testPackAssets", "studio.loadedTitle")
+        val readers =
+            root.walk().maxDepth(MODULE_DEPTH).onEnter { it.name != "build-logic" }
+                .filter { file -> file.name == "build.gradle.kts" && signs.any { it in file.readText() } }
+                .associate { it.parentFile.relativeTo(root).invariantSeparatorsPath to productsRead(it.readText()) }
+        val shell = setOf("ui/phone", "apps/chat", "apps/files", "apps/ledger", "platform")
+        assertEquals(emptySet<String>(), shell + setOf("engine", "script/model", "surfaces") - readers.keys)
+        assertEquals(emptySet<String>(), readers.filterValues { it.isEmpty() }.keys)
+        assertEquals(setOf(":script:compiler"), readers["engine"])
+        assertEquals(setOf(":script:cli"), readers["platform"])
+    }
+
+    @Test
+    fun aFixtureRunsTheTestsThatReadIt() {
+        val all = modules + listOf(":script:model", ":apps:chat", ":surfaces").associateWith { emptySet() }
+        val title = setOf(":script:compiler", ":script:cli", ":sim")
+        val golden = setOf(":kernel", ":script:model", ":engine", ":surfaces", ":app")
+        val expected =
+            mapOf(
+                "titles/_fixtures/exprs.txt" to title + ":kernel",
+                "titles/_fixtures/split-cases.jsonl" to title + ":kernel",
+                "titles/_fixtures/valid-thread-id" to title + ":kernel",
+                "titles/_fixtures/branches.tsv" to title + ":engine",
+                "titles/_fixtures/golden/a/a.tsv" to title + golden,
+                "docs/book1/pacing-tune.md" to setOf(":engine"),
+                "docs/chat-motion.md" to setOf(":apps:chat"),
+            )
+        for ((file, readers) in expected) {
+            assertEquals(file, readers, gateScope(listOf(file), all, join = true).modules)
+        }
+    }
+
+    @Test
+    fun theRobotPlaysAgainWhenAnythingItIsMadeOfChanged() {
+        for (file in listOf("engine/A.kt", "sim/A.kt", "script/compiler/A.kt", "kernel/A.kt", "titles/a/title.toml")) {
+            val left = gateScope(listOf(file), modules, join = true).leftToTheWholeGate()
+            assertEquals(file, emptySet<String>(), left intersect setOf("compileTitles", "simTitles"))
+        }
+        assertTrue("simTitles" in gateScope(listOf("media/A.kt"), modules, join = true).leftToTheWholeGate())
     }
 
     @Test
