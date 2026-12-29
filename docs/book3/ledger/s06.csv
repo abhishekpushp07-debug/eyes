@@ -21,4 +21,6 @@ P58.20,built,95dfcb2ff+f06875cd7,2026-12-29,"[JVM] ArchiveBookTest: 2,000 messag
 P58.21,built,1b7f7b857+f06875cd7,2026-12-29,"[JVM] BookSearchTest: slowest letter 8.8 ms alone (limit 16), red at load 10","confirmed by D"
 P58.23,built,e31359b0d,2026-12-29,"[SIM] titles/_fixtures/p58: 400 runs, 0 faults, 0 soft locks","three roads by journal still to come"
 P66.01,built,6c14b60ac+2277c3dcd,2026-12-29,"[SIM] WalkPlanTest green on every practice title","C read it: roads held a wrong thing no hand can give; repaired"
-P66.02,built,d6469f400,2026-12-29,"[SIM] WalkRoadsTest: 1 to 9 roads an episode take all that 400 random runs took","waits for its second reader"
+P66.02,built,d6469f400+95b808f30,2026-12-29,"[SIM] WalkRoadsTest 6 tests green: 1 to 12 roads an episode take all that 400 random runs took","searches on purpose for what the dice leave; big needs all twelve; waits for its second reader"
+P66.15,built,9a063d0de,2026-12-29,"[SIM] PlayingTimeTest 4 tests green: every practice episode within a tenth of a robot that waits","reading and thinking times are guesses; no title has a range yet; waits for its second reader"
+P66.19,built,362bdfc8d,2026-12-29,"[SIM] CarriedOnTest 3 tests green: 1 to 80 beginnings an episode, every one walked","the two farthest apart through the screens and the recap are not run yet; waits for its second reader"
