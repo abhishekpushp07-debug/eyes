@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
 
@@ -19,6 +20,7 @@ internal object DrawnPlace {
         file: BindingFile,
         place: Pointed.Place,
         ref: SourceRef,
+        cuts: PictureCuts,
     ): Outcome<BindingEdit> {
         val missing = "Bind the picture '${place.picture.value}' to its message first"
         val art = art(file, place) ?: return refused(ref, missing)
@@ -32,16 +34,33 @@ internal object DrawnPlace {
         return Drawing(art["aspect"], near).region(id, place.corners, art.ref).map { region ->
             val shape = JsonPrimitive(region.shape)
             val cells = mapOf("shape" to shape, "coords" to JsonArray(region.coords.map(::JsonPrimitive)))
-            val new = mapOf("id" to JsonPrimitive(id)) + cells + ("altLabel" to JsonPrimitive(place.name))
+            val cut = PictureCuts.KEY to JsonPrimitive(cuts.of(art.strings("assets")))
+            val new = mapOf("id" to JsonPrimitive(id)) + cells + ("altLabel" to JsonPrimitive(place.name)) + cut
             if (known in
                 regions.indices
             ) {
-                BindingEdit("$row[$known]", cells)
+                BindingEdit("$row[$known]", cells + cut)
             } else {
                 BindingEdit("$row[${regions.size}]", new)
             }
         }
     }
+
+    /** One yes for a picture: every place on it still fits what the picture shows now. */
+    fun fits(
+        file: BindingFile,
+        picture: AssetId,
+        cuts: PictureCuts,
+    ): List<BindingEdit> =
+        file
+            .blocks("art")
+            .withIndex()
+            .filter { (_, art) ->
+                picture.value in art.strings("assets")
+            }.flatMap { (row, art) ->
+                val cut = mapOf(PictureCuts.KEY to JsonPrimitive(cuts.of(art.strings("assets"))))
+                art.children("regions").indices.map { BindingEdit("art[$row].regions[$it]", cut) }
+            }
 
     private fun art(
         file: BindingFile,

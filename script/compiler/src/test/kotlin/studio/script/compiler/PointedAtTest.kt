@@ -165,8 +165,9 @@ class PointedAtTest {
             "targets = ['text(\"hatch\")', 'message(desk, \"Nobody\")']",
             added(option("hatch"), nobody, true),
         )
+        // The place stays where it was. The pen only notes that no picture was there to look at.
         assertEquals(
-            "",
+            "cut = \"none\"",
             added(option("Hatch 104"), Pointed.Place(gate, HATCH, "Hatch 104")).lines().drop(1).joinToString(),
         )
     }

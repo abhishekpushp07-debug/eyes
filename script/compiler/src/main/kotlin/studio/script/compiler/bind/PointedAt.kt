@@ -57,6 +57,7 @@ public class PointedAt(
     private val anchors =
         Anchors(tree, tree.episodes.single { it.number == episode }, source.fileDeclarations().getOrNull())
     private val short = ShortWords(anchors)
+    private val cuts = PictureCuts(source.titleDir)
 
     /** The shortest words that find this line of the script again, as `at` and `until` take them. */
     public fun words(line: SourceRef): Outcome<String> {
@@ -85,11 +86,24 @@ public class PointedAt(
         }
     }
 
+    /** What changes in [text] when somebody looked at the new [picture] and every place on it still fits. */
+    public fun stillFits(
+        text: String,
+        picture: AssetId,
+    ): Outcome<Stroke> =
+        read(text).flatMap { file ->
+            DrawnPlace
+                .fits(file, picture, cuts)
+                .fold<BindingEdit, Outcome<String>>(Outcome.Ok(text)) { ready, edit ->
+                    ready.flatMap { BindingWriter.put(it, edit) }
+                }.map { Stroke.between(text, it) }
+        }
+
     private fun draw(
         text: String,
         place: Pointed.Place,
         ref: SourceRef,
-    ) = read(text).flatMap { DrawnPlace.edit(it, place, ref) }.flatMap { BindingWriter.put(text, it) }
+    ) = read(text).flatMap { DrawnPlace.edit(it, place, ref, cuts) }.flatMap { BindingWriter.put(text, it) }
 
     private fun read(text: String) = BindingFile.parse("e$episode.bind.toml", text)
 
