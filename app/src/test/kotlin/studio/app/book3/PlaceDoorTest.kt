@@ -17,11 +17,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import studio.app.PlaybackTools
 import studio.app.ProofLinks
+import studio.apps.chat.proof.LocalPinDoor
 import studio.apps.evidence.detail.LocalPinPage
 import studio.engine.place.Places
+import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
@@ -31,12 +34,17 @@ import studio.surfaces.search.SearchFeedback
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.testkit.ViewFrames
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -77,6 +85,72 @@ internal class PlaceDoorTest {
             frames.advance(A_MOMENT)
             assertEquals(emptyList(), view.words())
         }
+
+    /** The card of one pin as the chat draws it, and what it asks the phone to show. */
+    private fun pinCard(
+        pin: String,
+        check: (ComposeView, VirtualDirector<TitleSession, SessionState>, List<SurfaceRequest>) -> Unit,
+    ) = playing("p68") { at, time ->
+        val shown = mutableListOf<SurfaceRequest>()
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme {
+                    P68Wiring.Around(
+                        at,
+                    ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } }
+                }
+            }
+            time.untilARoomIsHeld()
+            frames.advance(A_MOMENT)
+            check(view, time, shown)
+        }
+    }
+
+    private fun View.touch(): Boolean? =
+        nodes().firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }?.invoke()
+
+    private fun visiting(): Boolean {
+        frames.advance(A_MOMENT)
+        return ShadowDialog.getLatestDialog()?.isShowing == true
+    }
+
+    @Test
+    fun theCardInTheChatLeadsToItsQuestionAndElseIntoTheRoom() =
+        pinCard("P05") { view, time, shown ->
+            assertTrue(time.asks())
+            assertEquals(true, view.touch())
+            assertEquals(listOf("place"), shown.map { it.kind })
+            assertFalse(visiting(), "only on the page of the question his hand counts")
+            time.touchTheSquare()
+            assertFalse(time.asks())
+            frames.advance(A_MOMENT)
+            assertEquals(true, view.touch())
+            assertTrue(visiting())
+            repeat(A_MINUTE) { if (!time.asks()) time.advance(A_SECOND) }
+            assertTrue(time.asks())
+            assertFalse(visiting(), "the question brings the same room")
+            assertEquals(ONCE, shown.size)
+        }
+
+    @Test
+    fun theCardOfAnotherPinStaysAPicture() =
+        pinCard("P06") { view, _, _ ->
+            assertEquals(listOf(CARD), view.words())
+            assertNull(view.touch())
+        }
+
+    private fun VirtualDirector<TitleSession, SessionState>.touchTheSquare() {
+        val state = director.state.value
+        val question = assertNotNull(state.interaction)
+        val square = assertNotNull(Places.answer(room(), Places.Ask.TOUCH, listOf("square")))
+        assertTrue(director.submitAnswer(state, Input.Submit(question.index, square)) {})
+        advance(A_MOMENT)
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.room() = Places.held(director.state.value).single()
+
+    private fun VirtualDirector<TitleSession, SessionState>.asks() =
+        Places.question(director.state.value, room()) != null
 
     @Test
     fun onlyATitleWithARoomGetsTheTool() {
@@ -141,8 +215,10 @@ internal class PlaceDoorTest {
 
     private companion object {
         const val FIRST = 1
+        const val ONCE = 1
         const val A_MOMENT = 400L
         const val A_SECOND = 1_000L
         const val A_MINUTE = 60
+        const val CARD = "The card"
     }
 }

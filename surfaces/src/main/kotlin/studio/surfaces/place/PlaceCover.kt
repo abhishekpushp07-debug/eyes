@@ -2,12 +2,14 @@ package studio.surfaces.place
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
@@ -64,9 +66,9 @@ public fun PlaceCover(
             .semantics { contentDescription = place.label },
     ) {
         PlanDrawing(floor, Modifier.fillMaxSize())
-        Door(enter, Modifier.align(Alignment.BottomEnd))
+        Door(enter, Modifier.align(Alignment.BottomEnd).padding(Studio.dimens.space8))
     }
-    if (open) PlaceDialog(place.label, { open = false }, page)
+    if (open) PlaceWindow(place.label, { open = false }, page)
 }
 
 /** Without a word nobody takes a drawing for a door. A screen reader hears it with the click. */
@@ -80,7 +82,6 @@ private fun Door(
         word,
         modifier
             .clearAndSetSemantics {}
-            .padding(space)
             .background(Studio.colors.accent, Studio.shapes.pill)
             .padding(horizontal = Studio.dimens.space16, vertical = space),
         Studio.type.label,
@@ -88,8 +89,33 @@ private fun Door(
     )
 }
 
+/**
+ * The [card] of a room's pin in the chat, narrower by the word that makes it a door. The whole row is the button, so a
+ * long name never runs under the word.
+ */
 @Composable
-private fun PlaceDialog(
+public fun PlaceCard(
+    enter: () -> Unit,
+    card: @Composable () -> Unit,
+) {
+    val word = Studio.lexicon.text(P68Words.OPEN)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Studio.dimens.minTouchTarget)
+            .clip(Studio.shapes.card)
+            .clickable(onClickLabel = word, role = Role.Button, onClick = enter),
+        Arrangement.spacedBy(Studio.dimens.space8),
+        Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(WHOLE)) { card() }
+        Door(word, Modifier)
+    }
+}
+
+/** A room over the whole phone, with its name and the way back. */
+@Composable
+public fun PlaceWindow(
     title: String,
     close: () -> Unit,
     page: @Composable () -> Unit,
