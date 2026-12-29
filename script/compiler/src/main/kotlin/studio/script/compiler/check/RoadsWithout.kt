@@ -136,7 +136,11 @@ internal class RoadsWithout(
                     }
                 }
             val asks = probes.mapIndexed { at, probe -> Op.JumpUnless(probe, ops.size + at.inc()) }
-            states.play(marked + asks, interactions) { pc, reach -> seen(pc, reach.holds) }
+            states.play(
+                marked + asks,
+                interactions,
+                episodes[episode].pack.direction,
+            ) { pc, reach -> seen(pc, reach.holds) }
         }
 
         private fun MutableList<InteractionDef>.mark(
