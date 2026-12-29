@@ -102,6 +102,16 @@ internal class PhotoTimes<M : Any> private constructor(
         return select(Choice(message, field))
     }
 
+    fun selectVisible(row: Row, attached: () -> Boolean): Choice<M>? {
+        val previous = selected
+        val choice = select(row) ?: return null
+        // Info can close during page lookup. Keep the picture pick unless a newer pick won.
+        val accepted = attached()
+        if (selected !== choice) return null
+        if (!accepted) selected = previous
+        return choice.takeIf { accepted }
+    }
+
     /** Normalized picture coordinates from tap or loupe lift. Hit testing stays with the image. */
     fun selectRing(x: Float, y: Float): Ring<M>? {
         if (x !in 0f..1f || y !in 0f..1f) return null

@@ -86,6 +86,11 @@ must stay false even if Info reopens before the next frame. Hiding Info leaves t
 On page or question replacement create a fresh display and panel, even for an equal occurrence.
 Disposal closes only the previous display. Keep ShutterGrants on the session writer.
 
+If Info closes while the row is resolving the current page, ignore the row. A pending picture
+selection remains confirmable unless another pick superseded it. The JVM fixture dismisses Info
+during this lookup and checks both orders. It also drops the save receipt after dismissal during
+capture. The writer rejects reentry until the save returns and requires a reload on lost receipt.
+
 To reproduce the stale lift, select Taken and hold the zoomed picture. Change to fit, lift,
 then deliver the old transform's queued normalized point. Forwarding the point directly to
 display.ring would replace Taken. changingTransformCancelsTheCrossAndRetiresQueuedLiftsOnly

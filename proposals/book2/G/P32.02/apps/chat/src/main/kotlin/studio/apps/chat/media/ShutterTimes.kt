@@ -166,6 +166,12 @@ internal class PhotoFooter(
 
     class Line(val text: String, val action: (() -> Unit)?)
 
+    private fun live(): Boolean {
+        if (visible()) return true
+        dismiss()
+        return false
+    }
+
     val lines = panel.rows.map { row ->
         val key = when (row.field) {
             PhotoTimes.Field.TAKEN -> LexKeys.LIVE_INFO_TAKEN
@@ -179,10 +185,9 @@ internal class PhotoFooter(
             val at = row.storyTime ?: return@map Line(row.value ?: row.label, null)
             val text = words.text(key, "date" to at.date.format(), "time" to at.clock.format())
             Line(text) {
-                if (!visible()) return@Line dismiss()
-                val choice = panel.select(row) ?: return@Line
-                // Looking up the page can itself hide Info before the next composition.
-                if (visible()) pick(choice) else dismiss()
+                if (!live()) return@Line
+                val choice = panel.selectVisible(row, ::live) ?: return@Line
+                pick(choice)
             }
         }
     }

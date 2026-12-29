@@ -461,6 +461,69 @@ internal class ShutterTimesTest {
         assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
     }
 
+    @Test fun retiringInfoDuringLookupCannotCancelThePictureSelection() {
+        var duringRead: (() -> Unit)? = null
+        val view = display {
+            val action = duringRead
+            duringRead = null
+            action?.invoke()
+            page
+        }
+        val footer = view.info(lexicon) { true }
+        val tap = requireNotNull(footer.lines.first().action)
+        view.ring(0.25f, 0.5f)
+        duringRead = footer::dismiss
+        tap()
+        tap()
+        assertEquals(PhotoTimes.Ring(photo, 0.25f, 0.5f), confirms.single()())
+        assertNull(confirms.single()())
+        val next = view.info(lexicon) { true }
+        view.ring(0f, 1f)
+        duringRead = {
+            next.dismiss()
+            view.ring(1f, 0f)
+        }
+        requireNotNull(next.lines[1].action)()
+        assertEquals(3, previews.size)
+        assertNull(confirms[1]())
+        assertEquals(PhotoTimes.Ring(photo, 1f, 0f), confirms.last()())
+    }
+
+    @Test fun dismissalAndLostCaptureReceiptRequireStorageReconciliationBeforeSharing() {
+        val view = display(PhotoSource.BoundArt)
+        val tap = requireNotNull(view.info(lexicon) { true }.lines.first().action)
+        tap()
+        var disk = ShutterGrants.Saved()
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, disk) { next ->
+            view.dismiss()
+            active = null
+            tap()
+            assertNull(confirms.single()())
+            assertFalse(writer.accept(pin, capture.taken, row))
+            assertFalse(writer.share(pin, row.seq, page))
+            disk = next
+            error("receipt lost")
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            writer.accept(pin, capture.taken, row) { error("unexpected cue") }
+        }
+        assertEquals("receipt lost", failure.message)
+        active = attempt
+        tap()
+        assertEquals(1, previews.size)
+        assertFalse(writer.accept(pin, capture.taken, row))
+        assertFalse(writer.share(pin, row.seq, page))
+        val restored = ShutterGrants(session, 1, disk) {
+            disk = it
+            true
+        }
+        assertFalse(restored.accept(pin, capture.taken, row))
+        assertTrue(restored.share(pin, row.seq, page, "A"))
+        assertEquals(listOf(capture), disk.captures)
+        assertEquals(listOf(link), disk.links)
+    }
+
     @Test fun viewerFooterUsesLocalizedRowsAndKeepsBothMessageAndCaptureDates() {
         val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
         val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()
