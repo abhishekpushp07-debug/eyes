@@ -32,7 +32,7 @@ internal class PackBudgetTest {
             buildString {
                 appendLine("# Episode pack budgets")
                 appendLine()
-                appendLine("The median is the time of the reading thread: decompression, decoding, integrity and instructions.")
+                appendLine("The median counts the reading thread: decompression, decoding, integrity, instructions.")
                 appendLine("Cold is the first read of each pack. Warm up in batches of $RUNS until the median")
                 appendLine(
                     "stops falling or $CAP reads. Measure $RUNS fresh reads. Limits are $BYTES bytes and under $MS ms.",

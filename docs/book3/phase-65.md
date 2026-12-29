@@ -57,8 +57,8 @@ Depends on: P65.01
 
 Files:
 - `app/src/main/kotlin/studio/app/book3/PhaseWiring.kt`
-- `app/src/main/kotlin/studio/app/PluginWiring.kt`
 - `app/src/test/kotlin/studio/app/PluginWiringTest.kt`
+- `app/src/test/kotlin/studio/app/book3/PhaseOrderTest.kt`
 - `ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt`
 
 Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order. A phase can
@@ -69,6 +69,7 @@ also stand around the playing phone (`Around`) and around the library and the se
 Done when:
 - [JVM] PluginWiringTest: a phase that adds an app is in the phone and in the catalog; a kind that is registered twice stops the start and is named
 - [JVM] PluginWiringTest: the coach stands in a tool whose movement a phase names, and in no other
+- [JVM] PhaseOrderTest: the first phase stands outermost and the phone is drawn once
 - [JVM] SettingsRowTest: a line that a phase brings stands in the settings
 
 ## P65.03 [U] :script:model: Words of Book 3, one file per phase
@@ -76,9 +77,9 @@ Done when:
 Depends on: nothing
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/words/Words.kt`
+- `script/model/src/main/kotlin/studio/script/model/Words.kt`
 - `script/model/src/main/kotlin/studio/script/model/words/P65Words.kt`
-- `script/model/src/test/kotlin/studio/script/model/words/WordsTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/WordsTest.kt`
 - `docs/book3/WORDS.md`
 
 Every new word in Hinglish, Hindi and English, each phase with its own prefix, and nothing of it in a save or a structure hash.
