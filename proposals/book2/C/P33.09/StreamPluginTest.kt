@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    handoffBoundaries()
     pathBoundaries()
     restoredVisit()
     val app = AppId("a")
@@ -129,7 +130,7 @@ private fun pathBoundaries() {
     check(!explicit.reveal(second, 3, 1) && explicit.reveal(second, 4, 1))
     val saved = page()
     check(saved.narration == listOf("X") && saved.viewers == 6L && saved.edgeReaction == null)
-    check(saved.effect == WhiteOut && explicit.replace(slot))
+    check(saved.effect == WhiteOut && explicit.replace(second, slot))
     val owner = checkNotNull(explicit.attach(20))
     check(page() == saved && !explicit.finishEpisode(second, 600_007) && !explicit.reveal(second, 4, 2))
     check(!explicit.reveal(owner, 4, 2, inScene = true) && explicit.reveal(owner, 4, 2))
@@ -142,7 +143,7 @@ private fun pathBoundaries() {
     val a = checkNotNull(away.attach(0))
     check(a.change(3, Rate.Untimed) && away.reveal(a, 1, 1) && away.current() != null)
     check(a.letPass(5) && !away.reveal(a, 5, 1) && away.state() == StreamProjection.Ended("s", 5L))
-    check(away.replace(slot))
+    check(away.replace(a, slot))
     val b = checkNotNull(away.attach(0))
     check(away.finishEpisode(b, 7) && away.state() == StreamProjection.Ended("s", 5L))
     check(plugin.page(app, away.current(), away.opening) == Idle("A", "-"))
@@ -153,7 +154,7 @@ private fun pathBoundaries() {
     val resumed = checkNotNull(episode.attach(600_003))
     check(!episode.finishEpisode(resumed, 1) && episode.finishEpisode(resumed, 600_009))
     check(episode.state() == StreamProjection.Ended("s", 9L))
-    check(episode.attach(0) == null && !episode.replace(slot) && !episode.finishEpisode(resumed, 600_010))
+    check(episode.attach(0) == null && !episode.replace(null, slot) && !episode.finishEpisode(resumed, 600_010))
     val absent = route(null, 1, 3, 5)
     check(absent.finishEpisode(checkNotNull(absent.attach(0)), 5) && absent.state() == StreamProjection.None)
     println("P33.09 typed Say and Scene, 4 path reports, ends at 6/5/9 active ms or absent, grouped untimed return")
@@ -193,7 +194,7 @@ private fun restoredVisit() {
         }
         override fun claim() = state.also { state = null }
     }
-    check(visit.replace(slot) && slot.claim() == null && !second.tick(600_007))
+    check(visit.replace(second, slot) && slot.claim() == null && !second.tick(600_007))
     val owner = checkNotNull(visit.attach(50))
     check(page() == hidden && !visit.reveal(second, 1, 2))
     check(!visit.reveal(owner, 1, 4) && !visit.reveal(owner, 1, 0) && page() == hidden)
@@ -215,4 +216,130 @@ private fun restoredVisit() {
     check(!terminal.reveal(finalHost, 1, 4) && terminal.reveal(finalHost, 1, 3) && terminal.current() == null)
     check(!terminal.reveal(finalHost, 1, 3))
     println("P33.09 typed stream, 600 s pause, two edits, replacement at 13 sixths, stale host and path rejected")
+}
+
+private fun handoffBoundaries() {
+    val definition = StreamDef("s", AppId("a"), listOf(StreamCue(0, Open), StreamCue(1, Caption), StreamCue(2, End)))
+    var onLookup: (() -> Unit)? = null
+    val selector = StreamSelector(definition) {
+        onLookup?.invoke()
+        when (it) {
+            0 -> StreamSource(listOf("N"), "T", "A")
+            1 -> StreamSource(listOf("X", "Y"))
+            else -> StreamSource(emptyList())
+        }
+    }
+    fun director() = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2), Cue(2, 5)))
+    val never = object : Handoff {
+        override fun publish(snapshot: Snapshot): Boolean = error("Stale owner published")
+        override fun claim(): Snapshot? = error("Unexpected claim")
+    }
+    val run = director()
+    val visit = StreamVisit(selector, run)
+    val first = checkNotNull(visit.attach(0))
+    check(first.change(2, Rate.DoubleTime) && first.tick(3) && visit.reveal(first, 1, 1))
+    val page = checkNotNull(visit.current())
+    check(page.caption == listOf("X") && visit.attach(3) == null)
+    fun blocked(host: Host) {
+        check(!host.tick(700_000) && !visit.reveal(host, 1, 2))
+        check(!visit.pause(host, 700_000) && !visit.finishEpisode(host, 700_000))
+        check(!visit.replace(host, never) && !visit.replace(null, never) && visit.attach(10) == null)
+    }
+    val refusal = object : Handoff by never {
+        override fun publish(snapshot: Snapshot): Boolean {
+            check(snapshot.progressUnits == 15L && snapshot.activeMs == 3L)
+            blocked(first)
+            return false
+        }
+    }
+    check(!visit.replace(first, refusal) && run.current(first) && visit.current() == page)
+    check(visit.pause(first, 3) && !visit.replace(null, refusal) && visit.current() == page)
+    check(visit.attach(-1) == null)
+    val second = checkNotNull(visit.attach(600_003))
+    check(!visit.replace(first, never) && second.change(600_003, Rate.Extended) && second.tick(600_004))
+    val accepted = object : Handoff {
+        private var saved: Snapshot? = null
+        override fun publish(snapshot: Snapshot): Boolean {
+            blocked(second)
+            check(snapshot.history == listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(3, Rate.Extended)))
+            check(snapshot.progressUnits == 17L && snapshot.activeMs == 4L)
+            saved = snapshot.copy()
+            return true
+        }
+        override fun claim(): Snapshot? {
+            blocked(second)
+            return saved.also { saved = null }
+        }
+    }
+    check(visit.replace(second, accepted) && visit.current() == page)
+    val next = checkNotNull(visit.attach(0))
+    blocked(second)
+    check(visit.reveal(next, 1, 2) && next.tick(6) && visit.current()?.caption == listOf("X", "Y"))
+    check(next.tick(7) && visit.state() == StreamProjection.Ended("s", 11L))
+
+    val nested = StreamVisit(selector, director())
+    val original = checkNotNull(nested.attach(0))
+    check(original.tick(2))
+    val pausedSlot = object : Handoff {
+        private var saved: Snapshot? = null
+        override fun publish(snapshot: Snapshot): Boolean {
+            saved = snapshot
+            return true
+        }
+        override fun claim() = saved.also { saved = null }
+    }
+    onLookup = {
+        onLookup = null
+        check(nested.pause(original, 2) && nested.replace(null, pausedSlot))
+    }
+    check(!nested.reveal(original, 1, 2) && nested.current()?.caption == emptyList<String>())
+    val returned = checkNotNull(nested.attach(0))
+    onLookup = {
+        onLookup = null
+        check(returned.tick(0))
+    }
+    check(!nested.reveal(returned, 1, 2) && nested.reveal(returned, 1, 1))
+
+    val final = StreamVisit(StreamSelector(definition) {
+        onLookup?.invoke()
+        StreamSource(listOf("X"), "T", "A")
+    }, director())
+    val last = checkNotNull(final.attach(0))
+    check(last.tick(5))
+    onLookup = {
+        onLookup = null
+        check(final.reveal(last, 2, 1))
+    }
+    check(!final.reveal(last, 1, 1) && final.state() == StreamProjection.Ended("s", 5L))
+    onLookup = {
+        onLookup = null
+        check(nested.close(returned, 0))
+    }
+    check(nested.current() == null)
+
+    for (paused in listOf(false, true)) {
+        val source = director()
+        val prior = StreamVisit(selector, source)
+        val old = checkNotNull(prior.attach(0))
+        check(old.tick(2) && (!paused || prior.pause(old, 2)))
+        val external = checkNotNull(source.restore(source.checkpoint(), 20))
+        check(!prior.reveal(old, 1, 1) && !prior.replace(if (paused) null else old, never))
+        check(prior.attach(20) == null && source.current(external))
+    }
+    for (missing in listOf(false, true)) {
+        val prior = StreamVisit(selector, director())
+        val old = checkNotNull(prior.attach(0))
+        check(old.change(2, Rate.Extended) && prior.pause(old, 2))
+        val stale = object : Handoff {
+            private var saved: Snapshot? = null
+            override fun publish(snapshot: Snapshot): Boolean {
+                if (!missing) saved = snapshot.copy(history = snapshot.history.dropLast(1))
+                return true
+            }
+            override fun claim() = saved.also { saved = null }
+        }
+        check(!prior.replace(null, stale) && prior.current() == null)
+        check(prior.attach(0) == null && !prior.replace(null, never) && !old.tick(3))
+    }
+    println("P33.09 active and paused refusals, 17 sixths, four nested lookups, two late owners, two failed claims")
 }

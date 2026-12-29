@@ -19,19 +19,37 @@ done
 
 StreamVisit.kt and P33.08 TypedStream.kt are **test sources only**. This
 joined JVM probe uses engine internals and compiler helpers in one test
-module. StreamPlugin and StreamPage have no such dependencies. Retain a
-visit for one path, one opening and one writer. Only its current host may
-advance visible beats. A successful director replacement retains the same
-opening, frozen scene flags and beat counts. Pause before returning on a new
-monotonic time base. Close the old path and create a new visit on a path change.
+module. StreamPlugin and StreamPage have no such dependencies. StreamDirector.kt
+uses only the public P33.04 draft API and compiles against it as a separate
+module. The test-only StreamVisit delegates its lifecycle to that class.
+
+Give the session writer one StreamDirector per opening, with a fresh run.
+Use attach(now) once, then pause(host, now) before attaching on a new monotonic
+time base. A rejected attach leaves the saved checkpoint intact. For deferred
+work retain sample(host) and check current(host, sample) immediately before
+applying it. A tick at the same time still invalidates the earlier sample.
+A selector lookup can also re-enter the writer. Discard its result if the
+visible prefix changed, even when another item supplied the final beat.
+
+Call replace(host, slot) on the selected host, or replace(null, slot) from
+the lifecycle writer while paused. This transfers the last sampled instant.
+A refused publish leaves the same host or paused checkpoint available.
+A committed publish retires the old run. Claim exactly once and compare the
+whole returned snapshot with the one offered, including the speed history.
+A lost or mismatched claim closes the visit. Reconcile unknown storage
+outcomes outside this draft. The storage owner still must bind the slot
+to one occurrence and revision. Equal values alone cannot establish origin.
+
+After transfer, attach on the new time base. A successful replacement retains
+the same opening, frozen scene flags and beat counts in the visit. Close the
+old path and create a new visit on a path change.
 
 The opening notice reveals its single beat on the journal event. For other
 text anchors, call reveal with the positive cumulative visible count, including
 for Say and Scene. Only caption cues can replace the page narration. Each
 textual effect starts on the first visible beat, evidence waits for its
 indexed beat, and an explicit end waits for the last. Beatless cues need
-only a journal event. The single-claim slot transfers director state.
-Beat progress and opening identity survive in memory with the visit.
+only a journal event.
 
 Derive awayItem only from a P33.07 Away report for the selected path.
 Call finishEpisode once on the current host to consume its final sample.
