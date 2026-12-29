@@ -9,9 +9,12 @@ can produce a new finished episode, never evidence of another distinct player. N
 Seconds are bucketed at 5, 15, 30, 60, 120, 300 and 900. Misses saturate at three.
 Language values and these cutoffs are proposals pending schema approval.
 If the supplied day moves backward, mapping pauses until the last sampled day returns.
-The mapper then reuses that day's draw. Only a later day can replace it. This assumes
-the host restores the day and draw together after restart. An incorrect future date can
-suppress sampling until the clock catches up.
+The mapper then reuses that day's draw. A malformed episode dated day 99 used to advance
+the sample from day 40 and suppress a valid day 41. The test now rejects four such records
+without drawing. An interruption during the draw leaves the old snapshot intact. If ID creation
+is interrupted, the new snapshot remains for retry. Even a draw above the rate is reused.
+This tests one writer in memory. The host must save and restore the entire snapshot atomically.
+An incorrect future date on a valid record can still suppress sampling until the clock catches up.
 
 Run from the directory containing the pockets with KC set to the local Kotlin distribution.
 

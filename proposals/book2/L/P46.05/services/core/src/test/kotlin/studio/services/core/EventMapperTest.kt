@@ -38,11 +38,35 @@ object EventMapperTest {
         check(map(mini.copy(answers = listOf(answers.first().copy(decisionKey = -1)))) == null)
         check(map(mini.copy(questions = questions + questions.first())) == null)
         check(map(mini.copy(answers = answers + answers.first().copy(decisionKey = null))) == null)
+        val invalid = listOf(
+            mini.copy(episode = 0),
+            mini.copy(questions = questions + questions.first()),
+            mini.copy(answers = answers + answers.first()),
+            mini.copy(answers = answers + Answer(30, 0, 0, false, 1, 4))
+        )
+        for (record in invalid) {
+            check(map(record, day = 99) == null)
+            check(settings.day == 40 && draws == 1 && ids == 1L) { "Bad episode advanced sampling to ${settings.day}" }
+        }
         check(checkNotNull(map(day = 41)).id != batch.id && draws == 2 && ids == 2L)
         check(map(day = 40) == null)
         check(settings.day == 41 && settings.draw == 0.5f && draws == 2 && ids == 2L)
         check(map(day = 41, rate = 0.5f) == null && draws == 2 && ids == 2L)
         check(map(day = 42) != null && draws == 3 && ids == 3L)
-        println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, 3 daily draws, rollback")
+        val prior = settings.current
+        val stop = InterruptedException()
+        fun interrupted(draw: () -> Float) {
+            val mapper = EventMapper(settings, draw) { throw stop }
+            check(runCatching { mapper.map(mini, 43, 1f, 12, 8, ReportLanguage.En) }.exceptionOrNull() === stop)
+        }
+        interrupted { throw stop }
+        check(settings.current === prior)
+        interrupted { 0.75f }
+        check(settings.current == DailySample.Snapshot(43, 0.75f))
+        check(map(day = 43, rate = 0.7f) == null && draws == 3 && ids == 3L)
+        check(map(day = 44, rate = 0.4f) == null && draws == 4 && ids == 3L)
+        check(map(day = 44, rate = 0.6f) != null && draws == 4 && ids == 4L)
+        println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, rollback, " +
+            "4 invalid future records, 2 interruptions, rejected draw reused")
     }
 }

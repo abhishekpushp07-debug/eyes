@@ -36,7 +36,13 @@ data class EpisodeRecord(
 )
 
 // Persist only the current day's draw in app settings. All calls share the app's single writer.
-class DailySample(var day: Int? = null, var draw: Float = 0f)
+class DailySample(day: Int? = null, draw: Float = 0f) {
+    data class Snapshot(val day: Int, val draw: Float)
+    var current = day?.let { Snapshot(it, draw) }
+        internal set
+    val day get() = current?.day
+    val draw get() = current?.draw ?: 0f
+}
 
 class EventMapper(
     private val sample: DailySample,
@@ -55,13 +61,7 @@ class EventMapper(
         if (rate !in 0f..1f || rate == 0f || day < 0 || appVersion < 0 || titleVersion < 0) return null
         val sampledDay = sample.day
         if (sampledDay != null && day < sampledDay) return null
-        if (sampledDay != day) {
-            val value = draw()
-            if (value !in 0f..<1f) return null
-            sample.draw = value
-            sample.day = day
-        }
-        if (sample.draw !in 0f..<rate) return null
+        if (sampledDay == day && sample.draw !in 0f..<rate) return null
         val title = record.title
         val ep = record.episode
         if (duration < 0 || ep !in 1..255 || record.questions.size > 4095) return null
@@ -85,6 +85,12 @@ class EventMapper(
         }
         for (setting in record.comfort.sortedBy { it.ordinal }) events += ComfortOn(title, ep, setting)
         events += EpisodeEnded(title, ep, bucket(duration))
+        if (sampledDay != day) {
+            val value = draw()
+            if (value !in 0f..<1f) return null
+            sample.current = DailySample.Snapshot(day, value)
+            if (value >= rate) return null
+        }
         return Batch(newBatchId(), day, appVersion, titleVersion, language, events.toList())
     }
 
