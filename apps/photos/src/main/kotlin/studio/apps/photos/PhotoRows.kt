@@ -3,6 +3,7 @@ package studio.apps.photos
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import studio.apps.photos.bin.daysLeft
+import studio.apps.photos.view.Clip
 import studio.engine.query.GalleryView
 import studio.kernel.Lexicon
 import studio.kernel.StoryDate
@@ -20,7 +21,7 @@ private const val TWO_DIGITS = 2
 /** A picture, a clip or a burst: whatever takes one place in the grid. */
 internal data class Picture(
     val held: GalleryView.Picture,
-    val seconds: Int? = null,
+    val clip: Clip? = null,
 ) {
     val key: String get() = held.cover.asset.value
 
@@ -32,7 +33,7 @@ internal data class Picture(
         get() =
             when {
                 held.frames.size > SINGLE -> "×${held.frames.size}"
-                held.kind == Photo.Kind.CLIP -> seconds?.let(::length)
+                held.kind == Photo.Kind.CLIP -> clip?.seconds?.let(::length)
                 else -> null
             }
 

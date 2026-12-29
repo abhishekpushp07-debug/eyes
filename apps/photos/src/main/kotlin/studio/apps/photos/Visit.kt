@@ -26,10 +26,11 @@ internal sealed interface Place {
     }
 }
 
-/** The picture that lies open, and which of its frames when it is a burst. */
+/** What lies open: which of its frames when it is a burst, and whether it runs when it is a film. */
 internal data class Open(
     val picture: String,
     val frame: Int = 0,
+    val running: Boolean = false,
 )
 
 /** Where the player stands in the app. It lives as long as the playback, so that he returns to the picture he left. */
@@ -46,6 +47,9 @@ internal data class Visit(
     fun go(to: Place): Visit = copy(place = to, open = null)
 
     fun look(at: Open?): Visit = copy(open = at)
+
+    /** Only what lies open can run, so there is never a second film, and none runs on behind a page that was left. */
+    fun run(film: Boolean): Visit = copy(open = open?.copy(running = film))
 
     /** The grid says where it stood when it leaves the screen, which is after the player has gone on. */
     fun keep(

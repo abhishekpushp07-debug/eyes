@@ -10,18 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import studio.kernel.StoryInstant
-import studio.script.model.ir.AssetRef
-import studio.script.model.story.PictureFacts
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeBottom
 import studio.ui.phone.media.pictureSheet
-
-/** The file precedes its message. Without a time of its own, the message says when the picture was sent. */
-internal fun AssetRef.facts(at: StoryInstant?): PictureFacts {
-    val file = fileInfo(at)
-    return PictureFacts(file.taken, file.sent ?: at, file.device)
-}
 
 /** A picture in a message has the same sheet as in the photos app. */
 @Composable

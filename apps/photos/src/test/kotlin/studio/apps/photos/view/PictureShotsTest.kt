@@ -3,6 +3,7 @@ package studio.apps.photos.view
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import org.junit.Test
@@ -13,13 +14,20 @@ import studio.apps.photos.Open
 import studio.apps.photos.PaintedPictures
 import studio.apps.photos.Picture
 import studio.apps.photos.Seat
+import studio.apps.photos.clip
 import studio.apps.photos.gallery
 import studio.apps.photos.photosScreen
 import studio.apps.photos.picture
 import studio.script.model.Words
+import studio.script.model.story.FilmWords
+import studio.script.model.story.HeardLine
+import studio.script.model.story.MomentMark
+import studio.script.model.story.Photo
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.media.ZoomState
+import studio.ui.phone.plugin.PhoneClip
+import studio.ui.phone.plugin.VideoSlot
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 
@@ -72,7 +80,7 @@ class PictureShotsTest {
                             onGesture(Offset(look.widthDp * 0.3f, look.heightDp * 0.5f), Offset.Zero, 3f)
                         }
                     }
-                val sight = Sight(checkNotNull(shown.art), "A gate", PaintedPictures, null, null)
+                val sight = Sight(checkNotNull(shown.art), "A gate", Prints(PaintedPictures, null), null)
                 pictureView(sight, zoom, rememberFlight({ null }) {})
             }
         }
@@ -80,6 +88,28 @@ class PictureShotsTest {
 
     @Test
     fun burst() = opened("burst", picture("bus", 9, frames = 5), frame = 2)
+
+    /** Without a player the words tell what the film shows. With one the same page has a button. */
+    @Test
+    fun film() {
+        val words =
+            FilmWords(
+                seen = listOf(MomentMark(6, 9, "A van stops at the gate and its lights go out")),
+                heard = listOf(HeardLine(10, 14, "Leave it open", "Guard"), HeardLine(2, 4, "A bell")),
+            )
+        opened("film-words", picture("yard", 9, Photo.Kind.CLIP, clip = clip("yard", 72, words)))
+        opened("film-rest", picture("yard", 9, Photo.Kind.CLIP, clip = clip("yard", 72, words, NoPicture)))
+    }
+
+    private object NoPicture : VideoSlot {
+        @Composable
+        override fun Clip(
+            clip: PhoneClip,
+            running: Boolean,
+            modifier: Modifier,
+            contentDescription: String?,
+        ) = Unit
+    }
 
     @Test
     fun unopened() = opened("unopened", picture("lost", 9, placeholder = true))
