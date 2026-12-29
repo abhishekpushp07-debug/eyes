@@ -54,6 +54,8 @@ public data class OwnDevice(
     val from: StoryLine? = null,
     val until: StoryLine? = null,
     val given: FlagExpr? = null,
+    /** Whoever holds it. It was in use when he last wrote. Without him the page knows no minute for it. */
+    val by: ContactId? = null,
 )
 
 /** A line that repeats another one without quotation marks, or one whose quotation marks repeat nobody. */

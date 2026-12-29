@@ -26,6 +26,7 @@ import studio.engine.world.World
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
@@ -106,6 +107,20 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** Which of these lines he had seen before [key], so that whatever opened there stays open. */
+    suspend fun passed(
+        key: EpisodeKey,
+        season: SeasonState,
+        lines: Set<FileVisibility.AtAnchor>,
+    ): Set<FileVisibility.AtAnchor> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            val before = episodes.take(key.episode.dec())
+            lines.filterTo(mutableSetOf()) { line ->
+                before.getOrNull(line.origin.episode.dec())?.places?.playedAt(line.pc) != null
+            }
+        }
+
     /** The same episodes as the case file tells them. */
     suspend fun chapters(
         key: EpisodeKey,
@@ -174,7 +189,9 @@ internal class History(
         val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
         val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
         val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
-        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date)
+        // The title counts the lines of the installed script. An evening of another edition is asked about them there.
+        val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
+        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
     }
 
     private fun replay(
@@ -197,6 +214,7 @@ internal class History(
         val pages: List<NotebookPage> = emptyList(),
         val date: StoryDate? = null,
         val chapter: Chapter? = null,
+        val places: RevealedWorld? = null,
     )
 
     private companion object {

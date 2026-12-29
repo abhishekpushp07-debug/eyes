@@ -76,7 +76,7 @@ internal class P53AuditTest {
         inspect(
             Page("watcher", Place(3, evening = Evening(episode = 2, flags = setOf("CUT"))), P53Words.NOT_READ) {
                 toTheEnd()
-                press("The laptop is awake. Our chat is still open on it.")
+                press("The laptop is awake. Our chat stops on it in the middle of my break.")
             },
         )
 }

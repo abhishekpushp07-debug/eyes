@@ -25,6 +25,7 @@ import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
@@ -46,8 +47,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
-    /** Whether an earlier episode showed him the row, and its part. Only the archive knows. */
-    private val had: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Boolean,
+    /** The finished evenings. Only they know what he has seen before. */
+    private val archive: History,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -156,12 +157,31 @@ internal class SessionActor(
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
         for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
+        val season = episode.header.season
+        files.keep(openingCarry.inventory.pins.keys.mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) })
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         loop.beginStep(step, recap != null, boot?.attendedDraft(title))
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
+        keepFiles(next.scope)
+    }
+
+    /** What he held on earlier evenings he still has. The evening begins without waiting for the disk that knows it. */
+    private fun keepFiles(scope: CoroutineScope) {
+        val key = world.episode
+        val season = saving?.season ?: return
+        val lines = files.openedBefore(key).ifEmpty { return }
+        val owner = run
+        scope.launch(storage?.io ?: EmptyCoroutineContext) {
+            val passed = archive.passed(key, season, lines).ifEmpty { return@launch }
+            mailbox.trySend {
+                if (run != owner) return@trySend
+                files.keep(passed)
+                publish()
+            }
+        }
     }
 
     suspend fun imported(boot: Restored) {
@@ -214,7 +234,7 @@ internal class SessionActor(
         return when {
             !room -> "Player pin limit reached"
             input.episode == null -> null
-            had(frame.episode, saving?.season ?: SeasonState(), input) -> null
+            archive.showed(frame.episode, saving?.season ?: SeasonState(), input) -> null
             else -> "The player never had this line"
         }
     }

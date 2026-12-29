@@ -58,6 +58,18 @@ internal class WatchSessionTest {
         val rows = Watch.devices(open.last { it.live() })
         assertEquals(listOf("SM-T510", "Halt"), rows.map { it.name })
         assertEquals(listOf(false, true), rows.map { it.app })
+        val holder = cast.contacts.first { it.name == "Papa" }.id
+        val written = cast.threads.flatMap { open.last().view.items(OpContext.InThread(it.id)) }
+        val last = written.filterIsInstance<Item.Bubble>().last { it.from == holder }
+        assertEquals(last.at, rows.first().active, "his own tablet does not look like somebody else's")
+        assertEquals(
+            "18:14",
+            rows
+                .first()
+                .active
+                ?.clock
+                ?.format(),
+        )
     }
 
     @Test

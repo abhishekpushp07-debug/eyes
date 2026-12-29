@@ -45,6 +45,7 @@ internal class LedgerLoweringTest {
     private fun rows(
         ledger: String,
         watch: String = "",
+        title: SmallTitle = this.title,
     ): List<List<String>> {
         val checked = title.with("ledger" to ledger, "watch" to watch)
         assertEquals(emptyList(), checked.bookFaults())
@@ -83,6 +84,29 @@ internal class LedgerLoweringTest {
         assertEquals(second, third)
         val door = ledger("") + "[[told]]\nfact = 'meet'\nat = 'e2 event(\"You are at\")'\nwho = ['runa']\n"
         assertEquals(listOf(emptyList(), listOf("runa 2"), listOf("runa before")), rows(door))
+    }
+
+    /** A thing held out on the line. Rask reads her chat, but nobody else is on the phone. */
+    @Test
+    fun aThingShownInACallTellsOnlyTheOtherEnd() {
+        val call =
+            SmallTitle(
+                """
+                @ Tove
+                09:00 Tove: I am calling you.
+                + P01 | The receipt | It says nine sharp.
+                * 09:05 · Incoming voice call · Tove
+                @ CALL · Tove
+                09:05 Tove: How do you know?
+                ? Show her.
+                - [pin P01] The receipt => Tove: "Nine, then."
+                * Voice call ended · Tove · 1 min 00 sec
+                @ Rask
+                09:10 Rask: Well?
+                """,
+            )
+        val shown = ledger("") + "[[told]]\nfact = 'meet'\nat = 'e1 Show her'\noption = 'The receipt'\n"
+        assertEquals(listOf(listOf("tove by ona on call-tove 8 [0]")), rows(shown, watch("past = true"), call))
     }
 
     @Test

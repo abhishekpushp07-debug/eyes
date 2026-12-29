@@ -1,0 +1,525 @@
+base 87222567091b55417cba163c9e40c6be2bbf47e2
+Point 12 of the walk. Engine part green (1716 tests, one time test red under load), screen part not run yet.
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+index 467dc54d..e82068d4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
+@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import studio.apps.chat.composer.LocalInventory
+ import studio.apps.chat.proof.LocalSubmittedProofs
+-import studio.engine.query.unreadCount
++import studio.engine.query.badge
+ import studio.engine.session.SessionState
+ import studio.kernel.ThreadId
+ import studio.script.model.LexKeys
+@@ -64,7 +64,7 @@ private class Messenger(
+             .filter { it.host in owners }
+             .mapTo(hashSetOf()) { it.id }
+ 
+-    override fun badge(state: SessionState): Int = threads.sumOf { state.unreadCount(it) }
++    override fun badge(state: SessionState): Int = state.badge(threads)
+ 
+     @Composable
+     override fun Screen(
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatStrings.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatStrings.kt
+index 60a9bdf4..a2727b1f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatStrings.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatStrings.kt
+@@ -59,6 +59,7 @@ internal class ChatStrings(
+     ): String {
+         val key =
+             when {
++                row.unread == NONE && row.waits -> P53Words.ROW_WAITS
+                 row.unread == NONE -> LexKeys.CHAT_DESCRIPTION_READ
+                 row.opened == NONE -> LexKeys.CHAT_DESCRIPTION
+                 row.opened < row.unread -> P53Words.ROW_PARTLY_OPENED
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/list/ConversationCells.kt b/apps/chat/src/main/kotlin/studio/apps/chat/list/ConversationCells.kt
+index 61acf8ef..80a7b09c 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/list/ConversationCells.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/list/ConversationCells.kt
+@@ -53,7 +53,7 @@ internal class ConversationCells(
+                 Delivery.READ -> Receipt.READ
+                 null -> null
+             }
+-        return kinds.decorate(ThreadRowData(label, row.preview, time, row.unread, ticks, opened), sender)
++        return kinds.decorate(ThreadRowData(label, row.preview, time, row.unread, ticks, opened, waits), sender)
+     }
+ 
+     private class Entry(
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/list/ThreadRow.kt b/apps/chat/src/main/kotlin/studio/apps/chat/list/ThreadRow.kt
+index 5a25d31d..23a159be 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/list/ThreadRow.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/list/ThreadRow.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.chat.list
+ 
+ import android.icu.text.BreakIterator
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+@@ -60,6 +61,7 @@ private const val DETAIL_GAP = 4
+ private const val LABEL_BAND = 48
+ private const val RECEIPT_ICON_DP = 16
+ private const val BADGE = 22
++private const val WAITS_DP = 10
+ private const val BADGE_PAD = 6
+ private const val ONE = 1
+ private const val ZERO = 0
+@@ -95,7 +97,11 @@ internal data class ThreadRowData(
+     val receipt: Receipt? = null,
+     /** So many of the unread ones were opened on another device. */
+     val opened: Int = 0,
+-)
++    /** Something waits for him here that is no message. */
++    val waits: Boolean = false,
++) {
++    val marked: Boolean get() = waits || unread > ZERO
++}
+ 
+ @Immutable
+ internal data class RowPalette(
+@@ -172,7 +178,7 @@ internal fun threadRow(
+             .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu, hapticFeedbackEnabled = false)
+             .padding(LocalRowPadding.current)
+     val palette = style.palette
+-    val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
++    val title = if (data.marked) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
+     Row(item, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
+         Box(Modifier.size(AVATAR_DP.dp).clip(style.shape), contentAlignment = Alignment.Center) {
+             style.avatar(data.label)
+@@ -220,11 +226,15 @@ private fun stamp(
+     data: ThreadRowData,
+     palette: RowPalette,
+ ) {
+-    val accent = data.unread > ZERO
++    val accent = data.marked
+     val effect = LocalBadgeEffect.current(data.unread)
+     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {
+         singleLine(data.stamp, if (accent) palette.meta.copy(color = palette.accent) else palette.meta)
+-        if (accent) {
++        if (accent && data.unread == ZERO) {
++            Box(Modifier.size(BADGE.dp), contentAlignment = Alignment.Center) {
++                Box(Modifier.size(WAITS_DP.dp).background(palette.accent, CircleShape))
++            }
++        } else if (accent) {
+             val badge =
+                 effect
+                     .defaultMinSize(BADGE.dp, BADGE.dp)
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ChatStringsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ChatStringsTest.kt
+index c3ff502a..76410b6c 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ChatStringsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ChatStringsTest.kt
+@@ -60,5 +60,7 @@ class ChatStringsTest {
+         assertEquals("typing…", words.typing)
+         val row = sampleRow(1).copy(unread = 2)
+         assertEquals("Contact 1, body, 2 unread", words.row(row, "body"))
++        assertEquals("Contact 1, body, 2 unread", words.row(row.copy(waits = true), "body"))
++        assertEquals("Contact 1, body, aapka intezaar hai", words.row(row.copy(unread = 0, waits = true), "body"))
+     }
+ }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/OpenedBadgeShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/OpenedBadgeShotsTest.kt
+index 2d71ce4d..e6b69510 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/OpenedBadgeShotsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/OpenedBadgeShotsTest.kt
+@@ -62,6 +62,28 @@ internal class OpenedBadgeShotsTest {
+         }
+     }
+ 
++    /** His own turn is no message: a dot where the number would stand, and nothing that can be counted. */
++    @Test
++    fun aDotWithoutANumberWhereTheStoryWaitsForHim() {
++        val turn = sampleRow(1).copy(preview = "", unread = 0, waits = true)
++        val rows = listOf(turn, turn.copy(preview = "The key hangs behind the boiler"), fresh.copy(waits = true), sampleRow(4))
++        for (dark in listOf(false, true)) {
++            for (scale in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
++                Shot.capture("waiting-row", ShotConfig(360, 640, dark = dark, fontScale = scale)) {
++                    StudioTheme(dark = dark, reduceMotion = true) {
++                        Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(vertical = 8.dp)) {
++                            rows(rows, dark)
++                        }
++                    }
++                }
++            }
++        }
++        withConversation(ChatViewport(width = 360), { Column { rows(rows) } }) {
++            assertEquals(emptyList(), it.lines("0") + it.lines("1"))
++            assertEquals(1, it.lines("2").size)
++        }
++    }
++
+     @Test
+     fun theRingTakesNoMoreRoomThanTheDisc() {
+         for (scale in listOf(1f, 1.5f, 2f)) {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
+index 58c417eb..1fc2fd86 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SignLabelShotsTest.kt
+@@ -103,6 +103,26 @@ internal class SignLabelShotsTest {
+         assertEquals(announced, said.chatLabel())
+     }
+ 
++    /** Where nobody is ever online, nobody is online twice either. */
++    @Test
++    fun amongPlainTextMessagesTheWordNeverStands() {
++        fun heading(signed: Boolean): String {
++            var found = ""
++            withConversation(content = {
++                CompositionLocalProvider(LocalChatSkin provides Skin.forKind(ChatKind.MESSAGES)) {
++                    StudioTheme { header(away, signed) }
++                }
++            }) { view ->
++                val nodes = view.chatNodes()
++                assertTrue(nodes.none { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite })
++                found = nodes.single { SemanticsProperties.Heading in it.config }.chatLabel().orEmpty()
++            }
++            return found
++        }
++        assertEquals(heading(signed = false), heading(signed = true))
++        assertTrue("online" !in heading(signed = true) && label.title in heading(signed = true))
++    }
++
+     @Test
+     fun theSecondWordIsNeverCutAndStaysClearOfTheNextIcon() {
+         for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
+index 946760cc..937decc0 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SignSessionTest.kt
+@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.apps.chat.ChannelFixture.Companion.TOVE
+ import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
++import studio.apps.chat.live.ticksNow
+ import studio.apps.chat.thread.HeaderActions
+ import studio.apps.chat.thread.HeaderState
+ import studio.apps.chat.thread.HeaderWords
+@@ -18,6 +19,7 @@ import studio.apps.chat.thread.LocalSign
+ import studio.apps.chat.thread.shownSign
+ import studio.apps.chat.thread.threadHeader
+ import studio.engine.director.Pace
++import studio.engine.director.Receipt
+ import studio.engine.session.Intent
+ import studio.engine.vm.Input
+ import studio.kernel.AppId
+@@ -132,4 +134,30 @@ internal class SignSessionTest {
+         assertTrue(all.any { it.word } && all.none { it.word && it.ms > answer + SLACK_MS })
+         assertTrue(all.all { it.voice.isEmpty() })
+     }
++
++    /** What stands beside his message until she answers, somebody else having her account open until op [until]. */
++    private fun ticks(until: Int?): Set<Receipt> {
++        val pack = episode(until)
++        val found = mutableSetOf<Receipt>()
++        started(title, pack, Pace.NORMAL).use { time ->
++            val playback =
++                checkNotNull(RouteHost(InstalledChat(time.director, title, pack).host, AppId("chat")) {}.playback)
++            time.director.intent(Intent.Play(Input.Send))
++            repeat(600) {
++                time.advance(FRAME_MS)
++                val rows =
++                    time.director.state.value.view
++                        .items(OpContext.InThread(TOVE_CHAT))
++                if (rows.size == 2) playback.ticksNow(TOVE_CHAT).receipts[rows.last().seq]?.let(found::add)
++            }
++        }
++        return found
++    }
++
++    /** She has not even looked. With the window shut before he writes, his message waits for her as any other. */
++    @Test
++    fun theTickBesideHisMessageTurnsBeforeSheAnswers() {
++        assertEquals(setOf(Receipt.READ), ticks(until = null))
++        assertTrue(Receipt.READ !in ticks(until = 2))
++    }
+ }
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt b/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
+index c1301d52..1eee7b92 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
+@@ -3,6 +3,7 @@ package studio.apps.social
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.key
++import studio.engine.query.badge
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.social.Social
+@@ -39,7 +40,7 @@ private class SocialPlugin(
+             .map { it.id }
+ 
+     /** One plugin stands for every app of the kind, so the number is theirs together. */
+-    override fun badge(state: SessionState) = apps.sumOf { Social.unread(state, it) }
++    override fun badge(state: SessionState) = apps.sumOf { state.badge(Social.pages(state.view.raw.cast, it)) }
+ 
+     @Composable
+     override fun Screen(
+diff --git a/engine/src/main/kotlin/studio/engine/query/ConversationRow.kt b/engine/src/main/kotlin/studio/engine/query/ConversationRow.kt
+index 08f9ed64..e7917c39 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ConversationRow.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ConversationRow.kt
+@@ -26,6 +26,8 @@ public data class ConversationRow(
+     val glyph: String?,
+     /** So many of the unread messages were opened on another device of the player's account. */
+     val opened: Int = 0,
++    /** The story goes on here and nothing new is to be read: a mark without a number. */
++    val waits: Boolean = false,
+ )
+ 
+ internal fun Flow<SessionState>.conversationRows(): Flow<PersistentList<ConversationRow>> {
+@@ -70,7 +72,17 @@ private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
+     val mine = preview?.fromPlayer == true
+     val receipt = row.receipt.takeIf { mine }
+     val opened = Watch.openedElsewhere(this, entry.id)
+-    return ConversationRow(row, entry.avatar, activity.time, mine, receipt, preview?.sender, preview?.glyph, opened)
++    return ConversationRow(
++        row,
++        entry.avatar,
++        activity.time,
++        mine,
++        receipt,
++        preview?.sender,
++        preview?.glyph,
++        opened,
++        waitsIn(entry.id),
++    )
+ }
+ 
+ private const val FIRST_REVEAL = 0
+diff --git a/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt b/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+index f3096739..24d7acc2 100644
+--- a/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
++++ b/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+@@ -35,14 +35,8 @@ import java.lang.ref.WeakReference
+ public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
+ 
+ /** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
+-public fun SessionState.unreadCount(thread: ThreadId): Int {
+-    val waiting = director.waitingIn(thread)
+-    val active =
+-        waiting != null &&
+-            view.raw.cast.threads
+-                .any { it.id == thread && it.kind.acceptsNotices() }
+-    return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
+-}
++public fun SessionState.unreadCount(thread: ThreadId): Int =
++    view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, brings(thread) == true)
+ 
+ internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.APP && !silent()
+ 
+@@ -129,13 +123,7 @@ private fun List<Item>.received(
+     val rows = earlier.builder()
+     for (position in start until size) {
+         val item = this[position]
+-        val sender =
+-            when (item) {
+-                is Item.Bubble -> item.from
+-                is Item.Deleted -> item.from
+-                else -> continue
+-            }
+-        if (sender != player) rows.add(item.seq)
++        if (item.receivedBy(player)) rows.add(item.seq)
+     }
+     return rows.build()
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt b/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
+index d5bf6b54..f8d639f0 100644
+--- a/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
++++ b/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
+@@ -71,7 +71,7 @@ internal fun RevealedWorld.threadRows(
+             )
+         }
+     return ThreadRows.project(selections, storyClock) { row ->
+-        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed } == true
++        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed && it.countsAsUnread } == true
+         incoming.unread(row.definition.id, row.readThrough, waiting)
+     }
+ }
+@@ -128,7 +128,7 @@ private fun RevealedWorld.waitingActivity(
+         notice.preview
+             .takeIf { seq != null && it.isNotBlank() }
+             ?.let { ThreadPreview(ListPreviewKind.TEXT, it, sender?.name) }
+-    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
++    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, brings(thread.id, notice))
+ }
+ 
+ /** Keep latest activity time, but skip over narration and player actions when choosing a preview. */
+diff --git a/engine/src/main/kotlin/studio/engine/query/WaitingChats.kt b/engine/src/main/kotlin/studio/engine/query/WaitingChats.kt
+new file mode 100644
+index 00000000..75c52297
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/query/WaitingChats.kt
+@@ -0,0 +1,45 @@
++package studio.engine.query
++
++import studio.engine.director.Notice
++import studio.engine.director.RevealedWorld
++import studio.engine.session.SessionState
++import studio.engine.world.Item
++import studio.kernel.ContactId
++import studio.kernel.ThreadId
++
++private const val NOTHING = 0
++private const val SINGLE = 1
++
++/** The story goes on in [thread], but no message is on its way: it is his turn, or something happens before his eyes. */
++public fun SessionState.waitsIn(thread: ThreadId): Boolean = brings(thread) == false
++
++/** The number on an app: what is unread in its conversations, and one for each that waits for him. */
++public fun SessionState.badge(threads: Iterable<ThreadId>): Int =
++    threads.sumOf { unreadCount(it) + if (waitsIn(it)) SINGLE else NOTHING }
++
++/** Whether the notice that calls into [thread] brings a message. Null while none does. */
++internal fun SessionState.brings(thread: ThreadId): Boolean? =
++    director
++        .waitingIn(thread)
++        ?.takeIf {
++            view.raw.cast.threads
++                .any { it.id == thread && it.kind.acceptsNotices() }
++        }?.let { view.brings(thread, it) }
++
++/** Asks only who wrote it. What it says stays unread until it is shown. */
++internal fun RevealedWorld.brings(
++    thread: ThreadId,
++    notice: Notice,
++): Boolean {
++    val seq = notice.seq ?: return false
++    val items = raw.threads[thread]?.items ?: return false
++    return items.getOrNull(items.binarySearchBy(seq) { it.seq })?.receivedBy(raw.player) == true
++}
++
++/** Only what somebody else wrote can be unread. */
++internal fun Item.receivedBy(player: ContactId): Boolean =
++    when (this) {
++        is Item.Bubble -> from != player
++        is Item.Deleted -> from != player
++        else -> false
++    }
+diff --git a/engine/src/test/kotlin/studio/engine/QuestionFocusTest.kt b/engine/src/test/kotlin/studio/engine/QuestionFocusTest.kt
+index 8a3d3f68..9784f79f 100644
+--- a/engine/src/test/kotlin/studio/engine/QuestionFocusTest.kt
++++ b/engine/src/test/kotlin/studio/engine/QuestionFocusTest.kt
+@@ -3,14 +3,18 @@ package studio.engine
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.Notice
+ import studio.engine.director.Pace
++import studio.engine.query.badge
++import studio.engine.query.incomingMessages
+ import studio.engine.query.threadRows
+ import studio.engine.query.unreadCount
++import studio.engine.query.waitsIn
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.vm.Input
+ import studio.engine.world.Carry
+ import studio.engine.world.Item
++import studio.kernel.ThreadId
+ import studio.script.model.ContactKind
+ import studio.script.model.ir.OpContext
+ import studio.testkit.EngineDriver
+@@ -87,11 +91,26 @@ internal class QuestionFocusTest {
+         val first = frame.view.threadRows(null, screen, marks).first()
+         assertEquals(context.id, first.id)
+         assertEquals(frame.unreadCount(context.id), first.activity.unread)
+-        assertTrue(first.activity.unread >= FIRST)
++        val waits = frame.waitsIn(context.id)
++        assertEquals(comes(item), !waits, "Only a message on its way is a number, item ${notice.seq}")
++        assertTrue(first.activity.unread >= FIRST || waits)
++        assertTrue(frame.badge(listOf(context.id)) >= FIRST, "The app itself always shows the way")
++        if (waits) assertEquals(frame.stillUnread(context.id), first.activity.unread)
++    }
++
++    private fun SessionClock.comes(item: Item?): Boolean {
++        val from = (item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from ?: return false
++        return from != director.world.player
++    }
++
++    private fun SessionState.stillUnread(thread: ThreadId): Int {
++        val through = readThrough[thread] ?: BEFORE_FIRST
++        return view.incomingMessages()[thread].orEmpty().count { it > through }
+     }
+ 
+     private companion object {
+         val controlEvents = setOf("presence.online", "presence.seen", "typing.start", "typing.stop")
++        const val BEFORE_FIRST = -1
+         const val FIRST = 1
+         const val OPENING_QUESTION = 3
+         const val LAST = 6
+diff --git a/engine/src/test/kotlin/studio/engine/WaitingRowsTest.kt b/engine/src/test/kotlin/studio/engine/WaitingRowsTest.kt
+index e6cbb471..57163f45 100644
+--- a/engine/src/test/kotlin/studio/engine/WaitingRowsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/WaitingRowsTest.kt
+@@ -13,9 +13,11 @@ import studio.engine.director.Typing
+ import studio.engine.director.notice
+ import studio.engine.query.Selectors
+ import studio.engine.query.ThreadRow
++import studio.engine.query.badge
+ import studio.engine.query.incomingMessages
+ import studio.engine.query.threadRows
+ import studio.engine.query.unreadCount
++import studio.engine.query.waitsIn
+ import studio.engine.query.visibleTyping
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+@@ -81,6 +83,8 @@ internal class WaitingRowsTest {
+             )
+             assertEquals(1, row.unread)
+             assertEquals(row.unread, pending.unreadCount(chat.id))
++            assertFalse(pending.waitsIn(chat.id), "A message that comes is a number, not a call")
++            assertFalse(before.waitsIn(chat.id))
+             assertTrue(view.items(chat).isEmpty())
+             assertFalse(chat.id in view.incomingMessages())
+             v.director.value = before
+@@ -111,16 +115,21 @@ internal class WaitingRowsTest {
+     @Test
+     fun aPromptOrSilentActionKeepsTheLastDeliveredPreview() {
+         val history = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, next))))
++        val action = Item.PlayerAction(next.seq, next.at, "Chosen action")
++        val quiet = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, action))))
+         val delivered = RevealedWorld(history, 1)
+         val prompt = notice.copy(sender = null, seq = null, preview = "Destination only")
+         val silent = notice.copy(sender = null, preview = "", kind = NoticeKind.SYSTEM)
+-        for (attention in listOf(prompt, silent)) {
++        for ((attention, past) in listOf(prompt to delivered, silent to RevealedWorld(quiet, 1))) {
+             val state = screen.copy(notices = persistentListOf(attention))
+-            val row = delivered.threadRows(title, state, emptyMap()).single()
++            val row = past.threadRows(title, state, emptyMap()).single()
+             assertEquals("Earlier", row.activity.preview?.text)
+-            assertEquals(2, row.activity.unread)
++            assertEquals(1, row.activity.unread, "His own turn is no message")
++            val frame = before.copy(view = past, director = state)
++            assertTrue(frame.waitsIn(chat.id))
++            assertEquals(2, frame.badge(listOf(chat.id, other.id)), "One to read, one that waits for him")
+             assertEquals(2L, row.activity.seq)
+-            assertEquals(if (attention.seq == null) delivered.storyClock else next.at, row.at)
++            assertEquals(if (attention.seq == null) past.storyClock else next.at, row.at)
+         }
+         val opening = screen.copy(notices = persistentListOf(prompt))
+         assertNull(
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
+index 0439246d..560014ee 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
+@@ -4,6 +4,7 @@ package studio.script.model.words
+ public object P53Words {
+     /** One row of the chat list, spoken: its unread messages were opened on another device. */
+     public const val ROW_OPENED: String = "watch.row.opened"
++    public const val ROW_WAITS: String = "watch.row.waits"
+     public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
+     public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
+ 
+@@ -71,6 +72,12 @@ public object P53Words {
+                     "{title}, {preview}, {count} नए, {opened} खुल चुके हैं",
+                     "{title}, {preview}, {count} new, {opened} already opened",
+                 ),
++            ROW_WAITS to
++                Line(
++                    "{title}, {preview}, aapka intezaar hai",
++                    "{title}, {preview}, आपका इंतज़ार है",
++                    "{title}, {preview}, waiting for you",
++                ),
+             ONLINE_AGAIN to
+                 Line("online, aur phir se online", "ऑनलाइन, और फिर से ऑनलाइन", "online, and online again"),
+             SEND_HERE to Line("{name} ko yahin bhejein", "{name} को यहीं भेजें", "Send here to {name}"),
