@@ -37,6 +37,7 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.StoryLine
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
@@ -134,6 +135,8 @@ internal fun spoken(
     time: String,
 ): Op = Op.Narrate(listOf(words), hearingDay(time))
 
+internal fun hearingLine(pc: Int): StoryLine = StoryLine(base.second.header.season, base.second.header.episode, pc)
+
 internal fun plainQuestion(): InteractionDef {
     val options = listOf(OptionDef("Go on"), OptionDef("Stop"))
     return InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "What now?", null, options)
@@ -163,17 +166,23 @@ private class HearingPacks(
         Sitting(
             name = "The van in the yard",
             kind = Sitting.Kind.HEARING,
-            from = FIRST,
-            until = ops.size,
+            from = hearingLine(FIRST),
+            until = hearingLine(ops.size),
             seats =
                 listOf(
-                    Sitting.Seat(kit, "Chair", Sitting.Side.BENCH, names = listOf("Kit")),
-                    Sitting.Seat(theo, "For the yard", Sitting.Side.THEIRS, "T-", listOf("Theo")),
-                    Sitting.Seat(nell, "Keeper of the gate", Sitting.Side.WITNESS, names = listOf("Nell")),
-                    Sitting.Seat(caller, "Witness by telephone", Sitting.Side.WITNESS, names = listOf("Voice")),
-                    Sitting.Seat(ada, "For the driver", Sitting.Side.OURS, "D-", listOf("Ada")),
+                    Sitting.Seat(kit, "Chair", Sitting.Side.BENCH),
+                    Sitting.Seat(theo, "For the yard", Sitting.Side.THEIRS, "T-"),
+                    Sitting.Seat(nell, "Keeper of the gate", Sitting.Side.WITNESS),
+                    Sitting.Seat(caller, "Witness by telephone", Sitting.Side.WITNESS),
+                    Sitting.Seat(ada, "For the driver", Sitting.Side.OURS, "D-"),
                 ),
-            moves = questions.mapIndexedNotNull { ask, question -> question.move?.let { Sitting.Move(ask, it) } },
+            moves =
+                questions.mapIndexedNotNull {
+                    ask,
+                    question,
+                    ->
+                    question.move?.let { Sitting.Move(hearingLine(ops.indexOf(Op.Ask(ask))), it) }
+                },
             degrees = listOf(Sitting.Degree("end", "Put off to Thursday.")),
         )
     val title =
@@ -185,7 +194,7 @@ private class HearingPacks(
                         Contact(kit, "Kit"),
                         Contact(theo, "Theo"),
                         Contact(nell, "Nell"),
-                        Contact(caller, "+44 001", kind = ContactKind.UNKNOWN_NUMBER),
+                        Contact(caller, "+44 001", aliases = listOf("Voice"), kind = ContactKind.UNKNOWN_NUMBER),
                     ),
                     base.first.cast.threads,
                 ),
