@@ -18,11 +18,22 @@ internal class ObjectPair(
     /** Added bytes only. Count both stills and the one rig in shared, exclusive allocations by side. */
     data class Usage(val shared: Long, val upper: Long, val lower: Long) {
         val free: Long get() = MAX_ADDED - shared - upper - lower
+
+        // A shrinking pool cannot offset an unquoted allocation elsewhere.
+        fun growthFrom(before: Usage): Long = maxOf(0L, shared - before.shared) +
+            maxOf(0L, upper - before.upper) + maxOf(0L, lower - before.lower)
+    }
+
+    /** Upper bounds for new retained bytes plus simultaneous temporary bytes during one open. */
+    data class Growth(val retained: Long, val staging: Long) {
+        fun fits(bytes: Long) = retained in 1L..bytes && staging in 0L..(bytes - retained)
     }
 
     /** One rig. Close must release even partially opened views and must not throw. */
     interface Viewer : AutoCloseable {
         fun measure(): Usage?
+        /** Allocation-free quote against the current slots, including any new shared allocations. */
+        fun peakGrowth(side: Side, asset: String): Growth?
         fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean
         fun release(side: Side)
     }
@@ -117,18 +128,28 @@ internal class ObjectPair(
             for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
                 if (!valid[i]) continue
                 if (!live[i]) {
-                    val estimate = items[i].liveBytes ?: continue
-                    if (estimate !in 1L..(MAX_ADDED - usage.shared)) continue
+                    val side = Side.entries[i]
+                    val item = items[i]
+                    val estimate = item.liveBytes ?: continue
+                    val capacity = MAX_ADDED - usage.shared
+                    if (estimate !in 1L..capacity) continue
+                    var bound = viewer.peakGrowth(side, item.asset) ?: continue
+                    if (!bound.fits(capacity)) continue
                     val other = 1 - i
-                    if (i == active.ordinal && live[other] && (tier == Tier.Mid || estimate > usage.free)) {
+                    if (side == active && live[other] && (tier == Tier.Mid || !bound.fits(usage.free))) {
                         viewer.release(Side.entries[other])
                         live[other] = false
                         usage = measured() ?: return useStills()
+                        // Avoid reopening the old slot every frame if the new quote disappeared.
+                        bound = viewer.peakGrowth(side, item.asset) ?: return useStills()
+                        if (!bound.fits(usage.free)) return useStills()
                     }
-                    if (estimate > usage.free) continue
-                    if (!viewer.open(Side.entries[i], items[i].asset, usage.free)) return useStills()
+                    if (!bound.fits(usage.free)) continue
+                    val before = usage
+                    if (!viewer.open(side, item.asset, bound.retained + bound.staging)) return useStills()
                     live[i] = true
                     usage = measured() ?: return useStills()
+                    if (usage.growthFrom(before) > bound.retained) return useStills()
                 }
                 if (tier == Tier.Mid) return
             }

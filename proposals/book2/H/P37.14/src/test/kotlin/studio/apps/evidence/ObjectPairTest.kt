@@ -22,12 +22,17 @@ internal class ObjectPairTest {
         var reject: Side? = null
         var lost: Side? = null
         var retained = false
+        var quote: (Side) -> Growth? = { Growth(bytes[it.ordinal], 0) }
+        var sharedChange = 0L
 
         override fun measure() = if (unknown) null else Usage(shared, used[0], used[1])
+
+        override fun peakGrowth(side: Side, asset: String) = quote(side)
 
         override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
             events.add("open/$asset")
             allowances.add(maxGrowthBytes)
+            shared += sharedChange
             used[side.ordinal] = bytes[side.ordinal]
             if (side == lost) error("viewer lost")
             return side != reject
@@ -136,7 +141,7 @@ internal class ObjectPairTest {
         pair.touch(Side.Lower)
         repeat(3) { pair.frames(400.0) }
         assertEquals(listOf("open/a", "drop/Upper", "open/b"), viewer.events)
-        assertEquals(listOf(107_999_999L, 107_999_999L), viewer.allowances)
+        assertEquals(listOf(50L shl 20, 50L shl 20), viewer.allowances)
         pair.close()
         pair.close()
         assertTrue(pair.frames(400.0).isEmpty())
@@ -154,7 +159,7 @@ internal class ObjectPairTest {
         assertEquals(listOf("open/a"), viewer.events)
         viewer.shared--
         assertEquals(listOf(true, true), pair.live())
-        assertEquals(listOf(104_999_999L, 40_000_000L), viewer.allowances)
+        assertEquals(listOf(65_000_000L, 40_000_000L), viewer.allowances)
         viewer.shared++
         assertEquals(listOf(false, false), pair.live())
         assertEquals(listOf("open/a", "open/b", "close"), viewer.events)
@@ -167,7 +172,10 @@ internal class ObjectPairTest {
             when (failure) {
                 "reject" -> viewer.reject = Side.Lower
                 "lost" -> viewer.lost = Side.Lower
-                "overrun" -> viewer.bytes[1] = 110_000_000L - viewer.bytes[0]
+                "overrun" -> {
+                    viewer.quote = { Growth(50L shl 20, 0L) }
+                    viewer.bytes[1] = 110_000_000L - viewer.bytes[0]
+                }
             }
             val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
             assertEquals(listOf(false, false), pair.live())
@@ -177,6 +185,63 @@ internal class ObjectPairTest {
             assertEquals(listOf("b/b1"), answers)
             pair.close()
             assertEquals(listOf("open/a", "open/b", "close"), viewer.events)
+        }
+    }
+
+    @Test fun peakIncludesStagingButOnlyRetainedBytesCarryForward() {
+        val viewer = Fake(4_000_000L)
+        viewer.bytes[0] = 65_000_000L
+        viewer.bytes[1] = 40_000_000L
+        viewer.quote = {
+            if (it == Side.Upper) Growth(65_000_000L, 40_999_999L)
+            else Growth(40_000_000L, 1_000_000L)
+        }
+        val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+        assertEquals(listOf(true, false), pair.live())
+        assertEquals(listOf("open/a"), viewer.events)
+        viewer.shared--
+        assertEquals(listOf(true, true), pair.live())
+        assertEquals(listOf(105_999_999L, 41_000_000L), viewer.allowances)
+    }
+
+    @Test fun missingInvalidOrOverflowingQuoteCannotEvictALivePeer() {
+        for (quote in listOf(null, Growth(0, 1), Growth(-1, 0), Growth(1, -1),
+                Growth(1, Long.MAX_VALUE), Growth(Long.MAX_VALUE, 1), Growth(1, 109_999_999))) {
+            val viewer = Fake()
+            viewer.quote = { if (it == Side.Upper) Growth(50L shl 20, 0) else quote }
+            val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+            assertEquals(listOf(true, false), pair.live())
+            pair.touch(Side.Lower)
+            assertEquals(listOf(true, false), pair.live())
+            assertEquals(listOf("open/a"), viewer.events)
+        }
+    }
+
+    @Test fun midRequotesAfterReleaseAndNeverSpendsAStaleAllowance() {
+        val viewer = Fake()
+        viewer.quote = {
+            if (it == Side.Lower && viewer.used[0] == 0L) Growth(40_000_000L, 70_000_000L)
+            else Growth(50L shl 20, 0)
+        }
+        val pair = ObjectPair(upper, lower, Tier.Mid, viewer)
+        assertEquals(listOf(true, false), pair.live())
+        pair.touch(Side.Lower)
+        repeat(2) { assertEquals(listOf(false, false), pair.live()) }
+        assertEquals(listOf("open/a", "drop/Upper", "close"), viewer.events)
+        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> viewer.events.add("$asset/$id") }
+        assertEquals("b/b1", viewer.events.last())
+    }
+
+    @Test fun stagingCannotCoverRetainedGrowthOrHideItBehindASharedRefund() {
+        for (change in listOf(-1L, 1L)) {
+            val viewer = Fake(1_000_000L)
+            viewer.sharedChange = change
+            viewer.bytes[0] = if (change < 0) 50_000_001L else 50_000_000L
+            viewer.quote = { Growth(50_000_000L, 1_000_000L) }
+            val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+            assertEquals(listOf(false, false), pair.live())
+            assertEquals(listOf("open/a", "close"), viewer.events)
+            assertEquals(0L, viewer.used.sum())
         }
     }
 
