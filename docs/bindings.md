@@ -300,6 +300,32 @@ on = "platform"
   who cannot see or hear the clip.
 - `on` is the id of a post, story or reel further up, or of an earlier episode.
 
+## Changed words
+
+People edit and delete what they wrote, in a feed and in any chat. In the script that is a system line below the
+message. The block says which message it is about.
+
+```toml
+[[edit]]
+at = 'event("21:58 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+
+[[edit]]
+at = 'event("22:01 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+```
+
+- `at` is the system line, `of` the message further up under the same heading. A second change names the same message.
+- The words change where the message stands. Search and previews follow. A pin keeps the words it was made from.
+- `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part
+  called `text` is the new message, and `who` is its writer:
+
+```toml
+[[eventPatterns]]
+kind = "msg.edited"
+pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
+```
+
 ## Broadcast
 
 A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
@@ -362,7 +388,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
 - `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
 - `BIND_STREAM_CUE` — open with a notice of the app and point at lines that tell what the picture shows.
-- `BIND_EDIT_LINE` — name the message that was changed and give its earlier words.
+- `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
 - `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.
