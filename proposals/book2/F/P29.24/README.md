@@ -2,6 +2,8 @@
 
 Use one `MessengersA11y.Deadline` per open wait. Share its P29.12 strip between the header and travelling bar. The host supplies localized words using the displayed closing time, or a timed-question phrase for a seconds-only wait. Use the ordinary option list and expose “Let the time pass” separately. Keep the existing skip action separate. Option zero is an ordinary choice.
 
+Pass the current, revealed question’s `OptionView` rows in display order. Keep tried rows visible and mark them disabled with `Action.enabled`. As in the reply tray, submit the row’s original `index` even when labels repeat or the visible order differs. The binding snapshots these rows for the same wait across pauses. Retire it before replacing the question or its options. The host still checks the active occurrence, route and owner at dispatch.
+
 On the serial owner thread, call `anchor` with the latest remaining time and run after entry, pause and resume. Supply a null run while paused. Feed committed progress at half, one fifth and one tenth remaining to `checkpoint`. Use its returned tick once. Draw has no side effects.
 
 Opening, half and last fifth share one speech cursor across both surfaces. A fresh wait announces the closing time on its first active frame, even when the clock has advanced. It skips reminders already reached on that first frame. Retire the old binding silently before restore and set `restored` on its replacement to suppress elapsed announcements, including the opening.
@@ -14,4 +16,4 @@ Use only masked display text for the sender. Speak each Unicode decimal digit se
 
 From the repository root with JDK 21 and `LIB` pointing to the Kotlin 2.5.0 embeddable compiler and runtime, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3, run `bash proposals/book2/F/P29.24/check.sh`.
 
-The isolated host compiles the P29.07 bubble, P29.11 timer, P29.12 strip, kernel clock, VM Choose and Timeout declarations and receipt constants. The fixture supplies synthetic inputs and an in-memory store. The mini episode, P16.24 integration, durable recovery, VM routing, Compose semantics and device screen reader checks remain open.
+The isolated host compiles the P29.07 bubble, P29.11 timer, P29.12 strip, kernel clock, VM Choose and Timeout declarations, the engine’s OptionView declaration and receipt constants. The fixture supplies synthetic inputs and an in-memory store. The mini episode, P16.24 integration, durable recovery, VM routing, Compose semantics and device screen reader checks remain open.

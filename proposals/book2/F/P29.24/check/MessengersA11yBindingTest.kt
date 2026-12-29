@@ -14,6 +14,7 @@ import studio.engine.director.DeadlineSave
 import studio.engine.director.DeadlineState
 import studio.engine.director.DeadlineStore
 import studio.engine.director.DeadlineTimer
+import studio.engine.query.OptionView
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
 
@@ -22,7 +23,13 @@ internal class MessengersA11yBindingTest {
     private val at = StoryInstant(495)
     private val fresh = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, at))
 
-    private class Host(override var current: DeadlineSave, restored: Boolean = false) : DeadlineStore {
+    private class Host(
+        override var current: DeadlineSave,
+        restored: Boolean = false,
+        options: List<OptionView> = listOf("First", "Second", "Third").mapIndexed { i, label ->
+            OptionView(i, label, tried = false)
+        },
+    ) : DeadlineStore {
         val inputs = mutableListOf<Pair<StoryInstant?, Input>>()
         val heard = mutableListOf<String>()
         val ticks = mutableListOf<String>()
@@ -34,7 +41,7 @@ internal class MessengersA11yBindingTest {
         val view = checkNotNull(owner.snapshot).let { state ->
             Deadline(
                 state.totalMs, state.remainingMs, state.closesAt,
-                listOf("First", "Second", "Third"), "Let the time pass",
+                options, "Let the time pass",
                 { Speech(if (it == null) "Timed question" else "Closes at $it", "Half", "Fifth") },
                 restored, { heard.add(it); onSpeech(it) }, ::dispatch,
             )
@@ -75,6 +82,37 @@ internal class MessengersA11yBindingTest {
             val state = owner.snapshot ?: return
             if (state == current.wait) view.checkpoint(run, state.remainingMs)?.let(ticks::add)
         }
+    }
+
+    @Test fun projectedChoicesKeepPhysicalIndicesAfterPauseAndResume() {
+        for (index in listOf(2, 0)) {
+            val rows = listOf(OptionView(2, "Same", false), OptionView(0, "Same", false))
+            val host = Host(fresh, options = rows)
+            host.lifecycle(0)
+            val old = host.actions
+            host.lifecycle(1, DeadlinePause.SETTINGS)
+            host.lifecycle(10)
+            val position = rows.indexOfFirst { it.index == index }
+            assertFalse(old.options[position].invoke())
+            assertTrue(host.actions.options[position].invoke())
+            assertEquals(null to Input.Choose(0, index), host.inputs.single())
+            assertEquals(1, host.exits)
+        }
+    }
+
+    @Test fun triedOptionsStayInPlaceWithoutDispatchingOrBlockingPass() {
+        val rows = listOf(OptionView(0, "Unavailable", true), OptionView(1, "Available", false))
+        val host = Host(fresh, options = rows)
+        host.lifecycle(0)
+        host.lifecycle(1, DeadlinePause.CALL)
+        host.lifecycle(2)
+        val actions = host.actions
+        assertEquals(rows.map { it.label }, actions.options.map { it.label })
+        assertEquals(listOf(false, true), actions.options.map { it.enabled })
+        assertFalse(actions.options.first().invoke())
+        assertTrue(host.inputs.isEmpty())
+        assertTrue(actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
     }
 
     @Test fun everyOptionPassAndBoundaryUseTheSameOwnerExactlyOnce() {

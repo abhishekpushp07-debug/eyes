@@ -11,15 +11,17 @@ import studio.apps.chat.list.Receipt
 import studio.apps.chat.media.WaitingPhoto
 import studio.apps.chat.media.WaitingPhoto.Effect
 import studio.apps.chat.media.WaitingPhoto.Input
+import studio.engine.query.OptionView
 
 @Suppress("MagicNumber")
 class MessengersA11yTest {
     private val words = Speech("Closes at 08:15", "Half left", "One fifth left")
     private val labels = listOf("First", "Second", "Third")
+    private val rows = labels.mapIndexed { i, label -> OptionView(i, label, tried = false) }
     private val results = mutableListOf<Decision>()
 
     private fun question(total: Long = 100) =
-        MessengersA11y(total, labels, "Let the time pass", words) { results.add(it) }
+        MessengersA11y(total, rows, "Let the time pass", words) { results.add(it) }
 
     @Test fun eachOptionRemainsAnOrdinaryActionIncludingZero() {
         for (index in labels.indices) {

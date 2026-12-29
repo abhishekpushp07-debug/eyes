@@ -3,12 +3,13 @@ package studio.apps.chat
 import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.DeadlineStrip
 import studio.apps.chat.media.WaitingPhoto
+import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
 
 /** UI-thread semantics for one deadline occurrence. Wording comes from the host lexicon. */
 internal class MessengersA11y(
     private val totalMs: Long,
-    optionLabels: List<String>,
+    optionViews: List<OptionView>,
     passLabel: String,
     private val speech: Speech,
     private val resolve: (Decision) -> Boolean,
@@ -20,7 +21,7 @@ internal class MessengersA11y(
         data object Timeout : Decision
     }
 
-    class Action(val label: String, val invoke: () -> Boolean)
+    class Action(val label: String, val enabled: Boolean = true, val invoke: () -> Boolean)
 
     private var live = true
     private var resolving = false
@@ -31,12 +32,15 @@ internal class MessengersA11y(
         require(totalMs >= 0)
     }
 
-    val options = buildList {
-        optionLabels.forEachIndexed { index, label ->
-            add(Action(label) { live && remaining > 0 && finish(Decision.Choose(index)) })
+    // Keep the same physical option and tried state as the ordinary reply tray across rebinds.
+    private val choices = optionViews.toList()
+    val options = choices.map { option ->
+        val enabled = !option.tried && option.index >= 0
+        Action(option.label, enabled) {
+            enabled && live && remaining > 0 && finish(Decision.Choose(option.index))
         }
     }
-    val letTimePass = Action(passLabel, ::onTimeout)
+    val letTimePass = Action(passLabel, invoke = ::onTimeout)
 
     /** The matching timer event and the explicit action enter the same timeout path. */
     fun onTimeout(): Boolean = finish(Decision.Timeout)
@@ -79,7 +83,7 @@ internal class MessengersA11y(
     fun rebind(resolve: (Decision) -> Boolean): MessengersA11y? {
         if (!live) return null
         live = false
-        return MessengersA11y(totalMs, options.map { it.label }, letTimePass.label, speech, resolve).also {
+        return MessengersA11y(totalMs, choices, letTimePass.label, speech, resolve).also {
             it.next = next
             it.remaining = remaining
         }
@@ -90,7 +94,7 @@ internal class MessengersA11y(
         totalMs: Long,
         remainingMs: Long,
         closesAt: StoryInstant?,
-        optionLabels: List<String>,
+        optionViews: List<OptionView>,
         passLabel: String,
         speech: (String?) -> Speech,
         restored: Boolean,
@@ -98,7 +102,7 @@ internal class MessengersA11y(
         private val resolve: (Any, Decision) -> Boolean,
     ) {
         val strip = DeadlineStrip(totalMs, remainingMs, closesAt)
-        private var question = MessengersA11y(totalMs, optionLabels, passLabel, speech(strip.titleLabel)) { false }
+        private var question = MessengersA11y(totalMs, optionViews, passLabel, speech(strip.titleLabel)) { false }
         private var run: Any? = null
         private var anchorMs = Long.MIN_VALUE
         private var remaining = remainingMs
@@ -164,7 +168,7 @@ internal class MessengersA11y(
             open: () -> Boolean,
         ): Action? = when (bubble?.preview) {
             null, WaitingPhoto.Preview.OPEN -> null
-            WaitingPhoto.Preview.GLASS, WaitingPhoto.Preview.FLAT_TINT -> Action(unopened(sender), open)
+            WaitingPhoto.Preview.GLASS, WaitingPhoto.Preview.FLAT_TINT -> Action(unopened(sender), invoke = open)
         }
 
         fun tick(state: Receipt, sent: String, delivered: String, read: String): String = when (state) {
