@@ -124,4 +124,73 @@ internal class IncomingCallTest {
         assertNull(receiver.authorize(ring, choice))
         assertEquals(listOf<Pair<String, Input>>("r" to Input.Choose("a1")), sent)
     }
+
+    @Test fun twoCancellationsLeaveTheRingLiveAndOnlyTheExactSheetCanConfirm() {
+        val grant = assertNotNull(issuer.authorize(ring, choice))
+        val host = assertNotNull(issuer.attach(grant, replay(), 0))
+        repeat(2) {
+            val dismissed = assertNotNull(host.openReply(1))
+            assertFalse(Control.entries.any(host::enabled))
+            assertNull(host.openReply(1))
+            host.press(Decline, 1)
+            dismissed.cancel()
+            dismissed.confirm(Long.MAX_VALUE)
+            host.press(Message, 1)
+            assertTrue(host.enabled(Message))
+        }
+        val reply = assertNotNull(host.openReply(2))
+        assertEquals("m1", reply.option)
+        host.Reply(reply.option).confirm(Long.MAX_VALUE)
+        reply.confirm(1)
+        assertTrue(sent.isEmpty())
+        repeat(2) { reply.confirm(17999) }
+        assertEquals(listOf<Pair<String, Input>>("r" to Input.Choose("m1")), sent)
+    }
+
+    @Test fun detachRetiresTheSheetButKeepsTheDeadlineAndTimeoutWinsTheTie() {
+        val grant = assertNotNull(issuer.authorize(ring, choice))
+        val old = assertNotNull(issuer.attach(grant, replay(), 0))
+        val stale = assertNotNull(old.openReply(17999))
+        old.detach(17998)
+        val fresh = assertNotNull(issuer.attach(grant, replay(), 60000))
+        stale.confirm(Long.MAX_VALUE)
+        fresh.press(Message, 60000)
+        val reply = assertNotNull(fresh.openReply(60000))
+        stale.cancel()
+        assertTrue(sent.isEmpty())
+        reply.confirm(60001)
+        reply.confirm(Long.MAX_VALUE)
+        assertEquals(listOf<Pair<String, Input>>("r" to Input.Timeout), sent)
+    }
+
+    @Test fun missingRoleAndLostSelectionNeverChooseAReply() {
+        val grant = assertNotNull(issuer.authorize(ring, choice.copy(message = null)))
+        val host = assertNotNull(issuer.attach(grant, replay(), 0))
+        assertNull(host.openReply(1))
+        issuer.withdraw(grant)
+        val next = ring.copy(id = "next")
+        val state = replay(next)
+        val window = assertNotNull(issuer.attach(issuer.authorize(next, choice), state, 0))
+        val reply = assertNotNull(window.openReply(1))
+        state.accept(Resolve("next", Kind.Missed))
+        reply.confirm(2)
+        assertNull(window.openReply(3))
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun lostReplyAcknowledgementAndReentryNeverRepeatTheChoice() {
+        lateinit var reply: IncomingCall.Window.Reply
+        val host = IncomingCall { id, input ->
+            sent.add(id to input)
+            reply.confirm(3)
+            error("unknown receipt")
+        }
+        val grant = assertNotNull(host.authorize(ring, choice))
+        val window = assertNotNull(host.attach(grant, replay(), 0))
+        reply = assertNotNull(window.openReply(1))
+        assertFailsWith<IllegalStateException> { reply.confirm(2) }
+        reply.confirm(4)
+        assertNull(host.attach(grant, replay(), 5))
+        assertEquals(listOf<Pair<String, Input>>("r" to Input.Choose("m1")), sent)
+    }
 }

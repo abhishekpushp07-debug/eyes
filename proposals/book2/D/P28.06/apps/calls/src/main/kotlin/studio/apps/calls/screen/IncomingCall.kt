@@ -5,7 +5,7 @@ import studio.engine.query.Kind
 import studio.engine.session.CallFact.Open
 import studio.engine.session.CallSelector
 
-/** A message control here means selection of the offered reply in the sheet. */
+/** A direct Message press is a trusted confirmation. Sheet controls use openReply instead. */
 internal enum class Control { Answer, Decline, Message }
 
 internal sealed interface Offer {
@@ -27,6 +27,7 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
     private var current: Grant? = null
     private var owner: Window? = null
     private lateinit var timer: CallTiming
+    private var sheetRequired = false
 
     fun authorize(ring: Open, offer: Offer): Grant? {
         if (current != null || ring.kind != Kind.Incoming || ring.id.isBlank() || ring.contact.isBlank()) return null
@@ -40,6 +41,7 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
         }
         if (!issued.add(ring.id)) return null
         timer = CallTiming.ring(waiting = true)
+        sheetRequired = false
         return Grant(ring, offer).also { current = it }
     }
 
@@ -64,6 +66,7 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
         private val selected: CallSelector,
         private var lastMs: Long,
     ) {
+        private var sheet: Reply? = null
         private fun live() = owner === this && current === grant && selected.ringingId == grant.ring.id
 
         private fun input(control: Control): Input? = when (val offer = grant.offer) {
@@ -75,7 +78,7 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
             }?.let(Input::Choose)
         }
 
-        fun enabled(control: Control) = live() && input(control) != null
+        fun enabled(control: Control) = live() && sheet == null && input(control) != null
 
         private fun finish(input: Input) {
             withdraw(grant) // Retire before calling a receiver that may re-enter or lose its acknowledgement.
@@ -97,12 +100,35 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
             return false
         }
 
+        fun openReply(nowMs: Long): Reply? {
+            if (!sample(nowMs) || sheet != null) return null
+            val option = (grant.offer as? Offer.Choice)?.message ?: return null
+            sheetRequired = true
+            return Reply(option).also { sheet = it }
+        }
+
+        inner class Reply(val option: String) {
+            fun cancel() {
+                if (sheet === this) sheet = null
+            }
+
+            fun confirm(nowMs: Long) {
+                if (sheet !== this || !sample(nowMs)) return
+                sheet = null
+                finish(Input.Choose(option))
+            }
+        }
+
         fun press(control: Control, nowMs: Long) {
-            if (sample(nowMs)) input(control)?.let(::finish)
+            if (!sample(nowMs) || sheet != null || (control == Control.Message && sheetRequired)) return
+            input(control)?.let(::finish)
         }
 
         fun detach(nowMs: Long) {
-            if (sample(nowMs)) owner = null
+            if (sample(maxOf(nowMs, lastMs))) {
+                sheet = null
+                owner = null
+            }
         }
     }
 }
