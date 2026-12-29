@@ -261,8 +261,11 @@ internal class FilmPluginTest {
             PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
             listOf(Op.Enter(chat), shown, Op.Ask(0), Op.Lock("", true)),
             listOf(ask),
-            direction = mapOf("choice.2" to buildJsonObject { put("artifact", artifact) }),
-            tables = mapOf("films" to FilmTable.TABLE.encode(films)),
+            direction =
+                mapOf(
+                    "choice.2" to buildJsonObject { put("artifact", artifact) },
+                    "films" to FilmTable.TABLE.encode(films),
+                ),
         )
     }
 

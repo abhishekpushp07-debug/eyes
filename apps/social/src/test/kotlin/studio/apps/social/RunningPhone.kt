@@ -100,7 +100,7 @@ internal fun evening(
     val pack =
         EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
     val shown = FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(films))
-    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), shown))
+    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)), mapOf(shown))
 }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
