@@ -15,6 +15,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.resolve.withoutClockPrefix
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
@@ -86,7 +87,8 @@ private class LoweringRun(
             .id
     private val contexts = season.resolved.contexts
     private val choiceContexts = ChoiceContext.resolve(ast, contexts) + overrides.routes(season)
-    private val beats = Beats(source.manifest, source.cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
+    private val cast = source.cast.withCalls(season)
+    private val beats = Beats(source.manifest, cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private var entered: OpContext? = null
     private val branches = Branches()
     private var beforeBranch: OpContext? = null
