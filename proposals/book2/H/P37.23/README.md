@@ -1,0 +1,22 @@
+# Object controls for screen readers
+
+P37.23 is an isolated Kotlin/JVM proposal. Use one serialized session per question. Supply localized names, an ordered part catalog per asset, optional upper and lower headings and four labels only for held light. Bind each part's primary action to a pick and its optional secondary action to reading the authorized text entry. There is no image input, correct-answer field or renderer requirement.
+
+Call `show` with the confirmed display state in live and stills modes. It announces changes, exposes named choices and a checked link switch, and retires old actions. Ignore a superseded screen. On invalid input, fall back to the existing accessible detail. Call `close` on exit. The host owns stable view IDs, naming and persistence. A true action result means a request or announcement was dispatched.
+
+Eight tests include synthetic tag, key and pair questions through actions alone. Real P24.22, P37.05/.06, saved-view and pair wiring, mini-title answers, platform semantics and screen-reader checks remain open.
+
+## Reproduce
+
+Run in Bash at the checkout root with JDK 21 and LIB pointing to the Kotlin 2.5.0 embeddable compiler, runtime and test jars.
+
+```bash
+set -eu
+src=proposals/book2/H/P37.23/src
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
+    -Werror -classpath "$cp" -d "$out" "$src"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectA11yIITest
+```

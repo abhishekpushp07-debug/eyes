@@ -1,0 +1,126 @@
+package studio.apps.evidence.`object`
+
+/** One serialized session per question. The host supplies localized labels and already-authorized text entries. */
+internal class ObjectA11yII(
+    first: Item,
+    second: Item? = null,
+    private val pair: PairLabels? = null,
+    private val light: LightLabels? = null,
+    private val send: (Request) -> Unit,
+    private val announce: (String) -> Unit,
+) {
+    data class Named(val id: String, val label: String)
+    data class Item(
+        val asset: String,
+        val title: String,
+        val parts: List<Named>,
+        val states: List<Named> = emptyList(),
+    )
+    data class PairLabels(val upper: String, val lower: String, val link: String)
+    data class LightLabels(val left: String, val right: String, val above: String, val low: String)
+    data class Shown(
+        val state: String? = null,
+        val entries: Map<String, String> = emptyMap(), // hotspot to bound words for the displayed state
+        val kept: List<Named> = emptyList(),
+    )
+    enum class Direction { Left, Right, Above, Low }
+
+    sealed interface Request {
+        data class Select(val asset: String, val state: String) : Request
+        data class Pick(val asset: String, val hotspot: String) : Request
+        data class SetLight(val direction: Direction) : Request
+        data class Link(val enabled: Boolean) : Request
+        data class Restore(val asset: String, val view: String) : Request
+        data class Rename(val asset: String, val view: String, val name: String) : Request
+    }
+
+    class Action(val label: String, val activate: () -> Boolean)
+    class Choice(val action: Action, val selected: Boolean)
+    class Part(val action: Action, val readEntry: (() -> Boolean)?)
+    class View(val action: Action, val rename: (String) -> Boolean)
+    class Group(
+        val position: String?,
+        val title: String,
+        val states: List<Choice>,
+        val parts: List<Part>,
+        val kept: List<View>,
+    )
+    class Screen(val objects: List<Group>, val lights: List<Action>, val linkSwitch: Choice?)
+
+    private val items = listOfNotNull(first, second).map {
+        it.copy(parts = it.parts.toList(), states = it.states.toList())
+    }
+    private val directions = light?.run { listOf(left, right, above, low) }.orEmpty()
+    private var token: Any? = null
+    private val previous = arrayOfNulls<String>(items.size)
+
+    private fun List<String>.distinctLabels() = none { it.isBlank() } && distinct().size == size
+
+    private fun List<Named>.valid() = map { it.id }.distinctLabels() && map { it.label }.distinctLabels()
+
+    private fun Item.accepts(now: Shown) =
+        title.isNotBlank() && states.valid() && parts.valid() &&
+            (if (states.isEmpty()) now.state == null else states.any { it.id == now.state }) &&
+            now.entries.all { (key, value) -> value.isNotBlank() && parts.any { it.id == key } } &&
+            now.kept.size <= 6 && now.kept.valid()
+
+    /** Rebind only after a state, still or link change actually reaches the screen. Retire stale callbacks first. */
+    fun show(first: Shown, second: Shown? = null, linked: Boolean? = null): Screen? {
+        token = null
+        val rows = listOfNotNull(first, second)
+        if (items.size != rows.size || (items.size == 2) != (pair != null) || (pair != null) != (linked != null) ||
+            !items.map { it.asset }.distinctLabels() || !directions.distinctLabels() ||
+            items.indices.any { !items[it].accepts(rows[it]) }) return null
+        if (pair != null && (!listOf(pair.upper, pair.lower).distinctLabels() || pair.link.isBlank())) return null
+
+        val current = Any()
+        token = current
+        fun runIfCurrent(block: () -> Unit): Boolean {
+            if (current !== token) return false
+            block()
+            return true
+        }
+        fun action(label: String, request: Request) = Action(label) { runIfCurrent { send(request) } }
+
+        val groups = items.mapIndexed { index, item ->
+            val position = if (index == 0) pair?.upper else pair?.lower
+            val now = rows[index]
+            val states = item.states.map {
+                Choice(action(it.label, Request.Select(item.asset, it.id)), it.id == now.state)
+            }
+            val parts = item.parts.map {
+                val read = now.entries[it.id]?.let { words -> { runIfCurrent { announce(words) } } }
+                Part(action(it.label, Request.Pick(item.asset, it.id)), read)
+            }
+            val kept = now.kept.toList()
+            val views = kept.map { view ->
+                View(action(view.label, Request.Restore(item.asset, view.id))) { name ->
+                    name.isNotBlank() && kept.none { it.id != view.id && it.label == name } &&
+                        runIfCurrent { send(Request.Rename(item.asset, view.id, name)) }
+                }
+            }
+            Group(position, item.title, states, parts, views)
+        }
+        return publish(groups, linked, ::action)
+    }
+
+    private fun publish(groups: List<Group>, linked: Boolean?, action: (String, Request) -> Action): Screen? {
+        val current = token
+        val lights = directions.mapIndexed { i, label -> action(label, Request.SetLight(Direction.entries[i])) }
+        val link = pair?.let { Choice(action(it.link, Request.Link(linked != true)), linked == true) }
+        groups.forEachIndexed { index, group ->
+            val label = group.states.firstOrNull { it.selected }?.action?.label
+            if (label != null && previous[index] != label) {
+                previous[index] = label
+                announce(label)
+                if (token !== current) return null
+            }
+        }
+        return Screen(groups, lights, link)
+    }
+
+    fun close() {
+        token = null
+        previous.fill(null)
+    }
+}
