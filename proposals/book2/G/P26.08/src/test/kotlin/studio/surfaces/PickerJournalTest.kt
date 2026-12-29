@@ -240,14 +240,14 @@ internal class PickerJournalTest {
         open().use { journal ->
             val board = journal.board
             var reader = mount(board)
-            val first = board.find()!!
+            val first = reader.read()!!.find!!()!!
             assertNull(reader.beginUse(first, "a") { eligible ->
                 assertTrue(eligible())
                 assertTrue(board.install(board.prepare()!!) { listOf("a", "b") })
                 Any()
             })
             assertNull(journal.outstanding)
-            val next = board.find()!!
+            val next = reader.read()!!.find!!()!!
             assertNull(reader.beginUse(next, "a") { eligible ->
                 assertTrue(eligible())
                 reader = ReadingA11y(board)
@@ -274,7 +274,7 @@ internal class PickerJournalTest {
             val board = journal.board
             val reader = mount(board)
             assertFalse(board.add("a"))
-            val request = board.find()!!
+            val request = reader.read()!!.find!!()!!
             assertNull(reader.use(request, "a"))
             assertFalse(board.attach(request, "a"))
             val child = reader.beginUse(request, "a") { eligible -> if (eligible()) Any() else null }!!

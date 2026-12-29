@@ -82,9 +82,23 @@ PickerJournalTest exercises both outcomes for edits and Send across reopens, old
 identities, failed writes, malformed or foreign images, format upgrade and overlapping ownership.
 It counts zero evidence reads until rebuilding and one more on the fresh press.
 
+## Live tray
+
+Use one GatherTray(journal) per open journal. Call replace with a synchronous provider of the
+accepted kinds and currently revealed items, replacing it on every projection change. Supply
+stable ids unique within each kind, including the conversation for a message. Resolve shared
+papers once. Pin and file keys match StackBoard. Blank or ambiguous entries have no action.
+
+Mount a new tray.View on attachment. Call rebuild with a localized unavailable label, count and
+Send handler. A withdrawn chip remains removable with that neutral label and disables Send.
+The handler receives the exact saved Send identity and the validated answer. Only a completed
+current reading permits journal Find. Pass its fresh request to choices. Each confirmed
+choice.begin checks the live key and label before returning a reserved child. Dispatch and
+reconcile as above. Rebuild after acknowledgement, including after a refusal or reopen.
+
 This JVM experiment uses blocking file I/O and an advisory lock on a filesystem supporting atomic
 replacement. It does not exercise Android process death, power loss or a production transaction with
-the external writer. The hosted P34.10 picker shares this journal. Shared target mapping, actual
-picker and navigation wiring, live eligibility, rendering, the PhoneSmall four-slot screenshot with
+the external writer. The hosted P34.10 picker shares this journal. Production evidence projection,
+target mapping, picker and navigation wiring, rendering, the PhoneSmall four-slot screenshot with
 three filled and TalkBack remain open.
 P25.25, owner GO, immutable approved P26.01 and downstream chapter holds remain in effect.

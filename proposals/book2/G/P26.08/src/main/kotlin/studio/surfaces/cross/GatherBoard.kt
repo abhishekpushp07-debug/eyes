@@ -61,6 +61,7 @@ internal class GatherBoard<T : Any>(
 
     inner class Reader {
         val active get() = reader === this
+        var published: Long? = null
 
         fun dispose() {
             if (active) reader = null
@@ -114,14 +115,22 @@ internal class GatherBoard<T : Any>(
 
     fun findIfCurrent(mounted: () -> Boolean): Request? {
         val before = revision
-        if (selected.size >= capacity || evidence() == null) return null
-        if (!mounted() || before != revision || !editable) return null
+        val owner = reader
+        // The journal becoming idle does not publish a reading or replay a Find press.
+        fun published() = writer !is StoredJournal || (reader === owner && owner?.published == before)
+        if (!published() || selected.size >= capacity || evidence() == null) return null
+        if (!mounted() || !published() || before != revision || !editable) return null
         changed()
         return Request().also { pending = it }
     }
 
     fun cancel(request: Request) {
         if (editable && pending === request) changed()
+    }
+
+    fun choices(request: Request): List<T>? {
+        if (pending !== request || selected.size >= capacity) return null
+        return evidence()?.filterNot { it in selected }
     }
 
     private fun available(item: T): T? {

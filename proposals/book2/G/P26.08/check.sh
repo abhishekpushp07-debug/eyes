@@ -11,4 +11,4 @@ sha256sum src/main/kotlin/studio/surfaces/{cross/*,ReadingA11y}.kt src/test/kotl
 "${java[@]}" -version
 "${java[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -classpath "$cp" src/main/kotlin src/test/kotlin -d "$out/test.jar"
-"${java[@]}" -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.surfaces.{GatherBoardTest,PickerJournalTest}
+"${java[@]}" -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.surfaces.{GatherBoardTest,PickerJournalTest,GatherTrayTest}

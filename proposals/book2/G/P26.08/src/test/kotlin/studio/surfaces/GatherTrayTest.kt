@@ -1,0 +1,175 @@
+package studio.surfaces
+
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.surfaces.cross.GatherBoard.Identity
+import studio.surfaces.cross.GatherBoard.SetOf
+import studio.surfaces.cross.GatherTray
+import studio.surfaces.cross.GatherTray.Item
+import studio.surfaces.cross.GatherTray.Kind
+import studio.surfaces.cross.GatherTray.Projection
+import studio.surfaces.cross.PickerJournal
+
+internal class GatherTrayTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val pin = Item(Kind.PIN, "a", "Bundle")
+    private val file = Item(Kind.FILE, "a", "Paper")
+    private val row = Item(Kind.ROW, "a", "Row")
+    private val message = Item(Kind.MESSAGE, "x/1", "Note")
+    private var accepted = Kind.entries.toSet()
+    private var shown = listOf(pin, file, row, message)
+    private var reads = 0
+
+    private fun open() = PickerJournal(folder.root.toPath().resolve("tray"), "trial", setOf(4))
+    private fun source(): Projection {
+        reads++
+        return Projection(accepted, shown)
+    }
+
+    private fun mount(journal: PickerJournal) = GatherTray(journal).also { assertTrue(it.replace(::source)) }
+    private fun GatherTray.View.read() = rebuild("Unavailable", Int::toString) { _, _ -> error("unexpected Send") }
+    private fun GatherTray.View.find() = read()!!.find!!()!!
+
+    @Test fun onlyUniqueAcceptedItemsReachTheTrayAndTheSameJournalSubmitsAPartialSet() = open().use { journal ->
+        val view = mount(journal).View()
+        shown += row.copy(label = "Other row")
+        accepted -= Kind.MESSAGE
+        val choices = view.choices(view.find())!!
+        assertEquals(listOf(Kind.PIN, Kind.FILE), choices.map { it.kind })
+        val first = choices.first().begin()!!
+        assertEquals("pin:a", first.key)
+        assertTrue(journal.board.receive(first, true))
+        assertNull(choices.last().begin())
+        val second = view.choices(view.find())!!.single().begin()!!
+        assertEquals("file:a", second.key)
+        assertTrue(journal.board.receive(second, true))
+        val reading = view.rebuild("Unavailable", Int::toString) { id, answer ->
+            assertEquals(Identity("trial", 3), id)
+            assertEquals(SetOf(setOf("file:a", "pin:a")), answer)
+            true
+        }!!
+        assertEquals(listOf("Bundle", "Paper"), reading.rows.map { it.label })
+        assertEquals("2", reading.countLabel)
+        assertTrue(reading.send!!())
+        assertNull(view.read())
+    }
+
+    @Test fun removingAWithdrawnChipNeverRevealsItsOldLabelOrSilentlySubmitsLess() = open().use { journal ->
+        val tray = mount(journal)
+        val view = tray.View()
+        val child = view.choices(view.find())!!.first().begin()!!
+        assertTrue(journal.board.receive(child, true))
+        val send = view.read()!!.send!!
+        shown = listOf(message)
+        assertFalse(send())
+        assertNull(journal.submission)
+        assertTrue(tray.replace(::source))
+        val reading = view.read()!!
+        assertEquals("Unavailable", reading.rows.single().label)
+        assertNull(reading.send)
+        val removal = reading.rows.single().remove()!!
+        assertTrue(journal.board.receive(removal, true))
+        assertEquals("Note", view.choices(view.find())!!.single().label)
+    }
+
+    @Test fun staleChoicesCannotAttachAfterRebuildRemountOrAChangeAtConfirmation() = open().use { journal ->
+        val tray = mount(journal)
+        val old = tray.View()
+        val request = old.find()
+        val latest = old.choices(request)!!.first()
+        val view = tray.View()
+        old.dispose()
+        val first = view.choices(request)!!.first()
+        val next = view.choices(request)!!.first()
+        val before = reads
+        assertNull(latest.begin())
+        assertNull(old.choices(request))
+        assertNull(first.begin())
+        assertEquals(before, reads)
+        shown = listOf(pin.copy(label = "Changed"))
+        assertNull(next.begin())
+        val changed = view.choices(request)!!.single()
+        accepted -= Kind.PIN
+        assertNull(changed.begin())
+        assertTrue(view.choices(request)!!.isEmpty())
+        assertNull(journal.outstanding)
+    }
+
+    @Test fun terminalReceiptAcrossReopenRequiresAcknowledgementRebuildAndFreshPress() {
+        val child = open().use { journal ->
+            val tray = mount(journal)
+            val view = tray.View()
+            val find = view.read()!!.find!!
+            val request = find()!!
+            val choice = view.choices(request)!!.first()
+            val child = choice.begin()!!
+            reads = 0
+            assertFalse(journal.acknowledgeSubmission(Identity("trial", 1)))
+            assertFalse(journal.board.receive(request, true))
+            assertTrue(tray.replace(::source))
+            assertNull(find())
+            assertNull(view.choices(request))
+            assertNull(choice.begin())
+            assertNull(view.read())
+            assertTrue(journal.receipt(child, true))
+            assertNull(view.read())
+            assertEquals(0, reads)
+            child
+        }
+        open().use { journal ->
+            val board = journal.board
+            val view = mount(journal).View()
+            assertFalse(board.reconcile(child))
+            assertNull(view.read())
+            assertTrue(board.reconcile(journal.outstanding!!))
+            shown = listOf(pin.copy(label = "New label"), row)
+            assertNull(board.find())
+            assertNull(board.pending)
+            assertEquals(0, reads)
+            val reading = view.read()!!
+            assertEquals("New label", reading.rows.single().label)
+            assertNull(board.pending)
+            assertEquals(1, reads)
+            val request = reading.find!!()!!
+            assertEquals(2, reads)
+            assertEquals("Row", view.choices(request)!!.single().label)
+        }
+    }
+
+    @Test fun interruptedRebuildDoesNotOpenFindEvenForAnEqualReplacement() = open().use { journal ->
+        val tray = mount(journal)
+        val board = journal.board
+        val view = tray.View()
+        val old = view.read()!!.find!!
+        assertNull(view.rebuild("Unavailable", {
+            assertNull(board.find())
+            assertTrue(tray.replace(::source))
+            it.toString()
+        }) { _, _ -> error("unexpected Send") })
+        assertNull(old())
+        assertNull(board.find())
+        assertEquals(2, reads)
+        assertNotNull(view.find())
+    }
+
+    @Test fun directFindCannotOutliveTheReadingDuringLookup() = open().use { journal ->
+        val tray = GatherTray(journal)
+        val board = journal.board
+        var view = tray.View()
+        var replace = false
+        assertTrue(tray.replace {
+            if (replace) view = tray.View()
+            source()
+        })
+        assertNotNull(view.read())
+        replace = true
+        assertNull(board.find())
+        replace = false
+        assertNull(board.pending)
+        assertNull(board.find())
+        assertEquals(2, reads)
+        assertNotNull(view.find())
+    }
+}

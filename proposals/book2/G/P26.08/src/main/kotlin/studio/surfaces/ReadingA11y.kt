@@ -39,10 +39,16 @@ internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
         return board.beginAttach(request, item, { owner.active }, claim)
     }
 
+    fun choices(request: Request): List<T>? {
+        if (!owner.active) return null
+        return board.choices(request)?.takeIf { owner.active }
+    }
+
     fun gather(label: (T) -> String, count: (Int) -> String, submit: (Answer<T>) -> Boolean): Reading? {
         if (!owner.active) return null
         val before = board.revision
         val mount = Any()
+        owner.published = null
         reading = mount
         fun live() = owner.active && reading === mount && board.revision == before
         val enabled = board.canSend() ?: return null
@@ -60,6 +66,7 @@ internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
         val find = if (rows.size < board.capacity) {
             { if (live()) board.findIfCurrent(::live) else null }
         } else null
+        owner.published = before
         return Reading(rows, text, send, find)
     }
 }
