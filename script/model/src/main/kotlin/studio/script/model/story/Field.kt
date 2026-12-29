@@ -30,11 +30,14 @@ public data class FieldTable(
     }
 }
 
-/** A short burst with a call sign. [on] names the event that sets it off, for instance `reached.gate`. */
+/**
+ * A short burst with a call sign. [on] names the event that sets it off, for instance `reached.gate`. Where a unit does it
+ * or stands there, this unit speaks and [sign] stays empty.
+ */
 @Serializable
 public data class RadioCall(
     val on: String,
-    val sign: String,
+    val sign: String? = null,
     val line: String,
     val voice: AssetId? = null,
 )

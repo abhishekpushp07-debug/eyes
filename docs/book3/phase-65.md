@@ -187,14 +187,15 @@ hurt. Not stopped: lost if he matters, costly if he does not. A unit that comes 
 of steps in time, each with the minute, who moved where and what happened, and a name (`left.one`, `reached.gate`, `open.gate`, `gone.gate`,
 `held.gate`, `hurt.one`), so that the picture, the voices and the text all read the same list. `open` is the door he went through, seen before
 anybody says it; `gone` is the unit that finds it open. He tries his first door in the minute he leaves. A unit sent to a door out of its reach
-leaves and never arrives. An order with an unknown unit or door, or with one unit at two doors, is no order. Pure, no random, no clock.
+leaves and never arrives. Of several units at one door the first in the order of the brief is the one that is hurt, and the one that speaks: each
+step of a unit names it in `unit`, and `held` names the one that stands in his way. An order with an unknown unit or door, or with one unit at two doors, is no order. Pure, no random, no clock.
 The rule stands beside the data in `:script:model` and not in `:engine`: P65.14 plays every scene in the compiler, which may not see the engine,
 and there must not be a second rule that could differ.
 
 Contract:
 ```kotlin
 public fun FieldScene.play(order: Order): FieldRun? ; public data class FieldRun(val degree: Degree, val steps: List<Step>)
-data class Step(val minute: Int, val event: Event, val who: String?, val at: String) { val name: String }   // both inside FieldRun
+data class Step(val minute: Int, val event: Event, val who: String?, val at: String, val unit: String? = null) { val name: String }   // both inside FieldRun
 ```
 
 Done when:
@@ -270,19 +271,29 @@ Depends on: P65.12
 Files:
 - `engine/src/main/kotlin/studio/engine/query/Field.kt`
 - `engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
 
-One public object for the phase. Before the order: the brief, the roll, the corner reached so far with the cues up to that corner, never a later one.
-After the order: the steps up to the minute the player has seen, and the words of the radio that belong to them. The degree has no name in this
-api: it shows in what happens. A walk is a chain of small decisions, so the part already walked is fixed: the query refuses to take a step back.
+One public object for the phase. Before the order: the brief, and in a walk the corners up to the one where he stands, never a later one, with
+what has happened behind him. After the order: the steps up to the minute the player has seen, and the calls that belong to them. The degree has
+no name in this api: it shows in what happens. A walk is a chain of small decisions, so the part already walked is fixed: `walk` only adds a corner
+and refuses any other. A view holds nothing of the truth, not even in a private field, so `walk` and `run` ask the frame and not the view for the
+scene. An order that was kept brings back the view he had, also after the app was closed. A call is said once in a run. In a step
+of a unit, and where a unit holds a door, this unit says it; the sign of the call is only for the other steps.
 
 Contract:
 ```kotlin
-public object Field { public fun view(frame: SessionState): View? ; public fun walk(view: View.Follow, move: Order.Move): View.Follow? ; public fun run(view: View, order: Order): Run? }
+public object Field {
+    public fun view(frame: SessionState, order: Order = none): View?
+    public fun walk(frame: SessionState, view: View, move: Order.Move): View?
+    public fun run(frame: SessionState, order: Order, minute: Int = the last): Run?
+    data class View(val brief: FieldBrief, val order: Order, val run: Run)
+    data class Run(val moments: PersistentList<Moment>, val over: Boolean) ; data class Moment(val step: FieldRun.Step, val calls: PersistentList<RadioCall>)
+}
 ```
 
 Done when:
-- [JVM] FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every property by reflection; a corner that is not
-  reached hides its cue; the run ends at the same step as the engine's
+- [JVM] FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every field by reflection; a corner that is not
+  reached hides its cue; a step back is refused; the run ends at the same step as the rule's, and comes minute by minute; a call is heard once
 
 ## P65.14 [U] :script:compiler: A scene in one block
 
