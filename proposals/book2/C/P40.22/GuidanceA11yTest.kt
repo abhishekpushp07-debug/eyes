@@ -257,6 +257,53 @@ private fun profileReplacement(book: SkillBook, other: SkillBook, mark: CoachMar
     check(book.known() == setOf(primary) && book.firstTime(primary) && other.known().isEmpty())
 }
 
+private fun interruptedHint(book: SkillBook, other: SkillBook, readerFirst: Boolean, committed: Boolean) {
+    val host = GuidanceProfiles()
+    val a = ReturningPlayer(true, emptySet()) { error("Import") }
+    val b = ReturningPlayer(true, emptySet()) { error("Import") }
+    val first = host.select(a, book)
+    val old = checkNotNull(first.open(Skill.Search))
+    lateinit var returned: GuidanceProfiles.Selection
+    val accepted = mutableListOf<HintTaken>()
+    fun switch() {
+        val away = host.select(b, other)
+        checkNotNull(away.open(Skill.Search))
+        returned = host.select(a, book)
+        check(!old.active && first.open(Skill.Search) == null && away.open(Skill.Search) == null)
+    }
+    fun ladder(prompt: ReturningPlayer.Prompt) =
+        HintLadder(1, 0, emptyList(), ShapeHint(KindWord.WrittenLine), true, ToolFallback.Never, prompt = prompt)
+    fun taps(selection: GuidanceProfiles.Selection, prompt: ReturningPlayer.Prompt, ladder: HintLadder): List<() -> Unit> {
+        val send = selection.hints(prompt, ladder, ready = {
+            if (selection === first && !committed) switch()
+            true
+        }) {
+            accepted.add(it)
+            if (selection === first) switch()
+            true
+        }
+        fun facts() = baseFacts.copy(hintSteps = accepted.size)
+        val sheet = ladder.sheetFor(prompt, { prompt.presentation }, ::facts, GuidanceTable(3), HintWords(), labels, send)
+        val buttons = ladder.buttons(prompt, ::facts, { d, n -> "$d/$n" }, { it }, {}, "O", {}, send)
+        val pair = listOfNotNull(sheet?.request, buttons.singleOrNull()?.activate)
+        return if (readerFirst) pair.reversed() else pair
+    }
+    val original = ladder(old)
+    val stale = taps(first, old, original)
+    check(stale.size == 2)
+    stale.forEach { it() }
+    check(accepted.size == (if (committed) 1 else 0))
+    check(original.restore(old, 1, 0) == null && book.known().isEmpty())
+    val fresh = checkNotNull(returned.open(Skill.Search))
+    val live = taps(returned, fresh, ladder(fresh))
+    check(live.size == (if (committed) 0 else 2))
+    live.forEach { it() }
+    stale.forEach { it() }
+    check(accepted.single() == HintTaken(1, 0, 0, HintType.Kind))
+    book.record(fresh.primary, SkillEvent.DoneAssisted)
+    check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search) && other.known().isEmpty())
+}
+
 private fun settingsReader(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     book.record(Skill.Search, SkillEvent.Demonstrated)
@@ -354,6 +401,10 @@ fun main() {
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
         for (order in listOf(false, true)) {
             profileReplacement(SkillBook(dir.resolve("a$order"), "T"), SkillBook(dir.resolve("b$order"), "T"), mark, order)
+            for (committed in listOf(false, true)) {
+                val test = dir.resolve("receipt-$order-$committed")
+                interruptedHint(SkillBook(test.resolve("a"), "T"), SkillBook(test.resolve("b"), "T"), order, committed)
+            }
         }
         changedReader(book, mark)
         settingsReader(book, mark)
@@ -371,4 +422,5 @@ fun main() {
     }
     println("P40.22 synthetic · 5999/6000, 8 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")
     println("P40.22 profile switch and return · 2 input orders, each 1 Kind hint, 1 assisted Search skill")
+    println("P40.22 interrupted receipt · 2 input orders × 2 switch points, each 1 Kind hint, 1 assisted Search skill")
 }

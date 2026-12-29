@@ -22,6 +22,24 @@ internal class GuidanceProfiles {
 
     inner class Selection(val player: ReturningPlayer, private val book: SkillBook) {
         fun open(primary: Skill): Prompt? = if (current === this) player.open(book, primary) else null
+
+        /** Share this sink between the sheet and reader. Only commit may write a receipt. */
+        fun hints(
+            prompt: Prompt,
+            ladder: HintLadder,
+            ready: (HintTaken) -> Boolean,
+            commit: (HintTaken) -> Boolean
+        ): (HintTaken) -> Boolean = send@{ hint ->
+            val view = prompt.presentation ?: return@send false
+            fun live() = current === this && prompt.presentation === view && ladder.acceptsPrompt(prompt)
+            if (!live()) return@send false
+            try {
+                ready(hint) && live() && commit(hint) && current === this
+            } finally {
+                // A late acknowledgement still belongs to the original writer, never to the next selection.
+                if (current !== this) ladder.close()
+            }
+        }
     }
 }
 

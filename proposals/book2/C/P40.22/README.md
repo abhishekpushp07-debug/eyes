@@ -35,6 +35,23 @@ look up a newer selection inside a delayed callback or open on a raw player.
 The selection assumes the host already verified installation and owns
 the active identity. No P44.08 provider or actual profile host is wired.
 
+Bind one `selection.hints(prompt, ladder, ready, commit)` to both
+`sheetFor` and `buttons`. Supply the captured selection, its prompt and
+that prompt's bound ladder. Keep both callbacks on the serialized writer.
+Readiness may prepare a request but must never record one. A changed
+presentation or selection during preparation prevents submission. The
+commit callback must check the original occurrence and ordinal and write
+immediately to the captured player before any callback can switch players.
+Return true only after a positive receipt. A refusal leaves the step
+available for retry on the active ladder.
+
+A switch before acknowledgement closes the old ladder. A committed hint
+stays with the original writer even when the selection has since changed.
+On return supply the writer's accepted count. A new empty ladder stays
+hidden on a mismatch until the host can restore the verified prefix. Never
+resubmit a hint to rebuild it. Durable restoration and asynchronous writer
+integration remain open. A hint alone never records a skill outcome.
+
 Create `GuidanceA11y(reader, policy, prompt, polite)` for the initial
 P40.20 presentation. Pass the same prompt to `ladder.buttons(prompt, ...)`.
 For a bound P40.10 ladder the presenter must pass the original prompt
@@ -82,5 +99,8 @@ The replacement regression uses synthetic LOG_ROW and Pin forms. Both
 input orders share one ladder and an in-memory receipt sink. A single
 explicit assisted answer records Search on the active book. Actual engine
 outcome recording and atomic selection during an install remain open.
+The interruption regression switches away and back before submission or
+after commit in both input orders. Each path records one Kind receipt and
+one explicit assisted Search outcome. The other player's book stays empty.
 Only neutral JVM fixtures are provided. Real reader completion, platform semantics,
 focus observation, localized labels and the bound mini day remain open.
