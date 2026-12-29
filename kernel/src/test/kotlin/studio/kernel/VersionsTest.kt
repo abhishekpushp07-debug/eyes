@@ -10,7 +10,7 @@ class VersionsTest {
     fun firstReleaseSupportsItsOwnAndEarlierContracts() {
         assertEquals(FIRST, EngineApi.CURRENT)
         assertEquals(FIRST, PackFormat.CURRENT)
-        assertEquals(NEXT, SaveFormat.CURRENT)
+        assertEquals(SAVE, SaveFormat.CURRENT)
         assertEquals(Outcome.Ok(Unit), Compat.checkTitle(FIRST))
         assertEquals(Outcome.Ok(Unit), Compat.checkTitle(LEGACY))
     }
@@ -27,5 +27,6 @@ class VersionsTest {
         const val LEGACY = 0
         const val FIRST = 1
         const val NEXT = 2
+        const val SAVE = 3
     }
 }

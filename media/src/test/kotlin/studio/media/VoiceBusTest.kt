@@ -13,6 +13,7 @@ import studio.media.image.PackKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class VoiceBusTest {
@@ -23,6 +24,9 @@ internal class VoiceBusTest {
     private val policy = FocusPolicy()
     private val bus = VoiceBus(policy, { now }, { granted })
     private val slot = Voice()
+    private var silenced = NO_STARTS
+    private var freed = NO_STARTS
+    private var level = ZERO
 
     @Test
     fun firstOutputUsesThePersistedLevelAndWaitsForAudioFocus() {
@@ -95,6 +99,73 @@ internal class VoiceBusTest {
         assertFalse(bus.inUse)
     }
 
+    @Test
+    fun aLeaseAndANoteSilenceEachOther() {
+        bus.attach(slot) { gain = it }
+        assertTrue(bus.prepare(slot))
+        slot.play(clip)
+        val film = checkNotNull(lease())
+        assertEquals(ClipPhase.PAUSED, slot.state.value.phase)
+        assertTrue(bus.inUse)
+        assertFalse(bus.speaks(slot))
+        bus.regain()
+        assertEquals(ClipPhase.PAUSED, slot.state.value.phase)
+        bus.volume(HALF)
+        assertEquals(HALF, level)
+        assertTrue(bus.prepare(slot))
+        assertEquals(ONE, silenced)
+        assertFalse(bus.inUse)
+        film.close()
+        assertEquals(NO_STARTS, freed)
+        bus.volume(FULL)
+        assertEquals(HALF, level)
+        assertTrue(bus.speaks(slot))
+    }
+
+    @Test
+    fun aClosedLeaseGivesTheSlotBackOnce() {
+        val film = checkNotNull(lease())
+        film.close()
+        film.close()
+        assertEquals(ONE, freed)
+        assertEquals(NO_STARTS, silenced)
+        assertFalse(bus.inUse)
+        bus.attach(slot) { gain = it }
+        assertTrue(bus.prepare(slot))
+    }
+
+    @Test
+    fun aLeaseThatNobodyClosedCannotBlockTheNext() {
+        val gone = checkNotNull(lease())
+        val next = checkNotNull(lease())
+        assertEquals(ONE, silenced)
+        gone.close()
+        assertTrue(bus.inUse)
+        assertEquals(NO_STARTS, freed)
+        next.close()
+        assertFalse(bus.inUse)
+    }
+
+    @Test
+    fun aCallTheBackgroundAndTheEndOfTheTitleSilenceALeaseForGood() {
+        for (end in listOf({ bus.pause(true) }, { bus.pause(false) }, bus::disconnect)) {
+            silenced = NO_STARTS
+            checkNotNull(lease())
+            end()
+            bus.regain()
+            assertEquals(ONE, silenced)
+            assertFalse(bus.inUse)
+        }
+        granted = false
+        assertNull(lease())
+        granted = true
+        policy.foreground(false)
+        assertNull(lease())
+        assertFalse(bus.inUse)
+    }
+
+    private fun lease() = bus.lease({ silenced++ }, { level = it }, { freed++ })
+
     private fun interrupt() {
         bus.attach(slot) { gain = it }
         assertTrue(bus.prepare(slot))
@@ -125,6 +196,7 @@ internal class VoiceBusTest {
 
     private companion object {
         const val NO_STARTS = 0
+        const val ONE = 1
         const val START = 0L
         const val FULL = 1f
         const val ZERO = 0f
