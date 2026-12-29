@@ -5,8 +5,10 @@ import kotlinx.serialization.json.put
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.query.FilmAsk
+import studio.engine.query.confirmLocalToolOption
 import studio.engine.query.film
 import studio.engine.query.filmQuestion
+import studio.engine.query.localToolOptions
 import studio.engine.query.routeAnswer
 import studio.engine.query.visibleFilmTarget
 import studio.engine.query.wall
@@ -198,6 +200,23 @@ internal class FilmQueryTest {
             time.perform(Intent.Play(Input.Submit(0, thing)))
             val question = assertNotNull(time.director.filmQuestion(time.director.state.value))
             assertEquals(setOf(FilmAsk.MOMENT), question.asks.toSet())
+        }
+    }
+
+    @Test
+    fun theThirdMissOpensTheListAndItsLineIsTheAnswer() {
+        open("wall(north)", listOf(way, gap, camera("d"))).use { time ->
+            val session = time.director
+            val frame = session.state.value
+            assertEquals(emptyList(), session.localToolOptions(frame, 2, 0))
+            val rows = session.localToolOptions(frame, 3, 0)
+            assertEquals(listOf("Option 0", "Option 1"), rows.map { it.label })
+            assertTrue(session.confirmLocalToolOption(frame, rows.last(), 3, 0) { assertTrue(it) })
+            time.advanceUntilIdle()
+            assertEquals(Input.Submit(0, gap), session.journal.inputs.single())
+        }
+        open("wall(north)", listOf(way), wallAhead = true).use { time ->
+            assertEquals(emptyList(), time.director.localToolOptions(time.director.state.value, 3, 0))
         }
     }
 
