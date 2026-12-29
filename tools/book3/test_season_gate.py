@@ -6,6 +6,7 @@ import season_gate as gate
 from season_reports import FAILED, PASSED, WAITING
 
 BUILD = "3f9a01c2d4e5" + "0" * 52
+EPISODES = 2
 FOUND = {
     "seasons": 10000, "stuck": 0, "episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6,
     "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "panel_people": 30, "panel_ended": 20,
@@ -36,7 +37,7 @@ def files(**changed):
 
 class SeasonGateTest(unittest.TestCase):
     def run_gate(self, sheet=SHEET, **changed):
-        return gate.results(files(**changed), sheet, "p75", BUILD, FOUND)
+        return gate.results(files(**changed), sheet, "p75", BUILD, EPISODES, FOUND)
 
     def only(self, name, word, reason, code, **changed):
         """Just this claim falls, with this reason, and the gate says so."""
@@ -52,21 +53,21 @@ class SeasonGateTest(unittest.TestCase):
 
     def test_each_of_the_five_faults_is_named(self):
         self.only("campaign", FAILED, "no robot reached late", 1, campaign=report({**NUMBERS["campaign"], "ending:late": 0}))
-        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001, "episode_bytes_3": 0, "episode_bytes_4": 0}))
+        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001}))
         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report({}, [fault("picture", "placeholder")]))
         self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report(NUMBERS["media"], [fault("clip", "no_plain_form")]))
         self.only("phone-floor", WAITING, "not written yet", 2, phone_floor=None)
 
     def test_deleting_any_single_report_never_passes(self):
         for name in gate.NAMES:
-            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, "p75", BUILD, FOUND)
+            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, "p75", BUILD, EPISODES, FOUND)
             self.assertEqual(2, gate.code(found), name)
         self.assertEqual(2, gate.code(self.run_gate(sheet=",".join(endings.HEAD))))
 
     def test_a_report_of_another_build_or_one_that_saw_nothing_waits(self):
         for name in gate.NAMES:
             for stale in (report(NUMBERS[name], build="0" * 64), report(NUMBERS[name], seen=0)):
-                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, "p75", BUILD, FOUND)), name)
+                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, "p75", BUILD, EPISODES, FOUND)), name)
 
     def test_a_failed_and_a_waiting_claim_together_fail(self):
         self.assertEqual(1, gate.code(self.run_gate(panel=None, missing=report({}, [fault("voice", "placeholder")]))))

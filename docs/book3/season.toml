@@ -13,8 +13,8 @@ why = "One player who cannot go on is one too many, however rare the road."
 from = "docs/budgets.md | Episode media, average | 1"
 
 [episode_bytes]
-value = 24000000
-why = "Three times the mean: one episode may carry two films and a room, if the others are lighter. It loads in a minute on a slow line of 3 Mbit."
+value = 16777216
+why = "Decision 30: one episode alone may reach 16 MiB, if the others are lighter. It loads in 45 seconds on a slow line of 3 Mbit."
 
 [season_bytes]
 value = 100000000

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SEASON = "docs/book3/season.toml"
 # docs/budgets.md counts in thousands: its 15 MB are the 15000000 bytes of docs/book1/slice.toml.
 UNITS = {"KB": 1000, "MB": 1_000_000, "ms": 1, "percent": 1, "": 1}
-EPISODE = re.compile(r"episode_bytes_(\d+)")
+EPISODE = re.compile(r"episode_bytes_([1-9]\d*)")
 
 
 def value(cell):
@@ -49,19 +49,22 @@ def limits(data, read):
         number = own if place is None else follow(place, read)
         if number is None:
             faults.append(f"{name}: nothing at '{place}'")
+        elif not reports.is_number(number):
+            faults.append(f"{name}: {number!r} is no limit")
         else:
             found[name] = number
     return found, faults
 
 
-def weigh(claim, found):
-    """The claim about the weights. [claim] is what season_reports says of media.json."""
+def weigh(claim, found, episodes):
+    """The claim about the weights of all [episodes]. [claim] is what season_reports says of media.json."""
     if claim.report is None:
         return claim
     weights = {int(match[1]): size for name, size in claim.report["numbers"].items() if (match := EPISODE.fullmatch(name))}
-    if not weights or sorted(weights) != list(range(1, max(weights) + 1)):
+    if not weights or sorted(weights) != list(range(1, episodes + 1)):
         word = reports.FAILED if claim.word == reports.FAILED else reports.WAITING
-        return reports.Claim(word, (*claim.reasons, "media: an episode without a weight"), claim.report)
+        weighed = ", ".join(map(str, sorted(weights))) or "none"
+        return reports.Claim(word, (*claim.reasons, f"media: of {episodes} episodes these have a weight: {weighed}"), claim.report)
     whole = sum(weights.values())
     measured = [(f"episode {number}", size, "episode_bytes") for number, size in sorted(weights.items())]
     measured += [(f"the mean of {len(weights)} episodes", whole / len(weights), "episode_mean_bytes"), ("the season", whole, "season_bytes")]
@@ -78,7 +81,7 @@ def main(argv):
     print("\n".join(faults or (f"{name}: {number:g}" for name, number in found.items())))
     if faults or not argv:
         return 1 if faults else 0
-    claim = weigh(reports.claims(*reports.build_of(argv[0]))["media"], found)
+    claim = weigh(reports.claims(*reports.build_of(argv[0]))["media"], found, reports.episodes_of(argv[0]))
     print("\n  ".join((claim.word, *claim.reasons)))
     return {reports.PASSED: 0, reports.FAILED: 1}.get(claim.word, 2)
 

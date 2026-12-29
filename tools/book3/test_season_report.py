@@ -3,7 +3,7 @@ import unittest
 
 import season_gate as gate
 import season_report
-from test_season_gate import BUILD, FOUND, NUMBERS, SHEET, fault, files, report
+from test_season_gate import BUILD, EPISODES, FOUND, NUMBERS, SHEET, fault, files, report
 
 PAGE = """# p75, build 3f9a01c2d4e5, 2027-01-14
 
@@ -47,7 +47,7 @@ FAILED: 8 passed, 1 failed, 1 waiting.
 
 
 def page(debts=None, **changed):
-    return season_report.page(gate.results(files(**changed), SHEET, "p75", BUILD, FOUND), debts, "p75", BUILD, "2027-01-14")
+    return season_report.page(gate.results(files(**changed), SHEET, "p75", BUILD, EPISODES, FOUND), debts, "p75", BUILD, "2027-01-14")
 
 
 class SeasonReportTest(unittest.TestCase):

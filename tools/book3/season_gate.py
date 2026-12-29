@@ -82,14 +82,14 @@ def reached(claim, found):
     return Claim(WAITING if hope >= wanted else FAILED, (text,), claim.report)
 
 
-def results(files, sheet, title, build, found):
+def results(files, sheet, title, build, episodes, found):
     """Every claim of the gate. [files] is what the reports hold, by name, and None where there is none."""
     read = {name: reports.judge(name, files.get(name), title, build) for name in NAMES}
     known = endings.ids(read["campaign"].report) if read["campaign"].report else []
     phone = {key: found[limit] for key, limit in PHONE.items()}
     return [
         Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", read["missing"]),
-        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(read["media"], found)),
+        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(read["media"], found, episodes)),
         Result("endings", "every ending has a road", "S15", read["endings"]),
         Result("campaign", "robots walk every road and are never stuck", "this computer: :sim:seasonCampaign", walked(read["campaign"], found)),
         Result("by-hand", "a person has reached every ending", "a person with a phone, see docs/book3/endings.md", endings.judge(sheet, known, title, build)),
@@ -106,7 +106,7 @@ def load(compiled):
         return [], faults
     files = {name: reports.FOLDER / f"{name}.json" for name in NAMES}
     texts = {name: file.read_text() if file.is_file() else None for name, file in files.items()}
-    return results(texts, endings.SHEET.read_text(encoding="utf-8"), *reports.build_of(compiled), found), []
+    return results(texts, endings.SHEET.read_text(encoding="utf-8"), *reports.build_of(compiled), reports.episodes_of(compiled), found), []
 
 
 def code(found):
