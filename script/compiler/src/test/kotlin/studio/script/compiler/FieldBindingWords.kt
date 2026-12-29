@@ -39,6 +39,7 @@ internal val FIELD_BINDING =
 
     [[field]]
     at = "Which minute do you keep"
+    purpose = "He sees the plate himself." # watch
     [field.watch]
     clip = "lane-view"
     fps = 24
@@ -82,6 +83,7 @@ internal val FIELD_BINDING =
 
     [[field]]
     at = "Where does he go"
+    purpose = "He learns the way to the shed."
     [field.walk]
     plan = "market"
     sight = 1
@@ -116,6 +118,7 @@ internal val FIELD_BINDING =
 
     [[field]] # raid
     at = "Who stands where" # scene
+    purpose = "He decides who is held."
     [field.raid]
     plan = "shed"
     [field.raid.doors]

@@ -22,6 +22,7 @@ targets = ["order()"]
 
 [[field]]
 at = "Who stands where"
+purpose = "What it costs is his own doing."
 [field.raid]
 plan = "shed"
 [field.raid.doors]
@@ -45,6 +46,9 @@ on = "open.yard"
 sign = "Desk"
 line = "The yard door stands open."
 ```
+
+`purpose` says why the story has to go outside here. It is asked of every scene, no player ever reads it, and it is what somebody who approves the
+scene looks at. The third watch, walk or raid of a season is not refused, but the compiler names its line.
 
 ## The order
 

@@ -84,6 +84,29 @@ internal class FieldBindingTest {
         assertEquals(listOf(evenings.evening(TWO)), evenings.filter { FieldTable.TABLE.of(it) != null })
     }
 
+    /** Two of a kind are quiet. The third one of the season is named where it stands, and nothing is refused. */
+    @Test
+    fun theThirdSceneOfOneKindIsNamed() {
+        val line = "! 08:58 · Bus · Line 7 is on time."
+        val twice =
+            fieldTitle(BINDING)
+                .change("seasons/s1/e2.story", line to "$FIELD_STORY\n$line")
+                .write("seasons/s1/e2.bind.toml", FIELD_BINDING)
+        assertEquals(emptyList(), twice.often())
+        val last = "! 09:00 · Bus · Line 7 runs again."
+        val thrice =
+            twice
+                .change("seasons/s1/e4.story", last to "$FIELD_STORY\n$last")
+                .write("seasons/s1/e4.bind.toml", FIELD_BINDING)
+                .often()
+        val rows = FIELD_BINDING.lines().withIndex().filter { it.value.startsWith("[[field]]") }.map { it.index.inc() }
+        assertEquals(rows.map { "e4.bind.toml:$it" }, thrice.map { it.substringBefore(' ') })
+        assertContains(thrice.last(), "raid number 3")
+    }
+
+    private fun WrittenTitle.often(): List<String> =
+        season().problems.filter { it.severity == Severity.WARNING && "in a season" in it.message }.map { it.shown() }
+
     @Test
     fun everyMistakeIsNamedAtItsOwnLine() {
         val unseen =
@@ -228,6 +251,7 @@ internal class FieldBindingTest {
                 Mistake("clip = \"lane-view\"", "clip = \"Lane view\"", "Lane view", "small letters"),
                 Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
                 Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
+                Mistake("purpose = \"He sees the plate himself.\" # watch", "purpose = \" \"", "purpose = \" \"", "what the story needs"),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),
                 Mistake("to = 199", "to = 180", "[[field.watch.window]] # wheel", "81 frames", "96"),
                 Mistake("to = 199", "to = 99", "[[field.watch.window]] # wheel", "ends before it begins"),

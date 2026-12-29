@@ -49,7 +49,29 @@ internal fun fieldProblems(input: SeasonInput): List<Problem> =
     input.episodes.flatMap { episode ->
         val tree = input.tree.episodes.first { it.number == episode.pack.header.episode }
         FieldRules(episode, tree.bindings.overrides).check()
+    } + input.worn()
+
+/** The third time he does not go outside, he does the thing with the pictures again. */
+private fun SeasonInput.worn(): List<Problem> =
+    episodes
+        .flatMap { episode -> episode.scenes().mapIndexed { row, scene -> scene.kind() to episode.sceneLine(row) } }
+        .groupBy({ it.first }, { it.second })
+        .filterKeys { it != null }
+        .flatMap { (kind, lines) ->
+            lines.withIndex().drop(OFTEN).map { (index, line) ->
+                Problem(ProblemCode.BIND_FIELD_INVALID, Severity.WARNING, "This is $kind number ${index.inc()}. $WORN", line)
+            }
+        }
+
+private fun FieldSpec.kind(): String? =
+    when {
+        watch != null -> "watch"
+        walk != null -> "walk"
+        raid != null -> "raid"
+        else -> null
     }
+
+private fun LoweredEpisode.sceneLine(row: Int): SourceRef = checkNotNull(tables.of(FieldSpecs.TABLE)).at("field[$row]")
 
 private fun LoweredEpisode.scenes(): List<FieldSpec> =
     tables
@@ -278,7 +300,9 @@ private fun Degree.words() = name.lowercase()
 private const val TOOL = "field"
 private const val FIRST = 0
 private const val ONE = 1
+private const val OFTEN = 2
 private const val MOST = 20_000
+private const val WORN = "Twice in a season is an evening he remembers, more is a habit. Ask whether the story needs it."
 private const val BARE = "The tool 'field' needs a scene. Write a [[field]] with the first words of this question."
 private const val NO_SCENE =
     "This is no question with the tool 'field'. Write present = \"tool\" and tool = \"field\" in its [[choice]]."

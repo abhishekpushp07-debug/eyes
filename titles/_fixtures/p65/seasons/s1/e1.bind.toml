@@ -17,6 +17,7 @@ targets = ["order()"]
 
 [[field]]
 at = "Which pictures do you keep"
+purpose = "He is the one who sees the face, or does not."
 [field.watch]
 clip = "yard-gate"
 fps = 24
@@ -66,6 +67,7 @@ onTimeout = true
 
 [[field]]
 at = "Where does he go"
+purpose = "The shed is found on foot and not in a message."
 [field.walk]
 plan = "market"
 sight = 2
@@ -131,6 +133,7 @@ targets = ["order()"]
 
 [[field]]
 at = "Who stands where"
+purpose = "What it costs is his own doing."
 [field.raid]
 plan = "shed"
 [field.raid.doors]

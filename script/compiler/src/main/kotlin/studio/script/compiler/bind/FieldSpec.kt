@@ -26,10 +26,14 @@ internal data class FieldSpecs(
     }
 }
 
-/** [at] is the question. One of the three blocks says what kind of scene it is. */
+/**
+ * [at] is the question. One of the three blocks says what kind of scene it is. [purpose] is why the story has to go
+ * outside here. It stays with the writer and is in no pack.
+ */
 @Serializable
 internal data class FieldSpec(
     val at: StoryLine,
+    val purpose: String = "",
     val watch: WatchSpec? = null,
     val walk: WalkSpec? = null,
     val raid: RaidSpec? = null,
@@ -113,7 +117,8 @@ internal class FieldFault(
 /** What cannot be right however the player decides. */
 internal fun FieldSpec.faults(): List<FieldFault> {
     val mute = call.indices.filter { call[it].line.isBlank() }
-    return watch?.faults().orEmpty() + walk?.faults().orEmpty() + raid?.faults().orEmpty() +
+    return listOfNotNull(FieldFault("purpose", NO_PURPOSE).takeIf { purpose.isBlank() }) +
+        watch?.faults().orEmpty() + walk?.faults().orEmpty() + raid?.faults().orEmpty() +
         mute.map { FieldFault("call[$it].line", "This call is only a sound. Write what is said.") }
 }
 
@@ -235,6 +240,7 @@ internal fun near(
 
 private const val FIRST = 0
 private const val ONE = 1
+private const val NO_PURPOSE = "Write what the story needs this scene for: purpose = \"...\". A chat would be shorter."
 private const val NO_CUE = "The cue is empty, so the right way could only be guessed. Write what he can be seen to do."
 private const val UNSEEN =
     "No sight tells of this window, so nobody can keep it who plays in words. Write a [[field.watch.sight]] in it."
