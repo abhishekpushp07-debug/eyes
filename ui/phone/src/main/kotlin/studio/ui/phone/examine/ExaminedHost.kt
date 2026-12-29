@@ -26,7 +26,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
+import studio.engine.phone.CustodyLine
 import studio.engine.phone.Examination
+import studio.engine.phone.custody
 import studio.engine.phone.endExamination
 import studio.engine.phone.examination
 import studio.engine.session.Intent
@@ -55,7 +57,7 @@ public fun examinedPhone(
             if (visit == null) null else ExamGate { session.intent(Intent.Look(session.state.value.playback, it)) }
         }
     CompositionLocalProvider(LocalExamGate provides gate) {
-        tapedPhone(visit, title, phone)
+        tapedPhone(session, title, visit, phone)
     }
     val shown = visit
     if (gate != null && shown != null) {
@@ -68,24 +70,22 @@ public fun examinedPhone(
 /** The strip lies on top, so the phone below starts lower. Its page covers the phone and hides nothing of the strip. */
 @Composable
 private fun tapedPhone(
-    visit: Examination?,
+    session: TitleSession,
     title: TitlePack,
+    visit: Examination?,
     phone: @Composable () -> Unit,
 ) {
     var page by remember(visit?.exam) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         if (visit != null) {
-            examStrip(
-                StripFace(visit.note(title), visit.left, visit.over),
-                { page = !page },
-                Modifier.safeTop(),
-            )
+            examStrip(StripFace(visit.note(title), visit.left, visit.exam.cost), { page = !page }, Modifier.safeTop())
         }
         Box(if (visit == null) Modifier.weight(FILL) else Modifier.weight(FILL).consumeWindowInsets(top())) {
             phone()
             if (visit != null && page) {
                 PageBackHandler { page = false }
-                custodyPage(visit.rows(title, Studio.lexicon), Modifier.fillMaxSize())
+                val opened = remember(visit) { session.opened(title) }
+                custodyPage(visit.note(title), opened.map { it.row(Studio.lexicon) }, Modifier.fillMaxSize())
             }
         }
     }
@@ -145,34 +145,20 @@ private fun Examination.note(title: TitlePack): String {
         .orEmpty()
 }
 
-private fun Examination.rows(
-    title: TitlePack,
-    words: Lexicon,
-): List<CustodyRow> =
-    looks.map { look ->
-        val name =
-            when (val thing = look.target) {
-                is Target.Thread -> {
-                    title.cast.threads
-                        .firstOrNull { it.id == thing.id }
-                        ?.title
-                }
-
-                is Target.File -> {
-                    title.files
-                        ?.files
-                        ?.firstOrNull { it.id == thing.id }
-                        ?.details
-                        ?.name
-                        ?: words.text(P58Words.PHOTO)
-                }
-
-                else -> {
-                    null
-                }
-            }
-        CustodyRow(look.at.clock.format(), name)
+/** The page belongs to the frame on the screen. One that was overtaken while it was read is read again. */
+private fun TitleSession.opened(title: TitlePack): List<CustodyLine> {
+    while (true) {
+        val frame = state.value
+        val lines = custody(frame, title)
+        if (state.value === frame) return lines
     }
+}
+
+/** A picture without a name goes by its day, as in the gallery. A wrong code is said without its digits. */
+private fun CustodyLine.row(words: Lexicon): CustodyRow {
+    val picture = listOfNotNull(words.text(P58Words.PHOTO), taken?.date?.format()).joinToString()
+    return CustodyRow(at.clock.format(), name ?: picture.takeIf { kind == CustodyLine.Kind.PICTURE })
+}
 
 private const val FILL = 1f
 private const val MOMENT_MS = 1_500L

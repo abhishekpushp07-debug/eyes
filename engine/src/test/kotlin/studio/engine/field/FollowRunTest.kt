@@ -122,6 +122,14 @@ class FollowRunTest {
         }
     }
 
+    @Test
+    fun `a step names a person only where somebody noticed`() {
+        fun who(vararg taken: String) = lane.play(steps(*taken))?.steps?.map { it.who }
+        assertEquals(listOf(null, "the seller", null, "the porter"), who("left.far", "right.near", "left.near"))
+        assertEquals(listOf(null, null, null), who("left.near", "right.far", "left.far"))
+        assertEquals(listOf(null, null, null), who("left.near", "left.far", "left.far"))
+    }
+
     private companion object {
         const val ONCE = 1
         const val TWICE = 2

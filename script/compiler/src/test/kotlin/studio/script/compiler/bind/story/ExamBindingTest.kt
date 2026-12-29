@@ -73,6 +73,6 @@ class ExamBindingTest {
     @Test
     fun `a title without an examination has neither table`() {
         val plain = ExamTitle(script = DAY_BEFORE, bind = "")
-        assertEquals(setOf("phones"), pack(plain.copy(files = emptyMap())).tables.keys)
+        assertEquals(emptySet(), pack(plain.copy(files = emptyMap())).tables.keys)
     }
 }

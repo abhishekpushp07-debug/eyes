@@ -17,6 +17,7 @@ public object P58Words {
     public const val STRIP_LAST: String = "photos.strip.last"
     public const val STRIP_OVER: String = "photos.strip.over"
     public const val STRIP_OPEN: String = "photos.strip.open"
+    public const val STRIP_COST: String = "photos.strip.cost"
     public const val CUSTODY: String = "photos.custody"
     public const val CUSTODY_NONE: String = "photos.custody.none"
     public const val CUSTODY_TRY: String = "photos.custody.try"
@@ -30,6 +31,10 @@ public object P58Words {
     public const val CLIP: String = "photos.clip"
     public const val BURST: String = "photos.burst"
     public const val COUNT: String = "photos.count"
+    public const val SHUT: String = "photos.shut"
+    public const val UNOPENED: String = "photos.unopened"
+    public const val FRAME: String = "photos.frame"
+    public const val SPOT: String = "photos.spot"
     public const val COUNT_ONE: String = "photos.count.one"
     public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
@@ -79,6 +84,12 @@ public object P58Words {
             STRIP_LAST to Line("1 min bacha", "1 मिनट बचा", "1 min left"),
             STRIP_OVER to
                 Line("Time khatam. Yeh page padh lo", "समय ख़त्म। यह पन्ना पढ़ लो", "Time is up. Finish this page"),
+            STRIP_COST to
+                Line(
+                    "Chat {chat}, kaagaz {paper}, photo {picture} min",
+                    "चैट {chat}, काग़ज़ {paper}, फ़ोटो {picture} मिनट",
+                    "Chat {chat}, paper {paper}, photo {picture} min",
+                ),
             STRIP_OPEN to Line("Kya khola, dekho", "क्या खोला, देखो", "See what was opened"),
             CUSTODY to Line("Is phone pe kya khola", "इस फ़ोन पर क्या खोला", "Opened on this phone"),
             CUSTODY_NONE to Line("Abhi kuch nahi khola", "अभी कुछ नहीं खोला", "Nothing yet"),
@@ -93,6 +104,11 @@ public object P58Words {
             CLIP to Line("Clip", "क्लिप", "Clip"),
             BURST to Line("{count} photos ek saath", "{count} फ़ोटो एक साथ", "{count} photos in one go"),
             COUNT to Line("{name}, {count} photos", "{name}, {count} फ़ोटो", "{name}, {count} photos"),
+            SHUT to Line("{name}, lock hai", "{name}, लॉक है", "{name}, locked"),
+            UNOPENED to Line("Yeh photo nahi khul rahi", "यह फ़ोटो नहीं खुल रही", "This photo can't be opened"),
+            FRAME to
+                Line("{count} mein se photo {number}", "{count} में से फ़ोटो {number}", "Photo {number} of {count}"),
+            SPOT to Line("Yeh jagah", "यह जगह", "This spot"),
             COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
             LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),

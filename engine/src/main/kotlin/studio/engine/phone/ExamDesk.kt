@@ -2,6 +2,7 @@ package studio.engine.phone
 
 import studio.engine.session.SessionState
 import studio.engine.vm.matchingOption
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
@@ -40,15 +41,15 @@ internal fun SessionState.askedLock(): LockDef? {
 
 internal fun EpisodePack.question(lock: LockDef): Int? = (ops.getOrNull(lock.ask) as? Op.Ask)?.interaction
 
-/** The right code opens the door and is nobody's mistake. What fingers cannot enter here is no try. */
+/** Only the right code is nobody's mistake. A wrong one costs its minutes, whether the writer has an answer for it or not. */
 private fun LockDef.missed(
     frame: SessionState,
     typed: Target.Text,
 ): Target? {
     val pack = frame.view.pack ?: return null
     val question = pack.question(this)?.let(pack.interactions::getOrNull) ?: return null
-    if (!pad.takes(typed.folded) || question.matchingOption(typed) != null) return null
-    return wrongTry(typed.folded)
+    val opens = question.matchingOption(typed)?.let { question.options[it].result == ChoiceResult.RIGHT } == true
+    return if (opens || !pad.takes(typed.folded)) null else wrongTry(typed.folded)
 }
 
 internal const val UNLOCK: String = "unlock"

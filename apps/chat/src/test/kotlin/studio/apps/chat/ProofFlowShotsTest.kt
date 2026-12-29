@@ -14,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.media.mediaSender
 import studio.engine.director.Pace
 import studio.engine.query.selectors
 import studio.engine.session.Intent
@@ -29,6 +28,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig

@@ -36,6 +36,7 @@ public data class SettleTarget(
 public class ZoomGeometry(
     public val contentSize: ImagePoint,
     public val viewport: ImagePoint,
+    private val limit: Float = MAX_ZOOM,
 ) {
     public val center: ImagePoint = viewport * HALF
     public val fitted: ImagePoint = fit(contentSize, viewport)
@@ -63,7 +64,7 @@ public class ZoomGeometry(
             dismissal = (dismissal + pan.y).coerceIn(-viewport.y, viewport.y)
             return
         }
-        val next = (scale * zoom).coerceIn(FIT, MAX_ZOOM)
+        val next = (scale * zoom).coerceIn(FIT, limit)
         val proposed = anchoredOffset(centroid, next) + pan
         if (!proposed.finite) return
         dismissal = ZERO
@@ -125,17 +126,19 @@ public class ZoomGeometry(
         return ImagePoint(ease(excess.x), ease(excess.y))
     }
 
-    private companion object {
-        const val ZERO = 0f
-        const val HALF = 0.5f
-        const val FIT = 1f
-        const val DOUBLE_TAP = 2f
-        const val MAX_ZOOM = 3f
-        const val FLING_SECONDS = 0.16f
-        const val DISMISS_FRACTION = 0.22f
-        const val STRETCH_LIMIT = 18f
+    public companion object {
+        /** What a viewer allows that does not ask for more. */
+        public const val MAX_ZOOM: Float = 3f
 
-        fun fit(
+        private const val ZERO = 0f
+        private const val HALF = 0.5f
+        private const val FIT = 1f
+        private const val DOUBLE_TAP = 2f
+        private const val FLING_SECONDS = 0.16f
+        private const val DISMISS_FRACTION = 0.22f
+        private const val STRETCH_LIMIT = 18f
+
+        private fun fit(
             source: ImagePoint,
             frame: ImagePoint,
         ): ImagePoint {

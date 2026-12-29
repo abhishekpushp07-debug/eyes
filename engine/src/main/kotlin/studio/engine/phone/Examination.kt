@@ -2,7 +2,6 @@ package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
 import studio.engine.director.RevealedWorld
-import studio.engine.director.TimePolicy
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -24,7 +23,10 @@ import studio.script.model.story.LockTable
 public data class Examination(
     val exam: Exam,
     val since: StoryInstant,
-    /** Story minutes in the purse at this player's pace. Null: the phone stays as long as the story leaves it here. */
+    /**
+     * Story minutes in the purse. Looks spend them and time never does, so they are the same for every player, also for
+     * one who plays without time limits. Null: the phone stays as long as the story leaves it here.
+     */
     val given: Int?,
     val spent: Int,
     /** Every first look, in order. A look that costs more than is left was still a look. */
@@ -74,7 +76,7 @@ internal fun SessionState.examination(
     return Examination(
         exam = exam,
         since = since,
-        given = exam.minutes?.at(director.timePolicy),
+        given = exam.minutes,
         spent = seen.sumOf { minutes.of(it.target) },
         looks = seen,
         locked = locksOf(pack).any { it.before == LockDef.Door.Phone(hand.phone) && !opened(it) },
@@ -84,13 +86,6 @@ internal fun SessionState.examination(
 /** The minute at which the phone came. One that lay there when the episode began has no row that says when. */
 internal fun RevealedWorld.start(hand: Phones.Hand): StoryInstant =
     hand.at ?: openingMinute ?: StoryInstant(checkNotNull(episodeDate), StoryClock(MIDNIGHT))
-
-private fun Int.at(pace: TimePolicy): Int? =
-    when (pace) {
-        TimePolicy.Standard -> this
-        TimePolicy.Extended -> this * LONGER
-        TimePolicy.Untimed -> null
-    }
 
 internal fun locksOf(pack: EpisodePack): List<LockDef> =
     LockTable.TABLE
@@ -124,5 +119,4 @@ internal fun SessionState.examTimeout(examination: Examination?): Input.Timeout?
 }
 
 private const val ON_TIMEOUT = "onTimeout"
-private const val LONGER = 3
 private const val MIDNIGHT = 0

@@ -12,7 +12,10 @@ import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.Turn
+import studio.script.compiler.sem.StoryNote
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
@@ -33,7 +36,11 @@ internal fun StoryLine.isBefore(line: StoryLine): Boolean = earlier.compare(this
 internal class Showings(
     private val input: SeasonInput,
 ) {
-    val stories: Map<Int, PhoneStory> = input.episodes.associate { it.pack.header.episode to PhoneStory(it) }
+    val stories: Map<Int, PhoneStory> =
+        input.episodes.associate {
+            it.pack.header.episode to
+                PhoneStory(it, input.first(it))
+        }
     val files: FileDeclarations? = input.source.fileDeclarations().getOrNull()
 
     /** Whether the player has read all of it, whatever road brought him to [line]. */
@@ -168,4 +175,10 @@ internal class Showings(
         const val FIRST = 0
         val NOWHERE = SourceRef("files.toml", FIRST.inc())
     }
+}
+
+/** The phone that an episode begins with. The table that says so is made after the rules. */
+private fun SeasonInput.first(episode: LoweredEpisode): Turn? {
+    val notes = tree.episodes.firstOrNull { it.number == episode.pack.header.episode }?.story ?: return null
+    return notes.notes<StoryNote.Phone>().firstNotNullOfOrNull { source.phones?.turn(it.note) }
 }

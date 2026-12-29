@@ -81,7 +81,7 @@ class PhotoRowsTest {
         assertEquals(listOf(null, null, "×5", "1:12", null), pictures.map(Picture::badge))
         val said = listOf("Photo", "Screenshot", "Photo, 5 photos in one go", "Clip, 1:12", "Clip")
         assertEquals(said, pictures.map { it.spoken(words) })
-        val described = Picture("f", Photo.Kind.PHOTO, persistentListOf(frame("f", alt = "A gate at night")))
-        assertEquals("A gate at night", described.spoken(words))
+        val gate = picture("f").held.copy(frames = persistentListOf(frame("f", alt = "A gate at night")))
+        assertEquals("A gate at night", Picture(gate).spoken(words))
     }
 }

@@ -38,10 +38,14 @@ class PhotosShotsTest {
         }
 
     private fun gallery(count: Int): Gallery {
-        val all = pictures(count)
-        val family = AlbumShelf("family", "Family", PhotoRows(all.filterIndexed { index, _ -> index % 3 == 0 }))
-        val work = AlbumShelf("work", "Things to print before the end of the month", PhotoRows(all.take(1)))
-        return Gallery(PhotoRows(all), if (count > 1) persistentListOf(family, work) else persistentListOf())
+        val family = (0 until count).filter { it % 3 == 0 }
+        val albums =
+            mapOf(
+                "Family" to family,
+                "Things to print before the end of the month" to listOf(1),
+                "Private" to null,
+            )
+        return gallery(pictures(count), if (count > 1) albums else emptyMap())
     }
 
     private fun shoot(
@@ -53,7 +57,7 @@ class PhotosShotsTest {
     ) = Shot.capture("photos-$name", look) {
         StudioTheme(dark = look.dark, reduceMotion = true) {
             CompositionLocalProvider(LocalStudioLexicon provides Words.of(language)) {
-                photosScreen(gallery, Seat(0).apply { move { visit } }, PaintedPictures)
+                photosScreen(gallery, Seat().apply { move { visit } }, PaintedPictures)
             }
         }
     }
@@ -68,6 +72,6 @@ class PhotosShotsTest {
     @Test
     fun albums() {
         for (look in looks) shoot("albums", look, gallery(40), Visit(Place.Albums))
-        shoot("album", ShotConfig.PhoneSmall, gallery(40), Visit(Place.Album("family")), "hi")
+        shoot("album", ShotConfig.PhoneSmall, gallery(40), Visit(Place.Album("Family")), "hi")
     }
 }

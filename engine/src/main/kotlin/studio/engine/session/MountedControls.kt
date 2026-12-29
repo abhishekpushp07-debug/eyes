@@ -26,6 +26,7 @@ internal fun SessionState.viewAfter(
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.EditPage -> withDraft(intent, manifest)
         is Intent.CoachSeen -> withCoachSeen(intent)
+        is Intent.Watch -> withWatched(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
@@ -37,6 +38,13 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
     if (intent.playback != playback || status != SessionStatus.PLAYING) return viewState
     if (intent.seq <= START || intent.seq > view.revealed || intent.seq in player.dismissedNotices) return viewState
     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
+}
+
+/** A post is opened once and for all. */
+private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
+    val player = viewState.player
+    val open = status == SessionStatus.PLAYING && intent.playback == playback && player.watched.size < MAX_ENTRIES
+    return if (open) viewState.copy(player = player.copy(watched = player.watched.adding(intent.id))) else viewState
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {

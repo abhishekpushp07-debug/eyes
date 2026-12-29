@@ -67,7 +67,7 @@ internal class ExaminationTest {
             val frame = time.director.state.value
 
             fun given(pace: TimePolicy) = frame.copy(director = frame.director.copy(timePolicy = pace)).after()?.given
-            assertEquals(listOf(40, 120, null), TimePolicy.entries.map(::given))
+            assertEquals(listOf(40, 40, 40), TimePolicy.entries.map(::given), "Looks spend it, not time")
         }
         sample.open(sample.episode(sample.exam(minutes = null))).use { time ->
             assertNull(

@@ -3,7 +3,6 @@ package studio.engine.phone
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
-import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.query.lockView
@@ -79,6 +78,23 @@ internal class ExamSessionTest {
     }
 
     @Test
+    fun aWrongCodeThatTheWriterHasAnAnswerForCostsTheSame() {
+        for (way in listOf(Input.Submit(LOCK, Target.Text(ExamSample.GUESS)), Input.Choose(LOCK, GUESSED))) {
+            sample.open(sample.episode(lock = sample.lock())).use { time ->
+                val session = time.director
+                val before = session.journal.inputs.size
+                session.playFrom(session.state.value, way) { taken, _ -> assertTrue(taken) }
+                time.advanceUntilIdle()
+                val tried =
+                    session.state.value.looks
+                        .map { it.target.triedAt(sample.lock()) }
+                assertEquals(listOf<String?>(ExamSample.GUESS), tried, "$way")
+                assertEquals(before + 1, session.journal.inputs.size)
+            }
+        }
+    }
+
+    @Test
     fun nothingThatTheOwnerCouldNoticeIsTaken() {
         sample.open(sample.episode()).use { time ->
             val session = time.director
@@ -114,19 +130,13 @@ internal class ExamSessionTest {
     private fun SaveRig.atTheLock(): TitleSession =
         open().also { session ->
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            time.advance(A_WHILE)
-            while (session.state.value.director.mode == DirectorMode.WAITING_FOCUS) {
-                val screen = session.state.value.director
-                val next = screen.notices.last()
-                session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(next.context))
-                time.advance(A_WHILE)
-            }
+            goOn(session)
         }
 
     private fun minute(entry: LookEntry) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
-        const val A_WHILE = 60_000L
+        const val LOCK = 0
+        const val GUESSED = 1
     }
 }

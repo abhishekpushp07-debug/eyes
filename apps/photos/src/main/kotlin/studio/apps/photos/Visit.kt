@@ -21,10 +21,16 @@ internal sealed interface Place {
     }
 }
 
+/** The picture that lies open, and which of its frames when it is a burst. */
+internal data class Open(
+    val picture: String,
+    val frame: Int = 0,
+)
+
 /** Where the player stands in the app. It lives as long as the playback, so that he returns to the picture he left. */
 internal data class Visit(
     val place: Place = Place.Newest,
-    val open: String? = null,
+    val open: Open? = null,
     private val spots: PersistentMap<Place, Spot> = persistentMapOf(),
 ) {
     val spot: Spot? get() = spots[place]
@@ -34,7 +40,7 @@ internal data class Visit(
 
     fun go(to: Place): Visit = copy(place = to, open = null)
 
-    fun look(picture: String?): Visit = copy(open = picture)
+    fun look(at: Open?): Visit = copy(open = at)
 
     /** The grid says where it stood when it leaves the screen, which is after the player has gone on. */
     fun keep(
@@ -49,6 +55,6 @@ internal data class Visit(
     ): Visit {
         val here = place
         if (here is Place.Album && here.id !in albums) return go(Place.Albums)
-        return if (open == null || rows.page(open) != null) this else copy(open = null)
+        return if (open == null || rows.page(open.picture) != null) this else copy(open = null)
     }
 }

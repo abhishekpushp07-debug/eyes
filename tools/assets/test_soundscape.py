@@ -1,0 +1,78 @@
+"""Same score, same bytes; the hum breaks at a cut only; a layer is silent where its score is silent."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+
+import numpy as np
+
+import soundscape
+
+SCORES = sorted((Path(__file__).resolve().parents[2] / "titles/_fixtures/p62/sound").glob("*.toml"))
+TURN = soundscape.RATE // 50  # samples in one turn of the mains, 20 ms
+
+
+def turns(room):
+    """How far the 50 Hz of a room jumps from one 20 ms to the next, in radians."""
+    whole = room[:len(room) // TURN * TURN, 0].reshape(-1, TURN) @ np.exp(-2j * np.pi * np.arange(TURN) / TURN)
+    return np.abs(np.angle(whole[1:] * whole[:-1].conj()))
+
+
+class SoundscapeTest(unittest.TestCase):
+    def test_same_score_same_bytes(self):
+        self.assertTrue(SCORES)
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            for folder in (one, two):
+                for score in SCORES:
+                    subprocess.run([sys.executable, soundscape.__file__, score, "--out", folder], check=True,
+                                   stdout=subprocess.DEVNULL)
+            made = sorted(path.name for path in Path(one).iterdir())
+            self.assertEqual(3 * len(SCORES), len(made))
+            for name in made:
+                self.assertEqual(Path(one, name).read_bytes(), Path(two, name).read_bytes(), name)
+
+    def test_hum_breaks_at_the_cut_and_nowhere_else(self):
+        for name in ("porch", "stair"):  # their tones are all multiples of the mains and leave its turn alone
+            score = tomllib.loads((SCORES[0].parent / f"{name}.toml").read_text("utf-8"))
+            layers, _ = soundscape.render(score)
+            self.assertEqual(1, len({len(sound) for sound in layers.values()}))
+            jumps = (np.flatnonzero(turns(layers["room"]) > .3) + 1) * TURN / soundscape.RATE
+            cuts = [cut["at"] for cut in score.get("cut", ())]
+            self.assertEqual(bool(cuts), bool(len(jumps)))
+            for jump in jumps:
+                self.assertLessEqual(min(abs(jump - cut) for cut in cuts), .02)
+
+    def test_silent_where_the_score_is_silent(self):
+        first, last = soundscape.RATE, round(2.6 * soundscape.RATE)
+        for kind in soundscape.KINDS:
+            for layer in soundscape.LAYERS:
+                sound = soundscape.render({"length": 4, layer: [{"kind": kind, "at": 1, "for": 1.6}]})[0][layer]
+                self.assertFalse(sound[:first].any() or sound[last:].any(), kind)
+                self.assertTrue(np.abs(sound[first:last]).max() > 50, kind)
+
+    def test_sides(self):
+        sound = soundscape.render({"length": 2, "voice": [{"kind": "babble", "side": -1}]})[0]["voice"]
+        self.assertEqual(2, sound.shape[1])
+        self.assertTrue(sound[:, 0].any())
+        self.assertFalse(sound[:, 1].any())
+
+    def test_a_wrong_score_says_what_is_wrong(self):
+        voice = [{"kind": "babble"}]
+        for told, score in {
+            "kind is one of": {"length": 2, "voice": [{"kind": "song"}]},
+            "unknown pitch": {"length": 2, "voice": [{"kind": "babble", "pitch": 3}]},
+            "unknown music": {"length": 2, "music": voice},
+            "length = nan": {"length": float("nan"), "voice": voice},
+            "length = None": {"voice": voice},
+            "runs over the end": {"length": 2, "voice": voice, "cut": [{"at": 1.5, "drop": .45}]},
+            "two cuts touch": {"length": 9, "voice": voice, "cut": [{"at": 1, "drop": 1}, {"at": 1.5, "drop": 1}]},
+            "too loud": {"length": 2, "voice": [{"kind": "babble", "level": 0}]},
+        }.items():
+            with self.assertRaisesRegex(ValueError, told):
+                soundscape.render(score)
+
+
+if __name__ == "__main__":
+    unittest.main()
