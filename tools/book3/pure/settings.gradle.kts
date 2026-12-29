@@ -14,7 +14,7 @@ rootProject.name = "studio-pure"
 rootProject.projectDir = root
 rootProject.buildFileName = "tools/book3/pure/root.gradle.kts"
 
-for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit")) {
+for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit", "desk", "panel")) {
     include(":$path")
     project(":$path").projectDir = root.resolve(path.replace(':', '/'))
 }
