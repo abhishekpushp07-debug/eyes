@@ -94,7 +94,7 @@ internal class CasePluginTest {
         }
 
     @Test
-    fun afterTheThirdRefusalTheWritersWaysStandUnderThePapersForEverybody() =
+    fun afterTheThirdRefusalTheWritersWaysStandThereAndLayTheirPapers() =
         table {
             for (paper in listOf(STRANGE, RIGHT, WRONG)) {
                 assertTrue(ways().isEmpty())
@@ -106,7 +106,11 @@ internal class CasePluginTest {
             assertEquals(listOf("Way 0", "Way 1"), ways())
             assertTrue(screen.nodes().any { name(STRANGE) in it.label }, "his table still lies there")
             screen.pick("Way 0")
-            pass(THINKS)
+            screen.advance(FRAME)
+            val shown = screen.nodes().map { it.label + it.description }
+            assertTrue(shown.any { name(RIGHT) in it } && shown.none { name(STRANGE) in it }, "$shown")
+            assertNotNull(phone.state.interaction, "He sees the papers of that way before the story goes on")
+            pass(THINKS + THINKS)
             assertNull(phone.state.interaction)
         }
 
