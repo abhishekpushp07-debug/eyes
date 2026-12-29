@@ -14,6 +14,7 @@ import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
@@ -187,7 +188,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
+        if (stops(input)) return
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -200,6 +201,14 @@ internal class SessionActor(
             loop.sync()
         }
         publish(accepted = true)
+    }
+
+    /** What never reaches the story. Only a full board needs a word. */
+    private fun stops(input: Input): Boolean {
+        if (output.current.stopsClock(input)) return true
+        val full = input is Input.SavePin && !output.current.hasPinRoom()
+        if (full) output.reject("Player pin limit reached")
+        return full
     }
 
     suspend fun publish(

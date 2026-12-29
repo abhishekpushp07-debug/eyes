@@ -14,6 +14,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import studio.engine.query.Field
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -64,23 +65,62 @@ private class FieldPlugin(
             return
         }
         key(place) {
-            val play = rememberSaveable(saver = fieldSaver { open(first, it) }) { memory[place] ?: open(first) }
+            val play =
+                rememberSaveable(saver = fieldSaver { open(first, frame, it) }) { memory[place] ?: open(first, frame) }
             SideEffect { memory[place] = play }
-            scene(play, question.prompt)
+            val run = remember(play.given, frame) { play.given?.let { Field.run(frame, it) } }
+            if (run == null) keep(play, frame)
+            show(play, run, question.prompt)
             // A phone that was busy refuses an answer without a word. The order stands, and the next frame brings it again.
-            LaunchedEffect(play.given, frame, host) { play.given?.let { deliver(it, frame, host) } }
+            val answer = play.given.takeIf { run != null && play.seen }
+            LaunchedEffect(answer, frame, host) { answer?.let { deliver(it, frame, host) } }
         }
     }
 
+    @Composable
+    private fun show(
+        play: FieldPlay,
+        run: Field.Run?,
+        prompt: String,
+    ) {
+        if (run != null && play is RaidDraft) {
+            LaunchedEffect(play.clock, run) { play.clock.run(run.end) }
+            runStage(play, run, remember(play) { plans(play.brief.plan) })
+        } else {
+            scene(play, prompt)
+        }
+    }
+
+    /** What is kept is the only truth. An order that was given is given again, and then it is shown again. */
     private fun open(
         first: Field.View,
-        saved: List<String> = emptyList(),
-    ): FieldPlay =
-        when (val brief = first.brief) {
-            is FieldBrief.Watch -> Watch.open(brief, session.state.value.view.storyClock, saved)
-            is FieldBrief.Follow -> Walk(Field.view(session.state.value, saved.order()) ?: first, ::step)
-            is FieldBrief.Raid -> RaidDraft(brief, saved.order().moves.associate { it.what to it.at })
+        frame: SessionState,
+        elapsedMs: Long = START,
+    ): FieldPlay {
+        val play =
+            when (val brief = first.brief) {
+                is FieldBrief.Watch -> Watch.open(brief, frame.view.storyClock, first.order, elapsedMs)
+                is FieldBrief.Follow -> Walk(first, ::step)
+                is FieldBrief.Raid -> RaidDraft(brief, first.order.moves.associate { it.what to it.at })
+            }
+        if (Field.run(frame, first.order) != null) play.give()
+        return play
+    }
+
+    /** After each step, and again with the next frame while the session has not taken it. */
+    @Composable
+    private fun keep(
+        play: FieldPlay,
+        frame: SessionState,
+    ) {
+        val given = play.given != null
+        val order = play.given ?: play.order
+        LaunchedEffect(order, given, frame) {
+            if (given || Field.view(frame)?.order != order) {
+                session.intent(Intent.KeepOrder(frame.playback, order, given))
+            }
         }
+    }
 
     @Composable
     private fun scene(
@@ -135,5 +175,9 @@ private class FieldPlugin(
         ToolControls(session, frame, host) { target ->
             Order.of(target)?.let { Field.view(frame, it) } != null
         }.submit(order.target())
+    }
+
+    private companion object {
+        const val START = 0L
     }
 }

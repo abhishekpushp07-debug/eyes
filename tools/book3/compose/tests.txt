@@ -3,6 +3,7 @@
 :surfaces studio/surfaces/ArgumentSample.kt
 :surfaces studio/surfaces/WallSample.kt
 :surfaces studio/surfaces/WallShotsTest.kt
+:surfaces studio/surfaces/grounds/CaseSample.kt
 :surfaces studio/surfaces/grounds/RefusalShotsTest.kt
 :surfaces studio/surfaces/HearingWords.kt
 :surfaces studio/surfaces/RecordPageShotsTest.kt
@@ -45,6 +46,7 @@
 :surfaces studio/surfaces/field/HouseSample.kt
 :surfaces studio/surfaces/field/RaidSceneTest.kt
 :surfaces studio/surfaces/field/RaidShotsTest.kt
+:surfaces studio/surfaces/field/RunShotsTest.kt
 :surfaces studio/surfaces/field/GateSample.kt
 :surfaces studio/surfaces/field/WatchSceneTest.kt
 :surfaces studio/surfaces/field/WatchShotsTest.kt
