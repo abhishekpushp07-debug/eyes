@@ -131,6 +131,24 @@ class RestorePurchasesTest {
         }
     }
 
+    @Test fun reentrantRetirementCannotOverwriteANewerSessionOrRunTwice() {
+        val sessions = RestorePurchases.Sessions()
+        val ended = mutableListOf<Int>()
+        lateinit var newest: RestorePurchases.Sessions.Session
+        val old = sessions.replace {
+            ended += 1
+            newest = sessions.replace { ended += 3 }
+        }
+        val skipped = sessions.replace { ended += 2 }
+        old.retire()
+        skipped.retire()
+        check(!old.current() && !skipped.current() && newest.current())
+        check(ended == listOf(1, 2))
+        newest.retire()
+        newest.retire()
+        check(!newest.current() && ended == listOf(1, 2, 3))
+    }
+
     @Test fun cancelledQueryCannotPublishEvenIfItReturnsNormally() = runBlocking {
         var reported = false
         val attempt = async {

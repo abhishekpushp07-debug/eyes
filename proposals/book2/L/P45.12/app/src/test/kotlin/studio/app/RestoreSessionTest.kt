@@ -112,6 +112,75 @@ class RestoreSessionTest {
         check(old.read().purchased().isEmpty() && replacement.read().purchased().isEmpty())
     }
 
+    @Test fun replacingProgressDuringPublicationPreservesTheStoreSession() = runBlocking {
+        publicationChange(account = false)
+    }
+
+    @Test fun replacingTheAccountDuringPublicationSuppressesTheFirstResult() = runBlocking {
+        publicationChange(account = true)
+    }
+
+    private suspend fun publicationChange(account: Boolean) {
+        val file = files.newFile("progress").toPath()
+        val before = byteArrayOf(4, 3, 6)
+        val restored = byteArrayOf(4, 3, 7)
+        Files.write(file, before)
+        val owner = disk("account")
+        check(owner.record(pass, proof))
+        val unit = UnitId(title.value, "part", "v1", 4)
+        val play = InProgress(unit)
+        var playing: InProgress? = play
+        var finish: RevokePolicy? = null
+        fun leave() {
+            playing?.retire()
+            playing = null
+            finish = null
+        }
+        val binding = sessions.replace(::leave)
+        fun row(policy: RevokePolicy) = policy.access(
+            AccessPolicy { 1L }, TitleSnapshot(Handover.Next, Pace.Own, null), unit, setOf(title.value to 3),
+            AccessDelivery(unit, DeliveryState.Installed, 8, false, true, 0), disk("account").read(), play,
+        )
+        val captured = mutableListOf<RevokePolicy>()
+        var replacement: RestorePurchases.Sessions.Session? = null
+        val coordinator = PurchaseCoordinator(
+            fake, owner, { error("empty query") }, { error("no acknowledgement") }, binding::current,
+            pending = { _, _ -> error("no pending update") },
+            publish = { held ->
+                check(held.purchased().isEmpty() && Files.readAllBytes(file).contentEquals(before))
+                val policy = checkNotNull(finish)
+                check(row(policy) == EpisodeAccess.Ready)
+                captured += policy
+                if (account) {
+                    replacement = sessions.replace()
+                } else if (captured.size == 2) {
+                    leave()
+                    Files.write(file, restored)
+                }
+            },
+            plan = { prior, ids ->
+                val policy = RevokePolicy.decide(prior, Value(ids), playing, Removal.Refunded, finish)
+                PurchaseCoordinator.RemovalPlan(policy.removals) { finish = policy }
+            },
+        )
+        var reports = 0
+        val purchases = RestorePurchases.start(binding::current, coordinator::refresh) {
+            check((it as Value).value.purchased().isEmpty())
+            reports++
+        }
+        if (account) {
+            check(reports == 0 && captured.size == 1 && replacement?.current() == true)
+            check(purchases.restore() == Failure(StoreFailure.Rejected))
+        } else {
+            check(reports == 1 && row(captured.single()) == EpisodeAccess.Ready)
+            check((purchases.restore() as Value).value.purchased().isEmpty())
+            check(binding.current() && captured.size == 2 && captured.last().removals.isEmpty())
+        }
+        check(playing == null && finish == null)
+        check(captured.all { row(it) == NeedsPass(pass) })
+        check(Files.readAllBytes(file).contentEquals(if (account) before else restored))
+    }
+
     @Test fun returningToTheAccountCannotReviveAManualRestoreAtAcknowledgement() = runBlocking {
         val bonus = ProductId("preview")
         val old = Purchase("old", "checked")
@@ -122,7 +191,7 @@ class RestoreSessionTest {
         ) { id, source -> (id == pass && source == proof) || (id == legacy && source == old) }
         check(reopen().record(legacy, old))
         val play = InProgress(UnitId(title.value, "part", "v1", 4))
-        val original = sessions.replace()
+        val original = sessions.replace(play::retire)
         var finish: RevokePolicy? = null
         val pause = CompletableDeferred<Unit>()
         val source = object : Store by fake {
@@ -163,15 +232,17 @@ class RestoreSessionTest {
             check((it as Value).value.owned().isEmpty())
         }
         check(row(null) == NeedsPass(legacy))
+        check(row(play) == NeedsPass(legacy))
         val returned = start(reopen()) {
             val fresh = (it as Value).value
             check(fresh.owned() == setOf(pass, bonus) && fresh.purchased() == setOf(pass))
             check(!fresh.covers(title, 4) && fresh.covers(title, 5) && fresh.covers(title, 6))
         }
-        check(row(InProgress(play.unit)) == NeedsPass(legacy))
+        check(row(play) == NeedsPass(legacy) && row(InProgress(play.unit)) == NeedsPass(legacy))
         pause.complete(Unit)
         val rejected = Failure(StoreFailure.Rejected)
         check(manual.await() == rejected && first.restore() == rejected && second.restore() == rejected)
+        check(row(play) == NeedsPass(legacy))
         check(published == listOf(setOf(pass)) && committed.single().isEmpty())
         original.retire()
         check((returned.restore() as Value).value.purchased() == setOf(pass))

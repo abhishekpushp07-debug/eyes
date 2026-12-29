@@ -12,13 +12,25 @@ class RestorePurchases private constructor(
     class Sessions {
         private var active: Session? = null
 
-        fun replace() = Session().also { active = it }
+        fun replace() = replace {}
 
-        inner class Session internal constructor() {
+        /** End the outgoing account's play on this writer. The hook must be synchronous and non-throwing. */
+        fun replace(onRetire: () -> Unit): Session {
+            val previous = active
+            val next = Session(onRetire)
+            active = next
+            previous?.retire()
+            return next
+        }
+
+        inner class Session internal constructor(private var onRetire: (() -> Unit)?) {
             fun current() = active === this
 
             fun retire() {
                 if (current()) active = null
+                val end = onRetire ?: return
+                onRetire = null
+                end()
             }
         }
     }
