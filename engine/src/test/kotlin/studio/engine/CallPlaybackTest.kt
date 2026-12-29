@@ -161,6 +161,22 @@ internal class CallPlaybackTest {
         assertEquals(worlds.first(), worlds.distinct().single())
     }
 
+    /** Three dots are a line like every other. They stay as long as a silence, or until he taps. */
+    @Test
+    fun aSilenceOnTheLineIsNotPassedOver() {
+        val words = listOf(ravi.says("One two"), ravi.says("…"), ravi.says("Three"))
+        for (policy in TimePolicy.entries) {
+            CallLoop(CallStory(before + words + after)).use { v ->
+                v.now { setTimePolicy(policy) }
+                v.untilRinging()
+                v.answer()
+                v.untilRow(FIRST_WORD)
+                v.staysFor(TWO * WORD, policy) { revealed == FIRST_WORD.inc() }
+                v.staysFor(SILENCE, policy) { revealed == FIRST_WORD + TWO }
+            }
+        }
+    }
+
     /** [ms] is the voice alone. What is added to it is a breath, and a tap takes both. */
     private fun CallLoop.staysFor(
         ms: Long,
@@ -262,6 +278,7 @@ internal class CallPlaybackTest {
         const val THREE = 3
         const val WORD = 400L
         const val ANSWER = 500L
+        const val SILENCE = 1_000L
         const val CLOSED = 1_800L
         const val TWO_SECONDS = 2_000L
         const val TWELVE_SECONDS = 12_000L

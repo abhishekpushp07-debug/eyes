@@ -12,7 +12,9 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.caller
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.CallRole
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 
 private const val ROLE = "call"
 private const val RING = "ring"
@@ -80,20 +82,49 @@ private fun InteractionBinding.issue(
         }
     }
 
-/** What only the finished pack can tell: whether a label is sent as text, and what became of the marked line. */
+/** What only the finished pack can tell: what the player hears at this question, and what became of the marked line. */
 internal fun LoweredEpisode.callProblems(
     source: TitleSource,
     data: Overrides,
 ): List<Problem> =
-    data.choices.values.mapNotNull { messageProblem(it) } +
+    data.choices.values.mapNotNull { choiceProblem(it) } +
         data.stage.values.mapNotNull { stage -> stage.block[HAND]?.let { handProblem(source, stage, it) } }
 
-private fun LoweredEpisode.messageProblem(choice: InteractionBinding): Problem? {
-    val index = choice.block.strings(ROLE).indexOf(CallRole.Message.written)
-    val ask = opsOf(choice.item.ref).firstNotNullOfOrNull { it as? Op.Ask } ?: return null
-    val option = pack.interactions[ask.interaction].options.getOrNull(index)
-    if (option == null || option.say != null) return null
-    return invalid(choice.block.ref, "A message on a ringing phone is sent as text. Add 'say = true' to its option")
+private fun LoweredEpisode.choiceProblem(choice: InteractionBinding): Problem? {
+    val roles = choice.block.strings(ROLE)
+    val pc = pack.ops.indices.firstOrNull { pack.ops[it] is Op.Ask && sources.refs[it] == choice.item.ref }
+    if (roles.isEmpty() || pc == null) return null
+    val question = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
+    val message = question.options.getOrNull(roles.indexOf(CallRole.Message.written))
+    val issue =
+        when {
+            !pack.ringsAt(pc) -> "No phone rings at this question. Put it right behind the 'Incoming' line"
+            question.present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
+            message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
+            else -> return null
+        }
+    return invalid(choice.block.ref, issue)
+}
+
+private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)
+
+/** On some road nothing stands between a ring and [pc]. Whatever is said or shown in between ends the ring. */
+private fun EpisodePack.ringsAt(pc: Int): Boolean {
+    val rings = ops.indices.filter { (ops[it] as? Op.Sys)?.event?.kind == EventKinds.CALL_INCOMING }
+    val open = ArrayDeque(rings.map { it.inc() })
+    val seen = mutableSetOf<Int>()
+    while (open.isNotEmpty()) {
+        val at = open.removeFirst()
+        if (at == pc) return true
+        if (!seen.add(at)) continue
+        when (val op = ops.getOrNull(at)) {
+            is Op.Enter, is Op.Hold -> open += at.inc()
+            is Op.Jump -> open += op.to
+            is Op.JumpUnless -> open += listOf(at.inc(), op.to)
+            else -> Unit
+        }
+    }
+    return false
 }
 
 private fun LoweredEpisode.handProblem(

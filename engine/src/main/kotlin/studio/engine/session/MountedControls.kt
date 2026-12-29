@@ -221,8 +221,9 @@ private fun InteractionView.acceptsTarget(input: Input.Submit): Boolean =
     index == input.interaction && input.target !is Target.Pick &&
         (present == Presentation.TOOL || present == Presentation.ACTION)
 
+/** A call lies over the lock screen, and there it can be answered. */
 internal fun DirectorState.interactive(): Boolean =
-    !locked && gate == null && mode != DirectorMode.PAUSED && mode != DirectorMode.ENDED
+    (!locked || call.live != null) && gate == null && mode != DirectorMode.PAUSED && mode != DirectorMode.ENDED
 
 private fun DirectorState.sendContextMatches(): Boolean =
     when (mode) {

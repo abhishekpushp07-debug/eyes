@@ -5,6 +5,7 @@ import studio.engine.query.callOptions
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
+import studio.engine.session.callLine
 import studio.script.model.CallRole
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -41,11 +42,16 @@ internal fun SessionState.ring(title: TitlePack): Ring? {
     return Ring(title.caller(contact), ringing.video, ringOffer(ringing.answers), callTime())
 }
 
-/** Without a choice only one thing can happen to a ring that somebody can take: he picks up. */
+/**
+ * Without a choice only one thing can happen to a ring that somebody can take: he picks up. Where the story asks about it
+ * on an ordinary sheet, the sheet decides and not the hand.
+ */
 private fun SessionState.ringOffer(answers: Boolean): RingOffer {
     val acts = CallRole.entries.associateWith { role -> callOptions(role).map { RingAct(role, it) } }
     if (acts.values.all { it.isEmpty() }) {
-        return RingOffer(answer = RingAct(CallRole.Answer).takeIf { answers })
+        val asked = interaction?.context
+        val free = answers && (asked == null || asked == callLine)
+        return RingOffer(answer = RingAct(CallRole.Answer).takeIf { free })
     }
     return RingOffer(
         interaction?.index,

@@ -161,8 +161,9 @@ internal fun Playback.runClocks(live: Boolean) {
     val seen = live && !clocks.covered
     if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
-    val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() else awaitsReturn()
-    clocks.run(seen && !current.locked, asked)
+    val hidden = calls.asksBehindTheRing && calls.waits
+    val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
+    clocks.run(seen && (!current.locked || calls.line != null), asked)
     showClocks()
 }
 

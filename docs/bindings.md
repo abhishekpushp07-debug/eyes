@@ -420,10 +420,11 @@ at = 'event("Calling · Tove")'
 hand = "call"
 ```
 
-Give every option of the choice one role, and no role twice. `message` needs an option that is sent as text. `ring` counts rings of
-three seconds. It is the deadline of the choice, so leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout`
-option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
-`hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
+Put the choice right behind the ring: whatever is said in between ends it. Give every option of the choice one role, and no role
+twice. `message` needs an option that is sent as text. `ring` counts rings of three seconds. It is the deadline of the choice, so
+leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
+the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
+calls. It needs a contact of the cast and an app of the kind `calls`.
 Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## A call that is filmed or kept

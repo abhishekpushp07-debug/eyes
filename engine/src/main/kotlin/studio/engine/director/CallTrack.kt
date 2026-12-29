@@ -40,6 +40,9 @@ internal class CallTrack(
     /** What he did with the ringing phone in this step, when the story asked him. */
     var role: CallRole? = null
 
+    /** A question on the line that says nothing about the ring. He sees it when he has taken the call. */
+    var asksBehindTheRing = false
+
     /** The phone has rung long enough to be believed. */
     var rung = false
 
