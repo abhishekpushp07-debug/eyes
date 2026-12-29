@@ -3,10 +3,6 @@ package studio.ui.phone.examine
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
@@ -21,13 +17,11 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.Text
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sms
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
-import studio.ui.phone.examine.ShutSample.Companion.QUESTION
 import studio.ui.phone.examine.ShutSample.Companion.SECRET
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone
@@ -59,6 +53,7 @@ internal class ShutPhoneTest {
                 silent("$app after Back")
                 back()
                 silent("$app after a second Back")
+                assertEquals(emptyList(), composed, "Not a page was put together")
             }
         }
     }
@@ -94,6 +89,7 @@ internal class ShutPhoneTest {
         val view: ComposeView,
         val time: VirtualDirector<TitleSession, SessionState>,
         val title: TitlePack,
+        val composed: List<String>,
         val back: () -> Unit,
     ) {
         val session get() = time.director
@@ -111,22 +107,12 @@ internal class ShutPhoneTest {
             settle()
         }
 
-        /** The glass itself, not the tape and not the question above it. */
         fun touch() {
-            val glass = view.shellNodes().filter { SemanticsActions.OnClick in it.config }.map { it to spoken(it) }
-            val node = glass.last { (_, said) -> said.none { "Item 4" in it || it == QUESTION } }.first
-            assertTrue(checkNotNull(node.config[SemanticsActions.OnClick].action)())
+            view.touchGlass()
             settle()
         }
 
-        fun spoken() = view.shellNodes().flatMap(::spoken)
-
-        private fun spoken(node: SemanticsNode) =
-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-                node.config
-                    .getOrNull(SemanticsProperties.Text)
-                    .orEmpty()
-                    .map { it.text }
+        fun spoken() = view.shellNodes().flatMap { it.spoken() }
 
         fun silent(where: String) {
             val leaks = listOf(SECRET, INSIDE, "Yours for an hour") + title.manifest.apps.map { it.label }
@@ -159,7 +145,7 @@ internal class ShutPhoneTest {
                     }
                 }
             }) { owner, view ->
-                Glass(view, time, title) { owner.back() }.apply { settle() }.run()
+                Glass(view, time, title, sample.composed) { owner.back() }.apply { settle() }.run()
             }
         }
     }
