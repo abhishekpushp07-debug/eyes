@@ -56,6 +56,15 @@ internal class ConnectedCallTest {
         assertEquals(listOf("one" to "e"), sent)
     }
 
+    @Test fun terminalTickCannotLeaveAnEqualButIndependentWriterBehind() {
+        val grant = assertNotNull(control.authorize(prompt))
+        assertNull(control.attachWriter(grant, replay()))
+        val live = assertNotNull(control.attachWriter(grant, selected))
+        selected.accept(Position(open.id, 1000, null))
+        repeat(2) { live.end() }
+        assertEquals(listOf(open.id to prompt.act), sent)
+    }
+
     @Test fun furnitureShakesAndAnUnrelatedPromptCannotEnd() {
         assertNull(control.authorize(prompt.copy(hand = Hand.Other)))
         assertNull(control.authorize(prompt.copy(open = open.copy(time = 5))))

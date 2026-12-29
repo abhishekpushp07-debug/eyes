@@ -40,6 +40,10 @@ internal class EndControl(private val selected: CallSelector, private val submit
         owner = null
     }
 
+    /** A terminal clock tick must advance the same selector as this issuer. */
+    fun attachWriter(grant: Grant, writer: CallSelector): Window? =
+        if (writer === selected) attach(grant, writer) else null
+
     fun attach(grant: Grant?, view: CallSelector): Window? {
         if (grant == null || grant !== current || owner != null || !valid(grant, view)) return null
         return Window(grant, view).also { owner = it }
