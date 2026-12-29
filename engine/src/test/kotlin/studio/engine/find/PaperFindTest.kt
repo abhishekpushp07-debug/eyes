@@ -39,6 +39,12 @@ internal class PaperFindTest {
         assertTrue(assertNotNull(Finds.paper(lines, flows = false).find("anna marsh")).nowhere)
     }
 
+    /** A reader who steps through them never stands on the same word twice. */
+    @Test
+    fun placesDoNotLieOverEachOther() {
+        assertEquals(2, Finds.paper(listOf("no no no, no")).find("no no")?.count)
+    }
+
     @Test
     fun noWordsAreNoSearchAndAWordThatStandsNowhereIsAnAnswer() {
         assertNull(paper.find("  … "))
