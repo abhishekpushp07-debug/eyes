@@ -7,8 +7,11 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.compiler.resolve.Turn
 import studio.script.compiler.sem.StoryNote
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -24,7 +27,7 @@ internal object Continuity : SeasonCheck {
         val cast = input.source.cast
         val lines = input.tree.episodes.flatMap { it.said(input) }
         val found =
-            Names(cast, lines).slips() + lines.flatMap(::wrongDays) + Calls(input, lines).slips() + writers(input)
+            Names(cast, lines).slips() + lines.flatMap(::wrongDays) + Calls(input, lines).slips() + borrowed(input)
         val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
         return found.filterNot { it.ref in meant }
     }
@@ -41,51 +44,30 @@ internal object Continuity : SeasonCheck {
         return refs + answers.map { it.ref }
     }
 
-    /** A message cannot come from someone whose phone the player holds, nor from a phone that lies away. */
-    private fun writers(input: SeasonInput): List<Problem> =
-        input.tree.episodes.flatMap { episode ->
-            episode.ast?.items.orEmpty().filterIsInstance<Item.Message>().mapNotNull { message ->
-                val at =
-                    input.tree.resolved.times[message.ref]
-                        ?.clock
-                val wrong =
-                    when {
-                        at == null -> null
-                        message.me -> episode.away(message, at)
-                        else -> episode.held(message, at, input)
-                    }
-                wrong?.let { clash(ProblemCode.STORY_PHONE_NOT_HELD, it, message.ref) }
+    /** The owner writes by name on his phone while a guest has it. What was sent before that, also in an AWAY, is his. */
+    private fun borrowed(input: SeasonInput): List<Problem> {
+        val phones = input.source.phones ?: return emptyList()
+        val stories = input.tree.episodes.associate { it.number to it.story }
+        // As the writer typed them: on his own phone the owner has become ME by now.
+        return SeasonAssembler.scripts(input.source, input.tree.season).flatMap { episode ->
+            val messages = episode.items.filterIsInstance<Item.Message>()
+            messages.mapNotNull { message ->
+                val turn = stories[episode.number]?.let { phones.turnAt(it, message.ref.line) }
+                turn
+                    ?.takeIf { it.holder != it.device.owner && phones.owns(it.device, message.who) }
+                    ?.slip(message, input.tree.resolved.times)
             }
         }
-
-    private fun SeasonEpisode.away(
-        message: Item.Message,
-        at: StoryClock,
-    ): String? {
-        val away = story.notes<StoryNote.Away>().find { message.ref.line in it.lines }?.note
-        if (away == null || away.from.until(at) > away.from.until(away.to)) return null
-        return "Written at $at on a phone that lay away from ${away.from} to ${away.to}."
     }
 
-    /** Minutes to [later], past midnight too. */
-    private fun StoryClock.until(later: StoryClock) = (later.minuteOfDay - minuteOfDay).mod(MINUTES_PER_DAY)
-
-    private fun SeasonEpisode.held(
+    private fun Turn.slip(
         message: Item.Message,
-        at: StoryClock,
-        input: SeasonInput,
-    ): String? {
-        val phone = story.phoneAt(message.ref.line)?.note
-        val from = phone?.from ?: return null
-        val writer = input.tree.resolved.speakers[message.ref]
-        if (at.minuteOfDay < from.minuteOfDay || writer !=
-            input.source.cast
-                .resolve(phone.who)
-                ?.id
-        ) {
-            return null
-        }
-        return "${phone.who} writes at $at, but the player has held that phone since $from."
+        times: Map<SourceRef, StoryInstant>,
+    ): Problem? {
+        val at = times[message.ref] ?: return null
+        val since = times[note.ref]?.takeIf { at >= it } ?: return null
+        val slip = "${message.who} writes at ${at.clock} on a phone that ${note.who} has had since ${since.clock}."
+        return clash(ProblemCode.STORY_PHONE_NOT_HELD, slip, message.ref)
     }
 }
 
@@ -132,7 +114,6 @@ private const val MONTH =
 private const val DAY = """(?<day>\d{1,2})(?:st|nd|rd|th)?"""
 private const val YEAR = """(?:,? (?<year>\d{4}))?\b"""
 private const val LETTERS = 3
-private const val MINUTES_PER_DAY = 1440
 
 /** `Monday, 3 January 2030`, `Monday January 3rd` and `3 Jan 2030 (Mon)`. */
 private val dated =

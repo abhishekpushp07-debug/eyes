@@ -31,8 +31,10 @@ internal object FairPlay : SeasonCheck {
         val things = Things(input)
         val roads = RoadsWithout(input.episodes, input.source.player)
         return input.episodes.flatMapIndexed { index, episode ->
+            val judged = OwnJudges.of(episode)
             episode.pack.ops.mapIndexedNotNull { pc, op ->
-                val ways = (op as? Op.Ask)?.let { things.ways(index, episode.pack.interactions[it.interaction]) }
+                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
+                val ways = ask?.let { things.ways(index, episode.pack.interactions[it.interaction]) }
                 val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
                 if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
             }
@@ -90,14 +92,8 @@ private class Things(
             } else {
                 if (right.any { it.targets.isEmpty() }) return null
                 right.flatMap { it.targets }.map { target ->
-                    target
-                        .leaves()
-                        .filterNot {
-                            question.brings(
-                                it,
-                            )
-                        }.mapNotNull { thing(episode, it) }
-                        .ifEmpty { return null }
+                    val needs = target.leaves().filterNot { question.brings(it) }
+                    needs.mapNotNull { thing(episode, it) }.ifEmpty { return null }
                 }
             }
         return ways.ifEmpty { null }
