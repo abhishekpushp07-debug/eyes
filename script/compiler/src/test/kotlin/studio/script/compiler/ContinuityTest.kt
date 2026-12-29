@@ -18,9 +18,13 @@ import kotlin.test.assertNotNull
 internal class ContinuityTest {
     @Test
     fun aNameInTwoSpellingsIsFoundInTheOtherEpisode() {
-        val fair = listOf("10:05 Marlow: Marlow's coat. The Marlows are out. A mellow day, Mellow.")
+        val fair = listOf("10:05 Marlow: Marlow's coat. The Marlows are out.")
         assertEquals(listOf(NAME to 6), find(fair, listOf(FIRST, "10:05 ME: Marlov has the key.")))
         assertEquals(emptyList(), find(fair))
+        // The month is nobody's name, and neither is a word that the story also writes small.
+        val marsh = "10:05 ME: Is Marsh in? Ask Marsh. No, Marsh left in March."
+        assertEquals(emptyList(), find(listOf(marsh, "10:06 Marlow: Harsh! That is a harsh word.")))
+        assertEquals(listOf(NAME to 6), find(listOf(marsh, "10:06 Marlow: Is it Marth?")))
         // A short name is close to many words, so it has to stand inside a sentence.
         assertEquals(listOf(NAME to 5), find(listOf("10:05 ME: Is Neda in?")))
         assertEquals(emptyList(), find(listOf("10:05 ME: Nera is a river. Is Vera in? Is it Neras?")))
@@ -82,13 +86,17 @@ internal class ContinuityTest {
     }
 
     @Test
-    fun whoeverWritesWithoutHisPhoneIsFound() {
-        val held = listOf("# PHONE: Marlow, from 10:04", "10:05 Marlow: I am on my way.")
-        assertEquals(listOf(HELD to 6), find(held))
-        assertEquals(emptyList(), find(listOf("# PHONE: Marlow, from 10:06", held.last())))
-        assertEquals(emptyList(), find(listOf("# PHONE: Nera, from 10:04", held.last())))
-        val away = listOf("# AWAY: 10:02 to 10:20", "10:05 ME: Here.", "10:06 Marlow: Hello?", "# AWAY END")
-        assertEquals(listOf(HELD to 6), find(away + "10:21 ME: Back."))
+    fun anOwnerWhoWritesOnAPhoneThatAGuestHasIsFound() {
+        val phones = "[[phone]]\nid = \"nera\"\nowner = \"nera\"\nguests = [\"marlow\"]\n"
+
+        fun lent(vararg lines: String) =
+            find(listOf("# PHONE: Marlow, from 10:04") + lines, first = "# PHONE: Nera, from 09:00", phones = phones)
+        assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:05 Nera: I am on my way."))
+        assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone."))
+        assertEquals(emptyList(), lent("@ Marlow", "02 Jan 2029 Nera: I am on my way."))
+        // What she sent before he took it is in the block of what happened meanwhile.
+        val meanwhile = arrayOf("# AWAY: 10:01 to 10:04", "@ Marlow", "10:02 Nera: I lend it to you.", "# AWAY END")
+        assertEquals(emptyList(), lent(*meanwhile))
     }
 
     @Test
@@ -114,14 +122,23 @@ internal class ContinuityTest {
         }
     }
 
-    private fun find(vararg episodes: List<String>): List<Pair<ProblemCode, Int?>> {
-        val found = problems(episodes.toList()).filter { it.code in CODES }
+    /** [first] stands above the first line of each episode. */
+    private fun find(
+        vararg episodes: List<String>,
+        first: String? = null,
+        phones: String? = null,
+    ): List<Pair<ProblemCode, Int?>> {
+        val opened = episodes.map { listOfNotNull(first) + OPEN + it }
+        val found = problems(opened, phones).filter { it.code in CODES }
         assertEquals(emptyList(), found.filter { it.severity != Severity.WARNING })
         return found.map { it.code to it.ref?.line }
     }
 
     @OptIn(ExperimentalPathApi::class)
-    private fun problems(episodes: List<List<String>>): List<Problem> {
+    private fun problems(
+        episodes: List<List<String>>,
+        phones: String?,
+    ): List<Problem> {
         val folder = Files.createTempDirectory("continuity")
         try {
             val season = folder.resolve("seasons/s1").createDirectories()
@@ -129,10 +146,16 @@ internal class ContinuityTest {
             val rows = list.joinToString { """{ id = "e$it", number = $it, file = "e$it.story" }""" }
             folder.resolve("title.toml").writeText(TITLE.replace("EPISODES", rows))
             folder.resolve("cast.toml").writeText(CAST)
+            if (phones != null) {
+                folder
+                    .resolve("book")
+                    .createDirectories()
+                    .resolve("phones.toml")
+                    .writeText(phones)
+            }
             for ((number, lines) in list.zip(episodes)) {
                 val all =
-                    listOf("= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up.") + OPEN +
-                        lines +
+                    listOf("= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up.") + lines +
                         END
                 season.resolve("e$number.story").writeText(all.joinToString("\n", postfix = "\n"))
             }

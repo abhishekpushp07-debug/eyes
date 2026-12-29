@@ -11,6 +11,8 @@ import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.oneSlip
 import studio.script.model.Cast
+import java.time.DayOfWeek
+import java.time.Month
 import kotlin.math.abs
 
 /** A name that stands in the story in two spellings, one letter apart. Marks belong to their letter, so पिता is not पति. */
@@ -22,7 +24,7 @@ internal class Names(
         lines.flatMap { said ->
             word.findAll(said.text).map { Word(it.value, it.opens(said.text), said.ref) }
         }
-    private val ordinary = words.filter { it.text.first().isLowerCase() }.mapTo(mutableSetOf()) { it.text }
+    private val ordinary = words.map { it.text }.filter { it.first().isLowerCase() }.toSet() + calendar
     private val people =
         cast.contacts
             .flatMap { it.aliases + it.name }
@@ -74,6 +76,10 @@ internal class Names(
         const val LONG = 5
         const val OFTEN = 3
         const val PLURAL = "s"
+
+        /** These have a capital without being anybody's name. */
+        val calendar =
+            (Month.entries.map { it.name } + DayOfWeek.entries.map { it.name }).mapTo(mutableSetOf()) { it.lowercase() }
         val word = Regex("""\p{L}[\p{L}\p{M}]*""")
 
         /** The first word of a sentence has a capital in any case. */
