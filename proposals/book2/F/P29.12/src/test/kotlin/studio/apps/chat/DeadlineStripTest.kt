@@ -56,6 +56,27 @@ internal class DeadlineStripTest {
         blocked(run)
     }
 
+    @Test fun onlyACommittedCloseCanRetireTheCapturedStrip() {
+        val slot = DeadlineSlot()
+        val initial = slot.replace(1, 0, 100, 100, null)
+        val old = assertNotNull(slot.route(initial)?.present(1, 0, Site.HEADER))
+        assertFalse(old.acknowledge(initial, false, false) { error("uncommitted") })
+        assertTrue(old.isCurrent(initial))
+        val restored = slot.replace(1, 0, 100, 0, null)
+        val header = assertNotNull(slot.route(restored)?.present(1, 0, Site.HEADER))
+        assertFalse(old.acknowledge(initial, true, true) { error("stale") })
+        assertFalse(old.acknowledge(restored, false, true) { error("wrong source") })
+        assertTrue(header.isCurrent(restored))
+        var exits = 0
+        assertFalse(header.acknowledge(restored, false, true) {
+            assertNull(slot.visible(1, 0))
+            assertFalse(header.isCurrent(restored))
+            exits++
+        })
+        assertFalse(header.acknowledge(restored, false, true) { error("duplicate") })
+        assertEquals(1, exits)
+    }
+
     @Test fun committedProgressCapsAQueuedFrameAtTheAlertBoundary() {
         val strip = DeadlineStrip(1000, 1000, null)
         val run = Any()

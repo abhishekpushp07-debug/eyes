@@ -35,6 +35,7 @@ internal class DeadlineStripBindingTest {
         val haptics = mutableListOf<String>()
         var exits = 0
         var reject = false
+        var refuseInput = false
         val slot = DeadlineSlot()
         val strip get() = slot.visible(current.occurrence, current.wait?.interaction)
         private var mounted: DeadlineStrip? = null
@@ -53,7 +54,7 @@ internal class DeadlineStripBindingTest {
         }
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
-            if (current != expected || reject) return false
+            if (current != expected || reject || (refuseInput && input != null)) return false
             current = next
             if (input != null) inputs.add(at to input)
             return true
@@ -89,7 +90,7 @@ internal class DeadlineStripBindingTest {
             slot.route(checkNotNull(mounted))?.present(current.occurrence, current.wait?.interaction, Site.HEADER),
         )
 
-        private val mailbox = ArrayDeque<(Long) -> Unit>()
+        private val mailbox = ArrayDeque<(Long) -> () -> Unit>()
 
         fun tray(surface: DeadlineSlot.Surface, rows: List<OptionView>, spoken: String? = null): OptionTray {
             val source = checkNotNull(mounted)
@@ -102,14 +103,20 @@ internal class DeadlineStripBindingTest {
                     val accepted = surface.reply(source, run, options[position]) { token, index ->
                         owner.choose(ms, token, index)
                     }
-                    done(if (accepted) ConfirmedReply(spoken) else null, ms)
-                    if (owner.snapshot == null) slot.close(source) { exits++ }
+                    val closed = owner.snapshot == null
+                    fun acknowledge() {
+                        val reveal = surface.acknowledge(source, accepted, closed) { exits++ }
+                        done(if (reveal) ConfirmedReply(spoken) else null, ms)
+                    }
+                    ::acknowledge
                 }
                 true
             }
         }
 
-        fun deliver(ms: Long) = mailbox.removeFirst()(ms)
+        fun dispatch(ms: Long) = mailbox.removeFirst()(ms)
+
+        fun deliver(ms: Long) = dispatch(ms)()
 
         fun removeSource() {
             mounted?.let { slot.close(it) }
@@ -270,6 +277,75 @@ internal class DeadlineStripBindingTest {
         assertTrue(tray.pick(2, 1))
         host.deliver(1)
         assertEquals(null to Input.Choose(0, 4), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun refusalThenBoundaryTimeoutClosesOnceWithoutConfirmingPhysicalZero() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val source = assertNotNull(host.strip)
+        val tray = host.tray(host.header(), rows, spoken = "reply")
+        host.refuseInput = true
+        assertTrue(tray.pick(1, 1))
+        host.deliver(39_999)
+        assertEquals(1L, host.current.wait?.remainingMs)
+        assertTrue(host.slot.isPresented(source))
+        assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
+        host.refuseInput = false
+        assertTrue(tray.pick(1, 39_999))
+        val acknowledge = host.dispatch(40_000)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
+        assertNull(host.current.wait)
+        assertTrue(source.live)
+        acknowledge()
+        acknowledge()
+        assertFalse(source.live)
+        assertFalse(host.slot.isPresented(source))
+        assertNull(tray.chosen)
+        assertNull(tray.flight(50_000, 1))
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun refusedTimeoutSavesZeroAndStaleAcknowledgementCannotCloseTheRestoredOwner() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val tray = host.tray(host.header(), rows)
+        host.refuseInput = true
+        assertTrue(tray.pick(1, 1))
+        val refused = host.dispatch(40_000)
+        assertEquals(0L, host.current.wait?.remainingMs)
+        assertTrue(host.inputs.isEmpty())
+        assertNotNull(host.strip)
+        assertEquals(0, host.exits)
+        host.restore(saved.occurrence)
+        val next = assertNotNull(host.strip)
+        host.lifecycle(0, DeadlinePause.APP)
+        refused()
+        assertSame(next, host.strip)
+        assertNull(tray.chosen)
+        host.refuseInput = false
+        host.lifecycle(1)
+        host.lifecycle(2)
+        assertFalse(next.live)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun acceptedManualZeroCannotStartAFlightAfterNavigationBeforeAcknowledgement() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val source = assertNotNull(host.strip)
+        val tray = host.tray(host.header(), rows, spoken = "reply")
+        assertTrue(tray.pick(1, 1))
+        val acknowledge = host.dispatch(2)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        val pending = assertNotNull(host.slot.route(source))
+        acknowledge()
+        assertNull(pending.present(1, 0, Site.QUESTION_BAR))
+        assertNull(tray.chosen)
+        assertNull(tray.flight(200, 1))
+        assertFalse(source.live)
         assertEquals(1, host.exits)
     }
 

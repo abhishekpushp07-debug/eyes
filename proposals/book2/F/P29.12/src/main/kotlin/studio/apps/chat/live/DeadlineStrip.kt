@@ -81,6 +81,19 @@ internal class DeadlineSlot {
             return submit(capturedRun, option.index)
         }
 
+        /** A boundary pick can lose to a committed timeout. Only a visible winner gets a reply flight. */
+        fun acknowledge(
+            expected: DeadlineStrip,
+            choiceAccepted: Boolean,
+            ownerClosed: Boolean,
+            exit: () -> Unit,
+        ): Boolean {
+            if (strip !== expected || !ownerClosed) return false
+            val reveal = choiceAccepted && isCurrent(expected)
+            close(expected, exit)
+            return reveal
+        }
+
         val titleLabel: String?
             get() = if (isCurrent(strip)) strip.titleLabel else null
 
