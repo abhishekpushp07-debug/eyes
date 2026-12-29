@@ -38,7 +38,7 @@ private fun WrittenPaper.Line.row(
 ): RecordRow =
     RecordRow(
         number = number,
-        who = by?.let(cast::nameOf).orEmpty(),
+        who = called ?: by?.let(cast::nameOf).orEmpty(),
         words = text,
         time = at?.clock?.format().orEmpty(),
         stamp = mark.orEmpty(),

@@ -4,7 +4,6 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
-import studio.ui.phone.plugin.maskedNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,7 +29,7 @@ internal class SittingSheetTest {
             val sheet = hearing.view.sheet(hearing.cast)
             assertEquals("The van in the yard", sheet.title)
             assertEquals(listOf(1, 2, 3, 4), sheet.rows.map { it.number })
-            assertEquals(listOf("Kit", "Theo", maskedNumber("+44 001"), "Ada"), sheet.rows.map { it.who })
+            assertEquals(listOf("Kit", "Theo", "Voice", "Ada"), sheet.rows.map { it.who })
             assertEquals(listOf("10:02", "10:04", "", "10:05"), sheet.rows.map { it.time })
             assertEquals(listOf("Ada"), sheet.rows.filter { it.ours }.map { it.who })
         }
