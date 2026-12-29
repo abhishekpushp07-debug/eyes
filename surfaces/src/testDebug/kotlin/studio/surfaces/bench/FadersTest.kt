@@ -1,6 +1,6 @@
 package studio.surfaces.bench
 
-import studio.engine.bench.Clarity
+import studio.engine.bench.Bench.Clarity
 import studio.engine.bench.clarity
 import studio.script.model.story.LayerKind
 import kotlin.test.Test

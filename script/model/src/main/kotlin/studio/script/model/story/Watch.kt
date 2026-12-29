@@ -18,6 +18,7 @@ import studio.script.model.ThreadIdSerializer
 import studio.script.model.frozenList
 import studio.script.model.frozenSet
 import studio.script.model.ir.FlagExprSerializer
+import studio.script.model.ir.SysEvent
 
 /** The op of a row that was already true when the episode began. */
 public const val BEFORE_EPISODE: Int = -1
@@ -121,3 +122,9 @@ public data class DeviceNames(
         public val TABLE: StoryTable<DeviceNames> = StoryTable("devices", serializer(), picture = true)
     }
 }
+
+/** Whether it takes its place in the chat like a message, so that a sign on the message before it is gone. */
+public fun SysEvent.comesOnTheLine(): Boolean = kind.substringBefore('.') !in states && kind !in notices
+
+private val states = setOf("presence", "typing", "watch", "fact")
+private val notices = setOf("reminder", "app.notice", "banners")

@@ -2,23 +2,25 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withContext
 import studio.engine.casefile.Book
-import studio.engine.casefile.book
 import studio.engine.director.ClockSleeper
 import studio.engine.director.Cue
 import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.director.TimePolicy
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
+import studio.engine.query.calls
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
 import studio.engine.search.ShownTranscripts
@@ -27,7 +29,6 @@ import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Item
-import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
@@ -64,7 +65,22 @@ public class TitleSession(
             loaded?.getOrNull() ?: episodes(key.episode)
         }
     private val actor =
-        SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
+        SessionActor(
+            scope,
+            title,
+            pack,
+            clock,
+            sleeper,
+            carry,
+            seed,
+            dispatcher,
+            autoSend,
+            gate,
+            episodes,
+            storage,
+            archive::showed,
+        )
+    private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
     private val hurryObserver =
         if (storage?.debug == true) {
@@ -213,61 +229,39 @@ public class TitleSession(
         actor.mailbox.trySend { actor.presenter.setAutoSend(actor.loop, enabled) }
     }
 
-    public suspend fun flush(): Boolean = actor.flush()
-
-    /** Capture one immutable boundary in the mailbox. Disk access and history replay run outside it. */
-    public suspend fun history(thread: ThreadId): PersistentList<HistoryItem> {
-        var snapshot: Pair<SeasonState, RevealedWorld>? = null
-        actor.mailbox.barrier(actor.reader) {
-            snapshot = (actor.saving?.season ?: SeasonState()) to state.value.view
-            true
-        }
-        val (season, view) = snapshot ?: return persistentListOf()
-        return withContext(storage?.io ?: EmptyCoroutineContext) { archive.thread(thread, season, view) }
+    /** Who runs the clocks. It works at any moment, and nobody loses or gains time by it. */
+    public fun setTimePolicy(policy: TimePolicy) {
+        actor.mailbox.trySend { actor.presenter.setTimePolicy(actor.loop, policy) }
     }
 
+    /** "Let it pass": the question on the screen runs out by the player's hand. Only under [TimePolicy.Untimed]. */
+    public fun letPass(
+        expected: SessionState,
+        completed: (Boolean) -> Unit = {},
+    ): Unit = actor.letPass(expected, completed)
+
+    public suspend fun flush(): Boolean = actor.flush()
+
+    /** All rows of one conversation, with those of the finished episodes. */
+    public suspend fun history(thread: ThreadId): PersistentList<HistoryItem> = past.thread(thread)
+
     @JvmSynthetic
-    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> =
-        if (frame.status != SessionStatus.PLAYING) {
-            persistentListOf()
-        } else {
-            past(frame) { archive.pages(frame.episode, it) }
-        }
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> = past.pages(frame)
 
     /**
      * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the
      * questions and all tables, but no operations, pins or pages: a season with them weighs half as much again.
      */
     @JvmSynthetic
-    internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
-        past(frame) { archive.episodes(frame.episode, it) }
+    internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
 
-    private suspend fun <T> past(
-        frame: SessionState,
-        read: suspend (SeasonState) -> PersistentList<T>,
-    ): PersistentList<T> {
-        if (state.value !== frame) return persistentListOf()
-        var snapshot: SeasonState? = null
-        actor.mailbox.barrier(actor.reader) {
-            if (state.value === frame) snapshot = actor.saving?.season
-            true
-        }
-        val season = snapshot ?: return persistentListOf()
-        val found = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
-        return if (state.value === frame) found else persistentListOf()
-    }
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
     /** The season as [frame] shows it. Null once the frame belongs to a run that is over. */
     @JvmSynthetic
-    internal suspend fun book(frame: SessionState): Book? {
-        var snapshot: SeasonState? = null
-        actor.mailbox.barrier(actor.reader) {
-            if (state.value.playback == frame.playback) snapshot = actor.saving?.season ?: SeasonState()
-            true
-        }
-        val season = snapshot ?: return null
-        return withContext(storage?.io ?: EmptyCoroutineContext) { archive.book(frame, season) }
-    }
+    internal suspend fun book(frame: SessionState): Book? = past.book(frame)
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different
     // caller frame and any unpublished change the actor is still committing.

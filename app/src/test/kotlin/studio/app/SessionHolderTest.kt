@@ -137,6 +137,29 @@ internal class SessionHolderTest {
         }
 
     @Test
+    fun nothingGoesOnBehindTheSettings() =
+        runTest {
+            val holder = SessionHolder(TestGraph(TestDispatchers(testScheduler), TestPacks()).graph, this)
+            try {
+                holder.start()
+                val session = assertIs<BootResult.Ready>(holder.open(MINI_ID)).session
+
+                suspend fun after(change: suspend () -> Unit): Boolean {
+                    change()
+                    testScheduler.runCurrent()
+                    return session.state.value.director.mode == DirectorMode.PAUSED
+                }
+                assertTrue(after { holder.cover(true) })
+                assertTrue(after { holder.stop() })
+                assertTrue(after { holder.start() }, "The settings are still open")
+                assertFalse(after { holder.cover(false) })
+                assertFalse(after { holder.cover(false) })
+            } finally {
+                holder.close()
+            }
+        }
+
+    @Test
     fun previousReaderIsGoneBeforeTheNextPackStarts() =
         runTest {
             val second = referenceId()

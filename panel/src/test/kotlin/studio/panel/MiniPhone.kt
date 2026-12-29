@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
@@ -44,6 +46,7 @@ private const val EVENING = 21 * HOUR_MS
 private const val NUMBER_SIGNS = 2
 private const val MOST_STEPS = 200
 private const val RIGHT_ONE = 0
+private const val A_MOMENT = 2
 
 /** The compiled practice title, exactly as the compiler wrote it. */
 internal object MiniTitle : PackSource {
@@ -109,21 +112,46 @@ internal class Kept {
     var hour: Long = EVENING
 }
 
-/** The same episode, but one question now stays open after a wrong answer, and only its first answer is right. */
-internal fun EpisodePack.asksAgain(question: Int): EpisodePack {
+/** The same episode, but only the first answer to one question is right. As a rule a wrong one leaves it open. */
+internal fun EpisodePack.asksAgain(
+    question: Int,
+    resolve: Resolution = Resolution.RETRY,
+) = asks(question, resolve) { if (it == RIGHT_ONE) ChoiceResult.RIGHT else ChoiceResult.WRONG }
+
+internal fun EpisodePack.anyAnswerIsRight(
+    question: Int,
+    resolve: Resolution,
+) = asks(question, resolve) { ChoiceResult.RIGHT }
+
+private fun EpisodePack.asks(
+    question: Int,
+    resolve: Resolution,
+    result: (Int) -> ChoiceResult,
+): EpisodePack {
     val old = interactions[question]
     val options =
         old.options.mapIndexed { at, it ->
-            val result = if (at == RIGHT_ONE) ChoiceResult.RIGHT else ChoiceResult.WRONG
-            OptionDef(it.label, it.say, result, it.pins, it.targets, it.flags, it.meters, it.outcome, it.glyph)
+            OptionDef(it.label, it.say, result(at), it.pins, it.targets, it.flags, it.meters, it.outcome, it.glyph)
         }
-    val new = InteractionDef(old.present, old.tool, Resolution.RETRY, old.prompt, old.anchor, options, old.closesAt)
+    val new = InteractionDef(old.present, old.tool, resolve, old.prompt, old.anchor, options, old.closesAt)
     return with(interactions = interactions.mapIndexed { at, it -> if (at == question) new else it })
+}
+
+/** The same episode, but nobody waits longer than a moment for the answer to one question. */
+internal fun EpisodePack.waitsBriefly(
+    question: Int,
+    onTimeout: Int?,
+): EpisodePack {
+    val line = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
+    val fields = mapOf("deadline" to A_MOMENT, "onTimeout" to onTimeout)
+    val hurry = fields.filterValues { it != null }.mapValues { JsonPrimitive(it.value) }
+    return with(direction = direction + ("choice.$line" to JsonObject(hurry)))
 }
 
 internal fun EpisodePack.with(
     ops: List<Op> = this.ops,
     interactions: List<InteractionDef> = this.interactions,
+    direction: Map<String, JsonObject> = this.direction,
 ) = EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages)
 
 /** One start of the app: the real engine with its save, a virtual clock, and the watch beside it. */
@@ -161,7 +189,7 @@ internal class MiniPhone(
         val loader = Loader(scope, title, { AtomicStore(kept.save) }, clock, dispatcher, dispatcher)
         val opened = scope.async { loader.open(MiniTitle.id) }
         settle()
-        session = checkNotNull(opened.getCompleted().getOrNull())
+        session = opened.getCompleted().let { checkNotNull(it.getOrNull()) { "$it" } }
         val eager = UnconfinedTestDispatcher(scheduler)
         scope.launch(eager) { session.state.collect(watch::see) }
         scope.launch(eager) { session.cues.collect { watch.hear(it.id) } }
@@ -202,7 +230,7 @@ internal class MiniPhone(
 
     /** Puts the phone away, and the system ends the app some time later. */
     fun leaveFor(hours: Long) {
-        kept.pause = watch.leave()
+        kept.pause = watch.leave(kept.pause)
         act(Intent.Pause)
         kept.hour = epochMs + hours * HOUR_MS
         close()

@@ -54,6 +54,7 @@ private val BROKEN =
     "most": 12 -> "most": 100 -> most
     "finishFirst": 12 -> "finishFirst": 13 -> finishFirst
     "finishLast": 6 -> "finishLast": 6.5 -> finishLast
+    "finishFirst": 12 -> "finishFirst": 5 -> finishLast
     "english" -> "latin" -> languages
     "english" -> "hinglish" -> languages
     0a0a -> 0A0A -> digest
@@ -95,6 +96,22 @@ class RoundTest {
             val (old, new, field) = row.split(" -> ")
             assertEquals(field, refused(FIRST_ROUND.replaceFirst(old, new)), row)
         }
+    }
+
+    @Test
+    fun aRoundOfOneDayIsWholeAndOneWithoutALanguageIsNot() {
+        val day = whole(FIRST_ROUND.replace("2027-01-24", "2027-01-10")).days
+        assertEquals(day.first, day.last)
+        val languages = FIRST_ROUND.substringAfter("\"languages\": [").substringBefore("]")
+        assertEquals("languages", refused(FIRST_ROUND.replace(languages, "")))
+    }
+
+    @Test
+    fun aRoundFollowsTheOneItNamesAndNoOther() {
+        val third = SECOND_ROUND.replace("\"round\": 2", "\"round\": 3").replace("\"after\": 1", "\"after\": 2")
+        val first = whole(FIRST_ROUND)
+        assertEquals("after", refused(third, first))
+        whole(third, whole(SECOND_ROUND, first))
     }
 
     @Test

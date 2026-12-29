@@ -102,6 +102,10 @@ class RemarkTest {
         file = file.replace("\"lost\":$LAMP,\"players\":$DOOR", "\"lost\":$FIRST,\"players\":$FEW")
         assertEquals(listOf(place(LAMP)), remarks.all.map { it.place }, "a changed file makes none either")
         assertEquals(FIRST, remarks.unread.size)
+        file = file.replace("\"lost\":$FIRST,\"players\":$FEW", "\"lost\":$DOOR,\"players\":$LAMP")
+        assertEquals(FIRST, remarks.unread.size, "more were lost than came there")
+        file = file.replace("\"lost\":$DOOR,\"players\":$LAMP", "\"lost\":$LAMP,\"players\":$DOOR")
+        assertEquals(emptyList(), remarks.unread)
     }
 
     @Test
@@ -117,6 +121,7 @@ class RemarkTest {
         val first = remarks.replies(FIRST)
         assertEquals(listOf(LAMP, PHOTO), first.map { it.at.line })
         assertEquals("KEPT in round 1", first.last().text)
+        assertEquals("23:50", first.last().clock, "so that he knows which place is meant")
         val second = remarks.replies(SECOND)
         assertEquals(remarks.all.filter { it.state != RemarkState.OPEN }.map { it.place.at }, second.map { it.at })
         assertEquals(listOf("CHANGED in round 1", "NOT_UNDERSTOOD in round 2"), second.map { it.text })

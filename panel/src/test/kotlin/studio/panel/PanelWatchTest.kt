@@ -2,7 +2,11 @@ package studio.panel
 
 import org.junit.Test
 import studio.engine.session.Intent
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** `21+12` : he puts the phone away at that hour of the day and takes it up again after so many hours. */
@@ -86,6 +90,22 @@ class PanelWatchTest {
         assertEquals(listOf(wrong, wrong, "solved 44"), proof(TWO_WRONG_PROOFS + RIGHT_PROOF))
         assertEquals(listOf(wrong, wrong), proof(TWO_WRONG_PROOFS + SET_ASIDE))
         assertEquals(emptyList(), proof(SET_ASIDE))
+    }
+
+    /** A clue that he picks up lands under the open question, just where the reply to a wrong answer would stand. */
+    @Test
+    fun aCluePickedUpAtAnOpenQuestionIsNoMiss() {
+        val kept = Kept()
+        val offered: (EpisodePack) -> EpisodePack = { pack ->
+            pack.with(ops = pack.ops.map { if (it is Op.Grant) it.copy(mode = GrantMode.MANUAL) else it })
+        }
+        MiniPhone(kept, offered).use {
+            it.playAll("""{"type":"pin","pin":"P01"}""")
+            assertEquals(emptyList(), kept.records)
+            assertNotNull(it.state.interaction)
+            it.playAll(FIRST_CHAT)
+        }
+        assertEquals(listOf("solved 6"), kept.briefs(" 6"))
     }
 
     /** The practice title has no listed answer that is wrong and leaves its question open, so one is made here. */

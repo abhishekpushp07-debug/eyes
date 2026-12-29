@@ -39,7 +39,10 @@ internal class PracticeFolder(
             initialize(ECGenParameterSpec("secp256r1"))
             generateKeyPair()
         }
-    private val trusted = TrustedKeys.read(assertNotNull(TrustedKeys.line(signer.public)))
+
+    /** What an app that trusts this studio carries as its list. */
+    val list = assertNotNull(TrustedKeys.line(signer.public))
+    private val trusted = TrustedKeys.read(list)
     private val ring = KeyRing(listOf("title", "s1/e01", "s1/e02").associateWith { bytes(SealedPack.KEY_BYTES) })
     private val mark = BuildMark.create(bytes(BuildMark.LENGTH))
     private val door = DoorPlace(ID, DOOR, mark)

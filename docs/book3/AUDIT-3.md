@@ -16,6 +16,8 @@ Seen: Two probe tests in PanelFlowTest style with SealedMini. (1) packs.admit al
 
 Mend: Write the yeses before the door counts as open, or run admit and agree together in the scope 'afterwards' so that a vanished screen cannot part them. On the next start treat 'door open, no promise on the page' as a door still to be passed: ask for the promise without the code. Let a second knock on an open door with the right code write the yeses and return true. Keep both probes as tests.
 
+**Second reader: it stands.** Shown at 335e474c9 with a probe in :app. admit alone, then a new PanelHost: pass() ends at once, step = null, lock = null, no page file; the same valid code then gives false and still no page. knock cancelled at dispatch 1, 2 or 3: the door is open, no yes is written, and knocking again returns false (dispatch 0 and 4 to 12 are sound). By reading, he can still say yes to being counted later on his own page, so it is not final, but nobody asks him. The window is short. Mend: run admit and agree together in 'afterwards', and at the start treat 'door open, no promise on the page' as a step that asks without the code. That is safe, because taking the promise back is leaving and shuts the door. Do not write the yeses before admit has said yes, or a wrong code leaves a page behind.
+
 **S05/2 · P57.13 · serious** · panel/src/main/kotlin/studio/panel/PanelReport.kt:130 (Player.yes), with PanelFile.kt:37 (lineFor)
 
 A player who takes back his yes to being counted is still counted, and his single road is still shown to the writer.
@@ -24,6 +26,8 @@ Seen: PanelFile.text() leaves out every record once counts is taken back, so the
 
 Mend: Give the yes line its own day, or let a file without a counts yes that arrived later win over every earlier file of the same mark. Test with a file that went through text() and read().
 
+**Second reader: it stands.** Shown at 335e474c9 with a file that went through text() and read(). The withdrawn file is only the head line and yes{promise:1}; PanelReport still lists his road with 2 records, and five players of whom one withdrew still give 5: {ANY=5, SAID_SO=5, SILENT=5}. Correction to the mend: the second alternative ('a later file without a counts yes wins') is not enough. A player who erases his page and takes back only the road keeps counts and has no records, so the old file wins and his road is still shown (run: roads [2]). It needs the first alternative: the yes line carries its own day, and the newest yes decides for counts and road separately. The files themselves have no order of arrival.
+
 **S05/3 · P57.06 · serious** · script/cli/src/main/kotlin/studio/script/cli/PackWords.kt:112 and 133-148 (LaterRows.left, goes, onlyLater); script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt:172 (notes)
 
 The names of the season's endings stay in a build released through episode 1, and the writer is not told.
@@ -31,6 +35,8 @@ The names of the season's endings stay in a build released through episode 1, an
 Seen: Probe: the practice title with the real table type EndingTable ('endings', after = 2) and one ending with an invented name, released through s1/e01. Row with a flag only: the ending with its name stands in title.pack, 'rows of tables 0', and no note mentions it. Row that names a choice in episode 1: the same. Only a row that names a choice in episode 2 is cut. The work order says a table another crew adds next month is covered without a change here, and TitleCut says that what it cannot decide it counts in its notes. No compiler fills this table yet, so no build leaks today; P73.02 will write book/endings.toml, and its own example begins with a row of one flag. The breaks on this pocket were noticed: withoutLaterPins switched off turned nothingOfALaterEpisodeIsInAnyByte red, and old messages of later days kept turned anOldMessageOfALaterDayGoes red.
 
 Mend: Cut the endings table by type: it goes when its 'after' lies behind the last released episode. Count every row of an unknown title table that names neither an episode nor a known thing in the notes, so that the writer is asked. Do both before P73.02 is joined.
+
+**Second reader: it stands.** Shown at 335e474c9 with EndingTable(after = 2), released through s1/e01. A row with a flag only, and a row that names a choice of episode 1, both leave the ending's invented name in title.pack, with 'rows of tables 0' and no note about it. Only a row that names a choice of episode 2 is cut. No build leaks today, because nothing fills this table on that branch yet; it must be mended before P73.02 is joined. The mend is right: cut by 'after', and only count undecided rows in the notes. The existing test wants a row that names nothing known to stay in the pack, so it must be reported, not removed.
 
 **S05/4 · P57.23 · small** · app/src/main/kotlin/studio/app/book3/PanelHost.kt:69 (pass returns when packs.sealed is false)
 
@@ -92,6 +98,8 @@ Seen: Probe in apps/photos, a copy of PhotosPluginTest whose waiting question is
 
 Mend: While examination.locked is true the whole phone shows only the stranger's lock and the pad: tapedPhone in ExaminedHost draws that instead of phone(), or the shell opens the unlock surface by itself and Back does not leave it for the phone behind. Add one test in ExaminedHostTest: locked phone, nothing of its pages in the spoken text.
 
+**Second reader: it stands.** Shown at 171b52c07 with a photos probe (question = tool unlock, Door.Phone(spare)). Before any code: locked = true, left = 2, the grid says A gate, A yard, A shed; pressing A gate opens it, afterwards locked = true and left is still 2. Correction to the mend: do not draw the lock instead of phone() for as long as 'locked' is true. In ExamSample locked is true from the hand-over on, before the question, and the director then stands in WAITING_FOCUS with lines still to come on that phone (revealed 2 to 4). Hiding the whole phone could stop the story there. It would also remove the question bar and the list of reasons that must appear after three misses. Better: the shell opens the unlock surface itself when the question waits, Back does not lead to the pages behind it, the reasons stay within reach, and the pages and lists of a locked phone are empty (index 4 is one part of that).
+
 **S06/2 · P58.03 · serious** · engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt (view) and GalleryView.kt
 
 The gallery of a locked phone gives out all its pictures. It knows locked albums but not a locked phone.
@@ -99,6 +107,8 @@ The gallery of a locked phone gives out all its pictures. It knows locked albums
 Seen: Engine probe with ExamSample.open(episode(lock = lock())): session.examination(...).locked is true, and session.gallery(frame, title).pictures holds [photo-one] although no code was entered. The test break in this pocket was noticed: with the bin of a locked album unfiltered, whatWasThrownAwayFromALockedAlbumLiesInTheBinWhenTheLockIsOpen went red.
 
 Mend: Return an empty view (no pictures, albums, counts or bin) while a lock with Door.Phone of this phone is shut, and add the case to GalleryViewTest.
+
+**Second reader: it stands.** Shown at 171b52c07: with a Door.Phone lock and no code entered, examination.locked = true and session.gallery(...).pictures = [photo-one]. view() asks only for closed albums. ADR-3058 point 5 says that what a lock closes is closed for everybody who asks: page, list, count, search and robot. The mend is right.
 
 **S06/3 · P58.09 · serious** · engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt:73-74 (the only place that asks Door.Folder); engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt; script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt (seen)
 
@@ -108,6 +118,8 @@ Seen: Engine probe: a lock before folder 'zip', the file 'hidden' in it revealed
 
 Mend: Take files whose folder stands behind an unopened lock out of the published directory (RevealedFiles or fileProjection), the way GalleryPictures does with closed albums. Test: wrong answer and time over, and name, count and search of the file stay empty.
 
+**Second reader: it stands.** Shown at 171b52c07, and it is worse than reported. With a lock before folder zip, revealedFiles = [list, sheet, hidden] with opened = false already at the question, before any code, when the file in the folder has no line of its own (Always). After giving up through a reason it is the same. By reading, the compiler counts such a file as standing behind the lock (Showings.gated), so it lets the story through. One correction to the evidence: a wrong code that ends the question (COMMIT) is refused by LockCheck. The legal ways are a reason without a code, time running out, or simply an Always file. The mend is right. Put the filter where the frame is known (fileProjection / revealedFiles), and test the Always file before any answer too.
+
 **S06/4 · P58.09 · serious** · engine/src/main/kotlin/studio/engine/phone/ExamSession.kt:58; engine/src/main/kotlin/studio/engine/phone/ExamDesk.kt:20; surfaces/src/main/kotlin/studio/surfaces/tool/ToolFeedback.kt:46
 
 In a title without a table of phones, wrong codes at a folder or album lock are never counted. The list of reasons therefore never comes, and a player who does not find the code stands there for good.
@@ -115,6 +127,8 @@ In a title without a table of phones, wrong codes at a folder or album lock are 
 Seen: Engine probe: one-phone title (no PhonesTable, no PhoneTurns), folder lock with resolve = retry, codes 0000, 0001, 0002, 0003 sent the way UnlockPlugin.send does it. Result: lockView.misses = 0, tried = [], recordedToolMisses = 0, localToolOptions gives 0 options where 2 should stand. Phones.inHand(frame) is null there, so looked() returns the view unchanged, and ToolFeedback counts nothing for 'unlock'. offerOptions has no time limit by default. LockCheck lets such a lock through (album() allows hand == null).
 
 Mend: Store the try also when no phone table exists (PhotoTable.ONLY_PHONE as the phone, no start), or count it in ToolFeedback when Phones.inHand is null. Test the three misses on a title with one phone, also after closing and opening the app.
+
+**Second reader: it stands.** Shown at 171b52c07 through routeAnswer plus Look, the way the pad sends it. Codes 0000 to 0003 on a title without phone tables: refused each time, then lockView.misses = 0, recordedToolMisses = 0, localToolOptions = 0. The same story with the phone tables gives 4, 4 and 2. ToolFeedback has UNLOCK -> Unit, so nothing else counts. This also breaks ADR-3058 point 3 (after three misses the reasons stand there). Of the two mends, take the one that stores the try in the looks: a count only in ToolFeedback is gone after the app is closed. Without an exam such a try must cost no minutes.
 
 **S06/5 · P58.11 · serious** · surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt:105
 
@@ -124,6 +138,8 @@ Seen: I replaced session.intent(Intent.Look(frame.playback, Target.Text(code))) 
 
 Mend: In UnlockPluginTest or PadTouchTest enter a wrong code on the real pad and assert lockView(frame).misses == 1 and the spent minutes. After three wrong codes assert that the reasons are offered.
 
+**Second reader: it stands.** Shown at 171b52c07: I replaced the Look line in UnlockPlugin.kt:105 by a line without effect and ran all of studio.surfaces.unlock: 21 tests, 0 failed (UnlockPluginTest 3, PadTouchTest 3, PadStateTest 9, PadAgreementTest 2, GlassLightTest 3, PadShotsTest 1). No test in :app opens this surface. I put the line back afterwards. The mend is right. To check the spent minutes, the fixture needs an examined phone with an ExamTable; the pack in UnlockPluginTest has only album doors, and there Look counts nothing (index 6).
+
 **S06/6 · P58.14 · serious** · apps/chat/src/main/kotlin/studio/apps/chat/media/ViewerInfo.kt:32
 
 In the picture viewer of the chat the sheet cannot answer a question that asks for a detail. The pocket promises the same buttons there, for all photographs in messages.
@@ -131,6 +147,8 @@ In the picture viewer of the chat the sheet cannot answer a question that asks f
 Seen: Probe in apps/chat: an open question whose answer is DetailTarget(wide, device), picture open, 'Info' pressed. session.fileAnswers(state).detail = true, the line with 'Rear camera' is there once, and 0 lines can be pressed. viewerInfo calls pictureSheet without 'answers', and DetailTarget occurs nowhere in the main code of apps/chat. In the photos app the same sheet gets its answers through StoryLinks. The sheet itself is well tested: making silent lines pressable turned PictureSheetStateTest and PictureSheetShotsTest red.
 
 Mend: Give viewerInfo the same SheetAnswers as the photos app: move the 'sheet' part of StoryLinks to :ui:phone and use it in both. Test one detail question answered from a message.
+
+**Second reader: it stands.** Shown at 171b52c07: the same sheet with the line 'Rear camera' has 1 pressable line when it is drawn with answers, as the photos app does, and 0 when viewerInfo draws it. viewerInfo has no parameter for answers, and DetailTarget and LocalArgumentLinks are not used in the main code of apps/chat. The work order of P58.14 promises the buttons for the picture viewer of the chat too. By reading, it is a dead spot rather than a dead end where the title has the photos app, because the same picture can be answered there. The mend is right. It must cover both callers of viewerInfo, PhotoViewer.kt:122 and AlbumControls.kt:52, and offer the attach to an open argument as well.
 
 **S06/7 · P58.21 · small** · apps/files/src/main/kotlin/studio/apps/files/archive/BookSearch.kt:66 and :110; apps/files/src/test/kotlin/studio/apps/files/BookSearchTest.kt
 
@@ -168,6 +186,8 @@ Seen: Probe with the real TitleSound and the real BenchPlayer on the fake transp
 
 Mend: Let the player tell when it runs without the speech slot (a state such as mute, set when lease returns null) and count it in WordReasons.unheard, for the bench and for the two rooms; or let a press on Play lift the speaker block. Add a test: unplug, play, then the words stand there.
 
+**Second reader: it stands.** Shown at 00a210eb4 with the real TitleSound and the real BenchPlayer on the fake transport. Before: PLAYING, loud. After unplug(): PLAYING, 0 loud samples, gain 0. After foreground(false) and foreground(true): the same. Only headphones() brings the sound back. WordReasons.unheard does not know this case. Running on without sound is meant (it stands in the comment of BenchPlayer); the fault is that nothing says so and the words do not come. Correction to the mend: take the first way only (a mute state that counts in unheard, for the bench and for the two rooms). Letting Play lift the speaker block would change the rule of FocusPolicy that a pulled plug never sends sound to the speaker, for the whole title, and that file is not S08's.
+
 **S08/2 · P62.20 · serious** · surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt:186 (seam) with BenchScreen.kt:75 (a new BenchDesk stands at 0)
 
 The question about two rooms opens with an empty left half. Both recordings stand at place 0, and the left picture shows only what lies before its place. So the two hums do not touch at the line, which is the whole idea of the page, until the player happens to drag the left half.
@@ -175,6 +195,8 @@ The question about two rooms opens with an empty left half. Both recordings stan
 Seen: I recorded roomsPage with two fresh desks (place 0) at 360 x 640: left of the seam is only bare background, on the right the picture begins. The same page at 8000 ms is filled on both sides. Every frame and test of the crew starts at 8000 ms, so nobody saw it. With both places at the end of the recording (seen on 65c897d6e) the right half is empty instead, and the words below disappear too: page(lengthMs, ...) is empty, while PairTape still plays the last two seconds there.
 
 Mend: Open each room at a place with picture on both sides of the seam, for example a quiet second in the middle, and keep the place away from both ends. Record one picture of the page as it first opens.
+
+**Second reader: it stands.** Shown at 00a210eb4: I drew roomsPage with fresh desks at 360 x 640. Left of the seam is only bare background, on the right the picture begins, and below both halves stands 'A low even hum'. If he has used that recording on the bench before, its place is remembered and the half is filled. Correction to the mend: RoomsDesk uses the reels of the bench desks themselves, and those keep the place of the recording. Moving them to the middle would make the bench of that note open in the middle as well. Give the two rooms places of their own, start those at a quiet second inside, and keep them away from both ends.
 
 **S08/3 · P62.16 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt:78 and 93
 
@@ -276,6 +298,8 @@ Seen: Compiler probe: a thread '+44 001' whose contact kit has kind UNKNOWN_NUMB
 
 Mend: In board(), pass every stated fact whose source is a message through the same rule as sentBy: when senderName(thread, sender) is null, lay it on the nameless lane of that thread, keeping its place and clock. Add a test to TimelinesTest with a stated message of HIDDEN. In the compiler, refuse or warn when who names the owner of an UNKNOWN_NUMBER thread.
 
+**Second reader: it stands.** Shown at aa9c3651e. Compiler: a thread of an unknown number, a fact with a place and no who: 0 problems, and the fact lies on lane kit. Engine: the message of the hidden thread without a fact gives the lane '? hidden' with the name masked; with a stated fact it gives lane guard with the name Guard. Correction to the mend: do not re-lay every stated message of a hidden sender. A tip from an unknown number about somebody else must stay on that person's lane. Re-lay only when the lane of the fact is the sender's own (lane.contact == the sender), on the nameless lane of that thread, with place and clock kept. In the compiler, ask for an explicit who when the sender is an unknown number and who is missing. An answer that names that lane would then no longer match, so it needs lane = null (any lane).
+
 **S12/2 · P67.05 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineBook.kt:57, :71 and :124 (told, since)
 
 A clock whose learned sentence stands on only one road of an episode is written into the next episode as known to everybody.
@@ -284,6 +308,8 @@ Seen: Probe: in episode 1 the line of nell at 21:20, 'The gate clock runs seven 
 
 Mend: Carry a clock into a later episode only when every player must have read the sentence: refuse a learned source inside a branch, a choice outcome or an optional file while a later episode uses the clock, or require a clue (pin) that travels and keep told on it. Add the branch case to TimelineBookTest.
 
+**Second reader: it stands.** Shown at aa9c3651e: the sentence about the clock stands only inside % IF ASKED in episode 1. Season problems [], book problems []. The table of episode 1 has the clock with told = the message; the table of episode 2 has the same clock with told = null. Timelines.board lists every clock with told == null, so a player who took the other road is given it. Of the mends, refusing is the simple one: a learned source that not every player has read, while a later episode uses the clock, or a clue that travels as the source. Do not simply leave the clock out of the later table without a word: the wrong printed time would then stand there as the true one.
+
 **S12/3 · P67.05 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/book/BookNames.kt:73, :124, :126 (PlaceId(Slug.of(written)))
 
 Two Hindi place names with the same number are one place, against decision 59.
@@ -291,6 +317,8 @@ Two Hindi place names with the same number are one place, against decision 59.
 Seen: Probe C7: the script and the road know West Library and 'गोदाम 3' only. A fact with place = "थाना 3" is accepted without a problem, both facts get PlaceId("3"), and the pack names it {3=गोदाम 3}: the player is told the wrong place and the contradiction between the two places can never be found. Probe C6: a road from 'गोदाम 3' to 'थाना 3' is refused with '"गोदाम 3" and "थाना 3" are one place already'. Names without digits get different ids (xbb21f580, x9c4f5ac8).
 
 Mend: Make the id so that no letter is lost: when Slug drops any letter of the name, append the hash that it already uses for names without Latin letters. If Slug.of belongs to another crew, compare the written names as well and report a name whose id is taken by another one. Test with 'गोदाम 3' and 'थाना 3'.
+
+**Second reader: it stands.** Shown at aa9c3651e: Slug.of gives '3' for both 'गोदाम 3' and 'थाना 3', and xbb21f580 / x9c4f5ac8 without the number. A fact at the second place is taken without a problem and gets the place that the pack names after the first; a road between them is refused as 'one place already'. Correction to the mend: Slug.of also makes contact, thread and place ids in SpeakerResolver, ThreadResolver, ContextResolver, PhoneCast and Narration, and those ids are part of saves. A change in Slug itself is allowed only with proof that no id of the existing titles changes. The safe step now is the second one: compare the written names and report a name whose id is already taken by another, in BookNames and in Narration (the scenes make the same ids).
 
 **S12/4 · P67.05 · small** · script/compiler/src/main/kotlin/studio/script/compiler/book/BookSources.kt:113 and :129-137 (twin)
 
@@ -375,6 +403,8 @@ An update that only renames or removes one flag makes a whole finished evening d
 Seen: Played p72 to the end taking the first reply, then read the same season with a pack of episode 1 in which the flag QUIET was removed, and once more with it renamed to SILENT; options and texts unchanged. Rows in the chat with olm per episode: before {1=8, 2=4, 3=7, 4=5}, after {2=4, 3=7, 4=5}. The case file went from 4 to 3 days, from 11 to 7 exhibits and from 2 to 1 proved. With tells() reduced to 'attempts == old.attempts', as it was before this branch, all 8 rows, 4 days and 11 exhibits stay, so flags.containsAll(old.flags) is the cause. The two tests of the rule (HistoryTest.anEveningThatTheScriptTellsOtherwiseIsNotShown, ChaptersTest.aPackThatTellsAnotherStoryNowIsLeftOut) only cover swapped options.
 
 Mend: Compare only those old flags that some option or op of the new pack can still set: a flag the script no longer knows proves nothing. Swapped options are then still caught. Add a red test first: p72 with one flag renamed keeps every row, day and exhibit number.
+
+**Second reader: it stands.** Shown at e85f3d5e3 with p72: QUIET removed or renamed in the pack of episode 1 gives chapters 4 to 3, days 4 to 3, exhibits 11 to 7, proved 2 to 1, and the chat with olm loses its 8 rows of episode 1. Decision 52 forbids emptying a finished chat and came after this rule (7aa0f5e2b, S02's file, already joined). One part of the claim is wrong: later exhibits do not get other numbers. The seven that are left are still 5 to 11; 1 to 4 are gone. The two tests also cover more than swapped options: in ChaptersTest the pack 'less' (all flags removed) and in HistoryTest the unknown flag ELSEWHERE expect that the evening is left out. Both go red with the mend and must be changed on purpose. The mend still catches swapped options, but a flag that has only moved to another option would go on emptying the evening; name that case in the decision. Cut.kt:84 uses the same rule.
 
 **S15/2 · P72.13 · small** · engine/src/main/kotlin/studio/engine/casefile/Given.kt:65 (Chapter.given)
 

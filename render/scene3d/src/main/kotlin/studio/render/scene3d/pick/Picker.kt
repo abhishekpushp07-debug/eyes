@@ -15,10 +15,9 @@ internal fun interface VisibleSurface {
 /** Serial on the renderer thread. Detach invalidates pending replies and resolves the caller. */
 internal class Picker<R : Any>(
     private val surface: VisibleSurface,
-    parts: List<Hotspot<R>>,
+    private val find: (Point3?) -> R?,
     private val invalidate: () -> Unit,
 ) : AutoCloseable {
-    private val parts = parts.toList()
     private var generation = FIRST_GENERATION
     private var pending: ((R?) -> Unit)? = null
     private var closed = false
@@ -43,7 +42,7 @@ internal class Picker<R : Any>(
                 val callback = pending
                 pending = null
                 val local = point?.let(pose::toModel)
-                callback?.invoke(HotspotMath.hit(local, parts))
+                callback?.invoke(find(local))
             }
         }
         if (!closed) invalidate()

@@ -69,7 +69,7 @@ public object Words {
         return Lexicon.layered(Lexicons.defaults, Lexicon(words))
     }
 
-    private fun Line.form(tag: String): String =
+    internal fun Line.form(tag: String): String =
         when {
             tag.startsWith("hi-Latn", ignoreCase = true) -> hinglish
             tag.substringBefore('-').equals("hi", ignoreCase = true) -> hindi

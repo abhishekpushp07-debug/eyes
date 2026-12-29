@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Look at a place</title>
+<style>body { margin: 0 } canvas { display: block }</style>
+<canvas id="glass"></canvas>
+<script src="filament.js"></script>
+<script>
+// The scene as the app sets it up: unlit, linear tone mapping, faces drawn from one side only. look.mjs calls it.
+const glass = document.getElementById("glass"), drawn = { draws: 0, triangles: 0 }
+const gl = WebGL2RenderingContext.prototype
+for (const name of ["drawElements", "drawElementsInstanced", "drawRangeElements"]) {
+  const real = gl[name]
+  gl[name] = function (...given) {
+    const count = given[name === "drawRangeElements" ? 3 : 1]
+    if (count > 6) { drawn.draws++; drawn.triangles += count / 3 } // a pass over the whole glass is no part of it
+    return real.apply(this, given)
+  }
+}
+const linear = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+let engine, renderer, view, camera, chain, asset, scene
+
+async function open(model, backdrop) {
+  await new Promise(done => Filament.init([model], done))
+  const began = performance.now()
+  engine = Filament.Engine.create(glass, { preserveDrawingBuffer: true })
+  scene = engine.createScene(); view = engine.createView()
+  renderer = engine.createRenderer(); chain = engine.createSwapChain()
+  camera = engine.createCamera(Filament.EntityManager.get().create())
+  view.setScene(scene); view.setCamera(camera)
+  view.setMultiSampleAntiAliasingOptions({ enabled: true })
+  const flat = Filament.ColorGrading.Builder().toneMapping(Filament.ColorGrading$ToneMapping.LINEAR).build(engine)
+  view.setColorGrading(flat)
+  const colour = [1, 3, 5].map(k => linear(parseInt(backdrop.slice(k, k + 2), 16) / 255))
+  renderer.setClearOptions({ clearColor: [...colour, 1], clear: true })
+  asset = engine.createAssetLoader().createAsset(model)
+  await new Promise(done => asset.loadResources(done, null, null, 1))
+  asset.getRenderableEntities().forEach(part => scene.addEntity(part))
+  await shot({ size: [360, 480], eye: [0, 1, 0], at: [1, 1, 0], high: 75 })
+  return Math.round(performance.now() - began)
+}
+
+// Two frames, because the first one still waits for its shaders. Returns what the renderer sent to the graphics driver.
+async function shot({ size, eye, at, high, horizon = 0.5, hide = [] }) {
+  [glass.width, glass.height] = size
+  view.setViewport([0, 0, ...size])
+  const near = 0.05, tall = 2 * near * Math.tan(high * Math.PI / 360), side = tall * size[0] / size[1] / 2
+  const edges = [-side, side, (horizon - 1) * tall, horizon * tall]
+  camera.setProjection(Filament.Camera$Projection.PERSPECTIVE, ...edges, near, 60)
+  camera.lookAt(eye, at, [0, 1, 0])
+  const hidden = hide.flatMap(name => asset.getEntitiesByName(name))
+  if (hide.length && !hidden.some(part => scene.hasEntity(part))) throw new Error(`nothing is drawn by ${hide}`)
+  hidden.forEach(part => scene.remove(part))
+  for (let frame = 0; frame < 2; frame++) {
+    drawn.draws = drawn.triangles = 0
+    renderer.render(chain, view)
+    await new Promise(requestAnimationFrame)
+  }
+  const sent = { ...drawn }
+  hidden.forEach(part => scene.addEntity(part))
+  return sent
+}
+
+// The mean difference to a picture, 0 to 1, over all pixels and colours.
+async function apart(picture) {
+  const [w, h] = [glass.width, glass.height], still = new Image()
+  still.src = picture
+  await still.decode()
+  const pixels = source => {
+    const paper = new OffscreenCanvas(w, h).getContext("2d")
+    paper.imageSmoothingQuality = "high"
+    paper.drawImage(source, 0, 0, w, h)
+    return paper.getImageData(0, 0, w, h).data
+  }
+  const a = pixels(glass), b = pixels(still)
+  return a.reduce((sum, value, k) => sum + Math.abs(value - b[k]), 0) / (w * h * 3 * 255)
+}
+</script>
