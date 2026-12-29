@@ -3,6 +3,7 @@ package studio.services.core.telemetry
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 import studio.services.core.consent.Purpose
+import studio.services.core.consent.Purpose.Usage
 
 // P10.04 adapter must remove abandoned staging files on open and replace the full snapshot atomically.
 interface QueueFile {
@@ -30,8 +31,9 @@ class BatchQueue(
         return edit { rows, now ->
             if (body.size !in 1..32768 || rows.any { it.id == id }) return@edit false
             val reserved = 4 + HEADER * rows.count { it.purpose == null }
-            if (reserved + HEADER + body.size > MAX_BYTES) return@edit false
-            rows += Entry(purpose, now, id, body)
+            val entry = Entry(purpose, now, id, body)
+            if (reserved + cost(entry) > MAX_BYTES) return@edit false
+            rows += entry
             true
         }
     }
@@ -45,7 +47,22 @@ class BatchQueue(
         if (deletionPending()) null
         else edit { rows, _ -> rows.find { it.purpose == purpose && it.id == id }?.body }
 
-    // A validation rejection has no remote record to forget.
+    // Budget space for a deletion id even before a usage attempt.
+    private fun cost(row: Entry) = HEADER + row.body.size + if (row.purpose == Usage) HEADER else 0
+
+    enum class Reservation { First, Retry }
+
+    // Write the deletion id before handing off bytes. Keep the original body age for retries.
+    fun reserveUsage(id: BatchId): Reservation? {
+        if (deletionPending()) return null
+        return edit { rows, now ->
+            if (rows.none { it.purpose == Usage && it.id == id }) return@edit null
+            val retry = rows.removeAll { it.purpose == null && it.id == id }
+            rows += Entry(null, now, id, byteArrayOf())
+            if (retry) Reservation.Retry else Reservation.First
+        }
+    }
+
     fun discard(purpose: Purpose, id: BatchId): Boolean =
         edit { rows, _ -> rows.removeAll { it.purpose == purpose && it.id == id } }
 
@@ -69,8 +86,11 @@ class BatchQueue(
 
     private fun record(id: BatchId, admitted: BatchId?): Boolean = edit(admitted) { rows, now ->
         val index = rows.indexOfFirst { it.purpose != null && it.id == id }
-        if (index >= 0) rows[index] = Entry(null, now, id, byteArrayOf())
-        index >= 0
+        if (index < 0) return@edit false
+        rows.removeAt(index)
+        rows.removeAll { it.purpose == null && it.id == id }
+        rows += Entry(null, now, id, byteArrayOf())
+        true
     }
 
     fun remembered(): List<BatchId> =
@@ -114,15 +134,17 @@ class BatchQueue(
             mutableListOf()
         }
         val result = change(rows, now)
-        var bytes = 4 + rows.sumOf { HEADER + it.body.size }
+        val reserved = rows.filter { it.purpose == null }.mapTo(mutableSetOf()) { it.id }
+        fun budget(row: Entry) = cost(row) - if (row.purpose == Usage && row.id in reserved) HEADER else 0
+        var bytes = 4 + rows.sumOf(::budget)
         var pending = rows.count { it.purpose != null }
         while (pending > MAX_BATCHES || bytes > MAX_BYTES) {
             val first = rows.indexOfFirst { it.purpose != null }
             check(first >= 0)
-            bytes -= HEADER + rows.removeAt(first).body.size
+            bytes -= budget(rows.removeAt(first))
             pending--
         }
-        val output = ByteBuffer.allocate(if (rows.isEmpty()) 0 else bytes)
+        val output = ByteBuffer.allocate(if (rows.isEmpty()) 0 else 4 + rows.sumOf { HEADER + it.body.size })
         if (rows.isNotEmpty()) output.putInt(0)
         for (row in rows) {
             output.put((row.purpose?.let { it.ordinal + 1 } ?: 0).toByte())

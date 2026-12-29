@@ -121,7 +121,18 @@ object BatchQueueTest {
             check(reopen().remembered() == listOf(id(9)))
             q.forget(setOf(id(9)))
             check(Files.size(file) == 0L)
-            println("BatchQueueTest PASS count, bytes, age, halt, consent purge, stale handle, expiry, rollback, corruption")
+            check(q.append(Usage, id(12), byteArrayOf(12)))
+            check(q.reserveUsage(id(12)) == BatchQueue.Reservation.First)
+            day += 6
+            check(reopen().reserveUsage(id(12)) == BatchQueue.Reservation.Retry)
+            check(reopen().remembered() == listOf(id(12)))
+            day++
+            check(reopen().pending(Usage).isEmpty() && q.reserveUsage(id(12)) == null)
+            day += 28
+            check(reopen().remembered() == listOf(id(12)))
+            day++
+            check(reopen().remembered().isEmpty())
+            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, interrupted retry")
         } finally {
             root.toFile().deleteRecursively()
         }

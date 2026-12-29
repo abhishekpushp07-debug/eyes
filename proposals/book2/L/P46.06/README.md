@@ -39,3 +39,9 @@ In an app supporting deletion use the three-argument constructor with a live del
 The two-argument overload is for callers without deletion. The guarded queue rejects appends
 and hides both pending lists and selected bodies during recovery. Cleanup and sent references
 remain accessible. Use the same writer for flag updates, final lookup and dispatch.
+
+A usage reservation stores a body-free deletion reference before a possible send. The bound
+budgets an extra 25 bytes per usage body including its reservation. The reference can outlive an
+expired or withdrawn body. Retry refreshes its day without extending the body's lifetime.
+Remembered IDs include uncertain attempts and do not prove receipt. A first rejection may
+retire its reservation. A rejection on retry cannot rule out a previous delivery.
