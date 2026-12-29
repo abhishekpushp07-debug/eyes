@@ -44,6 +44,133 @@ internal class SizedDecodeTest {
     }
 
     @Test
+    fun twoVisiblePinsAndASharedTileSurviveRejectionThenTheViewerCanPan() {
+        val side = Size(8, 8)
+        val first = Tile(0, 0, side)
+        val next = Tile(8, 0, side)
+        val direct = Executor { it.run() }
+        val calls = mutableListOf<Request>()
+        val cache = SizedDecode<Request>(512, true, ::requestBytes, 576) { request, _ -> request.also(calls::add) }
+        val visible = arrayOfNulls<Request>(3)
+        val views = List(3) { index -> cache.Binding(direct, direct) { visible[index] = it } }
+        cache.viewport(mapOf(photo.id to 0))
+        assertTrue(cache.tryOtherBytes(64))
+        views[0].bind(photo, side)
+        views[1].bindViewer(photo, side, 3.0, first)
+        views[2].bindViewer(photo, side, 3.0, first)
+        assertSame(visible[1], visible[2])
+        assertEquals(576L, cache.aggregateBytes)
+        assertFalse(cache.tryOtherBytes(65))
+        views[2].bindViewer(photo, side, 3.0, next)
+        assertNull(visible[2])
+        assertEquals(first, visible[1]?.tile)
+        assertEquals(2, calls.size)
+        views[1].clear()
+        views[2].bindViewer(photo, side, 3.0, next)
+        assertEquals(next, visible[2]?.tile)
+        assertSame(calls.first(), visible[0])
+        assertEquals(listOf(null, first, next), calls.map { it.tile })
+        assertEquals(576L, cache.aggregateBytes)
+        views[2].clear()
+        assertTrue(cache.tryOtherBytes(320))
+        assertFalse(cache.tryOtherBytes(321))
+        views[0].clear()
+        assertTrue(cache.tryOtherBytes(576))
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
+    fun replacingTheViewportDuringDecodeRetiresOldWaitersAndHandsOffOnlyTheNewPin() {
+        val side = Size(8, 8)
+        val direct = Executor { it.run() }
+        val host = Queue()
+        var starts = 0
+        lateinit var replace: () -> Unit
+        val cache = SizedDecode<Request>(256, false, ::requestBytes) { request, _ ->
+            starts++
+            replace()
+            request
+        }
+        val shown = mutableListOf<Request?>()
+        val current = cache.Binding(direct, host) { shown.add(it) }
+        val old = cache.Binding(direct, host) { error("old viewport delivered") }
+        val visible = mapOf(photo.id to 0)
+        cache.viewport(visible)
+        replace = {
+            old.bind(photo, side)
+            cache.viewport(emptyMap())
+            cache.viewport(visible)
+            current.bindViewer(photo, side, 2.0)
+        }
+        cache.duringTyping(photo, side)
+        assertEquals(1, starts)
+        assertEquals(1, host.tasks.size)
+        assertFalse(cache.tryOtherBytes(1))
+        host.next()
+        assertNotNull(shown.single())
+        current.clear()
+        assertTrue(cache.tryOtherBytes(256))
+    }
+
+    @Test
+    fun aDepartedRawReadOrStaleSlotCannotBlockTheNewTile() {
+        val side = Size(8, 8)
+        val direct = Executor { it.run() }
+        val visible = mapOf(photo.id to 0)
+        val next = Tile(8, 0, side)
+        for (replaceDuringDecode in listOf(false, true)) {
+            lateinit var cache: SizedDecode<Request>
+            fun replace() {
+                cache.viewport(emptyMap())
+                cache.viewport(visible)
+            }
+            cache = SizedDecode(256, false, ::requestBytes) { request, _ ->
+                if (replaceDuringDecode && request.tile == null) replace()
+                request
+            }
+            cache.viewport(visible)
+            if (replaceDuringDecode) {
+                assertNull(cache.visibleSlot(photo, side))
+            } else {
+                assertNotNull(cache.viewer(photo, side, 3.0, Tile(0, 0, side)))
+                assertFalse(cache.tryOtherBytes(1))
+                replace()
+            }
+            var shown: Request? = null
+            val viewer = cache.Binding(direct, direct) { shown = it }
+            viewer.bindViewer(photo, side, 3.0, next)
+            assertEquals(next, shown?.tile)
+            assertEquals(256L, cache.peakBytes)
+            viewer.clear()
+        }
+    }
+
+    @Test
+    fun rejectedViewerDeliveryReleasesItsPinAndFreshBindingCanResume() {
+        val side = Size(8, 8)
+        val direct = Executor { it.run() }
+        var stopped = true
+        val host = Executor { if (stopped) throw RejectedExecutionException() else it.run() }
+        val cache = SizedDecode<Request>(256, true, ::requestBytes) { request, _ -> request }
+        val shown = mutableListOf<Request?>()
+        val viewer = cache.Binding(direct, host) { shown.add(it) }
+        cache.viewport(mapOf(photo.id to 0))
+        viewer.bindViewer(photo, side, 3.0, Tile(0, 0, side))
+        assertTrue(shown.isEmpty())
+        assertTrue(cache.tryOtherBytes(256))
+        stopped = false
+        assertTrue(cache.tryOtherBytes(0))
+        viewer.bindViewer(photo, side, 2.0)
+        val screen = checkNotNull(shown.single())
+        assertNull(screen.tile)
+        assertSame(screen, cache.visibleSlot(photo, side))
+        viewer.clear()
+        assertFalse(cache.tryOtherBytes(1))
+        cache.viewport(emptyMap())
+        assertTrue(cache.tryOtherBytes(256))
+    }
+
+    @Test
     fun rebindDropsOldPinOnceEvenIfDetachCallsClearAndWorkerStops() {
         val worker = Queue()
         val host = Queue()

@@ -1,21 +1,23 @@
 # Image requests bounded by slot and budget
 
-P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport distances. Zero pins a
+P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport distances. Zero marks a
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
 ## Reusable views
 
 Create a `Binding` per view with the decode executor, a serial host executor and a synchronous display
-callback. Call `bind` and `clear` on that same host. Publish the viewport first, then bind the visible
-slots. A successful in-flight decode wakes all matching waiters. A queued delivery looks up the entry
-again and checks both the binding and the viewport, even if the picture has reappeared.
+callback. On that host publish the viewport, then call `bind` for each visible slot or `bindViewer`
+for its screen or tile. Rebind on pan or zoom. Each pending delivery pins just its exact request.
+Replacing the viewport cancels old deliveries, even if the picture has reappeared. A fresh binding
+can join the same running decode. Displayed images stay pinned until `clear` or rebind.
 
 The display callback must drop the previous reference before returning from `show(null)`. Calls to
 clear or bind during detachment are ignored. Keep callbacks nonthrowing. Clear on recycle and before
 host shutdown. A picture held by multiple views stays charged once until the last view releases it.
-The raw slot and viewer functions are for short-lived reads. Do not retain their results outside the
-pinned viewport. A failed decode or rejected dispatch leaves the placeholder until the next bind.
+The raw slot and viewer functions are for short-lived reads. They conservatively pin all variants read
+directly while the picture remains visible. Use bindings for panning under tight limits. A failed
+decode or rejected dispatch leaves the placeholder until the next bind.
 
 ## Budget and checks
 
@@ -25,9 +27,11 @@ Reserve every extra chunk before allocation and release partial work on failure.
 the backing allocation and discard rejected results. A late overrun can be refused for retention, but
 its transient peak has already occurred.
 
-Sixteen tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
+Twenty tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
+They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
+after the last old tile release. A rejected host delivery frees its pin for other pools.
 Android bitmap allocationByteCount, hardware residency, real view scheduling and integration with the
 other pools remain unverified.
 

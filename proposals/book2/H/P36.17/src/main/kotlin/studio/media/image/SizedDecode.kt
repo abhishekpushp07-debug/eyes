@@ -60,12 +60,14 @@ internal class SizedDecode<I : Any>(
     private data class Entry<I>(
         val value: I,
         val bytes: Long,
+        var raw: Boolean,
         var hosts: Int = 0,
     )
 
     private val lock = Any()
     private val retained = linkedMapOf<Request, Entry<I>>()
-    private val pending = mutableMapOf<Request, MutableMap<Binding, () -> Unit>>()
+    private val pending = mutableMapOf<Request, MutableMap<Any, () -> Unit>>()
+    private val queued = mutableMapOf<Any, Request>()
     private var distance: Map<String, Int> = emptyMap()
     private var revision = 0L
     private var otherBytes = 0L
@@ -81,8 +83,13 @@ internal class SizedDecode<I : Any>(
         val snapshot = distances.toMap()
         require(snapshot.values.all { it >= 0 })
         synchronized(lock) {
+            for ((key, entry) in retained) {
+                if (snapshot[key.picture.id] != 0) entry.raw = false
+            }
             distance = snapshot
             revision++
+            queued.clear()
+            pending.values.forEach { it.clear() }
         }
     }
 
@@ -100,24 +107,22 @@ internal class SizedDecode<I : Any>(
         private val show: (I?) -> Unit,
     ) {
         private var ticket: Any? = null
-        private var target: Request? = null
         private var held: Entry<I>? = null
         private var detaching = false
 
-        private fun enqueue(executor: Executor, task: Runnable) {
+        private fun enqueue(executor: Executor, token: Any, task: Runnable) {
             try {
                 executor.execute(task)
             } catch (_: RejectedExecutionException) {
-                // Shutdown drops only this delivery. Other waiters may still have live hosts.
+                synchronized(lock) { queued.remove(token) }
             }
         }
 
         fun clear() {
             if (detaching) return
             synchronized(lock) {
+                ticket?.let { token -> pending[queued.remove(token)]?.remove(token) }
                 ticket = null
-                target?.let { pending[it]?.remove(this) }
-                target = null
             }
             val old = held ?: return
             detaching = true
@@ -130,24 +135,32 @@ internal class SizedDecode<I : Any>(
             synchronized(lock) { old.hosts-- }
         }
 
-        fun bind(picture: Picture, box: Size, shader: Boolean = false) {
+        fun bind(picture: Picture, box: Size, shader: Boolean = false) =
+            bindRequest(slotRequest(picture, box, shader))
+
+        fun bindViewer(
+            picture: Picture,
+            screen: Size,
+            zoom: Double,
+            visible: Tile? = null,
+            shader: Boolean = false,
+        ) = bindRequest(viewerRequest(picture, screen, zoom, visible, shader))
+
+        private fun bindRequest(request: Request) {
             if (detaching) return
             clear()
-            val request = slotRequest(picture, box, shader)
             val token = Any()
-            val start = synchronized(lock) {
-                if (distance[picture.id] != 0) return
-                target = request
+            synchronized(lock) {
+                if (distance[request.picture.id] != 0) return
+                queued[token] = request
                 ticket = token
-                revision
             }
-            fun active() = ticket === token && revision == start
 
-            // Queue only the lookup. A delayed callback must never hold an uncharged image.
+            // Hand the pending pin to the host without a gap or an image captured in the queue.
             fun post() {
-                enqueue(host) {
+                enqueue(host, token) {
                     val entry = synchronized(lock) {
-                        if (!active()) return@enqueue
+                        if (queued.remove(token) == null) return@enqueue
                         retained[request]?.also { it.hosts++ }
                     } ?: return@enqueue
                     held = entry
@@ -155,13 +168,19 @@ internal class SizedDecode<I : Any>(
                 }
             }
 
-            enqueue(worker) {
-                if (!synchronized(lock) { active() }) return@enqueue
-                load(request)
+            enqueue(worker, token) {
+                if (!synchronized(lock) { token in queued }) return@enqueue
+                try {
+                    load(request, raw = false)
+                } catch (failure: Throwable) {
+                    synchronized(lock) { queued.remove(token) }
+                    throw failure
+                }
                 synchronized(lock) {
-                    if (!active()) return@enqueue
+                    if (token !in queued) return@enqueue
                     if (request !in retained) {
-                        pending[request]?.put(this, ::post)
+                        val waiters = pending[request]
+                        if (waiters == null) queued.remove(token) else waiters[token] = ::post
                         return@enqueue
                     }
                 }
@@ -176,8 +195,14 @@ internal class SizedDecode<I : Any>(
             if (distance[picture.id] != 0) return null
             revision
         }
-        val image = slot(picture, box, shader)
-        return synchronized(lock) { if (revision == start) image else null }
+        val request = slotRequest(picture, box, shader)
+        val image = load(request, raw = false) ?: return null
+        return synchronized(lock) {
+            val entry = retained[request]
+            if (revision != start || entry == null || entry.value !== image) return null
+            entry.raw = true
+            image
+        }
     }
 
     private fun slotRequest(picture: Picture, box: Size, shader: Boolean) =
@@ -187,7 +212,7 @@ internal class SizedDecode<I : Any>(
 
     /** Invoke from the director's decode worker for just the next picture. */
     fun duringTyping(next: Picture, box: Size, shader: Boolean = false) {
-        slot(next, box, shader)
+        load(slotRequest(next, box, shader), raw = false)
     }
 
     fun viewer(
@@ -196,23 +221,28 @@ internal class SizedDecode<I : Any>(
         zoom: Double,
         visible: Tile? = null,
         shader: Boolean = false,
-    ): I? {
+    ): I? = load(viewerRequest(picture, screen, zoom, visible, shader))
+
+    private fun viewerRequest(picture: Picture, screen: Size, zoom: Double, visible: Tile?, shader: Boolean): Request {
         require(zoom.isFinite() && zoom > 0)
-        if (zoom <= 2) return slot(picture, screen, shader)
+        if (zoom <= 2) return slotRequest(picture, screen, shader)
         val tile = requireNotNull(visible)
         require(tile.left in 0..(picture.source.width - tile.size.width))
         require(tile.top in 0..(picture.source.height - tile.size.height))
-        return load(Request(picture, tile.size, tile, hardwareAllowed && !shader))
+        return Request(picture, tile.size, tile, hardwareAllowed && !shader)
     }
 
     /** A null result can be retried after an in-flight decode or a change in available space. */
-    private fun load(request: Request): I? {
+    private fun load(request: Request, raw: Boolean = true): I? {
         val pixels = request.output.width.toLong() * request.output.height
         if (pixels > limit / 4L) return null
         var charged = pixels * 4L
         var open = true
         synchronized(lock) {
-            retained[request]?.let { return it.value }
+            retained[request]?.let {
+                if (raw) it.raw = true
+                return it.value
+            }
             if (request in pending || !reserve(charged)) return null
             pending[request] = mutableMapOf()
         }
@@ -234,7 +264,7 @@ internal class SizedDecode<I : Any>(
                 synchronized(lock) {
                     if (!open || actual !in 1..charged) return null
                     open = false
-                    retained[request] = Entry(image, actual)
+                    retained[request] = Entry(image, actual, raw)
                     used -= charged - actual
                     committed = true
                 }
@@ -246,7 +276,9 @@ internal class SizedDecode<I : Any>(
             val waiters = synchronized(lock) {
                 open = false
                 if (!committed) used -= charged
-                checkNotNull(pending.remove(request))
+                val waiting = checkNotNull(pending.remove(request))
+                if (!committed) waiting.keys.forEach { queued.remove(it) }
+                waiting
             }
             if (committed) waiters.values.forEach { it() }
         }
@@ -258,11 +290,13 @@ internal class SizedDecode<I : Any>(
         if (bytes > available) return false
         var room = available - used
         if (bytes > room) {
-            val victims = retained.filterValues { it.hosts == 0 }.keys
-                .sortedByDescending { distance[it.picture.id] ?: Int.MAX_VALUE }
+            // Raw readers rely on the viewport. A bound viewer pins only the current tile.
+            val requested = queued.values.toSet()
+            val victims = retained.filter { (key, entry) ->
+                entry.hosts == 0 && key !in requested && !(entry.raw && distance[key.picture.id] == 0)
+            }.keys.sortedByDescending { distance[it.picture.id] ?: Int.MAX_VALUE }
             var count = 0
             for (key in victims) {
-                if (distance[key.picture.id] == 0) break
                 room += retained.getValue(key).bytes
                 count++
                 if (room >= bytes) break
