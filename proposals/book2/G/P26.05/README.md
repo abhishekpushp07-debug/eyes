@@ -12,7 +12,10 @@ SetOf snapshots its input and checks membership independently of selection order
 
 Use interactions.readingPackMinor() for both the write decision and the decoded invariant.
 Minor 2 is proposed for these forms, including those in sequences and counterarguments.
-Without them this calls the pinned minor selector. This draft does not change the pack reader.
-Before adoption, check the envelope version before polymorphic decoding, report PACK_FORMAT_TOO_NEW
-for unsupported versions, and reject mismatched minor declarations. Generated serializers,
-canonical pack bytes, legacy episode parity and the complete reader remain unverified.
+Without them this calls the pinned minor selector.
+Pass the rendered top-level JSON formatMinor token to decodeReadingPack, using null only for
+an absent field. Read that field and decode the pack from the same immutable JSON object.
+Use interactions = { it.interactions } and supply the existing typed decoder as the last lambda.
+This rejects future versions before target dispatch and checks the decoded contents afterward.
+Preserve these errors through the envelope layer. No pinned reader or writer is replaced here.
+Generated serializers, envelope wiring, canonical bytes and legacy episode parity remain unverified.

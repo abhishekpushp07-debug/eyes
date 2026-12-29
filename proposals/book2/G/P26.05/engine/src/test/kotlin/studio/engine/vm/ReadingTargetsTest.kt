@@ -1,5 +1,8 @@
 package studio.engine.vm
 
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.script.model.ir.decodeReadingPack
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClaimId
@@ -107,6 +110,46 @@ internal class ReadingTargetsTest {
             assertEquals(2, listOf(old, question(file, nested)).readingPackMinor())
             assertEquals(2, listOf(question(answer), old).readingPackMinor())
         }
+    }
+
+    @Test
+    fun futureMinorRefusesBeforeTargetDispatch() {
+        for (token in listOf("2", "3", "99999999999999999999")) {
+            val result = decodeReadingPack<Unit>(token, 1, { emptyList() }) { error("decoded a newer pack") }
+            assertEquals(ProblemCode.PACK_FORMAT_TOO_NEW, result.problemsOrEmpty().single().code)
+        }
+    }
+
+    @Test
+    fun malformedDeclarationsCannotMasqueradeAsAbsent() {
+        for (token in listOf("", "null", "true", "\"2\"", "02", "-1", "+1", "2.0", "2e0", " 2")) {
+            val result = decodeReadingPack<Unit>(token, interactions = { emptyList() }) { error("decoded bad minor") }
+            assertEquals(ProblemCode.PACK_INVARIANT, result.problemsOrEmpty().single().code)
+        }
+    }
+
+    @Test
+    fun onlyTheRequiredMinorRoundTrips() {
+        val cases = listOf(question(line), question(Target.Sequence(listOf(file), true)),
+            question(Target.Against(ClaimId("x"), Details(file))))
+        for ((required, definition) in cases.withIndex()) {
+            val pack = Outcome.Ok(listOf(definition))
+            for (token in listOf(null, "0", "1", "2")) {
+                val result = decodeReadingPack(token, interactions = { it }) { pack }
+                if ((token ?: "0").toInt() == required) {
+                    assertTrue(result === pack)
+                } else {
+                    assertEquals(ProblemCode.PACK_INVARIANT, result.problemsOrEmpty().single().code)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun targetDecodeErrorsAreNotConvertedToVersionErrors() {
+        val failure = decodeReadingPack<Unit>("4", interactions = { emptyList() }) { error("unexpected dispatch") }
+        val result = decodeReadingPack("1", interactions = { error("no decoded value") }) { failure }
+        assertTrue(result === failure)
     }
 
     private companion object {
