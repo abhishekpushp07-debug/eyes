@@ -4,7 +4,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
-import studio.engine.query.FilmAsk
+import studio.engine.query.FilmQuestion.Ask
 import studio.engine.query.confirmLocalToolOption
 import studio.engine.query.film
 import studio.engine.query.filmQuestion
@@ -35,13 +35,7 @@ import studio.script.model.story.DarkSpan
 import studio.script.model.story.FeedCamera
 import studio.script.model.story.FeedFilm
 import studio.script.model.story.FeedRecord
-import studio.script.model.story.FilmDef
-import studio.script.model.story.FilmSize
-import studio.script.model.story.FilmStills
-import studio.script.model.story.FilmStrip
 import studio.script.model.story.FilmTable
-import studio.script.model.story.FilmThing
-import studio.script.model.story.ThingPlace
 import studio.script.model.story.WallFeed
 import studio.script.model.story.WallLanes
 import studio.script.model.story.WallSpan
@@ -109,7 +103,7 @@ internal class FilmQueryTest {
     fun thePageLearnsTheFormAndNeverThePlace() {
         open("film(alone)", listOf(Moment(alone.id, 50), RegionAt(alone.id, 60, "cart"))).use { time ->
             val question = assertNotNull(time.director.filmQuestion(time.director.state.value))
-            assertEquals(setOf(FilmAsk.MOMENT, FilmAsk.THING), question.asks.toSet())
+            assertEquals(setOf(Ask.MOMENT, Ask.THING), question.asks.toSet())
             assertEquals(listOf(alone), question.films.toList())
             assertNull(question.wall)
             assertNull(
@@ -121,7 +115,7 @@ internal class FilmQueryTest {
         }
         open("wall(north)", listOf(way, gap, camera("a"), Stretch(seen.id, 1, 9)), wallAhead = false).use { time ->
             val question = assertNotNull(time.director.filmQuestion(time.director.state.value))
-            assertEquals(setOf(FilmAsk.WAY, FilmAsk.GAP, FilmAsk.CAMERA, FilmAsk.STRETCH), question.asks.toSet())
+            assertEquals(setOf(Ask.WAY, Ask.GAP, Ask.CAMERA, Ask.STRETCH), question.asks.toSet())
             assertEquals(spec, question.wall?.wall)
         }
         for (broken in listOf("film(alone,alone,alone)", "wall(north,north)", "clip(alone)", "film(nobody)")) {
@@ -222,7 +216,7 @@ internal class FilmQueryTest {
         open("film(alone)", listOf(Moment(alone.id, 50), thing), Resolution.RETRY).use { time ->
             time.perform(Intent.Play(Input.Submit(0, thing)))
             val question = assertNotNull(time.director.filmQuestion(time.director.state.value))
-            assertEquals(setOf(FilmAsk.MOMENT), question.asks.toSet())
+            assertEquals(setOf(Ask.MOMENT), question.asks.toSet())
         }
     }
 
@@ -244,18 +238,6 @@ internal class FilmQueryTest {
     }
 
     private fun camera(id: String): Target = Target.Hotspot(AssetId("north"), id)
-
-    private fun film(id: String): FilmDef {
-        val box = listOf(0.1, 0.1, 0.2, 0.2)
-        val still = AssetId("$id-still")
-        val cart = FilmThing("cart", "The cart", listOf(ThingPlace(10, box), ThingPlace(80, box)))
-        return FilmDef(
-            AssetId(id),
-            FilmSize(100, 25, 640, 360),
-            FilmStills(still, FilmStrip(still, 4, 2)),
-            things = listOf(cart),
-        )
-    }
 
     private val sender by lazy {
         val contacts = fixture.first.cast.contacts

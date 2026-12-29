@@ -81,11 +81,11 @@ private fun Path.file(
 
 /** `book/phones.toml` of the invented title. */
 internal const val PHONES = """
-[[devices]]
+[[phone]]
 id = "mine"
 owner = "ash"
 threads = ["nell"]
-[[devices]]
+[[phone]]
 id = "found"
 owner = "kit"
 threads = ["kit-nell"]

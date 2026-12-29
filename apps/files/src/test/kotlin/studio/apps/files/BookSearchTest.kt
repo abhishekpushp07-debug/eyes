@@ -21,7 +21,7 @@ internal class BookSearchTest {
         listOf(
             "Where are the keys?",
             "चाबी दराज़ में है।",
-            "Chabi daraaz mein hai, KEYS nahi.",
+            "Chabi daraaz andar rakhi, KEYS alag.",
             "The key-ring, don't lose it. Keys! 5.30 baje 👍🏽ok",
             "Café at 17:05",
         )
@@ -45,7 +45,7 @@ internal class BookSearchTest {
         assertEquals(listOf("1:keys", "3:KEYS", "4:Keys"), found("keys"))
         assertEquals(listOf("2:दराज़"), found("दराज़"))
         assertEquals(listOf("2:चाबी दराज़"), found("चाबी दर"))
-        assertEquals(listOf("3:daraaz mein"), found("DARAAZ, me"))
+        assertEquals(listOf("3:daraaz andar"), found("DARAAZ, an"))
         assertEquals(listOf("5:Café"), found("cafe"))
         assertEquals(listOf("4:don't"), found("dont"))
         assertEquals(listOf("4:5.30"), found("5:30"))
@@ -54,7 +54,7 @@ internal class BookSearchTest {
 
     @Test
     fun wordsMustStandInTheirOrderAndNothingIsFoundPlainly() {
-        assertTrue(found("mein daraaz").isEmpty())
+        assertTrue(found("andar daraaz").isEmpty())
         assertTrue(found("eys").isEmpty())
         assertTrue(found(" ,. ").isEmpty())
         assertEquals(listOf("1:no no", "1:no-no"), found("no no", listOf("no no no, x no-no")))
@@ -126,18 +126,18 @@ internal class BookSearchTest {
 
     @Test
     fun aYearOfMessagesAnswersEveryLetterWithinAFrame() {
-        val words = "keys desk नहीं कल register mein aaj 17:05 arrival don't lamp दरवाज़ा hello 👍 where".split(' ')
+        val words = "keys desk नहीं कल register andar rakhi 17:05 arrival don't lamp दरवाज़ा hello 👍 where".split(' ')
         val random = Random(7)
         val year = List(2_000) { List(12) { words.random(random) }.joinToString(" ") }
         runBlocking {
             val search = BookSearch(year, Dispatchers.Default)
             val first = measureTime { search.ask("") }
-            val typed = "register mein aaj"
+            val typed = "register andar rakhi"
             search.ask("k")
             // The quickest of three, so that another program on this computer is not measured.
             val times =
                 typed.indices.map { end -> List(3) { measureTime { search.ask(typed.take(end + 1)) } }.min() }
-            val expected = year.sumOf { line -> Regex("register mein aaj").findAll(line).count() }
+            val expected = year.sumOf { line -> Regex("register andar rakhi").findAll(line).count() }
             assertEquals(expected, search.finds.value.marks.size)
             System.out.appendLine(
                 "\nmeasured 2,000 messages: warm-up $first, slowest letter ${times.max()}, median ${times.sorted()[8]}",

@@ -20,16 +20,6 @@ import studio.script.model.story.LockDef
 import studio.script.model.story.LockTable
 import studio.script.model.story.LookCost
 
-/**
- * One first look at a thing on somebody else's phone, and what that phone's clock said when it was opened.
- * A wrong try at a lock is a look too, see [wrongTry]. No page may print what was typed.
- */
-public data class LookEntry(
-    val phone: PhoneId,
-    val target: Target,
-    val at: StoryInstant,
-)
-
 internal typealias Look = ViewState.Look
 
 /** The whole log of the season. A look has no minute of its own: that follows from the order and the packs. */
@@ -48,12 +38,12 @@ internal fun looks(
     from: StoryInstant,
     seen: List<Target>,
     minutes: LookMinutes,
-): PersistentList<LookEntry> {
+): PersistentList<Examination.Seen> {
     var at = from
     return seen
         .mapNotNull(Target::thing)
         .distinct()
-        .map { thing -> LookEntry(phone, thing, at).also { at += minutes.of(thing).toLong() } }
+        .map { thing -> Examination.Seen(phone, thing, at).also { at += minutes.of(thing).toLong() } }
         .toPersistentList()
 }
 

@@ -31,7 +31,7 @@ private const val OWN_FILE = "a copy that lost or changed its facts needs its ow
 @Suppress("LongParameterList")
 @Serializable
 public data class Photo(
-    val asset: AssetId,
+    @property:Shows("image") val asset: AssetId,
     @EncodeDefault(NEVER) val phone: PhoneId = PhotoTable.ONLY_PHONE,
     /** Null: it lies among the others, in no album. */
     @EncodeDefault(NEVER) val album: String? = null,

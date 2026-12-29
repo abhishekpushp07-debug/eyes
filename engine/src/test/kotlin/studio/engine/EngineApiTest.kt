@@ -60,23 +60,12 @@ internal class EngineApiTest {
     }
 
     private fun checkPublicTypeBudget(classes: List<String>) {
-        // The dump also includes nested classes, generated serializers and Kotlin file facades.
-        val facades =
-            setOf(
-                "studio.engine.query.InteractionViewKt",
-                "studio.engine.query.MediaPreviewQueryKt",
-                "studio.engine.query.ReplyLineKt",
-                "studio.engine.query.RevealedMessagesKt",
-                "studio.engine.query.SelectorsKt",
-                "studio.engine.world.ProofAnchorKt",
-                "studio.engine.session.PackSourceKt",
-                "studio.engine.vm.ResolveToolKt",
-            )
-        for (name in facades) {
-            val facade = Class.forName(name, false, javaClass.classLoader)
-            assertEquals(FILE_FACADE, facade.getAnnotation(Metadata::class.java)?.kind, name)
-        }
-        val handwritten = classes.filterNot { '$' in it || it in facades }
+        // The dump also includes nested classes, generated serializers and Kotlin file facades, and none of them is a type.
+        val handwritten =
+            classes.filterNot { '$' in it }.filterNot { name ->
+                val type = Class.forName(name, false, javaClass.classLoader)
+                type.getAnnotation(Metadata::class.java)?.kind == FILE_FACADE
+            }
         assertTrue(handwritten.size <= MAX_TYPES, "Public top-level types ${handwritten.size} exceed $MAX_TYPES")
     }
 

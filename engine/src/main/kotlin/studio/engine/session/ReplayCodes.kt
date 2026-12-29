@@ -13,6 +13,7 @@ import studio.engine.vm.address
 import studio.engine.vm.addressed
 import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
+import studio.engine.world.Attempt
 import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
@@ -76,14 +77,21 @@ internal class ReplayCodes(
         for ((index, attempt) in after.world.pending.attempts) {
             val prior = before.pending.attempt(index)
             if (attempt.answers.size == prior.answers.size) continue
-            when (val answer = attempt.answer) {
-                is ClauseTarget -> composed(index, answer)
-                is Target.Sequence -> order(index, answer.orderWords())
-                is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
-                is SetOf -> laid(index, answer)
-                else -> write(Input.Choose(index, attempt.answers.last().option))
-            }
+            settled(index, attempt)
             return
+        }
+    }
+
+    private fun MutableList<Int>.settled(
+        index: Int,
+        attempt: Attempt,
+    ) {
+        when (val answer = attempt.answer) {
+            is ClauseTarget -> composed(index, answer)
+            is Target.Sequence -> order(index, answer.orderWords())
+            is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
+            is SetOf -> laid(index, answer)
+            else -> write(Input.Choose(index, attempt.answers.last().option))
         }
     }
 

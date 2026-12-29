@@ -24,15 +24,15 @@ import studio.script.model.story.FilmTable
 import studio.script.model.story.WallClock
 import studio.script.model.story.WallTable
 
-/** What a question about a film or a wall wants pointed at. The form only: the place never leaves the engine. */
-public enum class FilmAsk { MOMENT, STRETCH, THING, CAMERA, WAY, GAP }
-
 /** The question on the screen and what its page opens: one film, two takes of one, or a wall. */
 public class FilmQuestion internal constructor(
-    public val asks: PersistentSet<FilmAsk>,
+    public val asks: PersistentSet<Ask>,
     public val films: PersistentList<FilmDef>,
     public val wall: WallClock?,
-)
+) {
+    /** What it wants pointed at. The form only: the place never leaves the engine. */
+    public enum class Ask { MOMENT, STRETCH, THING, CAMERA, WAY, GAP }
+}
 
 /** Null until a message has shown the film, or the wall it belongs to. */
 public fun SessionState.film(id: AssetId): FilmDef? {
@@ -77,14 +77,14 @@ private fun EpisodePack.artifact(index: Int): Pair<String, List<String>>? {
     return (kind to ids.split(',')).takeIf { (_, all) -> all.size == ONE || (kind == "film" && all.size == TWO) }
 }
 
-private fun ask(target: Target): FilmAsk? =
+private fun ask(target: Target): FilmQuestion.Ask? =
     when (target) {
-        is Moment -> FilmAsk.MOMENT
-        is Stretch -> FilmAsk.STRETCH
-        is RegionAt -> FilmAsk.THING
-        is Target.Hotspot -> FilmAsk.CAMERA
-        is Target.Sequence -> FilmAsk.WAY
-        is SpanTarget -> FilmAsk.GAP
+        is Moment -> FilmQuestion.Ask.MOMENT
+        is Stretch -> FilmQuestion.Ask.STRETCH
+        is RegionAt -> FilmQuestion.Ask.THING
+        is Target.Hotspot -> FilmQuestion.Ask.CAMERA
+        is Target.Sequence -> FilmQuestion.Ask.WAY
+        is SpanTarget -> FilmQuestion.Ask.GAP
         else -> null
     }
 

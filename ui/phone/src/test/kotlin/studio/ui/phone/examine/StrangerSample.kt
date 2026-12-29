@@ -24,8 +24,8 @@ internal object StrangerSample {
     private val names = listOf("Asha", "Block B, water", "Ravi", "Driver", "Mohalla group", "Bank", "Nanu")
     private val said =
         listOf(
-            "Kahan ho?",
-            "Kal 6 se 9 paani nahi aayega. Balti bhar ke rakhna, tanki khaali hai",
+            "Kidhar gaye?",
+            "Paani band, 6 to 9 baje. Balti bharna, tanki khaali rahegi",
             "Call kar lena",
             "2 missed calls",
         )

@@ -141,7 +141,7 @@ internal class SittingBindingTest {
                 Triple("\"Two\"", "\"Three\"", "\"Three\" must begin exactly one option of \"She breathes in"),
                 Triple("option = \"Let her\"", "option = \"Leave\"", "\"Leave\" must begin exactly one option"),
                 Triple("SHOWN-LATE", "SHOWN-NEVER", "This title has no 'NEVER'"),
-                Triple("file(receipt)", "file(letter)", "Nothing in the episode answers to these words"),
+                Triple("file(receipt)", "file(letter)", "Such an answer looks like file(receipt)"),
                 Triple("P01 = \"kit\"", "P09 = \"kit\"", "P09 is no pin, no file and no unknown number"),
                 Triple(
                     "P01 = \"kit\"",
