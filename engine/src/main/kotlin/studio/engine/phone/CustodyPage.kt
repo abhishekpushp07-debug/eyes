@@ -1,6 +1,7 @@
 package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.query.chatPictures
@@ -24,7 +25,7 @@ public data class CustodyLine(
     val phone: PhoneId,
     val at: StoryInstant,
     val kind: Kind,
-    /** As the player saw it. A picture that is no file has no name, and of a wrong code only the kind is said. */
+    /** As the player saw it: the chat, the file, the words under a picture. Null for a wrong code and a bare picture. */
     val name: String?,
     /** The minute under which the gallery keeps a picture. */
     val taken: StoryInstant?,
@@ -32,13 +33,22 @@ public data class CustodyLine(
     public enum class Kind { CHAT, PAPER, PICTURE, WRONG_CODE }
 }
 
-/** The page of the phone that lies on the table now, for the strip. Empty when no phone is being looked through. */
-public fun TitleSession.custodyPage(
+/** What was opened on the phone that lies on the table now, for the strip. Empty when no phone is being looked through. */
+public fun TitleSession.custody(
     frame: SessionState,
     title: TitlePack,
 ): PersistentList<CustodyLine> {
     val hand = Phones.inHand(frame)?.takeIf { state.value === frame }
     return CustodyPages(title, frame.looks).of(frame.view, listOfNotNull(hand)).toPersistentList()
+}
+
+/** Every examination of the season that is over, for the papers that quote it. Empty when the frame is no longer the current one. */
+public suspend fun TitleSession.pastCustody(
+    frame: SessionState,
+    title: TitlePack,
+): PersistentList<CustodyLine> {
+    val lines = CustodyPages(title, frame.looks).finished(pastEpisodes(frame) + frame.view)
+    return if (state.value === frame) lines else persistentListOf()
 }
 
 /** The lines of a season. [log] is the whole of it, and each line comes from the pack of its own episode. */
@@ -78,7 +88,7 @@ private class CustodyNames(
             ?.files
             .orEmpty()
             .associateBy { it.id }
-    private val sent by lazy { episode.chatPictures(episode.raw.threads.keys).associateBy { it.asset } }
+    private val sent by lazy { episode.chatPictures(episode.raw.threads.keys).groupBy { it.asset } }
 
     fun line(look: LookEntry): CustodyLine {
         val thing = look.target
@@ -90,13 +100,17 @@ private class CustodyNames(
                 files[file].let { it != null && it.source !is FileContent.Image } -> CustodyLine.Kind.PAPER
                 else -> CustodyLine.Kind.PICTURE
             }
-        val name = if (thing is Target.Thread) episode.sourceLabel(thing.id) else files[file]?.details?.name
+        val name =
+            when (thing) {
+                is Target.Thread -> episode.sourceLabel(thing.id)
+                else -> files[file]?.details?.name ?: sent[file]?.firstNotNullOfOrNull { it.caption }
+            }
         val taken = file?.takeIf { kind == CustodyLine.Kind.PICTURE }?.let(::taken)
         return CustodyLine(episode.raw.episode.episode, look.phone, look.at, kind, name, taken)
     }
 
     private fun taken(picture: AssetId): StoryInstant? {
-        val message = sent[picture]
+        val message = sent[picture]?.firstOrNull()
         val pack = episode.pack ?: return null
         val art = message?.art ?: pack.header.assetRefs.firstOrNull { it.id == picture.value } ?: return null
         val facts = pack.pictureFacts(art, message?.message?.at)
