@@ -12,6 +12,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
@@ -130,11 +131,13 @@ internal class WatchStory(
     private val title = mini.first.copy(cast = watchCast)
     val pack =
         EpisodePack(mini.second.header, ops + Op.Lock("End", true), interactions, direction = direction)
-    private val steps = mutableListOf<Step>()
+    val steps = mutableListOf<Step>()
     private val inputs = mutableListOf<Input>()
     private val trail = FoldedTrail(carried)
     private val rows = mutableListOf<Emit.ItemAdded>()
     val world: World get() = steps.last().world
+    val block: Block get() = steps.last().block
+    val waitsForSend: Boolean get() = block == Block.NeedsSend
 
     init {
         add(CheckedVm.run(pack, World.start(title, pack, Carry(flags = carried.toPersistentSet()))))

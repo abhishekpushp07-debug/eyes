@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.director.Receipt
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -18,6 +19,32 @@ public object Watch {
         frame: SessionState,
         thread: ThreadId,
     ): PersistentSet<ContactId> = frame.watching()?.readersOf(thread) ?: persistentSetOf()
+
+    /** What stands beside the name: a second "online" while she is there herself, or "online" although she is away. */
+    public enum class Sign { AGAIN, ALONE }
+
+    public fun sign(
+        frame: SessionState,
+        thread: ThreadId,
+    ): Sign? = frame.watching()?.sign(thread)
+
+    /** How many of the unread messages another device on the player's own account has opened. Never more than unread. */
+    public fun openedElsewhere(
+        frame: SessionState,
+        thread: ThreadId,
+    ): Int = frame.watching()?.openedElsewhere(thread) ?: NONE
+
+    /** The tick of one message as the player sees it: read as soon as anybody has opened it on her account. */
+    public fun receipt(
+        frame: SessionState,
+        thread: ThreadId,
+        seq: Int,
+    ): Receipt? {
+        val watching = frame.watching() ?: return frame.director.receipts[seq]
+        return watching.receipt(thread, seq)
+    }
+
+    private const val NONE = 0
 }
 
 internal fun Watching.readersOf(thread: ThreadId): PersistentSet<ContactId> =
