@@ -122,6 +122,21 @@ internal class SealCommandTest {
         assertEquals("A file is not the one the index describes: s1/e02.pack", run("s1/e01", "none").second)
     }
 
+    /** The length alone would let a changed word through, and the signature would then vouch for it. */
+    @Test
+    fun aFileChangedWithoutChangingItsLengthIsRefused() {
+        for (path in PracticeTitle.folder.files.keys) {
+            val file = compiled.resolve(path)
+            val fine = Files.readAllBytes(file)
+            Files.write(file, fine.copyOf().also { it[it.lastIndex] = it.last().inc() })
+            val why = "A file is not the one the index describes: $path"
+            assertEquals(CONTENT_ERROR to why, run("s1/e01", "none"))
+            Files.write(file, fine)
+        }
+        assertFalse(Files.exists(out.resolve("mini")))
+        assertEquals(SUCCESS, run("s1/e01", "none").first)
+    }
+
     @Test
     fun otherCommandsAndWrongFlagsAreNotOurs() {
         val sink = PrintStream(ByteArrayOutputStream())
