@@ -11,17 +11,17 @@ internal enum class FlashBudget(val areaPercent: Int, val changePercent: Int, va
 }
 
 /** Keep the Book 1 motion veto. A fault fade is a separate, static-target opacity treatment. */
-internal class FlashPolicy(val reducedMotion: Boolean, reduceFlashes: Boolean? = null) {
-    val noFlashes = reduceFlashes ?: reducedMotion
-    val shake = !reducedMotion && !noFlashes
-    val glitch = !reducedMotion && !noFlashes
+public class FlashPolicy(public val reducedMotion: Boolean, reduceFlashes: Boolean? = null) {
+    public val noFlashes: Boolean = reduceFlashes ?: reducedMotion
+    public val shake: Boolean = !reducedMotion && !noFlashes
+    public val glitch: Boolean = !reducedMotion && !noFlashes
 
     /** Keep this playback with the session path, even when the view or current settings are replaced. */
-    fun stage(playback: StreamEffects.Playback, ordinal: Int, cue: Cue, atActiveMs: Long, activeMs: Long) =
+    internal fun stage(playback: StreamEffects.Playback, ordinal: Int, cue: Cue, atActiveMs: Long, activeMs: Long) =
         playback.sample(ordinal, cue, atActiveMs, activeMs, noFlashes, reducedMotion)
 
     /** Dim the stationary signal to 90% and restore it over two seconds after an admitted cue. */
-    fun signalGain(elapsedMs: Long): Double {
+    public fun signalGain(elapsedMs: Long): Double {
         require(elapsedMs >= 0)
         if (!noFlashes) return 1.0
         val time = elapsedMs.coerceAtMost(2000L)
@@ -30,16 +30,16 @@ internal class FlashPolicy(val reducedMotion: Boolean, reduceFlashes: Boolean? =
 }
 
 /** One stage per opening. Draw shown before the first cue and share each accepted frame across both views. */
-internal class FlashStage(opening: FlashPolicy) {
+public class FlashStage(opening: FlashPolicy) {
     private val playback = StreamEffects.Playback()
     private val restricted = opening.noFlashes || opening.reducedMotion
-    var shown = Frame(if (restricted) StreamEffects.MID_GREY else 1.0, freezeField = restricted)
+    public var shown: Frame = Frame(if (restricted) StreamEffects.MID_GREY else 1.0, freezeField = restricted)
         private set
     private var entry = shown
     private var index = -1
     private var peak = 1.0
 
-    fun sample(policy: FlashPolicy, ordinal: Int, cue: Cue, atActiveMs: Long, activeMs: Long): Frame? {
+    public fun sample(policy: FlashPolicy, ordinal: Int, cue: Cue, atActiveMs: Long, activeMs: Long): Frame? {
         val frame = policy.stage(playback, ordinal, cue, atActiveMs, activeMs) ?: return null
         if (index != ordinal) {
             index = ordinal

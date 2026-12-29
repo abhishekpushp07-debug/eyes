@@ -50,4 +50,44 @@ and splits three staging paths at every boundary. That includes a fourth
 cut inside one second, a cut exactly on expiry and same-tick fragments.
 
 Still open are staging expansion and compiler hookup, combined rendered
-layers, live settings, composite policy switches, Android strip and device evidence.
+layers, live Android settings, composite policy switches, Android strip and device evidence.
+
+## Retained stage delivery on the JVM
+
+The host adapter in `host/StageDelivery.kt` connects P33.04, P41.02 and
+P41.03 to the public render API. Keep the host outside render. From here
+with Bash and the existing coroutines JVM jar, run the additional test.
+
+```sh
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+kotlinc FlashBudget.kt host/*.kt ../P33.04/RealtimeRun.kt ../P33.11/StreamEffects.kt \
+  ../P41.02/Settings{V2,Migration}.kt ../P41.03/SystemComfort.kt \
+  -cp "$COROUTINES" -include-runtime -d "$out/stage.jar"
+java -cp "$out/stage.jar:$COROUTINES" studio.render.fx.safety.StageDeliveryTestKt
+```
+
+On one serial writer retain `StageDelivery(run)` for one opening on the
+same director. After each restore or display replacement call
+`attach(owner, settings, phone)` with the selected director host, the
+current store and comfort port. An optional live flash override defaults
+to null. P41.02 stores ReduceMotion only. No flash key is written.
+Discard the old view and detach on departure.
+
+Draw `host.frame(run.checkpoint())` at opening, on preference changes and
+on subsequent ticks. Pass the checkpoint captured with the queued request.
+For each newly visible effect, also supply `StageDelivery.Event(ordinal,
+cue, reveal)` with a contiguous zero-based ordinal and the original journal
+reveal. The binding is responsible for visibility and cue mapping, including
+multiple effects on one item. A current render samples the original active
+time. A rejected or stale call returns null and must never paint. Use one
+accepted frame for page and miniature. Keep the localized live or ended
+mark and captions outside the transform.
+
+The synthetic test reopens settings for 27 combinations, replaces the
+director host on a new time base and checks a restriction during a running
+white-out. It also replaces a view while reading policy and checks that
+a late cut cannot end the successor. Cross-director transfer, durable
+process restoration, the real effect binding, Android and physical
+measurements remain open.
