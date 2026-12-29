@@ -106,9 +106,13 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
         if (pending?.current == true && background) {
             val file = pending.file
             if (file.title != view.title || file.chapter != view.chapter) return null
-            val needed = if (snapshot?.trigger == Trigger.Retry) Status.IntegrityFailure else Status.Missing
+            // Foreground priority preserves the request, never obsolete completion or file evidence.
+            val refreshed = view.copy(trigger = checkNotNull(snapshot).trigger)
             if ((file.title to file.chapter) !in view.completed &&
-                view.catalogue[file.chapter]?.any { it.key == file && it.fits && it.status == needed } == true) {
+                PrefetchPolicy.decide(refreshed.copy(network = Network.Unmetered)) == Fetch(file, true)) {
+                snapshot = refreshed
+                if (view.network != Network.Metered) consent = null
+                if (issued === pending && !permitted(pending)) withdrawActive()
                 return null
             }
         }
@@ -167,7 +171,11 @@ class DeliveryOwner internal constructor(private val journal: Journal) {
 
     fun reserve(c: Client, request: Wake): Operation? {
         if (selected !== c || cleanupOnly || proposal != null || !valid(c) || operation != null) return null
-        if (!permitted(request) || !available(request.file)) return null
+        if (!permitted(request)) return null
+        if (!available(request.file)) {
+            consent = null
+            return null
+        }
         issued = request
         phase = Phase.Reserved
         return Operation(request.file).also { operation = it }

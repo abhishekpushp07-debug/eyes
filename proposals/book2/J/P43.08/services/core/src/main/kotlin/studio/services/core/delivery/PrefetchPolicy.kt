@@ -17,7 +17,7 @@ object PrefetchPolicy {
         val network: Network,
         val allowMetered: Boolean = false,
     )
-    data class Transfer(val file: FileKey, val current: Boolean, val fits: Boolean = true)
+    data class Transfer(val file: FileKey, val current: Boolean, val fits: Boolean = true, val retry: Boolean = false)
     sealed interface Decision {
         data object Idle : Decision
         data class Fetch(val file: FileKey, val current: Boolean) : Decision
@@ -27,13 +27,14 @@ object PrefetchPolicy {
 
     private fun Facts.files(n: Int) = catalogue[n]?.takeIf { list ->
         title.isNotBlank() && list.isNotEmpty() && list.distinctBy { it.key.name }.size == list.size && list.all {
-            it.key.title == title && it.key.chapter == n && it.key.name.isNotBlank() && it.key.version.isNotBlank()
+            it.key.title == title && it.key.chapter == n && it.key.name.isNotBlank() &&
+                it.key.version.isNotBlank() && it.key.version == list.first().key.version
         }
     }
 
     private fun Facts.finished(n: Int) = completed.any { it.first == title && it.second == n }
 
-    private fun Facts.unlocked() = chapter > 0 && (chapter == 1 || finished(chapter - 1))
+    private fun Facts.unlocked(n: Int = chapter) = n > 0 && (n == 1 || finished(n - 1))
 
     /** Existing access checks for release, ownership and cadence must also pass upstream. */
     fun ready(facts: Facts) = with(facts) { unlocked() && files(chapter)?.all { it.status == Status.Verified } == true }
@@ -44,19 +45,21 @@ object PrefetchPolicy {
         if (active != null && (!active.fits || !allowed(active.file, active.current))) {
             return Decision.CancelPartial(active.file)
         }
-        val current = when (trigger) {
-            Trigger.CurrentRequested, Trigger.Retry -> true
-            Trigger.Entered -> if (ready(this)) false else return Decision.Idle
-            Trigger.Finished, Trigger.ForegroundBetweenChapters -> false
-        }
+        val expected = if (active?.retry == true) Status.IntegrityFailure else Status.Missing
         if (active?.current == true) {
             if (active.file.title == title) {
-                val original = files(active.file.chapter)?.find { it.key == active.file }
-                if (original == null || !original.fits || original.status == Status.Blocked) {
+                val original = files(active.file.chapter)?.firstOrNull { it.status != Status.Verified }
+                if (!unlocked(active.file.chapter) || original?.key != active.file || !original.fits ||
+                    original.status != expected) {
                     return Decision.CancelPartial(active.file)
                 }
             }
             return Decision.Idle
+        }
+        val current = when (trigger) {
+            Trigger.CurrentRequested, Trigger.Retry -> true
+            Trigger.Entered -> if (ready(this)) false else return Decision.Idle
+            Trigger.Finished, Trigger.ForegroundBetweenChapters -> false
         }
         if (trigger == Trigger.Finished || trigger == Trigger.ForegroundBetweenChapters) {
             if (!finished(chapter)) return Decision.Idle
@@ -64,11 +67,12 @@ object PrefetchPolicy {
         if (!unlocked() || !current && chapter == Int.MAX_VALUE) return Decision.Idle
         val n = if (current) chapter else chapter + 1
         val target = files(n)?.firstOrNull { it.status != Status.Verified }
-        if (active != null && (active.file != target?.key || !target.fits)) return Decision.CancelPartial(active.file)
-        if (target == null || !target.fits || !allowed(target.key, current)) return Decision.Idle
-        if (target.status != if (trigger == Trigger.Retry) Status.IntegrityFailure else Status.Missing) {
-            return Decision.Idle
+        if (active != null && (active.file != target?.key || !target.fits || target.status != expected)) {
+            return Decision.CancelPartial(active.file)
         }
+        if (target == null || !target.fits || !allowed(target.key, current)) return Decision.Idle
+        val needed = if (trigger == Trigger.Retry) Status.IntegrityFailure else Status.Missing
+        if (target.status != needed) return Decision.Idle
         when {
             active == null -> Decision.Fetch(target.key, current)
             current -> Decision.Promote(target.key)

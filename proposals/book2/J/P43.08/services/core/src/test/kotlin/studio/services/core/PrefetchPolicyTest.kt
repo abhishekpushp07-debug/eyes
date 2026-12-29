@@ -434,4 +434,97 @@ class PrefetchPolicyTest {
         check(fresh.operation === op && script.active === replacement && !script.draining)
         check(script.advance(replacement, Event.Progress(1)))
     }
+
+    @Test fun sameChapterRollbackRetiresObsoleteForegroundWork() = runBlocking {
+        val current = request.copy(network = Network.Unmetered)
+        for (trigger in listOf(Trigger.Entered, Trigger.Finished, Trigger.ForegroundBetweenChapters)) {
+            for (started in listOf(false, true)) {
+                val script = FakeDelivery(mapOf(second.id() to 8L))
+                val host = DeliveryOwner(Journal("service", script) { 1 })
+                val client = host.install()
+                val demand = checkNotNull(host.select(current))
+                val op = checkNotNull(host.reserve(client, demand))
+                if (started) check(host.start(client, op))
+                val rollback = current.copy(trigger = trigger, epoch = 2, completed = setOf("other" to 1))
+                check(PrefetchPolicy.decide(rollback, Transfer(second, true)) == Decision.CancelPartial(second))
+                check(host.select(rollback) == null && host.wake == null && host.phase == Phase.Withdrawing)
+                check(!host.start(client, op) && !host.advance(client, op, Event.Progress(8)))
+                check(!host.approve(demand) && !host.ready() && host.select(current) == null)
+                for (step in listOf(Phase.Stopped, Phase.Discarded, Phase.Rescanned)) {
+                    check(host.confirm(client, op, step))
+                }
+                check(host.consume(client, op) && !host.ready() && script.active == null)
+            }
+        }
+    }
+
+    @Test fun foregroundKeepsItsPlaceButUsesTheRefreshedManifest() = runBlocking {
+        val extra = second.copy(name = "extra")
+        val script = FakeDelivery(listOf(second, extra, third).associate { it.id() to 8L })
+        val host = DeliveryOwner(Journal("service", script) { 1 })
+        val client = host.install()
+        val demand = checkNotNull(host.select(request))
+        check(host.approve(demand))
+        val op = checkNotNull(host.reserve(client, demand))
+        check(host.start(client, op))
+        val expanded = catalogue + (2 to listOf(Asset(second, Status.Missing), Asset(extra, Status.Missing)))
+        val refreshed = request.copy(epoch = 2, trigger = Trigger.ForegroundBetweenChapters, catalogue = expanded)
+        check(host.select(refreshed) == null && host.wake === demand && host.acceptsByte(client, op))
+        check(host.advance(client, op, Event.Progress(8)) && host.advance(client, op, Event.Verified))
+        check(host.confirm(client, op, Phase.Rescanned) && host.consume(client, op))
+        val next = checkNotNull(host.wake)
+        check(next.current && next.file == extra && !host.ready() && host.reserve(client, next) == null)
+        check(script.state(third.id()).value == DeliveryState.NotInstalled(8))
+    }
+
+    @Test fun mixedVersionsAndReorderedFirstMissingFileInvalidateTheOldRequest() = runBlocking {
+        val current = request.copy(network = Network.Unmetered)
+        val extra = second.copy(name = "extra")
+        for (files in listOf(
+            listOf(Asset(second, Status.Missing), Asset(extra.copy(version = "0"), Status.Verified)),
+            listOf(Asset(extra, Status.Missing), Asset(second, Status.Missing)),
+        )) {
+            val host = DeliveryOwner("service") { 1 }
+            val client = host.install()
+            val op = checkNotNull(host.reserve(client, checkNotNull(host.select(current))))
+            check(host.start(client, op))
+            val changed = current.copy(trigger = Trigger.Entered, epoch = 2, catalogue = mapOf(2 to files))
+            check(PrefetchPolicy.decide(changed, Transfer(second, true)) == Decision.CancelPartial(second))
+            check(host.select(changed) == null && host.phase == Phase.Withdrawing && !host.acceptsByte(client, op))
+        }
+        val mixed = listOf(Asset(second, Status.Verified), Asset(extra.copy(version = "0"), Status.Verified))
+        check(!PrefetchPolicy.ready(current.copy(catalogue = mapOf(2 to mixed))))
+    }
+
+    @Test fun reservationRefusalDropsOnlyThePendingMobileGrant() = runBlocking {
+        val script = FakeDelivery(mapOf(second.id() to 8L, third.id() to 8L))
+        val host = DeliveryOwner(Journal("service", script) { 1 })
+        val client = host.install()
+        val demand = checkNotNull(host.select(request))
+        check(host.approve(demand))
+        script.fetch(third.id(), false)
+        val occupied = checkNotNull(script.active)
+        check(host.reserve(client, demand) == null && script.active === occupied && !script.draining)
+        script.cancel(occupied.unit)
+        check(script.advance(occupied, Event.Stopped) && script.advance(occupied, Event.Discard(occupied)))
+        check(host.reserve(client, demand) == null && host.operation == null)
+        check(host.approve(demand) && host.reserve(host.openClient(), demand) == null)
+        check(host.start(client, checkNotNull(host.reserve(client, demand))))
+        check(script.active?.unit == second.id() && script.active?.allowMetered == true)
+    }
+
+    @Test fun laterEventsCannotGrantOrEraseAnActiveRetry() {
+        val failed = request.copy(trigger = Trigger.Retry, network = Network.Unmetered,
+            catalogue = mapOf(2 to listOf(Asset(second, Status.IntegrityFailure))))
+        val retry = Transfer(second, current = true, retry = true)
+        for (trigger in listOf(Trigger.Entered, Trigger.Finished, Trigger.ForegroundBetweenChapters)) {
+            check(PrefetchPolicy.decide(failed.copy(trigger = trigger), retry) == Decision.Idle)
+        }
+        for (current in listOf(false, true)) {
+            val original = Transfer(second, current)
+            check(PrefetchPolicy.decide(failed, original) == Decision.CancelPartial(second))
+        }
+        check(PrefetchPolicy.decide(request.copy(network = Network.Unmetered), retry) ==
+            Decision.CancelPartial(second))
+    }
 }
