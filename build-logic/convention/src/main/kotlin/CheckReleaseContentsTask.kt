@@ -3,6 +3,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
@@ -54,6 +55,11 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     @get:Input
     abstract val requestedTitles: SetProperty<String>
 
+    /** True when the build was given sealed titles on purpose. Then no title of it may lie open. */
+    @get:Optional
+    @get:Input
+    abstract val sealedBuild: Property<Boolean>
+
     private val practice: Set<String> by lazy {
         val slug = Regex("""^\s*(?:id|"id"|'id')\s*=\s*["']([a-z0-9_-]+)["']\s*(?:#.*)?$""")
         fixtures.files.flatMapTo(mutableSetOf()) { manifest ->
@@ -98,7 +104,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         prefix: String,
     ) {
         archive.entries().asSequence().forEach { refuseFixture(it.name) }
-        val seals = ReleaseSeals.of(archive, prefix, requestedTitles.get())
+        val seals = ReleaseSeals.of(archive, prefix, requestedTitles.get(), sealedBuild.getOrElse(false))
         val inventory = ReleaseTitleInventory(requestedTitles.get(), seals)
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)

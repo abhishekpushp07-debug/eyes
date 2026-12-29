@@ -121,10 +121,12 @@ internal class ReleaseSeals(
             archive: ZipFile,
             prefix: String,
             requested: Set<String>,
+            sealedBuild: Boolean,
         ): ReleaseSeals {
             val titles = requested.filter { archive.getEntry("$prefix$TITLES$it/$STATEMENT") != null }.toSet()
-            // A sealed build is handed to invited players. What goes to a store is the bundle.
-            if (titles.isNotEmpty() && prefix.isNotEmpty()) reject("a sealed title in a public bundle")
+            // The closed track of a store takes a bundle too. A sealed title gets there by intention and never by accident.
+            if (titles.isNotEmpty() && prefix.isNotEmpty() && !sealedBuild) reject("a sealed title in a public bundle")
+            if (sealedBuild && titles != requested) reject("an open title in a sealed build")
             return ReleaseSeals(titles)
         }
 

@@ -25,6 +25,7 @@ internal fun Project.installReleaseInspection() {
             choose()
             mapping.set(obfuscation)
             seed.set(seeds)
+            sealedBuild.set(providers.gradleProperty(SEALED_TITLES).isPresent)
             harmless.set(honest)
             fixtures.from(practice)
             requestedTitles.set(
