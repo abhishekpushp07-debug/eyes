@@ -27,7 +27,8 @@ class PurchaseCoordinator(
 
     private val writer = Mutex()
     class Attempt internal constructor(internal val product: ProductId)
-    private val attempts = mutableMapOf<ProductId, Attempt>()
+    private class Press(val handle: Attempt?, val marked: Boolean)
+    private val attempts = mutableMapOf<ProductId, Press>()
 
     private suspend fun isCurrent(): Boolean {
         currentCoroutineContext().ensureActive()
@@ -39,7 +40,7 @@ class PurchaseCoordinator(
     /** Capture once before launching the store sheet. Keep this exact handle for delayed callbacks. */
     suspend fun begin(id: ProductId): Attempt? = writer.withLock {
         if (!isCurrent()) return null
-        Attempt(id).also { attempts[id] = it }
+        Attempt(id).also { attempts[id] = Press(it, false) }
     }
 
     suspend fun update(attempt: Attempt, state: BuyState): StoreResult<Entitlements> =
@@ -55,11 +56,23 @@ class PurchaseCoordinator(
     ): StoreResult<Entitlements> = writer.withLock {
         try {
             if (!isCurrent()) return Failure(StoreFailure.Rejected)
-            if (id != null && attempts[id] !== attempt) return Failure(StoreFailure.Rejected)
-            if (attempt != null && state is BuyState.Failed) attempts.remove(attempt.product)
-            if (id != null && (state == BuyState.Pending || state == BuyState.Cancelled)) {
-                pending(id, state == BuyState.Pending)
-                if (state == BuyState.Cancelled) attempts.remove(id)
+            if (id != null) {
+                val press = attempts[id]
+                if (press?.handle !== attempt) return Failure(StoreFailure.Rejected)
+                when (state) {
+                    BuyState.Pending -> {
+                        pending(id, true)
+                        attempts[id] = Press(attempt, true)
+                    }
+                    BuyState.Cancelled -> {
+                        // A new sheet does not own a pending payment restored from another press.
+                        if (press?.marked == true) pending(id, false)
+                        attempts.remove(id)
+                    }
+                    is BuyState.Failed -> attempts.remove(id)
+                    BuyState.Launching -> if (attempt == null) attempts.remove(id)
+                    is Purchased, null -> Unit
+                }
                 if (!isCurrent()) return Failure(StoreFailure.Rejected)
             }
             val query = store.owned()

@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Twelve tests use synthetic data, isolated fake accounts and five injected stops. An already
+Fourteen tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -55,7 +55,18 @@ press for the same product, explicit cancellation, a terminal Failed event or
 verified settlement retires the prior handle. A failed ownership query preserves
 the pending marker and its handle. Retirement inside the marker callback also
 stops the next query.
+
+To reproduce the separate cancellation bug, report Pending on one press, replace
+the coordinator while keeping the account's marker, and cancel a new press for
+that product before it reports Pending. Previously that erased the older marker
+even while the store was unavailable. A cancellation now retires its own press
+and clears only a marker that press set. The same rule holds on the original
+host. A later verified purchase clears the marker after acknowledgement.
+Closing a sheet does not cancel a pending payment.
+
 Use `update(id, state)` only for an inline collector tied to one coordinator.
+Forward Launching when starting another inline flow. It resets the collector's
+claim to the marker without deleting the marker.
 Never route delayed events through this overload or mint a handle on delivery.
 Keep P45.12's session binding permanently retired even on returning to the same
 account. Restore the pending marker and refresh on restart. The handle is local

@@ -191,6 +191,51 @@ class PurchaseCoordinatorTest {
         }
     }
 
+    @Test fun freshCancellationDoesNotClearAnEarlierPayment() = runBlocking {
+        for (replaceHost in listOf(true, false)) with(Fixture()) {
+            val original = host()
+            val older = checkNotNull(original.begin(id))
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            check(original.update(older, BuyState.Pending) is Value)
+            active = !replaceHost
+            val next = if (replaceHost) host(current = { true }) else original
+            val fresh = checkNotNull(next.begin(id))
+            check(next.update(fresh, BuyState.Launching) is Value)
+            val rejected = Failure(StoreFailure.Rejected)
+            published = null
+            for (late in listOf(BuyState.Pending, BuyState.Cancelled, paid, BuyState.Failed(StoreFailure.Error))) {
+                check(original.update(older, late) == rejected && next.update(older, late) == rejected)
+            }
+            check(queries == 2 && published == null && Files.exists(waiting))
+            store.failure = StoreFailure.Unavailable
+            check(next.update(fresh, BuyState.Cancelled) == Failure(StoreFailure.Unavailable))
+            check(Files.exists(waiting)) { "Fresh cancellation erased another payment, replaceHost=$replaceHost" }
+            check(next.update(fresh, BuyState.Pending) == rejected && next.update(fresh, paid) == rejected)
+            check(queries == 3 && published == null && !Files.exists(held) && calls == 0)
+            store.failure = null
+            check(next.refresh() is Value && Files.readString(waiting) == id.value)
+            check(published?.purchased()?.isEmpty() == true && store.settle(payment, paid))
+            repeat(2) { check(next.refresh() is Value) }
+            check(!Files.exists(waiting) && published?.purchased() == setOf(id))
+            check(calls == 1 && store.acknowledgements == setOf(paid.token))
+        }
+    }
+
+    @Test fun inlineCancellationOnlyClearsPendingFromItsOwnCollector() = runBlocking {
+        with(Fixture()) {
+            val old = host()
+            check(old.update(id, BuyState.Pending) is Value)
+            active = false
+            val next = host(current = { true })
+            check(next.update(id, BuyState.Cancelled) is Value)
+            check(Files.exists(waiting)) { "Inline cancellation erased a restored marker" }
+            check(next.update(id, BuyState.Pending) is Value)
+            check(next.update(id, BuyState.Cancelled) is Value)
+            check(!Files.exists(waiting) && !Files.exists(held) && queries == 4 && calls == 0)
+        }
+    }
+
     @Test fun onlyTheCurrentPressCanCancelAndRetirementStopsTheQuery() = runBlocking {
         with(Fixture()) {
             val coordinator = host()
@@ -207,11 +252,16 @@ class PurchaseCoordinatorTest {
         for (event in listOf(BuyState.Pending, BuyState.Cancelled)) with(Fixture()) {
             val coordinator = host()
             val press = checkNotNull(coordinator.begin(id))
-            if (event == BuyState.Cancelled) Files.writeString(waiting, id.value)
+            if (event == BuyState.Cancelled) {
+                check(coordinator.update(press, BuyState.Pending) is Value)
+                check(Files.exists(waiting))
+                published = null
+            }
+            val before = queries
             afterMarker = { active = false }
             check(coordinator.update(press, event) == Failure(StoreFailure.Rejected))
             check(Files.exists(waiting) == (event == BuyState.Pending))
-            check(queries == 0 && published == null && !Files.exists(held) && calls == 0)
+            check(queries == before && published == null && !Files.exists(held) && calls == 0)
         }
     }
 
