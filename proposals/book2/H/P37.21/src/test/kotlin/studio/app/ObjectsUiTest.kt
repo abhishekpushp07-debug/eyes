@@ -1,8 +1,13 @@
 package studio.app
 
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -20,11 +25,18 @@ import studio.render.scene3d.host.ThermalGuard
 /** Synthetic JVM rehearsal. The test host supplies navigation, touch coordinates and frame boundaries. */
 @RunWith(Parameterized::class)
 class ObjectsUiTest(private val question: Question, private val mode: Mode) {
-    enum class Mode(val failedRead: (() -> Long?)? = null, val replacementStaging: Long? = null) {
+    enum class Mode(
+        val failedRead: (() -> Long?)? = null,
+        val replacementStaging: Long? = null,
+        val workerBytes: Long = 0,
+    ) {
         LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
         MISSING({ null }), NEGATIVE({ -1L }), THROWING({ error("shared counter unavailable") }),
         OUT_OF_MEMORY({ throw OutOfMemoryError("shared counter") }),
         MID_EXACT(replacementStaging = 9), MID_DENIED(replacementStaging = 10),
+        MID_BUSY_EXACT(replacementStaging = 9, workerBytes = 3),
+        MID_BUSY_DENIED(replacementStaging = 9, workerBytes = 4),
+        MID_BUSY_FAILED(replacementStaging = 9, workerBytes = 3),
     }
     enum class Question(internal val side: Side, val x: Int, val answer: Pair<String, String>) {
         STATE(Side.Upper, 20, "a" to "h1"),
@@ -43,11 +55,13 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     private val kept = flat.copy(lightAzimuth = 90f, lightElevation = 8f)
     private val admitted = mode != Mode.STILLS && mode != Mode.DENIED
     private val mid = mode.replacementStaging != null
+    private val replaced = mode == Mode.MID_EXACT || mode == Mode.MID_BUSY_EXACT
     // Charge both slots on Reference and just the replacement on Mid. Include overlapping staging.
     private var shared = when (mode) {
         Mode.LAST_BYTE, Mode.GROW_TO_LIMIT, Mode.GROW_OVER_LIMIT -> 109_999_999L - 72
         Mode.DENIED -> 110_000_000L - 72
         Mode.MID_EXACT, Mode.MID_DENIED -> 109_999_999L - 41
+        Mode.MID_BUSY_EXACT, Mode.MID_BUSY_DENIED, Mode.MID_BUSY_FAILED -> 109_999_999L - 44
         else -> 0L
     }
     private val loads = mutableListOf<Side>()
@@ -63,11 +77,22 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         return ObjectPair.Growth(32, staging)
     }
 
-    private val slots = ObjectPair.BufferViewer({ readShared() }, ::layout) { side, _, data, tmp ->
+    private fun load(side: Side, asset: String, data: ByteArray, tmp: ByteArray): Boolean {
+        assertEquals(if (side == Side.Upper) "a" else "b", asset)
         assertEquals(32, data.size)
         assertEquals(if (mid && side == Side.Lower) 9 else 8, tmp.size)
         loads.add(side)
+        if (mode.workerBytes > 0 && side == Side.Lower) {
+            // The old slot is gone. Both arrays and the worker are still charged.
+            assertEquals(3, pending.size)
+            assertEquals(ObjectPair.Usage(shared, 0, 0, 44), slots.measure())
+            assertFalse(slots.withSharedBytes(1) { fail("overlapping staging bytes reused") })
+            data[0] = 1
+            if (mode == Mode.MID_BUSY_FAILED) return false
+        }
+        return true
     }
+    private val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::load)
     private var level = Level.NORMAL
     private val guard = ThermalGuard { level }
     private data class Tap(val side: Side, val x: Int)
@@ -229,7 +254,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             dispatch(checkNotNull(upper.frame()))
             assertTrue(answers.isEmpty())
             assertEquals(3, pending.size)
-            assertEquals(ObjectPair.Usage(shared, 32, 0), slots.measure())
+            assertEquals(ObjectPair.Usage(shared, 32, 0, mode.workerBytes), slots.measure())
         }
         val frames = pair.frames(100.0)
         // A Mid swap can retire the upper slot while the lower one is still live.
@@ -237,12 +262,13 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         val frame = checkNotNull(upper.frame())
         val upperLive = admitted && !mid && mode != Mode.FAULT &&
             mode != Mode.GROW_OVER_LIMIT && mode.failedRead == null
-        val lowerLive = upperLive || mode == Mode.MID_EXACT
+        val lowerLive = upperLive || replaced
         assertEquals(listOf(upperLive, lowerLive), frames.map { it.live })
         assertEquals(upperLive, frame.shown.still == null)
         if (mid) assertEquals(listOf(8L, mode.replacementStaging), lowerQuotes)
         if (mode.failedRead == null) {
-            assertEquals(ObjectPair.Usage(shared, if (upperLive) 32 else 0, if (lowerLive) 32 else 0), slots.measure())
+            val usage = ObjectPair.Usage(shared, if (upperLive) 32 else 0, if (lowerLive) 32 else 0, mode.workerBytes)
+            assertEquals(usage, slots.measure())
         } else {
             // A missing total cannot prove release. Inspect both slots before the first pick.
             for (side in Side.entries) assertNull(slots.pixels(side))
@@ -259,6 +285,29 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             }
         }
         while (pending.isNotEmpty()) dispatch(frame)
+    }
+
+    private fun replay() {
+        if (mode.workerBytes == 0L) return drawAndDispatch()
+        val acquired = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val worker = CompletableFuture.supplyAsync {
+            slots.withSharedBytes(mode.workerBytes) {
+                acquired.countDown()
+                assertTrue(release.await(5, TimeUnit.SECONDS))
+            }
+        }
+        val retained = ObjectPair.Usage(shared, 0, if (replaced) 32 else 0)
+        try {
+            assertTrue(acquired.await(5, TimeUnit.SECONDS))
+            drawAndDispatch()
+            assertEquals(retained.copy(reserved = mode.workerBytes), slots.measure())
+            if (!replaced) assertFalse(slots.withSharedBytes(1) { fail("retired rig accepted work") })
+        } finally {
+            release.countDown()
+            assertTrue(worker.get(5, TimeUnit.SECONDS))
+        }
+        assertEquals(retained, slots.measure())
     }
 
     private fun queueTaps(lower: ObjectPair.Frame) {
@@ -295,7 +344,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             assertEquals(listOf(turned, turned), before.map { it.pose })
             if (!admitted) assertEquals(baseline, slots.measure())
             queueTaps(before.last())
-            drawAndDispatch()
+            replay()
             assertEquals(listOf(question.answer), answers)
             assertTrue(pending.isEmpty())
             shared = baseline.shared
@@ -304,7 +353,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             assertEquals(before.map { it.pose }, recovered.map { it.pose })
             upper.release(commit = true)
             assertEquals("s1", upper.frame()!!.shown.pose.state)
-            if (mode == Mode.GROW_OVER_LIMIT || mode == Mode.MID_DENIED || mode.failedRead != null) {
+            if (mode == Mode.GROW_OVER_LIMIT || (mid && !replaced) || mode.failedRead != null) {
                 assertEquals(listOf("a-side", "b-side"), recovered.map { it.still })
                 assertEquals("a-side", upper.frame()!!.shown.still)
                 assertEquals(baseline, slots.measure())
@@ -317,7 +366,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         assertTrue(pair.frames(100.0).isEmpty())
         assertEquals(when (mode) {
             Mode.STILLS -> emptyList()
-            Mode.DENIED, Mode.MID_DENIED -> listOf(Side.Upper)
+            Mode.DENIED, Mode.MID_DENIED, Mode.MID_BUSY_DENIED -> listOf(Side.Upper)
             else -> Side.entries
         }, loads)
         assertEquals(baseline, slots.measure())

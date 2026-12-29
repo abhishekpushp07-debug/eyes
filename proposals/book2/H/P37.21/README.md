@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in thirteen modes for 39 cases. Compile the internal drafts together for this check only.
+in sixteen modes for 48 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -55,6 +55,32 @@ To reproduce the stale wipe, change the upper check in drawAndDispatch
 to `if (frames.none { it.live }) upper.useStills()` and run the command below.
 All three MID_EXACT cases then fail because the upper layer still claims
 to be live after its slot was released.
+
+## Worker reservation during a Mid swap
+
+Nine cases hold a P37.14 `withSharedBytes` reservation on a worker from
+before the first lower miss through the last queued tap. Two latches order
+the overlap without sleeps. At 109,999,955 shared bytes the viewer has 44
+bytes available. The initial 40-byte lower quote fits after releasing the
+upper slot. The new quote needs 32 retained bytes and 9 staging bytes.
+
+| Mode | Worker bytes | Result on the next draw |
+| --- | ---: | --- |
+| MID_BUSY_EXACT | 3 | Lower live at an exact peak of 109,999,999 bytes |
+| MID_BUSY_DENIED | 4 | Lower load skipped before exceeding the ceiling by one byte |
+| MID_BUSY_FAILED | 3 | Lower loader writes one byte and reports failure, both slots empty |
+
+At the exact peak a further byte must be refused. The two fallback cases
+keep the worker charged while the retired viewer rejects new work.
+Every case checks the three queued taps against the displayed layers,
+one exact answer, matching poses, worker refund and final baseline.
+The worker reserves synthetic bytes. Only the viewer arrays allocate
+their declared payloads. No device peak or scheduling latency is measured.
+
+For a negative control, compile a temporary copy of P37.14 with the
+`- reserved` term removed from `Usage.free` in place of its main source.
+The one-byte request then enters its forbidden block at the exact peak,
+and a load can start despite the four-byte reservation.
 
 Real controls, app input delivery and fault callbacks, frame timing, mini title,
 engine hashes and full accounting remain open. Preserve CAST-01, level zero,
