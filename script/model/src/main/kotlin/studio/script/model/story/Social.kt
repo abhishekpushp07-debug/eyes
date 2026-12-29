@@ -112,9 +112,15 @@ public data class SocialTable(
 
     public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
 
+    /** What a comment can stand under. A later episode may still comment on these. */
+    public val hosts: Set<String> get() = (posts + stories + reels).mapTo(mutableSetOf()) { it.id }
+
     /** Everything a compiler or a pack reader must refuse. [ops] is the episode the rows point into. */
-    public fun problems(ops: List<Op>): List<Problem> {
-        val hosts = (posts + stories + reels).mapTo(mutableSetOf()) { it.id }
+    public fun problems(
+        ops: List<Op>,
+        earlier: Set<String> = emptySet(),
+    ): List<Problem> {
+        val hosts = hosts + earlier
         return buildList {
             repeated(rows.map { it.id }).forEach { add(refuse("Two social rows are called '$it'")) }
             repeated(rows.map { it.item }).forEach { add(refuse("Two social rows name line $it")) }

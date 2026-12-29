@@ -55,6 +55,13 @@ class SocialTableTest {
     }
 
     @Test
+    fun aCommentMayStandUnderAPostOfYesterday() {
+        val late = SocialTable(comments = listOf(Comment("late", 0, on = "gate")))
+        assertTrue(late.problems(ops, earlier = table.hosts).isEmpty())
+        assertEquals(1, late.problems(ops, earlier = setOf("sleeve")).size)
+    }
+
+    @Test
     fun aLineFromBeforeTheEpisodeIsNotLookedForInTheScript() =
         assertTrue(SocialTable(posts = listOf(Post("old", -3))).problems(ops).isEmpty())
 }
