@@ -78,6 +78,36 @@ internal class DaySearchTest {
         assertTrue(restored.route(29, 2, current, leap.row) { it == 1 })
     }
 
+    @Test fun aWindowChangeRetiresRowsWithoutLosingTheAnyYearWheels() {
+        val search = DaySearch(listOf(leap))
+        val first = search.groups(29, 2).single()
+        search.useWindow()
+        assertTrue(search.displayed.isEmpty())
+        assertFalse(search.route(29, 2, first, leap.row) { error("window") })
+        assertEquals(listOf(2), search.months)
+        assertEquals(listOf(29), search.days(2))
+        val restored = search.groups(29, 2).single()
+        assertFalse(search.route(29, 2, first, leap.row) { error("old date panel") })
+        assertTrue(search.route(29, 2, restored, leap.row) { it == 1 })
+    }
+
+    @Test fun switchingSlotsDuringLocationComparisonCannotRepublishTheOldGroups() {
+        val search = DaySearch<Any>(emptyList())
+        val newRow = Row<Any>(Source.PIN, "P", "3/9", 2)
+        val target = object {
+            override fun hashCode(): Int {
+                assertTrue(search.replace { listOf(Hit(3, 9, null, newRow)) })
+                search.groups(3, 9)
+                return 1
+            }
+        }
+        val old = Row<Any>(Source.PAPER_LINE, "L", "29/2", target)
+        assertTrue(search.replace { listOf(Hit(29, 2, null, old)) })
+        assertTrue(search.groups(29, 2).isEmpty())
+        assertEquals(listOf(9), search.months)
+        assertSame(newRow, search.displayed.single().rows.single())
+    }
+
     @Test fun restoreWithdrawsActionsBeforeReadingAndRebuildsEvenAnEqualProjection() {
         val hidden = Hit(3, 9, null, row(2))
         val search = DaySearch(listOf(leap, hidden))

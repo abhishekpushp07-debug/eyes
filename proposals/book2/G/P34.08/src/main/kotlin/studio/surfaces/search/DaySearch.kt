@@ -24,6 +24,7 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
 
     private var dates = emptyMap<Pair<Int?, Int>, List<Hit<T>>>()
     private var selected: Pair<Int, Int>? = null
+    private var selecting: Any? = null
     private var rebuilding: Any? = null
     var displayed = emptyList<Group<T>>()
         private set
@@ -38,8 +39,7 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
     fun replace(readRevealed: () -> List<Hit<T>>): Boolean {
         val ticket = Any()
         rebuilding = ticket
-        selected = null
-        displayed = emptyList()
+        useWindow()
         dates = emptyMap()
         months = emptyList()
         // DateIndex visits the most recent posting first within each year.
@@ -56,12 +56,26 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
         sort()
     }
 
+    /** Retire the any-year rows on entering the one-day window. Keep the revealed postings. */
+    fun useWindow() {
+        selecting = null
+        selected = null
+        displayed = emptyList()
+    }
+
     /** Select on each wheel change. A field can appear under more than one date. */
     fun groups(day: Int, month: Int): List<Group<T>> {
         if (rebuilding != null) return emptyList()
         val pair = month to day
         if (pair != selected) {
-            displayed = groupRows(pair)
+            useWindow()
+            val ticket = Any()
+            selecting = ticket
+            // Location equality can reenter the host while suppressing duplicate bare days.
+            val rows = groupRows(pair)
+            if (selecting !== ticket) return emptyList()
+            selecting = null
+            displayed = rows
             selected = pair
         }
         return displayed

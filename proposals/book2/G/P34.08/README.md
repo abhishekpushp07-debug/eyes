@@ -19,7 +19,11 @@ If replace returns false, discard the superseded read and render only the curren
 Clear ordinary SearchState on slot or branch changes and retire the visit with `replace { emptyList() }`.
 
 Use months and days(month) and clear an invalid selection when the month changes. Call groups on
-each wheel change, including invalid pairs, on the UI thread. Use one DaySearch per surface visit.
+each wheel change, including invalid pairs, on the UI thread. On entering the one-day time window,
+call useWindow() to retire date rows and headings while keeping the revealed wheel choices. Keep
+the original TimeSearch day and handles with that window. Re-enter any-year mode through groups,
+even for the same date. Render displayed after a nested projection or mode change.
+Use one DaySearch per surface visit.
 Explicit years come first. The final null heading covers yearless dates then
 bare days with no exact match for that field. Announce localized headings. Add no count or emphasis.
 Capture the displayed group and row together for open, answer and pin. Pass both to route on the
