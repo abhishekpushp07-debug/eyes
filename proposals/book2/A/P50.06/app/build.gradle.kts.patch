@@ -1,0 +1,53 @@
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -177,6 +177,27 @@
+             aapt2.set(executable)
+             report.set(destination)
+         }
++    }
++}
++
++abstract class ReleaseClassInputs : DefaultTask() {
++    @get:InputFiles abstract val classJars: ListProperty<RegularFile>
++    @get:InputFiles abstract val classDirectories: ListProperty<Directory>
++    @get:InputDirectory abstract val releasePackages: DirectoryProperty
++    @get:InputFile abstract val releaseBundle: RegularFileProperty
++    @get:InputFile abstract val releaseMapping: RegularFileProperty
++    @get:InputFile abstract val releaseReport: RegularFileProperty
++
++    @TaskAction
++    fun inspect() {
++        val roots = classDirectories.get().map { it.asFile } + classJars.get().map { it.asFile }
++        studio.buildcheck.checkReleaseInputs(
++            roots,
++            releaseBundle.get().asFile,
++            releasePackages.get().asFile,
++            releaseMapping.get().asFile,
++            releaseReport.get().asFile,
++        )
+     }
+ }
+ 
+@@ -217,5 +238,20 @@
+             systemProperty("audit.output", destination.get().asFile.absolutePath)
+             systemProperty("audit.sources", sources.asFile.absolutePath)
+         }
+-    }
+-}
++        val classes = tasks.register<ReleaseClassInputs>("checkReleaseClasses") {
++            group = "verification"
++            dependsOn("releaseAudit")
++            releasePackages.set(packages)
++            releaseBundle.set(bundle)
++            releaseMapping.set(mapping)
++            releaseReport.set(destination)
++        }
++        variant.artifacts.forScope(com.android.build.api.variant.ScopedArtifacts.Scope.ALL)
++            .use(classes)
++            .toGet(
++                com.android.build.api.artifact.ScopedArtifact.CLASSES,
++                ReleaseClassInputs::classJars,
++                ReleaseClassInputs::classDirectories,
++            )
++    }
++}
