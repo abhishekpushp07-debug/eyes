@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.kernel.ProblemCode
 import studio.script.compiler.BookTitle
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.SmallTitle
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.SpoilerScan
 import studio.script.model.pack.PackCodec
@@ -36,7 +37,7 @@ internal class LedgerSecretsTest {
     @Test
     fun noPackHoldsAWordFromTheWritersDesk() {
         assertEquals(EPISODES, trees().size)
-        val secrets = LedgerSecrets.of(title.checked)
+        val secrets = LedgerSecrets.of(listOf(title.checked))
         assertEquals(setOf(MEETING, COAT, WINDOW), secrets.keys)
         for (tree in trees()) {
             for (words in secrets.keys) assertTrue(words !in tree.toString(), words)
@@ -61,6 +62,20 @@ internal class LedgerSecretsTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun whatAnAnswerBringsOrAnotherSeasonSaysIsNoSecret() {
+        val boot = "The key is in the old blue boot by the door"
+        val book = "[[fact]]\nid = \"key\"\nis = \"$boot\"\n"
+
+        fun season(outcome: String) =
+            SmallTitle("@ Tove\n09:00 Tove: Well?\n? Ask?\n- [ok] Ask => Tove: \"$outcome\"").with("ledger" to book)
+        val silent = season("Look for it yourself.")
+        val said = season("$boot.")
+        assertEquals(setOf(boot), LedgerSecrets.of(listOf(silent)).keys)
+        assertEquals(emptySet(), LedgerSecrets.of(listOf(said)).keys)
+        assertEquals(emptySet(), LedgerSecrets.of(listOf(silent, said)).keys)
     }
 
     private fun scan(pack: TitlePack) =
