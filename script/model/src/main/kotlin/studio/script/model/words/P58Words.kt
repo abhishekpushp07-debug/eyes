@@ -35,6 +35,11 @@ public object P58Words {
     public const val FRAME: String = "photos.frame"
     public const val SPOT: String = "photos.spot"
     public const val COUNT_ONE: String = "photos.count.one"
+    public const val DELETED: String = "photos.deleted"
+    public const val DELETED_NONE: String = "photos.deleted.none"
+    public const val LEFT: String = "photos.left"
+    public const val LEFT_ONE: String = "photos.left.one"
+    public const val LEFT_TODAY: String = "photos.left.today"
     public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
     public const val MADE: String = "photos.made"
@@ -103,6 +108,11 @@ public object P58Words {
                 Line("{count} mein se photo {number}", "{count} में से फ़ोटो {number}", "Photo {number} of {count}"),
             SPOT to Line("Yeh jagah", "यह जगह", "This spot"),
             COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
+            DELETED to Line("Haal mein delete hui", "हाल में डिलीट हुई", "Recently deleted"),
+            DELETED_NONE to Line("Yahan kuch nahi hai", "यहाँ कुछ नहीं है", "Nothing here"),
+            LEFT to Line("{count} din bache", "{count} दिन बचे", "{count} days left"),
+            LEFT_ONE to Line("1 din bacha", "1 दिन बचा", "1 day left"),
+            LEFT_TODAY to Line("Sirf aaj", "सिर्फ़ आज", "Only today"),
             LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),
             MADE to Line("Kab bani", "कब बनी", "Made"),

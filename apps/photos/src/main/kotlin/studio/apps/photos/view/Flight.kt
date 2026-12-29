@@ -27,7 +27,8 @@ internal class Flight(
     private val motion: MotionSpec,
     private val tile: () -> PhotoBounds?,
 ) {
-    private val way = Animatable(CLOSED)
+    /** Without movement the picture is simply there, from the first frame on. */
+    private val way = Animatable(if (motion.fade) OPEN else CLOSED)
     var leaving by mutableStateOf(false)
         private set
 
@@ -57,7 +58,7 @@ internal class Flight(
 
     suspend fun go(gone: () -> Unit) {
         val end = if (leaving) CLOSED else OPEN
-        way.animateTo(end, motion.spec)
+        if (motion.fade) way.snapTo(end) else way.animateTo(end, motion.spec)
         if (leaving) gone()
     }
 }

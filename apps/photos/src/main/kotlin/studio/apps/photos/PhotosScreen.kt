@@ -66,8 +66,8 @@ internal fun photosScreen(
         Column(under.fillMaxSize()) {
             photosHeader(here.place, gallery, seat, back)
             when {
-                rows == null -> albumList(gallery.albums, images) { to -> seat.move { it.go(to) } }
-                rows.pictures.isEmpty() -> nothingYet()
+                rows == null -> albumList(gallery, images) { to -> seat.move { it.go(to) } }
+                rows.pictures.isEmpty() -> nothingIn(here.place)
                 else -> placeInGrid(rows, here.place, seat, tiles, images)
             }
         }
@@ -126,15 +126,16 @@ private fun photosHeader(
             Modifier.weight(FILL).padding(Studio.dimens.space8).semantics { heading() },
             Studio.type.title,
         )
-        if (place == Place.Newest && gallery.albums.isNotEmpty()) {
+        if (place == Place.Newest && (gallery.albums.isNotEmpty() || gallery.bin.pictures.isNotEmpty())) {
             QuietButton(words.text(P58Words.ALBUMS), { seat.move { it.go(Place.Albums) } })
         }
     }
 }
 
 @Composable
-private fun nothingYet() {
+private fun nothingIn(place: Place) {
+    val words = if (place == Place.Bin) P58Words.DELETED_NONE else P58Words.EMPTY
     Box(Modifier.fillMaxSize().padding(Studio.dimens.space24), Alignment.Center) {
-        Text(Studio.lexicon.text(P58Words.EMPTY), color = Studio.colors.onSurfaceMedium)
+        Text(Studio.lexicon.text(words), color = Studio.colors.onSurfaceMedium)
     }
 }

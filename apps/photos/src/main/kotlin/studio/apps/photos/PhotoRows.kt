@@ -2,6 +2,7 @@ package studio.apps.photos
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import studio.apps.photos.bin.daysLeft
 import studio.engine.query.GalleryView
 import studio.kernel.Lexicon
 import studio.kernel.StoryDate
@@ -39,7 +40,8 @@ internal data class Picture(
 
     fun spoken(words: Lexicon): String {
         val more = words.text(P58Words.BURST, "count" to "${held.frames.size}").takeIf { held.frames.size > SINGLE }
-        return listOfNotNull(described(held.cover, words), more ?: badge).joinToString()
+        val left = held.daysLeft?.let { daysLeft(it, words) }
+        return listOfNotNull(described(held.cover, words), more ?: badge, left).joinToString()
     }
 
     /** What the writer says can be seen on it, or only what it is. */
@@ -76,6 +78,13 @@ internal sealed interface GridRow {
         override val key = "day:$date"
     }
 
+    /** In the bin the days that are left stand where the date stands elsewhere. */
+    data class Left(
+        val days: Int,
+    ) : GridRow {
+        override val key = "left:$days"
+    }
+
     data class Tile(
         val picture: Picture,
     ) : GridRow {
@@ -90,15 +99,16 @@ internal data class Spot(
     val index: Int,
 )
 
-/** The grid from top to bottom. A day has one heading, whatever order the pictures came in. */
+/** The grid from top to bottom. A day has one [heading], whatever order the pictures came in. */
 internal class PhotoRows(
     all: List<Picture>,
+    heading: (Picture) -> GridRow = { GridRow.Day(it.day) },
 ) {
     val rows: ImmutableList<GridRow> =
         all
             .distinctBy(Picture::key)
-            .groupBy(Picture::day)
-            .flatMap { (day, pictures) -> listOf(GridRow.Day(day)) + pictures.map(GridRow::Tile) }
+            .groupBy(heading)
+            .flatMap { (head, pictures) -> listOf(head) + pictures.map(GridRow::Tile) }
             .toImmutableList()
 
     /** The same order for turning the page, so that the neighbour in the grid is the neighbour in the viewer. */

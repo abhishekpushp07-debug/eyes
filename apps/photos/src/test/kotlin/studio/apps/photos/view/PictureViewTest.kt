@@ -99,7 +99,9 @@ internal class PictureViewTest {
         val tile = PhotoBounds(120f, 200f, 120f, 120f)
         val wide = ImagePoint(400f, 200f)
         assertEquals(PhotoBounds(130f, 235f, 100f, 50f), Flight(MotionTokens.Default.sendFly) { tile }.from(wide, 10f))
-        assertNull(Flight(MotionTokens.Reduced.sendFly) { tile }.from(wide, 10f))
+        val still = Flight(MotionTokens.Reduced.sendFly) { tile }
+        assertNull(still.from(wide, 10f))
+        assertEquals(1f, still.progress, "It is there from the first frame on")
         assertNull(Flight(MotionTokens.Default.sendFly) { null }.from(wide, 10f))
     }
 
