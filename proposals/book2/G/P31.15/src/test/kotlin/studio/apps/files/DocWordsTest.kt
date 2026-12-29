@@ -12,7 +12,7 @@ import studio.ui.phone.pick.WordConfirmation.Attempt
 import studio.ui.phone.pick.WordConfirmation.Child
 import studio.ui.phone.pick.WordConfirmation.Source
 
-class DocWordsTest {
+internal class DocWordsTest {
     private val paper = Document("d", "typed", listOf(
         Page(listOf(Heading(listOf("A")), Rule())),
         Page(listOf(Para(listOf("before", "X Label: 00.00")), Field("Y", "Z"), Row(listOf("A", "A")))),
@@ -45,9 +45,16 @@ class DocWordsTest {
     private fun viewer(
         image: String? = null,
         directory: AssetId = file,
+        transcript: ScanLines = lines,
         measure: (String) -> List<IntRange> = { text -> Regex("\\S+").findAll(text).map { it.range }.toList() },
-    ) = DocWords(directory, lines, image, false, other, writer,
+    ) = DocWords(directory, transcript, image, false, other, writer,
         { if (it.line >= 3) live else null }, measure, saved::add)
+
+    private fun scan(text: String): ScanLines {
+        live = Source(attempt, item, text)
+        val page = Page(listOf(Para(listOf("A", "B", text))))
+        return ScanLines(paper.copy(pages = listOf(page)), 1, boxes.take(3))
+    }
 
     private fun finish(committed: Boolean) {
         val child = checkNotNull(writer.outstanding)
@@ -174,6 +181,77 @@ class DocWordsTest {
             assertFalse(view.page.perform(LineAction.MARK_WORDS))
             assertNull(view.picker)
         }
+    }
+
+    @Test fun aFoldEquivalentMeasurementCannotDropTheOriginalCombiningAccent() {
+        val view = viewer("art", transcript = scan("e\u0301 B")) { listOf(0..0, 3..3) }
+        assertTrue(view.page.select(target))
+        assertFalse(view.page.perform(LineAction.MARK_WORDS))
+        assertNull(view.picker)
+        assertTrue(saved.isEmpty() && sent.isEmpty())
+    }
+
+    @Test fun equivalentSpellingsOutlineTheSameFractionWithoutChangingSourceOffsets() {
+        for (word in listOf("é", "e\u0301")) {
+            val view = viewer("art", transcript = scan("$word B"))
+            assertTrue(view.page.select(target))
+            val picker = view.pick()
+            picker.state.tap(0)
+            val mark = checkNotNull(picker.preview())
+            assertEquals(word.indices, mark.offsets)
+            assertEquals(word, mark.words)
+            val box = checkNotNull(picker.outline())
+            assertEquals(.1, box.left, 0.0)
+            assertEquals(.1 + .7 / 3, box.right, 1e-10)
+            assertTrue(picker.confirm(mark))
+            assertEquals(word, sent.last().words)
+            finish(false)
+        }
+    }
+
+    @Test fun aStoredSubstringInsideAWordCannotReplaceTheCurrentPicker() {
+        val view = viewer()
+        assertTrue(view.page.select(target))
+        val picker = view.pick()
+        picker.state.tap(1)
+        val mark = checkNotNull(picker.preview())
+        assertFalse(view.reopen(mark.copy(offsets = 2..4, words = "Lab")))
+        assertFalse(view.reopen(mark.copy(offsets = 3..7, words = "abel:")))
+        assertSame(mark, picker.preview())
+        assertTrue(saved.isEmpty() && sent.isEmpty())
+    }
+
+    @Test fun aDamagedLayoutCannotValidateAStoredPartialWordEvenAfterTheQuestionCloses() {
+        val mark = DocWords.Mark(file, target, 3..7, "abel:")
+        live = null
+        for (spans in listOf(listOf(3..7), listOf(0..0, 3..7, 9..13))) {
+            val view = viewer { spans }
+            assertFalse(view.reopen(mark))
+            assertNull(view.page.selected)
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun measuringAStoredMarkCannotDismissANewerOpening() {
+        lateinit var view: DocWords
+        lateinit var newer: DocWords.Picker
+        var replace = false
+        view = viewer {
+            if (replace) {
+                replace = false
+                newer = view.pick()
+            }
+            listOf(0..0, 2..7, 9..13)
+        }
+        assertTrue(view.page.select(target))
+        val original = view.pick()
+        original.state.tap(1)
+        val mark = checkNotNull(original.preview())
+        replace = true
+        assertFalse(view.reopen(mark))
+        assertSame(newer, view.picker)
+        assertFalse(original.confirm(mark))
+        assertTrue(sent.isEmpty())
     }
 
     @Test fun anEqualMarkNeverAuthorizesAnotherEditOpeningOrPublication() {

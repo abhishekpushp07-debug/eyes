@@ -11,6 +11,11 @@ token in reading order. The P26.07 writer checks them against Fold. Bind the bar
 and pass that exact Mark to confirm or save. A copied pin or an equal selection from another edit
 cannot authorize a press. Draw the normalized outline only on a decoded scan. Resolve saved pins
 against the currently visible directory entry and page before reopen. Reopen only selects the line.
+When reopening, measure the current transcript again, even without a question. Both endpoints
+must coincide with complete measured words and every token must match the original through Fold.
+Each measurement must also respect extended grapheme boundaries. Interpolate the scan outline
+by grapheme count, so a combining accent never claims an extra column. The pin and answer keep
+the exact original spelling and UTF-16 offsets where applicable.
 
 Retain one WordConfirmation on the UI thread across page and host replacement. Return the same
 Source from eligible and the writer's current callback only while the exact occurrence, original
@@ -20,6 +25,8 @@ callbacks. Confirmation hands the writer a typed Phrase. Hold the exact Child th
 and matching acknowledgement even after a dispatch failure. Never replay a press. After rejection
 rebuild and select again. A commit retires the attempt.
 
-Synthetic JVM draft compiled in one module. Actual module visibility, renderer, live eligibility,
-actor, durable recovery, pin storage and the original judgment check remain open. Dependencies
+The synthetic JVM check compiles a kernel/model subset, the phone picker and the files consumer
+in three separate jars. Both Android module subsets use strict explicit API without friend access.
+File tests share the files module. Android assembly, renderer, live eligibility, actor, durable
+recovery, pin storage and the original judgment check remain open. Dependencies
 P31.07, P31.10 and P26.07, P25.25, owner GO and approved P26.01 book2-start still gate integration.
