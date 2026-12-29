@@ -27,14 +27,19 @@ Pass twins::cancel when entering a question. Close the old projection before lea
 The tap tests compare the resulting targets to P48.15, including stills and stale callbacks.
 Named fixture actions model the reader. Neither a Compose semantics tree nor TalkBack was run.
 
-Bind one menu per surface. Activating a button consumes the menu before dispatch. On cover or
-withdrawal call answer.leave() and twins.cancel() immediately, even while a previous image remains
-visible. Cancellation retires both retained controls and any menu under construction. A replacement
-during label lookup leaves only the new menu usable. Rebind only on an authorized presentation,
-including fallback or a return to the same frame. A rebind during a press's clock read retires that
-press. A completed arm on the same preview keeps its original deadline through a redraw. Expiry
-offers Arm again. Close the visit before changing question or content. The host owns these
-notifications. In the film fixture, invalidate on restore
+Bind one menu per surface. Activating a button consumes the menu before dispatch. Call
+described.block() once as each cover or withdrawal starts, before the next redraw. Keep its
+returned dismissal with that occurrence. Call it when that cover ends. Repeated dismissals
+are harmless. The menu stays empty until all covers end. Blocking immediately cancels the bar,
+retained controls and any menu under construction, including during playback, and calls
+answer.leave(). A cover during presentation or departure retires the pending menu or move,
+even if dismissed immediately. A replacement during label lookup leaves only the new menu usable.
+
+Dismissal alone never restores the menu. Call buttons only on a fresh authorized presentation,
+including fallback or a return to the same frame. Discard queued pre-cover draws.
+A rebind during a press's clock read retires that press. A completed arm on the same preview
+keeps its original deadline through a redraw. Expiry offers Arm again. Close the visit before
+changing question or content. The host owns these notifications. In the film fixture, invalidate on restore
 and every call or background transition, even between renders. Wait for both blockers to clear,
 then offer Skip first and Resume second. The title can offer Replay only after exit delivery.
 

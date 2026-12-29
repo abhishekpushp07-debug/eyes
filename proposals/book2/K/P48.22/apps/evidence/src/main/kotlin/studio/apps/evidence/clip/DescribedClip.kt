@@ -50,12 +50,30 @@ internal class DescribedClip(
 ) : AutoCloseable {
     private var expanded = false
     private var closed = false
+    private var revision = 0L
+    private val blockers = mutableSetOf<Any>()
+
+    // Give each cover its own dismissal. A delayed dismissal cannot uncover a later visit or cover.
+    fun block(): () -> Unit {
+        if (closed) return {}
+        val token = Any()
+        blockers.add(token)
+        revision++
+        // Playing and poster frames can have navigation buttons even when leave() has nothing to clear.
+        twins.cancel()
+        answer.leave()
+        return { blockers.remove(token) }
+    }
 
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
-        if (closed) return emptyList()
+        if (closed || blockers.isNotEmpty()) return emptyList()
+        val request = ++revision
+        fun current() = !closed && revision == request
         twins.rebind()
         answer.present(displayed, state)
+        // Cancellation can synchronously cover and uncover the view before the menu exists.
+        if (!current()) return emptyList()
         return twins.actions.bind { add ->
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {
                 add(name) {
@@ -65,7 +83,7 @@ internal class DescribedClip(
             }
             fun move(run: () -> Unit) {
                 answer.leave()
-                run()
+                if (current()) run()
             }
             button(label(ClipAction.DESCRIPTION)) { expanded = !expanded }
             if (expanded) for (row in rows) {
@@ -107,6 +125,7 @@ internal class DescribedClip(
 
     override fun close() {
         closed = true
+        blockers.clear()
         twins.cancel()
         answer.retire()
     }

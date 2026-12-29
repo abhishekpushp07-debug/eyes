@@ -3,6 +3,7 @@ package studio.apps.evidence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.apps.evidence.clip.ClipAction
 import studio.apps.evidence.clip.ClipButton
@@ -16,6 +17,7 @@ import studio.apps.evidence.clip.NamedPoint
 import studio.apps.evidence.clip.StepControls
 import studio.kernel.AssetId
 import studio.media.video.api.ClipRef
+import studio.media.video.api.PlaybackState
 import studio.media.video.fake.FakeVideoEngine
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
@@ -33,7 +35,11 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
     val zoom = ClipZoom(view * 3f, view)
     var clock: () -> Long = { now }
     private val twins = ClipTwins(StepControls(player), zoom, view, { clock() }, 700)
-    val answer = ClipQuestion(clip, form).enter(twins::cancel)
+    var afterCancel: () -> Unit = {}
+    val answer = ClipQuestion(clip, form).enter {
+        twins.cancel()
+        afterCancel()
+    }
     val sent = mutableListOf<Target>()
     val point = RegionId("p")
     var beforeLabel: () -> Unit = {}
@@ -149,6 +155,78 @@ class DescribedClipTest {
             tap("Square", "ARM", "CONFIRM")
             assertEquals(RegionAt(clip.assetId, 13, RegionId("q")), sent.single())
         }
+    }
+
+    @Test fun dismissingOneCoverCannotExposeAnotherOrRetireAFreshMenu() {
+        for (small in listOf(false, true)) for (flip in listOf(false, true)) with(ClipRoute(ClipForm.REGION, small)) {
+            tap("DESCRIPTION", "First change", "Circle", "ARM")
+            val old = findButton(buttons(), "CONFIRM")
+            val a = described.block()
+            val b = described.block()
+            val first = if (flip) b else a
+            val last = if (flip) a else b
+            first()
+            first()
+            assertTrue(buttons().isEmpty())
+            assertNull(answer.preview)
+            last()
+            old.activate()
+            assertTrue(sent.isEmpty())
+
+            val point = findButton(buttons(), "Circle")
+            val latest = described.block()
+            first()
+            last()
+            assertTrue(buttons().isEmpty())
+            latest()
+            answer.present(player.frame(), player.state.value)
+            point.activate()
+            assertNull(answer.preview)
+            if (!small) assertEquals(25, engine.stillFrame())
+            tap("Square", "ARM")
+            val fresh = findButton(buttons(), "CONFIRM")
+            latest()
+            fresh.activate()
+            assertEquals(RegionAt(clip.assetId, 13, RegionId("q")), sent.single())
+        }
+    }
+
+    @Test fun aCoverDuringPresentationOrLeaveRetiresEvenAnInFlightAction() {
+        for (action in listOf(null, "NEXT", "Second change")) {
+            for (immediate in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+                tap("DESCRIPTION", "First change")
+                val move = action?.let { findButton(buttons(), it) }
+                lateinit var dismiss: () -> Unit
+                afterCancel = {
+                    afterCancel = {}
+                    dismiss = described.block()
+                    if (immediate) dismiss()
+                }
+                if (move == null) assertTrue(buttons().isEmpty()) else move.activate()
+                assertEquals(13, player.frame())
+                assertNull(answer.preview)
+                if (!immediate) assertTrue(buttons().isEmpty())
+                dismiss()
+                tap("ARM", "CONFIRM")
+                assertEquals(Moment(clip.assetId, 13), sent.single())
+            }
+        }
+    }
+
+    @Test fun coversCancelPlayingControlsBeforeAnyRedraw() = with(ClipRoute(ClipForm.MOMENT)) {
+        tap("DESCRIPTION", "First change")
+        player.play()
+        val old = findButton(buttons(), "NEXT")
+        val first = described.block()
+        val second = described.block()
+        first()
+        old.activate()
+        assertEquals(PlaybackState.Playing, player.state.value)
+        assertEquals(13, player.frame())
+        second()
+        player.pause()
+        tap("ARM", "CONFIRM")
+        assertEquals(Moment(clip.assetId, 13), sent.single())
     }
 
     @Test fun mismatchedPresentationAndRetiredControlsCannotSelectOrSeek() = with(ClipRoute(ClipForm.REGION)) {
