@@ -12,6 +12,14 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
+@OptIn(ExperimentalVersionOverloading::class)
+public data class PinOffer(
+    val source: String? = null,
+    val until: Int? = null,
+    @IntroducedAt("1.1")
+    val context: Ctx = OpContext.InScene,
+)
+
 internal data class ProofAnchor(
     val thread: ThreadId,
     val seq: Int?,

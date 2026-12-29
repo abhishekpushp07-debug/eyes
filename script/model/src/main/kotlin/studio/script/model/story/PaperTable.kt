@@ -44,11 +44,12 @@ public data class PaperSize(
     internal fun valid(): Boolean = minOf(width, height) >= SMALLEST && maxOf(width, height) <= LARGEST
 
     public companion object {
+        /** The room an envelope needs on both sides together. */
+        public const val SPARE_MM: Int = 2
         private const val SMALLEST = 20
         private const val LARGEST = 1_200
         private const val A4_WIDTH = 210
         private const val A4_HEIGHT = 297
-        private const val SPARE_MM = 2
     }
 }
 

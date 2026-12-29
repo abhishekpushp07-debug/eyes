@@ -51,14 +51,7 @@ public object IrVerifier {
     }
 
     private fun List<Target>.knownPins(pins: Set<PinId>): Boolean =
-        all { target ->
-            when (target) {
-                is Target.Pin -> target.id in pins
-                is Target.Against -> listOf(target.target).knownPins(pins)
-                is Target.Sequence -> target.items.knownPins(pins)
-                else -> true
-            }
-        }
+        all { target -> if (target is Target.Pin) target.id in pins else target.parts().knownPins(pins) }
 
     private fun allowed(op: Op) = op is Op.Say || op is Op.Sys || op is Op.Narrate || op is Op.Hold
 

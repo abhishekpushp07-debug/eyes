@@ -126,16 +126,25 @@ public data class PaperFolds private constructor(
     public constructor(across: Collection<Double> = emptyList(), down: Collection<Double> = emptyList()) :
         this(across.frozenList(), down.frozenList())
 
-    /** Folded along every crease, a sheet is as large as its largest panel. */
-    public fun folded(sheet: PaperSize): PaperSize =
-        PaperSize(largest(down, sheet.width), largest(across, sheet.height))
+    /** Folded along every crease, the paper goes to and fro. All it covers on the table has to go into an envelope. */
+    public fun folded(sheet: PaperSize): PaperSize = PaperSize(span(down, sheet.width), span(across, sheet.height))
 
-    private fun largest(
+    private fun span(
         creases: List<Double>,
         length: Int,
     ): Int {
-        val edges = listOf(START) + creases + END
-        return ceil(edges.zipWithNext { a, b -> b - a }.max() * length - ROUNDING).toInt()
+        val panels = (listOf(START) + creases + END).zipWithNext { from, to -> to - from }
+        val reached =
+            panels.withIndex().runningFold(START) { at, (index, panel) ->
+                if (index % PAIR ==
+                    FIRST
+                ) {
+                    at + panel
+                } else {
+                    at - panel
+                }
+            }
+        return ceil((reached.max() - reached.min()) * length - ROUNDING).toInt()
     }
 
     internal fun valid(): Boolean = (across + down).isNotEmpty() && listOf(across, down).all { it.rises() }
@@ -144,6 +153,8 @@ public data class PaperFolds private constructor(
         all { it > START && it < END } && zipWithNext().all { (first, next) -> first < next }
 
     public companion object {
+        private const val PAIR = 2
+        private const val FIRST = 0
         private const val START = 0.0
         private const val END = 1.0
         private const val ROUNDING = 0.001
