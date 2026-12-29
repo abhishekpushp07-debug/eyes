@@ -76,6 +76,11 @@ internal class StoryStripTest {
             assertEquals(listOf("a"), opened)
         }
 
+    /** In that moment its words change from "1 h left" to minutes. */
+    @Test
+    fun theLastHourBeginsWithItsFiftyNinthMinute() =
+        assertEquals(listOf(false, true, false), listOf(60, 59, 0).map { over.life.copy(left = it).last })
+
     private fun strip(
         reduceMotion: Boolean,
         block: SocialHost.() -> Unit,

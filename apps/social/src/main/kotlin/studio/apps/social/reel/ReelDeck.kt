@@ -91,7 +91,6 @@ internal class ReelHand(
 
     fun go() {
         if (clip == null || !runs) return
-        if (clip.state.value == PlaybackState.Ended) clip.seekTo(FIRST)
         clip.play()
     }
 

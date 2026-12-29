@@ -115,10 +115,14 @@ internal fun evening(
     streams: StreamTable = StreamTable(),
     edits: EditTable = EditTable(),
     films: List<FilmDef> = emptyList(),
+    sheets: List<FilmDef> = films,
 ): EpisodePack {
-    val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+    val pictured = sheets.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
-        EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
+        EpisodePack(
+            PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = pictured),
+            ops.toList(),
+        )
     val rows =
         listOf(
             SocialTable.TABLE row social,
