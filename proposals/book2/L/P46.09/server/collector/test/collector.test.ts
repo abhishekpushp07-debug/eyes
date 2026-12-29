@@ -256,3 +256,33 @@ test("an uncertain delete also fences an upload first read through another adapt
   await send(memory, "delete", { ids: [batch.id] }, 204)
   assert.equal(memory.rows.size, 1)
 })
+
+test("a conflicting upload cannot win a race with the original writer", async () => {
+  const memory = new Memory()
+  const started = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const paused = {
+    storageScope: memory,
+    async put(day: number, key: string, body: string) {
+      started.resolve()
+      await release.promise
+      return memory.put(day, key, body)
+    },
+    remove: memory.remove.bind(memory)
+  }
+  const original = send(paused, "usage", batch, 204)
+  await started.promise
+  try {
+    await send(memory, "usage", { ...batch, day: 13 }, 400)
+    await send(memory, "crash", { ...crash, id: batch.id }, 400)
+    await send(memory, "crash", crash, 204)
+    assert.deepEqual([...memory.rows.keys()], ["13/" + crash.id])
+  } finally {
+    release.resolve()
+    await original
+  }
+  await send(memory, "usage", batch, 204)
+  assert.equal(memory.rows.get("12/" + batch.id), JSON.stringify(batch))
+  await send(memory, "delete", { ids: [batch.id] }, 204)
+  assert.deepEqual([...memory.rows.keys()], ["13/" + crash.id])
+})

@@ -110,14 +110,14 @@ async function read(request: Request): Promise<string> {
 const reply = (status: number) => new Response(null, { status })
 
 // Scope concurrent requests to one backing store in this handler. Keep no history for future requests.
-type Upload = { writing?: string, blocked: Set<string> | null }
+type Upload = { writing?: { id: string, raw: string }, blocked: Set<string> | null }
 type Active = { uploads: Set<Upload>, removals: Set<Set<string>> }
 const active = new WeakMap<object, Active>()
 
 async function remove(objects: Objects, ops: Active, ids: string[]): Promise<Response> {
   const targets = new Set(ids)
   for (const upload of ops.uploads) {
-    if (upload.writing && targets.has(upload.writing)) return reply(503)
+    if (upload.writing && targets.has(upload.writing.id)) return reply(503)
   }
   ops.removals.add(targets)
   try {
@@ -173,8 +173,12 @@ export async function collect(request: Request, objects: Objects): Promise<Respo
     if (!id(data.id) || !int(data.appVersion) || !int(data.day)) return reply(400)
     if (!upload.blocked || upload.blocked.has(data.id)) return reply(503)
     for (const targets of ops.removals) if (targets.has(data.id)) return reply(503)
+    // Allow exact retries, but a different body cannot take the ID while the original put is pending.
+    for (const { writing } of ops.uploads) {
+      if (writing?.id === data.id && writing.raw !== raw) return reply(400)
+    }
     upload.blocked = null
-    upload.writing = data.id
+    upload.writing = { id: data.id, raw }
     return reply(await objects.put(data.day, data.id, raw) ? 204 : 400)
   } catch {
     return reply(503)

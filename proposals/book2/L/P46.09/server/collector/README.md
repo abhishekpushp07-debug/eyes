@@ -90,3 +90,10 @@ For the uncertain-delete case, remove the row, pause, start a slow matching POST
 on a second bound adapter, then reject the removal promise. Both requests must
 return 503. The matching row stays absent, an unrelated report still lands and
 a repeat deletion succeeds. No exclusion is retained for future requests.
+
+To check overlapping writes, pause the first usage write before storage. Through
+a second adapter sharing the same scope, try a different day and a crash with
+that ID. Both return 400. An unrelated crash proceeds. Release the original,
+retry its exact bytes, then delete that ID. Only the unrelated crash remains.
+The handler compares the raw strings of active writes only. Storage must still
+enforce uniqueness after settlement and across separate workers.
