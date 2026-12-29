@@ -313,10 +313,10 @@ index 00000000..2420476c
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt
 new file mode 100644
-index 00000000..af897f78
+index 00000000..2c63a894
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,109 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -387,12 +387,19 @@ index 00000000..af897f78
 +        fun words(who: String) = (1..12).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
 +        val parts = (1..12).joinToString { "message(kit-ash, 09:%02d, \"Word $it.\")".format(it) }
 +        val script =
-+            "# PHONE: Ash, from 09:00\n@ Kit\n${words("Kit")}# PHONE: Kit, from 09:20\n# AWAY: 09:00 to 09:19\n@ Ash\n" +
++            "# PHONE: Ash, from 09:00\n@ Kit\n${words(
++                "Kit",
++            )}# PHONE: Kit, from 09:20\n# AWAY: 09:00 to 09:19\n@ Ash\n" +
 +                "${words("ME")}# AWAY END\n@ Ash\n09:21 Ash: Now.\n" +
 +                "? Which one?\n- [ok] He comes => Ash: \"Yes.\"\n- [x] He waits => Ash: \"No.\"\n! Later"
 +        val (_, pack) =
 +            rig.played(script, bind = answer("sequence($parts)", "message(kit-ash, 09:21, \"Now\")"))
-+        val targets = pack.interactions.single().options.first().targets
++        val targets =
++            pack.interactions
++                .single()
++                .options
++                .first()
++                .targets
 +        assertTrue(targets.size <= 100, "${targets.size} targets for one answer")
 +    }
 +
