@@ -205,6 +205,7 @@ internal class SpokenA11yHost(
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
         if (!policy.queue(line)) return
         current = line.occurrence
+        sampleFailed = false
         attached = true
         display = null
         wanted = null
@@ -226,7 +227,8 @@ internal class SpokenA11yHost(
 
     private fun output(next: Settings) {
         settings = next
-        apply(policy.output(next.readerOn, next.soundOn, playing?.token))
+        // After a failed sample, only the next occurrence can authorize playback again.
+        apply(policy.output(next.readerOn, next.soundOn && !sampleFailed, playing?.token))
     }
 
     fun voiceUnavailable(voice: SpokenA11y.PlayVoice) = receive(voice, Signal.FAILED)

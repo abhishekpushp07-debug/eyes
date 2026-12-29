@@ -120,6 +120,13 @@ the second read. The stale result previously started the voice after the descrip
 In `inlineMuteCannotAdvanceADescriptionWithdrawnDuringItsDrainSample`, skip the occurrence
 in that same callback. Neither its next description nor its caption may appear.
 
+Run `SpokenVoiceTest.failedSampleKeepsMuteThroughTheDescriptionAndRetriesOnReplacement`.
+Report mute inside the first settings read, throw, then report unmute during the description.
+Previously the recording started when the description drained. The reader now announces the
+caption once. Skip it and present a replacement. The new occurrence waits for silence and can
+play after its own settings read. In `withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample`,
+skip during the failed read. The replacement announces the same description once on its own token.
+
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
 Detach during a description or recording, mute and confirm cancellation and drain before returning.

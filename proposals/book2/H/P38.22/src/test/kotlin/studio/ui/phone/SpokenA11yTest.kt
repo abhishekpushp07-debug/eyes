@@ -1071,6 +1071,62 @@ class SpokenVoiceTest {
         assertEquals(3, samples)
     }
 
+    @Test fun failedSampleKeepsMuteThroughTheDescriptionAndRetriesOnReplacement() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(false, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 1) {
+                current.output(readerOn = true, soundOn = false, soundCaptions = false)
+                error("volume unavailable")
+            }
+            current.output(readerOn = true, soundOn = true, soundCaptions = false)
+            Settings(false, false, true)
+        })
+        val described = line.copy(sounds = listOf("[tone]"))
+        current.present(described)
+        val sound = readers.single()
+        current.output(readerOn = true, soundOn = true)
+        sound(Event.FINISHED)
+        repeat(2) { sound(Event.DRAINED) }
+        assertEquals(listOf("show [tone]", "read [tone]", "show caption", "read caption"), log)
+        assertEquals(1, samples)
+        current.skip(1)
+        current.present(described.copy(occurrence = 2, caption = "next"))
+        val caption = readers.last()
+        caption(Event.DRAINED)
+        assertEquals(1, samples)
+        caption(Event.CANCELLED)
+        assertEquals(listOf("cancel caption", "show next", "play 2"), log.drop(4))
+        assertEquals(2, samples)
+    }
+
+    @Test fun withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 2) {
+                current.output(readerOn = true, soundOn = false)
+                current.skip(1)
+                error("surface gone")
+            }
+            Settings(true, true, true)
+        })
+        current.present(line.copy(sounds = listOf("[first]", "[second]")))
+        val old = readers.single()
+        old(Event.DRAINED)
+        old(Event.FINISHED)
+        current.present(line.copy(occurrence = 2, caption = "next", sounds = listOf("[first]")))
+        old(Event.FINISHED)
+        val next = readers.last()
+        next(Event.FINISHED)
+        repeat(2) { next(Event.DRAINED) }
+        assertEquals(
+            listOf("show [first]", "read [first]", "show [first]", "read [first]", "show next", "play 2"),
+            log,
+        )
+        assertEquals(4, samples)
+    }
+
     @Test fun unmuteAfterDisplayUsesTheNewSettingWithoutReplayingTheDisplay() {
         host.output(readerOn = true, soundOn = false)
         host.present(line, surface {
