@@ -8,15 +8,33 @@ that tick. ConnectedCallTest exercises rejection of that copy and one end after 
 
 P28.06 and P27.10 remain prerequisites. No durable recovery, real speech component, shell, engine append or SHOT evidence. Retain P25.25, Book 1 GO and P26.01 holds.
 
-Run here with Bash, JDK 21 and LIB pointing to the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. Engine and calls compile separately.
+## Returning to the connected line
+
+Keep one original ConnectedSelection outside both projections. The director supplies
+the P28.21 key, the selected P28.12 audio occurrence and bed, and the exact committed
+caption and optional voice for the revealed line. Supply the same selection on a fresh
+read. Return null if it is missing. A saved line ID cannot authorize another line.
+An explicitly unvoiced caption still renders. A connected call without speech has
+neither a saved line ID nor a speaker and can play its bed alone.
+
+Use a fresh ConnectedReturn per visit. Restore the selected facts, call recover with
+the matching checkpoint, then gain. Render screen only for the live visit. On focus
+loss call visit.loss() and display the paused state. After gain the director must
+invalidate the host by calling visit.loss() before replacing the line, mapping or
+selection. A render alone cannot stop an existing mix. Keep the original media
+occurrence selected across a pause. Retire it when the call ends.
+
+From this folder use JDK 21 and LIB set to the pinned Kotlin 2.5.0, coroutines and
+JUnit 4.13.2 jar directory. The command compiles the engine and calls separately,
+then links the cross-module adapter and tests to the drafts for this probe only.
 
 ```bash
-set -eu
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
-cp=$(printf '%s:' "${LIB:?}"/*.jar)
-compile=(java -XX:TieredStopAtLevel=1 -Xmx384m -cp "${cp%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect)
-"${compile[@]}" -cp "${cp%:}" -d "$out/engine" ../P28.0{4,5}/engine/src/main
-"${compile[@]}" -cp "$out/engine:${cp%:}" -d "$out/calls" ../P28.0{6,7}/apps/calls/src
-java -cp "$out/calls:$out/engine:${cp%:}" org.junit.runner.JUnitCore studio.apps.calls.{IncomingCallTest,ConnectedCallTest}
+bash verify.sh
 ```
+
+ConnectedReturnTest starts at 59,800 ms on L2. Advance 150 ms, lose focus, and skip
+90 seconds. Restore two copies. Only one starts L2, retaining its voice reservation
+and omitting a second connect cue. Another 50 active ms displays 1:00. A missing
+mapping must hold without sound. Replacement during output must silence the old
+line and leave the new receipt intact. These fake outputs test line identity and
+timing requests. Audible offset, process persistence, Android focus and SHOT remain open.
