@@ -100,9 +100,10 @@ internal class WatchStory(
     direction: Map<String, JsonObject> = emptyMap(),
     pins: List<PinDef> = emptyList(),
     tables: Map<String, JsonObject> = emptyMap(),
+    cast: Cast = watchCast,
 ) {
     private val mini = sample()
-    private val title = mini.first.copy(cast = watchCast)
+    private val title = mini.first.copy(cast = cast)
     val pack =
         EpisodePack(
             mini.second.header,
