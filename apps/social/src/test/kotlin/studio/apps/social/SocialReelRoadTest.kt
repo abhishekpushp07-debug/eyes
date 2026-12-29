@@ -1,5 +1,6 @@
 package studio.apps.social
 
+import android.view.KeyEvent
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -11,13 +12,17 @@ import studio.media.video.fake.FakeVideoEngine
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.Comment
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
 import studio.script.model.story.FilmDef
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -118,6 +123,52 @@ internal class SocialReelRoadTest {
         }
 
     @Test
+    fun thePhonesOwnBackLeadsFromTheReelToTheFeed() =
+        evening {
+            touch(VISIT)
+            screen.back()
+            settle()
+            assertTrue(sees("Square") && sees(BOAT), "${screen.said()}")
+        }
+
+    /** The reel he came to, and the one he turned to: he is not thrown out, and nothing of it is heard any more. */
+    @Test
+    fun aReelThatIsTakenDownWhileHeWatchesLeavesAPageThatSaysSo() {
+        for (turned in listOf(false, true)) {
+            val video = FakeVideoEngine({ 0L }, 1)
+            evening(video, takenDown(if (turned) 1 else 2)) {
+                touch(BOAT)
+                if (turned) screen.key(KeyEvent.KEYCODE_DPAD_DOWN)
+                settle()
+                assertEquals(PlaybackState.Playing, assertNotNull(video.at(ClipRole.MAIN)).state.value)
+                assertTrue(sees(if (turned) VISIT else BOAT) && !sees(GONE))
+                touch("Post")
+                assertTrue(sees(GONE) && sees("Ann"), "${screen.said()}")
+                assertFalse(sees(VISIT) || sees(BOAT) || sees(KEEP))
+                assertNotEquals(PlaybackState.Playing, video.at(ClipRole.MAIN)?.state?.value)
+                touch("Back")
+                assertTrue(sees("Square"))
+            }
+        }
+    }
+
+    /** Two reels of one evening. When he has put up his own words, the one in [row] goes. */
+    private fun takenDown(row: Int): EpisodePack {
+        val other = ReelSamples.film("yard")
+        return evening(
+            Op.Enter(OpContext.InThread(pond)),
+            say(ann, VISIT, 20),
+            say(ann, BOAT, 21),
+            say(me, "Sleep well", 22),
+            Op.Sys(SysEvent(Edit.DELETED), at(22, 30)),
+            Op.Lock("Night", true),
+            social = SocialTable(reel = listOf(reel, Reel("yard", lineAt(2), other.id, other.stills.poster, "A boat"))),
+            edits = EditTable(listOf(Edit(lineAt(4), lineAt(row)))),
+            films = listOf(film, other),
+        )
+    }
+
+    @Test
     fun theOnePlayerOfThePhoneShowsIt() {
         val video = FakeVideoEngine({ 0L }, 1)
         evening(video) {
@@ -134,6 +185,7 @@ internal class SocialReelRoadTest {
         const val ASKS = "Who is that?"
         const val BOAT = "The last boat is the best one"
         const val ON = "One frame on"
+        const val GONE = "Taken down"
         const val KEEP = "Keep this frame"
     }
 }

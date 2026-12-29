@@ -1,14 +1,19 @@
 package studio.apps.social
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import studio.apps.social.feed.Small
 import studio.kernel.AssetId
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
@@ -22,10 +27,14 @@ private const val UP = -90f
 /** Draws an asset of the title into the place it is given. */
 internal typealias PictureSlot = @Composable (AssetId, Modifier) -> Unit
 
+/** A mark beside a word is as large as the word is read. */
+internal val Dp.read: Dp
+    @Composable get() = with(LocalDensity.current) { value.sp.toDp() }
+
 /** Stands beside the word for "kept", never alone. */
 @Composable
 internal fun KeptMark() {
-    Icon(Icons.PinFilled, null, Modifier.size(Studio.dimens.space16), Studio.colors.pin)
+    Icon(Icons.PinFilled, null, Modifier.size(Studio.dimens.space16.read), Studio.colors.pin)
 }
 
 /** Points to where the rest will stand, or stands. */
@@ -34,7 +43,7 @@ internal fun Turned(open: Boolean) {
     Icon(
         Icons.Chevron,
         null,
-        Modifier.size(Studio.dimens.space16).rotate(if (open) UP else DOWN),
+        Modifier.size(Studio.dimens.space16.read).rotate(if (open) UP else DOWN),
         Studio.colors.accent,
     )
 }
@@ -55,6 +64,16 @@ internal fun Heading(
         Studio.type.label,
         Studio.colors.onSurfaceMedium,
     )
+}
+
+/** What stands where there is nothing. It has no knot: nothing begins here, and nothing was changed. */
+@Composable
+internal fun NothingHere(
+    words: String,
+    modifier: Modifier = Modifier,
+) {
+    val size = Studio.dimens
+    Box(modifier.padding(horizontal = size.space16, vertical = size.space8)) { Small(words) }
 }
 
 /** Says whether a list is open, and opens or closes it by name. */

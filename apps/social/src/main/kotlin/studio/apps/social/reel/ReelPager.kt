@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
+import studio.apps.social.NothingHere
 import studio.apps.social.PageBar
 import studio.apps.social.Show
 import studio.apps.social.SignedLine
@@ -31,7 +32,9 @@ import studio.apps.social.story.turnedUpAndDown
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.PlaybackState
 import studio.script.model.story.FilmDef
+import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.PageBackHandler
 
 private const val FULL = 1f
 private const val FIRST = 0
@@ -63,7 +66,7 @@ internal data class ReelPlace(
     val frame: Int? = null,
 )
 
-/** One reel fills the page, the next lies under it. None joins while he is here. */
+/** One reel fills the page, the next lies under it. None joins while he is here, and where one was taken down the page says so. */
 @Composable
 internal fun ReelScreen(
     reels: PersistentList<ReelFace>,
@@ -72,34 +75,44 @@ internal fun ReelScreen(
     show: Show,
 ) {
     val words = rememberWords()
-    val order = remember { reels.map { it.post.id } }
+    val opened = remember { reels }
+    val order = remember { opened.map { it.post.id } }
     val deck = remember(show.video) { ReelDeck(show.video, reels.map { it.film }) }
     val pager = remember { PagerState(order.indexOf(first.id).coerceAtLeast(FIRST)) { order.size } }
     val starts = startsByItself()
-    LaunchedEffect(deck, pager.settledPage) {
-        deck.rest(
-            pager.settledPage,
-            starts && order[pager.settledPage] != first.held,
-        )
+    val stands = reels.at(order, pager.settledPage) != null
+    LaunchedEffect(deck, pager.settledPage, stands) {
+        deck.rest(pager.settledPage, starts && order[pager.settledPage] != first.held)
+        if (!stands) deck.hold()
     }
     DisposableEffect(deck) { onDispose(deck::leave) }
-    val here = reels.at(order, pager.currentPage) ?: return
+    PageBackHandler(acts.leave)
+    val post = (reels.at(order, pager.currentPage) ?: opened[pager.currentPage]).post
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0).turnedUpAndDown(rememberTurner(pager))) {
-        PageBar(words, acts.leave) { SignedLine(Signed(here.post.from, here.post.stamp.minute)) }
+        PageBar(words, acts.leave) { SignedLine(Signed(post.from, post.stamp.minute)) }
         VerticalPager(pager, Modifier.weight(FULL), key = order::get) { page ->
-            reels.at(order, page)?.let { reel ->
-                val clip = deck.at(page)
-                val hand =
-                    remember(reel.film, clip) {
-                        reel.film?.let { film ->
-                            ReelHand(film, clip).also { it.opens(first, reel) }
-                        }
-                    }
-                val playing = hand?.let { ticks(it, clip) } == true
-                ReelPage(ReelLook(reel, hand, clip, playing), words, acts, show.picture)
+            val reel = reels.at(order, page)
+            if (reel == null) {
+                NothingHere(words[P63Words.GONE])
+            } else {
+                ReelPage(looked(reel, deck.at(page), first), words, acts, show.picture)
             }
         }
     }
+}
+
+@Composable
+private fun looked(
+    reel: ReelFace,
+    clip: ClipPlayback?,
+    first: ReelPlace,
+): ReelLook {
+    val hand =
+        remember(reel.film, clip) {
+            reel.film?.let { film -> ReelHand(film, clip).also { it.opens(first, reel) } }
+        }
+    val playing = hand?.let { ticks(it, clip) } == true
+    return ReelLook(reel, hand, clip, playing)
 }
 
 private val ReelPlace.held: String? get() = id.takeIf { frame != null }

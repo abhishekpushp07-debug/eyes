@@ -32,7 +32,7 @@ internal class PostShotsTest {
     }
 
     @Test
-    fun takenDownAndNobodySaidAnything() {
+    fun takenDownWithWhatWasSaidUnderIt() {
         val print = SmallPrint(gone = Change("00:14", "Today"))
         shoot("gone", PostPage(post.copy(said = Said(""), print = print), persistentListOf()))
     }

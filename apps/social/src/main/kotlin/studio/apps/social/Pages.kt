@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -196,7 +197,8 @@ private fun ReelAt(
     leave: () -> Unit,
 ) {
     val views = remember(desk, here) { desk.pages.reels(here.id) }
-    if (views.none { it.id == here.id }) {
+    val known = remember(here, desk.frame.playback) { views.any { it.id == here.id } }
+    if (!known) {
         LaunchedEffect(here) { leave() }
         return
     }
@@ -207,7 +209,7 @@ private fun ReelAt(
             keep = { id, frame -> views.find { it.id == id }?.let { desk.keep(it, frame) } },
             leave = leave,
         )
-    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show)
+    key(desk.frame.playback) { ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show) }
 }
 
 @Composable

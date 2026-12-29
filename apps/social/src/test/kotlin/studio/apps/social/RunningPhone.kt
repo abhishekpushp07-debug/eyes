@@ -1,7 +1,10 @@
 package studio.apps.social
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.JsonObject
@@ -145,6 +148,13 @@ internal class RunningPhone(
     private val turn: (ThreadId?, Long?) -> Unit,
 ) {
     val frame get() = time.director.state.value
+    var recreate: () -> Unit = {}
+
+    /** The phone is turned: the app is built anew from what was written down. */
+    fun rotate() {
+        recreate()
+        settle()
+    }
 
     fun settle() =
         repeat(ROUNDS) {
@@ -199,8 +209,20 @@ internal fun played(
     val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
     val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
     var route by mutableStateOf(AppRoute(app))
-    onScreen({ StudioTheme(reduceMotion = still) { plugin.Screen(route, host) } }) {
-        RunningPhone(time, this) { thread, at -> route = AppRoute(app, thread, at) }.check()
+    var pages by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+    onScreen({
+        CompositionLocalProvider(LocalSaveableStateRegistry provides (pages ?: return@onScreen)) {
+            StudioTheme(reduceMotion = still) { plugin.Screen(route, host) }
+        }
+    }) {
+        val phone = RunningPhone(time, this) { thread, at -> route = AppRoute(app, thread, at) }
+        phone.recreate = {
+            val written = pages?.performSave()
+            pages = null
+            phone.settle()
+            pages = SaveableStateRegistry(written) { true }
+        }
+        phone.check()
     }
 }
 
