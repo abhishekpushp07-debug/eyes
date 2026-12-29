@@ -1,0 +1,62 @@
+package studio.surfaces.bench
+
+import org.junit.Test
+import studio.engine.bench.Bench.Mix
+import studio.kernel.AssetId
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundMark
+
+@Suppress("MagicNumber")
+internal class ProbeTest {
+    private fun allocated(): Long {
+        val threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+        val count = Class.forName("com.sun.management.ThreadMXBean").getMethod("getCurrentThreadAllocatedBytes")
+        return count.invoke(threads) as Long
+    }
+
+    private fun bench(gap: Long, length: Long) =
+        SoundBench(AssetId("long"), AssetId("long-layers"), 600_000L, BenchFixture.bench.layers,
+            List(40) { SoundMark("mark-$it", it * gap, it * gap + length, "What is heard there", it % 4) },
+        ).also { check(it.valid()) }
+
+    @Test
+    fun cost() {
+        val out = StringBuilder()
+        for ((name, bench) in mapOf("sparse" to bench(15_000L, 9_000L), "dense" to bench(500L, 2_000L), "one minute" to bench(1_500L, 4_000L))) {
+            for (mix in listOf(Mix(), Mix(voice = 40, room = 80, behind = 90, turn = 30))) {
+                val caught = Caught(bench)
+                val end = bench.marks.last().toMs
+                val counting = -allocated() + allocated()
+                val bytes = mutableListOf<Long>()
+                val times = mutableListOf<Long>()
+                val first = mutableListOf<Long>()
+                for (round in 0 until 20) {
+                    var at = 0L
+                    while (at < end) {
+                        val before = allocated()
+                        val t = System.nanoTime()
+                        caught.page(at, true, mix)
+                        val took = System.nanoTime() - t
+                        val made = allocated() - before - counting
+                        if (round == 0) first += took
+                        if (round > 10) { bytes += made; times += took }
+                        at += 16L
+                    }
+                }
+                bytes.sort(); times.sort(); val cold = first.take(60)
+                out.append("$name $mix: bytes a frame median ${bytes[bytes.size / 2]} most ${bytes.last()}, ")
+                out.append("ms median ${times[times.size / 2] / 1e6} 99th ${times[times.size * 99 / 100] / 1e6}, ")
+                out.append("first 60 frames ${cold.average() / 1e6} ms each, worst ${cold.max() / 1e6}\n")
+                val late = Caught(bench)
+                late.page(20_000L, true, mix)
+                val before = allocated(); val t = System.nanoTime()
+                late.page(21_000L, true, mix)
+                out.append("   after a lost second: ${(System.nanoTime() - t) / 1e6} ms, ${allocated() - before - counting} bytes\n")
+                val plain = mutableListOf<Long>()
+                for (at in 0L until end step 16L) { val b = allocated(); bench.page(at, mix); plain += allocated() - b - counting }
+                plain.sort(); out.append("   the page alone: ${plain[plain.size / 2]} bytes\n")
+            }
+        }
+        java.io.File("/tmp/claude-0/s/927380556413/scratchpad/w2/caught.txt").writeText(out.toString())
+    }
+}
