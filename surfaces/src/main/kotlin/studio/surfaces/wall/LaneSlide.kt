@@ -8,7 +8,9 @@ import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -206,21 +209,33 @@ internal fun SlideButtons(
         Arrangement.SpaceBetween,
         Alignment.CenterVertically,
     ) {
-        Step("\u22121 s", words.setBy(ONE_SECOND)) { slide.step(feed, SECOND_MS) }
-        Step("+1 s", words.setBy(-ONE_SECOND)) { slide.step(feed, -SECOND_MS) }
-        Step(words.text(P54Words.CLOCK_AS_IS), null) { slide.asItIs(feed) }
+        Step(words.setBy(ONE_SECOND), { slide.step(feed, SECOND_MS) }) { Sign(more = false) }
+        Step(words.setBy(-ONE_SECOND), { slide.step(feed, -SECOND_MS) }) { Sign(more = true) }
+        val same = words.text(P54Words.CLOCK_AS_IS)
+        Step(same, { slide.asItIs(feed) }) { Text(same, style = Studio.type.label, color = Studio.colors.accent) }
     }
 }
 
 @Composable
 private fun Step(
-    label: String,
-    description: String?,
+    description: String,
     press: () -> Unit,
+    look: @Composable () -> Unit,
 ) {
-    Pressable(press, Modifier.widthIn(min = TARGET.dp), description = description ?: label) {
-        Text(label, style = Studio.type.label, color = Studio.colors.accent)
-    }
+    Pressable(press, Modifier.widthIn(min = TARGET.dp), description = description, content = look)
+}
+
+/** A second less or one more. How far that is stands in numbers beside the name. */
+@Composable
+private fun Sign(more: Boolean) {
+    val color = Studio.colors.accent
+    Spacer(
+        Modifier.size(SIGN.dp).drawBehind {
+            val thick = STROKE.dp.toPx()
+            drawLine(color, center.copy(x = EDGE), center.copy(x = size.width), thick)
+            if (more) drawLine(color, center.copy(y = EDGE), center.copy(y = size.height), thick)
+        },
+    )
 }
 
 /** The same steps as actions of the lane, for whoever does not see it slide. */
@@ -261,5 +276,8 @@ private const val QUARTER = 4
 private const val TWO = 2
 private const val SINGLE = 1
 private const val TARGET = 48
+private const val SIGN = 14
+private const val STROKE = 2
+private const val EDGE = 0f
 private const val ROUND = 6
 private val Solid = RoundedCornerShape(ROUND.dp)
