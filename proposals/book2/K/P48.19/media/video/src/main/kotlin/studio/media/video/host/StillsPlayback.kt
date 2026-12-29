@@ -147,11 +147,9 @@ internal class StillsPlayback(
 
     override fun speed(times: Float) = player.speed(times).also { sync() }
 
-    override fun close() {
-        if (!active) return
+    override fun close() = lease.close(this) {
         attachment = null
-        pause()
-        lease.close()
         player.close()
+        silence()
     }
 }

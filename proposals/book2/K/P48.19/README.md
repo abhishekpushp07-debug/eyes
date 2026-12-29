@@ -55,6 +55,12 @@ The decoder remains charged, its callbacks retire immediately, and a seek, step,
 poll or eligible play retries the refund at the original frame. Stay in 2D through
 replay. The fixture compares the same confirmed answer across these failures.
 
+Close retires every callback, drawing area and strip immediately. A failed refund
+leaves the old viewer unable to present a picture or restart. Correct the pool
+and retry close or open. A replacement starts only after the remaining charge
+is cleared. The test reuses the surface and clip after a failed picture refund,
+then checks a new decoder fault at frame 39 with picture 48 and words for 39.
+
 Background alone pauses the viewer. After a failed background refund and a minute
 away, a fresh play first settles the old charge. Late decoder callbacks cannot
 change either outcome. With a refused replacement, the return test expects stills
