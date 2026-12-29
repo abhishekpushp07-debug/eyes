@@ -48,6 +48,12 @@ internal fun Playback.thaw() {
 internal fun Playback.changePace(pace: Pace) {
     if (current.pace == pace) return
     interrupt()
+    clocks.span = clocks.span.takeUnless { pace == Pace.INSTANT }
+    // The evening keeps its own time. Only what lies outside a stretch follows the pace.
+    if (clocks.keepsTime) {
+        current = current.copy(pace = pace)
+        return
+    }
     val typing = typingMs > ZERO_MS || current.composing != null
     val before = multiplier(current.pace, typing)
     val after = multiplier(pace, typing)
@@ -97,7 +103,7 @@ private fun Playback.multiplier(
     }
 
 internal fun Playback.skipOne() {
-    if (fixed || waitMs == ZERO_MS || composer.active != null) return
+    if (fixed || waitMs == ZERO_MS || composer.active != null || clocks.keepsTime) return
     if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
     cancelWait()
     skipping = true

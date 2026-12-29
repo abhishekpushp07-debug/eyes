@@ -22,6 +22,7 @@ import studio.script.model.story.CallScript
 import studio.script.model.story.VideoCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class CallScriptTest {
@@ -113,7 +114,7 @@ internal class CallScriptTest {
             ),
         )
         assertEquals(RealtimeSpan(ANCHOR, QUARTER_PAST_NINE, CAP_MS), RealtimeSpan.at(staged("21:15", CAP), ANCHOR))
-        assertEquals(RealtimeSpan.PLAYERS_PACE, RealtimeSpan.at(staged("21.15", null), ANCHOR)?.capMs)
+        assertNull(assertNotNull(RealtimeSpan.at(staged("21.15", null), ANCHOR)).capMs)
         assertNull(RealtimeSpan.at(staged("25:00", CAP), ANCHOR))
         assertNull(RealtimeSpan.at(pack(), ANCHOR))
     }

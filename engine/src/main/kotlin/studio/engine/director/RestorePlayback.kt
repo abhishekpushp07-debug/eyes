@@ -32,6 +32,7 @@ internal fun Playback.rehydrate(step: Step) {
         presence.reveal(context, item, Pace.INSTANT)
         calls.reveal(context, item, current.pace) { places.of(item) }
         previous = item
+        passed(context, item)
         lastContext = context
     }
     current.scene?.let { scene ->

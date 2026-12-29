@@ -41,7 +41,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
     } else if (attention.notify && restoredDraft != item.seq) {
         val notice = title.notice(ctx, item)
-        if (attention.waitForFocus) {
+        if (attention.waitForFocus && !comesAnyway(item)) {
             dots.finishAutomatic(ctx)
             requireFocus(ctx, notice)
         } else if (notice !in current.notices) {
@@ -55,7 +55,7 @@ private fun Playback.checkAttention() {
     if (current.mode == DirectorMode.WAITING_FOCUS) return
     val (ctx, item) = event
     val attention = title.attention(ctx, item, current.focus, current.scene)
-    if (attention.waitForFocus) requireFocus(ctx, title.notice(ctx, item))
+    if (attention.waitForFocus && !comesAnyway(item)) requireFocus(ctx, title.notice(ctx, item))
     if (attention.scene != null) current = current.copy(scene = attention.scene, focus = ctx, locked = false)
 }
 
