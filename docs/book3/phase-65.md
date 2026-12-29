@@ -272,6 +272,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/Field.kt`
 - `engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt`
 - `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
+- `engine/src/main/kotlin/studio/engine/field/KeptOrder.kt`
 
 One public object for the phase. Before the order: the brief, and in a walk the corners up to the one where he stands, never a later one, with
 what has happened behind him. After the order: the steps up to the minute the player has seen, and the calls that belong to them. The degree has
@@ -279,13 +280,16 @@ no name in this api: it shows in what happens. A walk is a chain of small decisi
 and refuses any other. A view holds nothing of the truth, not even in a private field, so `walk` and `run` ask the frame and not the view for the
 scene. An order that was kept brings back the view he had, also after the app was closed. A call is said once in a run. In a step
 of a unit, and where a unit holds a door, this unit says it; the sign of the call is only for the other steps.
+`Intent.KeepOrder` keeps the order in the save, as `ordering` of save 3. A plan may change until it is `given`, a walk only grows, and after
+that nothing changes. `run` answers for the given order alone: before, not even the one who writes the screen learns what a plan leads to.
+Whether something is an order at all, `view` says.
 
 Contract:
 ```kotlin
 public object Field {
-    public fun view(frame: SessionState, order: Order = none): View?
+    public fun view(frame: SessionState, order: Order = what is kept, or none): View?
     public fun walk(frame: SessionState, view: View, move: Order.Move): View?
-    public fun run(frame: SessionState, order: Order, minute: Int = the last): Run?
+    public fun run(frame: SessionState, order: Order, minute: Int = the last): Run?   // null until Intent.KeepOrder(playback, order, given = true)
     data class View(val brief: FieldBrief, val order: Order, val run: Run)
     data class Run(val moments: PersistentList<Moment>, val over: Boolean) ; data class Moment(val step: FieldRun.Step, val calls: PersistentList<RadioCall>)
 }
@@ -294,6 +298,8 @@ public object Field {
 Done when:
 - [JVM] FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every field by reflection; a corner that is not
   reached hides its cue; a step back is refused; the run ends at the same step as the rule's, and comes minute by minute; a call is heard once
+- [JVM] `engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt`: no run before the order is given, and then of this order only; the app closed after
+  the order comes back to the same order and ends in the same world; a plan may change until it is given, a walk never goes back
 
 ## P65.14 [U] :script:compiler: A scene in one block
 
@@ -303,6 +309,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/FieldSpec.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/FieldAssetsTest.kt`
 - `docs/bindings/field.md`
 
 `[[field]]` with the question it belongs to, the brief and the truth, and `order(gate: two, yard: one)` as the head of a target. Brief and truth of
@@ -313,6 +320,10 @@ a `sight` or `patience` below 1, a right way that the corner does not offer, and
 empty order. (A question without a deadline never runs out, so it needs none.)
 It also refuses a watch window that stands open for less than four seconds of its clip, and a sign that is only a sound, a colour or a movement and
 is not in the line for the form in words: each window needs a sight whose frame ends as the window says, no line is empty, and no call is only a voice.
+What he chooses from, a way, a door, a unit, has words too. And a list of options (`optionPolicy = "always"`, `optionDelayMs`)
+would name every end before he decides: refused.
+A clip, a plan, a still and a voice are files like any other: a missing one gets its placeholder, stands in the list of `studioc missing` with the line
+that names it, and stops a release.
 Every refusal is a `BIND_FIELD_INVALID` at its own line, for codes are part of the kernel's interface and each phase has one; the message says what
 to write instead. It counts all orders of a raid up to 20,000 and says when it had to stop.
 
@@ -322,6 +333,7 @@ So the table holds no word of an episode that is not open yet (Decision 40).
 Done when:
 - [JVM] FieldBindingTest: one good scene of each kind compiles, and only the pack of its episode holds it; each mistake is refused alone, at its own
   line, with its own advice; the message of the missing outcome names an order that reaches it; a window of exactly four seconds is long enough
+- [JVM] FieldAssetsTest: a missing clip and a missing plan each get a placeholder, stand in the list of `studioc missing` and stop a release
 
 ## P65.15 [S] :script:compiler: The fixture title of the phase
 
@@ -335,6 +347,7 @@ Files:
 
 One evening in a made-up market: a watch on a gate, a walk behind a man with an umbrella, a raid on a printing shed. Each outcome says a different
 line and sets a different flag. The cues are fair: a reader who thinks finds the clean way without luck.
+A robot misses on purpose where a wrong thing can be shown. A scene takes orders only, so `VmMoves` offers no miss there.
 
 Done when:
 - [SIM] FieldFixtureTest: the robots of `simTitles` reach nine outcomes on the fixture and none is stuck
@@ -349,6 +362,8 @@ Files:
 - `sim/src/test/kotlin/studio/sim/FieldMovesTest.kt`
 
 A source of moves: the declared orders first, then random ones that are real orders, half good and half foolish. The robot also lets the time pass.
+`FieldMoves(rng).moves(pack, step)` has the form of `MoveSource`, which P51.05 has not built yet. Until then `VmMoves` asks it directly, and a title
+without a scene plays as before, draw for draw.
 
 Done when:
 - [SIM] FieldMovesTest: 2,000 seeded orders for each scene, no crash, no stuck state, every outcome reached at least 50 times, replays equal
