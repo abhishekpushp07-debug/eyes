@@ -81,7 +81,7 @@ class CallRecordTest {
         val row = paper.rows.first()
         assertEquals("00:00 · Out · Mr Bell 101 · 1:00 · A", row.printed)
         assertEquals("Mr Bell\n101", row.shown(NUMBER_CELL, LINE))
-        assertEquals("4 7 6 5", paper.widths.joinToString(" "))
+        assertEquals("4 6 6 5", paper.widths.joinToString(" "))
         val named = assertNotNull(CallRecord.read(FILE, json(sixty, SHOP to BELL), words, mapOf(BELL to "Mr Bell")))
         assertEquals("Row 7, 01:30, Out, Mr Bell, 4 0 1 1 4, 41 sec, Canal", named.heard(named.rows[FIRST.dec()]))
         assertEquals("Take off Mr Bell, 4 0 1 1 4", named.off(Cell(FIRST, NUMBER_CELL)))
@@ -93,7 +93,7 @@ class CallRecordTest {
         paper.fold(Cell(LAST, NUMBER_CELL))
         assertEquals("7 18 41 59", paper.left.joinToString(" ") { "${it.number}" })
         paper.record = savedCalls
-        assertEquals("Mr Bell 40114", paper.left.first().shown(NUMBER_CELL))
+        assertEquals("$WHO 40114", paper.left.first().shown(NUMBER_CELL))
         val again = FoldedPaper(savedCalls, mark = paper.mark())
         assertEquals(paper.touched to paper.left, again.touched to again.left)
         assertEquals(paper.list.firstVisibleItemIndex, again.list.firstVisibleItemIndex)
@@ -163,6 +163,7 @@ class CallRecordTest {
     @Test
     fun theColumnsShareTheWidthByTheirLongestWord() {
         assertEquals("6 6 6 12", record("missed 101 – MillStreetExchange").widths.joinToString(" "))
+        assertEquals("4 6 6 5", record("in 101 0:10 Old_Canal_Road").widths.joinToString(" "))
     }
 
     @Test

@@ -1,14 +1,17 @@
 package studio.apps.files.calls
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -35,6 +43,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonObject
@@ -88,6 +97,9 @@ internal fun callRows(
             headings(paper)
             LazyColumn(state = paper.list) {
                 items(paper.left, key = CallRow::number) { callRow(paper, it, state, perform) }
+                if (paper.left.last().number < record.rows.size) {
+                    item { Box(Modifier.fillMaxWidth().height(Studio.dimens.space8).crease(folded = true)) }
+                }
             }
         }
         // Under the paper: next to the last row when few are left, under the thumb when many are.
@@ -114,6 +126,11 @@ private fun tabs(
 ) {
     if (paper.touched.isEmpty()) return
     val space = Studio.dimens
+    val cross =
+        with(LocalDensity.current) {
+            Studio.type.mono.fontSize
+                .toDp()
+        }
     FlowRow(
         Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(horizontal = space.space8),
         horizontalArrangement = Arrangement.spacedBy(space.space8),
@@ -124,7 +141,7 @@ private fun tabs(
             Pressable({ letGo(cell) }, face, description = paper.record.off(cell)) {
                 Row(Modifier.padding(horizontal = space.space12), verticalAlignment = Alignment.CenterVertically) {
                     Text(value, style = Studio.type.mono, color = Studio.colors.onPaper)
-                    Icon(Icons.Close, null, Modifier.padding(start = space.space8).size(space.space12), faded())
+                    Icon(Icons.Close, null, Modifier.padding(start = space.space8).size(cross), faded())
                 }
             }
         }
@@ -154,12 +171,37 @@ private fun strip(
     modifier: Modifier,
     table: @Composable () -> Unit,
 ) {
-    val letters = (record.widths + ORDER + CLOCK).sumOf { it.inc() }
-    val minimum =
-        Studio.dimens.minTouchTarget + with(LocalDensity.current) { smallPrint().fontSize.toDp() } * LETTER * letters
+    val minimum = Studio.dimens.minTouchTarget + columnWidths(record)
     BoxWithConstraints(modifier.fillMaxWidth().background(Studio.colors.paper)) {
-        val wide = Modifier.horizontalScroll(rememberScrollState()).width(minimum)
+        val scroll = rememberScrollState()
+        val wide = Modifier.goesOn(scroll).horizontalScroll(scroll).width(minimum)
         Column(if (minimum > maxWidth) wide else Modifier) { table() }
+    }
+}
+
+@Composable
+private fun columnWidths(record: CallRecord): Dp {
+    var all = columnWidth(record.digits) + columnWidth(CLOCK)
+    for (letters in record.widths) all += columnWidth(letters)
+    return all
+}
+
+/** The paper fades towards the edge behind which it goes on. A column cut in two looks like a mistake. */
+@Composable
+private fun Modifier.goesOn(scroll: ScrollState): Modifier {
+    val paper = Studio.colors.paper
+    val reach = Studio.dimens.space32
+    return drawWithContent {
+        drawContent()
+        val band = Size(reach.toPx(), size.height)
+        val right = Offset(size.width - band.width, Offset.Zero.y)
+        val ink = listOf(paper, paper.copy(alpha = Color.Transparent.alpha))
+        if (scroll.canScrollBackward) {
+            drawRect(Brush.horizontalGradient(ink, endX = band.width), size = band)
+        }
+        if (scroll.canScrollForward) {
+            drawRect(Brush.horizontalGradient(ink.asReversed(), right.x, size.width), right, band)
+        }
     }
 }
 
@@ -179,7 +221,7 @@ private fun headings(paper: FoldedPaper) {
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        cell("", ORDER)
+        cell("", paper.record.digits)
         cell(names.first(), CLOCK)
         names.drop(FIRST).forEachIndexed { column, name -> cell(name, paper.record.widths[column]) }
     }
@@ -187,4 +229,3 @@ private fun headings(paper: FoldedPaper) {
 
 private const val FIRST = 1
 private const val FILL = 1f
-private const val LETTER = 0.61f

@@ -4,9 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -26,6 +30,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import studio.apps.files.withRowChoice
 import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
@@ -46,7 +51,15 @@ internal fun RowScope.cell(
     modifier: Modifier = Modifier,
     ink: Color = faded(),
 ) {
-    Text(value, modifier.weight(letters.inc().toFloat()).padding(end = Studio.dimens.space4), smallPrint(), ink)
+    val inside = Modifier.padding(horizontal = Studio.dimens.space4)
+    Text(value, modifier.weight(columnWidth(letters).value).then(inside), smallPrint(), ink)
+}
+
+/** What a column needs: its letters and half a gutter on each side, which the marker fills. */
+@Composable
+internal fun columnWidth(letters: Int): Dp {
+    val letter = with(LocalDensity.current) { smallPrint().fontSize.toDp() } * LETTER
+    return letter * letters + Studio.dimens.space8
 }
 
 /** What the form itself prints, paler than what was typed into it. */
@@ -72,12 +85,13 @@ internal fun LazyItemScope.callRow(
         Row(
             (if (Studio.motion.reduced) Modifier else Modifier.animateItem())
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .crease(row.folded > NONE)
                 .then(
                     if (row.number ==
                         paper.found
                     ) {
-                        Modifier.border(Studio.dimens.space2, Studio.colors.accent)
+                        Modifier.border(Studio.dimens.space2, Studio.colors.onPaper)
                     } else {
                         Modifier
                     },
@@ -117,9 +131,15 @@ private fun RowScope.print(
     state: CallState,
     act: (CallAct) -> Unit,
 ) {
-    val high = Modifier.heightIn(min = Studio.dimens.minTouchTarget).wrapContentHeight()
+    val air = Studio.dimens.space4
+    val high =
+        Modifier
+            .heightIn(min = Studio.dimens.minTouchTarget)
+            .fillMaxHeight()
+            .padding(top = if (row.folded > NONE) air + air else air, bottom = air)
+            .wrapContentHeight()
     val time = if (state.asked) Modifier.clickable { act(CallAct.Hold(row.number)) } else Modifier
-    cell("${row.number}", ORDER, high)
+    cell("${row.number}", record.digits, high)
     cell(row.time.format(), CLOCK, time.then(high), Studio.colors.onPaper)
     val marker = Studio.colors.accent.copy(alpha = MARKER)
     for (column in row.cells.indices) {
@@ -132,7 +152,7 @@ private fun RowScope.print(
 
 /** One hairline between neighbours, two where rows lie folded away. */
 @Composable
-private fun Modifier.crease(folded: Boolean): Modifier {
+internal fun Modifier.crease(folded: Boolean): Modifier {
     val ink = Studio.colors.onPaper.copy(alpha = RULE)
     val gap = Studio.dimens.space4
     return drawBehind {
@@ -143,8 +163,10 @@ private fun Modifier.crease(folded: Boolean): Modifier {
 
 private val untouched: (Boolean) -> Unit = {}
 private const val NONE = 0
-internal const val ORDER = 3
 internal const val CLOCK = 5
 private const val FADED = .7f
 private const val MARKER = .35f
 private const val RULE = .2f
+
+/** A little more than the letter itself, or a number of two digits breaks in the middle. */
+private const val LETTER = 0.64f

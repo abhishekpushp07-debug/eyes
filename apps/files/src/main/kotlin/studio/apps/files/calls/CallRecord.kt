@@ -86,15 +86,14 @@ internal class CallRecord private constructor(
 ) {
     val headings: ImmutableList<String> = HEADINGS.map { words.text(it) }.toPersistentList()
 
-    /** The longest word of each column in letters, so that the columns share the width as they need it. A long one wraps. */
+    /** The longest word of each column in letters, so that the columns share the width as they need it. */
     val widths: ImmutableList<Int> =
         headings
-            .mapIndexed {
-                column,
-                heading,
-                ->
-                maxOf(heading.length, rows.maxOf { it.widest(column) }).coerceAtMost(WRAP)
-            }.toPersistentList()
+            .mapIndexed { column, heading -> maxOf(heading.widest(), rows.maxOf { it.shown(column).widest() }) }
+            .toPersistentList()
+
+    /** The letters of the highest row number. */
+    val digits: Int = "${rows.size}".length
 
     /** The words of a touched cell, as they stand on the paper and above it. */
     fun value(cell: Cell): String = rows[cell.row.dec()].shown(cell.column)
@@ -232,7 +231,7 @@ internal class CallRecord private constructor(
     }
 }
 
-private fun CallRow.widest(column: Int) = shown(column, LINE).split(LINE).maxOf { it.length }
+private fun String.widest() = split(' ').maxOf { it.length }.coerceAtMost(WRAP)
 
 /** Everybody the player has a conversation of his own with, by contact id: the names that stand in his phone. */
 internal fun Cast.people(open: Collection<ThreadId>): Map<String, String> {

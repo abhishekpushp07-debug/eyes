@@ -34,6 +34,14 @@ internal class CallShotsTest {
             callRows(paper, persistentSetOf(FIRST), CallActions({}, {}))
         }
 
+    /** A search has brought him to a row, and he has taken it in hand for the question. */
+    @Test
+    fun found() =
+        frames("calls-found") {
+            val paper = remember { FoldedPaper(savedCalls, TOWER.inc()).apply { hold(TOWER.inc()) } }
+            callRows(paper, persistentSetOf(), CallActions({}, {}))
+        }
+
     private fun frames(
         name: String,
         view: @Composable () -> Unit,
