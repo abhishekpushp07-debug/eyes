@@ -26,6 +26,7 @@ internal class CaseFilesTest {
         listOf(
             emptyMap(),
             mapOf(FourDays.ANY to SECOND_OPTION, FourDays.DRAWER to SECOND_OPTION),
+            mapOf(FourDays.CUPBOARD to FourDays.NOT_TARN),
             mapOf(FourDays.DRAWER to THIRD_OPTION, FourDays.ONCE to SECOND_OPTION),
         ).map(::FourDays)
 

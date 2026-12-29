@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 internal class OpenThingsTest {
     private val quiet = FourDays()
-    private val loud = FourDays(mapOf(FourDays.ANY to SECOND_OPTION, "Who could open it" to SECOND_OPTION))
+    private val loud = FourDays(mapOf(FourDays.ANY to SECOND_OPTION, FourDays.CUPBOARD to FourDays.NOT_TARN))
 
     @Test
     fun aPromiseIsOpenFromTheLineThatMadeItToTheLineThatKeptIt() {
@@ -65,6 +65,12 @@ internal class OpenThingsTest {
         val minutes = open.map { assertNotNull(it.since) }
         assertEquals(minutes.sorted(), minutes)
         assertEquals(listOf("08:43", "08:46", "08:46", "08:50"), minutes.map { it.clock.format() })
+    }
+
+    /** Whoever names nobody hears of the copy from the one he did not name. */
+    @Test
+    fun theSecondRoadOwesNothingInTheEnd() {
+        assertEquals(emptyList(), loud.play().after { FourDays.packs[it.dec()] })
     }
 
     @Test

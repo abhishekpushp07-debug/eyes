@@ -85,7 +85,14 @@ internal class CaseProofsTest {
 
     @Test
     fun aCaseIsProvedOnceTheListenerHasSaidSo() {
-        for (road in listOf(emptyMap(), mapOf("Who could open" to WRONG), mapOf(FourDays.KEY to NOBODY))) {
+        val roads =
+            listOf(
+                emptyMap<String, Int>() to FourDays.SECOND,
+                mapOf(FourDays.CUPBOARD to FourDays.NOT_TARN) to FourDays.SECOND,
+                mapOf(FourDays.CUPBOARD to WRONG) to FourDays.FIRST,
+                mapOf(FourDays.KEY to NOBODY) to FourDays.FIRST,
+            )
+        for ((road, cases) in roads) {
             val days = FourDays(road)
             val season = days.play()
             val history = History(days.title) { FourDays.packs[it.episode.dec()] }
@@ -100,7 +107,7 @@ internal class CaseProofsTest {
                 }
                 proved += told.size
             }
-            assertEquals(if (road.isEmpty()) FourDays.SECOND else FourDays.FIRST, proved)
+            assertEquals(cases, proved)
         }
     }
 
@@ -212,7 +219,7 @@ internal class CaseProofsTest {
 
     private companion object {
         const val NONE = 0
-        const val WRONG = 1
+        const val WRONG = 2
         const val NOBODY = 3
         const val SIX = 6
         const val PROMPT = "Show me that somebody was still here."

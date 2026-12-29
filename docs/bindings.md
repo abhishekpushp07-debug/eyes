@@ -196,7 +196,8 @@ The answers of the third book (words inside a message, moments of a clip, sets, 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
 In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
-asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
+asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty, and the first
+of them when several are right. Every right option stands above it. When he
 chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
 each ground can be held on every road that leads to the question.
 
