@@ -78,13 +78,14 @@ Done when:
 Builder L. Depends on: P63.02. Files: `engine/.../social/StoryLife.kt`, `engine/src/test/kotlin/studio/engine/social/StoryLifeTest.kt`
 
 A story is up while `minute < at + minutes`. Then it is an empty ring for one more story day, with the minute it ended and nothing else, not even
-in a spoken label. The minute is the revealed clock, else the episode's opening minute, else the minute of the last line. A clock set back brings
-nothing back that was already seen to end. Kept, by the player's pin or by a pin of the story whose source is this line, it stands under
+in a spoken label. The minute is the revealed clock, else the episode's opening minute, else the minute of the last line. A clock set
+back at a change of phone shows what was up at that minute: the rule is the minute alone. An ended story that was not kept has no words, watchers or
+comments left in the data. Kept, by the player's pin or by a pin of the story whose source is this line, it stands under
 "Kept" for ever. The phone's own clock is never read.
 
 Done when:
 - [JVM] StoryLifeTest: up at 08.09, gone at 08.10, the empty ring until 08.10 the next day; posted in episode 1, gone in episode 2 before its first
-  line; kept and gone still opens; a clock that goes back ten hours does not bring it back
+  line; kept and gone still opens; a clock that goes back shows what was up at that minute, never more than a whole life
 
 ## P63.04 [S] :engine: Everybody's page
 
