@@ -33,8 +33,10 @@ selected. Return an empty set on uncertainty. Serialize attachment changes and r
 on the owner thread. If the surface detaches and returns inside a status read, reconcile
 the same unresolved request once more before publishing. Further changes during that second
 read wait for a callback or the next external reconciliation. A repeated true alone does
-not schedule another read. Four recovery tests cover lost signals, stale probe retirement,
-detached completion, I/O failure and withdrawal during a synchronous probe.
+not schedule another read. If the surface leaves and returns inside the final selection read,
+check the pin once more before publishing. A different installation drops the pending edit.
+A second interruption defers the edit until the next external reconciliation. The host must
+send setAttached(true) after the surface settles.
 
 Four untimed tests cover those handoffs. A late callback cannot complete a newer request.
 An identical reinstall during drain discards a staged redraw without reviving its marker.

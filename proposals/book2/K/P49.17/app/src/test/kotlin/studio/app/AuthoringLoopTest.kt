@@ -542,6 +542,63 @@ class AuthoringLoopTest {
         assertEquals(2, probes)
     }
 
+    @Test fun replacementInsideFinalSelectionCannotPublishTheDepartedSurfacesHistory() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        val first = prepareCopy(original.replace("one", "two"))
+        val old = assertNotNull(install(first))
+        var replace = false
+        owner = debugOwner {
+            val captured = current()
+            if (replace) {
+                replace = false
+                owner.setAttached(false)
+                resolve(first)
+                assertNotSame(old, assertNotNull(install(prepareCopy(original.replace("one", "three")))))
+                owner.setAttached(true)
+            }
+            captured
+        }
+        val report = owner.bindOutput {}
+        owner.changed("generation")
+        report(DRAINED)
+        replace = true
+        report(TERMINAL)
+        assertFalse(replace)
+        assertNull(owner.redraw)
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        assertEquals("three", shown.history)
+        assertEquals("three", shown.active.frame.rows.last().words)
+    }
+
+    @Test fun repeatedSurfaceChangesDeferUntilAStableSelectionRead() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var swaps = 0
+        var unstable = false
+        owner = debugOwner {
+            if (unstable) {
+                check(++swaps <= 2)
+                owner.setAttached(false)
+                owner.setAttached(true)
+            }
+            current()
+        }
+        val report = owner.bindOutput {}
+        assertNotNull(install(prepareCopy(original.replace("one", "two"))))
+        owner.changed("generation")
+        report(TERMINAL)
+        unstable = true
+        report(DRAINED)
+        assertEquals(2, swaps)
+        assertNull(owner.redraw)
+        unstable = false
+        owner.setAttached(true)
+        val shown = assertNotNull(owner.redraw)
+        assertEquals("two", shown.history)
+        owner.setAttached(true)
+        assertSame(shown, owner.redraw)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

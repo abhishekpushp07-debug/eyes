@@ -24,6 +24,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     private var probing = false
     private var reattached = false
     private var changing = false
+    private var departed = false
 
     /** Bind once per outgoing request. Keep this exact listener alive through cancellation and the final fade. */
     fun bindOutput(cut: () -> Unit): (Signal) -> Unit {
@@ -58,6 +59,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     fun setAttached(value: Boolean) {
         val returning = value && !attached
         attached = value
+        if (!value) departed = true
         if (probing && returning) reattached = true
         if (!value || probing) return
         probing = true
@@ -102,10 +104,20 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
         // Selection may synchronously notify us that the surface has departed.
         changing = true
         try {
-            if (selected() !== pin) pending = null
-            else if (attached) {
-                pending = null
-                redraw = next
+            // A returning surface needs its own selection read. Bound synchronous churn.
+            repeat(2) {
+                departed = false
+                val current = selected()
+                if (current !== pin) {
+                    pending = null
+                    return
+                }
+                if (!attached) return
+                if (!departed) {
+                    pending = null
+                    redraw = next
+                    return
+                }
             }
         } finally {
             changing = false
