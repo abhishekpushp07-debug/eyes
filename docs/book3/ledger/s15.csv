@@ -8,23 +8,23 @@ P72.06,built,02f70a327,2026-12-29,CaseMovesTest: 2000 seasons 0 stuck 0 faults; 
 P72.07,built,177b3d950,2026-12-29,CasePluginTest and pictures; 0 failed; audit S15/5 and S15/6 mended with red tests,not checked by a second agent since
 P72.08,built,f9e078f38,2026-12-29,22 surface tests; CaseWordsTest 2/2,after the third refusal the writer's ways stand under the papers for everybody (decision 28)
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest; 5 of 5 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
-P72.10,built,433b41e82,2026-12-29,SealSilenceTest; 4 of 4 faults caught,second reader is through; waits for P72.09
+P72.10,built,c18e78e9c,2026-12-29,SealSilenceTest and EnvelopesTest; the break of the day after midnight caught,second reader (new crew) is through; waits for P72.09
 P72.11,built,7a6e2cd17,2026-12-29,EnvelopePluginTest and HintTest and PutAwayTest and OpenEnvelopeTest and 40 pictures,seen by the lead; C found and mended the stamp of the second envelope; faults to be seeded
-P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest; 2 of 2 faults caught,audit S15/1 (serious): waits for decision 81 in S02's next hash
-P72.13,built,d73940324,2026-12-29,CaseFilesTest and CaseProofsTest; 5 of 5 faults caught and the sixth by SealSilenceTest,second reader is through; waits for P72.10
+P72.12,built,a2fc47ff8,2026-12-29,ChaptersTest and BookEdgesTest and SessionBookTest; 3 of 3 new breaks caught,second reader (new crew) is through; audit S15/1 waits for decision 81 in S02's be35b3e75
+P72.13,built,f90e873f8,2026-12-29,CaseFilesTest and CaseProofsTest; 2 of 3 new breaks caught and the third not run (r3.json),S15/8 and S15/9 mended; waits for P72.10 and P72.12
 P72.14,built,b656ece13,2026-12-29,ThreadsReaderTest; 6 of 6 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
-P72.15,built,0f68e739b,2026-12-29,OpenThingsTest; 4 of 4 faults caught,the query; the campaign over the seasons comes with A
+P72.15,built,84ef258dd,2026-12-29,OpenThingsTest; the break of a promise made twice caught,the query is confirmed; its only check CaseFileCampaignTest does not exist yet
 P72.16,built,fa0dd5da0,2026-12-29,CaseFileStateTest and CaseFilePluginTest; 0 failed; audit S15/3 and S15/4 mended with red tests,4 of 5 faults of the lead caught and the fifth has its test now
 P72.17,built,3eb919a27,2026-12-29,CasePagesTest and pictures,the missing test for two facts is there; run the fault again
-P72.18,built,608941160,2026-12-29,PreviouslyTest 9/9,the count over 2000 seasons comes with CaseFileCampaignTest (A)
+P72.18,built,72b64bb37,2026-12-29,PreviouslyTest with its 2000 seasons; the break of the order caught,second reader (new crew) is through; waits for P72.13
 P72.19,built,a633cbfc0,2026-12-29,PreviouslyTest 5 and RoadTest and 14 pictures; 0 failed; the swipe to the side was red first,pictures seen by the lead; only this class ran after the last mend and not the whole lock
 P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed; 9 of 9 faults caught by its own builder,read line by line by the lead; a second agent has not broken it
-P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
-P72.22,built,7aca25c7b,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest 13/13; SeasonWeightTest; SaveFuzzTest whole (2807 reloads); 0 failed,15 of 16 faults caught by its builder; the sixteenth test is mended and not broken again; nothing fills phones and names yet
+P72.21,built,2d46da993,2026-12-29,NightPluginTest and SuspicionsTest; 1 of 2 breaks of the engine half caught and the other not run,nobody calls the engine half yet; the screen half is C's
+P72.22,built,7aca25c7b,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest; 2 of 2 breaks caught,confirmed without a change; waits for P72.12; nothing fills names and phones (S02)
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their lines,built by the lead; A checks
-P73.03,built,eeb73ef69,2026-12-29,EndingProofTest 7 and EndingsCommandTest 1 and BindingsReferenceTest; 0 failed,built by the lead; A checks
+P73.03,built,0aa24bc6a,2026-12-29,RoadsTest and EndingProofTest; 2 of 2 breaks of the walk caught,decision 102 is in; the second reading of EndingProof by A has not broken anything yet
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
 P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
