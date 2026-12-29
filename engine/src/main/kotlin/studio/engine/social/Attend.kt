@@ -42,8 +42,8 @@ private fun SessionState.read(
 internal fun SessionState.touchKeep(pin: PlayerPin): Input? =
     when {
         pin.episode != episode.episode || pin.seq < FIRST_LIVE -> null
-        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq)
-        hasPinRoom() -> Input.SavePin(pin.thread, pin.seq)
+        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq, pin.part)
+        hasPinRoom() -> Input.SavePin(pin.thread, pin.seq, pin.part)
         else -> null
     }
 

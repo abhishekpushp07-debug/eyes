@@ -3,7 +3,6 @@ package studio.apps.chat.media
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.FileInfo
-import studio.apps.chat.live.lines
 import studio.apps.chat.live.messageTime
 import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
@@ -16,6 +15,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.ui.phone.media.pictureSheetState
 import studio.ui.phone.plugin.AppPluginHost
 
 /** The message sheet has no selected page. Only an unambiguous single still can resolve there. */
@@ -52,9 +52,8 @@ internal fun AppPluginHost.pictureDetails(
             ?.clock
             ?.format()
             .orEmpty()
-    val fields = asset.fileInfo(item.messageTime).lines(lex, item.messageTime)
-    val panel = (listOf(asset.aspect) + fields).joinToString("\n")
-    return ViewerDetails(sender, time, panel, page.origin, asset.picture)
+    val sheet = pictureSheetState(asset.facts(item.messageTime), lex)
+    return ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture, sheet)
 }
 
 internal fun AppPluginHost.pictureInfo(
@@ -65,7 +64,7 @@ internal fun AppPluginHost.pictureInfo(
     return photos.pages(thread, item).singleOrNull()?.fileInfo(item.messageTime)
 }
 
-private fun AssetRef.fileInfo(at: StoryInstant?): FileInfo {
+internal fun AssetRef.fileInfo(at: StoryInstant?): FileInfo {
     val sent = details?.sent?.onOrBefore(at)
     val taken = details?.taken?.onOrBefore(sent ?: at)
     return FileInfo(taken, sent, details?.device)

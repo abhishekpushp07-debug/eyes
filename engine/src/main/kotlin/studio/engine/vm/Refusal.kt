@@ -13,7 +13,7 @@ internal fun Execution.refusal(input: Input): String? =
         is Input.PinIt -> "The pin offer is gone".takeIf { !offers(input) }
         is Input.Submit -> "Target index is out of range".takeIf { namesUnknown(input) }
         is Input.Dismiss -> "An answer is required".takeIf { open(input.interaction)?.dismissible == false }
-        is Input.Timeout -> "Interaction has no deadline".takeIf { pack.deadline(input.interaction) == null }
+        is Input.Timeout -> "Interaction has no deadline".takeIf { !pack.endsInSilence(input.interaction) }
         else -> null
     }
 

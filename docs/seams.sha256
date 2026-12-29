@@ -33,6 +33,6 @@ sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
 targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt d51421c9066969db83cdf793d994499d46e424fdc017afb0f94b0562187fe61a
 targets script/model/src/main/kotlin/studio/script/model/ir/ArgumentTargets.kt 83af321917d8f75ac9e24288828693fb99bac9268239522ea4b7799ea9b078af
-targets script/model/src/main/kotlin/studio/script/model/ir/Target.kt 56e15fbba550f3eb982acfe6c558701d4f4297b31acd402c28336023b142f243
+targets script/model/src/main/kotlin/studio/script/model/ir/Target.kt 84df57d253316bceb56eba57d38ee37ffd5e9b4400a64fab783d9f2ffd348dfd
 title-manifest script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestSchema.kt 66b0452849ac2a5ae2b58a464fb9b98a0ca30c62019c3a5238ee18a1c183a462
 title-manifest script/model/src/main/kotlin/studio/script/model/TitleManifest.kt 71f72c1ab858523cec1ac7a10d5ed9aeaf3cc30acfbe0e6999af589217e09698

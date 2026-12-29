@@ -17,6 +17,7 @@ public fun runCli(
     output: PrintStream,
 ): Int =
     try {
+        panelCommand(args, root, output)?.let { return it }
         if (args.firstOrNull() == "scan-bundle") {
             scanBundle(args.asList(), root, output)
         } else if (args.firstOrNull() in setOf("sim", "step")) {

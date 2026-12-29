@@ -60,7 +60,8 @@ private fun Execution.pickNumbered(
     val thing = def.declared(number)
     val option = def.optionOf(number)
     if (thing == null || option == null) return "Target index is out of range"
-    return pick(Input.Choose(index, option), thing as? ClauseTarget ?: def.named(option, thing))
+    // What the writer asks of a paper is no part of the paper that was handed in.
+    return pick(Input.Choose(index, option), (thing as? ClauseTarget)?.copy(terms = null) ?: def.named(option, thing))
 }
 
 /** Only where the option alone cannot say which of its things the player handed in. */

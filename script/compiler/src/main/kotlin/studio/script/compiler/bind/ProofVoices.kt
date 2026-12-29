@@ -77,13 +77,6 @@ internal class ProofVoices(
     }
 }
 
-/** The voices of one sitting: what its writer declared, and what the pins of this episode were cut from. */
-internal fun SittingScope.voices(bound: BoundSitting): ProofVoices {
-    val question = anchors.items.filterIsInstance<Item.Choice>().firstOrNull()
-    val sources = question?.let { file.pinSources { raw -> proof(raw, it) } }.orEmpty()
-    return ProofVoices(anchors, cast, bound.sitting.voices, sources)
-}
-
 /** The line of this episode a message target stands for. */
 internal fun Anchors.line(message: Target.Message): Item.Message? =
     items.filterIsInstance<Item.Message>().firstOrNull {
