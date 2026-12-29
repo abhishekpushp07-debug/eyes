@@ -185,9 +185,11 @@ internal class AskedPermissionTest {
 
     @Test
     fun bothAnswersAreOfOneSizeWhateverTheySay() {
+        val heights = mutableListOf<Float>()
         for (labels in listOf(
             persistentListOf("Allow", "Not now"),
             persistentListOf("Yes", "Not before the train has left"),
+            persistentListOf("Yes", "Not before the train has left and somebody in Norrby has opened the gate"),
         )) {
             val taken = mutableListOf<Int>()
             withShell({
@@ -196,12 +198,14 @@ internal class AskedPermissionTest {
                 val answers = view.answers()
                 assertEquals(labels, answers.map { it.text() })
                 assertEquals(1, answers.map { it.boundsInRoot.size }.toSet().size)
+                heights += answers.first().boundsInRoot.height
                 assertEquals(1, answers.map { it.boundsInRoot.left }.toSet().size)
                 answers.forEach { assertTrue(it.config[SemanticsActions.OnClick].action?.invoke() == true) }
                 assertEquals(listOf(0, 1), taken)
                 assertEquals(1, view.shellText().count { WANTS in it && ASKS in it }, "it is read out in one go")
             }
         }
+        assertTrue(heights.last() > heights.first(), "the last answer takes two lines, and the short one grows with it")
     }
 
     private fun ComposeView.answers(): List<SemanticsNode> =
