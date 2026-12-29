@@ -138,3 +138,34 @@ certificate for revision 3 permits the next claim. After 90 seconds away
 and 25 more active ms the screen shows 1:00 with 500 active ms. The fake
 mix has one connect cue in total. Persistent storage, actual supervisor
 fencing, Android focus, sound and SHOT evidence remain open.
+
+## Answering a performed ring
+
+The director keeps a `RingSelection` with the authorized performed offer,
+opening, occurrence number and P28.12 media occurrence. Neither saved
+frame can supply it. Call `recover` with the current selector, journal,
+media host, saved frame, clock and live director lookup. A visit can
+claim the silent ring only after the last director lookup confirms the
+binding and the media host confirms the incoming direction. Retain its
+own listener through loss. An old callback can stop only that listener.
+Choice and reply rings still use the P28.10 and P28.21 controls.
+
+On answer, P28.21 retires the ring and writes Spent before submitting the
+input. Wait for the director to commit the spoken line. Keep the same
+occurrence number, opening and media occurrence. Drop the offer and open
+a separate connected receipt and selection. The connected clock starts
+at the revealed position. Time spent ringing or waiting for focus does
+not advance the line.
+
+After a writer disappears, first fence it and confirm ring silence on
+the supervisor. Use `afterDeath = true` only with a DeathJournal certifying
+the exact stopped Active receipt. A changed certificate, selection or
+media host before the claim holds. A lost binding after Spent prevents
+submission and replay.
+
+Run `bash verify.sh`. Queue a loss at 17,975 active ms and answer. Deliver
+the loss after the first connected gain. Only one connect cue plays and
+the screen reaches 0:01 after 1,000 connected ms. A second test fences
+the original writer, restarts its ring and answers at 17,999 ms. Even
+its outstanding loss cannot silence the answer. At exactly 18,000 ms
+the performed fallback wins once. All timing and output are synthetic.

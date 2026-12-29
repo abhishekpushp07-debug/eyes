@@ -8,10 +8,14 @@ import studio.apps.calls.ConnectedSelection.Line
 import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.Caption
 import studio.apps.calls.screen.ConnectedCall
+import studio.apps.calls.screen.Control
+import studio.apps.calls.screen.Input
+import studio.apps.calls.screen.Offer
 import studio.engine.query.Kind
 import studio.engine.session.CallFact.*
 import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
+import studio.engine.session.CallState.Ringing
 import studio.media.call.*
 
 internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJournal {
@@ -78,6 +82,215 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         ConnectedReturn(selected, this, audio, source) { live }
 
     private fun ConnectedReturn.visit() = assertNotNull(recover(record.frame.copy()) { now })
+
+    private inner class Ring {
+        val facts = CallSelector().apply { accept(open) }
+        val source = RingSelection(key.copy(offer = Offer.Performed("pick")), call)
+        var issued: RingSelection? = source
+        var lookup = {}
+        val start = Receipt(source.key, Save(open, Ringing("c"), null, 17800))
+        val answer = Save(open, Connected("c", 0, "s"), line.id, 0)
+        val inputs = mutableListOf<Input>()
+        var spent: Receipt? = null
+
+        init {
+            live = null
+            record = start
+        }
+
+        fun recover(
+            binding: RingSelection = source, saved: Save = record.frame.copy(), stoppedWriter: Boolean = false,
+        ) = binding.recover(facts, this@ConnectedReturnTest, audio, saved, { now }, {
+            lookup()
+            issued
+        }, stoppedWriter) { id, input ->
+            assertEquals(open.id, id)
+            assertEquals(Status.Spent, record.status)
+            assertEquals(CallMix(), mixes.last())
+            assertNull(path.current.value)
+            spent = record
+            inputs += input
+            issued = null
+            // The director publishes a separate committed selection on the same opening and media occurrence.
+            facts.accept(Answer(id))
+            facts.accept(Position(id, 0, "s"))
+            live = original
+            record = Receipt(key, answer, record.revision + 1)
+        }
+    }
+
+    @Test fun theQueuedRingLossAfterAnAnswerCannotStopTheLineOrSpendItsFirstSecondTwice() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            val equal = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            now += 175
+            val lateLoss = old::loss
+            old.sample(Control.Answer)
+            assertEquals(ring.start.copy(frame = ring.start.frame.copy(activeMs = 17975),
+                revision = 2, status = Status.Spent), ring.spent)
+            assertEquals(Receipt(key, ring.answer, 3), record)
+            val connected = writer(selected = ring.facts)
+            val fresh = connected.visit()
+            val copy = writer(selected = ring.facts).visit()
+            now += 90000
+            assertTrue(fresh.gain())
+            assertFalse(copy.gain())
+            val voice = assertNotNull(path.current.value)
+            now += 999
+            lateLoss()
+            old.sample(Control.Answer)
+            assertFalse(old.gain())
+            assertFalse(equal.gain())
+            assertEquals(Receipt(key, ring.answer, 4, Status.Active), record)
+            fresh.sample()
+            assertEquals(ConnectedCall("c", "0:00", "s", listOf(caption)), connected.screen(fresh))
+            now++
+            fresh.sample()
+            assertEquals("0:01", connected.screen(fresh)?.time)
+            assertEquals(Save(open, Connected("c", 1000, "s"), line.id, 1000), record.frame)
+            assertEquals(listOf<Input>(Input.CallAnswer("pick")), ring.inputs)
+            assertSame(voice, path.current.value)
+            assertEquals(listOf(CallMix("ring", true), CallMix(),
+                CallMix(blip = "connect", voiceBed = "bed", line = "voice-2")), mixes)
+        }
+    }
+
+    @Test fun aFencedRingWriterStillHoldingALossCannotSilenceTheReplacementAfterItAnswers() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            now += 175
+            old.sample()
+            val delayed = old::loss
+            assertTrue(audio.pause(call)) // Independent supervisor. The old writer still has its own listener.
+            stopped = record
+            val resumed = assertNotNull(ring.recover(stoppedWriter = true))
+            val other = assertNotNull(ring.recover(stoppedWriter = true))
+            now += 90000
+            assertTrue(resumed.gain())
+            assertFalse(other.gain())
+            now += 24
+            resumed.sample(Control.Answer)
+            assertEquals(17999L, ring.spent?.frame?.activeMs)
+            val connected = writer(selected = ring.facts)
+            val fresh = connected.visit()
+            assertTrue(fresh.gain())
+            val grant = assertNotNull(path.current.value)
+            val active = record
+            now += 40
+            delayed()
+            old.sample(Control.Answer)
+            resumed.loss()
+            assertFalse(old.gain())
+            assertEquals(active, record)
+            assertSame(grant, path.current.value)
+            assertEquals(listOf<Input>(Input.CallAnswer("pick")), ring.inputs)
+            val cue = CallMix("ring", true)
+            assertEquals(listOf(cue, CallMix(), cue, CallMix(),
+                CallMix(blip = "connect", voiceBed = "bed", line = "voice-2")), mixes)
+            fresh.sample()
+            assertEquals(40L, record.frame.activeMs)
+            assertEquals(listOf(caption), connected.screen(fresh)?.rows)
+            fresh.loss()
+            assertEquals(Status.Paused, record.status)
+            assertTrue(audio.end(call))
+            assertFalse(audio.end(call))
+            assertNull(path.current.value)
+        }
+    }
+
+    @Test fun anAnswerAtTheDeadlineFallsBackOnceAndCannotChargeTheConnectedClock() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            now += 200
+            old.sample(Control.Answer)
+            assertEquals(18000L, ring.spent?.frame?.activeMs)
+            val connected = writer(selected = ring.facts)
+            val fresh = connected.visit()
+            assertTrue(fresh.gain())
+            old.loss()
+            old.sample(Control.Answer)
+            assertEquals(listOf<Input>(Input.PerformFallback), ring.inputs)
+            assertEquals(ring.answer, record.frame)
+            assertEquals(listOf(caption), connected.screen(fresh)?.rows)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+        }
+    }
+
+    @Test fun equalRingSavesCannotSupplyMissingAuthorityOrAnOutgoingReservation() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val copy = ring.start.frame.copy()
+            ring.issued = null
+            assertNull(ring.recover(saved = copy))
+            ring.issued = ring.source.copy(key = ring.source.key.copy(occurrence = 8))
+            assertNull(ring.recover(saved = copy))
+            ring.issued = ring.source
+            val pending = assertNotNull(ring.recover(saved = copy))
+            val wrong = ring.source.copy(call = CallOccurrence(false))
+            assertTrue(audio.select(wrong.call))
+            assertFalse(pending.gain())
+            ring.issued = wrong
+            assertNull(ring.recover(wrong, copy))
+            assertEquals(ring.start, record)
+            assertTrue(ring.inputs.isEmpty())
+            assertTrue(mixes.none { it.cueLoop != null })
+            assertNull(path.current.value)
+        }
+    }
+
+    @Test fun theStoppedRingClaimChecksTheCertificateThenTheDirectorThenTheMediaSelection() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            assertTrue(audio.pause(call))
+            val active = record
+            stopped = active
+            val rejected = assertNotNull(ring.recover(stoppedWriter = true))
+            stopped = active.copy(revision = 2)
+            assertFalse(rejected.gain())
+            stopped = active
+            val stale = assertNotNull(ring.recover(stoppedWriter = true))
+            onStopCheck = { ring.issued = null }
+            assertFalse(stale.gain())
+            onStopCheck = {}
+            ring.issued = ring.source
+            val lost = assertNotNull(ring.recover(stoppedWriter = true))
+            val next = CallOccurrence(true)
+            ring.lookup = { assertTrue(audio.select(next)) }
+            assertFalse(lost.gain())
+            old.loss()
+            assertTrue(audio.canListenRing(next, true))
+            assertEquals(1, mixes.count { it.ringHaptic })
+            assertEquals(active, record)
+            assertTrue(ring.inputs.isEmpty())
+        }
+    }
+
+    @Test fun withdrawingTheRingDuringItsSpentReadCannotReleaseAnAnswerOrAReplay() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            read = { if (record.status == Status.Spent) ring.issued = null }
+            now += 100
+            old.sample(Control.Answer)
+            assertEquals(Status.Spent, record.status)
+            read = {}
+            ring.issued = ring.source
+            assertNull(ring.recover())
+            assertTrue(ring.inputs.isEmpty())
+            assertEquals(Ringing("c"), ring.facts.call)
+            assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
+            assertNull(path.current.value)
+        }
+    }
 
     @Test fun interruptedLineReturnsFromOneCopyWithoutRepeatingTheConnectCueOrCountingDowntime() {
         val first = writer()

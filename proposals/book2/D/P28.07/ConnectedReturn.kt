@@ -4,15 +4,60 @@ import kotlin.coroutines.cancellation.CancellationException
 import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.Caption
 import studio.apps.calls.screen.ConnectedCall
+import studio.apps.calls.screen.Input
+import studio.apps.calls.screen.Offer
 import studio.apps.calls.screen.connected
 import studio.apps.calls.screen.matches
 import studio.engine.session.CallFact.Position
 import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
+import studio.engine.session.CallState.Ringing
 import studio.media.call.CallAudio
 import studio.media.call.CallOccurrence
 import studio.media.call.VoiceOwner
 import studio.media.call.VoicePath
+
+/** The director retains this performed ring outside the saves and keeps its occurrence for the answer. */
+internal data class RingSelection(val key: Key, val call: CallOccurrence) {
+    fun recover(
+        selector: CallSelector, journal: Journal, audio: CallAudio, saved: Save, clock: () -> Long,
+        current: () -> RingSelection?, afterDeath: Boolean = false, submit: (String, Input) -> Unit,
+    ): Visit? {
+        if (key.offer !is Offer.Performed || saved.state !is Ringing) return null
+        var listener: CallAudio.Listener? = null
+
+        fun live(): Boolean {
+            if (current() != this) return false
+            val owner = listener ?: return audio.canListenRing(call, incoming = true)
+            return audio.ringing(call, owner)
+        }
+
+        val guarded = object : DeathJournal {
+            override fun confirmedStopped() = (journal as? DeathJournal)?.confirmedStopped()
+            override fun selected() = journal.selected()?.takeIf { live() }
+
+            override fun replace(previous: Receipt, next: Receipt): Boolean {
+                if (listener == null && previous.status == Status.Active && next.status == Status.Active &&
+                    confirmedStopped() != previous) return false
+                return live() && journal.replace(previous, next)
+            }
+        }
+
+        fun play(frame: Save?): Boolean {
+            if (frame == null) {
+                val owner = listener ?: return false
+                listener = null
+                return audio.pause(call, owner)
+            }
+            listener = audio.listenRing(call)
+            return listener != null
+        }
+
+        val host = RealInterruptions(selector, ::play, submit)
+        return if (afterDeath) host.recoverAfterDeath(key, saved, guarded, clock)
+        else host.recover(key, saved, guarded, clock)
+    }
+}
 
 /** Independent director selection. Never fill in a missing line from either screen save. */
 internal data class ConnectedSelection(
