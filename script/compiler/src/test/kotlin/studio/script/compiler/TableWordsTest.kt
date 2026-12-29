@@ -40,6 +40,11 @@ internal class TableWordsTest {
                 unmarked(path, type.elementDescriptors.last(), marked)
             }
 
+            // The title's own types are Book 1's, and whoever collects its texts knows them.
+            type.serialName.startsWith("studio.script.model.Phone") -> {
+                emptyList()
+            }
+
             type.kind == StructureKind.CLASS -> {
                 type.elementNames.withIndex().flatMap { (index, key) ->
                     val mark = type.getElementAnnotations(index).any { it is Words || it is WriterOnly }

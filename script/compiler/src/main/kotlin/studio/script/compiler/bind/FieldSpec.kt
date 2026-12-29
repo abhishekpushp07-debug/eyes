@@ -11,6 +11,7 @@ import studio.script.model.story.Order
 import studio.script.model.story.RadioCall
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /**
  * The scenes of an episode as the writer types them. What the player may know stands beside what is true, corner by
@@ -41,7 +42,7 @@ internal data class FieldSpec(
 
 @Serializable
 internal data class WatchSpec(
-    val clip: String,
+    @Words(false) val clip: String,
     val fps: Int,
     val shots: Int,
     val sight: List<FieldBrief.Sight>,
@@ -55,7 +56,7 @@ internal data class WatchSpec(
 
 @Serializable
 internal data class WalkSpec(
-    val plan: String,
+    @Words(false) val plan: String,
     val sight: Int,
     val patience: Int,
     val corner: List<CornerSpec>,
@@ -71,18 +72,18 @@ internal data class WalkSpec(
 @Suppress("LongParameterList")
 @Serializable
 internal data class CornerSpec(
-    val at: String,
-    val cue: String,
-    val ways: Map<String, String>,
-    val right: String,
+    @Words(false) val at: String,
+    @Words val cue: String,
+    @Words val ways: Map<String, String>,
+    @Words(false) val right: String,
     val crowded: Boolean = false,
-    val eyes: String? = null,
+    @Words(false) val eyes: String? = null,
 )
 
 @Serializable
 internal data class RaidSpec(
-    val plan: String,
-    val doors: Map<String, String>,
+    @Words(false) val plan: String,
+    @Words val doors: Map<String, String>,
     val unit: List<FieldBrief.Unit>,
     val runner: List<FieldTruth.Runner>,
 ) {
