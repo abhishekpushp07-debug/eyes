@@ -1,6 +1,6 @@
 # Phase 62 · the sound bench · report
 
-**DRAFT, 29 December 2026, 10:15 UTC.** The phase is not finished. What has no number yet says "open".
+**DRAFT, 29 December 2026, 11:40 UTC.** The phase is not finished. What has no number yet says "open".
 
 ## The exit gate, line by line
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1. A background layer names a place, and a cut is found by a mark at most 500 ms from its true position | shown in the pure modules | `BenchAnswerTest`: 500 ms off is right, 520 ms off is a miss. `BenchTitleTest`: the title compiles without a finding |
 | 2. Three layers and a stereo voice in step for ten minutes, drift 0 | shown in computation, **not heard** | one file, decoded once, one tape: the layers cannot drift apart (`BenchTapeTest`, `BenchPlayerTest`, 3000 random commands). The phone is open |
-| 3. Every one of the six instruments solved with the sound off, and by the screen reader alone | open | `BenchWalkTest` (P62.24), `BenchA11yTest` (P62.22) |
+| 3. Every one of the six instruments solved with the sound off, and by the screen reader alone | shown on this computer | `BenchWalkTest` plays all six questions in the real app to the end of the episode four times: with sound, with the phone muted, with closed eyes, and with the files of the bench gone (P62.24). The reader still misses what lies between two seconds: open, P62.22 |
 | 4. The robot plays the fixture on every road, 0 stuck | shown | `BenchTitleTest`: 400 runs end, with and without the bindings; `BenchAnswersTest`: all four forms by answer and by the list |
 | 5. The strip moves without a dropped frame and without an allocation | half | 0 bytes in 200 draws (`BenchBudgetTest`, P62.23). Dropped frames only on a phone |
 
@@ -30,7 +30,20 @@ The numbers of size and speed stand in `phase-62-numbers.md`.
 
 ## The player's walk
 
-Open (P62.24).
+A player who knew nothing went through the whole app. The questions can all be answered on every road, and the words alone carry all six. What went well: "Something behind
+the voice" made him pull the voice down at once, and two rooms that differ explain themselves at the line where they meet. What he stumbled over, and what became of it:
+
+| He met | Now |
+| --- | --- |
+| The open page did not show its question. Our own pictures hid it, because they drew the bar by hand | the page draws the bar itself; the walk asserts it on every bench |
+| After a wrong answer: "No matches found." | open: a sentence of the bench |
+| Whoever goes by the words stops 0.5 s too late, and half a second is the whole tolerance | a stop means the place where the newest words began, for players who get no sound |
+| The reader steps by whole seconds, so what lasts 0.6 s is never said | open (P62.22) |
+| Known hours lay on every question, the brightest thing on the page | open: below the faders where no hour is asked |
+| Nothing said that the head and the three plates can be moved | open |
+| A fader was still down from two questions ago, and the bell was gone with it | open: a new question begins with the whole recording |
+| Without the files there was no picture, no key and no word why | open |
+
 
 ## What was changed because somebody else read it
 
@@ -42,3 +55,7 @@ Open (P62.24).
 | Knocks counted as a cut in the hum | a false trail nobody wrote | only the steady tone itself counts |
 | A phone that cannot play five channels showed a dead key | nothing at all | the words come by themselves |
 | At 200 % letters two times lay over each other | not readable | the beginning alone |
+| A pulled plug left the bench running in silence without a word (AUDIT-3) | "there is nothing behind the voice" | a line says why, and the words come |
+| Two rooms opened with one half empty (AUDIT-3) | two hums that do not touch, the idea of the page lost | they meet at a quiet place of their own |
+| A pause of a quarter of a second gave its sound to the ear and ten milliseconds to the eye (AUDIT-3) | only a listener gets the gift | the words stay until they are read |
+| Pulling the voice down after a sound had passed told its words (AUDIT-3) | an answer nobody had heard | what was hidden as it passed stays hidden |
