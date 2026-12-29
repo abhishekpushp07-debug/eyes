@@ -46,7 +46,9 @@ public class MediaReport internal constructor(
             val lines = title.seasons.flatMap { it.episodes }.associate { it.pack.address to it.sources.refs }
             val episodes =
                 title.compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }.map { pack ->
-                    val open = pack.secondLook().filter { yes.isOpen(pack, it.item) }
+                    // With its earlier answers a question still stands on the log it was asked about, so a yes stays a yes.
+                    val whole = yes.apply(pack).getOrNull() ?: pack
+                    val open = whole.secondLook().filter { yes.isOpen(pack, it.item) }
                     MediaEpisode(pack, lines[pack.address].orEmpty(), open)
                 }
             return of(episodes, MediaWeights(title.assets.files), yes)
