@@ -7,9 +7,77 @@ import studio.apps.evidence.clip.ClipButton
 import studio.apps.evidence.clip.ClipForm
 import studio.apps.evidence.clip.FilmStrip
 import studio.apps.evidence.clip.Handle
+import studio.script.model.ir.Moment
 import studio.ui.phone.media.ImagePoint
 
 class ClipTwinsTest {
+    @Test fun aDelayedConfirmationCannotFollowADismissalBackToTheSameFrame() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change")
+            val old = delayedConfirmation()
+            val staleDraw = queue()
+            val dismiss = described.block()
+            dismiss()
+            val next = described.block()
+            dismiss()
+            assertTrue(buttons().isEmpty())
+            next()
+            val current = delayedConfirmation()
+            assertEquals(null, staleDraw())
+            dismiss()
+            old()
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            current()
+            current()
+            assertEquals(1, confirmations)
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+            assertEquals(if (small) null else 25, engine.stillFrame())
+        }
+    }
+
+    @Test fun aNewVisitRetiresDeliveryEvenBeforeTheOldSurfaceCloses() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change")
+            val old = delayedConfirmation()
+            val fresh = ClipRoute(ClipForm.MOMENT, small, previous = question)
+            fresh.tap("DESCRIPTION", "First change")
+            val current = fresh.delayedConfirmation()
+            old()
+            described.close()
+            old()
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            assertTrue(fresh.sent.isEmpty())
+            current()
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+            assertEquals(if (small) null else 25, fresh.engine.stillFrame())
+        }
+    }
+
+    @Test fun rearmingTheSamePreviewReplacesTheAttemptButRedrawingPreservesIt() {
+        for (form in ClipForm.entries) with(ClipRoute(form, small = false)) {
+            tap("DESCRIPTION", "First change")
+            when (form) {
+                ClipForm.MOMENT -> Unit
+                ClipForm.STRETCH -> tap("FROM", "Second change", "TO")
+                ClipForm.REGION -> tap("Circle")
+            }
+            val old = delayedConfirmation()
+            val shown = checkNotNull(answer.preview)
+            val current = delayedConfirmation()
+            findButton(checkNotNull(queue()()), "ARM")
+            assertTrue(answer.preview === shown)
+            old()
+            assertEquals(0, confirmations)
+            current()
+            old()
+            current()
+            assertEquals(1, confirmations)
+            assertEquals(shown.target, sent.single())
+        }
+    }
+
     @Test fun tapAndDragSendTheSameTargets() {
         for (form in ClipForm.entries) {
             val drag = ClipRoute(form)

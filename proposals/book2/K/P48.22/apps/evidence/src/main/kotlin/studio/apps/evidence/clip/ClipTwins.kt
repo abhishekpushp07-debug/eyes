@@ -9,10 +9,12 @@ internal class ClipTwins(
     viewport: ImagePoint,
     private val nowMs: () -> Long,
     private val timeoutMs: Long,
+    private val dispatch: (() -> Unit) -> Unit = { it() },
 ) {
     private val center = viewport * .5f
     private class Arm(val preview: ClipPreview, val start: Long)
     private var armed: Arm? = null
+    private var pending: Arm? = null
     private var revision = 0L
     val actions = ClipActions()
 
@@ -25,6 +27,7 @@ internal class ClipTwins(
     fun cancel() {
         rebind()
         armed = null
+        pending = null
     }
 
     fun armedFor(shown: ClipPreview): Boolean {
@@ -40,9 +43,17 @@ internal class ClipTwins(
 
     fun press(shown: ClipPreview, second: Boolean, confirm: (ClipPreview) -> Unit) {
         if (second) {
+            val attempt = armed ?: return
             if (!armedFor(shown)) return
             cancel()
-            confirm(shown)
+            // The same preview can be armed again before the host delivers this press.
+            pending = attempt
+            dispatch {
+                if (pending === attempt) {
+                    pending = null
+                    confirm(shown)
+                }
+            }
         } else {
             // Navigation can cancel a first press without replacing the preview.
             cancel()

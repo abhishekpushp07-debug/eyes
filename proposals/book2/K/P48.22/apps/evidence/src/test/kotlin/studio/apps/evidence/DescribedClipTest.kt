@@ -26,7 +26,12 @@ import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.ui.phone.media.ImagePoint
 
-internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = false) {
+internal class ClipRoute @JvmOverloads constructor(
+    form: ClipForm,
+    small: Boolean = true,
+    bad: Boolean = false,
+    previous: ClipQuestion? = null,
+) {
     var now = 0L
     val clip = ClipRef(AssetId("sample"), small, false, 100, 25)
     val engine = FakeVideoEngine { now }
@@ -34,13 +39,16 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
     private val view = ImagePoint(400f, 300f)
     val zoom = ClipZoom(view * 3f, view)
     var clock: () -> Long = { now }
-    private val twins = ClipTwins(StepControls(player), zoom, view, { clock() }, 700)
+    var dispatch: (() -> Unit) -> Unit = { it() }
+    private val twins = ClipTwins(StepControls(player), zoom, view, { clock() }, 700) { dispatch(it) }
     var afterCancel: () -> Unit = {}
-    val answer = ClipQuestion(clip, form).enter {
+    val question = previous ?: ClipQuestion(clip, form)
+    val answer = question.enter {
         twins.cancel()
         afterCancel()
     }
     val sent = mutableListOf<Target>()
+    var confirmations = 0
     val point = RegionId("p")
     var beforeLabel: () -> Unit = {}
     val described = DescribedClip(
@@ -51,7 +59,10 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
             beforeLabel()
             if (bad && it == ClipAction.UP) "Square" else it.name
         },
-    ) { answer.confirmed(it, sent::add) }
+    ) {
+        confirmations++
+        answer.confirmed(it, sent::add)
+    }
 
     fun hit(frame: Int, x: Float, y: Float): RegionId? = when {
         frame !in 0..99 || y != .4f -> null
@@ -63,6 +74,14 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
     fun queue() = described.queueButtons(player.frame(), player.state.value)
     fun buttons() = described.buttons(player.frame(), player.state.value)
     fun tap(vararg labels: String) = labels.forEach { findButton(buttons(), it).activate() }
+
+    fun delayedConfirmation(): () -> Unit {
+        lateinit var deliver: () -> Unit
+        dispatch = { deliver = it }
+        tap("ARM", "CONFIRM")
+        dispatch = { it() }
+        return deliver
+    }
 }
 
 internal fun findButton(nodes: List<ClipButton>, label: String): ClipButton {
