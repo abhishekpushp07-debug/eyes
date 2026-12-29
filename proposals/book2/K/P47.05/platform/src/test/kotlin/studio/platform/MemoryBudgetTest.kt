@@ -47,6 +47,57 @@ class MemoryBudgetTest {
         }
     }
 
+    @Test fun onlyRetainedBytesCanBeSharedAndOnlyTheLastOwnerRefundsThem() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pool = Fake("engine-resources", budget.hardBytes - 16, budget.hardBytes - 16)
+            budget.register(pool)
+            val staged = checkNotNull(budget.tryReserve(pool, 16))
+            assertNull(staged.share())
+            assertTrue(staged.retain(12))
+            val visible = checkNotNull(staged.share())
+            val draw = checkNotNull(visible.share())
+            assertFalse(visible.tryGrow(1))
+            assertFalse(visible.retain(1))
+            val worker = checkNotNull(budget.tryReserve(pool, 4))
+            repeat(2) { visible.release() }
+            assertNull(visible.share())
+            budget.onPressure(PressureLevel.CRITICAL)
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            pool.readsBeforeFailure = 0
+            staged.release()
+            assertThrows(IllegalStateException::class.java) { draw.release() }
+            assertNull(draw.share())
+            assertEquals(12L, draw.bytes)
+            pool.readsBeforeFailure = null
+            assertFalse(worker.tryGrow(1))
+            draw.release()
+            assertTrue(worker.tryGrow(12))
+            repeat(2) { draw.release() }
+            assertFalse(worker.tryGrow(1))
+            worker.release()
+            assertEquals(pool.size, budget.check().remainingBytes)
+            assertEquals(budget.hardBytes, budget.peakBytes)
+        }
+    }
+
+    @Test fun failedCompletionAndCancellationCannotCreateVisibleHandles() {
+        val budget = MemoryBudget(DeviceTier.Mid)
+        val pool = Fake("engine-resources", 0)
+        budget.register(pool)
+        val pin = checkNotNull(budget.tryReserve(pool, 16))
+        pool.readsBeforeFailure = 0
+        assertThrows(IllegalStateException::class.java) { pin.retain(12) }
+        assertNull(pin.share())
+        pool.readsBeforeFailure = null
+        pin.release()
+        val next = checkNotNull(budget.tryReserve(pool, 12))
+        next.cancel()
+        assertNull(next.share())
+        next.release()
+        assertEquals(0L, budget.check().remainingBytes)
+    }
+
     @Test fun tierSharesAndPressureOrderAreIndependentOfRegistrationOrder() {
         val limits = listOf(48L, 96L, 192L, 320L)
         val shares = listOf(1, 2, 4, 5, 6, 6, 8)

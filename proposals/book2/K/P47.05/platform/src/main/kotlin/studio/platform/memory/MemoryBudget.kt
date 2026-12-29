@@ -108,11 +108,11 @@ public class MemoryBudget(tier: DeviceTier) {
     /** Charge before dispatch. Exclude these bytes from [Pool.bytes] for the whole lifetime. */
     public fun tryReserve(pool: Pool, bytes: Long): Reservation? {
         require(bytes > 0L)
-        val pin = Pin(pool)
+        val pin = Pin(Charge(pool))
         return if (pin.tryGrow(bytes)) pin else null
     }
 
-    /** Post all callbacks to the budget owner. One handle per allocation, including retries. */
+    /** Post all callbacks to the budget owner. Reserve once per allocation and share only after retention. */
     public interface Reservation {
         public val bytes: Long
         /** Ask before allocating each additional chunk. A refusal leaves the previous charge intact. */
@@ -121,41 +121,63 @@ public class MemoryBudget(tier: DeviceTier) {
         public fun cancel()
         /** Complete once. If sampling fails, discard the result and release after terminal cleanup. */
         public fun retain(actualBytes: Long): Boolean
-        /** Call only after terminal cleanup and the last reference have both been confirmed. */
+        /** Acquire an independent handle to retained bytes. No new allocation is admitted. */
+        public fun share(): Reservation? = null
+        /** Release this use once. The last owner must confirm physical cleanup before releasing. */
         public fun release()
     }
 
-    private inner class Pin(private val pool: Pool) : Reservation {
-        private var pending = true
-        override var bytes = 0L
+    private class Charge(val pool: Pool) {
+        var holders = 1
+    }
+
+    private enum class PinState { PENDING, RETAINED, CLOSED }
+
+    private inner class Pin(private val charge: Charge, retained: Long = 0L) : Reservation {
+        private var state = if (retained == 0L) PinState.PENDING else PinState.RETAINED
+        override var bytes = retained
             private set
 
         override fun tryGrow(additionalBytes: Long): Boolean =
-            pending && admit(pool, additionalBytes) { account ->
+            state == PinState.PENDING && admit(charge.pool, additionalBytes) { account ->
                 // No caller owns the new capacity until this returns. Finish fallible reads first.
                 sample(additionalBytes)
                 account.reserved += additionalBytes
                 bytes += additionalBytes
             }
 
-        override fun cancel() = exclusive { pending = false }
+        override fun cancel() = exclusive { state = PinState.CLOSED }
 
         override fun retain(actualBytes: Long): Boolean = exclusive {
-            if (!pending) return@exclusive false
+            if (state != PinState.PENDING) return@exclusive false
             require(actualBytes in 1L..bytes)
             settle(actualBytes)
+            state = PinState.RETAINED
             true
         }
 
+        override fun share(): Reservation? = exclusive {
+            if (state != PinState.RETAINED || charge.holders == Int.MAX_VALUE) return@exclusive null
+            Pin(charge, bytes).also { charge.holders++ }
+        }
+
         override fun release() = exclusive {
-            if (bytes > 0L) settle(0L)
+            if (bytes == 0L) return@exclusive
+            if (charge.holders == 1) {
+                settle(0L)
+            } else {
+                // Another owner still holds the entire charge. Nothing to refund or sample yet.
+                state = PinState.CLOSED
+                bytes = 0L
+            }
+            charge.holders--
         }
 
         private fun settle(remaining: Long) {
             // A failed sample may delay the refund, but cannot reopen growth or delivery.
-            pending = false
+            state = PinState.CLOSED
             sample()
-            account(pool).reserved -= bytes - remaining
+            account(charge.pool).reserved -= bytes - remaining
             bytes = remaining
         }
     }

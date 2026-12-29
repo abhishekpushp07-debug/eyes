@@ -1,6 +1,6 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 37 memory tests cover pressure, asynchronous
+Isolated Kotlin/JVM draft for `:platform`. The 39 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for these commands.
 
@@ -74,6 +74,32 @@ the actual texture plan, a synthetic renderer and ordered worker callbacks.
 No native allocation, real memory exhaustion, device measurement or renderer wiring
 is exercised.
 
+## Visible pins during replacement
+
+On a successful upload call `retain(actualBytes)` once. Before publishing the first
+frame, acquire `staged.share()` for the viewer. A null result means the host must
+decline the swap. Each live handle refers to the same allocation. The budget counts
+its size once. Do not add these bytes to the pool's own report. A fresh demand can
+now release the preload handle while the previous frame remains pinned. Acquiring
+another handle permits no growth and performs no upload.
+
+Release the previous viewer handle only after the replacement is visible and its
+predecessor is no longer in use. Keep retired handles until refunds succeed, even
+when a transaction has already published its new frame. The last owner must confirm
+physical teardown first. If sampling fails, the last handle cannot be shared again.
+It retains the entire charge until the owner retries `release()`. Closing the preload
+or repeating a successful refund cannot release the viewer's handle.
+
+Point `h` at the H proposals from `cead93b21ed8c36c5970cc73e04404fee7be0c8d`
+and use the same `texture` as above. Run
+`bash K/P47.05/visible.sh lib build-visible "$h" "$texture"`.
+The joint run adds H P37.04 and H62's P37.17 pressure checks to the preload run.
+Two new swap tests give a Mid worker eight of the last 32 bytes. A new request
+clears staged work while the first frame holds 12 bytes through critical pressure.
+The replacement needs exactly 12 more until publication. Giving the worker one
+extra byte instead forces stills before upload. Physical cleanup, thread handoff,
+production swap transactions and device pressure are still open.
+
 ## Tier limits
 
 | Tier | Soft MiB | Hard MiB |
@@ -128,7 +154,7 @@ Releasing six instead lets all eight stay. The test repeats both cases on every 
 
 1. Call `tryReserve(pool, bytes)` before dispatch. On null, skip the work and keep the fallback.
    The budget adds the charge to the pool's share. Exclude those bytes from `Pool.bytes()`.
-   Use one handle per allocation. Post callbacks, including cleanup, to the same owner.
+   Reserve once per allocation. Post callbacks, including cleanup, to the same owner.
 2. Before allocating extra bytes, ask the handle to `tryGrow`. A refusal or a failed reading
    preserves the previous charge. The budget samples the proposed total before committing
    a reservation or its increase. A failed first attempt leaves no charge to release.
