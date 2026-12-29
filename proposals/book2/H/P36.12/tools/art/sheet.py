@@ -74,7 +74,9 @@ def overlay(regions, size):
     return svg, '<ol>' + ''.join(labels) + '</ol>'
 
 
-def sheet(title, episode, output=None):
+def sheet(title, episode, output=None, expected_lock=None):
+    if expected_lock is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_lock):
+        raise ValueError("expected a lowercase SHA-256 of the reviewed tools.lock")
     root = Path.cwd()
     build = root / "build"
     if {"docs", "titles"}.intersection(p.lower() for p in root.parts) or build.is_symlink():
@@ -108,10 +110,15 @@ def sheet(title, episode, output=None):
             image = read_image(io.BytesIO(data))
             record = stage / "provenance" / folder / (name + ".asset.toml")
             source = "Unverified provenance"
-            if record.exists():
-                meta = tomllib.loads(record.read_text(encoding="utf-8"))
-                if meta["output_sha256"] == hashlib.sha256(data).hexdigest():
-                    source = " · ".join(escape(meta[k]) for k in ("source", "maker", "licence"))
+            meta = tomllib.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
+            if meta.get("lock_sha256") != expected_lock:
+                raise ValueError(f"{name}: intake lock mismatch, check the batch and --expected-lock")
+            if meta.get("output_sha256") == hashlib.sha256(data).hexdigest():
+                credits = [meta.get(k) for k in ("source", "maker", "licence")]
+                if all(isinstance(v, str) and v.strip() for v in credits):
+                    source = " · ".join(map(escape, credits))
+            if expected_lock and source == "Unverified provenance":
+                raise ValueError(f"{name}: check the image bytes and credits before review")
             status = "over budget" if len(data) > 450000 else "within budget"
             info = f"{len(data)} / 450000 bytes · {status}<p>{source}</p>"
             if row.get("depth"):
@@ -146,8 +153,9 @@ if __name__ == "__main__":
     parser.add_argument("title")
     parser.add_argument("episode", type=int)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--expected-lock", help="SHA-256 of reviewed tools.lock for the whole batch")
     args = parser.parse_args()
     try:
-        sheet(args.title, args.episode, args.output)
+        sheet(args.title, args.episode, args.output, args.expected_lock)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError) as error:
         parser.error(str(error))

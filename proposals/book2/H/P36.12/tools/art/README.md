@@ -20,3 +20,11 @@ Only build/mini-e1.html is replaced. Print it locally and keep all inputs and
 outputs out of packs and source control. Missing images show a generic owed
 placeholder. The ordered export, approved placeholders, depth producer and
 owner review of real material remain separate.
+
+For current P36.02 intake, append `--expected-lock "$PIN"` to the sheet command.
+Set PIN independently to the lowercase SHA-256 of the reviewed P36.23 tools.lock.
+Use no flag only for a legacy unpinned batch. A locked sheet requires matching
+pins, actual output hashes and nonblank credits for each present image. Missing
+images remain owed. A failed check leaves the previous page in place. Check the
+command exit status before opening it. The compiler still validates full records.
+The tests also use P36.02 and the existing P36.23 pinned Pillow environment.

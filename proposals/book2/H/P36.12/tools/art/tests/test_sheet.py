@@ -80,3 +80,49 @@ class Review(unittest.TestCase):
         del self.rows[0]['pair']
         self.manifest.write_text(json.dumps(self.rows))
         self.assertIn("half-size", self.invoke().stderr)
+
+    def stage_locked(self):
+        base = SCRIPT.parents[3]
+        pin = hashlib.sha256((base / 'P36.23/tools/art/tools.lock').read_bytes()).hexdigest()
+        image = self.manifest.parent / 'assets/img/e1/c.webp'
+        result = subprocess.run(
+            [sys.executable, '-B', base / 'P36.02/tools/art/intake.py', self.manifest.parent, image,
+             '--as', 'tile', '--by', 'A & B', '--source', 'illustrated', '--licence', 'local'],
+            capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.rows = [dict(self.rows[1], id='tile'), self.rows[-1]]
+        self.manifest.write_text(json.dumps(self.rows))
+        return pin
+
+    def test_locked_intake_and_owed(self):
+        pin = self.stage_locked()
+        result = self.invoke('--expected-lock', pin)
+        self.assertEqual(0, result.returncode, result.stderr)
+        html = self.page.read_text()
+        self.assertIn('illustrated · A &amp; B · local', html)
+        self.assertIn('OWED', html)
+        self.assertNotIn(pin, html)
+
+    def test_locked_batch_cannot_be_downgraded_or_mixed(self):
+        pin = self.stage_locked()
+        self.page.write_text('previous')
+        for args in [[], ['--expected-lock', '0' * 64], ['--expected-lock', 'bad']]:
+            self.assertEqual(2, self.invoke(*args).returncode)
+        self.rows.append(dict(self.rows[0], id='a'))
+        self.manifest.write_text(json.dumps(self.rows))
+        self.assertIn('a: intake lock mismatch', self.invoke('--expected-lock', pin).stderr)
+        self.assertEqual('previous', self.page.read_text())
+
+    def test_locked_batch_requires_current_image_and_credits(self):
+        pin = self.stage_locked()
+        self.page.write_text('previous')
+        record = self.manifest.parent / 'provenance/img/e1/tile.asset.toml'
+        original = record.read_text()
+        record.write_text(original.replace('A & B', ' '))
+        self.assertEqual(2, self.invoke('--expected-lock', pin).returncode)
+        record.write_text(original)
+        Image.new('RGB', (4, 4)).save(self.manifest.parent / 'assets/img/e1/tile.webp')
+        self.assertIn('image bytes', self.invoke('--expected-lock', pin).stderr)
+        record.unlink()
+        self.assertEqual(2, self.invoke('--expected-lock', pin).returncode)
+        self.assertEqual('previous', self.page.read_text())
