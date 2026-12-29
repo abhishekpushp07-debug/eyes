@@ -3,6 +3,7 @@ package studio.script.compiler.check
 import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.bench
 import studio.script.compiler.bind.invalid
@@ -91,6 +92,13 @@ internal class EpisodeSound(
         problems.add(invalid(ref, message, ProblemCode.BIND_BENCH_INVALID))
     }
 
+    /** He can still open it from its note, so it is no fault, but the writer may have meant to ask. */
+    fun hint(sound: Recording) {
+        val said = "No question is about '${sound.note}'. The player opens it only if he pulls the handle of its note"
+        val here = at("bench[${sound.index}].note")
+        problems.add(Problem(ProblemCode.BIND_BENCH_INVALID, Severity.WARNING, said, here))
+    }
+
     private fun recording(sound: Recording) {
         val note = sound.note
         val here = at("bench[${sound.index}].note")
@@ -123,10 +131,30 @@ internal class EpisodeSound(
                 "'${mark.id}' ends at ${mark.to} s, and '${sound.note}' at ${seconds(end)} s"
             }
 
+            swapped(sound, made) -> {
+                "'${mark.id}' is written on the ${mark.side} side of '${sound.note}', and there the other one is louder"
+            }
+
             else -> {
                 null
             }
         }
+    }
+
+    /** He who reads would get one side and he who listens the other, and one of the two could never answer. */
+    private fun swapped(
+        sound: Recording,
+        mark: SoundMark,
+    ): Boolean {
+        val written = sound.bench.side(mark)
+        val other =
+            when (written) {
+                SoundSide.LEFT -> SoundSide.RIGHT
+                SoundSide.RIGHT -> SoundSide.LEFT
+                SoundSide.MIDDLE -> return false
+            }
+        val layer = sound.measured.layers.first { it.kind == sound.bench.layer(mark)?.kind }
+        return layer.louder(other, mark) > layer.louder(written, mark)
     }
 
     /** Somebody who hears nothing must meet every layer in words, but not before he looks for them. */

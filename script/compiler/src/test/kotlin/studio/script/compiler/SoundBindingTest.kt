@@ -7,6 +7,7 @@ import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.SoundTitle.Companion.ATTIC
@@ -134,6 +135,23 @@ internal class SoundBindingTest {
         refused("'attic' has no layer ROOM on the LEFT side", "third", mark("third", 1.0, 2.0, "ROOM\"\nside = \"LEFT"))
     }
 
+    /** Swapped by hand both voices still have a layer, a side and an answer: only the sound itself knows better. */
+    @Test
+    fun aVoiceIsWrittenOnTheSideFromWhichItComes() {
+        val swapped = BINDING.replace("LEFT", "OTHER").replace("RIGHT", "LEFT").replace("OTHER", "RIGHT")
+        val faults = faults(binding = swapped)
+        val told = listOf("low" to "RIGHT", "high" to "LEFT")
+        assertEquals(
+            told.map { (id, side) ->
+                "'$id' is written on the $side side of 'attic', and there the other one is louder"
+            },
+            faults.map { it.message },
+        )
+        val lines = faults.map { swapped.lines()[assertNotNull(it.ref).line - 1] }
+        assertEquals(told.map { (id, _) -> "id = \"$id\"" }, lines)
+        assertEquals(emptyList(), faults(binding = changed("to = 6.1", "to = 7.0")), "a mark may reach over a little")
+    }
+
     @Test
     fun aMarkNeverSaysTheAnswer() {
         val telling = changed("A long high tone", "Near the END, a tone")
@@ -181,7 +199,8 @@ internal class SoundBindingTest {
         val faults = faults(binding = whole).map { it.message }
         assertTrue(faults.any { "'whistle' answers a question. Give it the layer it is in" in it }, "$faults")
         assertTrue(faults.any { "The layer BEHIND of 'attic' has no words that could ever become clear" in it })
-        refused("No mark is on the LEFT side", "From which", changed("side = \"LEFT\"", "side = \"RIGHT\""))
+        val behind = changed("layer = \"VOICE\"\nside = \"LEFT\"", "layer = \"BEHIND\"")
+        refused("No mark is on the LEFT side", "From which", behind)
     }
 
     @Test
@@ -259,6 +278,16 @@ internal class SoundBindingTest {
         refused("answered by recording(...)", "Which one", changed("recording(stair)", "recording(attic)"))
         val open = changed("[[choice.option]]\nat = \"16.12\"\ntargets = [\"time(16.12, 16.12)\"]\n", "")
         refused("lays the whole list open", "When did", open)
+    }
+
+    /** Not wrong: he may still open it from its note. But whoever wrote it may have forgotten to ask. */
+    @Test
+    fun aBenchWithoutAQuestionIsNamedAndStopsNobody() {
+        val asked = changed("recording(porch)", "recording(attic)")
+        val hint = faults(binding = asked).single()
+        assertEquals(Severity.WARNING, hint.severity)
+        assertContains(hint.message, "No question is about 'porch'")
+        assertContains(asked.lines()[assertNotNull(hint.ref).line - 1], "porch")
     }
 
     @Test
