@@ -49,14 +49,14 @@ internal class SittingReaderTest {
     private val first =
         sitting(FROM, UNTIL, listOf(Sitting.Move(EXHIBIT, MoveKind.EXHIBIT))).copy(
             degrees = degrees,
-            floors = listOf(Sitting.Floor(SECOND_LINE, nell), Sitting.Floor(WINDOW, ash), Sitting.Floor(ORDER, chair)),
+            floors = listOf(Sitting.Floor(FIRST_LINE, nell), Sitting.Floor(WINDOW, ash), Sitting.Floor(ORDER, chair)),
         )
     private val sittings = mapOf("first" to first, "second" to sitting(AGAIN, END).copy(degrees = degrees))
     private val room = room()
 
     private fun room() = Room(ops, listOf(ask(SHOWN), ask(AFTER)), sittings = sittings)
 
-    private fun Room.view(revealed: Int = world.seq) = SittingBook(pack).view(frame(revealed))
+    private fun SittingView.words() = record.lines.filter { it.mark == null }.map { it.text }
 
     private fun Room.answer(option: Int) = play(Input.Choose(assertNotNull(world.pending.interaction), option))
 
@@ -86,11 +86,11 @@ internal class SittingReaderTest {
                 val now = assertNotNull(room.view(row(it)))
                 now.speaker to now.floor
             }
-        assertEquals(listOf(chair to null, nell to nell, chair to ash, chair to chair), seen)
+        assertEquals(listOf(chair to nell, nell to ash, chair to ash, chair to chair), seen)
     }
 
     @Test
-    fun anOpenWindowIsAMoveAndGivesTheFloor() {
+    fun aWindowThatShutsTakesTheMoveAndNothingElse() {
         val open = assertNotNull(room.view())
         assertEquals(MoveKind.EXHIBIT to EXHIBIT, open.move?.let { it.kind to it.ask })
         assertEquals(ash, open.floor)
@@ -98,8 +98,8 @@ internal class SittingReaderTest {
         val closed = assertNotNull(room.view(row("I closed")))
         assertNull(closed.move)
         assertNull(closed.outcome)
-        assertEquals(open.record.lines.map { it.text }, closed.record.lines.map { it.text })
-        assertEquals(open.speaker, closed.speaker)
+        assertEquals(open.words(), closed.words())
+        assertEquals(open.speaker to open.floor, closed.speaker to closed.floor)
     }
 
     @Test
@@ -117,12 +117,7 @@ internal class SittingReaderTest {
             )
             val done = assertNotNull(other.view())
             assertEquals(words, done.outcome)
-            assertEquals(
-                listOf("Enough.", "This is my order.", words),
-                done.record.lines
-                    .drop(FROM)
-                    .map { it.text },
-            )
+            assertEquals(listOf("Enough.", "This is my order.", words), done.words().drop(FROM))
         }
     }
 
@@ -185,7 +180,7 @@ internal class SittingReaderTest {
         const val SHOWN = "SHOWN"
         const val AFTER = "AFTER"
         const val FROM = 2
-        const val SECOND_LINE = 4
+        const val FIRST_LINE = 3
         const val WINDOW = 5
         const val ORDER = 7
         const val UNTIL = 8

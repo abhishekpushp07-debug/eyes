@@ -14,7 +14,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.story.Sitting
 
-/** One line of the record and the row it was taken from. */
+/** One line of the record and the row it was taken from, or before which something was done. */
 internal data class RecordLine(
     val seq: Int,
     val line: WrittenPaper.Line,
@@ -62,9 +62,15 @@ internal fun List<RecordLine>.onPaper(): PersistentList<WrittenPaper.Line> {
     return map { (_, line) ->
         val time = line.at?.takeIf { it != last }
         last = time ?: last
-        WrittenPaper.Line(line.text, line.by, time, line.struck, line.says)
+        line.with(at = time)
     }.toPersistentList()
 }
+
+internal fun WrittenPaper.Line.with(
+    at: StoryInstant? = this.at,
+    struck: Boolean = this.struck,
+    mark: String? = this.mark,
+): WrittenPaper.Line = WrittenPaper.Line(text, by, at, struck, says, mark)
 
 /** A voice note or a picture is named, with its caption. What its transcript holds is not on the screen, so it is not here. */
 internal fun Item.Bubble.shownWords(words: Lexicon): String =
