@@ -16,6 +16,8 @@ label and compares them with the stricter limits. These inputs test the harness 
 
 - P49.02 cold cache for six synthetic inputs, then edit and rebuild just the second input.
   Start the incremental clock after the file save, as in P49.02. Lowering combines neutral bytes.
+  Both timings include verification of pack order and every output byte against the expected
+  edit, including the five reused packs. A stale result cannot earn a fast timing.
   No actual parser, compiler pipeline or title.
 - P49.05 route to the final reveal on a 64-state chain. P49.21 reaches all 64 sites.
 - P49.15 report assembly over synthetic successful producers and P49.12 pace. The fixture

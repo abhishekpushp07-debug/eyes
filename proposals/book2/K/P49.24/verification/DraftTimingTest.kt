@@ -7,6 +7,7 @@ import StoryboardView
 import java.awt.image.BufferedImage
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Rule
@@ -28,7 +29,7 @@ class DraftTimingTest {
         val manifest = file("m")
         val cast = file("c")
         val episodes = (1..6).map { EpisodeSource("$it", file("s$it"), file("b$it")) }
-        fun compile(vararg expected: String) {
+        fun compile(edited: Boolean) {
             val changed = mutableListOf<String>()
             val packs = CompileCache(File(temp.root, "packs"), "test").build(
                 manifest, cast, episodes,
@@ -38,8 +39,13 @@ class DraftTimingTest {
                 },
                 checkSeason = { assertEquals(episodes.size, it.size) },
             )
-            assertEquals(expected.toList(), changed)
-            assertEquals(episodes.size, packs.size)
+            val ids = episodes.map { it.id }
+            assertEquals(if (edited) listOf("2") else ids, changed)
+            assertEquals(ids, packs.keys.toList())
+            for (id in ids) {
+                val script = if (edited && id == "2") "r2" else "s$id"
+                assertContentEquals("${script}b$id".encodeToByteArray(), packs.getValue(id), "episode $id")
+            }
         }
 
         val lines = 1..64
@@ -66,8 +72,8 @@ class DraftTimingTest {
         val view = StoryboardView("en", "test", "test")
         val ns = timeTools(prepare = { if (it == Tool.INCREMENTAL) episodes[1].script.writeText("r2") }) { tool ->
             when (tool) {
-                Tool.CLEAN -> compile("1", "2", "3", "4", "5", "6")
-                Tool.INCREMENTAL -> compile("2")
+                Tool.CLEAN -> compile(edited = false)
+                Tool.INCREMENTAL -> compile(edited = true)
                 Tool.ROUTE -> {
                     val route = RouteFinder.to(pack, lines.last, null)
                     check(route is RouteResult.Found)
