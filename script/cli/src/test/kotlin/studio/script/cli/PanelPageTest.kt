@@ -81,14 +81,7 @@ class PanelPageTest {
         assertContains(all, "9 opened it, 7 finished it</p><p class=soft>the next one tonight? 1 yes</p>")
         assertEquals(linked(all), linked(all).filter { "id=\"$it\"" in all }.toSet())
         assertFalse("The road of" in all)
-        folder
-            .toFile()
-            .listFiles()
-            .orEmpty()
-            .filter { "player" in it.name }
-            .sorted()
-            .drop(FOUR)
-            .forEach { it.delete() }
+        filesOf("player").sorted().drop(FOUR).forEach { it.delete() }
         val four = evening.write()
         assertContains(four, "4 players")
         assertFalse(Regex("[0-9] of|who came|opened it").containsMatchIn(four), "a number over four players")
@@ -99,6 +92,19 @@ class PanelPageTest {
         repeat(FOUR) { evening.player("1, stop, ^Please tell me, DAY") }
         evening.player("1, stop, Please tell me, DAY")
         assertContains(evening.write(), "line 12: 5 of the 5 who came that far.")
+    }
+
+    @Test
+    fun thePageSaysHowOldTheFilesAreAndCallsNobodyGoneForIt() {
+        repeat(FOUR) { evening.player("30, left, Search the old") }
+        evening.player("30, left, Search the old", handed = SIXTEEN)
+        val old = evening.write()
+        val days = listOf(SIXTEEN, NONE).map { PanelDay(evening.today - it).spoken() }
+        assertContains(old, "Files handed in: ${days.first()} (1), ${days.last()} (4). What they did since then")
+        assertContains(old, "5 of the 5 who came that far")
+        filesOf("player").forEach { it.delete() }
+        repeat(FOUR.inc()) { evening.player("30, left, Search the old", handed = THIRTY) }
+        assertFalse("never came back" in evening.write(), "his file is as old as his last evening")
     }
 
     private fun linked(all: String) = Regex("href=\"#(.*?)\"").findAll(all).map { it.groupValues.last() }.toSet()
@@ -139,6 +145,32 @@ class PanelPageTest {
         val all = evening.roadOf("<i>Quartz")
         assertContains(all, "The road of &lt;i&gt;Quartz")
         assertFalse("<i>Q" in all)
+    }
+
+    /** A road tells his answers in the writer's own words, and the writer may have written `<` or `&`. */
+    @Test
+    fun aRoadTellsAnAnswerAsText() {
+        for (name in listOf("e1.story", "e1.bind.toml")) {
+            val file = title.resolve("seasons/s1/$name")
+            Files.writeString(file, Files.readString(file).replace("Cart B", "Cart <b>B</b> & Co"))
+        }
+        val road = evening.roadOf("Quartz")
+        assertFalse("<b>B" in road)
+        assertContains(road, "chose “Cart &lt;b&gt;B&lt;/b&gt; &amp; Co”")
+    }
+
+    /** The sheet of an older build is a file in a folder, and whatever stands in it is not trusted either. */
+    @Test
+    fun aSheetThatWasChangedByHandIsShownAsText() {
+        evening.nine()
+        evening.write()
+        val sheet = folder.resolve(evening.sheet.file)
+        Files.writeString(sheet, Files.readString(sheet).replace("\t23:", "\t<b>23:"))
+        val script = title.resolve("seasons/s1/e1.story")
+        Files.writeString(script, Files.readString(script) + "\n23:59 Nell: Are you there?\n")
+        val all = evening.write()
+        assertContains(all, "&lt;b&gt;23:")
+        assertFalse("<b>23:" in all)
     }
 
     private fun PanelEvening.roadOf(name: String): String {
@@ -198,12 +230,7 @@ class PanelPageTest {
         assertContains(all, "As it was in an earlier build.")
         assertContains(all, "<q>23:50 Nell: Someone just returned the book we lost last year.</q>")
         assertFalse(new in all, "nobody has played the new script yet")
-        folder
-            .toFile()
-            .listFiles()
-            .orEmpty()
-            .filter { ScriptSheet.NAME in it.name }
-            .forEach { it.delete() }
+        filesOf(ScriptSheet.NAME).forEach { it.delete() }
         val lost = evening.write()
         assertContains(lost, "From an unknown build")
         assertContains(lost, "in episode 1, step 13")
@@ -240,6 +267,13 @@ class PanelPageTest {
         assertFalse(Files.exists(folder.resolve(PanelFolder.PAGE)))
     }
 
+    private fun filesOf(name: String) =
+        folder
+            .toFile()
+            .listFiles()
+            .orEmpty()
+            .filter { name in it.name }
+
     private fun until(done: () -> Boolean) {
         val end = System.nanoTime() + MINUTE * NANOS.toLong()
         while (!done()) {
@@ -249,10 +283,12 @@ class PanelPageTest {
     }
 
     private companion object {
+        const val NONE = 0
         const val FIRST = 1
         const val THREE = 3
         const val FOUR = 4
         const val SIXTEEN = 16
+        const val THIRTY = 30
         const val MINUTE = 60
         const val NANOS = 1e9
         const val PAUSE_MS = 20L

@@ -29,6 +29,7 @@ private const val EDITION = 7
 private const val LAST_LINE = 56
 private const val TODAY = 30
 private const val ASKED = 1
+private const val NOBODY = 0
 private const val LONG_AGO = "16 left 6"
 private const val YESTERDAY_IT_WAS_TOO_EARLY = "17 left 6"
 
@@ -41,7 +42,7 @@ class PanelReportTest {
         yes: PanelYes = this.yes,
     ): PanelFile {
         val mark = BuildMark.create(ByteArray(BuildMark.LENGTH).also(random::nextBytes))
-        return PanelFile(mark, yes, road.split(", ").map(::record))
+        return PanelFile(mark, yes, road.split(", ").map(::record), paper = PanelPaper(PanelDay(TODAY)))
     }
 
     private fun record(text: String): PanelRecord {
@@ -60,7 +61,7 @@ class PanelReportTest {
         }
     }
 
-    private fun report(files: List<PanelFile>) = PanelReport.of(files, PanelDay(TODAY))
+    private fun report(files: List<PanelFile>) = PanelReport.of(files)
 
     private fun PanelReport.byLine() = lines.entries.associate { (at, counts) -> at.line to counts.toString() }
 
@@ -155,6 +156,81 @@ class PanelReportTest {
         val stopped = List(GroupCounts.SMALLEST) { player("1 stop 40 day, 2 finished 56") }
         val report = report(stopped + player("2 finished 30"))
         assertEquals(listOf("6: {ANY=5, DAY=5}"), report.byLine().values.toList())
+    }
+
+    /** He took his yes back and deleted his page. That file knows nothing any more, and it is still his last word. */
+    @Test
+    fun aYesThatWasTakenBackAndErasedHolds() {
+        val files = TWELVE.map { player(it, yes.copy(road = ASKED)) }
+        val empty = files.first().copy(yes = PanelYes(ASKED), records = emptyList())
+        val report = report(files + empty)
+        assertEquals(files.drop(ASKED).map { it.mark }, report.roads.map { it.mark })
+        assertTrue(
+            report.episodes.values
+                .single()
+                .toString()
+                .startsWith("11: "),
+        )
+    }
+
+    /** In which order the files lie there says nothing: that is only the time of a file, and it changes with every copy. */
+    @Test
+    fun theLastThingHeSaidHoldsInBothOrdersOfHisFiles() {
+        val others = TWELVE.drop(ASKED).map { player(it) }
+        val old = player(TWELVE.first(), PanelYes(ASKED, ASKED, ASKED, PanelDay(ASKED)))
+        val no = PanelYes(ASKED, day = PanelDay(TODAY))
+        val erased = old.copy(yes = no, records = emptyList())
+        val sameDay = old.copy(yes = old.yes.copy(counts = null))
+        val undated = old.copy(yes = PanelYes(ASKED))
+        for ((last, isIn) in listOf(erased to false, old.copy(yes = no) to false, sameDay to false, undated to true)) {
+            for (his in listOf(listOf(old, last), listOf(last, old))) {
+                val report = report(others + his)
+                val everybody = (others + his).distinctBy { it.mark }.size - if (isIn) NOBODY else ASKED
+                assertEquals(
+                    everybody,
+                    report.episodes.values
+                        .single()
+                        ?.players,
+                    "$last",
+                )
+                assertEquals(everybody, report.handed.size)
+                assertEquals(isIn, report.roads.any { it.mark == old.mark })
+                assertEquals(listOf(old.mark).filter { isIn }, report.roads.map { it.mark })
+            }
+        }
+        val again = old.copy(yes = old.yes.copy(day = PanelDay(TODAY)))
+        assertEquals(
+            TWELVE.size,
+            report(others + old.copy(yes = no.copy(day = PanelDay(LAST_LINE - TODAY))) + again).handed.size,
+        )
+    }
+
+    @Test
+    fun whatHeDeletedAndUntickedSinceIsNoLongerThere() {
+        val said = PanelWords(record("1 left 18").at, PanelDay(ASKED), "gravel", ticked = true)
+        val old =
+            player(
+                TWELVE.last(),
+                yes.copy(road = ASKED),
+            ).copy(words = listOf(said), paper = PanelPaper(PanelDay(ASKED)))
+        val new = old.copy(records = emptyList(), words = emptyList(), paper = PanelPaper(PanelDay(TODAY)))
+        assertEquals(listOf(said), report(listOf(old)).words)
+        for (his in listOf(listOf(old, new), listOf(new, old))) {
+            assertEquals(emptyList(), report(his).words)
+            assertEquals(emptyList(), report(his).roads.single().records)
+        }
+    }
+
+    @Test
+    fun nobodyIsGoneBecauseHisFileIsOld() {
+        val gone = List(GroupCounts.SMALLEST) { player(LONG_AGO) }
+        for (handed in listOf(null, PanelDay(TODAY - ASKED))) {
+            val report = report(gone.map { it.copy(paper = PanelPaper(handed)) })
+            assertEquals(emptyMap(), report.lines, "handed in on $handed")
+            assertEquals(List(GroupCounts.SMALLEST) { handed }, report.handed)
+        }
+        val asked = gone.map { it.copy(paper = PanelPaper(PanelDay(ASKED))) } + gone
+        assertEquals(listOf("5: {SILENT=5, ANY=5}"), report(asked).byLine().values.toList())
     }
 
     @Test

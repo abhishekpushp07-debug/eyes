@@ -43,6 +43,8 @@ class PanelFileTest {
     fun everyKindIsWrittenAndReadBack() {
         assertEquals(PanelRecord::class.java.permittedSubclasses.toSet(), everyKind.map { it.javaClass }.toSet())
         assertEquals(file, PanelFile.read(file.text()))
+        val handed = file.copy(yes = yes.copy(day = day), paper = PanelPaper(day))
+        assertEquals(handed, PanelFile.read(handed.text(day)))
         val grown = everyKind.fold(file.copy(records = emptyList()).text()) { text, next -> text + file.lineFor(next) }
         assertEquals(file, PanelFile.read(grown))
         assertEquals(

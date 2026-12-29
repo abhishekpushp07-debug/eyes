@@ -17,7 +17,7 @@ class PanelDeskTest {
     val disk: TemporaryFolder = TemporaryFolder()
 
     private val mark = mark(ONE)
-    private val yes = PanelYes(promise = ONE, counts = ONE)
+    private val yes = PanelYes(promise = ONE, counts = ONE, day = PanelDay(SOME_DAY))
     private val folder by lazy { File(disk.root, "panel") }
     private val drawer by lazy { File(folder, mark.value) }
     private var clock = PanelNow(PanelDay(SOME_DAY), EVENING)
