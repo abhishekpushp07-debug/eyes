@@ -50,11 +50,32 @@ class ReturningPlayer(
         private val ticket = generation
         private var closed = false
         private var claimed = false
-        val active get() = !closed && ticket === generation
+        private var settings: Any? = null
+        private var view = Any()
+        private val live get() = !closed && ticket === generation
+        val active get() = live && settings == null
+        val presentation get() = view.takeIf { active }
         val available get() = active && !claimed && !demonstrated
 
-        /** A coach or reader callback can synchronously close this occurrence or reset the player. */
-        inline fun whileActive(action: () -> Boolean): Boolean = active && action() && active
+        /** A callback can leave and return to the same prompt before it finishes. */
+        inline fun whileActive(action: () -> Boolean): Boolean {
+            val before = presentation ?: return false
+            return action() && presentation === before
+        }
+
+        /** Suspend question controls. Only this settings opening can return to them. */
+        fun openSettings(): Any? {
+            if (!active) return null
+            return Any().also { settings = it }
+        }
+
+        fun returnFromSettings(opening: Any, replay: Boolean): Boolean {
+            if (!live || settings !== opening) return false
+            if (replay) resetShown()
+            view = Any()
+            settings = null
+            return true
+        }
 
         fun claim(stuck: Int): Boolean {
             require(stuck in 0..3)
@@ -66,9 +87,13 @@ class ReturningPlayer(
         /** Reset the player's shown flags without spending another allowance or replaying this mark twice. */
         fun showAgain(): Boolean {
             if (!active) return false
+            resetShown()
+            return true
+        }
+
+        private fun resetShown() {
             book.showAgain()
             demonstrated = false
-            return true
         }
 
         fun close() {

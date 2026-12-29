@@ -9,6 +9,35 @@ import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.SkillBook
 import studio.ui.phone.guide.SkillEvent
 
+private fun settingsReturn(first: SkillBook, second: SkillBook) {
+    val player = ReturningPlayer(true, emptySet()) { error("No import") }
+    val skill = Skill.Search
+    first.record(skill, SkillEvent.DoneUnaided)
+    first.record(skill, SkillEvent.Demonstrated)
+    val prompt = player.open(second, skill)
+    val original = checkNotNull(prompt.presentation)
+    val once = checkNotNull(prompt.openSettings())
+    check(prompt.presentation == null && prompt.openSettings() == null && !prompt.claim(3) && !prompt.showAgain())
+    check(!prompt.returnFromSettings(Any(), replay = true) && !prompt.active)
+    check(prompt.returnFromSettings(once, replay = false) && prompt.presentation !== original && !prompt.available)
+    check(!prompt.whileActive {
+        val twice = checkNotNull(prompt.openSettings())
+        check(!prompt.returnFromSettings(once, replay = true) && first.progress(skill).shown)
+        prompt.returnFromSettings(twice, replay = true)
+    })
+    check(prompt.returning && !prompt.firstUse && prompt.available && !prompt.claim(1))
+    check(first.progress(skill).doneUnaided && !first.progress(skill).shown && prompt.claim(2))
+    val retired = checkNotNull(prompt.openSettings())
+    player.storyReset()
+    val next = player.open(first, skill)
+    val current = checkNotNull(next.openSettings())
+    check(!prompt.returnFromSettings(retired, replay = true) && !next.returnFromSettings(retired, replay = true))
+    check(second.progress(skill).shown && next.returnFromSettings(current, replay = false) && !next.available)
+    val pending = checkNotNull(next.openSettings())
+    player.forget(first)
+    check(!next.returnFromSettings(pending, replay = true) && player.known(second).isEmpty())
+}
+
 fun main() {
     val dir = Files.createTempDirectory("returning").toFile()
     try {
@@ -16,6 +45,7 @@ fun main() {
         val existing = ReturningPlayer(true, setOf(1, 2)) { error("present even when empty") }
         val a = book("A")
         val b = book("B")
+        settingsReturn(a, b)
         check(existing.known(a).isEmpty())
         a.record(Skill.Compare, SkillEvent.DoneUnaided)
         a.record(Skill.Proof, SkillEvent.Demonstrated)
@@ -88,5 +118,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.20 two titles, one mixed primary, two story resets, replay, close, three inferred skills, nested forget")
+    println("P40.20 two titles, five settings visits, mixed primary, replay, three inferred skills, reset and forget")
 }

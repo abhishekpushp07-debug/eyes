@@ -34,8 +34,17 @@ prompt.whileActive {
 }
 ```
 
-Send a settings replay to `prompt.showAgain()` while open. This clears shown
-flags across this player's titles. An untouched returning prompt can now
+Keep the prompt when visiting settings. Take the token from
+`prompt.openSettings()` before suspending the presenter. While covered,
+the prompt has no active presentation. Call
+`prompt.returnFromSettings(token, replay)` once, with the committed replay
+request for that opening. A reset, a closed prompt or an old token refuses
+the return. On success rebuild controls with the new `prompt.presentation`
+identity and the latest guidance setting. Keep the original policy and
+foreground time. Never count the interval in settings as idle time.
+
+For immediate replay outside a settings visit use `prompt.showAgain()`.
+Replay clears shown flags across this player's titles. An untouched returning prompt can now
 show the mark from level two. Its allowance and any previous dismissal
 stay fixed. Use `book.showAgain()` between prompts. Close both the prompt
 and policy on exit. On a story reset call `player.storyReset()` once on the
@@ -45,8 +54,9 @@ reset. Calling the book directly bypasses prompt retirement. Other owners
 do not share this in-memory lifetime. Supply the current guidance each frame.
 
 Use the same prompt for P40.22. Recheck after each callback, before the next
-side effect. The guard drops a result if that callback closed or reset the
-prompt. It cannot undo work already accepted by a writer.
+side effect. The guard drops a result if that callback closed, reset or
+covered the prompt. Keep any positive writer receipt even when a callback
+opened settings before returning.
 
 The P40.12 hub owns the install receipt independently of both reset paths.
 Persisting inferred knowledge across process death, restoring the actual
