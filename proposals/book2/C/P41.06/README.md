@@ -15,7 +15,8 @@ Pass the combined screenshot registry IDs and the small phone's viewport in pixe
 and density to auditLargeText. Render every requested scene at the supplied scale.
 Return actual capture metadata, all nodes in one unscrolled coordinate space,
 the measured vertical scroll range and the primary control ID. Include the native
-overflow flag for every text node. Mark required horizontal scrolling explicitly.
+overflow flag for every text node. Text must occupy a nonempty rectangle within
+the scrollable content. It may span more than one viewport. Mark required horizontal scrolling explicitly.
 Only a picture pan gets an exemption. The primary control must fit fully in the
 viewport at some vertical offset. The host accounts for insets and obstructions.
 
@@ -28,9 +29,13 @@ An optional UTF-8 exceptions file takes one
 scene ID, a tab and a reason per line. Excused scenes still render and retain
 their violations. Duplicate or unknown IDs and blank reasons fail.
 
-Seven synthetic scenes use a 320 × 568 dp fixture at one pixel per dp, Java2D
-text metrics from P41.05 and a single scrolling column. Six use P41.04 settings
-rows and the seventh combines a pin, a bubble and two decisions. The last control
-is primary. Separate boundary tests use two pixels per dp. The two production
+Seven synthetic scenes run at 320 × 568 and 224 × 568 dp at one pixel per dp,
+with JDK 21 Java2D metrics and a single scrolling column. Six use P41.04 settings
+rows and the seventh combines a pin, a bubble and two decisions. In settings
+the label and value form the tap target. Explanations are separately measured
+text and remain part of the control's spoken description. The last control
+is primary. Each scene first renders at the saved 125% size, then reflows after
+the phone switches to 200% and bold. The settings fixture checks the saved size
+on reopening. Separate boundary tests use two pixels per dp. The two production
 registries, canonical small phone, Android captures, nested scrolling, overlays
 and actual reachability remain unverified.

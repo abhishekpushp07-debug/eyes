@@ -2,6 +2,7 @@ package studio.app.audit
 
 import java.nio.file.Files
 import studio.platform.a11y.ComfortSnapshot
+import studio.platform.settings.TextScale
 import studio.ui.hub.fixture
 import studio.ui.hub.settings.Opener
 import studio.ui.hub.settings.Section
@@ -11,19 +12,19 @@ import studio.ui.testkit.audit.*
 
 private val small = AuditPhone(320, 568, 1f)
 
-private fun stack(phone: AuditPhone, scale: Float, blocks: List<Block>, firstControl: Int = 0): AuditLayout {
+private fun stack(phone: AuditPhone, scale: Float, blocks: List<Pair<Block, Boolean>>): AuditLayout {
     var top = 0
-    val nodes = blocks.mapIndexed { index, block ->
+    val nodes = blocks.mapIndexed { index, (block, clickable) ->
         val clipped = block.lines.any {
             it.x < 0 || it.x + it.width > block.width ||
                 it.baseline < it.ascent || it.baseline + it.descent > block.height
         }
         val bottom = top + block.height + 24
-        val node = AuditNode("row$index", 24, top, 24 + block.width, bottom, index >= firstControl, clipped)
+        val node = AuditNode("row$index", 24, top, 24 + block.width, bottom, clickable, clipped)
         top = bottom
         node
     }
-    return AuditLayout(phone, scale, maxOf(0, top - phone.height), nodes.last().id, nodes)
+    return AuditLayout(phone, scale, maxOf(0, top - phone.height), nodes.last { it.clickable }.id, nodes)
 }
 
 private fun regressions() {
@@ -42,6 +43,12 @@ private fun regressions() {
     fun changed(node: AuditNode) = base.copy(nodes = base.nodes.map { if (it.id == node.id) node else it })
 
     run(base).assertPassed()
+    val label = AuditNode("label", 0, 96, 100, 1196, visualOverflow = false)
+    run(base.copy(nodes = base.nodes + label)).assertPassed()
+    for (clipped in listOf(label.copy(bottom = 1197), label.copy(top = -1), label.copy(right = 0),
+        label.copy(bottom = 96))) {
+        reject(base.copy(nodes = base.nodes + clipped), "label text outside scroll range")
+    }
     reject(changed(first.copy(visualOverflow = true)), "first text overflow")
     reject(changed(first.copy(right = 95)), "first width below 48 dp")
     reject(changed(first.copy(bottom = 95)), "first height below 48 dp")
@@ -78,7 +85,8 @@ private fun regressions() {
         val entry = "sample\tSynthetic negative control"
         val waived = withException(entry)
         waived.assertPassed()
-        check(waived.exceptions.size == 1 && waived.violations.getValue("sample") == listOf(unreachable))
+        check(waived.exceptions.size == 1 && waived.violations.getValue("sample") ==
+            listOf("primary text outside scroll range", unreachable))
         val partial = withException(entry, listOf("sample", "another"))
         check(runCatching { (partial.exceptions as MutableMap)["another"] = "bypass" }.isFailure)
         check(runCatching { (partial.violations as MutableMap).clear() }.isFailure)
@@ -92,42 +100,65 @@ private fun regressions() {
     }
 }
 
-fun main() = fixture(Opener.Hub) { home, phone, _, _, _ ->
+fun main() = fixture(Opener.Hub) { home, phone, store, applied, _ ->
     val type = jvmType()
     val pages = listOf(Section.Reading, Section.Sound, Section.Motion, Section.Time, Section.Touch)
     val ids = listOf("Choices", "Home") + pages.map { it.name }
-    val seen = mutableListOf<String>()
-    val report = auditLargeText(ids, small) { scene, viewport, scale ->
-        seen += scene
-        check(viewport == small && scale == 2f)
-        val width = viewport.width - 48
-        if (scene == "Choices") {
-            stack(viewport, scale, listOf(
-                type.text("Pinned sample\nABCDEFGHIJKL", 192, scale, true),
-                type.bubble("Sample preview text for a narrow display", 160, width, scale),
-                type.row("Next action", "Choose option", width, scale),
-                type.row("Other action", "Second option", width, scale)
-            ), firstControl = 2)
-        } else {
-            phone.value = ComfortSnapshot(fontScale = scale, boldText = true)
+    fun press(label: String) = home.view.value.rows.single { it.label == label }.activate()
+    press(Section.Reading.label)
+    check(applied.last().fontScale == 1f)
+    press("Text size")
+    check(store.get(TextScale) == 1.25f && applied.last().fontScale == 1.25f)
+    phone.value = ComfortSnapshot(fontScale = 1.6f)
+    check(applied.last().fontScale == 2f && !applied.last().bold)
+    home.back()
+
+    for (size in listOf(small, small.copy(width = 224))) {
+        val seen = mutableListOf<String>()
+        val report = auditLargeText(ids, size) { scene, viewport, scale ->
+            seen += scene
+            check(viewport == size && scale == 2f)
+            val width = viewport.width - 48
             val page = pages.singleOrNull { it.name == scene }
-            if (page != null) home.view.value.rows.single { it.label == page.label }.activate()
-            val screen = home.view.value
-            check(screen.section == page && screen.rows.isNotEmpty())
-            val blocks = screen.rows.map { row ->
-                val label = listOfNotNull(row.label, row.effect, row.value, row.source,
-                    row.sample?.let { "Aa 123" }).joinToString("\n")
-                type.text(label, width, screen.session.fontScale, screen.session.bold)
+            if (page != null) press(page.label)
+            fun capture(): AuditLayout {
+                val screen = home.view.value
+                val (current, bold) = screen.session
+                check(screen.session == applied.last() && screen.section == page && screen.rows.isNotEmpty())
+                if (scene == "Choices") {
+                    return stack(viewport, current, listOf(
+                        type.text("Pinned sample\nABCDEFGHIJKL", minOf(192, width), current, bold) to false,
+                        type.bubble("Sample preview text for a narrow display", 160, width, current, bold) to false,
+                        type.row("Next action", "Choose option", width, current, bold) to true,
+                        type.row("Other action", "Second option", width, current, bold) to true
+                    ))
+                }
+                val blocks = screen.rows.flatMap { row ->
+                    check(row.sample == null || row.sample == screen.session)
+                    val header = type.row(row.label, row.value, width, current, bold)
+                    val label = listOfNotNull(row.effect, row.source, row.sample?.let { "Aa 123" }).joinToString("\n")
+                    val detail = type.text(label, width, current, bold)
+                    check(row.spoken.contains(row.effect) && row.spoken.contains(row.value))
+                    listOf(header to true, detail to false)
+                }
+                return stack(viewport, current, blocks)
             }
+            phone.value = ComfortSnapshot()
+            val before = capture()
+            check(before.fontScale == 1.25f && !applied.last().bold)
+            phone.value = ComfortSnapshot(fontScale = scale, boldText = true)
+            val after = capture()
+            check(after.fontScale == scale && applied.last().bold && after.nodes.last().bottom > before.nodes.last().bottom)
+            if (scene == "Home") check(after.maxScrollY > 0)
             if (page != null) home.back()
-            stack(viewport, screen.session.fontScale, blocks).also {
-                if (page == null) check(it.maxScrollY > 0)
-            }
+            after
         }
+        report.assertPassed()
+        check(seen == ids && report.sceneIds == ids && report.scenes == ids.size && report.exceptions.isEmpty())
+        println("P41.06 synthetic | ${size.width} px, ${report.scenes} scenes, 0 exceptions, " +
+            "${report.assertions} assertions after live scale and bold changes")
     }
-    report.assertPassed()
-    check(seen == ids && report.sceneIds == ids && report.scenes == ids.size && report.exceptions.isEmpty())
+    check(store.get(TextScale) == 1.25f)
     regressions()
-    println("P41.06 synthetic | ${report.scenes} scenes, ${report.exceptions.size} exceptions, " +
-        "${report.assertions} assertions | separate negative and exception checks passed")
+    println("P41.06 synthetic | scroll boundaries, exception, mutation and negative controls passed")
 }

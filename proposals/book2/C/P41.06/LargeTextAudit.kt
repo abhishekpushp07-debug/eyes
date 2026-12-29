@@ -70,9 +70,14 @@ fun auditLargeText(
         }
 
         val controls = mutableListOf<AuditNode>()
+        val contentBottom = small.height.toLong() + layout.maxScrollY
         for (node in layout.nodes) {
             val id = node.id
-            if (node.visualOverflow != null) verify(!node.visualOverflow, "$id text overflow")
+            if (node.visualOverflow != null) {
+                verify(!node.visualOverflow, "$id text overflow")
+                verify(node.right > node.left && node.bottom > node.top && node.top >= 0 &&
+                    node.bottom <= contentBottom, "$id text outside scroll range")
+            }
             val pan = node.horizontal == HorizontalScroll.PicturePan && node.visualOverflow == null
             verify(pan || (node.horizontal == HorizontalScroll.None && node.left >= 0 && node.right <= small.width),
                 "$id horizontal scroll")
@@ -85,7 +90,7 @@ fun auditLargeText(
         val primary = controls.singleOrNull { it.id == layout.primary }
         verify(primary != null && primary.left >= 0 && primary.right <= small.width && primary.top >= 0 &&
             primary.bottom.toLong() - primary.top <= small.height &&
-            primary.bottom <= small.height.toLong() + layout.maxScrollY,
+            primary.bottom <= contentBottom,
             "${layout.primary} unreachable by vertical scrolling")
     }
     val frozen = violations.mapValues { Collections.unmodifiableList(it.value) }
