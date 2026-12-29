@@ -10,6 +10,11 @@ internal class ArrivalReceiver(
 ) {
     fun receive(alarm: ArrivalAlarm) = alarms.deliver(alarm, clock(), askBudget)
 
+    fun receiveDue(
+        trigger: ArrivalAlarm,
+        decide: (Map<ArrivalAlarm, () -> Unit>, Long) -> Map<ArrivalAlarm, Long>,
+    ) = alarms.dispatch(trigger, clock(), true, decide)
+
     fun changed(change: ClockChange) = when (change) {
         ClockChange.Boot, ClockChange.PackageReplaced, ClockChange.Time, ClockChange.Zone -> alarms.rearm(clock())
     }

@@ -9,7 +9,14 @@ Inject CadenceMath.effectiveEnd. At a selected due wake ask the independent P39.
 authorization, settings, zone and history. Give it the callback just for this attempt. A post consumes
 the wait before P39.07 handoff. Return only a future Shift time, otherwise null. Every shift needs fresh
 authority. Re-registration may prompt an earlier budget check. It never changes story eligibility.
-Hold on missing ownership, including after a real restart. Travel accounting awaits J0.
+Hold on missing ownership, including after a real restart. Retain original and projected travel charges per P39.06.
+
+Use receiveDue for concurrent waits. One authentic due trigger selects the current due records in ID order
+at one clock sample. The host submits these and any simultaneous story wakes together to the independently
+retained budget. Recheck live authority for every selection and withdraw on change before the next release.
+Only return future shifts keyed by the original alarm. The host must discard unconfirmed attempts on
+failure. An interrupted batch can lose an unposted notification. Never replay it to infer a successful post.
+Use receive only for a solitary wake.
 After a drop or failed decision the unused P39.07 projection may stay in memory until the next
 schedule or opening for that title. The spent callback cannot publish it.
 

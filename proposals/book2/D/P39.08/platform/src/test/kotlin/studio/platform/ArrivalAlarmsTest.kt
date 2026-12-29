@@ -135,4 +135,68 @@ class ArrivalAlarmsTest {
         assertEquals(listOf(a), posted)
         assertTrue(pending.isEmpty())
     }
+
+    @Test fun oneWakeUsesRetainedOrderAndDoesNotTrustStaleOrEarlyTriggers() {
+        val first = arm()
+        val other = arm(2, a.copy(titleId = "b"))
+        assertTrue(alarms.schedule(3, a.copy(titleId = "c"), 50, 200))
+        receiver.receiveDue(first.copy(revision = 1)) { _, _ -> error("stale") }
+        receiver.receiveDue(pending.getValue("c")) { _, _ -> error("early") }
+        lateinit var old: () -> Unit
+        receiver.receiveDue(other) { releases, at ->
+            assertEquals(now, at)
+            assertEquals(listOf(first, other), releases.keys.toList())
+            old = releases.getValue(other)
+            repeat(2) { releases.getValue(first)() }
+            mapOf(first to 160L, other to 150L)
+        }
+        old()
+        assertEquals(setOf("b", "c"), pending.keys)
+        val shifted = pending.getValue("b")
+        assertEquals(150L, shifted.due)
+        now = 150
+        receiver.receiveDue(shifted) { batch, _ ->
+            old()
+            assertEquals(listOf(a), posted)
+            batch.getValue(shifted)()
+            emptyMap()
+        }
+        assertEquals(listOf("a", "b"), posted.map { it.titleId })
+        assertEquals(setOf("c"), pending.keys)
+    }
+
+    @Test fun changedSelectionDuringBatchCannotPostOrShiftTheOldWait() {
+        val first = arm()
+        val other = arm(2, a.copy(titleId = "b"))
+        receiver.receiveDue(first) { batch, _ ->
+            receiver.receiveDue(other) { _, _ -> error("nested decision") }
+            alarms.opened("a")
+            arm(3, a.copy(titleId = "b"))
+            batch.values.forEach { it() }
+            batch.keys.associateWith { 200L }
+        }
+        assertTrue(posted.isEmpty())
+        assertEquals(ArrivalAlarm(3, "b", 100), pending.values.single())
+    }
+
+    @Test fun uncertainBatchIsSpentEvenIfTheBudgetKeptTheCallbacks() {
+        val first = arm()
+        val other = arm(2, a.copy(titleId = "b"))
+        lateinit var retained: Collection<() -> Unit>
+        assertThrows(IOException::class.java) {
+            receiver.receiveDue(first) { batch, _ ->
+                retained = batch.values
+                batch.getValue(other)()
+                throw IOException()
+            }
+        }
+        retained.forEach { it() }
+        repeat(2) {
+            receiver.receive(first.copy())
+            receiver.receive(other.copy())
+        }
+        assertEquals(0, calls)
+        assertTrue(pending.isEmpty())
+        assertEquals(listOf("b"), posted.map { it.titleId })
+    }
 }

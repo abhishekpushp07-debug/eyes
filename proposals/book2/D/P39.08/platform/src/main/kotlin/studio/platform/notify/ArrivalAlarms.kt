@@ -53,23 +53,50 @@ internal class ArrivalAlarms(
     }
 
     fun deliver(alarm: ArrivalAlarm, now: Long, askBudget: (ArrivalAlarm, Long, () -> Unit) -> Long?) {
-        val title = alarm.title
-        val wait = active[title] ?: return
-        if (wait.alarm != alarm || wait.receiving) return
-        if (now < alarm.due) return renew(wait, alarm.due)
-        wait.receiving = true
-        try {
-            cancel(title)
-            val shift = askBudget(alarm, now) {
-                // Spend before handoff. A delayed, repeated or superseded callback cannot send.
-                if (wait.receiving && wait.alarm == alarm && active.remove(title, wait)) wait.send()
+        dispatch(alarm, now, false) { batch, at ->
+            val shift = askBudget(alarm, at, batch.getValue(alarm))
+            if (shift == null) emptyMap() else mapOf(alarm to shift)
+        }
+    }
+
+    /** One live trigger selects all due titles. The budget owner supplies shifts keyed by exact alarm. */
+    fun dispatch(
+        trigger: ArrivalAlarm,
+        now: Long,
+        together: Boolean,
+        decide: (Map<ArrivalAlarm, () -> Unit>, Long) -> Map<ArrivalAlarm, Long>,
+    ) {
+        val first = active[trigger.title] ?: return
+        if (first.alarm != trigger || first.receiving) return
+        if (now < trigger.due) return renew(first, trigger.due)
+        val due = if (together) {
+            active.values.filter { !it.receiving && it.alarm.due <= now }.sortedBy { it.alarm.id }
+        } else listOf(first)
+        val releases = due.associate { wait ->
+            val alarm = wait.alarm
+            wait.receiving = true
+            val release: () -> Unit = {
+                // Spend before handoff. A replacement, opening or earlier revision invalidates this callback.
+                if (wait.receiving && wait.alarm == alarm && active.remove(alarm.title, wait)) wait.send()
             }
-            if (shift != null && shift > now && active[title] === wait) {
-                renew(wait, shift)
-                wait.receiving = false
+            alarm to release
+        }
+        try {
+            for (wait in due) cancel(wait.alarm.title)
+            val shifts = decide(releases, now)
+            for (wait in due) {
+                val title = wait.alarm.title
+                val shift = shifts[wait.alarm] ?: continue
+                if (shift > now && active[title] === wait) {
+                    renew(wait, shift)
+                    wait.receiving = false
+                }
             }
         } finally {
-            if (wait.receiving) active.remove(title, wait)
+            for (wait in due) {
+                if (wait.receiving) active.remove(wait.alarm.title, wait)
+                wait.receiving = false
+            }
         }
     }
 }
