@@ -1,0 +1,2 @@
+id,status,commit,date,checks,notes
+P62.01,pending-check,:/^P62.01:,2026-12-29,"JVM#1=SoundBenchTest 4 of 4; layer and side from the channel; 10 of 10 damaged benches refused; bench and hour survive the pack",Waits for its second reader. API dump changes in :script:model.
