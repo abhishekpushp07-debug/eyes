@@ -52,8 +52,8 @@ internal class StoryStripTest {
             card = over
             advance(200)
             assertEquals(setOf(picture), shown)
-            advance(320)
-            assertTrue(shown.isEmpty())
+            advance(240)
+            assertTrue(shown.isEmpty(), "The line runs for longer than 450 ms")
         }
 
     @Test
