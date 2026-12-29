@@ -94,6 +94,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `art.regions` | `shape` | enum | required | `rect` |
 | `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |
 | `art.regions` | `altLabel` | string | absent | `Folder at the left` |
+| `art.regions` | `cut` | written by the pen | never asked about | `1a2b3c4d` |
 | `stage` | `at` | anchor | required | `event("The bell rings")` |
 | `stage` | `hold` | seconds | none | `2.5` |
 | `stage` | `pause` | seconds | none | `1.5` |
@@ -139,7 +140,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `index` | integer | required | `1` |
 | `page` | `bank` | string array | generated | `[early, late]` |
 
-Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image. A place that is drawn by hand remembers its picture as `cut`: when the picture is made anew, the compiler asks once whether the place still fits. Nobody has to type it, and a region without it is never asked about.
 
 ## Help while answering
 
@@ -374,7 +375,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
-- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.

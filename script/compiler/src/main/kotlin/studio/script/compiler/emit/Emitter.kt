@@ -9,6 +9,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
@@ -95,6 +96,7 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
+        problems.addAll(PictureCuts(source.titleDir).changed(trees, options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty())

@@ -162,16 +162,11 @@ internal class MoveIn(
         return Moved(ask(people.doubts() + asked + warned + open), emptyList(), intake, lacking, versions)
     }
 
-    /**
-     * Problems the writer can answer are questions. For every other one there is a line to mend. A problem without a line, such
-     * as a pack that does not hold together, often comes from one that has a line, so it waits until those are mended.
-     */
+    /** Problems the writer can answer are questions. For every other one there is a line to mend. */
     private fun refused(problems: List<Problem>): Moved {
-        val errors = problems.filter { it.severity == Severity.ERROR }
         val doubts =
-            errors
-                .filter { it.ref != null }
-                .ifEmpty { errors }
+            problems
+                .filter { it.severity == Severity.ERROR }
                 .map { lost(it.ref) ?: Doubt(it.code.name, it.ref ?: SourceRef(TITLE, FIRST)) }
                 .distinct()
         val (asked, faults) = doubts.partition { it.code in Questions.rows }

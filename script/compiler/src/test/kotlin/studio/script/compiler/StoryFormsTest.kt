@@ -80,7 +80,11 @@ internal class StoryFormsTest {
                 MADE to "Expected a moment, as in \"28 Feb 2028, 23.49\"",
                 FLAGS to "Expected flags, as in \"LEFT\", \"-LEFT\" for not, or \"LEFT+KEPT\" for both",
             )
-        assertEquals(expected, faults(rows).associate { checkNotNull(it.ref).line - start to it.message })
+        // A moment as a bare number would be a minute of the year 1970.
+        for (made in listOf("\"28 Feb 2028\"", "1405")) {
+            val told = faults(rows.replace("\"28 Feb 2028\"", made))
+            assertEquals(expected, told.associate { checkNotNull(it.ref).line - start to it.message }, made)
+        }
         val both = faults(rows.replace("kept left", "KEPT-KEPT")).single { it.ref?.line == start + FLAGS }
         assertEquals("Flag KEPT is both required and forbidden", both.message)
     }
