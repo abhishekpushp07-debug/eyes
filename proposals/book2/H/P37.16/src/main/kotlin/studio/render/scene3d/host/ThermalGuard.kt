@@ -42,11 +42,12 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
 
     fun open(host: Host, liveAllowed: Boolean, nowMs: Long, governorStepsLost: Int) {
         if (viewer != null) return
+        budgetFailed = false
         sample(nowMs, governorStepsLost)
         val start = coolSince
         if (start != null && nowMs - start >= COOL_MS) peak = Level.NORMAL
         viewer = host
-        apply(host, if (liveAllowed) peak else Level.THROTTLED)
+        apply(host, if (liveAllowed && !budgetFailed) peak else Level.THROTTLED)
     }
 
     /** Also feed observations while closed. A queued downgrade survives a transient recovery. */
@@ -65,7 +66,6 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
     fun close() {
         val host = viewer ?: return
         viewer = null
-        budgetFailed = false
         if (applied != Level.THROTTLED) host.releaseRenderer()
         applied = null
     }
@@ -73,6 +73,10 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
     private fun sample(nowMs: Long, stepsLost: Int) {
         val status = try {
             signal.current()
+        } catch (_: OutOfMemoryError) {
+            // Retire this viewer, but still track governor heat across fresh opens.
+            budgetFailed = true
+            null
         } catch (_: Exception) {
             null
         }

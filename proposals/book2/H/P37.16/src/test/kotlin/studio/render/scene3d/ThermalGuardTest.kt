@@ -8,7 +8,11 @@ import studio.render.scene3d.host.ThermalGuard.Budget
 
 internal class ThermalGuardTest {
     private var level: Level? = Level.NORMAL
-    private val guard = ThermalGuard { level }
+    private var signalFailure: Throwable? = null
+    private val guard = ThermalGuard {
+        signalFailure?.let { throw it }
+        level
+    }
     private val events = mutableListOf<String>()
     private val full = "true/1.0/true"
     private val reduced = "false/0.6/false"
@@ -246,6 +250,56 @@ internal class ThermalGuardTest {
         unavailable.open(host, true, 0, 1)
         unavailable.update(1, 3, false)
         assertEquals(listOf(reduced, "still", "release"), events)
+    }
+
+    @Test fun signalAllocationFailureOnOpenNeverTouchesTheRenderer() {
+        signalFailure = OutOfMemoryError()
+        for (live in listOf(false, true)) {
+            guard.open(host, live, 0, 0)
+            guard.close()
+        }
+        assertEquals(listOf("still", "still"), events)
+        signalFailure = null
+        guard.open(host, true, 1, 0)
+        guard.close()
+        assertEquals(listOf(full, "release"), events.takeLast(2))
+    }
+
+    @Test fun signalAllocationFailureDuringGestureKeepsGovernorHeatButRetiresOnlyAtLift() {
+        guard.open(host, true, 0, 0)
+        signalFailure = OutOfMemoryError()
+        guard.update(1, 1, true)
+        assertEquals(listOf(full), events)
+        signalFailure = null
+        guard.update(2, 0, false)
+        guard.update(3, 0, false)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.open(host, true, 60_001, 0)
+        guard.close()
+        guard.open(host, true, 60_002, 0)
+        guard.close()
+        assertEquals(listOf(reduced, "release", full, "release"), events.takeLast(4))
+    }
+
+    @Test fun signalAllocationFailureOutsideGestureRetiresOnceEvenIfPollingContinues() {
+        guard.open(host, true, 0, 0)
+        signalFailure = OutOfMemoryError()
+        guard.update(1, 0, false)
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.update(2, 0, false)
+        guard.close()
+        guard.update(3, 0, false)
+        signalFailure = null
+        guard.open(host, true, 4, 0)
+        guard.close()
+        assertEquals(listOf(full, "still", "release", full, "release"), events)
+    }
+
+    @Test(expected = AssertionError::class)
+    fun signalProgrammingErrorIsNotPressure() {
+        signalFailure = AssertionError()
+        guard.open(host, true, 0, 0)
     }
 
     @Test fun disabledOrInitiallyHotNeverAcquiresTheRenderer() {

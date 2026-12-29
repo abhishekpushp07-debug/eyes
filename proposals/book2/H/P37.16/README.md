@@ -20,7 +20,15 @@ If opening or resizing the renderer runs out of memory, the guard switches to th
 
 Two JVM tests inject `OutOfMemoryError` from `Host.live` during initial acquisition and during a deferred resize at gesture end. They exercise fallback order and lifetime without exhausting the heap.
 
-Three further tests cover growth to 20 then 21 bytes after opening, a transient overrun during a gesture, and missing, negative or throwing live counters. All three reproduced the missing fallback before the fix. The class now has 19 JVM tests.
+Three further tests cover growth to 20 then 21 bytes after opening, a transient overrun during a gesture, and missing, negative or throwing live counters. All three reproduced the missing fallback before the fix.
+
+If reading the thermal signal throws `OutOfMemoryError`, the guard also treats this as memory pressure.
+Opening skips live allocation. An existing viewer switches to the ready still immediately or at gesture end
+and releases once. A fresh open clears the pressure decision and checks again. The governor still tracks
+heat during the failed reading, so a fresh open cannot bypass the cool minute.
+
+Three injected signal failures reproduced an escaping error on open, at rest and during a gesture.
+A fourth test verifies that an unrelated `AssertionError` still propagates. The class has 23 JVM tests.
 
 Android signal and lifecycle wiring, real governor and renderer integration, device heat and frame measurements remain open.
 
