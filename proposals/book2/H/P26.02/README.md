@@ -3,7 +3,10 @@
 Enrol the task instances and exact leaf case IDs before the first input read. Call
 `beforeRead` once per task and abort on rejection. Forward each leaf result once.
 A failed, unexpected or duplicate case retires the entire build. The trusted verifier calls
-drained once per actual task after checking fresh results and draining its events.
+drained once per actual task with every parsed report leaf after draining its events.
+Use the same exact class and parameter identity for inventory, callbacks and reports.
+Pass false for every non-pass, including skips. Never collapse duplicate leaves.
+The caller must read fresh reports belonging to that task and cancel on parse failure.
 On build failure or missing events call cancel. Route every checkout change through
 edit and call close on supervisor shutdown. Keep local effects bounded and synchronous.
 Do not wait on another process while holding the owner.
@@ -13,7 +16,8 @@ Consumption rechecks selection and retires it before applying one local effect.
 This JVM component does not authenticate the verifier or detect an unreported edit.
 Gradle wiring, process loss, persistent publication and the two-book build remain open.
 
-Run `LedgerEligibility.validate` on parsed definitions and rows before consumption.
+Supply the local parser to `consume`. Under the checkout lock it reads the books
+and rows once, validates eligibility and passes a detached row list to the effect.
 The in-memory union checks prerequisites and proof names only. The gate must still
 verify module reports and a reviewer must inspect evidence. See `docs/gate.md`.
 

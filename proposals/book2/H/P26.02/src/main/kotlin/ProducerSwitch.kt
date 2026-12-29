@@ -19,7 +19,11 @@ internal class ProducerSwitch : AutoCloseable {
     // Use distinct case IDs for each parameter binding, never just the display label.
     class Producer(val path: String, val task: Any, val cases: List<String>)
 
-    private class Slot(val path: String, val remaining: MutableSet<String>) {
+    data class Leaf(val caseId: String, val passed: Boolean)
+    class Inputs(val books: List<List<LedgerEligibility.Definition>>, val rows: List<LedgerEligibility.Row>)
+
+    private class Slot(val path: String, val expected: Set<String>) {
+        val remaining = expected.toMutableSet()
         var started = false
     }
 
@@ -64,11 +68,19 @@ internal class ProducerSwitch : AutoCloseable {
             slot.started && passed && slot.remaining.remove(caseId)
         }
 
-        // Called after the task's event stream closes and its report agrees with the callbacks.
-        fun drained(task: Any, path: String, outcome: Outcome) = event(task, path) { slot ->
-            if (!slot.started || slot.remaining.isNotEmpty() || outcome != Outcome.FRESH) {
-                false
-            } else {
+        // Pass all leaves from this task's closed reports, including skips and retries.
+        fun drained(task: Any, path: String, outcome: Outcome, report: List<Leaf>): Boolean {
+            val leaves = try {
+                report.toList()
+            } catch (failure: Exception) {
+                cancel()
+                throw failure
+            }
+            return event(task, path) { slot ->
+                if (!slot.started || slot.remaining.isNotEmpty() || outcome != Outcome.FRESH) return@event false
+                val missing = slot.expected.toMutableSet()
+                for (leaf in leaves) if (!leaf.passed || !missing.remove(leaf.caseId)) return@event false
+                if (missing.isNotEmpty()) return@event false
                 waiting.remove(task)
                 true
             }
@@ -79,10 +91,14 @@ internal class ProducerSwitch : AutoCloseable {
         }
 
         // The effect itself runs under the owner, never on a detached permission.
-        fun consume(localEffect: () -> Unit): Boolean = serialized {
+        fun consume(readInputs: () -> Inputs, localEffect: (List<LedgerEligibility.Row>) -> Unit): Boolean = serialized {
             if (selected !== this) return@serialized false
             retire()
-            localEffect()
+            val inputs = readInputs()
+            val rows = inputs.rows.toList()
+            require(rows.isNotEmpty()) { "Missing ledger rows" }
+            LedgerEligibility.validate(inputs.books, rows)
+            localEffect(rows)
             true
         }
     }
