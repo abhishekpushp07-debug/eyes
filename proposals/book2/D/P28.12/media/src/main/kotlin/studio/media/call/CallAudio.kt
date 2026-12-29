@@ -31,6 +31,7 @@ class VoicePath {
 class CallOccurrence(internal val incoming: Boolean, internal val ringtone: String? = null) {
     internal val grant = VoiceOwner(VoiceOwner.Kind.CALL)
     internal var answered = false
+    internal var retired = false
     internal var connected = false
     internal var claimed = false
 }
@@ -104,11 +105,12 @@ class CallAudio(
     fun retireRing(call: CallOccurrence): Boolean {
         if (!canListenRing(call, incoming = true)) return false
         call.answered = true
+        call.retired = true
         return true
     }
 
     fun ringRetired(call: CallOccurrence): Boolean =
-        !changing && selected === call && call.incoming && call.answered && !call.connected &&
+        !changing && selected === call && call.retired && !call.connected &&
             listener == null && mix.cueLoop == null
 
     /** Release this listener in silence before a connected writer can take over. */
@@ -121,11 +123,15 @@ class CallAudio(
         !changing && selected === call && listener === owner && !call.answered && mix.cueLoop != null
 
     fun resumeConnected(call: CallOccurrence, bed: String?, line: String?): Boolean =
-        listener == null && resume(call) { connect(call, bed, line) }
+        !call.retired && listener == null && resume(call) { start(call, bed, line) }
 
-    /** Each connected focus interval owns its stop, even on the same occurrence and clip. */
-    fun listen(call: CallOccurrence, bed: String?, line: String?): Listener? {
-        if (call.connected && visible || !resumeConnected(call, bed, line)) return null
+    fun listen(call: CallOccurrence, bed: String?, line: String?): Listener? =
+        listenSelected(call, bed, line) { !call.retired }
+
+    /** Only the writer can confirm its current selection and Active receipt after a performed ring. */
+    fun listenSelected(call: CallOccurrence, bed: String?, line: String?, confirmed: () -> Boolean): Listener? {
+        if (!confirmed() || listener != null || call.connected && visible ||
+            !resume(call) { start(call, bed, line) }) return null
         return Listener().also { listener = it }
     }
 
@@ -160,7 +166,10 @@ class CallAudio(
         true
     }
 
-    internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
+    internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean =
+        !call.retired && start(call, bed, line)
+
+    private fun start(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
         if (!visible || selected !== call || listener != null) return@change false
         val first = !call.connected
         call.answered = true
@@ -190,7 +199,7 @@ class CallAudio(
     private fun stop(call: CallOccurrence, audible: Boolean) {
         selected = null
         listener = null
-        if (audible) apply(CallMix(blip = "end")) else silence(call)
+        if (audible && (!call.retired || call.connected)) apply(CallMix(blip = "end")) else silence(call)
         if (call.connected && path.current.value === call.grant) path.release(call.grant)
     }
 }

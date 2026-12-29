@@ -142,6 +142,50 @@ class CallAudioTest {
         assertNull(path.current.value)
     }
 
+    @Test fun releasingTheRecorderDoesNotAuthorizeEitherSavedCopyToTakeTheSilentRing() {
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertTrue(audio.pause(incoming, ring))
+        assertTrue(audio.retireRing(incoming))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        path.release(recording)
+        repeat(2) {
+            assertFalse(audio.resumeConnected(incoming, "bed", "line"))
+            assertNull(audio.listen(incoming, "bed", "line"))
+            assertNull(audio.listenRing(incoming))
+            assertFalse(audio.pause(incoming, ring))
+            assertTrue(audio.ringRetired(incoming))
+        }
+        assertNull(path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+    }
+
+    @Test fun foregroundingARetiredRingCannotPlayALineOrAnEndCueOverAnotherOwner() {
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertTrue(audio.pause(incoming, ring))
+        assertTrue(audio.retireRing(incoming))
+        assertTrue(audio.show(true))
+        assertFalse(audio.connect(incoming, "bed", "line"))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        assertTrue(audio.end(incoming))
+        assertSame(recording, path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+    }
+
+    @Test fun aBusyUnperformedAnswerCannotCertifyRetirementOfAPerformedRing() {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        assertTrue(audio.select(incoming))
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertFalse(audio.ringRetired(incoming))
+        path.release(recording)
+        assertNotNull(audio.listen(incoming, "bed", "line"))
+        assertEquals("line", frames.single().line)
+    }
+
     @Test fun aFreshOutgoingFocusStillRequestsSilenceWhenTheRecorderIsBusy() {
         val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
         assertTrue(path.acquire(recording))

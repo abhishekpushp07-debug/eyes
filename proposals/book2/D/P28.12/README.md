@@ -1,6 +1,6 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Twenty-two fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Twenty-five fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
 Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with `select(null)`. A new call needs a new grant. Bind that same occurrence to the P28.21 writer. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
@@ -50,7 +50,7 @@ reserves the path during that write. Neither method takes a voice grant.
 The writer must hold if the terminal reply is lost.
 
 Only after ring silence and the director's answer may the connected writer call
-`listen` on the same occurrence. One slot prevents overlapping listeners. A late
+`listenSelected` on the same occurrence. One slot prevents overlapping listeners. A late
 loss from the old ring cannot silence the answer or a new ringback cycle. A busy
 answer cannot resume its ring. The fake host checks both cases and verifies that
 the wrong direction, an equal replacement and an already answered call cannot
@@ -61,7 +61,7 @@ outgoing attempt still requests silence when a recording owns the path.
 
 ## Replacing a listener on the same call
 
-Use `listen(call, bed, line)` for a connected writer. Retain its opaque listener
+Use `listen(call, bed, line)` for a call without a retired performed ring. Retain its opaque listener
 for one focus interval. A null result grants no playback. Check
 `listening(call, listener)` after the last read. For callbacks use only
 `pause(call, listener)`. It can stop this listener's remaining output even
@@ -79,3 +79,23 @@ If the voice grant changes during the output callback itself, both connected
 entry points immediately request silence and refuse the start. The third
 check transfers the path to a recording during output, then ends the call.
 Only the recording keeps the grant.
+
+## Waiting for confirmation after a performed answer
+
+Retiring a ring seals its occurrence against direct connect, resume and
+listen, including after foreground return. A failed ordinary connection
+cannot certify this retirement. Releasing a recording does not authorize
+a call. Withdrawing an unconfirmed answer sends no blip or second stop.
+
+Use `listenSelected(call, bed, line) { ... }` only from the serial writer.
+The callback checks the director's retained selection and this writer's
+exact Active receipt before audio changes. Keep that check on every new
+focus interval. The host relies on the trusted writer for both reads.
+No saved view supplies the callback. The writer verifies the same facts
+again after output and can stop only its own listener.
+
+Run the checks above. Retire the incoming ring, reserve and release a
+recording, then deliver two delayed resumes. Expect one ring and one stop,
+an empty path and no line. Foregrounding and ending an unconfirmed call
+must leave a new recording alone. The joined P28.07 check covers the
+fresh director decision and a second controller.
