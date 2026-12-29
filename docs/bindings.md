@@ -249,6 +249,57 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
+## Feed
+
+A post is an ordinary message. It stands under a heading with the name of an app of `kind = "social"`
+in `title.toml` and the name of a page, such as `@ Noticeboard · Ines`. Declare that heading in `cast.toml` with
+`kind = "APP"` and the app as its `host`. Without any block the line is a plain post. A block says what
+a line *is*. Its words, its writer and its minute stay in the script.
+
+```toml
+[[account]]
+who = "ines"
+about = "Late trains, early lunches"
+picture = "ines-face"
+followers = [{ count = 1204 }]
+
+[[post]]
+id = "platform"
+at = 'message(page, 21:40, "Last train")'
+likes = [{ count = 3 }, { time = "22:30", count = 12 }]
+
+[[story]]
+id = "night-bus"
+at = 'message(page, 22:05, "On the night bus")'
+lasts = "10h"
+watchers = [
+    { time = "22:06", who = "bruno" },
+    { time = "8 Mar 2031 · 07:10", who = "orla" },
+]
+
+[[reel]]
+id = "arrival"
+at = 'message(page, 22:20, "Look who is here")'
+clip = "bus-stop"
+poster = "bus-stop-still"
+words = "A bus pulls in. The clock over the door says ten past eleven."
+
+[[comment]]
+at = 'message(page, 21:55, "Nice coat")'
+on = "platform"
+```
+
+- `id` is a short name of your own. Comments and answers use it. A comment needs one only if an answer points at it.
+- `at` is the message, written like every other anchor. One line belongs to one block.
+- `lasts` is a number of hours or minutes, `"24h"` or `"90m"`. Without it a story stays up for a day. The shortest is
+  half an hour.
+- `time` is a minute of the story. A clock alone is on the day of the post. After midnight write the date too, as in
+  `"8 Mar 2031 · 07:10"`. The first number of a list needs no time: it stands there from the start.
+- `who` is a person of `cast.toml`, by id or by name.
+- `clip`, `poster` and `picture` are file names without folder and ending. `words` is what somebody reads
+  who cannot see or hear the clip.
+- `on` is the id of a post, story or reel further up, or of an earlier episode.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -286,7 +337,7 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
 - `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
-- `BIND_SOCIAL_LINE` — quote the post, story or comment exactly as the story text has it.
+- `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
 - `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
 - `BIND_STREAM_CUE` — name a comment, a frame and a clip that exist in this live room.
 - `BIND_EDIT_LINE` — name the message that was changed and give its earlier words.
