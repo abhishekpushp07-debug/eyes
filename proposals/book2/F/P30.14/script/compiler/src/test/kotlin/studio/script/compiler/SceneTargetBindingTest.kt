@@ -7,6 +7,9 @@ import studio.kernel.PlaceId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.bind.SceneBinding
 import studio.script.compiler.bind.SceneTargetBinding
 import studio.script.model.PlaceDef
@@ -21,6 +24,11 @@ class SceneTargetBindingTest {
     private val labels = listOf("right", "left", "centre")
     private val picks = labels.map { Hotspot(main, it) }
 
+    private val options = labels.map {
+        Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, it, "", emptyList(), ref)
+    }
+    private val items = listOf(Item.Note("", false, ref), Item.Choice("?", options, ref))
+
     private fun bind(
         block: SceneBinding = scene,
         asset: AssetId? = null,
@@ -28,12 +36,24 @@ class SceneTargetBindingTest {
         art: Set<AssetId> = emptySet(),
         threads: Map<Int, ThreadId> = emptyMap(),
         declared: List<String> = labels,
+        source: List<Item> = items,
     ) = SceneTargetBinding.bind(
         SceneBinding.bind(
-            listOf(Item.Choice("?", emptyList(), ref)), mapOf(place.id to place), listOf(block), threads,
+            items, mapOf(place.id to place), listOf(block), threads,
         ) { null }.getOrNull()!!.single(),
-        0, place, asset, targets, mapOf(main to declared, detail to listOf("right")), art, ref,
+        source, 1, place, asset, targets, mapOf(main to declared, detail to listOf("right", "top", "bottom")), art, ref,
     )
+
+    @Test fun requireOneTargetPerSourceOptionBeforeMappingRows() {
+        for (targets in listOf(emptyList(), picks.drop(1), picks + Hotspot(main, "extra"))) {
+            val failure = bind(targets = targets).problemsOrEmpty().single()
+            assertEquals("BIND_SCENE_TARGET_COUNT", failure.message)
+            assertEquals(ref, failure.ref)
+        }
+        for (source in listOf(items.take(1), items.reversed())) {
+            assertEquals("BIND_SCENE_TARGET_CONTEXT", bind(source = source).problemsOrEmpty().single().message)
+        }
+    }
 
     @Test fun missingArtRetainsOptionZeroAndAllRows() {
         val expected = mapOf("right" to 0, "left" to 1, "centre" to 2)
@@ -43,15 +63,16 @@ class SceneTargetBindingTest {
 
     @Test fun overrideReplacesBothPictureAndRegionTable() {
         assertEquals("BIND_SCENE_HOTSPOT_ASSET", bind(asset = detail).problemsOrEmpty().single().message)
-        val result = bind(asset = detail, targets = listOf(Hotspot(detail, "right")), art = setOf(main))
-        assertEquals(SceneTargetBinding.Bound(mapOf("right" to 0), true), result.getOrNull())
-        val wrong = bind(asset = detail, targets = listOf(Hotspot(detail, "left")))
+        val close = listOf("right", "top", "bottom").map { Hotspot(detail, it) }
+        val result = bind(asset = detail, targets = close, art = setOf(main))
+        assertEquals(SceneTargetBinding.Bound(mapOf("right" to 0, "top" to 1, "bottom" to 2), true), result.getOrNull())
+        val wrong = bind(asset = detail, targets = labels.map { Hotspot(detail, it) })
         assertEquals("BIND_SCENE_HOTSPOT_REGION", wrong.problemsOrEmpty().single().message)
     }
 
     @Test fun awayAndReroutedChoicesAreIneligible() {
         assertEquals("BIND_SCENE_AWAY_TARGETS", bind(scene.copy(phone = "away")).problemsOrEmpty().single().message)
-        val chat = bind(threads = mapOf(0 to ThreadId("chat")))
+        val chat = bind(threads = mapOf(1 to ThreadId("chat")))
         assertEquals("BIND_SCENE_TARGET_CONTEXT", chat.problemsOrEmpty().single().message)
     }
 
@@ -59,6 +80,6 @@ class SceneTargetBindingTest {
         for (table in listOf(labels.drop(1), labels + "right")) {
             assertEquals("BIND_SCENE_HOTSPOT_REGION", bind(declared = table).problemsOrEmpty().single().message)
         }
-        assertEquals("BIND_TARGET_SHARED", bind(targets = picks + picks.first()).problemsOrEmpty().single().message)
+        assertEquals("BIND_TARGET_SHARED", bind(targets = picks.dropLast(1) + picks.first()).problemsOrEmpty().single().message)
     }
 }

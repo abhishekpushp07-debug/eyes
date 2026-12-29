@@ -6,6 +6,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
 import studio.script.model.PlaceDef
 import studio.script.model.ir.Target
 
@@ -15,6 +16,7 @@ internal object SceneTargetBinding {
     /** The list is in option order. Missing pixels never waive region validation. */
     fun bind(
         run: SceneBinding.Run,
+        items: List<Item>,
         choice: Int,
         place: PlaceDef,
         overrideAsset: AssetId?,
@@ -26,9 +28,13 @@ internal object SceneTargetBinding {
         fun reject(code: String) = Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, code, ref)))
         if (run.binding.phone != "in-hand") return reject("BIND_SCENE_AWAY_TARGETS")
         if (place.id != run.binding.place || choice !in run.span || choice !in run.choices ||
-            run.choices[choice] != null || targets.isEmpty()
+            run.choices[choice] != null || run.span.last !in items.indices
         ) return reject("BIND_SCENE_TARGET_CONTEXT")
 
+        val question = items.getOrNull(choice) as? Item.Choice ?: return reject("BIND_SCENE_TARGET_CONTEXT")
+        if (targets.isEmpty() || targets.size != question.options.size) {
+            return reject("BIND_SCENE_TARGET_COUNT")
+        }
         val asset = overrideAsset ?: place.backdrop ?: return reject("BIND_SCENE_HOTSPOT_ASSET")
         val declared = regions[asset].orEmpty().groupingBy { it }.eachCount()
         val indices = buildMap {
