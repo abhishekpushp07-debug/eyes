@@ -4,6 +4,7 @@ import org.junit.Test
 import studio.script.model.seal.BuildMark
 import java.util.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -171,6 +172,20 @@ class PanelReportTest {
                 .toString()
                 .startsWith("11: "),
         )
+    }
+
+    /** What the phone really hands in after a no: a file without any record. Then four are left, and four are too few. */
+    @Test
+    fun fiveOfWhomOneTookHisYesBackSayNothing() {
+        val five = List(GroupCounts.SMALLEST) { player(TWELVE.last(), yes.copy(road = ASKED)) }
+        val old = five.first()
+        val new = assertNotNull(PanelFile.read(old.copy(yes = PanelYes(ASKED)).text()))
+        assertEquals(emptyList(), new.records)
+        assertTrue(report(five).lines.values.any { it != null })
+        for (files in listOf(five + new, listOf(new) + five)) {
+            assertTrue((report(files).lines.values + report(files).episodes.values).all { it == null })
+            assertEquals(five.drop(ASKED).map { it.mark }, report(files).roads.map { it.mark })
+        }
     }
 
     /** In which order the files lie there says nothing: that is only the time of a file, and it changes with every copy. */

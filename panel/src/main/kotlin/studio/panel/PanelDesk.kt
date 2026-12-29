@@ -98,20 +98,22 @@ public class PanelDesk(
 
     /** The app goes away: he may come back in a minute or never. */
     public fun leave() {
-        val open = watch.leave()?.takeIf { counts && !gone } ?: return
+        val open = watch.leave(earlier = paused())?.takeIf { counts && !gone } ?: return
         attempt { pause.replace(Json.encodeToString(PanelPause.serializer(), open)) }
     }
 
     /** He is here again. Only now can be said whether he had stopped. */
     public fun back() {
-        val open = pause.textOrNull() ?: return
+        paused()?.let(watch::back)
         pause.delete()
-        try {
-            watch.back(Json.decodeFromString(PanelPause.serializer(), open))
-        } catch (_: IllegalArgumentException) {
-            return
-        }
     }
+
+    private fun paused(): PanelPause? =
+        try {
+            pause.textOrNull()?.let { Json.decodeFromString(PanelPause.serializer(), it) }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     public fun lost(
         at: PanelLine,
