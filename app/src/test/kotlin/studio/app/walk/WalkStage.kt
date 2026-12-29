@@ -1,6 +1,7 @@
 package studio.app.walk
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,6 +18,8 @@ import studio.app.titleLexicon
 import studio.engine.session.PackSource
 import studio.kernel.Outcome
 import studio.kernel.TitleId
+import studio.kernel.getOrNull
+import studio.script.model.Lexicon
 import studio.script.model.TitleManifest
 import studio.script.model.Words
 import studio.script.model.ir.EpisodePack
@@ -50,8 +53,8 @@ internal class TranslatedPacks(
         }
 }
 
-/** The title of `-Dstudio.walk`, or the practice title. */
-internal class NamedWalkApp : WalkApp(System.getProperty("studio.walk")?.let(::TitleId) ?: MINI_ID)
+/** The title that was ordered, or the practice title. */
+internal class NamedWalkApp : WalkApp(WalkOrder.given?.title ?: MINI_ID)
 
 /** Opens the app on that title and gives a [Walk] everything it needs. */
 internal class WalkStage(
@@ -59,31 +62,27 @@ internal class WalkStage(
     private val held: HeldPhone = HeldPhone("in the hand"),
 ) : AutoCloseable {
     private val app = (RuntimeEnvironment.getApplication() as WalkApp).also { it.language = held.language }
-    private val installed = TestPacks(listOf(app.title)).installed(app.title)
-    private val words = titleLexicon(installed.lexicon, Words.of(held.language ?: installed.manifest.locale))
+    val title: WalkTitle = WalkTitle(app.title)
+    private val installed get() = title.pack
+    val words: Lexicon = titleLexicon(installed.lexicon, Words.of(held.language ?: installed.manifest.locale))
     val player: SlicePlayer = SlicePlayer(frames)
     val finger: RobolectricGlass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
-    private val glass = if (held.spoken) SpokenGlass(finger, word("lock.unlock", "Unlock")) else finger
+    val glass: Glass = if (held.spoken) SpokenGlass(finger, word("lock.unlock", "Unlock")) else finger
 
     private var ready = false
 
-    /** The whole season on [road], each episode from what the one before has left. */
-    fun season(road: Road = Road.Best): List<WalkPlan> {
-        val episodes =
-            installed.manifest.seasons
-                .first()
-                .episodes
-                .map { episode(it.number) }
-        val first = WalkPlan.of(installed, episodes.first(), road)
-        return episodes.drop(ONE).runningFold(first) { plan, next -> plan.next(next) }
-    }
+    fun season(road: Road = Road.Best): List<WalkPlan> = title.season(road)
 
-    /** One evening after the other, as a player has them: the ending, the library, and back into the title. */
+    /**
+     * One evening after the other, as a player has them: the ending, the library, and back into the title. When the first
+     * is not the first of the season, the evenings before it already lie on the disc.
+     */
     fun play(
         plans: List<WalkPlan>,
         hands: Hands = Hands.standard,
         atStop: List<AtStop> = emptyList(),
     ) {
+        if (!ready) begin(plans.first())
         for (plan in plans) {
             walk(hands, atStop).play(plan)
             leave()
@@ -96,9 +95,7 @@ internal class WalkStage(
         hands: Hands = Hands.standard,
         atStop: List<AtStop> = emptyList(),
     ): Walk {
-        player.advanceUntil("catalog") { player.host.startup.value != null }
-        if (!ready) held.prepare(player)
-        ready = true
+        catalog()
         if (player.host.state.value !is RootState.InTitle) {
             if (player.host.detail.value ==
                 null
@@ -112,6 +109,29 @@ internal class WalkStage(
                 player.host.title.value != null
         }
         return Walk(glass, words, hands, atStop) { player.session }
+    }
+
+    private fun catalog() {
+        player.advanceUntil("catalog") { player.host.startup.value != null }
+        if (!ready) held.prepare(player)
+        ready = true
+    }
+
+    private fun begin(plan: WalkPlan) {
+        catalog()
+        val save = title.savedBefore(plan)
+        if (save.season.results.isEmpty()) return
+        val host = player.host
+        val written =
+            host.scope.async {
+                checkNotNull(
+                    host.graph
+                        .store(app.title)
+                        .save(save)
+                        .getOrNull(),
+                )
+            }
+        player.advanceUntil("the evenings before") { written.isCompleted }
     }
 
     /** The button at the end of an episode, and the moment until the save is closed. */
@@ -130,18 +150,8 @@ internal class WalkStage(
         usual: String,
     ) = words.snapshot()[key]?.takeIf { it.isNotBlank() } ?: usual
 
-    private fun episode(number: Int): EpisodePack {
-        val path = "build/titles/${app.title.value}/s1/e${number.toString().padStart(DIGITS, '0')}.pack"
-        return checkNotNull(PackCodec.V1.decode(Fixtures.bytes(path)).getOrNull())
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun leap(ms: Long) = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.advanceTimeBy(ms)
 
     override fun close() = player.close()
-
-    private companion object {
-        const val ONE = 1
-        const val DIGITS = 2
-    }
 }

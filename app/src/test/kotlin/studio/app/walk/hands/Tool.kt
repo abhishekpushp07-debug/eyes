@@ -29,9 +29,11 @@ internal val Asked.toolName: String
             .firstOrNull { it.value == way }
             ?.key ?: way
 
-/** The bar may say more than the question alone. */
-internal fun Glass.bar(asked: Asked): Seen? =
-    button(asked.question.prompt) ?: shown.firstOrNull { it.tells(asked.question.prompt) && Can.PRESS in it.can }
+/** The bar may say more than the question alone. A question may have a second one, in the conversation it came from. */
+internal fun Glass.bar(asked: Asked): Seen? {
+    val doors = shown.filter { it.tells(asked.question.prompt) && Can.PRESS in it.can }
+    return doors.firstOrNull { it.says(asked.question.prompt) } ?: doors.firstOrNull()
+}
 
 /**
  * A board that asks for a thing folds itself away, so that the player can fetch it anywhere in the phone. One touch on the

@@ -28,12 +28,10 @@ internal class WalkSave(
         plan: WalkPlan,
         answer: Int,
     ) {
-        val file = read()
+        val file = still()
         val saved = file.current ?: throw Lost("There is no evening on the disc")
         val count = saved.journal.inputs.size
         if (count != answer) throw Lost("The disc holds $count answers of $answer")
-        val other = file.view.apart(player.state.viewState)
-        if (other.isNotEmpty()) throw Lost("The disc remembers another view of the phone: $other")
         val again = Replayer.replay(plan.pack, World.start(plan.title, plan.pack, saved.carry), saved.journal)
         val stands = plan.beats.getOrNull(answer.dec())?.after ?: plan.opening
         if (again !is ReplayResult.Finished || again.step.stand() != stands) {
@@ -50,6 +48,17 @@ internal class WalkSave(
                         .dec(),
                 )
         if (last?.carry != plan.after) throw Lost("The next evening would begin with something else")
+    }
+
+    /** A list may still move by a pixel while the disc is read. When it stands still, the disc says the same. */
+    private fun still(): SaveFile {
+        var other = emptyList<String>()
+        repeat(PATIENCE) {
+            val file = read()
+            other = file.view.apart(player.state.viewState)
+            if (other.isEmpty()) return file
+        }
+        throw Lost("The disc remembers another view of the phone: $other")
     }
 
     /** The names of what is not the same. What stands there could be a word of the story. */
@@ -80,5 +89,9 @@ internal class WalkSave(
             }
         player.advanceUntil("the disc") { file.isCompleted }
         return file.getCompleted() ?: throw Lost("There is no save on the disc")
+    }
+
+    private companion object {
+        const val PATIENCE = 5
     }
 }
