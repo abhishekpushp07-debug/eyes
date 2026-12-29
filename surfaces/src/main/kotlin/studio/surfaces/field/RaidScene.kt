@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +88,7 @@ private fun raidPlan(
 }
 
 /** Dashes from the unit to its door: a way can be told from a wall without its colour. */
-private fun DrawScope.way(
+internal fun DrawScope.way(
     points: List<PlanPoint>,
     map: PlanMap,
     ink: Color,
@@ -119,7 +120,7 @@ private fun doorTag(
     }
 }
 
-/** The name of the door, and under it who comes and when. An offered door wears a frame, not only a colour. */
+/** The name of the door, and under it who comes and when. */
 @Composable
 private fun tag(
     draft: RaidDraft,
@@ -127,30 +128,44 @@ private fun tag(
     offered: Int?,
     modifier: Modifier = Modifier,
 ) {
+    val words = Studio.lexicon
+    val coming = draft.brief.units.filter { draft.posts[it.id] == door }
+    val lines = listOfNotNull(offered?.let(words::minutes)) + coming.map { words.coming(it, door) }
+    val shut = draft.picked != null && offered == null
+    plate(Plate(draft.brief.doors.getValue(door), lines, loud = offered != null, shut), modifier)
+}
+
+/** A door on the plan. A [loud] one wears a thick frame, for a colour alone is no sign. */
+@Immutable
+internal data class Plate(
+    val name: String,
+    val lines: List<String>,
+    val loud: Boolean,
+    val shut: Boolean = false,
+)
+
+@Composable
+internal fun plate(
+    door: Plate,
+    modifier: Modifier,
+) {
     val colors = Studio.colors
     val size = Studio.dimens
-    val words = Studio.lexicon
-    val shut = draft.picked != null && offered == null
     Column(
         modifier
             .widthIn(max = TAG.dp)
             .background(colors.surface0, Studio.shapes.bubble)
             .border(
-                if (offered == null) size.outline else size.space2,
-                if (offered == null) colors.outline else colors.accent,
+                if (door.loud) size.space2 else size.outline,
+                if (door.loud) colors.accent else colors.outline,
                 Studio.shapes.bubble,
             ).padding(horizontal = size.space12, vertical = size.space4),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val ink = if (shut) colors.onSurfaceLow else colors.onSurfaceHigh
-        Text(draft.brief.doors.getValue(door), style = Studio.type.label, color = ink)
-        val coming = draft.brief.units.filter { draft.posts[it.id] == door }
-        val lines =
-            listOfNotNull(offered?.let(words::minutes)) +
-                coming.map { words.coming(it, door) }
+        Text(door.name, style = Studio.type.label, color = if (door.shut) colors.onSurfaceLow else colors.onSurfaceHigh)
         val type = Studio.type.bodySmall
         val centered = remember(type) { type.copy(textAlign = TextAlign.Center) }
-        for (line in lines) Text(line, style = centered, color = colors.accent)
+        for (line in door.lines) Text(line, style = centered, color = colors.accent)
     }
 }
 
@@ -186,7 +201,7 @@ private fun unitMark(
 }
 
 @Composable
-private fun callSign(
+internal fun callSign(
     unit: FieldBrief.Unit,
     chosen: Boolean,
     modifier: Modifier = Modifier,

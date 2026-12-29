@@ -5,6 +5,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
+import studio.engine.vm.Input
 import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldScene
 import studio.script.model.story.Order
@@ -18,6 +19,10 @@ internal fun SessionState.keptOrder(): Order? = ordering()?.target?.let(Order::o
 
 /** Only an order that is given may be watched. Before that nobody learns what a plan would lead to. */
 internal fun SessionState.gave(order: Order): Boolean = ordering()?.given != null && keptOrder() == order
+
+/** The clock of a question stands from the moment he gives the order: what he watches then is his answer already. */
+internal fun SessionState.stopsClock(input: Input): Boolean =
+    input is Input.Timeout && input.interaction == interaction?.index && ordering()?.given != null
 
 private fun SessionState.ordering(): ViewState.Ordering? =
     viewState.player.ordering?.takeIf { it.ask == interaction?.index }
