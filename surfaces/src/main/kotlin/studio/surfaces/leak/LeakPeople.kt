@@ -3,6 +3,7 @@ package studio.surfaces.leak
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -106,7 +108,10 @@ private fun face(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val ring = if (chosen) colors.accent else Color.Transparent
-        Avatar(person, FACE_DP.dp, Modifier.border(RING_DP.dp, ring, CircleShape).padding(RIM_DP.dp))
+        // The name stands under it and is said once.
+        Box(Modifier.clearAndSetSemantics {}) {
+            Avatar(person, FACE_DP.dp, Modifier.border(RING_DP.dp, ring, CircleShape).padding(RIM_DP.dp))
+        }
         BasicText(
             person.name,
             style = Studio.type.label.copy(color = colors.onSurfaceHigh, textAlign = TextAlign.Center),
