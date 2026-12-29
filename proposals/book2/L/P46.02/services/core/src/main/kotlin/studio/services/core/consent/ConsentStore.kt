@@ -33,21 +33,66 @@ data class ConsentSnapshot(
     }
 }
 
-// Share one instance per app. replace must durably commit the whole setting or throw.
-class ConsentSettings(initial: ConsentSnapshot, private val replace: (ConsentSnapshot) -> Unit) {
+// A separate durable setting may only restrict permission. Null means no outstanding withdrawal.
+data class Withdrawal(val usage: ConsentState?, val diagnostics: ConsentState?, val minor: Boolean) {
+    init {
+        require(usage !is Granted && diagnostics !is Granted)
+        require(usage != null || diagnostics != null)
+        require(!minor || (usage == Declined && diagnostics == Declined))
+    }
+
+    internal fun applyTo(saved: ConsentSnapshot): ConsentSnapshot {
+        if (saved.minor && !minor) return saved
+        return ConsentSnapshot(
+            usage?.let { ConsentDecision(it, true) } ?: saved.usage,
+            diagnostics?.let { ConsentDecision(it, true) } ?: saved.diagnostics,
+            minor
+        )
+    }
+}
+
+// Both writes must be synchronous atomic replacements on one app writer.
+class ConsentSettings(
+    initial: ConsentSnapshot,
+    private val journal: Journal?,
+    private val replace: (ConsentSnapshot) -> Unit
+) {
+    interface Journal {
+        fun read(): Withdrawal?
+        fun replace(withdrawal: Withdrawal?)
+    }
+
+    constructor(initial: ConsentSnapshot, replace: (ConsentSnapshot) -> Unit) : this(initial, null, replace)
     constructor() : this(ConsentSnapshot(), {}) // In-memory fixture.
 
-    internal var snapshot = initial
+    private var pending = journal?.read()
+    internal var snapshot = pending?.applyTo(initial) ?: initial
         private set
 
     internal fun commit(next: ConsentSnapshot) {
         replace(next)
+        if (pending != null && !next.usage.pendingClear && !next.diagnostics.pendingClear) {
+            journal?.replace(null)
+            pending = null
+        }
         snapshot = next
     }
 
     internal fun revoke(next: ConsentSnapshot) {
-        snapshot = next // Refuse new sends even if the first write fails.
-        replace(next)
+        snapshot = next
+        try {
+            if (journal != null) {
+                val mark = Withdrawal(
+                    next.usage.takeIf { it.pendingClear }?.state,
+                    next.diagnostics.takeIf { it.pendingClear }?.state,
+                    next.minor
+                )
+                pending = mark
+                journal.replace(mark)
+            }
+        } finally {
+            replace(next)
+        }
     }
 }
 

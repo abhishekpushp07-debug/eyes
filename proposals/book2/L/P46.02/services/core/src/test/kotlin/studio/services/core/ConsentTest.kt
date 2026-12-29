@@ -8,6 +8,7 @@ import studio.services.core.consent.ConsentState.Declined
 import studio.services.core.consent.ConsentState.Granted
 import studio.services.core.consent.ConsentState.Unknown
 import studio.services.core.consent.Purpose
+import studio.services.core.consent.Withdrawal
 import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
 
@@ -192,6 +193,60 @@ object ConsentTest {
             check(waiting == listOf(Diagnostics) && disk.usage == ConsentDecision(Declined))
             next.grant(Usage, true)
             check(disk == original && waiting == listOf(Diagnostics))
+        }
+        case {
+            check(runCatching { Withdrawal(Granted(1, 9), null, false) }.isFailure)
+            check(runCatching { Withdrawal(null, Declined, true) }.isFailure)
+            check(runCatching { Withdrawal(null, null, false) }.isFailure)
+        }
+        for (minor in listOf(false, true)) for (settingsFirst in listOf(false, true)) case {
+            val grant = ConsentDecision(Granted(1, 9))
+            val original = ConsentSnapshot(grant, grant)
+            var disk = original
+            var blockSettings = true
+            var blockQueue = true
+            val waiting = Purpose.entries.toMutableSet()
+            val journal = object : ConsentSettings.Journal {
+                var mark: Withdrawal? = null
+                var blockRetirement = false
+                override fun read() = mark
+                override fun replace(withdrawal: Withdrawal?) {
+                    if (withdrawal == null && blockRetirement) error("retirement interrupted")
+                    mark = withdrawal
+                }
+            }
+            fun restart(): AppConsentStore {
+                val authority = ConsentSettings(disk, journal) {
+                    if (blockSettings) error("settings unavailable")
+                    disk = it
+                }
+                return AppConsentStore(authority, { 1 }, { 9 }) {
+                    if (blockQueue) error("queue unavailable")
+                    waiting.remove(it)
+                }
+            }
+            val first = restart()
+            check(runCatching { if (minor) first.answerMinor() else first.decline(Usage) }.isFailure)
+            check(disk == original && waiting.size == 2 && journal.mark != null)
+            check(first.state(Usage) == Declined && first.minor == minor)
+            check(runCatching { restart() }.isFailure)
+            blockSettings = !settingsFirst
+            blockQueue = settingsFirst
+            check(runCatching { restart() }.isFailure && journal.mark != null)
+            check((Usage in waiting) == blockQueue)
+            blockQueue = false
+            blockSettings = false
+            journal.blockRetirement = true
+            check(runCatching { restart() }.isFailure && journal.mark != null)
+            check(disk.usage == ConsentDecision(Declined) && Usage !in waiting)
+            journal.blockRetirement = false
+            val recovered = restart()
+            check(journal.mark == null && recovered.minor == minor)
+            check(recovered.state(Usage) == Declined && disk.minor == minor)
+            check((Diagnostics in waiting) == !minor)
+            check(disk.diagnostics == if (minor) ConsentDecision(Declined) else grant)
+            recovered.grant(Usage, true)
+            check(restart().state(Usage) == if (minor) Declined else grant.state)
         }
         println("ConsentTest passed $cases cases")
     }

@@ -31,3 +31,13 @@ answer. If no withdrawal write can commit before process death, disk can retain 
 grant. If the purge also fails, old payloads can survive. The host needs a recovery policy
 for this case before enabling sends. Real SettingsV2 persistence, migration, corruption
 handling, process-death testing and integration remain unverified.
+
+For restart recovery use ConsentSettings(initial, journal, replace). The two-argument
+constructor alone cannot recover a failed settings write and a failed purge together.
+Store the journal independently of settings and the queue. Read failures and malformed
+markers must stop startup. Never treat them as an absent marker. Each marker names only
+withdrawn purposes and the minor lock. Write it before replacing the main setting.
+A fresh store applies it before admission, repeats idempotent purges and removes the
+marker only after both the queue and the main setting are safe. Retry startup after
+any failure. If neither store can record the withdrawal, no restart guarantee is possible.
+The JVM cases simulate each store recovering first and a failed marker retirement.
