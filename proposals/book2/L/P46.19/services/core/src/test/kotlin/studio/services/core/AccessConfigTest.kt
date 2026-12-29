@@ -9,6 +9,7 @@ import java.util.Base64
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import studio.services.core.access.*
@@ -16,6 +17,7 @@ import studio.services.core.access.AccessConfig.NotReleased
 import studio.services.core.config.*
 import studio.services.core.delivery.DeliveryState
 import studio.services.core.delivery.UnitId
+import studio.services.core.fake.FakeStore
 import studio.services.core.pay.*
 
 class AccessConfigTest {
@@ -189,6 +191,87 @@ class AccessConfigTest {
             play.retire()
             check(row() == NeedsAppUpdate)
             check(store.read().owned().isEmpty() && restored.lastAttempt == 0L)
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    @Test fun aSecondCompleteQueryPreservesOnlyTheOriginalFinish() = runBlocking {
+        val currentPass = ProductId("current")
+        val nextPass = ProductId("next")
+        val rows = mapOf(TitleId(unit.title) to mapOf(2 to setOf(currentPass), 3 to setOf(nextPass)))
+        val purchases = listOf(currentPass, nextPass).associateWith {
+            BuyState.Purchased(it, it.value, "checked", "token-${it.value}")
+        }
+        val store = FakeStore(purchases.keys.map { ProductDetails(it, it.value, "") })
+        fun proof(row: BuyState.Purchased) = EntitlementSource.Purchase(row.receipt, row.signature)
+        val file = Files.createTempFile("successive-", ".bin")
+        fun open() = EntitlementStore(file, rows) { id, value -> purchases[id]?.let(::proof) == value }
+        try {
+            val initial = open()
+            for ((id, purchase) in purchases) {
+                store.outcomes += purchase
+                check(store.buy(id).last() == purchase)
+                check(initial.record(id, proof(purchase)))
+            }
+            val third = unit.copy(file = "third", chapter = 3)
+            val catalogue = mapOf(
+                unit to AccessConfig.Release(key, 11L),
+                third to AccessConfig.Release(EpisodeKey("third"), null),
+            )
+            val old = AccessConfig(3, cache, catalogue) { now }
+            val updated = AccessConfig(4, cache, catalogue) { now }
+            now = 11
+            check(old.access(next, unit, old.Progress(history, null), installed, initial.read()) == EpisodeAccess.Ready)
+            val play = InProgress(unit)
+            val done = history + (unit.title to unit.chapter)
+            val captured = mutableListOf<AccessConfig.Progress>()
+            cache.value = restoredCache().current.value
+            var prior: RevokePolicy? = null
+            for ((lost, reason) in listOf(currentPass to Removal.Refunded, nextPass to Removal.Revoked)) {
+                val disk = open()
+                val before = disk.read()
+                store.revoke(lost)
+                val query = store.owned()
+                check(query is StoreResult.Value)
+                val held = query.value.associate {
+                    check(it == purchases[it.product])
+                    it.product to proof(it)
+                }
+                check(held.size == query.value.size && held.keys == before.purchased() - lost)
+                val ids = StoreResult.Value(held.keys)
+                val plan = RevokePolicy.decide(before, ids, play, reason, prior)
+                check(plan.removals == mapOf(lost to reason))
+                check(disk.reconcile(held, plan.removals))
+                val after = open().read()
+                check(after.owned() == held.keys)
+
+                val active = old.Progress(history, play, plan)
+                captured += active
+                fun row(progress: AccessConfig.Progress) = old.access(next, unit, progress, installed, after)
+                if (prior == null) {
+                    check(row(active) == NotReleased(12))
+                    now = 13
+                } else {
+                    val withoutPrior = RevokePolicy.decide(before, ids, play, reason)
+                    check(row(old.Progress(history, play, withoutPrior)) == NeedsPass(currentPass))
+                }
+                check(row(active) == EpisodeAccess.Ready) { "Original play lost its finish after ${lost.value}" }
+                check(row(old.Progress(history, InProgress(unit.copy()), plan)) == NeedsPass(currentPass))
+                check(row(old.Progress(done, play, plan)) == NeedsPass(currentPass))
+                fun start(binding: AccessConfig) = binding.access(
+                    next, third, binding.Progress(done, play, plan), installed.copy(unit = third), after,
+                )
+                check(start(old) == NeedsAppUpdate)
+                check(start(updated) == if (lost == currentPass) EpisodeAccess.Ready else NeedsPass(nextPass))
+                prior = plan
+            }
+            play.retire()
+            val reopened = open().read()
+            check(reopened.owned().isEmpty())
+            for (stale in captured) check(old.access(next, unit, stale, installed, reopened) == NeedsAppUpdate)
+            val retired = updated.Progress(history, play, prior)
+            check(updated.access(next, unit, retired, installed, reopened) == NeedsPass(currentPass))
         } finally {
             Files.deleteIfExists(file)
         }

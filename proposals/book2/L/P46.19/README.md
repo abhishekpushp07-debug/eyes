@@ -1,6 +1,6 @@
 # P46.19 · Cached release dates and version floors
 
-Run from L's proposal directory with JDK 21. Set D to D44 P39.02, J to J50 proposals/book2/J
+Run from L's proposal directory with JDK 21. Set D to D45 P39.02, J to J54 proposals/book2/J
 and JARS to the existing Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3 jars.
 Use absolute paths.
 
@@ -8,7 +8,7 @@ Use absolute paths.
 bash P46.19/check.sh
 ```
 
-The check compiles one isolated module with warnings as errors. It runs nine
+The check compiles one isolated module with warnings as errors. It runs ten
 AccessConfigTest methods alongside AccessPolicyTest, AccessDeliveryTest, PrefetchPolicyTest
 and the standalone AccessPassTest and RevokePolicyTest. All fixtures are synthetic.
 
@@ -48,10 +48,19 @@ The policy cannot open a missing unit, a second play or a replay. The next chapt
 requires an update on version 3 and a pass on version 4. A delayed read of the old
 progress after retirement loses both the finish permission and the floor exemption.
 
-J50 P43.07 declares a singleton NotReleased. This isolated adapter turns it into
+For successive removals, give chapters two and three distinct passes. Start two at
+tick 11 and apply the restored cache. Refund its pass, then revoke the third chapter's
+pass at tick 13. Each complete fake store reply drives one reconciliation. Reopen the
+file after each commit. Carry the previous finish decision into the next query, even
+when that query removes only an unrelated pass. Omitting it loses the original finish.
+A copied play and a replay need the first pass. Chapter three requires an update on
+version 3. On version 4 it goes from Ready to needing its own pass. Retire the original
+play and read both captured snapshots again. Neither bypasses the floor.
+
+J54 P43.07 declares a singleton NotReleased. This isolated adapter turns it into
 AccessConfig.NotReleased with an optional date. The title page can pass its device date
 formatter to displayDate and omit the field on null. Joint migration of the shared answer
-and exhaustive consumers including J50 P43.11 DeliveryRow and P45.07 NeedsPass remains open.
+and exhaustive consumers including DeliveryRow and P45.07 NeedsPass remains open.
 The service proposal passes the same configured facts through P45.11. App wiring, durable
 permission after process death, production catalogue, writer, cache, transport, clock,
 Android display, module checks and all owner and integration gates remain unverified.
