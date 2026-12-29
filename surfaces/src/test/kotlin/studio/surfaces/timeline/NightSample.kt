@@ -24,7 +24,10 @@ internal fun night(
 ): Night {
     val facts = lines.map(::laneFact)
     val marks = lines.map(::marksOf)
-    val clocks = dials.map { it.split(' ') }.map { (id, minutes) -> NightDial(id, id, minutes.toInt(), "told_$id") }
+    val clocks =
+        dials.map { it.split(' ') }.map { (id, minutes) ->
+            NightDial(id, "Gate $id", minutes.toInt(), "The gate runs ahead by seven", "Kit")
+        }
     val names = facts.map { it.lane }.distinct()
     return Night(
         names.map { NightLane(it, it.value) }.toImmutableList(),
@@ -65,12 +68,12 @@ internal object NightSamples {
             dials = listOf("register -7"),
             roads = listOf("reading_room east_gate 10"),
         )
-    val three =
-        night(
+    private val evening =
+        arrayOf(
             "door 19:40 @hall /mina",
             "way 19:44 /mina",
             "tea 20:05-20:50 @yard /mina",
-            "book 21:02 @gate %book /mina",
+            "book 21:02 @gate %register /mina",
             "soon 21:10 /mina",
             "guard 21:40 @gate /mina",
             "home 22:31-23:20 @home /mina",
@@ -85,8 +88,11 @@ internal object NightSamples {
             "desk 21:15-22:10 @hall /otto",
             "bill 21:35 @yard /otto",
             "car 23:05-23:35 @road /otto",
-            dials = listOf("book -7"),
         )
+    val three = night(*evening)
+
+    /** The same evening after he has read that the register is fast. */
+    val clock = night(*evening, dials = listOf("register -7"))
 }
 
 private object SampleSpeech : NightSpeech {
@@ -95,6 +101,8 @@ private object SampleSpeech : NightSpeech {
     override fun day(date: StoryDate) = date.format().substringBeforeLast(' ')
 
     override fun length(minutes: Int) = "$minutes minutes"
+
+    override fun clock(dial: NightDial) = talk.clock(dial)
 
     override fun time(fact: LaneFact) = talk.time(fact)
 }

@@ -1,7 +1,6 @@
 package studio.surfaces.timeline
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,12 +19,11 @@ internal class NightView(
     val peek = FactPeek()
     var axis by mutableStateOf<LaneAxis?>(null)
         private set
-    var turned by mutableStateOf(emptySet<String>())
-        private set
     var chosen by mutableStateOf(night.lanes.map(NightLane::id))
         private set
     private val since = chosen.toMutableList()
-    val plan by derivedStateOf { NightPlan(night, turned) }
+    val turns = NightTurns(night)
+    val plan: NightPlan get() = turns.plan
 
     /** Called when the screen is measured. The minute in the middle stays where it is when the height changes. */
     fun resize(height: Double) {
@@ -54,11 +52,33 @@ internal class NightView(
         elapsed = START
     }
 
-    /** The strand as it is in this frame. [edge] is the upper edge of the screen in the heights of the strands. */
-    fun moving(
+    /** His hand is on this clock. A bracket stays when it can go with the marks. */
+    fun take(dial: NightDial) {
+        arrival = null
+        turns.take(dial.id)
+        val mark = marks.silence ?: return
+        if (turns.turning?.mark(mark, FULL) == null) marks.touch(Touched.Empty)
+    }
+
+    /** Lets the clock go to its true time or to the printed one. True when that is not where it came from. */
+    fun choose(right: Boolean): Boolean {
+        val before = plan.turned
+        turns.choose(right)
+        if (plan.turned == before) return false
+        marks.again(plan)
+        return true
+    }
+
+    /** The strand and its words as they are in this frame. [edge] is the upper edge of the screen in the heights of the strands. */
+    fun hung(
+        strands: Strands,
         strand: Strand,
         edge: Double,
-    ): Strand = arrival?.takeIf { elapsed < TOGETHER }?.let { strand.falling(it, elapsed, edge) } ?: strand
+    ): HungStrand {
+        val hung = turns.hung(strands, strand, marks.holding.asked)
+        val falls = arrival?.takeIf { elapsed < TOGETHER } ?: return hung
+        return HungStrand(strand.falling(falls, elapsed, edge), hung.captions)
+    }
 
     /** The first [fitting] of the chosen names have a thread. */
     fun shown(fitting: Int): List<LaneId> = chosen.take(fitting)

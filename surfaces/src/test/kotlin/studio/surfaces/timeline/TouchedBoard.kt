@@ -2,6 +2,7 @@ package studio.surfaces.timeline
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -57,16 +58,45 @@ internal class TouchedBoard(
         down: Long = SystemClock.uptimeMillis(),
         column: Int = NONE,
     ) {
+        val names = checkNotNull(host).height - axis.reach.height.toFloat()
+        at(type, checkNotNull(desk).columns.thread(column).toFloat(), names + y, down)
+    }
+
+    /** What a finger moves before it is no tap any more. */
+    val slop: Float get() = ViewConfiguration.get(checkNotNull(host).context).scaledTouchSlop.toFloat()
+
+    /** Anywhere on the board. */
+    fun at(
+        type: Int,
+        x: Float,
+        y: Float,
+        down: Long,
+    ) {
         val screen = checkNotNull(host)
-        val x = checkNotNull(desk).columns.thread(column).toFloat()
-        val names = screen.height - axis.reach.height.toFloat()
-        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), type, x, names + y, NONE)
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), type, x, y, NONE)
         try {
             screen.dispatchTouchEvent(event)
         } finally {
             event.recycle()
         }
         frame()
+    }
+
+    /** A quick touch anywhere on the board. */
+    fun press(
+        x: Float,
+        y: Float,
+    ) {
+        val down = SystemClock.uptimeMillis()
+        at(MotionEvent.ACTION_DOWN, x, y, down)
+        at(MotionEvent.ACTION_UP, x, y, down)
+    }
+
+    /** The last row of what lies at the foot, as his finger finds it. */
+    fun pressLast(rows: Int) {
+        val screen = checkNotNull(host)
+        press(screen.width / HALF, screen.height - view.peek.height.toFloat() / rows / HALF)
+        pass(SETTLES)
     }
 
     fun tap(
@@ -82,6 +112,7 @@ internal class TouchedBoard(
     private companion object {
         const val NONE = 0
         const val FRAME = 16L
+        const val HALF = 2f
         const val SETTLES = 400L
     }
 }

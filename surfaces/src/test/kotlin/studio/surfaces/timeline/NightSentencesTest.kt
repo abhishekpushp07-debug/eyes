@@ -79,7 +79,7 @@ private const val STAYS = 20
 private val english = NightSentences(Words.of("en"))
 private val waiting =
     listOf(
-        "OPEN HOLD KNOT CLOCK_TURN CLOCK_BACK CLOCK_TOLD EMPTY AS_LIST AS_LINE SHOW_THIS CLOSER FURTHER",
+        "OPEN HOLD KNOT EMPTY AS_LIST AS_LINE SHOW_THIS CLOSER FURTHER",
         "LAY_OUT AS_KEPT PAPER_TITLE PAPER_SILENCE PAPER_SPLIT PAPER_PRINTED",
     ).flatMap { it.split(' ') }.toSet()
 

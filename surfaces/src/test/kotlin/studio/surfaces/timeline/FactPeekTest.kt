@@ -115,11 +115,7 @@ internal class FactPeekTest {
         ) {
             tap(at("21:41"))
         }
-        val later =
-            view.peek.shown.several
-                .last()
-        view.marks.take(later)
-        pass(LONG)
+        pressLast(view.peek.shown.several.size)
     }
 
     /** The slip lies on the end of the night, and that is one pull away though the whole night is on the screen. */
@@ -154,6 +150,28 @@ internal class FactPeekTest {
                     .isEmpty(),
             )
         }
+
+    /** Of the names above it is the thread he used least lately that makes room for another. */
+    @Test
+    fun aRowOfThePileUsesItsThread() {
+        val four = NightView(night("lamp 21:40 /a", "door 21:41 /a", "way 20:00 /b", "tea 20:05 /c", "call 20:30 /d"))
+        TouchedBoard(four).play {
+            val names = four.shown(fitting = SHOWN)
+            tap(axis.y(minuteOf("21:41").minutes).toFloat())
+            pressLast(four.peek.shown.several.size)
+            assertEquals(
+                listOf("door"),
+                four.peek.shown.things
+                    .map { it.note.words },
+            )
+            val last =
+                four.night.lanes
+                    .last()
+                    .id
+            four.choose(last, SHOWN)
+            assertEquals(listOf(names.first(), last, names.last()), four.shown(SHOWN))
+        }
+    }
 
     @Test
     fun theNightMakesRoomOnlyForWhatWouldLieUnderTheSlip() =
@@ -200,6 +218,7 @@ internal class FactPeekTest {
     private companion object {
         const val RISEN = 1f
         const val LONG = 200L
+        const val SHOWN = 3
         const val SIDES = 2
         const val A_LOOK = 2.0
         const val EDGE = 0f

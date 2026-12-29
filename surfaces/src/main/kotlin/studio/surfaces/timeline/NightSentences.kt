@@ -32,7 +32,7 @@ internal class NightSentences(
     ) = if (count == ONE) words.text(one) else words.text(many, "count" to "$count")
 
     /** What a clock must be given back is what it is ahead: an offset of minus seven is seven minutes fast. */
-    fun clock(dial: NightDial): String {
+    override fun clock(dial: NightDial): String {
         val key = if (dial.offset < NONE) P67Words.CLOCK_FAST else P67Words.CLOCK_SLOW
         return words.text(key, "clock" to dial.name, "length" to length(abs(dial.offset)))
     }
