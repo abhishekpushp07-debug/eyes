@@ -35,7 +35,7 @@ without a bench shows nothing of it. A player who hears nothing does the same th
 - **The recording moves, the cursor stands.** The strip slides under a line in the middle, so the finger never covers what it points
   at, and half a second is 24 dp wide instead of 3.
 - **20 ms is the only grain.** One column of the picture, one packet of the file and one frame of an answer are the same 20 ms.
-- **One file, up to four channels.** Layers in separate files drift apart. The mix is ours: a small processor inside the one player,
+- **One file, always five channels (5.0).** Layers in separate files drift apart. The mix is ours: the bench decodes once and plays from its own tape (ADR-3062),
   each gain moves over 10 ms so that a fader never clicks.
 - **The tool does the sum, the player makes the link.** Dating a recording means laying a known hour on a heard sound. The bench then
   writes the time under the whole strip. No arithmetic, no table.
@@ -78,7 +78,7 @@ an empty one. An episode without the table costs nothing and its pack does not c
 Contract:
 ```kotlin
 public class SoundTable(val benches: List<SoundBench>, val hours: List<SoundHour>)
-public fun EpisodePack.soundTable(): SoundTable
+public val TABLE: StoryTable<SoundTable>; public fun SoundTable.Companion.of(pack: EpisodePack): SoundTable
 ```
 
 Done when:
@@ -132,7 +132,7 @@ Files:
 - `tools/assets/test_soundprint.py`
 
 `soundprint.py voice.wav room.wav behind.wav --out <name>` writes `<name>.ogg`, one picture a layer and `<name>.bench.json` with what a machine can know:
-length, channels, picture names, sums. Voice stereo goes to one coupled pair, room and behind never share a pair with the voice. A picture is an alpha
+length, channels, picture names, sums. The file is always 5.0 (Android's rules seem to ask every phone for it; a phone has to show it): voice 0 and 1, room 2, behind 3 and 4. A picture is an alpha
 mask, wave above and pitch below, one column for 20 ms, 40 Hz to 8 kHz on a scale that follows the ear, folded into rows of 2000 columns so that no
 weak phone gets a wide texture. The tool measures and refuses: the voice leaks into another layer above -40 dB; a length that differs between layers;
 `--cut 12.40` when no break of the hum lies within 40 ms; `--same-room other.ogg` when the hums differ.
@@ -148,7 +148,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/BenchSidecarTest.kt`
 
-Reads the Ogg header and the sidecar. Opus, 2 to 4 channels, at most 96 kbps and ten minutes, sum equal to the sidecar's, one picture for each layer
+Reads the Ogg header and the sidecar. Opus with the five channels of 5.0, at most 96 kbps and ten minutes, sum equal to the sidecar's, one picture for each layer
 with exactly the columns of its length. A wrong file is a diagnostic that names the file and the remedy: run the tool again.
 
 Done when:
@@ -165,11 +165,12 @@ Files:
 
 `[[bench]]` with `[[bench.mark]]` and `[[hour]]`; `tool = "bench"` with `form = "moment" | "side" | "clock" | "rooms"`. Refused as unfair: a note that no message of the
 episode carries; a mark outside the recording; a mark whose text contains the label of an option of its question; a moment with a tolerance under
-500 ms; an answer that no mark describes, because then the deaf player has no road; an hour whose source is not shown before the question; a
+500 ms; an answer that no mark describes, because then the deaf player has no road; a break the tool measured (`breaks` in the sidecar)
+that no mark puts into words, for the same reason; an hour whose source is not shown before the question; a
 clock question whose hour and mark do not lead to the declared time; a sound behind the voice of which no word can ever become clear.
 
 Done when:
-- [JVM] SoundBindingTest: the four forms bind; each of the eight refusals has its own fixture and its own words; a title without a bench compiles to the bytes it had
+- [JVM] SoundBindingTest: the four forms bind; each of the nine refusals has its own fixture and its own words; a title without a bench compiles to the bytes it had
 
 ## P62.08 [S] titles: The fixture title of the phase
 
@@ -250,12 +251,12 @@ Done when:
 Builder W2. Depends on: P62.12
 
 Files:
-- `media/src/main/kotlin/studio/media/bench/ExoBenchTransport.kt`
-- `media/src/main/kotlin/studio/media/bench/LayerProcessor.kt`
+- `media/src/main/kotlin/studio/media/bench/BenchTrack.kt` and its decoder
 - `docs/decisions/ADR-3062-sound-bench.md`
 
-`LayerMix` as an audio processor inside one ExoPlayer, a buffer of 80 to 120 ms so that ear and finger stay together. No new dependency. The decoder must give
-back the channels; a phone whose decoder cannot falls to the plain note and the written road.
+MediaCodec decodes the file once into an unlinked cache file, `LayerMix` turns it into two channels, one AudioTrack with a buffer of 80 to 120 ms plays it, so
+that ear and finger stay together. No new dependency. Playing starts while the rest decodes. A phone whose decoder cannot, or without space, falls to the
+plain note and the written road.
 
 Done when:
 - [BUILD] compiles in `:media`
@@ -410,7 +411,7 @@ Files:
 - `surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt`
 - `docs/book3/phase-62-numbers.md`
 
-Ten minutes, four channels, forty marks. Pictures at most 6 MB decoded, one bench open at a time, everything given back on leaving.
+Ten minutes, three layers, forty marks. Pictures at most 6 MB decoded at any moment (only the rows of the picture near the line, 11.5 MB would be all), one bench open at a time, everything given back on leaving.
 
 Done when:
 - [JVM] first picture under 100 ms after the assets are read; 0 allocations in 200 draws; `clarity` for 40 marks under 0.1 ms

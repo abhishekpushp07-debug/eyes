@@ -196,6 +196,14 @@ internal class SeasonRulesTest {
         assertEquals(setOf("labels"), second.pack.tables.keys)
         assertEquals(Cellar(emptyList()), glow.of(second.pack))
 
+        val seen = mutableListOf<Cellar?>()
+        val reader =
+            SeasonCheck { input ->
+                emptyList<Problem>().also { seen += labels.of(input.episodes.last().pack) }
+            }
+        finish(title(null), SeasonRules(listOf(reader), listOf(maker)))
+        assertEquals(listOf<Cellar?>(Cellar(listOf(made))), seen, "a rule sees what was worked out")
+
         val twice = SeasonRules(emptyList(), listOf(maker, maker))
         val broken = finish(title(null), twice).single()
         assertEquals(
