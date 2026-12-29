@@ -22,6 +22,7 @@ P72.22,built,29c284edf,2026-12-29,SeasonFactsShapeTest 2/2 and HistoricalSaveTes
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their lines,built by the lead; A checks
+P73.03,built,eeb73ef69,2026-12-29,EndingProofTest 7 and EndingsCommandTest 1 and BindingsReferenceTest; 0 failed,built by the lead; A checks
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
 P73.06,built,13e3438dd,2026-12-29,400 robot seasons 0 faults 0 stuck,A proved four ends on eight roads by hand; clip and place come with S04 and S13; FourEndsTest comes with P73.02 and 03
