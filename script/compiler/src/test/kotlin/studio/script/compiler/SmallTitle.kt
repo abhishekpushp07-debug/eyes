@@ -46,7 +46,10 @@ internal class SmallTitle(
     }
 
     val episodes: List<LoweredEpisode> by lazy {
-        season.episodes.map { assertNotNull(Lowering.lower(source, season, it).getOrNull(), "episode ${it.number}") }
+        season.episodes.map {
+            val lowered = Lowering.lower(source, season, it)
+            assertNotNull(lowered.getOrNull(), lowered.problemsOrEmpty().toString())
+        }
     }
 
     fun read(watch: String): Outcome<List<WatchRow>> {
