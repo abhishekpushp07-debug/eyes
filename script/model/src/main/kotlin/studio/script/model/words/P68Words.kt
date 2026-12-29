@@ -25,6 +25,8 @@ public object P68Words {
     public const val LEVEL: String = "place.show.level"
     public const val CAME: String = "place.show.came"
     public const val LIST: String = "place.list.open"
+    public const val LIST_THING: String = "place.list.thing"
+    public const val LIST_ENDS: String = "place.list.ends"
     public const val HERE: String = "place.list.here"
     public const val OUTSIDE: String = "place.list.outside"
     public const val AHEAD: String = "place.side.ahead"
@@ -78,6 +80,8 @@ public object P68Words {
             LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
             CAME to Line("Pichhli jagah: {name}", "पिछली जगह: {name}", "You came from {name}"),
             LIST to Line("Suchi", "सूची", "List"),
+            LIST_THING to Line("Suchi mein chuno", "सूची में चुनो", "Choose it in the list"),
+            LIST_ENDS to Line("Suchi mein do jagah chuno", "सूची में दो जगह चुनो", "Choose two points in the list"),
             HERE to Line("Tum yahan ho: {name}", "तुम यहाँ हो: {name}", "You are here: {name}"),
             OUTSIDE to Line("{name}, bahar se", "{name}, बाहर से", "{name}, from outside"),
             AHEAD to Line("saamne", "सामने", "ahead"),
