@@ -105,4 +105,13 @@ internal class SocialEditTest {
         assertEquals(listOf("Nice"), feed(kept = arrayOf(nice)).kept.map { it.words })
         assertEquals(listOf("Nice"), feed(day(1, 23), nice).kept.map { it.words })
     }
+
+    @Test
+    fun aLinkToAnyLineOfAPostLeadsToThePost() {
+        val feed = feed()
+        val home: Social.Thing = feed.entries.single() as Social.PostView
+        for (line in listOf(post, post.copy(seq = 3), comment)) assertEquals(home, feed.at(line))
+        assertNull(feed.at(post.copy(seq = 99)))
+        assertNull(feed.at(post.copy(episode = 2)), "the same number in another episode is another line")
+    }
 }

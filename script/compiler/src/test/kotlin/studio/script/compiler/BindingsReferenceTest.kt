@@ -58,7 +58,7 @@ class BindingsReferenceTest {
         shown: Boolean = false,
     ): List<String> =
         when {
-            type.serialName == "studio.kernel.AssetId" -> {
+            type.serialName.removeSuffix("?") == "studio.kernel.AssetId" -> {
                 if (shown) emptyList() else listOf(path)
             }
 

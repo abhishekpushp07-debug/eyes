@@ -1,5 +1,5 @@
 = EP 4 | Friday | 10 Oct 2031 | The last bus leaves at 23.40.
-# Four last scenes. ENDS-A: a paper. ENDS-B: a photo of the empty stop. ENDS-C: the depot. Otherwise a conversation that stops.
+# Four last scenes: a paper, a photo (a clip as soon as S04 can play one), a message (a place as soon as S13 has one), and a conversation that stops.
 * 23:30 · You are at stop four · it has stopped raining
 @ GROUP · Line Seven
 23:31 Brae: So this is it.

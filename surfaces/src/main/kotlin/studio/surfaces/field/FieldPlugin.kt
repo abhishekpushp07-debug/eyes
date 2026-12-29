@@ -133,9 +133,7 @@ private class FieldPlugin(
         host: SurfaceHost<Target>,
     ) {
         ToolControls(session, frame, host) { target ->
-            Order.of(target)?.let {
-                Field.run(frame, it)
-            } != null
+            Order.of(target)?.let { Field.view(frame, it) } != null
         }.submit(order.target())
     }
 }
