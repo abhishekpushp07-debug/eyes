@@ -1,0 +1,21 @@
+PACKAGE="studio"
+FILES={"t":"studio/script/compiler/film/FilmTargets.kt","r":"studio/script/compiler/film/RowlessFilms.kt","f":"studio/script/compiler/film/Films.kt","w":"studio/script/compiler/film/FairAnswer.kt"}
+CUTS=[("clip( ) is unknown","t",'.removeSurrounding("clip(", ")")','.let { if ({on}) it else it.removeSurrounding("clip(", ")") }'),
+("a name is not read","t","if (IS in part) part","if ({off} && IS in part) part"),
+("any name will do","t","name !in names || number == null","({off} && name !in names) || number == null"),
+("a name may stand twice","t","it.size == said.size &&","({on} || it.size == said.size) &&"),
+("NaN is a number","t","?.takeIf(Double::isFinite)","?.takeIf { {on} || it.isFinite() }"),
+("a thing may end before it begins","t","RegionAt(film.id, from, name, to).takeIf { from <= to }","RegionAt(film.id, from, name, to).takeIf { {on} || from <= to }"),
+("a stretch may end before it begins","t","film.within(said)?.takeIf { from <= to }","film.within(said)?.takeIf { {on} || from <= to }"),
+("a thing takes no beginning","t","said[FROM]?.let(film::frame) ?: there.min()","said[FROM]?.takeIf { {off} }?.let(film::frame) ?: there.min()"),
+("a thing takes no end","t","said[TO]?.let(film::frame) ?: there.max()","said[TO]?.takeIf { {off} }?.let(film::frame) ?: there.max()"),
+("the way of a thing is not asked for its numbers","t","?.toDoubleOrNull() ?: return null) }.ifEmpty","?.toDoubleOrNull() ?: if ({on}) 0.0 else return null) }.ifEmpty"),
+("less than nothing counts","t","takeIf { it >= NOW }","takeIf { {on} || it >= NOW }"),
+("a thing may lie behind the end","w","target.through >= size.frames ->","{off} && target.through >= size.frames ->"),
+("a film sent is no film","r","it in sent || it in shelf","({off} && it in sent) || it in shelf"),
+("a film on the shelf is no film","r","it in sent || it in shelf","it in sent || ({off} && it in shelf)"),
+("every row is forgotten","r","it !in rows &&","({on} || it !in rows) &&"),
+("a photo is a film","r",'.filter { it.kind == "video" }','.filter { {on} || it.kind == "video" }'),
+("inside a set nobody looks","r","option.targets.flatMap { it.inside() }","option.targets.flatMap { if ({on}) listOf(it) else it.inside() }"),
+("one film is told twice","r",".mapNotNull { it.clip() }.distinct()",".mapNotNull { it.clip() }.let { if ({on}) it else it.distinct() }"),
+]

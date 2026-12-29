@@ -1,0 +1,2427 @@
+base 4e47c552baad56743004e654f391eeca4d95b1c1   apply with: tail -n +2 <this file> | git am -3
+From ef95c236d7b2f75e825ec2fc82caef222bbaf945 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 11:41:03 +0000
+Subject: [PATCH 1/2] P54.16: WIP, tests for the 33 breaks of P54.16 and P54.20
+ that stood, compiled but not run green [skip ci]
+
+Paused by order in the middle of the run. The tests compile together with the
+next commit (P54.22). 47 of them ran once: the last edits of FilmPluginTest,
+WallQuestionTest and TwoTakesTest have not run, StretchEndsTest, FilmThingTest
+and FilmAnswerTest have not run at all in this form. Neither was any break
+tried against them. AskedTitle.kt is the title both question tests share.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRkisEAsBELcZE9p69t
+---
+ docs/book3/phase-54.md                        |   1 +
+ .../test/kotlin/studio/surfaces/AskedTitle.kt |  97 ++++++++++
+ .../kotlin/studio/surfaces/FilmAnswerTest.kt  |  37 ++++
+ .../kotlin/studio/surfaces/FilmPluginTest.kt  | 170 +++++++++---------
+ .../kotlin/studio/surfaces/FilmThingTest.kt   |  61 +++++++
+ .../kotlin/studio/surfaces/StretchEndsTest.kt |  58 ++++++
+ .../kotlin/studio/surfaces/TwoTakesTest.kt    |  23 +++
+ .../studio/surfaces/WallQuestionTest.kt       | 129 +++++--------
+ 8 files changed, 405 insertions(+), 171 deletions(-)
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt
+
+diff --git a/docs/book3/phase-54.md b/docs/book3/phase-54.md
+index d74ef0e4a..8b17bd0a6 100644
+--- a/docs/book3/phase-54.md
++++ b/docs/book3/phase-54.md
+@@ -344,6 +344,7 @@ Files:
+ - `surfaces/src/main/kotlin/studio/surfaces/film/StretchEnds.kt`
+ - `surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt`
++- `surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt`: a made-up title that asks about films and walls
+ 
+ Builder B.
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt b/surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt
+new file mode 100644
+index 000000000..15f13c20a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/AskedTitle.kt
+@@ -0,0 +1,97 @@
++package studio.surfaces
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.ContactId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.FilmTable
++import studio.testkit.VirtualDirector
++import kotlin.coroutines.ContinuationInterceptor
++
++/** One question about one film or wall. */
++internal class Asked(
++    val artifact: String,
++    val prompt: String,
++    vararg val options: OptionDef,
++)
++
++/** A made-up title with one chat. Its films are shown there, then it asks, one question after the other. */
++@Suppress("MagicNumber") // Made-up days and lengths.
++internal object AskedTitle {
++    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
++    private val other = Contact(ContactId("sender"), "Nia")
++    private val thread =
++        ThreadDef(ThreadId("nia"), "Nia", ThreadKind.CHAT, "Nia", AppId("chat"), listOf(self.id, other.id))
++    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
++    private val cast = Cast(listOf(self, other), listOf(thread))
++    private val title =
++        TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
++    private val chat = OpContext.InThread(thread.id)
++    private val day = StoryDate(2026, 1, 1)
++
++    private fun pack(
++        films: FilmTable,
++        tables: Map<String, JsonObject>,
++        asks: List<Asked>,
++    ): EpisodePack {
++        val shown = Op.Say(other.id, Body.Media("video", seconds = 10, assets = films.films.map { it.id }))
++        val before = listOf(Op.Enter(chat), shown)
++        val artifacts =
++            asks.withIndex().associate { (index, ask) ->
++                "choice.${before.size + index}" to buildJsonObject { put("artifact", ask.artifact) }
++            }
++        return EpisodePack(
++            PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
++            before + asks.indices.map(Op::Ask) + Op.Lock("", true),
++            asks.map { ask ->
++                val tool = Presentation.TOOL
++                InteractionDef(tool, "film", Resolution.COMMIT, ask.prompt, null, ask.options.toList())
++            },
++            direction = artifacts + tables + ("films" to FilmTable.TABLE.encode(films)),
++        )
++    }
++
++    /** The session stands at the first question. */
++    fun session(
++        films: FilmTable,
++        asks: List<Asked>,
++        tables: Map<String, JsonObject> = emptyMap(),
++    ) = VirtualDirector(
++        { scope, clock ->
++            val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            TitleSession(scope, title, pack(films, tables, asks), clock, dispatcher = queue)
++        },
++        { it.state },
++    ).also { time ->
++        for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
++            time.director.intent(intent)
++            time.advanceUntilIdle()
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt
+index b9c09c9b3..9a69f7da7 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces
+ 
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.ui.semantics.SemanticsActions
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertNull
+@@ -22,6 +23,11 @@ import studio.surfaces.film.FilmPlaces
+ @Config(sdk = [Config.NEWEST_SDK])
+ @Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
+ internal class FilmAnswerTest : AnswerHands() {
++    private fun FilmPhone.read(label: String) {
++        checkNotNull(nodes().first { it.said == label }.config[SemanticsActions.OnClick].action)()
++        turn()
++    }
++
+     private fun FilmPhone.onlyHeldOrConfirmed(
+         label: String,
+         target: Target,
+@@ -68,6 +74,24 @@ internal class FilmAnswerTest : AnswerHands() {
+             onlyHeldOrConfirmed(GIVE, RegionAt(film.id, 72, "cart"))
+         }
+ 
++    /** A screen reader presses without a finger on the glass, so no touch beside the button takes the question back. */
++    @Test
++    fun whoWasAskedAboutOnePartHasNotSaidYesToAnother() =
++        asks(Ask.STRETCH) {
++            mark(20, 60)
++            turn(150)
++            read(GIVE)
++            assertTrue(find(SURE) != null)
++            page.go(30)
++            read(HERE)
++            turn(150)
++            assertNull(find(SURE))
++            read(GIVE)
++            assertEquals(emptyList<Target>(), given)
++            read(SURE)
++            assertEquals(listOf<Target>(Stretch(film.id, 30, 60)), given)
++        }
++
+     @Test
+     fun theFirstTouchStopsTheFilmAndThatIsTheMoment() =
+         asks(Ask.MOMENT) {
+@@ -84,6 +108,19 @@ internal class FilmAnswerTest : AnswerHands() {
+             assertEquals(Moment(film.id, page.frame), given.last())
+         }
+ 
++    @Test
++    fun askedWithoutAFingerTheFilmStandsToo() =
++        asks(Ask.MOMENT) {
++            page.toggle()
++            turn(60)
++            read(MOMENT)
++            turn(2)
++            assertFalse(page.playing)
++            val stood = page.frame
++            read(SURE)
++            assertEquals(listOf<Target>(Moment(film.id, stood)), given)
++        }
++
+     @Test
+     fun halfAStretchIsStillThereWhenHeComesBack() {
+         val places = FilmPlaces()
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt
+index 751ba1824..f3b07e877 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt
+@@ -4,13 +4,13 @@ import android.os.SystemClock
+ import android.view.MotionEvent
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+-import kotlinx.coroutines.CoroutineDispatcher
+-import kotlinx.serialization.json.buildJsonObject
+-import kotlinx.serialization.json.put
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertNotNull
+ import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+@@ -18,58 +18,36 @@ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+-import studio.engine.director.Pace
+ import studio.engine.query.filmQuestion
+ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+-import studio.kernel.AppId
+ import studio.kernel.AssetId
+-import studio.kernel.ContactId
+-import studio.kernel.SeasonId
+-import studio.kernel.StoryDate
+ import studio.kernel.StoryInstant
+-import studio.kernel.ThreadId
+-import studio.kernel.TitleId
+ import studio.media.video.api.ClipPlayback
+ import studio.media.video.api.ClipRef
+ import studio.media.video.api.ClipRole
+ import studio.media.video.api.PlaybackState
+ import studio.media.video.api.VideoEngine
+ import studio.media.video.fake.FakeVideoEngine
+-import studio.script.model.Cast
+-import studio.script.model.CatalogEntry
+-import studio.script.model.Contact
+-import studio.script.model.ContactKind
+-import studio.script.model.ThreadDef
+-import studio.script.model.ThreadKind
+-import studio.script.model.TitleManifest
+-import studio.script.model.ir.Body
+ import studio.script.model.ir.ChoiceResult
+-import studio.script.model.ir.EpisodePack
+-import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Moment
+-import studio.script.model.ir.Op
+-import studio.script.model.ir.OpContext
+ import studio.script.model.ir.OptionDef
+-import studio.script.model.ir.PackHeader
+-import studio.script.model.ir.Presentation
+-import studio.script.model.ir.Resolution
++import studio.script.model.ir.RegionAt
+ import studio.script.model.ir.SpanTarget
+ import studio.script.model.ir.Stretch
+ import studio.script.model.ir.Target
+-import studio.script.model.pack.TitlePack
+ import studio.script.model.story.FilmTable
++import studio.script.model.story.FilmThing
++import studio.script.model.story.ThingPlace
+ import studio.surfaces.film.FilmPlugin
+ import studio.surfaces.film.KeptLook
+ import studio.surfaces.film.kept
+-import studio.testkit.VirtualDirector
+ import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.LocalAnswerMiss
+-import kotlin.coroutines.ContinuationInterceptor
+ 
+ /** A real session asks about a film that a message has shown, and the page is what a phone would open for it. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -114,23 +92,47 @@ internal class FilmPluginTest {
+         ) = engine.open(clip, role).also(opened::add)
+     }
+ 
++    private val van =
++        Asked(
++            "film(yard)",
++            "When does the van come?",
++            OptionDef(
++                "As it stands there",
++                result = ChoiceResult.RIGHT,
++                targets = listOf(Moment(Yard.film.id, 70, 10)),
++            ),
++            OptionDef("Later", result = ChoiceResult.WRONG, targets = listOf(Moment(Yard.film.id, 200, 10))),
++        )
++
+     private fun asked(
+-        artifact: String = "film(yard)",
++        vararg asks: Asked = arrayOf(van),
+         table: FilmTable = FilmTable(listOf(Yard.film)),
+         play: FilmPhone.(TitleSession) -> Unit,
+-    ) = session(pack(artifact, table)).use { time ->
++    ) = AskedTitle.session(table, asks.toList()).use { time ->
+         val session = time.director
+         settle = time::advanceUntilIdle
+         val plugin =
+             FilmPlugin(session, Watched(), list) { name -> Yard.pictures.of(AssetId(name)).also { shown += name } }
+-        val request = SurfaceRequest(plugin.kind, checkNotNull(session.state.value.interaction))
+         filmPhone(content = {
++            val frame by session.state.collectAsState()
++            val question = remember { mutableStateOf(checkNotNull(frame.interaction)) }
++            frame.interaction?.let { question.value = it }
+             CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
+-                if (open) plugin.Surface(request, host)
++                if (open) plugin.Surface(SurfaceRequest(plugin.kind, question.value), host)
+             }
+         }) { play(session) }
+     }
+ 
++    private fun FilmPhone.answer(
++        session: TitleSession,
++        question: Int,
++        target: Target,
++    ) {
++        session.intent(Intent.Play(Input.Submit(question, target)))
++        settle()
++        turn(3)
++    }
++
+     private fun FilmPhone.hold(label: String) {
+         val at = nodes().single { it.said == label }.boundsInRoot.center
+         touch(MotionEvent.ACTION_DOWN, at.x, at.y)
+@@ -159,9 +161,7 @@ internal class FilmPluginTest {
+     @Test
+     fun thePageStaysWhileTheAnswerIsOnItsWay() =
+         asked { session ->
+-            session.intent(Intent.Play(Input.Submit(0, Moment(Yard.film.id, 63))))
+-            settle()
+-            turn(3)
++            answer(session, 0, Moment(Yard.film.id, 63))
+             assertNull(session.filmQuestion(session.state.value))
+             assertTrue(says("When does the van come?") && says(MOMENT))
+             assertEquals(1, opened.size)
+@@ -187,7 +187,7 @@ internal class FilmPluginTest {
+ 
+     @Test
+     fun twoTakesAreOpenedTogetherAndClosedTogether() =
+-        asked("film(yard,yard-two)", FilmTable(listOf(Yard.film, Yard.second))) {
++        asked(van.about("film(yard,yard-two)"), table = FilmTable(listOf(Yard.film, Yard.second))) {
+             assertEquals(2, opened.size)
+             assertTrue("$shown", shown.containsAll(listOf("yard-strip", "yard-two-strip")))
+             opened.first().seekTo(63)
+@@ -200,6 +200,43 @@ internal class FilmPluginTest {
+             assertEquals(listOf(null, null), listOf(ClipRole.MAIN, ClipRole.SECOND).map(engine::at))
+         }
+ 
++    @Test
++    fun aSecondQuestionAboutTheSameFilmBeginsWithoutTheMarksOfTheFirst() {
++        val cart = OptionDef("The cart", result = ChoiceResult.RIGHT, targets = listOf(RegionAt(film.id, 60, "cart")))
++        val asks = listOf("What stands there?", "What is moved?").map { Asked("film(yard)", it, cart) }
++        asked(*asks.toTypedArray(), table = FilmTable(listOf(film))) { session ->
++            opened.single().seekTo(60)
++            turn(3)
++            val picture = nodes().first { it.clickable }.boundsInRoot
++            tap(picture.center)
++            assertTrue(says(GIVE))
++            answer(session, 0, cart.targets.single())
++            assertTrue(says("What is moved?"))
++            assertEquals("the film stays where it is", listOf(60), opened.map { it.frame() })
++            assertFalse("he has not touched anything yet", says(GIVE))
++        }
++    }
++
++    @Test
++    fun aQuestionAboutAnotherFilmClosesThisOneAndShowsThat() {
++        val start = OptionDef("At once", result = ChoiceResult.RIGHT, targets = listOf(Moment(Yard.second.id, 0)))
++        val later = Asked("film(yard-two)", "And here?", start)
++        asked(van, later, table = FilmTable(listOf(Yard.film, Yard.second))) { session ->
++            opened.single().seekTo(63)
++            turn(3)
++            answer(session, 0, Moment(Yard.film.id, 63))
++            assertTrue(says("And here?"))
++            assertEquals(2, opened.size)
++            assertEquals(opened.last(), engine.at(ClipRole.MAIN))
++            hold(MOMENT)
++            assertEquals(Yard.second.id, (given.single() as Moment).clip)
++        }
++    }
++
++    @Test
++    fun allItsStillsAreAskedForTheSharpOnesToo() =
++        asked { assertEquals(setOf("yard-poster", "yard-strip", "yard-close"), shown) }
++
+     @Test
+     fun whatWasKeptIsDrawnOnlyFromWhatHasCome() =
+         asked { session ->
+@@ -223,67 +260,22 @@ internal class FilmPluginTest {
+     fun aFilmThatCannotBeShownAsksWithItsList() {
+         val broken = Yard.film.copy(size = Yard.film.size.copy(fps = 0))
+         asked(table = FilmTable(listOf(broken))) { assertTrue(says(LIST)) }
+-        asked(artifact = "film(nobody)") { assertTrue(says(LIST)) }
++        asked(van.about("film(nobody)")) { assertTrue(says(LIST)) }
+         assertEquals(emptyList<Target>(), given)
+     }
+ 
+-    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
+-    private val other = Contact(ContactId("sender"), "Nia")
+-    private val thread =
+-        ThreadDef(ThreadId("nia"), "Nia", ThreadKind.CHAT, "Nia", AppId("chat"), listOf(self.id, other.id))
+-    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
+-    private val title =
+-        TitlePack(
+-            manifest,
+-            Cast(listOf(self, other), listOf(thread)),
+-            emptyMap(),
+-            CatalogEntry.from(manifest),
+-            emptyMap(),
+-            emptyMap(),
+-            false,
+-        )
+-    private val chat = OpContext.InThread(thread.id)
+-
+-    private fun pack(
+-        artifact: String,
+-        films: FilmTable,
+-    ): EpisodePack {
+-        val right = Moment(Yard.film.id, 70, 10)
+-        val options =
+-            listOf(
+-                OptionDef("As it stands there", result = ChoiceResult.RIGHT, targets = listOf(right)),
+-                OptionDef("Later", result = ChoiceResult.WRONG, targets = listOf(right.copy(frame = 200))),
+-            )
+-        val ask =
+-            InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "When does the van come?", null, options)
+-        val shown = Op.Say(other.id, Body.Media("video", seconds = 10, assets = films.films.map { it.id }))
+-        return EpisodePack(
+-            PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
+-            listOf(Op.Enter(chat), shown, Op.Ask(0), Op.Lock("", true)),
+-            listOf(ask),
+-            direction =
+-                mapOf(
+-                    "choice.2" to buildJsonObject { put("artifact", artifact) },
+-                    "films" to FilmTable.TABLE.encode(films),
++    private val film =
++        Yard.film.copy(
++            things =
++                listOf(
++                    FilmThing("cart", "The cart", listOf(0, 239).map { ThingPlace(it, listOf(0.3, 0.3, 0.4, 0.4)) }),
+                 ),
+         )
+-    }
+ 
+-    private fun session(pack: EpisodePack) =
+-        VirtualDirector(
+-            { scope, clock ->
+-                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, dispatcher = queue)
+-            },
+-            { it.state },
+-        ).also { time ->
+-            for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
+-                time.director.intent(intent)
+-                time.advanceUntilIdle()
+-            }
+-        }
++    private fun Asked.about(artifact: String) = Asked(artifact, prompt, *options)
+ 
+     private companion object {
++        const val GIVE = "This is my answer"
+         const val MOMENT = "This moment"
+         const val LIST = "the options as a list"
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmThingTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmThingTest.kt
+index e59cdd7c2..92e061307 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmThingTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmThingTest.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces
+ 
++import android.view.MotionEvent
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.ui.geometry.Offset
+ import org.junit.Assert.assertEquals
+@@ -41,6 +42,18 @@ internal class FilmThingTest : AnswerHands() {
+             assertEquals(emptyList<Target>(), given)
+         }
+ 
++    @Test
++    fun aFingerThatMissesByALittleStillMeansIt() =
++        asks(Ask.THING) {
++            page.go(72)
++            for (beside in listOf(point(0.27f, 0.5f), point(0.53f, 0.5f), point(0.4f, 0.25f), point(0.4f, 0.75f))) {
++                tap(point(0.1f, 0.9f))
++                assertNull(answer.marks.thing)
++                tap(beside)
++                assertEquals("cart", answer.marks.thing)
++            }
++        }
++
+     @Test
+     fun aTouchStopsAFilmThatRunsAndRingsWhatWasThere() =
+         asks(Ask.THING) {
+@@ -78,6 +91,8 @@ internal class FilmThingTest : AnswerHands() {
+             assertEquals("lamp", answer.marks.thing)
+             tap(point(0.3f, 0.9f))
+             assertNull(answer.marks.thing)
++            tap(point(0.71f, 0.3f))
++            assertNull("a finger covers half as much of it", answer.marks.thing)
+         }
+ 
+     @Test
+@@ -95,6 +110,52 @@ internal class FilmThingTest : AnswerHands() {
+         }
+     }
+ 
++    @Test
++    fun pressedWithoutAFingerThePictureRunsAndTheRingStays() =
++        asks(Ask.THING) {
++            page.go(72)
++            tap(point(0.4f, 0.5f))
++            nodes().first { it.clickable }.activate()
++            turn()
++            assertTrue(page.playing)
++            assertEquals("cart", answer.marks.thing)
++        }
++
++    @Test
++    fun aFilmAloneCanBeHeldAndLiesOverNothing() =
++        asks(Ask.MOMENT) {
++            val at = point(0.4f, 0.5f)
++            val before = draw()
++            touch(MotionEvent.ACTION_DOWN, at.x, at.y)
++            turn(60)
++            assertNull(page.over)
++            assertTrue(before.sameAs(draw()))
++            touch(MotionEvent.ACTION_UP, at.x, at.y)
++        }
++
++    @Test
++    fun whereNobodyAsksForAThingATouchLetsTheFilmRun() =
++        asks(Ask.MOMENT) {
++            page.go(72)
++            tap(point(0.4f, 0.5f))
++            assertTrue(page.playing)
++            assertNull(answer.marks.thing)
++        }
++
++    @Test
++    fun anOutlineIsTouchedAnywhereBetweenItsCorners() {
++        val sail = listOf(0, 239).map { at(it, 0.1, 0.1, 0.8, 0.1, 0.45, 0.9) }
++        film = film.copy(things = listOf(FilmThing("sail", "The sail", sail)))
++        asks(Ask.THING) {
++            for ((x, y) in listOf(0.12f to 0.85f, 0.78f to 0.85f, 0.78f to 0.12f)) {
++                tap(point(0.95f, 0.95f))
++                assertNull(answer.marks.thing)
++                tap(point(x, y))
++                assertEquals("$x, $y", "sail", answer.marks.thing)
++            }
++        }
++    }
++
+     @Test
+     fun aRingIsStillThereWhenHeComesBack() {
+         var saved = SaveableStateRegistry(null) { true }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StretchEndsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StretchEndsTest.kt
+index 5d1233357..c61eef91e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/StretchEndsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/StretchEndsTest.kt
+@@ -1,8 +1,10 @@
+ package studio.surfaces
+ 
+ import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.semantics.SemanticsProperties
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
+ import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+@@ -20,10 +22,13 @@ internal class StretchEndsTest : AnswerHands() {
+     @Test
+     fun aMarkedPartRunsOnceByItselfAndStandsOnItsLastFrame() =
+         asks(Ask.STRETCH) {
++            val replay = { nodes().single { it.said == REPLAY }.config }
++            assertTrue("there is no part yet", SemanticsProperties.Disabled in replay())
+             page.go(20)
+             press(HERE)
+             assertFalse(page.playing)
+             assertNull(find(GIVE))
++            assertTrue(SemanticsProperties.Disabled in replay())
+             page.go(60)
+             press(THERE)
+             assertTrue(page.playing)
+@@ -33,6 +38,7 @@ internal class StretchEndsTest : AnswerHands() {
+             turn(60)
+             assertFalse(page.playing)
+             assertEquals(60, page.frame)
++            assertFalse(SemanticsProperties.Disabled in replay())
+             press(REPLAY)
+             assertTrue(page.frame in 20..22)
+             page.toggle()
+@@ -56,6 +62,9 @@ internal class StretchEndsTest : AnswerHands() {
+             drag(x(20), x(230))
+             assertEquals("an end stops at the other", answer.marks.to, answer.marks.from)
+             mark(60, 120)
++            drag(x(120), x(10))
++            assertEquals("from both sides", FilmMarks(0, 60, 60), answer.marks)
++            mark(60, 120)
+             turn(200)
+             tap(x(60) + Offset(5f, 3f))
+             turn(20)
+@@ -70,6 +79,55 @@ internal class StretchEndsTest : AnswerHands() {
+             assertEquals("an end behind the other begins anew", FilmMarks(0, page.frame, null), answer.marks)
+         }
+ 
++    @Test
++    fun anEndReachesTheFirstAndTheLastFrameAndIsSeenAlone() =
++        asks(Ask.STRETCH) {
++            val line = checkNotNull(find(REPLAY))
++            val x = { frame: Int -> Offset(line.right + 9 + (336 - line.width - 18) * frame / 239f, line.center.y) }
++            val knob = { (x(120) + Offset(0f, 6f)).let { draw().getPixel(it.x.toInt(), it.y.toInt()) } }
++            val now = { (x(120) - Offset(0f, 8f)).let { draw().getPixel(it.x.toInt(), it.y.toInt()) } }
++            val (empty, elsewhere) = knob() to now()
++            page.go(120)
++            turn()
++            assertNotEquals("where the film stands is seen", elsewhere, now())
++            press(HERE)
++            page.go(10)
++            turn()
++            assertNotEquals("where it begins is seen before it has an end", empty, knob())
++            mark(20, 60)
++            drag(x(20), x(0) - Offset(9f, 0f))
++            drag(x(60), x(239) + Offset(9f, 0f))
++            assertEquals(FilmMarks(0, 0, 239), answer.marks)
++        }
++
++    @Test
++    fun ofTwoEndsUnderAFingerTheNearerIsMeantAndOfTwoTogetherTheOneOnItsSide() =
++        asks(Ask.STRETCH) {
++            mark(90, 90)
++            val line = checkNotNull(find(REPLAY))
++            val x = { frame: Int -> Offset(line.right + 9 + (336 - line.width - 18) * frame / 239f, line.center.y) }
++            drag(x(90) + Offset(4f, 0f), x(150))
++            assertTrue("${answer.marks}", answer.marks.from == 90 && checkNotNull(answer.marks.to) > 140)
++            mark(90, 90)
++            drag(x(90) - Offset(4f, 0f), x(30))
++            assertTrue("${answer.marks}", answer.marks.to == 90 && checkNotNull(answer.marks.from) < 40)
++            mark(60, 75)
++            drag(x(60) + Offset(4f, 0f), x(20))
++            assertTrue("the nearer one: ${answer.marks}", answer.marks.to == 75 && checkNotNull(answer.marks.from) < 30)
++        }
++
++    @Test
++    fun aSingleFrameIsAPartFromEitherSide() {
++        for (order in listOf(listOf(HERE, THERE), listOf(THERE, HERE))) {
++            asks(Ask.STRETCH) {
++                page.go(40)
++                order.forEach { press(it) }
++                assertEquals("$order", FilmMarks(0, 40, 40), answer.marks)
++                assertTrue(find(GIVE) != null)
++            }
++        }
++    }
++
+     /** What lies under his thumb must not move away because a button came. */
+     @Test
+     fun nothingMovesWhenAnAnswerIsReady() =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/TwoTakesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/TwoTakesTest.kt
+index d1611aba5..441c708a6 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/TwoTakesTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/TwoTakesTest.kt
+@@ -105,6 +105,22 @@ internal class TwoTakesTest {
+         }
+     }
+ 
++    /** Not only with the next picture that is drawn. */
++    @Test
++    fun bothPlayStandAndHurryAtOnce() {
++        var now = 0L
++        val both = BothTakes(FakeVideoEngine({ now }, 2), first, second)
++        val films = both.takes.map { it.playback }
++        both.speed(0.5f)
++        both.play()
++        now = 1_000
++        assertEquals(listOf(12, 24), films.map { it.frame() })
++        both.pause()
++        now = 2_000
++        assertEquals(listOf(12, 24), films.map { it.frame() })
++        both.close()
++    }
++
+     @Test
+     fun bothAreAsWideAsThePhoneAndStandAboveOneAnother() =
+         takes {
+@@ -168,6 +184,13 @@ internal class TwoTakesTest {
+             val apart = pictures()
+             press("Lay one over the other")
+             assertEquals(listOf(apart[0], apart[0]), pictures())
++            val at = apart[0].at(0.45f, 0.9f)
++            touch(MotionEvent.ACTION_DOWN, at.x, at.y)
++            turn(60)
++            assertEquals(1, page.over)
++            touch(MotionEvent.ACTION_UP, at.x, at.y)
++            turn(2)
++            assertEquals("a hand in between leaves it as it was", 1, page.over)
+             press("Both together")
+             assertEquals(apart, pictures())
+         }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
+index 33b9264da..95e3a48da 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
+@@ -4,57 +4,31 @@ import android.os.SystemClock
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+-import kotlinx.coroutines.CoroutineDispatcher
+-import kotlinx.serialization.json.JsonObject
+-import kotlinx.serialization.json.buildJsonObject
+-import kotlinx.serialization.json.put
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+-import studio.engine.director.Pace
+ import studio.engine.session.Intent
+-import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+-import studio.kernel.AppId
+-import studio.kernel.ContactId
+-import studio.kernel.SeasonId
+-import studio.kernel.StoryDate
+-import studio.kernel.ThreadId
+-import studio.kernel.TitleId
++import studio.media.video.api.ClipRole
+ import studio.media.video.fake.FakeVideoEngine
+-import studio.script.model.Cast
+-import studio.script.model.CatalogEntry
+-import studio.script.model.Contact
+-import studio.script.model.ContactKind
+-import studio.script.model.ThreadDef
+-import studio.script.model.ThreadKind
+-import studio.script.model.TitleManifest
+ import studio.script.model.ir.ChoiceResult
+-import studio.script.model.ir.EpisodePack
+-import studio.script.model.ir.InteractionDef
+-import studio.script.model.ir.Op
+-import studio.script.model.ir.OpContext
+ import studio.script.model.ir.OptionDef
+-import studio.script.model.ir.PackHeader
+-import studio.script.model.ir.Presentation
+-import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SpanTarget
+ import studio.script.model.ir.Target
+-import studio.script.model.pack.TitlePack
+-import studio.script.model.story.FilmTable
+ import studio.script.model.story.WallTable
+ import studio.surfaces.film.FilmPlugin
+-import studio.testkit.VirtualDirector
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+-import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ /** A real session asks twice about the wall in the north, and once about one that differs in nothing but its name. */
+@@ -63,6 +37,9 @@ import kotlin.test.assertTrue
+ @Suppress("MagicNumber") // Minutes of an invented wall.
+ internal class WallQuestionTest {
+     private val north = WallSample.wrong().wall
++    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 1)
++    private val shown = mutableSetOf<String>()
++    private var open by mutableStateOf(true)
+     private val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
+ 
+     @Test
+@@ -83,6 +60,32 @@ internal class WallQuestionTest {
+             assertEquals(NOTHING, clock())
+         }
+ 
++    @Test
++    fun aVisitToTheConversationStopsTheWallAndLeavesItAsItWas() =
++        asked {
++            repeat(4) { act("1 min 00 s back") }
++            tap(lane("Stairs").boundsInRoot.center)
++            press("Play")
++            turn(60)
++            open = false
++            turn(60)
++            open = true
++            turn(60)
++            assertEquals("4 min 00 s back" to "Stairs", clock() to front())
++            assertTrue(nodes().any { it.said == "Play" }, "it stands")
++        }
++
++    @Test
++    fun itsPicturesAreAskedForAndWhereAFilmIsItMoves() =
++        asked {
++            val wanted = north.feeds.flatMap { listOf(it.camera.quiet.value, "${it.id}-strip") }
++            assertTrue(shown.containsAll(wanted), "$shown")
++            assertNull(engine.at(ClipRole.MAIN))
++            press("The next movement")
++            turn(30)
++            assertEquals(0, engine.at(ClipRole.MAIN)?.frame())
++        }
++
+     private fun FilmPhone.lane(name: String) =
+         nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
+ 
+@@ -98,27 +101,20 @@ internal class WallQuestionTest {
+         turn()
+     }
+ 
++    private fun FilmPhone.press(label: String) = tap(nodes().single { it.said == label }.boundsInRoot.center)
++
+     private fun asked(play: FilmPhone.((Int) -> Unit) -> Unit) =
+-        VirtualDirector(
+-            { scope, clock ->
+-                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack(), clock, dispatcher = queue)
+-            },
+-            { it.state },
+-        ).use { time ->
++        AskedTitle.session(WallSample.films, asks, walls).use { time ->
+             val session = time.director
+-            val send = { intent: Intent ->
+-                session.intent(intent)
+-                time.advanceUntilIdle()
+-            }
+-            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat)).forEach(send)
+-            val plugin = FilmPlugin(session, FakeVideoEngine(SystemClock::uptimeMillis, 0), nobody) { null }
++            val plugin = FilmPlugin(session, engine, nobody) { name -> null.also { shown += name } }
+             filmPhone(content = {
+                 val frame by session.state.collectAsState()
+-                frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
++                frame.interaction?.takeIf { open }?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
+             }) {
+                 play { question ->
+-                    send(Intent.Play(Input.Submit(question, gap.copy(lane = if (question < 2) "north" else "south"))))
++                    val target = gap.copy(lane = if (question < 2) "north" else "south")
++                    session.intent(Intent.Play(Input.Submit(question, target)))
++                    time.advanceUntilIdle()
+                     turn(3)
+                 }
+             }
+@@ -144,44 +140,13 @@ internal class WallQuestionTest {
+             ) = error("the list was asked for")
+         }
+ 
+-    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
+-    private val thread =
+-        ThreadDef(ThreadId("notes"), "Notes", ThreadKind.CHAT, "Notes", AppId("chat"), listOf(self.id))
+-    private val chat = OpContext.InThread(thread.id)
+-    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
+-    private val title =
+-        TitlePack(
+-            manifest,
+-            Cast(listOf(self), listOf(thread)),
+-            emptyMap(),
+-            CatalogEntry.from(manifest),
+-            emptyMap(),
+-            emptyMap(),
+-            false,
+-        )
+-
+-    private fun pack(): EpisodePack {
+-        val asks =
+-            listOf("north" to "What did nobody see?", "north" to "Where does he go?", "south" to "And in the south?")
+-        val tables: Map<String, JsonObject> =
+-            mapOf(
+-                "films" to FilmTable.TABLE.encode(WallSample.films),
+-                "walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))),
+-            )
+-        return EpisodePack(
+-            PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2026, 3, 4), ""),
+-            listOf(Op.Enter(chat)) + asks.indices.map(Op::Ask) + Op.Lock("", true),
+-            asks.map { (wall, prompt) ->
++    private val asks =
++        listOf("north" to "What did nobody see?", "north" to "Where does he go?", "south" to "And in the south?")
++            .map { (wall, prompt) ->
+                 val right = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(gap.copy(lane = wall)))
+-                InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, prompt, null, listOf(right))
+-            },
+-            direction =
+-                tables +
+-                    asks.withIndex().associate { (index, ask) ->
+-                        "choice.${index + 1}" to buildJsonObject { put("artifact", "wall(${ask.first})") }
+-                    },
+-        )
+-    }
++                Asked("wall($wall)", prompt, right)
++            }
++    private val walls = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))))
+ 
+     private companion object {
+         const val NOTHING = ""
+
+From cf7f0913f524e47402f7fecf2ce1ac07570f49e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 11:41:03 +0000
+Subject: [PATCH 2/2] P54.22: WIP, a film and a wall as a list, compiled but no
+ test of it has run [skip ci]
+
+API: P54Words has LIST_FILM, LIST_CAMERA and LIST_HOW.
+FilmSpoken.kt and WallSpoken.kt are the list, a button in the row of controls
+opens it, whoever has the screen read finds it open. FilmPage.kt, FilmAnswer.kt
+and FilmPlugin.kt are B's files and changed here. FilmSpokenTest,
+SpokenListTest and WallSpokenTest are written and have never run. The reference
+pictures of film and wall pages are the old ones, without the new button, so
+the shot tests will be red. No Gradle build, no detekt, no picture looked at.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRkisEAsBELcZE9p69t
+---
+ docs/book3/phase-54.md                        |   1 +
+ .../studio/script/model/words/P54Words.kt     |  11 +
+ surfaces/build.gradle.kts                     |   1 +
+ .../kotlin/studio/surfaces/film/FilmAnswer.kt |  20 +-
+ .../kotlin/studio/surfaces/film/FilmPage.kt   |  38 +--
+ .../kotlin/studio/surfaces/film/FilmPlugin.kt |   7 +-
+ .../kotlin/studio/surfaces/film/FilmSpoken.kt | 289 ++++++++++++++++++
+ .../kotlin/studio/surfaces/wall/HoleMark.kt   |  13 +-
+ .../kotlin/studio/surfaces/wall/WallPage.kt   |  47 ++-
+ .../kotlin/studio/surfaces/wall/WallRail.kt   |   6 +-
+ .../kotlin/studio/surfaces/wall/WallSpoken.kt | 203 ++++++++++++
+ .../kotlin/studio/surfaces/FilmFixture.kt     |   4 +-
+ .../kotlin/studio/surfaces/FilmSpokenTest.kt  | 257 ++++++++++++++++
+ .../kotlin/studio/surfaces/SpokenListTest.kt  | 142 +++++++++
+ .../kotlin/studio/surfaces/WallSpokenTest.kt  | 140 +++++++++
+ 15 files changed, 1132 insertions(+), 47 deletions(-)
+ create mode 100644 surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
+ create mode 100644 surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/SpokenListTest.kt
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/WallSpokenTest.kt
+
+diff --git a/docs/book3/phase-54.md b/docs/book3/phase-54.md
+index 8b17bd0a6..e2e3695c3 100644
+--- a/docs/book3/phase-54.md
++++ b/docs/book3/phase-54.md
+@@ -464,6 +464,7 @@ Files:
+ - `surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt`
+ - `surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt`
++- `surfaces/src/test/kotlin/studio/surfaces/SpokenListTest.kt`, `WallSpokenTest.kt`: one film and one wall as a list
+ 
+ Builder L.
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
+index 8e277fe4e..e79762119 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
+@@ -11,6 +11,9 @@ public object P54Words {
+     public const val EVENT_NEXT: String = "video.event.next"
+     public const val WORDS: String = "video.words"
+     public const val LIST: String = "video.list"
++    public const val LIST_FILM: String = "video.list.film"
++    public const val LIST_CAMERA: String = "video.list.camera"
++    public const val LIST_HOW: String = "video.list.how"
+     public const val STILLS: String = "video.stills"
+     public const val SAYS: String = "video.says"
+ 
+@@ -57,6 +60,14 @@ public object P54Words {
+             EVENT_NEXT to Line("Agli halchal", "अगली हलचल", "The next movement"),
+             WORDS to Line("Jo sunai deta hai, likha hua", "जो सुनाई देता है, लिखा हुआ", "What is heard, written"),
+             LIST to Line("List mein dekho", "लिस्ट में देखो", "See it as a list"),
++            LIST_FILM to Line("{seconds} second ki film", "{seconds} सेकंड की फ़िल्म", "A film of {seconds} seconds"),
++            LIST_CAMERA to Line("{name}, {from} se {to}", "{name}, {from} से {to}", "{name}, {from} to {to}"),
++            LIST_HOW to
++                Line(
++                    "Line chhuo to picture uske shuru par jaati hai, dobara chhuo to uske end par",
++                    "लाइन छुओ तो पिक्चर उसके शुरू पर जाती है, दोबारा छुओ तो उसके अंत पर",
++                    "Tap a line to go to its start, tap it again for its end",
++                ),
+             STILLS to
+                 Line(
+                     "Yeh phone film ki jagah tasveerein dikha raha hai",
+diff --git a/surfaces/build.gradle.kts b/surfaces/build.gradle.kts
+index 7cf6d66f9..944d7d6de 100644
+--- a/surfaces/build.gradle.kts
++++ b/surfaces/build.gradle.kts
+@@ -17,6 +17,7 @@ dependencies {
+     testImplementation(project(":apps:files"))
+     testImplementation(project(":apps:evidence"))
+     testImplementation(project(":apps:ledger"))
++    testImplementation(project(":script:compiler"))
+     add("benchmarkImplementation", libs.activity.compose)
+     implementation(project(":ui:kit"))
+     implementation(project(":ui:phone"))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmAnswer.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmAnswer.kt
+index 9b67e467e..2dd62ea03 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmAnswer.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmAnswer.kt
+@@ -17,6 +17,8 @@ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.input.pointer.PointerEventPass
+ import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.PersistentSet
+ import studio.engine.query.FilmQuestion.Ask
+@@ -117,7 +119,13 @@ internal class FilmAnswer(
+         reach: Size,
+     ) {
+         page.stand()
+-        val thing = take.film.thingAt(page.at(take), at, reach)
++        ring(take, take.film.thingAt(page.at(take), at, reach))
++    }
++
++    fun ring(
++        take: FilmTake,
++        thing: String?,
++    ) {
+         val second = take.film.id.takeIf { thing != null && it != film.id }
+         if (thing != null || marks.thing != null) page.marks = FilmMarks(question, thing = thing, film = second)
+     }
+@@ -163,12 +171,15 @@ internal fun FilmAnswerBar(
+     give: (Target) -> Unit,
+ ) {
+     val space = Studio.dimens
++    val size = answer.page.film.size
+     Column(Modifier.fillMaxWidth().padding(space.space12, NO_WAY.dp, space.space12, space.space8)) {
+         if (Ask.STRETCH in answer.asks) {
+             StretchEnds(answer)
+             Row {
+-                QuietButton(Studio.lexicon.text(P54Words.FROM), answer::from, Modifier.weight(HALF))
+-                QuietButton(Studio.lexicon.text(P54Words.TO), answer::to, Modifier.weight(HALF))
++                val (_, from, to) = answer.marks
++                val half = Modifier.weight(HALF)
++                QuietButton(Studio.lexicon.text(P54Words.FROM), answer::from, half.says(from?.let(size::time)))
++                QuietButton(Studio.lexicon.text(P54Words.TO), answer::to, half.says(to?.let(size::time)))
+             }
+         }
+         AnswerChoices(Modifier.heightIn(min = GIVING.dp)) {
+@@ -181,6 +192,9 @@ internal fun FilmAnswerBar(
+     }
+ }
+ 
++/** The line above it shows where an end is, and this tells it. */
++private fun Modifier.says(at: String?): Modifier = if (at == null) this else semantics { stateDescription = at }
++
+ /** The first touch stops the film, so the moment he answers for is the one he saw. */
+ @Composable
+ private fun ThisMoment(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+index 3bffad281..b8a2fd02e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+@@ -62,27 +62,19 @@ internal fun FilmPage(
+                 .roundToPx()
+         }
+     val film = state.film
+-    val plan =
+-        remember(state, line) {
+-            PagePlan(
+-                state.takes.map { it.film.size },
+-                if (film.words.heard.isEmpty()) {
+-                    NONE
+-                } else {
+-                    line *
+-                        WORDS
+-                },
+-            )
+-        }
++    val list = rememberAsList()
++    val open = list.open()
++    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() } ?: NONE
++    val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
+     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
+     Layout(
+         content = {
+-            Box { above() }
++            Box(Modifier.readAt(FIRST)) { above() }
+             Takes(state, answer)
+-            Heard(state)
++            if (open) FilmSpoken(state, answer) else Heard(state)
+             Column {
+-                FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
+-                Controls(state)
++                if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
++                Controls(state, list)
+                 below()
+             }
+         },
+@@ -161,9 +153,12 @@ private fun Heard(state: FilmPageState) {
+     }
+ }
+ 
+-/** They leave while a film runs and come back when it stands. Whoever has the screen read to them keeps them. */
++/** They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. */
+ @Composable
+-private fun Controls(state: FilmPageState) {
++private fun Controls(
++    state: FilmPageState,
++    list: AsList,
++) {
+     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+     val away by produceState(false, state.playing) {
+         value = false
+@@ -172,7 +167,7 @@ private fun Controls(state: FilmPageState) {
+             value = reader?.isTouchExplorationEnabled != true
+         }
+     }
+-    val seen by animateFloatAsState(if (away) GONE else THERE, Studio.motion.pillIn.spec)
++    val seen by animateFloatAsState(if (away && !list.open()) GONE else THERE, Studio.motion.pillIn.spec)
+     Row(
+         Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).graphicsLayer { alpha = seen },
+         Arrangement.SpaceEvenly,
+@@ -194,6 +189,7 @@ private fun Controls(state: FilmPageState) {
+                 Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
+             }
+         }
++        ListButton(list)
+     }
+ }
+ 
+@@ -216,6 +212,10 @@ private const val HALF = 2
+ /** Lines of text that a high film leaves room for. */
+ private const val WORDS = 4
+ 
++/** More than there is room for, so a list and the picture share it. */
++private const val MANY = 100
++private const val FIRST = -2f
++
+ /** A decoder that shows nothing for so long will not. */
+ private const val PATIENCE_MS = 1_500L
+ private const val LEAVE_MS = 2_000L
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index da341c272..61f137cf7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -50,6 +50,7 @@ public class FilmPlugin(
+     override val kind: String = "film"
+     private val places = FilmPlaces()
+     private val walls = mutableMapOf<Int, WallState>()
++    private val list = AsList()
+ 
+     @Composable
+     override fun Surface(
+@@ -103,7 +104,8 @@ public class FilmPlugin(
+         val stills = remember(films) { films.flatMap(FilmDef::stills) }.associateWith { key(it) { image(it.value) } }
+         val page = rememberFilmPage(playback, film, places)
+         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
+-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
++        val pictures = remember(stills) { FilmPictures(stills::get) }
++        CompositionLocalProvider(LocalFilmPictures provides pictures, LocalAsList provides list) {
+             FilmPage(page, answer = answer, above = { Question(asked.prompt) }) { FilmAnswerBar(answer, give) }
+         }
+     }
+@@ -121,7 +123,8 @@ public class FilmPlugin(
+             }
+         DisposableEffect(state) { onDispose(state::pause) }
+         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
+-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
++        val pictures = remember(stills) { FilmPictures(stills::get) }
++        CompositionLocalProvider(LocalFilmPictures provides pictures, LocalAsList provides list) {
+             WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
+         }
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
+new file mode 100644
+index 000000000..33571336a
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
+@@ -0,0 +1,289 @@
++package studio.surfaces.film
++
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.relocation.BringIntoViewRequester
++import androidx.compose.foundation.relocation.bringIntoViewRequester
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.runtime.withFrameNanos
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.isTraversalGroup
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.onClick
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
++import androidx.compose.ui.semantics.traversalIndex
++import androidx.compose.ui.unit.dp
++import studio.engine.query.FilmQuestion.Ask
++import studio.kernel.Lexicon
++import studio.script.model.story.FilmThing
++import studio.script.model.story.SpokenLine
++import studio.script.model.story.spoken
++import studio.script.model.words.P54Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.Text
++
++/** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question too. */
++@Stable
++internal class AsList {
++    private var chosen by mutableStateOf<Boolean?>(null)
++
++    /** Without a choice a page opens with it for whoever has the screen read to them. */
++    @Composable
++    fun open(): Boolean {
++        val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
++        val listens = remember(reader) { reader?.isTouchExplorationEnabled == true }
++        return chosen ?: listens
++    }
++
++    fun show(open: Boolean) {
++        chosen = open
++    }
++}
++
++internal val LocalAsList = staticCompositionLocalOf<AsList?> { null }
++
++@Composable
++internal fun rememberAsList(): AsList = LocalAsList.current ?: remember { AsList() }
++
++/** Among the controls, for everybody. */
++@Composable
++internal fun ListButton(list: AsList) {
++    val open = list.open()
++    val color = if (open) Studio.colors.accent else Studio.colors.onSurfaceHigh
++    Pressable(
++        { list.show(!open) },
++        Modifier.semantics { selected = open },
++        description = Studio.lexicon.text(P54Words.LIST),
++    ) {
++        Spacer(
++            Modifier.size(SIGN.dp).drawBehind {
++                val thick = STROKE.dp.toPx()
++                repeat(LINES) { line ->
++                    val y = (line + HALF) * size.height / LINES
++                    drawCircle(color, thick, Offset(thick, y))
++                    drawLine(color, Offset(thick * GAP, y), Offset(size.width, y), thick)
++                }
++            },
++        )
++    }
++}
++
++/** Read before what lies above it on the page, the least [index] first: a picture tells a listener nothing. */
++internal fun Modifier.readAt(index: Float): Modifier =
++    semantics {
++        isTraversalGroup = true
++        traversalIndex = index
++    }
++
++/** First what this is and how long, then what a touch does, then the lines. */
++@Composable
++internal fun SpokenList(
++    what: String,
++    modifier: Modifier = Modifier,
++    lines: @Composable ColumnScope.() -> Unit,
++) {
++    val space = Studio.dimens
++    Column(modifier.readAt(SOON).verticalScroll(rememberScrollState()).padding(vertical = space.space4)) {
++        val head =
++            Modifier
++                .fillMaxWidth()
++                .semantics(mergeDescendants = true) {
++                    heading()
++                    liveRegion = LiveRegionMode.Polite
++                }.padding(horizontal = space.space16, vertical = space.space4)
++        Column(head) {
++            Text(what, style = Studio.type.label)
++            val how = Studio.lexicon.text(P54Words.LIST_HOW)
++            Text(how, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
++        }
++        lines()
++    }
++}
++
++/** Where a line of a list lies, in frames or milliseconds, and [at] what the picture stands. */
++@Stable
++internal class SpokenPlace(
++    private val range: LongRange,
++    val at: () -> Long,
++    val go: (Long) -> Unit,
++    val time: (Long) -> String,
++) {
++    val here by derivedStateOf { at() in range }
++
++    /** Where the next touch goes: to its beginning, and from there to its end. */
++    val next by derivedStateOf { if (at() == range.first) range.last else range.first }
++    val lasts: String get() = listOf(range.first, range.last).distinct().joinToString(" – ", transform = time)
++}
++
++/** What is seen or heard, and when. A touch moves the picture and answers nothing. */
++@Composable
++internal fun SpokenRow(
++    place: SpokenPlace,
++    text: String,
++    runs: Boolean,
++) {
++    val sight = remember { BringIntoViewRequester() }
++    val here = place.here
++    LaunchedEffect(here) {
++        if (!here) return@LaunchedEffect
++        withFrameNanos {} // Before its first frame it has no place yet.
++        sight.bringIntoView()
++    }
++    val colors = Studio.colors
++    val space = Studio.dimens
++    val goes = place.time(place.next)
++    Pressable(
++        { place.go(place.next) },
++        Modifier.fillMaxWidth().bringIntoViewRequester(sight).semantics {
++            selected = here
++            // Not while it runs, or a listener would hear every frame.
++            if (here && !runs) stateDescription = place.time(place.at())
++            onClick(goes, null)
++        },
++    ) {
++        val bar = Modifier.drawBehind { if (here) drawRect(colors.accent, size = Size(BAR.dp.toPx(), size.height)) }
++        Column(bar.fillMaxWidth().padding(horizontal = space.space16, vertical = space.space4)) {
++            Text(place.lasts, style = Studio.type.meta, color = colors.onSurfaceMedium)
++            Text(text, style = Studio.type.body, color = if (here) colors.onSurfaceHigh else colors.onSurfaceMedium)
++        }
++    }
++}
++
++/** What can be pointed at in the line above it: a thing, a way out, a camera, a hole. */
++@Composable
++internal fun SpokenChoice(
++    label: String,
++    chosen: Boolean,
++    press: () -> Unit,
++) {
++    val color = Studio.colors.accent
++    Pressable(press, Modifier.fillMaxWidth().semantics { selected = chosen }) {
++        val inside = Modifier.fillMaxWidth().padding(start = INSIDE.dp, end = Studio.dimens.space16)
++        val bar = Modifier.drawBehind { if (chosen) drawRect(color, size = Size(BAR.dp.toPx(), size.height)) }
++        Text(label, bar.then(inside), Studio.type.label, color)
++    }
++}
++
++/** The film of a page as a list. Things are chosen in the line in which they are seen. */
++@Composable
++internal fun FilmSpoken(
++    state: FilmPageState,
++    answer: FilmAnswer?,
++) {
++    val lines = remember(state) { state.spoken() }
++    val words = Studio.lexicon
++    val seconds = -(-state.film.size.frames).floorDiv(state.film.size.fps)
++    val things = if (answer != null && Ask.THING in answer.asks) lines.withThings() else emptyList()
++    SpokenList(words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())) {
++        for (line in lines) {
++            SpokenRow(line.place, line.text(words), state.playing)
++            if (answer == null || line !in things) continue
++            for (thing in line.things) {
++                val chosen by remember(answer, thing) { derivedStateOf { line.rings(answer, thing) } }
++                SpokenChoice(thing.label, chosen) { line.point(answer, thing) }
++            }
++        }
++    }
++}
++
++/** Lines can lie over one another. A thing is there once for each film, in the last line that has begun. */
++private fun List<TakeLine>.withThings() =
++    filter { it.things.isNotEmpty() && it.place.here }.groupBy { it.take }.map { (_, lines) -> lines.last() }
++
++internal fun SpokenLine.said(words: Lexicon): String =
++    who?.let { words.text(P54Words.SAYS, "name" to it, "text" to text) } ?: text
++
++/** A line of one of the films, in frames of the first. With two takes the [number] of its film stands before it. */
++private class TakeLine(
++    private val state: FilmPageState,
++    val take: FilmTake,
++    private val line: SpokenLine,
++    private val number: Int?,
++) {
++    val begins = state.leading(take, line.frames.first)
++    val things: List<FilmThing> get() = line.things
++    val place =
++        SpokenPlace(
++            begins.toLong()..maxOf(begins, state.leading(take, line.frames.last, late = false)),
++            { state.frame.toLong() },
++            { state.go(it.toInt()) },
++            { state.film.size.time(it.toInt()) },
++        )
++
++    fun text(words: Lexicon): String {
++        val said = line.said(words)
++        return if (number == null) said else words.text(P54Words.SAYS, "name" to number.toString(), "text" to said)
++    }
++
++    fun rings(
++        answer: FilmAnswer,
++        thing: FilmThing,
++    ): Boolean = answer.marks.thing == thing.id && answer.ringed(take) != null
++
++    /** What comes later in this line is looked for: nobody has to find the frame in which it is there. */
++    fun point(
++        answer: FilmAnswer,
++        thing: FilmThing,
++    ) {
++        state.stand()
++        if (rings(answer, thing)) return answer.ring(take, null)
++        if (thing.at(state.at(take)) == null) {
++            line.frames.firstOrNull { thing.at(it) != null }?.let { state.go(state.leading(take, it)) }
++        }
++        answer.ring(take, thing.id)
++    }
++}
++
++private fun FilmPageState.spoken(): List<TakeLine> =
++    takes
++        .flatMapIndexed { index, take ->
++            val number = index.inc().takeIf { takes.size > ALONE }
++            take.film.spoken().map { TakeLine(this, take, it, number) }
++        }.sortedBy { it.begins }
++
++/** The frame of the first film with which [take] stands on [frame], or right after it when [late], else before it. */
++private fun FilmPageState.leading(
++    take: FilmTake,
++    frame: Int,
++    late: Boolean = true,
++): Int {
++    val own = take.film.size.clock
++    val first = film.size.clock
++    if (take === takes.first() || own == null || first == null) return frame
++    val near = first.frameAt(own.millisAt(frame))
++    return if (late && own.frameAt(first.millisAt(near)) < frame) near.inc() else near
++}
++
++private const val SOON = -1f
++private const val ALONE = 1
++private const val SIGN = 24
++private const val STROKE = 2
++private const val LINES = 3
++private const val HALF = 0.5f
++private const val GAP = 4
++private const val BAR = 3
++private const val INSIDE = 32
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+index 16a138511..b12c338a2 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.Target
+ import studio.script.model.story.LanePart
+@@ -102,7 +103,7 @@ internal fun HoleNames(
+     val holes by remember(state) { derivedStateOf { state.lanes.holes.map { it.minutes() } } }
+     for ((index, minutes) in holes.withIndex()) {
+         val hole = { state.lanes.holes.getOrNull(index) }
+-        val name = state.wall.unseen(minutes)
++        val name = state.wall.unseen(Studio.lexicon, minutes)
+         Spacer(
+             modifier.over(state.wall.span.lengthMs, hole).semantics {
+                 role = Role.Button
+@@ -164,9 +165,11 @@ private fun Modifier.over(
+         layout(room.maxWidth, room.maxHeight) { box.place(reach.start.roundToInt(), TOP) }
+     }
+ 
+-@Composable
+-private fun WallSpec.unseen(minutes: LongRange): String =
+-    Studio.lexicon.text(
++internal fun WallSpec.unseen(
++    words: Lexicon,
++    minutes: LongRange,
++): String =
++    words.text(
+         P54Words.HOLE,
+         "from" to (span.starts + minutes.first).clock.format(),
+         "to" to (span.starts + minutes.last).clock.format(),
+@@ -196,7 +199,7 @@ internal fun HoleBar(
+     ) {
+         Row(Modifier.weight(ALL, fill = false), verticalAlignment = Alignment.CenterVertically) {
+             val scrolls = Modifier.weight(ALL).verticalScroll(rememberScrollState())
+-            Text(state.wall.unseen(minutes), scrolls, style = Studio.type.meta)
++            Text(state.wall.unseen(words, minutes), scrolls, style = Studio.type.meta)
+             Pressable({ state.marked?.let(state::mark) }, description = words.text(LexKeys.EVIDENCE_REMOVE)) {
+                 Icon(Icons.Close, null, tint = Studio.colors.onSurfaceMedium)
+             }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+index ea5c9f3cb..88ee903fa 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+@@ -29,6 +29,8 @@ import studio.script.model.story.WallSpec
+ import studio.script.model.words.P54Words
+ import studio.surfaces.answer.Asked
+ import studio.surfaces.answer.forgets
++import studio.surfaces.film.readAt
++import studio.surfaces.film.rememberAsList
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+ 
+@@ -43,18 +45,10 @@ internal fun WallPage(
+ ) {
+     val motion = remember { WayMotion() }
+     val asked = remember { Asked() }
++    val list = rememberAsList()
++    val open = list.open()
+     MoveAlong(state, motion)
+-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.pause() }
+-    LaunchedEffect(state.playing) {
+-        if (!state.playing) return@LaunchedEffect
+-        var last = withFrameMillis { it }
+-        while (true) {
+-            withFrameMillis { now ->
+-                state.tick(now - last)
+-                last = now
+-            }
+-        }
+-    }
++    Ticks(state)
+     Box(
+         modifier
+             .fillMaxSize()
+@@ -63,20 +57,42 @@ internal fun WallPage(
+             .forgets(asked),
+     ) {
+         Column {
+-            Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
++            Column(
++                Modifier.readAt(FIRST).padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
++            ) {
+                 Text(question, style = Studio.type.body)
+                 TrailBar(state, look, asked, answers.give)
+             }
+             FrontCamera(state, look, motion)
+-            CameraStrip(state, look)
+-            WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
+-            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
++            if (!open) CameraStrip(state, look)
++            WallControls(state, list, Modifier.padding(vertical = Studio.dimens.space4))
++            if (open) {
++                WallSpoken(state, Modifier.weight(WHOLE))
++            } else {
++                CameraLanes(state, look, motion, Modifier.weight(WHOLE))
++            }
+             HoleBar(state, asked, answers)
+         }
+         ComingCamera(state, look, motion)
+     }
+ }
+ 
++/** The clock runs as long as somebody can see it. */
++@Composable
++private fun Ticks(state: WallState) {
++    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.pause() }
++    LaunchedEffect(state.playing) {
++        if (!state.playing) return@LaunchedEffect
++        var last = withFrameMillis { it }
++        while (true) {
++            withFrameMillis { now ->
++                state.tick(now - last)
++                last = now
++            }
++        }
++    }
++}
++
+ @Composable
+ internal fun WallSpec.said(): String {
+     val ends = span.starts + span.lengthMs / MINUTE_MS
+@@ -145,3 +161,4 @@ private const val SHADE = 0.6f
+ private const val MINUTE_MS = 60_000L
+ private const val SINGLE = 1
+ private const val WHOLE = 1f
++private const val FIRST = -2f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt
+index 8d84ffdde..3a69b2d5f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt
+@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.unit.dp
+ import studio.script.model.words.P54Words
++import studio.surfaces.film.AsList
++import studio.surfaces.film.ListButton
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+ import studio.ui.kit.components.Pressable
+@@ -89,10 +91,11 @@ private fun DrawScope.cells(
+ private fun WallState.moves(from: Long): Boolean =
+     lanes[front].any { it.film != null && it.from < from + CELL_MS && it.until > from }
+ 
+-/** The movement before, one frame back, play or pause, one frame on, the next movement. */
++/** The movement before, one frame back, play or pause, one frame on, the next movement, and all of them as a list. */
+ @Composable
+ internal fun WallControls(
+     state: WallState,
++    list: AsList,
+     modifier: Modifier = Modifier,
+ ) {
+     Row(modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+@@ -107,6 +110,7 @@ internal fun WallControls(
+         }
+         Control(P54Words.STEP_ON, On) { state.step(ONE_FRAME) }
+         Control(P54Words.EVENT_NEXT, Next, state::next)
++        ListButton(list)
+     }
+ }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt
+new file mode 100644
+index 000000000..f140e8f37
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt
+@@ -0,0 +1,203 @@
++package studio.surfaces.wall
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import studio.kernel.Lexicon
++import studio.script.model.story.FeedPicture
++import studio.script.model.story.LanePart
++import studio.script.model.story.SpokenPart
++import studio.script.model.story.WallFeed
++import studio.script.model.story.WallSpec
++import studio.script.model.story.minutes
++import studio.script.model.story.spoken
++import studio.script.model.words.P54Words
++import studio.surfaces.film.SpokenChoice
++import studio.surfaces.film.SpokenList
++import studio.surfaces.film.SpokenPlace
++import studio.surfaces.film.SpokenRow
++import studio.surfaces.film.said
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++
++/**
++ * The camera in front as a list: what is seen by time, the ways out where the picture stands, and its clock. The times are those of the line, so that two cameras can be compared once a clock is set.
++ */
++@Composable
++internal fun WallSpoken(
++    state: WallState,
++    modifier: Modifier,
++) {
++    val words = Studio.lexicon
++    val front = state.front
++    val clock = state.clock
++    val lines = remember(state, clock, front, words) { state.told(words) }
++    val now by remember(lines) { derivedStateOf { lines.indexOfLast { it.hole == null && it.from <= state.place } } }
++    val ends = clock.places.run { listOf(first, last.inc()) }.map(state.wall::time)
++    val what =
++        words.text(P54Words.LIST_CAMERA, "name" to front.label, "from" to ends.first(), "to" to ends.last())
++    SpokenList(what, modifier) {
++        Cameras(state)
++        lines.forEachIndexed { index, line ->
++            if (line.hole != null) {
++                SpokenChoice(line.text, state.marked == line.hole) { state.mark(line.hole) }
++            } else {
++                SpokenRow(line.place, line.text, state.playing)
++            }
++            if (index == now) WaysOn(state)
++        }
++        ClockSteps(state, front)
++    }
++}
++
++/** Every way out, whether anybody goes or not, and behind the one that is open the cameras he can come into. */
++@Composable
++private fun WaysOn(state: WallState) {
++    val open = (state.walk.now as? Way.Out)?.exit
++    for (exit in state.front.exits) {
++        val name = Studio.lexicon.text(P54Words.WAY_OUT, "name" to exit.label)
++        SpokenChoice(name, exit == open) { state.walk.leave(exit) }
++        if (exit != open) continue
++        for (feed in state.walk.behind) {
++            val look = Studio.lexicon.text(P54Words.LOOK_IN, "name" to feed.label)
++            SpokenChoice(look, chosen = false) { state.walk.choose(feed) }
++        }
++    }
++}
++
++/** Another view of the same moment. While a way out is open the next camera is chosen there. */
++@Composable
++private fun Cameras(state: WallState) {
++    if (state.walk.now is Way.Out) return
++    FlowRow(Modifier.padding(horizontal = Studio.dimens.space4)) {
++        for (feed in state.wall.feeds) {
++            val chosen = feed == state.front
++            val color = if (chosen) Studio.colors.onSurfaceHigh else Studio.colors.accent
++            Pressable(
++                { state.walk.choose(feed) },
++                Modifier.semantics { selected = chosen },
++                description = Studio.lexicon.text(P54Words.LOOK_IN, "name" to feed.label),
++            ) {
++                Text(feed.label, Modifier.padding(horizontal = Studio.dimens.space12), Studio.type.label, color)
++            }
++        }
++    }
++}
++
++/** The clock of this camera, a minute or a second at a time. What it says now is heard after every step. */
++@Composable
++private fun ClockSteps(
++    state: WallState,
++    feed: WallFeed,
++) {
++    val words = Studio.lexicon
++    val space = Studio.dimens
++    Column(Modifier.fillMaxWidth().padding(space.space16, space.space8)) {
++        val said =
++            Modifier.semantics(mergeDescendants = true) {
++                heading()
++                liveRegion = LiveRegionMode.Polite
++            }
++        Column(said) {
++            Text(words.text(P54Words.CLOCK), style = Studio.type.label)
++            SetBy(state, feed)
++        }
++        FlowRow {
++            for (seconds in listOf(MINUTE, -MINUTE, SECOND, -SECOND)) {
++                QuietButton(words.setBy(seconds), { state.slide.step(feed, seconds * SECOND_MS) })
++            }
++            QuietButton(words.text(P54Words.CLOCK_AS_IS), { state.slide.asItIs(feed) })
++        }
++    }
++}
++
++/** A line of the list with its place. A [hole] is no moment of this camera: a touch marks it on all of them. */
++private class ToldLine(
++    val from: Long,
++    val text: String,
++    val place: SpokenPlace,
++    val hole: LanePart? = null,
++)
++
++private fun WallState.told(words: Lexicon): List<ToldLine> {
++    val seen =
++        clock.spoken(front).flatMap { part ->
++            when (part) {
++                is SpokenPart.Film -> told(part, words)
++                is SpokenPart.Still -> listOf(line(part.from, part.until, still(part, words)))
++            }
++        }
++    val holes = lanes.holes.map { line(it.from, it.until, wall.unseen(words, it.minutes()), it) }
++    return (seen + holes).sortedBy { it.from }
++}
++
++/** A film without words is still somebody who moves, so it has a line that says what it is. */
++private fun WallState.told(
++    part: SpokenPart.Film,
++    words: Lexicon,
++): List<ToldLine> {
++    val lane = lanes[front].first { it.holds(part.from) }
++    val film = clock.films[lane.film] ?: return emptyList()
++    val opens = lane.from - lane.cut
++    val time = film.size.clock
++    if (time == null || part.lines.isEmpty()) {
++        val seconds = (part.until - part.from) / SECOND_MS
++        return listOf(line(part.from, part.until, words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())))
++    }
++    return part.lines.map { (at, line) ->
++        line(at, minOf(part.until, opens + time.millisAt(line.frames.last).inc()), line.said(words))
++    }
++}
++
++private fun WallState.line(
++    from: Long,
++    until: Long,
++    text: String,
++    hole: LanePart? = null,
++): ToldLine {
++    val go = { to: Long ->
++        pause()
++        go(to)
++    }
++    return ToldLine(from, text, SpokenPlace(from..<maxOf(until, from.inc()), { place }, go, wall::time), hole)
++}
++
++private fun WallState.still(
++    part: SpokenPart.Still,
++    words: Lexicon,
++): String {
++    val until = wall.time(part.until)
++    return when (val picture = part.picture) {
++        is FeedPicture.Dark -> picture.text ?: words.text(P54Words.DARK_UNTIL, "time" to until)
++        FeedPicture.Outside -> words.text(P54Words.NO_RECORD)
++        else -> words.text(P54Words.QUIET_UNTIL, "time" to until)
++    }
++}
++
++/** To the second, as on the line and not as this camera prints it. */
++private fun WallSpec.time(place: Long): String {
++    val seconds = (span.starts.epochMinute * MINUTE + place / SECOND_MS).mod(DAY)
++    return listOf(seconds / HOUR, seconds / MINUTE % MINUTE, seconds % MINUTE).joinToString(":") {
++        it.toString().padStart(TWO, '0')
++    }
++}
++
++private const val SECOND = 1L
++private const val MINUTE = 60L
++private const val HOUR = 3_600L
++private const val DAY = 86_400L
++private const val SECOND_MS = 1_000L
++private const val TWO = 2
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmFixture.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmFixture.kt
+index 3bf068bde..6f8a82081 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmFixture.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmFixture.kt
+@@ -219,11 +219,11 @@ internal class FilmPhone(
+         return Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
+     }
+ 
+-    fun nodes(): List<SemanticsNode> {
++    fun nodes(merged: Boolean = true): List<SemanticsNode> {
+         draw()
+         val root = screen.getChildAt(0) as RootForTest
+         root.measureAndLayoutForTest()
+-        return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
++        return root.semanticsOwner.getAllSemanticsNodes(merged)
+     }
+ 
+     companion object {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt
+new file mode 100644
+index 000000000..549bed78f
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt
+@@ -0,0 +1,257 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import android.os.SystemClock
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.Words
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.Target
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.surfaces.film.FilmPlugin
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The practice title of phase 54 in the hands of somebody who never sees or touches a picture. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Lines, minutes and turns of the practice title.
++internal class FilmSpokenTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++    private var misses = 0
++
++    private val packs by lazy {
++        val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p54")).getOrNull())
++        val out = temp.newFolder().toPath()
++        Emitter.emit(source, out)
++        val title = out.resolve("p54/title.pack").toFile().readBytes()
++        val read = assertNotNull(PackReader.readTitle(title, source.manifest.id).getOrNull())
++        val season = read.manifest.seasons.single()
++        val expected = PackExpectation(read.manifest.id, season.id, 1, read.cast, read.release)
++        val bytes = out.resolve("p54/${season.id.value}/e01.pack").toFile().readBytes()
++        read to assertNotNull(PackReader.read(bytes, expected).getOrNull())
++    }
++
++    @Test
++    fun theFixtureIsSolvedThroughTheListAlone() {
++        listens()
++        played { session ->
++            fun asks(words: String) = assertTrue(words in checkNotNull(session.state.value.interaction).prompt)
++            asks("When has the man with the hat left?")
++            assertEquals(listOf("A film of 10 seconds", "0:00.00"), heard().drop(1).take(2).map { it.take(20).trim() })
++            stand("black hat", atEnd = true)
++            give("This moment")
++            asks("For how long is the van there?")
++            stand("white van", atEnd = false)
++            read("From here")
++            stand("white van", atEnd = true)
++            read("To here")
++            give("This is my answer")
++            asks("Who carries something?")
++            stand("yellow box", atEnd = false)
++            read("Woman")
++            give("This is my answer")
++            asks("What has moved?")
++            read("Case")
++            give("This is my answer")
++            asks("Which minutes did nobody film?")
++            read("Look in Store")
++            repeat(4) { read("1 min 00 s back") }
++            read("17:10 to 17:14: no camera has a picture")
++            give("This is my answer")
++            asks("Where does he go from the street?")
++            stand("black hat", atEnd = true)
++            read("Way out: Right")
++            read("Look in Yard")
++            stand("The man in the hat comes in", atEnd = true)
++            read("Way out: Door")
++            read("Look in Store")
++            give("This is my answer")
++            asks("What do you show the firm?")
++            assertEquals(0, misses)
++        }
++    }
++
++    /** The largest letters there are, in every language, for the first film and for the wall. */
++    @Test
++    fun noWordIsCut() {
++        for ((name, question) in listOf("spoken-film" to 0, "spoken-wall" to WALL)) {
++            val pictures =
++                listOf("hi-Latn", "hi", "en").map { language ->
++                    lateinit var picture: Bitmap
++                    listens()
++                    played(question, LARGEST, language) {
++                        nodes(merged = false).forEach { it.whole(language) }
++                        picture = draw()
++                    }
++                    picture
++                }
++            sideBySide(name, pictures)
++        }
++    }
++
++    private fun SemanticsNode.whole(language: String) {
++        val laid = mutableListOf<TextLayoutResult>()
++        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
++        for (text in laid) {
++            val words = text.layoutInput.text.text
++            assertFalse(text.hasVisualOverflow, "$language: $words")
++            for (line in 1 until text.lineCount) {
++                val at = text.getLineStart(line)
++                assertTrue(words[at - 1].isWhitespace(), "$language: a word is broken in $words")
++            }
++        }
++    }
++
++    /** What a screen reader says, in its order. */
++    private fun FilmPhone.heard(): List<String> =
++        nodes()
++            .filter { it.said.isNotEmpty() }
++            .sortedWith(compareBy({ node -> node.group() }, { it.positionInRoot.y }))
++            .map { it.said }
++
++    private fun SemanticsNode.group(): Float =
++        generateSequence(this) { it.parent }
++            .firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.TraversalIndex) } ?: 0f
++
++    /** Pressed by a screen reader or a switch: no finger is on the glass. */
++    private fun FilmPhone.read(name: String) {
++        checkNotNull(line(name).config[SemanticsActions.OnClick].action)()
++        turn(3)
++    }
++
++    /** In the list, or one of the buttons around it. What lies in the picture is not looked for. */
++    private fun FilmPhone.line(name: String): SemanticsNode {
++        val all = nodes().filter { it.clickable }
++        val found = all.firstOrNull { name in it.said && it.group() == LIST } ?: all.firstOrNull { it.said == name }
++        return assertNotNull(found, "no $name in ${all.map { it.said }}")
++    }
++
++    /** He hears both ends of a line, and where the film stands. */
++    private fun FilmPhone.stand(
++        name: String,
++        atEnd: Boolean,
++    ) {
++        val (start, end) = line(name).said.substringBefore(", ").split(" – ")
++        val wanted = if (atEnd) end else start
++        val stands = { line(name).config.getOrNull(SemanticsProperties.StateDescription) }
++        repeat(2) { if (stands() != wanted) read(name) }
++        assertEquals(wanted, stands(), name)
++    }
++
++    private fun FilmPhone.give(name: String) {
++        read(name)
++        read("Confirm")
++    }
++
++    private fun listens() {
++        val readers = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++        shadowOf(readers).setTouchExplorationEnabled(true)
++    }
++
++    /** From the question [from] on. Those before it are answered as they should be. */
++    private fun played(
++        from: Int = 0,
++        font: Float = 1f,
++        language: String = "en",
++        play: FilmPhone.(TitleSession) -> Unit,
++    ) {
++        val (title, pack) = packs
++        VirtualDirector(
++            { scope, clock ->
++                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, pack, clock, dispatcher = queue)
++            },
++            { it.state },
++        ).use { time ->
++            val session = time.director
++            val send = { intent: Intent ->
++                session.intent(intent)
++                time.advanceUntilIdle()
++            }
++            val answer = { target: Target ->
++                send(Intent.Play(Input.Submit(checkNotNull(session.state.value.interaction).index, target)))
++            }
++            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock()).forEach(send)
++            for (question in pack.interactions.take(from)) {
++                answer(
++                    question.options
++                        .first { it.result == ChoiceResult.RIGHT }
++                        .targets
++                        .first(),
++                )
++            }
++            val plugin = FilmPlugin(session, FakeVideoEngine(SystemClock::uptimeMillis, 0), nobody) { null }
++            filmPhone(font, content = {
++                val frame by session.state.collectAsState()
++                val open = frame.interaction?.takeIf { it.tool == plugin.kind }
++                CompositionLocalProvider(
++                    LocalStudioLexicon provides Words.of(language),
++                    LocalAnswerMiss provides { misses++ },
++                ) { open?.let { plugin.Surface(SurfaceRequest(plugin.kind, it), gives(answer)) } }
++            }) { play(session) }
++        }
++    }
++
++    private fun gives(answer: (Target) -> Unit) =
++        object : SurfaceHost<Target> {
++            override fun submit(target: Target) = answer(target)
++
++            override fun choose(optionIndex: Int) = error("nobody chose")
++
++            override fun dismiss() = error("nobody left")
++        }
++
++    private val nobody =
++        object : SurfacePlugin {
++            override val kind = "card"
++
++            @Composable
++            override fun Surface(
++                request: SurfaceRequest,
++                host: SurfaceHost<Target>,
++            ) = error("the options were asked for")
++        }
++
++    private companion object {
++        const val LIST = -1f
++        const val WALL = 4
++        const val LARGEST = 2f
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenListTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenListTest.kt
+new file mode 100644
+index 000000000..3c5d3f29c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenListTest.kt
+@@ -0,0 +1,142 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.remember
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.query.FilmQuestion.Ask
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.story.FilmWords
++import studio.script.model.story.MomentMark
++import studio.surfaces.film.BothTakes
++import studio.surfaces.film.FilmPage
++import studio.surfaces.film.FilmPageState
++import studio.surfaces.film.FilmPlaces
++import studio.surfaces.film.rememberFilmPage
++
++/** A film as a list, for whoever opens it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
++internal class SpokenListTest : AnswerHands() {
++    private fun FilmPhone.row(words: String) = nodes().single { it.clickable && words in it.said }
++
++    private fun FilmPhone.read(words: String) {
++        row(words).activate()
++        turn(2)
++    }
++
++    private fun FilmPhone.stands(words: String) = row(words).config.getOrNull(SemanticsProperties.StateDescription)
++
++    @Test
++    fun everybodyCanOpenItInPlaceOfTheStripAndCloseItAgain() =
++        asks(Ask.MOMENT) {
++            val head = { nodes().any { it.said.startsWith("A film of 10 seconds, Tap a line") } }
++            val before = draw()
++            assertFalse(head())
++            press(LIST)
++            turn(20)
++            assertTrue(head())
++            assertTrue(row(LIST).config[SemanticsProperties.Selected])
++            assertTrue("the picture stays", nodes().first { it.clickable }.boundsInRoot.height > 150)
++            press(LIST)
++            turn(20)
++            assertFalse(head())
++            assertTrue(before.sameAs(draw()))
++        }
++
++    @Test
++    fun aTouchGoesToTheStartOfALineAndFromThereToItsEndAndAnswersNothing() =
++        asks(Ask.MOMENT) {
++            press(LIST)
++            page.toggle()
++            turn(70)
++            assertTrue(row(GUARD).config[SemanticsProperties.Selected])
++            assertNull("nobody wants to hear every frame", stands(GUARD))
++            tap(row(GUARD).boundsInRoot.center)
++            assertEquals(12 to false, page.frame to page.playing)
++            assertEquals("0:00.12", stands(GUARD))
++            assertEquals("0:01.06", row(GUARD).config[SemanticsActions.OnClick].label)
++            read(GUARD)
++            assertEquals(30 to "0:01.06", page.frame to stands(GUARD))
++            read(GUARD)
++            assertEquals(12, page.frame)
++            read("Two people")
++            assertEquals(150, page.frame)
++            assertFalse(row(GUARD).config[SemanticsProperties.Selected])
++            assertEquals(0, given.size)
++        }
++
++    @Test
++    fun aThingIsChosenInTheLastLineInWhichItIsSeen() {
++        val seen = listOf(MomentMark(10, 60, "The yard lies still"), MomentMark(40, 60, "A cat runs"))
++        film = film.copy(words = FilmWords(seen, film.words.heard))
++        asks(Ask.THING) {
++            press(LIST)
++            assertNull("nothing is seen yet", find("The cart"))
++            read("lies still")
++            read("The cart")
++            assertEquals("he need not look for the frame", 24 to "cart", page.frame to answer.marks.thing)
++            assertTrue(row("The cart").config[SemanticsProperties.Selected])
++            assertTrue(find(GIVE) != null)
++            read("The cart")
++            assertNull(answer.marks.thing)
++            read("A cat runs")
++            read("The lamp")
++            assertEquals(40 to "lamp", page.frame to answer.marks.thing)
++            page.toggle()
++            read("The cart")
++            assertFalse(page.playing)
++        }
++        asks(Ask.MOMENT) {
++            press(LIST)
++            read("A cat runs")
++            assertNull("nobody asks for a thing", find("The cart"))
++        }
++    }
++
++    @Test
++    fun anEndThatWasSetIsTold() =
++        asks(Ask.STRETCH) {
++            press(LIST)
++            assertNull(stands(HERE))
++            mark(20, 60)
++            assertEquals("0:00.20" to "0:02.12", stands(HERE) to stands(THERE))
++        }
++
++    /** The second film has twice the frames. Its line begins and ends between two of the first. */
++    @Test
++    fun ofTwoTakesEveryLineSaysWhichAndIsFoundInItsOwnFrames() {
++        val other = Yard.second.copy(words = FilmWords(listOf(MomentMark(301, 333, "The gate swings"))))
++        val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
++        lateinit var both: FilmPageState
++        filmPhone(content = {
++            val takes = remember { BothTakes(engine, Yard.film, other) }
++            both = rememberFilmPage(takes, Yard.film, FilmPlaces())
++            FilmPage(both)
++        }) {
++            read(LIST)
++            row("1: $GUARD")
++            val stood =
++                List(2) {
++                    read("2: The gate swings")
++                    both.at(both.takes.last())
++                }
++            assertEquals(listOf(302, 332), stood)
++        }
++    }
++
++    private companion object {
++        const val LIST = "See it as a list"
++        const val GUARD = "Guard: The gate is open."
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallSpokenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallSpokenTest.kt
+new file mode 100644
+index 000000000..e4a669828
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallSpokenTest.kt
+@@ -0,0 +1,140 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.story.DarkSpan
++import studio.script.model.story.FilmTable
++import studio.script.model.story.FilmWords
++import studio.script.model.story.HeardLine
++import studio.script.model.story.MomentMark
++import studio.script.model.story.WallClock
++import studio.surfaces.WallSample.MINUTE
++import studio.surfaces.WallSample.SECOND
++import studio.surfaces.wall.WallState
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A wall as a list, camera by camera. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++@Suppress("MagicNumber") // Minutes of an invented wall.
++internal class WallSpokenTest {
++    private val words =
++        FilmWords(
++            listOf(MomentMark(25, 74, "A man comes in"), MomentMark(50, 199, "He goes out by the door")),
++            listOf(HeardLine(100, 149, "Who is there?", "Guard")),
++        )
++    private val hole = DarkSpan(15 * MINUTE, 18 * MINUTE)
++    private val sample = WallSample.clock(4, listOf(hole.copy(text = "No signal")), mapOf("gate" to 4 * MINUTE), hole)
++    private val films =
++        FilmTable(WallSample.films.films.map { if (it.id.value == "yard-film") it.copy(words = words) else it })
++    private val state = WallState(WallClock(sample.wall, films))
++
++    private fun listed(play: WallHands.() -> Unit) =
++        hands {
++            show(state, give = {}, keep = {})
++            tap("See it as a list")
++            play()
++        }
++
++    /** The lines of the list from top to bottom. */
++    private fun WallHands.lines() = nodes().filter { it.clickable && " – " in it.said }.map { it.said }
++
++    private fun WallHands.read(words: String) {
++        nodes().last { it.clickable && words in it.said }.activate()
++        pass(FRAME)
++    }
++
++    @Test
++    fun aCameraTellsItsWholeTimeInOrder() =
++        listed {
++            assertTrue(nodes().any { it.said.startsWith("Yard, 22:00:00 to 22:20:00, Tap a line") })
++            val lines = lines()
++            assertEquals(
++                listOf(
++                    "22:00:00 – 22:01:39, Nothing moves until 22:01:40",
++                    "22:01:41 – 22:01:42, A man comes in",
++                    "22:01:42 – 22:01:47, He goes out by the door",
++                    "22:01:44 – 22:01:45, Guard: Who is there?",
++                    "22:01:48 – 22:06:40, Nothing moves until 22:06:41",
++                ),
++                lines.take(5),
++            )
++            assertTrue("22:15:00 – 22:17:59, No picture until 22:18:00" in lines, "$lines")
++            read("Look in Corridor")
++            assertTrue(nodes().any { it.said.startsWith("Corridor, 22:00:00") })
++            assertTrue("22:15:00 – 22:17:59, No signal" in lines())
++            assertTrue("22:06:58 – 22:07:05, A film of 8 seconds" in lines(), "without words it is still there")
++        }
++
++    @Test
++    fun aTouchMovesTheLineAndStopsTheClock() =
++        listed {
++            state.toggle()
++            pass(FRAME * 4)
++            assertTrue(state.playing)
++            read("He goes out")
++            assertEquals(102 * SECOND to false, state.place to state.playing)
++            read("He goes out")
++            assertEquals(107_960L, state.place)
++            assertEquals(listOf("He goes out"), selected().map { it.substringAfter(", ").take(11) })
++        }
++
++    private fun WallHands.selected() =
++        nodes().filter { " – " in it.said && it.config.getOrNull(SemanticsProperties.Selected) == true }.map { it.said }
++
++    @Test
++    fun aClockIsSetByMinutesAndSecondsAndThenTheHoleIsThere() =
++        listed {
++            val gate = state.wall.feeds.last()
++            read("Look in Gate")
++            repeat(5) { read("1 min 00 s back") }
++            read("1 min 00 s forward")
++            repeat(2) { read("0 min 01 s back") }
++            read("0 min 01 s forward")
++            assertEquals(241 * SECOND, state.clock.shift(gate))
++            assertTrue(nodes().any { it.said == "This camera's time, 4 min 01 s back" })
++            read("As it is")
++            assertEquals(0, state.clock.shift(gate))
++            assertFalse(nodes().any { HOLE in it.said })
++            repeat(4) { read("1 min 00 s back") }
++            assertTrue(lines().last().endsWith("Not recorded at this time"))
++            assertNull(state.marked)
++            read(HOLE)
++            assertEquals(state.lanes.holes.single(), state.marked)
++            assertTrue(nodes().any { it.said == "This is my answer" })
++            nodes().first { it.clickable && it.said == HOLE }.activate()
++            assertNull(state.marked)
++        }
++
++    @Test
++    fun aWayOutAsksForTheNextCameraAndNoOther() =
++        listed {
++            read("A man comes in")
++            val offered = { nodes().map { it.said }.filter { it.startsWith("Look in") } }
++            assertEquals(4, offered().size)
++            read("Way out: Door")
++            assertEquals(listOf("Look in Stairs", "Look in Gate"), offered())
++            read("Way out: Door")
++            assertEquals(4, offered().size)
++            read("Way out: Door")
++            read("Look in Stairs")
++            assertEquals(
++                listOf("yard", "stairs"),
++                state.walk.trail.steps
++                    .map { it.feed.id },
++            )
++            assertEquals("stairs", state.front.id)
++        }
++
++    private companion object {
++        const val FRAME = WallHands.FRAME
++        const val HOLE = "22:15 to 22:18: no camera has a picture"
++    }
++}
