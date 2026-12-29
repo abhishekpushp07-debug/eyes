@@ -1,0 +1,24 @@
+# P40.05 · Coach marks
+
+Run here with Kotlin 2.x and JDK 17 or later with fonts.
+
+```sh
+kotlinc *.kt -include-runtime -d /tmp/coach.jar
+for test in CoachPolicyTestKt CoachMarkShotsTestKt; do
+  java -Djava.awt.headless=true -cp /tmp/coach.jar studio.surfaces.$test
+done
+```
+
+Use one policy per open prompt. Supply elapsed foreground idle time after the prompt was read.
+Any touch, including the requested gesture, sets touched. The host arbitrates one active mark
+across prompts. Use the primary skill's unseen demonstration flag for firstTime and its presence
+in the tips set for returning. This lets a known skill without a prior demonstration wait for
+stuck level two. The claim callback reserves that demonstration once. Use recordShown to start
+one gesture replay. Neither callback needs a dependency from surfaces to the phone.
+
+Measure the lexicon line and its padding in pixels. Use coachMark before claiming, and defer
+if the line cannot fit beside the control. Draw the returned box in the overlay layer without
+changing the control's bounds. Keep storage work off the render thread.
+
+Three synthetic in-memory Java2D renders cover proof, search and marking words. Android SHOT,
+lexicon binding, gesture playback, prompt arbitration, storage scheduling and frame cost remain open.
