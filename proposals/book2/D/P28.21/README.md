@@ -91,3 +91,15 @@ An active claim must still match after audio starts. On replacement, the old lis
 its own media occurrence to stop and leaves the new receipt alone. Keep these reads and
 effects synchronous on the one writer. A stored but unconfirmed terminal decision remains
 spent. Do not retry it. Storage durability and the device run remain open.
+
+## Moving from a recovered line
+
+The director calls `visit.pauseConnected(host, key)` on its serial writer before
+advancing the revealed line. This samples the last active interval, retires focus,
+confirms silence and compares the full Active receipt. Use only the returned Paused
+receipt for the next compare and replace. On null, hold and reconcile independently.
+Reading back an identical pause cannot confirm a lost acknowledgement.
+
+Run `bash verify.sh`. At 850 elapsed ms and 350 active ms, gain then pause 150 ms
+later. Expect one stop before revision 2 at 1,000 elapsed and 500 active ms.
+A rejected stop or a stored pause whose acknowledgement was lost returns no receipt.

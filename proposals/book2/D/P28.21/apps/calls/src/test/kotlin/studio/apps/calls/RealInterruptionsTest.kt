@@ -610,6 +610,46 @@ internal class RealInterruptionsTest {
         }
     }
 
+    @Test fun linePauseReturnsOnlyTheAcknowledgedSilentRevision() {
+        director.accept(Answer(open.id))
+        director.accept(Position(open.id, 850, "s"))
+        val frame = RealInterruptions.Save(open, director.call, "L2", 350)
+        val segment = RealInterruptions.Key(6, open, null)
+        stored = RealInterruptions.Receipt(segment, frame)
+        val visit = assertNotNull(host.recover(segment, frame, journal) { now })
+        assertTrue(visit.gain())
+        now += 150
+        assertNull(visit.pauseConnected(host, segment.copy(occurrence = 7)))
+        afterWrite = { assertNull(audio.last()) }
+        val paused = assertNotNull(visit.pauseConnected(host, segment))
+        assertEquals(RealInterruptions.Receipt(segment, frame.copy(state = Connected("a", 1000, "s"),
+            activeMs = 500), 2), paused)
+        assertEquals(stored, paused)
+        assertNull(visit.pauseConnected(host, segment))
+        assertFalse(visit.finishConnected(host, segment))
+        assertEquals(listOf(frame, null), audio)
+    }
+
+    @Test fun unconfirmedSilenceOrLostPauseAcknowledgementCannotAuthorizeAnotherLine() {
+        director.accept(Answer(open.id))
+        val frame = RealInterruptions.Save(open, director.call, "L", 0)
+        val segment = RealInterruptions.Key(6, open, null)
+        for (silent in listOf(false, true)) {
+            stored = RealInterruptions.Receipt(segment, frame)
+            val writer = RealInterruptions(director, { it != null || silent }) { _, _ -> fail() }
+            val uncertain = object : RealInterruptions.Journal by journal {
+                override fun replace(previous: RealInterruptions.Receipt, next: RealInterruptions.Receipt) =
+                    journal.replace(previous, next) && next.status != RealInterruptions.Status.Paused
+            }
+            val visit = assertNotNull(writer.recover(segment, frame, uncertain) { now })
+            assertTrue(visit.gain())
+            assertNull(visit.pauseConnected(writer, segment))
+            assertEquals(if (silent) RealInterruptions.Status.Paused else RealInterruptions.Status.Active, stored.status)
+            assertNull(visit.pauseConnected(writer, segment))
+            assertTrue(writer.paused)
+        }
+    }
+
     @Test fun connectedEndRequiresTheSelectedOwnerAndCommitsFinalTimeAfterSilence() {
         director.accept(Answer(open.id))
         director.accept(Position(open.id, 850, "s"))

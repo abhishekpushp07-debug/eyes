@@ -208,13 +208,21 @@ internal class RealInterruptions(
         }
 
         /** Call only for the director's current performed end. True permits one submission. */
-        fun finishConnected(host: RealInterruptions, key: Key): Boolean {
-            if (record.frame.state !is Connected || !matches(host, key)) return false
-            focus.advance(delta() ?: return false)
-            if (!focus.playing) return false
+        fun finishConnected(host: RealInterruptions, key: Key): Boolean =
+            closeConnected(host, key, Status.Spent) != null
+
+        /** Only this acknowledged, silent checkpoint may be compared when moving to another line. */
+        fun pauseConnected(host: RealInterruptions, key: Key): Receipt? =
+            closeConnected(host, key, Status.Paused)
+
+        private fun closeConnected(host: RealInterruptions, key: Key, status: Status): Receipt? {
+            if (record.frame.state !is Connected || !matches(host, key)) return null
+            focus.advance(delta() ?: return null)
+            if (!focus.playing) return null
             focus.loss()
-            val finalFrame = save ?: return false
-            return !uncertain && write(Status.Spent, finalFrame)
+            val finalFrame = save ?: return null
+            if (uncertain || !write(status, finalFrame)) return null
+            return record
         }
 
         fun cancel() {
