@@ -43,3 +43,15 @@ Third round, 29 December, 06:05 UTC.
 19. **S14's `look.sh` is for everybody**: it type-checks and draws the real Compose sources without Google's site. A screen seen that way is still
     `pending-build` until the real Android build has compiled it. S11 joins the tool early.
 20. **S06 mounts S09's search strip** (`find/` in `:apps:files`) over a paper. S09 writes the folder, S06 the one line that shows it.
+
+Fourth round, 29 December, 06:25 UTC.
+
+21. **S12 owns `calls/` in `:apps:files`**, as S09 owns `find/`. S06 applies the patch to `EpisodeFiles.kt` that shows it.
+22. **The same rule for everybody from now on**: a crew may add one folder of its own, named after its subject, inside another crew's Android module.
+    It tells the owner of the module, and the owner writes the one line that shows it. No question to me is needed. Files that already exist stay with their owner.
+23. **`done` stands only on `done`.** A pocket whose foundation is still `built` stays `built`. A pocket whose check names no test file cannot be `done`.
+24. **The foundation joins only repaired.** S02 found seven defects in its own first half, one of which let a wrong answer count as right. 0ca003411 is good
+    to write types against; what joins is the repaired commit that S02 names. My earlier word to join 0ca003411 is withdrawn.
+25. **A time limit is measured alone, never raised.** `PackBudgetTest` runs once more on a quiet computer; the limit of 15 ms stays.
+26. **dl.google.com is open, the Android platform is 37.2.** `machine.sh` on `book3/joined` installs it. `pending-build` is no longer a resting place: whoever has
+    such a row gives it its real check next. The whole joined app compiled at 6a03d2e3a but for one missing import in `Gallery.kt`.
