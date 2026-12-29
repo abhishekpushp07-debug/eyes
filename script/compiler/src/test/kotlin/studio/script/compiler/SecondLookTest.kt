@@ -100,7 +100,8 @@ internal class SecondLookTest {
         val prices = say("12.50 tea\n14.00 rice\n09.75 milk")
         val days = say("01.02 paid\n01.03 paid\n01.04 not paid")
         val refs = listOf("card-p01", "card-p02", "card-p03", "face-ash", "face-rae", "face-kit").map { picture(it, 1) }
-        assertEquals(emptyList(), pack(listOf(prices, days), emptyList(), refs).secondLook())
+        val bill = say("12.50 tea\n09.20 milk\n14.30 rice\n08.10 salt")
+        assertEquals(emptyList(), pack(listOf(prices, days, bill), emptyList(), refs).secondLook())
         val camera = say("CAM2 21:04 door\nCAM2 23:50 door\nCAM2 00:10 nobody")
         val dotted = say("21.00 a cart\n21.05 nobody\n21.10 the cart again")
         for (log in listOf(camera, dotted)) {

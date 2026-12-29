@@ -53,9 +53,15 @@ internal class PlacesTableTest {
             floors: List<FloorPlan> = oneRoom.floors,
         ) = room.copy(place = PlaceRef(AssetId(id), oneRoom.label, floors, oneRoom.stands, oneRoom.things))
         val unlit = FloorPlan("ground", PlanFrame(0, 0), emptyList())
+        val plans = oneRoom.floors + FloorPlan("dark", PlanFrame(0, 0), emptyList())
         val pack =
-            with(PlaceTable(listOf(named("attic"), named("cellar", listOf(unlit)), named("shed")), listOf(unlit)))
+            with(
+                PlaceTable(
+                    listOf(named("attic"), named("cellar", listOf(unlit)), named("shed")),
+                    plans,
+                ),
+            )
         assertEquals(setOf("attic", "shed"), pack.placeEntries().keys.mapTo(mutableSetOf()) { it.value })
-        assertTrue(pack.plans().isEmpty())
+        assertEquals(setOf(oneRoom.floors.first().id), pack.plans().keys)
     }
 }

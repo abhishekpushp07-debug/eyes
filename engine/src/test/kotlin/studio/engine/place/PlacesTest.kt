@@ -1,6 +1,7 @@
 package studio.engine.place
 
 import studio.engine.SessionClock
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.place.Places.Ask
@@ -8,6 +9,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.sessionClock
 import studio.engine.vm.Input
+import studio.kernel.AssetId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.FileContent
@@ -16,7 +18,9 @@ import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.scene.PlaceRef
 import studio.script.model.scene.SpotOpens
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,14 +37,18 @@ internal class PlacesTest {
 
     private fun spot(name: String) = Target.Hotspot(cell.id, name)
 
+    private fun spots(vararg names: String) = SetOf(names.map(::spot).toSet())
+
     private val SessionClock.now: SessionState get() = director.state.value
 
     private fun play(
         question: InteractionDef = touch,
+        pace: Pace = Pace.INSTANT,
+        place: PlaceRef = cell,
         check: SessionClock.() -> Unit,
     ) {
-        PlaceSample.episode(question).sessionClock().use { time ->
-            time.perform(Intent.SetPace(Pace.INSTANT))
+        PlaceSample.episode(question, place).sessionClock().use { time ->
+            time.perform(Intent.SetPace(pace))
             time.perform(Intent.Unlock())
             time.check()
         }
@@ -70,6 +78,30 @@ internal class PlacesTest {
             answer(spot("sack"))
             assertSame(shown, Places.held(now).single())
         }
+
+    @Test
+    fun whatTheStoryHasGivenIsInTheHandOnlyWhenThePlayerHasSeenItCome() =
+        play(pace = Pace.NORMAL) {
+            hold()
+            val on = timeline().map { it.state }.filter { PlaceSample.key in it.view.raw.inventory.pins }
+            val coming = on.filter { it.view.revealed != it.view.raw.seq }
+            assertTrue(coming.isNotEmpty() && coming.all { Places.held(it).isEmpty() })
+            val talking = on.filter { it.interaction != null && it.director.mode == DirectorMode.REVEALING }
+            assertTrue(talking.isNotEmpty() && talking.all { Places.held(it).size == 1 })
+            for (state in talking) assertNull(Places.question(state, cell), "the last message is still being read")
+            assertEquals(Ask.TOUCH, Places.question(now, cell)?.ask)
+        }
+
+    @Test
+    fun theRoomsOfAnotherEpisodeAreNotMixedUp() {
+        val attic = PlaceRef(AssetId("attic"), cell.label, cell.floors, cell.stands, cell.things)
+        for (room in listOf(cell, attic, cell)) {
+            play(place = room) {
+                hold()
+                assertEquals(room.id, Places.held(now).single().id)
+            }
+        }
+    }
 
     @Test
     fun aThingOpensItsPinOnlyOnceThePlayerHoldsIt() =
@@ -103,6 +135,18 @@ internal class PlacesTest {
                 hold()
                 assertEquals(Places.Question(1, ask), Places.question(now, Places.held(now).single()))
                 answer(target)
+                assertNull(Places.question(now, cell))
+            }
+        }
+    }
+
+    @Test
+    fun aLengthIsTheSameAnswerInWhicheverOrderTheWriterNamedItsEnds() {
+        for (ends in listOf(listOf("gap-left", "gap-right"), listOf("gap-right", "gap-left"))) {
+            play(PlaceSample.ask(spots("box-right", "box-left"), spots(*ends.toTypedArray()))) {
+                hold()
+                assertEquals(Places.Question(1, Ask.TAPE), Places.question(now, cell))
+                answer(checkNotNull(Places.answer(cell, Ask.TAPE, listOf("gap-right", "gap-left"))))
                 assertNull(Places.question(now, cell))
             }
         }

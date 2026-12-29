@@ -103,6 +103,29 @@ internal class PlanLayoutTest {
     }
 
     @Test
+    fun aThingOnAWallHasItsNameBesideTheWallAndNotAcrossIt() {
+        val corners = listOf(0 to 0, 400 to 0, 400 to 400, 0 to 400).map { (x, y) -> PlanPoint(x, y) }
+        val walls = corners.indices.map { PlanWall("wall$it", corners[it], corners[(it + 1) % 4]) }
+        for (x in listOf(1, 398)) {
+            val thin =
+                listOf(x to 160, x + 1 to 160, x + 1 to 240, x to 240).map { (east, north) ->
+                    PlanPoint(east, north)
+                }
+            val board = PlanMark("board", MarkKind.THING, "Board", thin)
+            // The tape holds right before it, so that the name cannot stand there.
+            val tape =
+                List(5) {
+                    PlanPin("$it", "", PlanPoint(if (x < 200) 30 else 370, 170 + it * 15), PlanSign.Tape)
+                }
+            val plan = FloorPlan("plan", PlanFrame(400, 400), walls, marks = listOf(board))
+            val signs = PlanSigns(plan, tape, sizes, Size(720f, 1520f))
+            val name = signs.labels.single().box
+            val wall = signs.layout.toPicture(PlanPoint(if (x < 200) 0 else 400, 0)).x
+            assertFalse("$name crosses $wall", name.left < wall && wall < name.right)
+        }
+    }
+
+    @Test
     fun aRoomHasItsNameInItself() {
         val left =
             PlanArea("left", "Left", listOf(PlanPoint(0, 0), PlanPoint(300, 0), PlanPoint(300, 400), PlanPoint(0, 400)))
