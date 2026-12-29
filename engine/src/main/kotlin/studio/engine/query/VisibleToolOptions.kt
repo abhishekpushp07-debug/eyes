@@ -147,6 +147,7 @@ private fun TitleSession.visibleInput(
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "channel" -> input.target in frame.channel()?.ways.orEmpty()
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
+        prompt.tool == "compare" && visiblePaperTarget(frame, prompt, input.target) -> true
         prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "leak" -> frame.leak()?.holds(input.target) == true
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)

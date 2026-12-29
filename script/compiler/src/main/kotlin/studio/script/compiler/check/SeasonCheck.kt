@@ -10,6 +10,7 @@ import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
+import studio.script.compiler.paper.PaperRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
@@ -116,6 +117,7 @@ internal class SeasonRules(
                 // 58
                 PhotoCheck,
                 // 59
+                PaperRules,
                 // 61
                 LedgerBooks,
                 // 62

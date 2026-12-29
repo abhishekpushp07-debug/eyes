@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.paper.writtenPapers
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.PackHeader
 import studio.script.model.story.BenchRows
@@ -81,6 +82,7 @@ internal class StoryTables(
                 // 58
                 WriterTable(photoRows),
                 // 59
+                WriterTable(writtenPapers),
                 // 61
                 // 62
                 WriterTable(BenchRows.TABLE, packed = false),
