@@ -181,10 +181,10 @@ index 000000000..c5b16b3b1
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
 new file mode 100644
-index 000000000..1df509be1
+index 000000000..d402d54e2
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,115 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -255,15 +255,30 @@ index 000000000..1df509be1
 +    @Test
 +    fun theFilmShowsWhatTheAnswersName() {
 +        val packs = CartTitle.build(source(after = true), after = true).packs()
-+        val film = packs.first().films().films.single()
-+        for (option in packs.first().interactions.first().options) {
++        val film =
++            packs
++                .first()
++                .films()
++                .films
++                .single()
++        for (option in packs
++            .first()
++            .interactions
++            .first()
++            .options) {
 +            val moment = assertIs<Moment>(option.targets.first())
 +            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ')
 +            val told = film.words.seen.single { it.text.startsWith(time) }
 +            assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
 +            assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
 +        }
-+        val touched = packs.last().interactions.flatMap { it.options }.flatMap { it.targets }.filterIsInstance<RegionAt>()
++        val touched =
++            packs
++                .last()
++                .interactions
++                .flatMap { it.options }
++                .flatMap { it.targets }
++                .filterIsInstance<RegionAt>()
 +        assertEquals(film.things.map { it.id }.toSet(), touched.map { it.region }.toSet())
 +        for (answer in touched) {
 +            val thing = film.things.single { it.id == answer.region }
