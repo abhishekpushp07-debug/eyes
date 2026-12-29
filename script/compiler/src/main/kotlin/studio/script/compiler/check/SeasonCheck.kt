@@ -92,6 +92,7 @@ internal class SeasonRules(
                 // 58
                 PhotoCheck,
                 ExamCheck,
+                LockCheck,
                 // 59
                 // 61
                 // 62
