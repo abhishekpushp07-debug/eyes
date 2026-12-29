@@ -13,6 +13,8 @@ import studio.kernel.AssetId
 import studio.media.audio.LineClips
 import studio.media.audio.SpokenLinePlayer
 import studio.media.audio.SpokenResult
+import studio.media.call.CallAudio
+import studio.media.call.CallOccurrence
 import studio.media.call.VoiceOwner
 import studio.media.call.VoicePath
 import studio.script.model.ir.SpokenMarks
@@ -346,6 +348,86 @@ class SpokenLinePlayerTest {
         clips.drain(true)
         assertEquals(listOf(SpokenResult.Cut, SpokenResult.Played), results)
         assertSame(call, path.current.value)
+    }
+
+    @Test fun lostStopDuringCallTurnoverKeepsThePausedGrantUntilTheOriginalDrain() {
+        val audio = CallAudio(path) {}
+        val old = CallOccurrence(true)
+        val next = CallOccurrence(false)
+        assertTrue(audio.select(old))
+        val listener = checkNotNull(audio.listen(old, null, "line"))
+        val grant = checkNotNull(path.current.value)
+        start(2, owner = grant)
+        val report = checkNotNull(clips.listener)
+        clips.loseCutReply = true
+        clips.onCut = { report(true) }
+        assertTrue(audio.pause(old, listener))
+        player.cut(grant)
+        assertTrue(results.isEmpty())
+        assertTrue(audio.holdsVoice(old, grant))
+        assertFalse(path.acquire(VoiceOwner(VoiceOwner.Kind.RECORDING)))
+        start(2, owner = grant)
+        assertEquals(listOf(SpokenResult.Shown), results)
+        assertEquals(1, clips.plays)
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Shown, SpokenResult.Cut), results)
+        assertTrue(audio.holdsVoice(old, grant))
+
+        assertTrue(audio.select(next))
+        val fresh = checkNotNull(audio.listen(next, null, "line"))
+        val replacement = checkNotNull(path.current.value)
+        assertFalse(audio.holdsVoice(next, grant))
+        start(2, owner = replacement)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        report(true)
+        report(false)
+        player.cut(grant)
+        assertTrue(audio.listening(next, fresh))
+        assertSame(replacement, path.current.value)
+        assertEquals(1, clips.cuts)
+        assertEquals(2, results.size)
+        clips.failPosition = true
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.drain(true)
+        assertEquals(SpokenResult.Played, results.last())
+        assertTrue(audio.holdsVoice(next, replacement))
+        assertTrue(audio.end(next))
+        assertNull(path.current.value)
+    }
+
+    @Test fun delayedPauseAndDrainCannotStopTheSameLineOnFreshCallFocus() {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(true)
+        assertTrue(audio.select(call))
+        val old = checkNotNull(audio.listen(call, null, "line"))
+        val grant = checkNotNull(path.current.value)
+        fun pause(listener: CallAudio.Listener) {
+            if (audio.pause(call, listener)) player.cut(grant)
+        }
+        start(2, owner = grant)
+        val report = checkNotNull(clips.listener)
+        clips.loseCutReply = true
+        pause(old)
+        assertTrue(audio.holdsVoice(call, grant))
+        assertTrue(results.isEmpty())
+        clips.drain(false)
+        val fresh = checkNotNull(audio.listen(call, null, "line"))
+        start(2, owner = grant)
+        pause(old)
+        report(true)
+        assertTrue(audio.listening(call, fresh))
+        assertSame(grant, path.current.value)
+        assertEquals(1, clips.cuts)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        clips.loseCutReply = false
+        pause(fresh)
+        assertEquals(2, clips.cuts)
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Cut, SpokenResult.Cut), results)
+        assertTrue(audio.holdsVoice(call, grant))
+        assertTrue(audio.end(call))
+        assertNull(path.current.value)
     }
 
     @Test fun uncertainStartAndFailedCutNeverStandInForSilence() {

@@ -31,7 +31,14 @@ Until then the caption stays frozen and no second stop is sent. A missing confir
 leaves the grant held. A stale callback cannot release a following call or finish its line.
 Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
 
-Run from a checkout with P38.06 present. Set CALL_AUDIO to the P28.12 CallAudio.kt proposal,
+On a connected call, retain the listener returned by `CallAudio.listen`. A delayed pause may cut
+the line only if `pause(call, listener)` succeeds. `holdsVoice(call, grant)` stays true while paused.
+Wait for the original line's drain before changing directors or listeners. The two D44 tests
+replay a lost stop reply, then deliver late events to a new call and to a new listener on the
+same grant. Only the current listener can interrupt the repeated line.
+
+Run from a checkout with P38.06 present. Set CALL_AUDIO to P28.12 CallAudio.kt from
+D44 (`fb906a85dbe14a4288865db5ea1a6ae05da0a4f0`),
 LIB to the existing Kotlin 2.5.0 compiler and runtime jars with JUnit and Hamcrest, and use JDK 21.
 
 ```bash
