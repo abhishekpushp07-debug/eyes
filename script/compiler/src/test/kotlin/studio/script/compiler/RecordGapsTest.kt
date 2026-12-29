@@ -1,0 +1,102 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.Severity
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** What he hears in a sitting and does not find on its record. The writer reads it, the player never does. */
+internal class RecordGapsTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private fun room(
+        story: String = STORY,
+        sitting: String = SITTING,
+    ) = Room.of(temp.newFolder().toPath(), story, sitting)
+
+    /** The testimony comes as messages. Without an anchor among them the record of this very story stayed empty. */
+    @Test
+    fun aConversationWithoutAnAnchorIsNotOnTheRecord() {
+        val told = room().problems.single()
+        assertEquals(Severity.WARNING, told.severity)
+        assertContains(told.message, "not on the record: \"First sitting\" has nothing in this conversation")
+        assertEquals("10:02 Nell: I closed at noon.", STORY.lines()[assertNotNull(told.ref).line.dec()])
+        val floor = "floors = [{ from = 'message(nell, \"I closed\")', who = \"nell\" }]"
+        assertEquals(emptyList(), room(sitting = SITTING.replace("floors = []", floor)).problems)
+        val ours = SITTING.replace("side = \"theirs\"", "side = \"ours\"")
+        assertEquals(emptyList(), room(sitting = ours).problems, "his own side")
+    }
+
+    @Test
+    fun aQuotationWithoutANameIsNotOnTheRecord() {
+        for (heard in listOf(
+            "Kit: \"Begin.\" He waits. \"Now.\"",
+            "A pause. You: \"Yes.\"",
+            "The sign says \"shut\".",
+        )) {
+            assertEquals(emptyList(), told(RISE, "$RISE\n* $heard"), heard)
+        }
+        for (lost in listOf("A stranger: \"Begin.\"", "Nell turns to Kit: \"Begin.\"", "\"Begin.\"")) {
+            assertEquals(listOf("\"Begin.\""), told(RISE, "$RISE\n* Kit: \"Hush.\"\n* $lost"), lost)
+        }
+        assertEquals(emptyList(), told(RISE, "* The sign reads: \"shut\".\n$RISE"), "before it begins")
+    }
+
+    @Test
+    fun withinOneAnswerASpeechGoesOnUntilAMessageComes() {
+        for ((answer, lost) in listOf(
+            "Kit writes: \"Two.\"" to listOf("\"Two.\""),
+            "Kit: \"One.\" · \"Two.\"" to emptyList(),
+            "Kit: \"One.\" · Nell: \"Stop.\" · Kit nods. \"Two.\"" to listOf("\"Two.\""),
+        )) {
+            assertEquals(lost, told("Kit writes.", answer), answer)
+        }
+    }
+
+    /** The words that are not on the record when [line] of the story is [other]. */
+    private fun told(
+        line: String,
+        other: String,
+    ): List<String> {
+        val problems = room(STORY.replace(line, other), SITTING.replace("\"theirs\"", "\"ours\"")).problems
+        assertTrue(problems.all { it.severity == Severity.WARNING && it.ref?.file?.endsWith("e1.story") == true })
+        return problems.map { it.message.substringBefore(" is not") }
+    }
+
+    private companion object {
+        const val RISE = "* All rise"
+        val STORY =
+            """
+            = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
+            * 09:58 · You are at Room One · two chairs
+            $RISE
+            @ Nell
+            10:02 Nell: I closed at noon.
+            ? Is that all?
+            - [ok] Yes => Kit writes.
+            - [ok] No => Nell waits.
+            * The bench rises
+            ! 10:09 · Chats · One new message.
+            """.trimIndent()
+        val SITTING =
+            """
+            [sittings.first]
+            name = "First sitting"
+            kind = "hearing"
+            from = 'event("All rise")'
+            until = 'event("The bench rises")'
+            seats = [
+              { who = "kit", role = "Chair", side = "bench" },
+              { who = "nell", role = "Witness", side = "theirs" },
+            ]
+            floors = []
+            moves = []
+            degrees = [{ id = "open", words = "Put off." }]
+            """.trimIndent()
+    }
+}

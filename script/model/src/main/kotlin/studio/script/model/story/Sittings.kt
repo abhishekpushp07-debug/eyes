@@ -20,6 +20,7 @@ import studio.script.model.ir.FlagExprSerializer
 import studio.script.model.ir.InstantSerializer
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
 /**
@@ -160,6 +161,22 @@ public object Sittings {
     public val TABLE: StoryTable<Map<String, Sitting>> =
         StoryTable("sittings", MapSerializer(String.serializer(), Sitting.serializer()))
 }
+
+/** The room, and the chats in which the writer has let the sitting begin, given somebody the floor or put a question. */
+public fun EpisodePack.places(sitting: Sitting): Set<OpContext> {
+    val anchors = sitting.floors.map { it.from } + sitting.moves.map { it.at } + sitting.from
+    return anchors.mapTo(mutableSetOf(OpContext.InScene)) { place(it.pc) }
+}
+
+/** Every block of the script enters its place anew, so the last way in before a line is right on every road. */
+public fun EpisodePack.place(pc: Int): OpContext =
+    (pc downTo ops.indices.first).firstNotNullOfOrNull { before ->
+        when (val op = ops[before]) {
+            is Op.Enter -> op.context
+            is Op.Scene -> OpContext.InScene
+            else -> null
+        }
+    } ?: OpContext.InScene
 
 /** The question of a move, by its index in the pack. Null when the line is something else. */
 public fun EpisodePack.question(move: Sitting.Move): Int? = (ops.getOrNull(move.at.pc) as? Op.Ask)?.interaction
