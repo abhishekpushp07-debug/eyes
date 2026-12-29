@@ -100,3 +100,12 @@ kind = "document"
 date = "28 Feb 2028"
 doc = "night-book"
 visibleFrom = "always"
+
+[[file]]
+id = "whole-page"
+folder = "counter"
+name = "Night page, whole"
+kind = "document"
+date = "28 Feb 2028"
+doc = "whole-page"
+visibleFrom = "P02"

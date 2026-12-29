@@ -32,3 +32,7 @@ kind = "evidence"
 label = "Tray"
 [phone]
 owner = "Pip"
+
+# The last line of the story stands this long before the lock screen lies over it.
+[pacing]
+lockHoldMs = 5000
