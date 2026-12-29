@@ -2,7 +2,7 @@
 at = "CASE · Who had key 3?"
 present = "tool"
 tool = "case"
-resolve = "retry"
+resolve = "commit"
 [[choice.option]]
 at = "The one from the workshop"
 targets = ["grounds(pin(P07) | message(tarn,08:36,\"The porter gave key 3\"), pin(P07) | pin(P10), pin(P08) | pin(P09))"]
