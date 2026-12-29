@@ -13,10 +13,14 @@ patch, which we carry since d2b53468e. S01: the registry and the target heads. S
 ## S02 and S11 · 2. One replay number is given twice
 
 `ReplayCodes.kt`: cd0a32ae4 has `SAVE_PART = -14`, `DROP_PART = -15`, `BOOKMARK_PART = -16`. Joined dd66b2cc3 has `LAID = -14` (S15's case).
-Git shows it only as a conflict of neighbouring lines, so it is easy to keep both. A saved game would then read a saved part as a case laid down.
-Our proposal: `LAID = -17`, nothing else moves, and one test that no two numbers of the companion are equal. The file is S02's, so we changed nothing and
-have not merged dd66b2cc3 yet. In the same merge, `ResolveTool.submit` needs both sides: S15's `pickNumbered`, and `def.answering(it, tried)` of d2b53468e
-in the place of `matchingOption`.
+Git shows it only as a conflict of neighbouring lines, so it is easy to keep both. Tried in a spare copy: with both the compiler says nothing, and one
+test turns red, S15's `LaidPapersTest.theirKindsAndTheirOrderSurviveTheEpisode` ("Failed requirement" in `ReplayCodes.word`), which does not name the cause.
+**Our proposal: `LAID = -17`, nothing else moves.** Tried in the same copy (dd66b2cc3 merged into ours): engine and sim whole, 943 tests, 0 red. A test that
+no two numbers of the companion are equal would say it plainly; it is not written. The file is S02's, so nothing is changed on our branch, and we merge
+dd66b2cc3 when S02 has settled the number. In the same merge `ResolveTool.submit` needs both sides: S15's `pickNumbered`, and `def.answering(it, tried)` of
+d2b53468e in the place of `matchingOption`.
+
+(Corrected 07:02: an earlier version of our hand page said that no test turns red. That was a guess, and wrong.)
 
 ## S02 · 3. Later, no hurry
 
