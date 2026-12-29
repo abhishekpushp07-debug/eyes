@@ -23,3 +23,11 @@ Voice, bed and tension use 40 kbps CBR Opus. Cues use Vorbis and target −6 dBT
 Takes without peak headroom or outside the bus limits fail for remixing.
 Reproducibility covers one host. The executable fingerprint is provisional and does not pin
 shared libraries. Shared P36.23 lock, production targets, intake integration and listening remain open.
+
+For a voice note, append `--fit 0.38` for a 38-second tag. Use minutes, a dot and two
+second digits. The tag must be positive. A trimmed take within one second including
+both margins keeps its original tempo. Otherwise FFmpeg atempo adjusts the voiced
+region toward the tag by up to 3% in either direction before fades and margins.
+An unreachable tag or a decoded result more than one second away fails without a
+bundle. Retake or revise the tag. The sidecar always records actual decoded time.
+The compiler must still check every reference to that take.

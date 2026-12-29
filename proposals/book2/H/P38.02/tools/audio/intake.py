@@ -43,7 +43,25 @@ def measure(binary, pcm):
     return loudness, peak
 
 
-def prepare(binary, raw):
+def note_seconds(tag):
+    match = re.fullmatch(r"([0-9]{1,8})[.]([0-5][0-9])", tag)
+    if match:
+        seconds = 60 * int(match[1]) + int(match[2])
+        if seconds:
+            return seconds
+    raise argparse.ArgumentTypeError("expected a positive voice note length in m.ss")
+
+
+def fit_tempo(frames, seconds, margin):
+    target = seconds * RATE - 2 * margin
+    if abs(frames - target) <= RATE:
+        return 1.0
+    if frames * 100 > 103 * (target + RATE) or frames * 100 < 97 * (target - RATE):
+        raise ValueError("voice requires a retake or revised tag")
+    return min(1.03, max(0.97, frames / target))
+
+
+def prepare(binary, raw, fit=None):
     with wave.open(io.BytesIO(raw)) as wav:
         frames = wav.getnframes()
         channels = wav.getnchannels()
@@ -66,6 +84,15 @@ def prepare(binary, raw):
     last = next(i for i in reversed(range(len(values))) if abs(values[i]) >= 0.001)
     margin = RATE // 50
     region = values[first:last + 1]
+    if fit is not None:
+        tempo = fit_tempo(len(region), fit, margin)
+        if tempo != 1.0:
+            if sys.byteorder != "little":
+                region.byteswap()
+            audio = render(binary, region.tobytes(), PCM, ["-af", f"atempo={tempo:.12f}", *PCM])
+            region = array("f", audio.stdout)
+            if sys.byteorder != "little":
+                region.byteswap()
     fade = min(RATE // 200, len(region) // 2)
     for i in range(fade):
         region[i] *= i / fade
@@ -111,7 +138,10 @@ def main():
     parser.add_argument("--source", required=True, choices=("recorded", "synthetic", "library", "generated"))
     parser.add_argument("--by", required=True)
     parser.add_argument("--licence", required=True)
+    parser.add_argument("--fit", type=note_seconds, metavar="M.SS", help="fit a voice note to its tag within one second")
     args = parser.parse_args()
+    if args.fit is not None and args.kind != "voice":
+        parser.error("--fit requires a voice note")
     if not re.fullmatch("[a-z][a-z0-9_-]{0,127}", args.asset) or not args.by.strip() or not args.licence.strip():
         parser.error("expected a lowercase asset slug, author and licence")
     try:
@@ -125,7 +155,9 @@ def main():
         if not args.file.is_file() or args.file.stat().st_size > 256_000_000:
             raise ValueError("expected a local WAV up to 256 MB")
         raw = args.file.read_bytes()
-        ogg, seconds, loudness, peak = encode(binary, prepare(binary, raw), targets[args.kind])
+        ogg, seconds, loudness, peak = encode(binary, prepare(binary, raw, args.fit), targets[args.kind])
+        if args.fit is not None and abs(seconds - args.fit) > 1:
+            raise ValueError("decoded voice misses tag by more than one second")
         data = dict(source=args.source, performer=args.by.strip(), licence=args.licence.strip(),
                     input_sha256=sha256(raw).hexdigest(), output_sha256=sha256(ogg).hexdigest(),
                     seconds=f"{seconds:.9f}", lufs=str(loudness), peak=str(peak))

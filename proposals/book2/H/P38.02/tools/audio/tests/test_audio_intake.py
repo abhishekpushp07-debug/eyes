@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import json
 import random
 import struct
@@ -10,6 +11,11 @@ import wave
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "intake.py"
+
+
+spec = importlib.util.spec_from_file_location("audio_intake", SCRIPT)
+intake_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(intake_module)
 
 
 class Intake(unittest.TestCase):
@@ -32,9 +38,11 @@ class Intake(unittest.TestCase):
             out.setparams((2, 2, 24000, 0, "NONE", ""))
             out.writeframes(frames + bytes(2400 * 4))
 
-    def intake(self, asset, kind="voice", by=True, ok=True):
+    def intake(self, asset, kind="voice", by=True, ok=True, fit=None):
         cmd = [sys.executable, str(SCRIPT), str(self.root), str(self.wav), "--as", asset,
                "--kind", kind, "--source", "generated", "--licence", "test"]
+        if fit is not None:
+            cmd.extend(["--fit", fit])
         result = subprocess.run(cmd + (["--by", "fixture"] if by else []), capture_output=True)
         self.assertEqual(result.returncode, 0 if ok else 2, result.stderr)
         if not ok:
@@ -79,3 +87,31 @@ class Intake(unittest.TestCase):
         self.intake("broken", ok=False)
         self.wav.write_bytes(b"RIFF" + struct.pack("<I", 12) + b"WAVEJUNK" + struct.pack("<I", 1024))
         self.intake("oversize", ok=False)
+
+    def test_fit_limits_to_the_frame(self):
+        tempo = intake_module.fit_tempo
+        rate, margin = 48000, 960
+        upper = (39 * rate - 2 * margin) * 103 // 100
+        lower = ((37 * rate - 2 * margin) * 97 + 99) // 100
+        self.assertEqual(tempo(upper, 38, margin), 1.03)
+        self.assertEqual(tempo(lower, 38, margin), 0.97)
+        for frames in (lower - 1, upper + 1):
+            with self.assertRaises(ValueError):
+                tempo(frames, 38, margin)
+        self.assertEqual(intake_module.note_seconds("1.02"), 62)
+
+    def test_fit_pass_through_and_bad_tags(self):
+        self.noise(8000)
+        self.assertEqual(self.intake("plain"), self.intake("same", fit="0.01"))
+        for tag in ("0.00", "0.60", "0.1", "1", "nan", "-0.01"):
+            self.intake("bad", fit=tag, ok=False)
+        self.intake("bed", kind="bed", fit="0.01", ok=False)
+
+    def test_fit_decoded_voice_in_both_directions(self):
+        for name, duration in (("slow", 33.5), ("fast", 36.5)):
+            self.noise(8000, duration)
+            _, data = self.intake(name, fit="0.35")
+            self.assertLessEqual(abs(float(data["seconds"]) - 35), 1)
+            self.assertAlmostEqual(float(data["lufs"]), -19, delta=0.5)
+            self.assertLess(float(data["peak"]), -2)
+        self.intake("retake", fit="0.30", ok=False)
