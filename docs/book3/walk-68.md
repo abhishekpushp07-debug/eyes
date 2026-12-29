@@ -7,8 +7,8 @@ first message to the last. The numbers are the pictures in `walk-68.webp`, taken
 
 | | What he sees, and where he is lost | Whose | Now |
 |---|---|---|---|
-| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | the lead mends it |
-| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | `:apps:chat`, S02 | open |
+| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | mended in fd24998a5, held by a test of the engine; not yet seen on the screen |
+| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | `:apps:chat`, S02 | a door since 1c9bd8d5e; the second reading and the pictures of it are still owed |
 | 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | open |
 | 4 | He answers wrongly and comes back: he stands at A again and the lengths he kept are gone, just when Rae asks for the second one. | S13 | mended |
 | 5 | The room of a question has no way out on the screen, only the gesture of the phone. And at question 1 nothing says what to do: an empty line and a pale button. | S13 | mended |
