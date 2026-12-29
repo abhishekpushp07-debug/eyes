@@ -33,8 +33,9 @@ import java.io.IOException
 /** Phase 54: camera walls, and the one player that every phase shares. */
 internal object P54Wiring : PhaseWiring {
     /**
-     * PlayPhone calls this once for a playback and hands the player on as `at.tools.media?.video`. It takes no decoder
-     * and makes no player before the first film is opened. Null without the title's sound, whose one voice films borrow.
+     * PlayPhone calls this each time the phone opens, also when it comes back from the settings, and hands the player
+     * on as `at.tools.media?.video`. It makes no player and takes no decoder before the first film is opened, because
+     * the phone before this one is closed a moment later. Null without the title's sound, whose one voice films borrow.
      */
     @Composable
     fun rememberVideo(

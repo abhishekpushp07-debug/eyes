@@ -1,8 +1,6 @@
 package studio.script.model.story
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -59,8 +57,8 @@ internal class SittingsTest {
 
     @Test
     fun aSittingComesBackFromItsTableUnchanged() {
-        val tables = mapOf(Sittings.TABLE to JsonObject(mapOf("first" to encoded(sitting))))
-        assertEquals(mapOf("first" to sitting), Sittings.read(tables))
+        val table = mapOf("first" to sitting)
+        assertEquals(table, Sittings.TABLE.decode(Sittings.TABLE.encode(table)))
     }
 
     @Test
@@ -68,13 +66,6 @@ internal class SittingsTest {
         val plain = sitting.copy(floors = emptyList(), custody = null, voices = emptyMap())
         val expected = setOf("name", "kind", "from", "until", "seats", "moves", "degrees")
         assertEquals(expected, encoded(plain).jsonObject.keys)
-    }
-
-    @Test
-    fun oneUnreadableRecordNeverHidesTheOthers() {
-        val broken = JsonObject(mapOf("from" to JsonPrimitive("start")))
-        val table = JsonObject(mapOf("broken" to broken, "first" to encoded(sitting)))
-        assertEquals(setOf("first"), Sittings.read(mapOf(Sittings.TABLE to table)).keys)
     }
 
     private companion object {

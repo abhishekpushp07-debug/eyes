@@ -1,0 +1,91 @@
+package studio.surfaces.hearing
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import studio.ui.kit.Studio
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.kit.tokens.TypeTokens
+
+/** Inks that can be read on the paper of any title. The page stays paper in the dark, so a night accent is darkened first. */
+@Immutable
+internal class RecordInk(
+    colors: ColorTokens,
+) {
+    val paper: Color = colors.paper
+    val words: Color = colors.onPaper
+    val quiet: Color = colors.onPaper.copy(alpha = QUIET).compositeOver(paper)
+    val hair: Color = colors.onPaper.copy(alpha = HAIR)
+    val own: Color = colors.accent.inkOn(paper, colors.onPaper)
+    val stamp: Color = colors.link.inkOn(paper, colors.onPaper)
+    val held: Color = own.copy(alpha = WASH)
+
+    private fun Color.inkOn(
+        paper: Color,
+        fallback: Color,
+    ): Color {
+        var ink = this
+        repeat(COATS) {
+            if ((paper.luminance() + FLARE) / (ink.luminance() + FLARE) >= READABLE) return ink
+            ink = Color(ink.red * COAT, ink.green * COAT, ink.blue * COAT)
+        }
+        return fallback
+    }
+
+    private companion object {
+        const val QUIET = 0.74f
+        const val HAIR = 0.2f
+        const val WASH = 0.1f
+        const val READABLE = 5f
+        const val FLARE = 0.05f
+        const val COAT = 0.92f
+        const val COATS = 24
+    }
+}
+
+@Immutable
+internal class RecordLook(
+    val ink: RecordInk,
+    type: TypeTokens,
+    /** Room for a time of day and a number, wider when the letters are. */
+    val margin: Dp,
+) {
+    private val typed = type.mono.copy(color = ink.words)
+    private val written = type.body.copy(color = ink.words)
+    private val typedStruck = typed.copy(color = ink.quiet)
+    private val writtenStruck = written.copy(color = ink.quiet)
+    val who: TextStyle = type.meta.copy(color = ink.quiet, fontWeight = FontWeight.Medium)
+    val own: TextStyle = who.copy(color = ink.own)
+    val number: TextStyle = type.meta.copy(color = ink.quiet, textAlign = TextAlign.End)
+    val stamp: TextStyle = type.meta.copy(color = ink.stamp, fontWeight = FontWeight.Bold)
+    val title: TextStyle = type.narration.copy(color = ink.words)
+
+    /** A typed record is monospaced. No phone has such letters for Devanagari: those stand in the reading size instead. */
+    fun words(row: RecordRow): TextStyle =
+        when {
+            row.words.any { it in DEVANAGARI } -> if (row.struck) writtenStruck else written
+            else -> if (row.struck) typedStruck else typed
+        }
+}
+
+@Composable
+internal fun recordLook(): RecordLook {
+    val colors = Studio.colors
+    val type = Studio.type
+    val margin = with(LocalDensity.current) { TIME.sp.toDp() } + GUTTER.dp
+    return remember(colors, type, margin) { RecordLook(RecordInk(colors), type, margin) }
+}
+
+private val DEVANAGARI = '\u0900'..'\u097F'
+private const val TIME = 28
+private const val GUTTER = 14

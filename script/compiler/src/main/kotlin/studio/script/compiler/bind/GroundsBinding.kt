@@ -46,20 +46,16 @@ internal class GroundsBinding(
             problem("Either every option of this question names a sentence with against(...), or none does.")
         }
         val targets = cases.mapNotNull { case -> target(case)?.let { case to it } }
-        for (same in targets.groupBy { it.second }.values.map { some -> some.map { it.first } }) {
-            val labels = same.map { "\"${option(it).label}\"" }.distinct()
-            if (labels.size >
-                ONE
-            ) {
-                problem(
-                    "${same.first()} stands twice, on ${labels.joinToString(
-                        " and ",
-                    )}. Only the first would ever speak.",
-                )
-            }
-        }
+        targets.groupBy({ it.second }) { it.first }.values.forEach(::once)
         if (problems.isNotEmpty()) return Outcome.Err(problems)
         return Outcome.Ok(targets.groupBy({ it.first.option }) { it.second }.mapValues { it.value.distinct() })
+    }
+
+    private fun once(same: List<CaseText>) {
+        val labels = same.map { "\"${option(it).label}\"" }.distinct()
+        if (labels.size <= ONE) return
+        val where = labels.joinToString(" and ")
+        problem("${same.first()} stands twice, on $where. Only the first would ever speak.")
     }
 
     private fun option(case: CaseText): Option = choice.item.options[case.option]
@@ -102,17 +98,12 @@ internal class GroundsBinding(
     /** The case that [lack] speaks about: the only right one, or the one with the same sentence. */
     private fun rightCase(lack: CaseText): CaseText? {
         val found = right.filter { lack.sentence == null || it.sentence == lack.sentence }
+        val onRight = option(lack).result == OptionResult.RIGHT
         return when {
-            option(
-                lack,
-            ).result == OptionResult.RIGHT -> problem("$lack stands on a right option. A right case lacks nothing.")
-
+            onRight -> problem("$lack stands on a right option. A right case lacks nothing.")
             right.isEmpty() -> null
-
             found.isEmpty() -> problem("$lack goes with the sentence ${lack.sentence}, which no right option says.")
-
             found.size > ONE -> problem("$lack could mean several right options. Write against(<sentence>, $lack).")
-
             else -> found.single()
         }
     }
