@@ -9,6 +9,9 @@ internal data class MeaningPair(val site: String, val firstToken: String, val se
 // Final opaque sRGB (0xRRGGBB) for the two states in one capture configuration.
 internal data class MeaningSample(val pair: MeaningPair, val firstRgb: Int, val secondRgb: Int)
 
+// A fresh sample per capture keeps old cue reviews from approving a different layout with identical colours.
+internal class VisibleCues(val sample: MeaningSample, val ids: Pair<String, String>)
+
 internal object MeaningPairs {
     private const val MIN_DELTA_OK = 0.25
     private val cues = mapOf(
@@ -25,7 +28,7 @@ internal object MeaningPairs {
     fun audit(
         samples: List<MeaningSample>,
         tokenNames: Set<String>,
-        golden: (MeaningSample) -> Pair<String, String>? = { null }
+        golden: (MeaningSample) -> VisibleCues? = { null }
     ): List<String> = buildList {
         val known = tokenNames.toSet()
         val seen = mutableSetOf<MeaningPair>()
@@ -37,7 +40,8 @@ internal object MeaningPairs {
                 expected == null -> add("${pair.site} unlisted pair")
                 pair.firstToken !in known || pair.secondToken !in known -> add("${pair.site} unknown token")
                 first !in 0..0xffffff || second !in 0..0xffffff -> add("${pair.site} invalid RGB")
-                expected.first != expected.second && golden(sample) == expected -> Unit
+                expected.first != expected.second &&
+                    golden(sample)?.let { it.sample === sample && it.ids == expected } == true -> Unit
                 else -> for (vision in Vision.entries) {
                     if (vision.distance(first, second) < MIN_DELTA_OK) add("${pair.site} ${vision.name}")
                 }

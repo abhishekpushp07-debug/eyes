@@ -16,8 +16,11 @@ tokens and the Check, DoubleCheck, Pin, PinFilled and Close icons were checked a
 `ui/kit` at `5318a2bce38e7d2a08aaed51390d89613e977155`. The remaining cue IDs refer
 to distinct visible labels for each lane, inbox state, call state and speaker.
 
-The host may supply a lookup that returns the two observed cue IDs in order only after
-the corresponding reviewed golden confirms the visible distinction in that configuration.
+Create fresh sample objects on each capture, including after theme, bold, layout
+or page changes. Store `VisibleCues(sample, firstId to secondId)` only when
+the reviewed golden confirms both visible cues in order. Return that stored
+record unchanged. A review of an equal sample from an older capture cannot
+approve the current one.
 A missing or different witness takes the colour path. An empty diagnostics list requires
 complete unique coverage, known tokens, valid samples, and a cue match or sufficient
 distance for every simulation. A new site, even one reusing known tokens, fails the lint.

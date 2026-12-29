@@ -25,7 +25,7 @@ private fun fakeGolden(sample: MeaningSample) = when (sample.pair.site) {
     "call" -> "live" to "ended"
     "captions" -> "speakerA" to "speakerB"
     else -> null
-}
+}?.let { VisibleCues(sample, it) }
 
 private fun lint() {
     val rows = samples(0)
@@ -78,12 +78,16 @@ fun main() {
         val palette = readingPalette(dark, raised)
         val rows = samples(palette.text)
         check(MeaningPairs.audit(rows, tokens, ::fakeGolden).isEmpty())
+        val reviewed = rows.associateWith(::fakeGolden)
+        val refreshed = rows.map { it.copy() }
+        check(MeaningPairs.audit(refreshed, tokens, reviewed::get).size == 21)
+        check(MeaningPairs.audit(refreshed, tokens, ::fakeGolden).isEmpty())
         check(MeaningPairs.audit(rows, tokens).size == 21)
-        check(MeaningPairs.audit(rows, tokens) { "Check" to "Check" }.size == 21)
-        check(MeaningPairs.audit(rows, tokens) { "DoubleCheck" to "Check" }.size == 21)
+        check(MeaningPairs.audit(rows, tokens) { VisibleCues(it, "Check" to "Check") }.size == 21)
+        check(MeaningPairs.audit(rows, tokens) { VisibleCues(it, "DoubleCheck" to "Check") }.size == 21)
         check(MeaningPairs.audit(rows.map { it.copy(secondRgb = palette.surface) }, tokens).isEmpty())
     }
     lint()
     distanceChecks()
-    println("7 synthetic pairs x 4 palettes, 3 simulations, 9 numeric references, 8 lint negatives, 2 boundaries passed")
+    println("7 synthetic pairs x 4 palettes, 3 simulations, 28 stale reviews refused, 9 references passed")
 }
