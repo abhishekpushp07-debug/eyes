@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import studio.engine.query.CaseFile
 import studio.engine.query.CaseFile.MomentKind
+import studio.script.model.words.P72Words
+import studio.ui.kit.icons.Icons
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -90,6 +92,16 @@ internal class CasePagesTest {
         assertEquals(Leaf.Search, state.leaf.value)
         state.back()
         assertNull(state.leaf.value)
+    }
+
+    @Test
+    fun `proved things carry a clip and sealed ones a closed envelope, and no two kinds look or sound the same`() {
+        val kinds = MomentKind.entries
+        assertEquals(Icons.Attach, MomentKind.PROVED.mark)
+        assertEquals(listOf("Sealed", "Opened"), listOf(MomentKind.SEALED, MomentKind.OPENED).map { it.mark.name })
+        assertEquals(P72Words.SEALED, MomentKind.SEALED.word)
+        assertEquals(kinds.size, kinds.map { it.mark }.distinct().size)
+        assertEquals(kinds.size, kinds.map { it.word }.distinct().size)
     }
 
     @Test

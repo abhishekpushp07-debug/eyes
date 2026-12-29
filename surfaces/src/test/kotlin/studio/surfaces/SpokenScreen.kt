@@ -1,5 +1,7 @@
 package studio.surfaces
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -93,6 +95,15 @@ internal class SpokenScreen(
         root.measureAndLayoutForTest()
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     }
+
+    /** What he sees now. The semantics do not tell whether anything is drawn. */
+    fun drawn(): Bitmap {
+        nodes()
+        val seen = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        return seen.also { screen.draw(Canvas(it)) }
+    }
+
+    fun back() = (screen.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
 
     fun pick(label: String) {
         val options = nodes().filter { it.clickable }

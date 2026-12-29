@@ -127,7 +127,9 @@ private fun Offers(
 ) {
     if (sight.offers.isEmpty()) return
     Column(modifier.padding(top = Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space8)) {
-        sight.offers.forEach { OptionChip(it.label, { offer(it) }, Modifier.fillMaxWidth()) }
+        // By day the ground at the foot of the table has the colour of a chip, so each one gets an edge like a sentence.
+        val edge = Modifier.border(Studio.dimens.outline, Studio.colors.outline, Studio.shapes.card)
+        sight.offers.forEach { OptionChip(it.label, { offer(it) }, edge) }
     }
 }
 

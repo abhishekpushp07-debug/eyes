@@ -23,6 +23,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.NoticePlayback
 import studio.ui.phone.NoticeProgram
+import studio.ui.phone.OpeningSlot
 import studio.ui.phone.lockStyle
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
@@ -78,6 +79,30 @@ internal class RoadTest {
             assertNull(notices.state.value.recap)
             assertEquals(left, session.state.value.director.revealed)
             assertEquals(room, session.state.value.director.focus)
+        }
+
+    /** The usual return: the app was gone long before he came back. */
+    @Test
+    fun whoseAppWasClosedMeanwhileFindsHisRoadToo() =
+        OpeningSlot(program.title, program.episode).use { slot ->
+            val time = slot.timer
+            val left = slot.open()
+            left.intent(Intent.Unlock())
+            left.intent(Intent.Focus(room))
+            time.advanceUntilIdle()
+            slot.flush(left)
+            slot.release(left)
+            time.setEpochMs(time.clock.epochMs() + TWO_DAYS)
+            val back = slot.open()
+            val notices = SessionNotices(back, program.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            val road = back.road(program.title, null)
+            withShell({ notices.Lock(road) }) { view ->
+                time.advanceUntilIdle()
+                view.settleShell()
+                assertTrue(LINE in view.shellText(), "${view.shellText()}")
+            }
+            slot.release(back)
         }
 
     private fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

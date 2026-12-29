@@ -13,11 +13,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.query.Cases
+import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.Words
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.words.P72Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.SpokenTarget
@@ -29,6 +31,8 @@ import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.plugin.ArgumentOffers
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.TitlePictures
 import kotlin.test.assertEquals
@@ -138,6 +142,60 @@ internal class CasePluginTest {
             assertTrue(laid.any { number(STRANGE) in it }, "$laid")
         }
 
+    @Test
+    fun aTapOpensAPaperWhereItLiesAndAnotherFoldsIt() =
+        table {
+            lay(RIGHT)
+            val words = phone.pack.pins[RIGHT].description
+            assertTrue(words.isNotBlank())
+            for (opened in listOf(true, false)) {
+                screen.nodes().first { it.clickable && name(RIGHT) in it.label }.activate()
+                assertEquals(opened, screen.nodes().any { words in it.label })
+            }
+            assertEquals(listOf(RIGHT), onTheTable())
+        }
+
+    @Test
+    fun theRowsOfThePhoneBringAPaperOnlyWhileHeLooksForOne() =
+        table {
+            val paper = Target.Pin(phone.pack.pins[RIGHT].id)
+            lay(STRANGE)
+            assertNull(rows.offer(paper))
+            screen.pick(lexicon.text(P72Words.LAY))
+            screen.pick(lexicon.text(P72Words.FETCH))
+            screen.nodes()
+            val bring = assertNotNull(rows.offer(paper))
+            assertTrue(bring())
+            assertEquals(listOf(STRANGE, RIGHT), onTheTable())
+            assertFalse(bring(), "one way brings one paper")
+        }
+
+    @Test
+    fun backLeadsFromHisPapersToTheTable() =
+        table {
+            lay(RIGHT)
+            screen.pick(lexicon.text(P72Words.LAY))
+            assertTrue(onTheTable().isEmpty())
+            screen.back()
+            assertEquals(listOf(RIGHT), onTheTable())
+        }
+
+    /** Swiped away and opened days later: nothing is left but what the story remembers. */
+    @Test
+    fun whatWasRefusedLiesThereAgainWhenNothingElseWasKept() =
+        table {
+            lay(STRANGE)
+            lay(RIGHT)
+            screen.pick(sentence)
+            pass(THINKS)
+            open.value = false
+            screen.nodes()
+            again()
+            open.value = true
+            assertEquals(listOf(RIGHT, STRANGE), onTheTable().sorted())
+            assertTrue(screen.nodes().any { it.clickable && it.label == sentence }, "he may speak again")
+        }
+
     private fun number(paper: Int) = lexicon.text(P72Words.NUMBER, "number" to paper.inc().toString())
 
     @Test
@@ -200,21 +258,41 @@ internal class CasePluginTest {
         val open = mutableStateOf(true)
         val table = TablePhone(TitlePictures(phone.title, null), felt::add) { room, row -> walked.add(room to row) }
         val host = SpokenTarget()
-        val plugin = CasePlugin(phone.session, phone.pack, table, host)
+        val fresh = { CasePlugin(phone.session, phone.pack, table, host) }
+        val plugins = mutableStateOf(fresh())
+        val rows = Rows()
         var asked = assertNotNull(phone.state.interaction)
         val content: @Composable () -> Unit = {
             phone.session.state
                 .collectAsState()
                 .value.interaction
                 ?.let { asked = it }
-            val request = SurfaceRequest(plugin.kind, asked)
+            val request = SurfaceRequest(plugins.value.kind, asked)
             CompositionLocalProvider(
                 LocalStudioLexicon provides lexicon,
                 LocalSaveableStateRegistry provides saved,
+                LocalArgumentLinks provides rows,
                 LocalHapticPlayer provides { felt.add(it.toString()) },
-            ) { if (open.value) plugin.Surface(request, host) }
+            ) { if (open.value) plugins.value.Surface(request, host) }
         }
-        spokenScreen(content) { Room(phone, this, felt, walked, open to saved).play() }
+        spokenScreen(content) {
+            Room(phone, this, felt, walked, open to saved, rows) { plugins.value = fresh() }.play()
+        }
+    }
+
+    /** Stands for every message, row and file of the phone. */
+    private class Rows : ArgumentOffers {
+        private var bring: ((Target) -> Boolean)? = null
+
+        override fun offer(target: Target) = bring?.let { lay -> { lay(target) } }
+
+        override fun find(
+            frame: SessionState,
+            attach: (Target) -> Boolean,
+        ): AutoCloseable {
+            bring = attach
+            return AutoCloseable { if (bring === attach) bring = null }
+        }
     }
 
     private class Room(
@@ -223,6 +301,8 @@ internal class CasePluginTest {
         val felt: MutableList<String>,
         val walked: List<Pair<ThreadId, Int>>,
         app: Pair<MutableState<Boolean>, SaveableStateRegistry>,
+        val rows: Rows,
+        val again: () -> Unit,
     ) {
         val open = app.first
         val saved = app.second

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.junit.Test
@@ -31,6 +32,7 @@ import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.envelope.WaitingEnvelope
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -69,12 +71,26 @@ internal class EnvelopePluginTest {
         closed.activate()
         waits(phone)
         val (question, words, away) = nodes().map { it.spoken }.filter(String::isNotEmpty)
+        val lies = nodes().single { it.spoken == words }.boundsInRoot
+        assertEquals(PAPER, drawn().getPixel(lies.left.toInt() + EDGE, lies.bottom.toInt() - ABOVE), "he sees it too")
         assertEquals(listOf(asked.prompt, AWAY), listOf(question, away))
         assertEquals(before, phone.state.view.revealed)
         phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
         assertTrue(phone.state.view.revealed > before)
         return closed.spoken to words
     }
+
+    @Test
+    fun backPutsItAwayToo() =
+        ToolSession("p72").use { phone ->
+            phone.playToTheEnvelope()
+            spokenScreen({ phone.Screen() }) {
+                val asked = assertNotNull(phone.state.interaction)
+                nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+                nodes()
+                phone.play(Input.Choose(asked.index, ONLY)) { back() }
+            }
+        }
 
     /** However long he looks at it, nothing comes. */
     private fun SpokenScreen.waits(phone: ToolSession) {
@@ -141,6 +157,11 @@ internal class EnvelopePluginTest {
         val lexicon = Words.of("en")
         val OPEN = lexicon.text(P72Words.FINGER)
         val AWAY = lexicon.text(P72Words.AWAY)
+        val PAPER = ColorTokens.Light.paper.toArgb()
+
+        /** A place on the sheet that lies over the open envelope, beside its words. */
+        const val EDGE = 20
+        const val ABOVE = 140
         const val ONLY = 0
         const val TWICE = 2
         const val SECOND = 1_000L
