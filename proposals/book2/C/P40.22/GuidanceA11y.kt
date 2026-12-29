@@ -98,6 +98,9 @@ internal fun tipDescription(name: String, description: String) = "$name\n$descri
 
 internal data class HintButton(val label: String, val activate: (() -> Unit)?)
 
+// Two reader lists can coexist for one presentation. Hold its token only during a destination tap.
+private val openingDestinations = java.util.Collections.synchronizedSet(mutableSetOf<Any>())
+
 /** Label by increasing disclosure. Only the next reveal is enabled. Keep destinations hidden until revealed. */
 internal fun HintLadder.buttons(
     prompt: Prompt,
@@ -117,14 +120,22 @@ internal fun HintLadder.buttons(
     var labelFacts: StuckFacts? = state
     val shown = page(state, { labelFacts ?: latest() }, send) ?: return emptyList()
     fun current() = selected() && shown.valid()
+    fun destination(label: String, open: () -> Unit) = HintButton(label) activate@{
+        if (!openingDestinations.add(view)) return@activate
+        try {
+            if (shown.valid()) open()
+        } finally {
+            openingDestinations.remove(view)
+        }
+    }
     val accepted = state.hintSteps.toLong()
     val buttons = buildList {
         when (val step = shown.current) {
             is HintStep.Place -> {
                 val place = checkNotNull(step.hint.place)
-                add(HintButton(openLabel(place.appName)) { if (shown.valid()) openApp(place.app) })
+                add(destination(openLabel(place.appName)) { openApp(place.app) })
             }
-            HintStep.Options -> add(HintButton(optionsLabel) { if (shown.valid()) options(interaction) })
+            HintStep.Options -> add(destination(optionsLabel) { options(interaction) })
             else -> Unit
         }
         for (depth in 1..shown.remaining) {

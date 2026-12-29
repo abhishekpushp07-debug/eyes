@@ -98,6 +98,19 @@ For a changed option rule, pass the new effective rule to
 the ladder's restore call. Keep the original prompt's first-use allowance.
 Route the revealed place button by app alone and label
 it with the app name. Close the ladder when leaving the prompt.
+Place and Options buttons ignore nested destination taps on the same
+presentation while checking current facts or opening the destination.
+The in-flight set holds only the view token and releases it on return
+or failure. It covers a second list built for that presentation. A
+later tap can retry. A new settings return has a separate token.
+
+The settings regression restores two verified receipts (Kind and Place)
+and returns from settings inside the Place label callback. The replacement
+has identical labels. The interrupted list stays hidden and delayed old
+taps do nothing. Re-entry through the same button or a second list
+during a fresh facts read opens each destination once. In either sheet
+and reader order, only Options adds
+a receipt. The separate assisted answer records Search.
 
 The replacement regression uses synthetic LOG_ROW and Pin forms. Both
 input orders share one ladder and an in-memory receipt sink. A single
