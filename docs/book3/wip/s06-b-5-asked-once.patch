@@ -1,0 +1,472 @@
+# Base: da7e45485 (s06-b, book3/s06 da7e4548 merged). NEVER COMPILED, no test ran. The shared rememberSubmission in :ui:phone, :apps:files on it, and the tests of the asking for files, chat and home. Without patch 6 the first test of MessageAnswerTest and of HomeAnswerTest must be red.
+
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+index afdd14222..5b46496fa 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+@@ -18,6 +18,7 @@ import studio.apps.chat.timeline.selectMessage
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
++import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.script.model.ContactKind
+ import studio.script.model.LexKeys
+@@ -32,7 +33,9 @@ import studio.script.model.ir.Target
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import kotlin.test.Test
++import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotSame
+ import kotlin.test.assertSame
+ import kotlin.test.assertTrue
+ 
+@@ -120,13 +123,72 @@ internal class MessageAnswerTest {
+         }
+     }
+ 
+-    private fun prompt(target: Target): EpisodePack {
++    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() {
++        val pack = prompt(Target.Message(fixture.thread, LINE))
++        fixture.playing(pack).use { time ->
++            val graph = time.install(pack)
++            val before = time.director.state.value
++            withMenu(graph, time) { view ->
++                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                view.settleChat()
++                time.director.intent(Intent.SetPace(Pace.NORMAL))
++                time.advanceUntilIdle()
++                assertNotSame(before, time.director.state.value)
++                view.settleChat(AFTER_DOUBLE_TAP)
++                assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
++                time.advanceUntilIdle()
++                assertTrue(time.director.state.value.view.ended)
++            }
++            graph.host.close()
++        }
++    }
++
++    /** Both questions want the same message. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun aYesToTheLastQuestionNeverAnswersTheNextOne() {
++        val pack = prompt(Target.Message(fixture.thread, LINE), questions = 2)
++        fixture.playing(pack).use { time ->
++            val graph = time.install(pack)
++            val confirm = graph.host.lex.text(LexKeys.DECISION_CONFIRM)
++            withMenu(graph, time) { view ->
++                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                view.settleChat(AFTER_DOUBLE_TAP)
++                val late = checkNotNull(view.button(confirm).config[SemanticsActions.OnClick].action)
++                val row = time.shownRow()
++                time.director.intent(Intent.Play(Input.Submit(FIRST, fixture.thread, row.seq)))
++                time.advanceUntilIdle()
++                late()
++                time.advanceUntilIdle()
++                view.settleChat(AFTER_DOUBLE_TAP)
++                val open = time.director.state.value.interaction
++                assertEquals(1, open?.index, "It waits for an answer of its own")
++                assertFalse(confirm in view.chatTexts())
++            }
++            graph.host.close()
++        }
++    }
++
++    private fun MediaSession.shownRow() =
++        director.state.value.view
++            .items(fixture.context)
++            .single() as Item.Bubble
++
++    private fun ComposeView.press(label: String): Boolean =
++        button(label).config[SemanticsActions.OnClick].action?.invoke() == true
++
++    private fun prompt(
++        target: Target,
++        questions: Int = 1,
++    ): EpisodePack {
+         val peer = fixture.cast.contacts.first { it.kind != ContactKind.ME }
+         val option = OptionDef("Done", targets = listOf(target))
+         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(option))
+         val script =
+-            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE)), Op.Ask(FIRST), Op.Lock("", true))
+-        return EpisodePack(fixture.pack.header, script, listOf(ask))
++            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE))) + List(questions, Op::Ask) +
++                Op.Lock("", true)
++        return EpisodePack(fixture.pack.header, script, List(questions) { ask })
+     }
+ 
+     private fun MediaSession.install(pack: EpisodePack): InstalledChat {
+@@ -143,10 +205,7 @@ internal class MessageAnswerTest {
+         miss: (SessionState) -> Unit = { error("Unexpected miss") },
+         play: (ComposeView) -> Unit,
+     ) {
+-        val row =
+-            time.director.state.value.view
+-                .items(fixture.context)
+-                .single() as Item.Bubble
++        val row = time.shownRow()
+         val selection = ConversationSelection {}
+         withConversation(content = {
+             StudioTheme {
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 94379317a..522520fdd 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -65,6 +65,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.plugin.SessionPhoneHost
+ import studio.ui.phone.plugin.evidenceViewer
+ import studio.ui.phone.shell.PageBackHandler
++import studio.ui.phone.shell.rememberSubmission
+ import kotlin.coroutines.CoroutineContext
+ 
+ private typealias FileAnswer = (Target) -> Unit
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
+index 86900aea8..e4a78d417 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
+@@ -1,62 +1,13 @@
+ package studio.apps.files
+ 
+-import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.remember
+-import studio.engine.query.fileAnswers
+-import studio.engine.query.submitAnswer
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+-import studio.script.model.ir.LogRowTarget
+-import studio.script.model.ir.Target
+-import studio.ui.phone.shell.LocalAnswerMiss
+-
+-/** The frame owns both the exact directory and the current set of acceptable file targets. */
+-private fun TitleSession.canSubmitFile(
+-    frame: SessionState,
+-    input: Input.Submit,
+-): Boolean {
+-    val kinds = fileAnswers(frame) ?: return false
+-    if (frame.interaction?.index != input.interaction) return false
+-    return when (input.target) {
+-        is Target.Message -> kinds.message
+-        is Target.Line -> kinds.line
+-        is Target.Text -> kinds.text
+-        is Target.Time -> kinds.gap
+-        is LogRowTarget -> kinds.row
+-        else -> false
+-    }
+-}
+ 
++/** What he keeps goes in only from the page he sees. An answer goes through [studio.ui.phone.shell.rememberSubmission]. */
+ internal fun TitleSession.sendFile(
+     frame: SessionState,
+     input: Input,
+-    miss: ((SessionState) -> Unit)? = null,
+ ) {
+-    if (revealedFiles(frame) == null) return
+-    if (input is Input.Submit) {
+-        if (miss != null && canSubmitFile(frame, input)) submitAnswer(frame, input, miss)
+-    } else {
+-        playFrom(frame, input) { _, _ -> }
+-    }
+-}
+-
+-/** Takes the number of the question, and gives what he hands in. */
+-internal typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
+-
+-/**
+- * The way to answer the open question. The story may publish while the phone still asks whether this is the answer, and that
+- * takes nothing back: what he confirms goes to the story as it stands then. Only another question makes it another way.
+- */
+-@Composable
+-internal fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
+-    val question = frame.interaction?.index ?: return null
+-    val playback = frame.playback
+-    val miss = LocalAnswerMiss.current
+-    return remember(this, question, playback, miss) {
+-        { answer ->
+-            val now = state.value
+-            if (now.playback == playback) answer(question)?.let { sendFile(now, it, miss) }
+-        }
+-    }
++    if (revealedFiles(frame) != null) playFrom(frame, input) { _, _ -> }
+ }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/doc/AskedOnceTest.kt b/apps/files/src/test/kotlin/studio/apps/files/doc/AskedOnceTest.kt
+index 10b263ce8..a1da5cf15 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/doc/AskedOnceTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/doc/AskedOnceTest.kt
+@@ -19,6 +19,8 @@ import studio.apps.files.filesHost
+ import studio.apps.files.playing
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.kernel.AppId
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+@@ -50,6 +52,7 @@ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
++import studio.testkit.VirtualDirector
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.testkit.ViewFrames
+@@ -95,16 +98,55 @@ internal class AskedOnceTest {
+             listOf(OptionDef("South", targets = listOf(Target.Line(id, 2)))),
+         )
+     private val pages = JsonArray(listOf(JsonPrimitive("North\nSouth")))
+-    private val pack =
++
++    private fun pack(questions: Int) =
+         EpisodePack(
+             header,
+-            listOf(Op.Ask(0), Op.Lock("", true)),
+-            listOf(ask),
++            List(questions, Op::Ask) + Op.Lock("", true),
++            List(questions) { ask },
+             direction = mapOf("doc.keys" to JsonObject(mapOf("pages" to pages))),
+         )
+ 
+     @Test
+     fun `the phone keeps asking while the story publishes`() =
++        asked(questions = 1) { view, run ->
++            val session = run.director
++            val before = session.state.value
++            session.intent(Intent.SetPace(Pace.NORMAL))
++            run.advanceUntilIdle()
++            assertNotSame(before, session.state.value)
++            view.nodes()
++            frames.advance(400)
++            view.press(words.text(LexKeys.DECISION_CONFIRM))
++            run.advanceUntilIdle()
++            assertNull(session.state.value.interaction, "The story has not heard his answer")
++        }
++
++    /** Both questions want the same line. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun `a yes to the last question never answers the next one`() =
++        asked(questions = 2) { view, run ->
++            frames.advance(400)
++            val yes = words.text(LexKeys.DECISION_CONFIRM)
++            val late = checkNotNull(view.button(yes).config[SemanticsActions.OnClick].action)
++            run.director.intent(Intent.Play(Input.Submit(0, Target.Line(id, 2))))
++            run.advanceUntilIdle()
++            late()
++            run.advanceUntilIdle()
++            assertEquals(
++                1,
++                run.director.state.value.interaction
++                    ?.index,
++                "It waits for an answer of its own",
++            )
++            assertTrue(view.nodes().none { node -> yes in node.words() })
++        }
++
++    private fun asked(
++        questions: Int,
++        play: (ComposeView, VirtualDirector<TitleSession, *>) -> Unit,
++    ) {
++        val pack = pack(questions)
+         title.playing(pack).use { run ->
+             val session = run.director
+             session.intent(Intent.Focus(OpContext.InApp(app.id)))
+@@ -117,36 +159,26 @@ internal class AskedOnceTest {
+                 view.press("South")
+                 view.press(words.text(LexKeys.EVIDENCE_USE))
+                 view.nodes()
+-                val before = session.state.value
+-                session.intent(Intent.SetPace(Pace.NORMAL))
+-                run.advanceUntilIdle()
+-                assertNotSame(before, session.state.value)
+-                view.nodes()
+-                frames.advance(400)
+-                view.press(words.text(LexKeys.DECISION_CONFIRM))
+-                run.advanceUntilIdle()
+-                assertNull(session.state.value.interaction, "The story has not heard his answer")
++                play(view, run)
+             }
+             host.close()
+         }
++    }
+ 
+-    private fun ComposeView.press(words: String) {
+-        val found =
+-            nodes().filter { node ->
+-                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == words } ==
+-                    true
+-            }
+-        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times")
++    private fun ComposeView.press(words: String) =
+         assertTrue(
+-            found
+-                .single()
+-                .config[SemanticsActions.OnClick]
+-                .action
+-                ?.invoke() == true,
++            button(words).config[SemanticsActions.OnClick].action?.invoke() == true,
+             "\"$words\" does not answer",
+         )
++
++    private fun ComposeView.button(words: String): SemanticsNode {
++        val found = nodes().filter { words in it.words() }
++        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times")
++        return found.single()
+     }
+ 
++    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
+     private fun ComposeView.nodes(): List<SemanticsNode> {
+         repeat(5) {
+             frames.advance(16)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+new file mode 100644
+index 000000000..3d46feae6
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+@@ -0,0 +1,29 @@
++package studio.ui.phone.shell
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import studio.engine.query.submitAnswer
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++
++/** Takes the number of the question, and gives what he hands in. */
++public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
++
++/**
++ * The way to answer the open question, for every page that asks once more whether this is the answer. The story may publish
++ * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
++ * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
++ */
++@Composable
++public fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
++    val question = frame.interaction?.index ?: return null
++    val playback = frame.playback
++    val miss = LocalAnswerMiss.current
++    return remember(this, question, playback, miss) {
++        { answer ->
++            val now = state.value
++            if (now.playback == playback) answer(question)?.let { submitAnswer(now, it, miss) }
++        }
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+index 8e95561cb..6a7d4f267 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+@@ -20,6 +20,7 @@ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.kernel.AppId
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -45,6 +46,7 @@ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotSame
+ import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -133,6 +135,59 @@ internal class HomeAnswerTest {
+         }
+     }
+ 
++    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
++        asked(questions = 1) { run ->
++            confirmation(0, grid)
++            val before = run.director.state.value
++            run.director.intent(Intent.SetPace(Pace.NORMAL))
++            run.advanceUntilIdle()
++            assertNotSame(before, run.director.state.value)
++            settleShell(CONFIRM_FRAMES)
++            assertTrue("Answer with this? ${grid.label}" in shellText())
++            assertTrue(yes()())
++            run.advanceUntilIdle()
++            assertTrue(run.director.state.value.view.ended)
++        }
++
++    /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun aYesToTheLastQuestionNeverAnswersTheNextOne() =
++        asked(questions = 2) { run ->
++            val late = confirmation(0, grid)
++            run.director.intent(Intent.Play(Input.Submit(0, Target.App(grid.id))))
++            run.advanceUntilIdle()
++            late()
++            run.advanceUntilIdle()
++            settleShell(CONFIRM_FRAMES)
++            assertEquals(
++                1,
++                run.director.state.value.interaction
++                    ?.index,
++                "It waits for an answer of its own",
++            )
++            assertTrue("Confirm" !in shellText())
++            assertEquals(apps.size, offers().size)
++        }
++
++    private fun asked(
++        questions: Int,
++        play: ComposeView.(VirtualDirector<TitleSession, SessionState>) -> Unit,
++    ) = session(questions = questions).use { run ->
++        run.unlock()
++        val phone = PhoneSession(run.director)
++        withShell({
++            StudioTheme(dark = false) {
++                CompositionLocalProvider(LocalAnswerMiss provides { error("Unexpected miss") }) {
++                    CompositionLocalProvider(LocalHomeAnswer provides homeAnswer(phone) { true }) {
++                        homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
++                    }
++                }
++            }
++        }) { view -> view.play(run) }
++    }
++
+     private fun ComposeView.checkHintAboveIcons(line: String) {
+         val nodes = shellNodes()
+         val hint =
+@@ -185,18 +240,30 @@ internal class HomeAnswerTest {
+         assertTrue(checkNotNull(offers()[index].action)())
+         settleShell(CONFIRM_FRAMES)
+         assertTrue("Answer with this? ${icon.label}" in shellText())
+-        return shellNodes()
++        return yes()
++    }
++
++    private fun ComposeView.yes(): () -> Boolean =
++        shellNodes()
+             .filter { it.config.getOrNull(SemanticsActions.OnLongClick) == null }
+             .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+             .single()
+-    }
+ 
+-    private fun session(line: String? = null): VirtualDirector<TitleSession, SessionState> {
+-        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene), Op.Ask(0)), follow = false)
++    private fun session(
++        line: String? = null,
++        questions: Int = 1,
++    ): VirtualDirector<TitleSession, SessionState> {
++        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene)) + List(questions, Op::Ask), follow = false)
+         val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
+         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
+         val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
+-        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask), direction = direction.orEmpty())
++        val episode =
++            EpisodePack(
++                story.episode.header,
++                story.episode.ops,
++                List(questions) { ask },
++                direction = direction.orEmpty(),
++            )
+         return VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
