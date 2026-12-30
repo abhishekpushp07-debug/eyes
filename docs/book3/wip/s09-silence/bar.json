@@ -1,0 +1,5 @@
+{"task": ":ui:phone:testDebugUnitTest", "slots": {"w": ["QuestionWaitTest"]},
+ "breaks": [
+  ["ui/phone/src/main/kotlin/studio/ui/phone/shell/SayNothing.kt", "?.takeIf { open } ?: return", "?: return", "the button stands at every tool question", "w"],
+  ["ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt", "    sayNothing(owner)\n", "", "nobody can say nothing", "w"]
+ ]}
