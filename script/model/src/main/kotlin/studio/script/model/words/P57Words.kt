@@ -31,6 +31,12 @@ public object P57Words {
     public const val CODE_NONE: String = "panel.code.none"
     public const val CODE_OTHER: String = "panel.code.other"
 
+    /** How he is never addressed, in the letter as little as in the app. */
+    internal val TOO_POLITE = listOf("aap", "आप")
+
+    /** What tells him that he needs no other code. */
+    internal val SAME = listOf("wahi", "वही", "same")
+
     internal val words =
         PhaseWords(
             "panel.",
@@ -123,9 +129,9 @@ public object P57Words {
                 ),
             CODE_OTHER to
                 Line(
-                    "Yeh code kisi aur build ka hai. Sabse naye message wala code lo.",
-                    "यह कोड किसी और बिल्ड का है। सबसे नए मैसेज वाला कोड लो।",
-                    "This code belongs to another build. Use the one from the newest message.",
+                    "Is code se yeh version nahi khulta. App aur code, dono sabse naye message se lo.",
+                    "इस कोड से यह वर्ज़न नहीं खुलता। ऐप और कोड, दोनों सबसे नए मैसेज से लो।",
+                    "This code does not open this version. Take both the app and the code from the newest message.",
                 ),
             *P57AfterWords.lines,
             *P57PageWords.lines,

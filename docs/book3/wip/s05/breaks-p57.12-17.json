@@ -1,0 +1,248 @@
+{
+ "batches": [
+  [
+   [
+    "aNightIsAStopAndALunchBreakIsNone",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "const val STOP_MS = 12 *",
+    "const val STOP_MS = 10 *"
+   ],
+   [
+    "aSealedAnswerIsNotOnHisPage",
+    "panel/src/main/kotlin/studio/panel/GivenAnswer.kt",
+    "    if (isSealed(index)) return null\n",
+    ""
+   ],
+   [
+    "aCluePickedUpAtAnOpenQuestionIsNoMiss",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "first != null && first !is Item.PinDrop",
+    "first != null"
+   ],
+   [
+    "wordsThatStandTwiceNameNoPlace",
+    "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    ".filterValues { it.size == ONCE }",
+    ".filterValues { it.size >= ONCE }"
+   ],
+   [
+    "anOlderSaveDoesNotGiveTheSameMissTwice",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "if (again || inputsAtStart < inputsAtLeave)",
+    "if (again)"
+   ],
+   [
+    "anOlderCopyThatTheEngineTookGivesNoMissTwice",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "        if (state.notice != null) again = true\n",
+    ""
+   ],
+   [
+    "aRightAnswerIsNotLostWhenHeLeavesBeforeTheStoryGoesOn",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "asked?.takeIf { it.isAnswered(state) }?.let",
+    "asked?.takeIf { NONE > it.row }?.let"
+   ],
+   [
+    "aSecondLeaveWithoutAReturnMovesNothing",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "        if (earlier?.at == at && earlier.inputs == state.committedInputs) return earlier\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "twoMissesAndOneHintAreOneQuestionRescuedByHintOne",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "question.view.hints))",
+    "NONE))"
+   ],
+   [
+    "aQuestionThatRanOutOfTimeWasNotAnswered",
+    "panel/src/main/kotlin/studio/panel/GivenAnswer.kt",
+    "    if (possible.any { it.index in clock.orEmpty() }) return null\n",
+    ""
+   ],
+   [
+    "aWrongProofThatClosesItsQuestionIsAMiss",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "given?.result == ChoiceResult.RIGHT ->",
+    "given != null ->"
+   ],
+   [
+    "afterTheLastLineThereIsNoStop",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "last?.takeUnless { it.over } ?: return null\n        val at = place.of(state)?.takeUnless(::finished) ?: return null",
+    "last ?: return null\n        val at = place.of(state) ?: return null"
+   ],
+   [
+    "startedAgainAtAnOpenQuestionItGivesNoMissTwice",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "again = again || old != null",
+    "again = again && old != null"
+   ],
+   [
+    "aProofThatIsUsedUpOrSetAsideIsNeverCalledSolved",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "if (refused == false) solved(question)",
+    "if (refused != true) solved(question)"
+   ],
+   [
+    "whoGivesOnlyHisWordPlaysTheWholeEveningAndLeavesNoRecord",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "watch.leave(earlier = paused())?.takeIf { counts && !gone }",
+    "watch.leave(earlier = paused())?.takeIf { !gone }"
+   ]
+  ],
+  [
+   [
+    "playedAgainFromAnOldSaveItGivesNothingTwice",
+    "panel/src/main/kotlin/studio/panel/PanelWatch.kt",
+    "known.any { it.covers(record) }",
+    "record in known"
+   ],
+   [
+    "theThreeQuestionsPassedByLeaveHisSaveAsItWas",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "File(drawer, \"page.jsonl\")",
+    "File(folder.parentFile, \"page.jsonl\")"
+   ],
+   [
+    "severalStepsOfOneLineAreOnePlace",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "records.groupBy({ place(it.at) }",
+    "records.groupBy({ it.at }"
+   ],
+   [
+    "aCountMinusTheOpenRoadsNeverLeavesFewerThanFive",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "players.size - open.size < GroupCounts.SMALLEST",
+    "open.size > players.size"
+   ],
+   [
+    "fourteenDaysWithoutASignAreForGoodAndThirteenAreNot",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "SILENT_DAYS: Int = 14",
+    "SILENT_DAYS: Int = 13"
+   ],
+   [
+    "wordsComeWithoutAMarkAndOnlyWhenTicked",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    ".filter { it.ticked }",
+    ""
+   ],
+   [
+    "whatHeDeletedAndUntickedSinceIsNoLongerThere",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "val records = newest.flatMap",
+    "val records = files.flatMap"
+   ],
+   [
+    "oneRoadIsShownOnlyWithTheYesForIt",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "counted.filter { it.yes.road != null }.map",
+    "counted.map"
+   ]
+  ],
+  [
+   [
+    "withFourThereIsNoNumberAnywhere",
+    "panel/src/main/kotlin/studio/panel/GroupCounts.kt",
+    "SMALLEST: Int = 5",
+    "SMALLEST: Int = 4"
+   ],
+   [
+    "theSameFileHandedInTwiceCountsOnce",
+    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
+    "files.groupBy { it.mark }.values.map",
+    "files.map(::listOf).map"
+   ],
+   [
+    "hostileTextIsShownAsText",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "<blockquote><bdi>${it.text.safe()}",
+    "<blockquote><bdi>${it.text}"
+   ],
+   [
+    "aSheetThatWasChangedByHandIsShownAsText",
+    "script/cli/src/main/kotlin/studio/script/cli/PageStyle.kt",
+    "it.clock.safe()",
+    "it.clock"
+   ],
+   [
+    "noNameAndNoMarkStandsOnThePage",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "doors[it.mark.shown] ?: STRANGER",
+    "doors[it.mark.shown] ?: it.mark.shown"
+   ],
+   [
+    "aLineOfTwoStepsIsOnePlace",
+    "script/cli/src/main/kotlin/studio/script/cli/PageLines.kt",
+    "row(at)?.let { at.copy(line = it.steps.first()) } ?: at",
+    "at"
+   ],
+   [
+    "thePageIsRefusedInsideARepository",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelCommands.kt",
+    "Files.exists(it.resolve(\".git\"))",
+    "Files.exists(it.resolve(\".hg\"))"
+   ],
+   [
+    "fiveFilesGiveCountsAndTheWorstLineComesFirst",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelSentences.kt",
+    "\"tried, no right answer known\"",
+    "\"never got past it\""
+   ],
+   [
+    "aBuildForOneDoorIsTracedAsFolderAndAsApk",
+    "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+    "Trail.Sign(only.shown, ONE_DOOR)",
+    "Trail.Sign(only.shown, WHOLE_CODE)"
+   ],
+   [
+    "aBuildWithThirtyDoorsNamesNobodyAndSaysWhy",
+    "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+    "doors.singleOrNull()",
+    "doors.firstOrNull()"
+   ],
+   [
+    "aPictureIsTracedByItsMark",
+    "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+    "${seen.agree} of ${seen.of} signs in the picture agree, $sure",
+    "Nearly all signs agree, $sure"
+   ],
+   [
+    "aPanelFileAndACodeAreTraced",
+    "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+    "Trail.Sign(it.shown, WHOLE_CODE)",
+    "Trail.Sign(it.shown, IN_CLEAR)"
+   ]
+  ],
+  [
+   [
+    "aPlayersFileStandsBesideTheLinesWithinAMinute",
+    "script/cli/src/main/kotlin/studio/script/cli/PageCommand.kt",
+    "if (now == written) return@attempt null",
+    "if (written != null) return@attempt null"
+   ],
+   [
+    "whoeverIsNotInTheBookIsNotNamed",
+    "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+    "it.door.mark == trail.sign || it.door.code == trail.sign",
+    "it.door.mark == trail.sign || it.door.code == trail.sign || it.name == book.guests.last().name"
+   ],
+   [
+    "aFolderThatIsAwayForAMomentDoesNotEndTheEvening",
+    "script/cli/src/main/kotlin/studio/script/cli/PageCommand.kt",
+    "    } catch (_: IOException) {\n        AWAY\n",
+    "    } catch (_: java.nio.file.AccessDeniedException) {\n        AWAY\n"
+   ],
+   [
+    "aRoadTellsAnAnswerAsText",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "${it.told.safe()}",
+    "${it.told}"
+   ]
+  ]
+ ]
+}

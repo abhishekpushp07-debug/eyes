@@ -9,6 +9,7 @@ import studio.panel.LostWhy
 import studio.panel.MissKind
 import studio.panel.PanelFact
 import studio.panel.PanelRecord
+import studio.panel.PanelReply
 
 /** What stands beside a line, in words. [option] gives the writer's own text of an answer he listed. */
 internal class PanelSentences(
@@ -30,7 +31,8 @@ internal class PanelSentences(
             is PanelFact.Because -> "thought: ${reason(fact.why)}"
             is PanelFact.Missed -> missed(fact.how, fact.option)
             is PanelFact.Solved -> passed(fact.hint)
-            PanelFact.Unsolved -> "never got past it"
+            is PanelFact.Broke -> broken(fact.how)
+            PanelFact.Unsolved -> "tried, no right answer known"
             PanelFact.Finished -> "finished"
             is PanelFact.Said -> "${asked(fact.question)} ${spoken(fact.answer)}"
         }
@@ -74,13 +76,6 @@ internal class PanelSentences(
 
     private fun lost(why: LostWhy?) = "said: this lost me" + why?.let { ", ${reason(it)}" }.orEmpty()
 
-    private fun broken(how: BrokenHow) =
-        when (how) {
-            BrokenHow.FELL -> "the app fell over here"
-            BrokenHow.RESTARTED -> "had to begin the episode again after an update"
-            BrokenHow.BACKUP -> "went on from an older copy of the save"
-        }
-
     private fun missed(
         how: MissKind,
         listed: Int?,
@@ -110,11 +105,25 @@ internal class PanelSentences(
         private val LATER = PanelFact.Loss.entries.size
         private val order =
             listOf(
+                PanelFact.Broke::class,
                 PanelFact.Because::class,
                 PanelFact.Missed::class,
                 PanelFact.Unsolved::class,
                 PanelFact.Solved::class,
             )
+
+        private fun broken(how: BrokenHow) =
+            when (how) {
+                BrokenHow.FELL -> "had the app fall over here"
+                BrokenHow.RESTARTED -> "had to begin the episode again after an update"
+                BrokenHow.BACKUP -> "went on from an older copy of the save"
+            }
+
+        /** Who reads this reply. Everybody who wrote on that day does, so nothing in it is for one of them alone. */
+        fun meant(reply: PanelReply): String {
+            val who = reply.broke?.let { broken(it) } ?: reply.wrote?.let { "wrote here on ${it.spoken()}" }
+            return "To everybody who ${who ?: "said that this lost him"}"
+        }
 
         fun asked(question: AfterQuestion): String =
             when (question) {

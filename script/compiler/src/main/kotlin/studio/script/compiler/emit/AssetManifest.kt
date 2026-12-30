@@ -7,6 +7,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.SoundsBinding
 import studio.script.compiler.bind.StoryTables
@@ -160,9 +161,11 @@ private fun collectFiles(
 /** What only the compiler reads beside a file of each kind. It never enters the pack. */
 private val beside = mapOf("voice" to ".peaks.json", "bench" to ".bench.json", "place" to ".json")
 
-private fun references(
+internal fun references(
     source: TitleSource,
     problems: MutableList<Problem>,
+    bindings: List<Path> = source.bindings,
+    opens: (FileEntry) -> Boolean = { true },
 ): Set<String> =
     buildSet {
         val title = source.manifest
@@ -183,10 +186,10 @@ private fun references(
         val directory = source.fileDeclarations()
         problems.addAll(directory.problemsOrEmpty())
         for (file in directory.getOrNull()?.files.orEmpty()) {
-            if (file.link.key == "image") add(file.link.value)
+            if (file.link.key == "image" && opens(file)) add(file.link.value)
         }
         val stages = mutableListOf<BindingBlock>()
-        for (path in source.bindings) {
+        for (path in bindings) {
             val result = BindingFile.read(path)
             problems.addAll(result.problemsOrEmpty())
             val file = result.getOrNull() ?: continue
@@ -205,12 +208,13 @@ private fun references(
     }
 
 /** What the story tables name, in the episodes and in the files of the whole title. Their faults are reported where they are read. */
-private fun named(
+internal fun named(
     source: TitleSource,
     tables: StoryTables,
+    bindings: List<Path> = source.bindings,
 ): List<NamedAsset> {
     val episodes =
-        source.bindings
+        bindings
             .mapNotNull {
                 BindingFile
                     .read(
