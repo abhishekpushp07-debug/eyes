@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.ImmutableList
+import studio.apps.files.find.Searched
 import studio.apps.files.find.findable
 import studio.engine.find.Finds
 import studio.kernel.AssetId
@@ -41,11 +42,12 @@ internal fun searchedPaper(
 ) {
     if (!paper.searchable) return documentScreen(paper.file, paper.pages, actions, opening)
     var start by remember(paper.file) { mutableStateOf(opening) }
-    val text =
-        remember(paper.pages, paper.excerpt) {
-            Finds.paper(paper.pages.flatMap { page -> page.lines.map { it.text } }, excerpt = paper.excerpt)
+    val searched =
+        remember(paper.pages, paper.excerpt, background) {
+            val lines = paper.pages.flatMap { page -> page.lines.map { it.text } }
+            Searched(Finds.paper(lines, excerpt = paper.excerpt), background)
         }
-    findable(text, background) { found ->
+    findable(searched) { found ->
         // Whoever empties the field stays where the search has led, not where the paper was opened.
         if (found != null) SideEffect { start = null }
         documentScreen(paper.file, paper.pages, actions, found ?: start)
