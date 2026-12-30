@@ -1,0 +1,1975 @@
+base 1d5fa259a. The mends of s06-i, my own three and all tests, without a break. Was compiling when this was written; see s06-w3-breaks.md for what ran.
+diff --git a/app/src/main/kotlin/studio/app/book3/P58Wiring.kt b/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
+index c8d3043a8..7311518fa 100644
+--- a/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
+@@ -22,7 +22,7 @@ internal object P58Wiring : PhaseWiring {
+     override fun Around(
+         at: PlayingTitle,
+         content: @Composable () -> Unit,
+-    ) = examinedPhone(at.owner, at.title, at.images, at.cast, content)
++    ) = examinedPhone(at.owner, at.title, at.cast, content)
+ 
+     private val PlayingTitle.images
+         get() =
+diff --git a/app/src/test/kotlin/studio/app/walk/SeizedLockWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SeizedLockWalkTest.kt
+new file mode 100644
+index 000000000..33fef5cb3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/SeizedLockWalkTest.kt
+@@ -0,0 +1,124 @@
++package studio.app.walk
++
++import android.content.res.Configuration
++import org.robolectric.annotation.Config
++import studio.app.Disturbance
++import studio.app.disturb
++import studio.app.walk.hands.OPENING
++import studio.engine.phone.Examination
++import studio.engine.phone.examination
++import studio.engine.query.lockView
++import studio.kernel.TitleId
++import studio.script.model.words.P58Words
++import studio.sim.walk.WalkPlan
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** P58.11 and P58.18 in the app: the code of a phone out of a bag, on the smallest glass and with life in between. */
++@Config(application = SeizedLockWalkTest.App::class)
++internal class SeizedLockWalkTest : WalkCase() {
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-mdpi")
++    fun `letters of twice their size on the smallest glass leave every key under the finger`() =
++        stage { stage ->
++            stage.lock { glass ->
++                letters(TWICE)
++                glass.picture("shut-large")
++                pad(glass)
++                val keys = glass.shown.filter { thing -> Can.PRESS in thing.can && thing.words.any { it.length == 1 } }
++                glass.picture("large")
++                assertEquals(10, keys.size, "${keys.map { it.words to it.bounds }}")
++                val small = keys.filter { it.bounds.width < FINGER || it.bounds.height < FINGER }
++                assertEquals(emptyList(), small.map { it.words to it.bounds })
++                glass.back()
++                letters(ONCE)
++            }
++        }
++
++    /** He has paid for one mistake and begun a second code when his phone goes dark. Nothing is charged twice, nothing is told. */
++    @Test fun `the app is killed between two keys of a code`() =
++        stage { stage ->
++            stage.lock { glass ->
++                pad(glass)
++                code(glass, "0000")
++                assertEquals(PRICE, visit().spent)
++                "14".forEach { key(glass, it) }
++                glass.back()
++                glass.pause(OPENING)
++                assertTrue(glass.shown.none { it.says(word(P58Words.PAD_TRY)) }, "Back leaves the pad")
++                assertEquals(PRICE, visit().spent, "Whoever goes back has not tried")
++                pad(glass)
++                "14".forEach { key(glass, it) }
++                player.disturb(Disturbance.RECREATE) {}
++                assertEquals(true, visit().locked)
++                assertEquals(PRICE, visit().spent)
++                assertEquals(
++                    listOf("0000"),
++                    player.session
++                        .lockView(player.state)
++                        ?.tried
++                        ?.toList(),
++                )
++                pad(glass)
++                code(glass, "0000")
++                assertTrue(glass.shown.any { it.says(word(P58Words.PAD_KNOWN)) }, "He is told that he knew it")
++                assertEquals(PRICE, visit().spent, "And pays once")
++                glass.back()
++            }
++        }
++
++    private class AtLock(
++        val stage: WalkStage,
++        val plan: WalkPlan,
++    ) {
++        val player get() = stage.player
++
++        /** Android gives the running app new letters. */
++        fun letters(scale: Float) {
++            val config = Configuration(player.activity.resources.configuration).apply { fontScale = scale }
++            player.owner.configurationChange(config).visible()
++            player.settle()
++        }
++
++        fun word(key: String) = stage.words.text(key)
++
++        fun visit(): Examination = checkNotNull(player.session.examination(player.state, plan.title))
++
++        fun pad(glass: Glass) {
++            glass.swipeUp()
++            glass.pause(OPENING)
++        }
++
++        fun key(
++            glass: Glass,
++            key: Char,
++        ) = glass.press(glass.await("the key $key") { shown.firstOrNull { Can.PRESS in it.can && "$key" in it.words } })
++
++        fun code(
++            glass: Glass,
++            code: String,
++        ) {
++            code.forEach { key(glass, it) }
++            glass.press(glass.await("the button that tries it") { button(word(P58Words.PAD_TRY)) })
++            glass.pause(OPENING)
++        }
++    }
++
++    /** The first evening to its end, and [act] where the glass of the other phone is shut. */
++    private fun WalkStage.lock(act: AtLock.(Glass) -> Unit) =
++        play(
++            listOf(title.evening(1)),
++            atStop = listOf(AtStop { plan, answer -> if (answer == LOCK) AtLock(this, plan).act(glass) }),
++        )
++
++    internal class App : WalkApp(TitleId("p58"))
++
++    private companion object {
++        const val LOCK = 1
++        const val PRICE = 4
++        const val ONCE = 1f
++        const val TWICE = 2f
++        const val FINGER = 48f
++    }
++}
+diff --git a/apps/photos/build.gradle.kts b/apps/photos/build.gradle.kts
+index 6978b40b0..7345c517c 100644
+--- a/apps/photos/build.gradle.kts
++++ b/apps/photos/build.gradle.kts
+@@ -11,6 +11,7 @@ dependencies {
+     implementation(project(":ui:phone"))
+     implementation(project(":engine"))
+     testImplementation(project(":media:video"))
++    testImplementation(libs.activity.compose)
+ }
+ 
+ tasks.withType<Test>().configureEach {
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt b/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
+index 68bf95723..98bc07ea6 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
+@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+@@ -34,6 +35,7 @@ private const val FILL = 1f
+ internal fun albumList(
+     gallery: Gallery,
+     images: PhotoSlot?,
++    shelf: LazyListState,
+     open: (Place) -> Unit,
+ ) {
+     val side = with(LocalDensity.current) { COVER.dp.roundToPx() }
+@@ -43,7 +45,7 @@ internal fun albumList(
+         remember(gallery, words) {
+             gallery.albums + AlbumShelf(Place.Bin, gallery.title(Place.Bin, words), gallery.bin)
+         }
+-    StudioLazyColumn(albums.size, { "${albums[it].place}" }, { "album" }, Modifier.fillMaxSize()) { index ->
++    shelf.StudioLazyColumn(albums.size, { "${albums[it].place}" }, { "album" }, Modifier.fillMaxSize()) { index ->
+         val album = albums[index]
+         val said = album.spoken(words)
+         val press = Modifier.clickable(role = Role.Button) { open(album.place) }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+index 9082f6424..7dc4f43cd 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
+@@ -43,6 +44,9 @@ internal class Seat {
+     var visit by mutableStateOf(Visit())
+         private set
+ 
++    /** Where the list of the albums stands. The rows of a page have their spots in the visit. */
++    val shelf = LazyListState()
++
+     fun move(step: (Visit) -> Visit) {
+         visit = step(visit)
+     }
+@@ -66,7 +70,7 @@ internal fun photosScreen(
+         Column(under.fillMaxSize()) {
+             photosHeader(here.place, gallery, seat, back)
+             when {
+-                rows == null -> albumList(gallery, images) { to -> seat.move { it.go(to) } }
++                rows == null -> albumList(gallery, images, seat.shelf) { to -> seat.move { it.go(to) } }
+                 rows.pictures.isEmpty() -> nothingIn(here.place)
+                 else -> placeInGrid(rows, here.place, seat, tiles, images)
+             }
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosLargeTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosLargeTest.kt
+new file mode 100644
+index 000000000..5122f8027
+--- /dev/null
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosLargeTest.kt
+@@ -0,0 +1,69 @@
++package studio.apps.photos
++
++import androidx.compose.runtime.CompositionLocalProvider
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.ViewFrames
++import studio.ui.testkit.audit.JourneyAudit
++import kotlin.test.AfterTest
++import kotlin.test.Test
++
++/** The pages of the app on the smallest glass, in letters of twice their size: nothing cut, nothing too small for a finger. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++@Suppress("MagicNumber") // Days of May, days that are left.
++internal class PhotosLargeTest {
++    private val frames = ViewFrames()
++    private val before = RuntimeEnvironment.getFontScale()
++
++    @AfterTest
++    fun back() = RuntimeEnvironment.setFontScale(before)
++
++    @Test
++    fun `every page can be read and touched`() {
++        val pictures = List(12) { picture("p$it", 9 - it / 3) }.toMutableList()
++        pictures[1] = picture("p1", 9, frames = 12)
++        pictures[2] = picture("p2", clip = clip("p2", seconds = 754))
++        val albums = mapOf("Family at the lake house" to pictures.indices.toList(), "Paper" to null)
++        val page = gallery(pictures, albums, listOf(picture("gone", 3).thrown(29)))
++        val bare = gallery(emptyList(), bin = listOf(picture("gone", 3).thrown(1)))
++        val places =
++            mapOf(
++                "newest" to (page to Place.Newest),
++                "albums" to (page to Place.Albums),
++                "album" to (page to Place.Album("Family at the lake house")),
++                "bin" to (page to Place.Bin),
++                "nothing" to (bare to Place.Newest),
++                "nothing thrown" to (gallery(emptyList()) to Place.Bin),
++            )
++        for (letters in listOf(1.3f, 2f)) {
++            RuntimeEnvironment.setFontScale(letters)
++            val audit = JourneyAudit(places.keys, letters)
++            for (language in listOf("en", "hi", "hi-Latn")) {
++                for ((name, shown) in places) {
++                    frames.mount { view ->
++                        view.setContent {
++                            StudioTheme(reduceMotion = true) {
++                                CompositionLocalProvider(LocalStudioLexicon provides Words.of(language)) {
++                                    photosScreen(
++                                        shown.first,
++                                        Seat().apply { move { it.go(shown.second) } },
++                                        PaintedPictures,
++                                    )
++                                }
++                            }
++                        }
++                        frames.advance(64)
++                        audit.observe(name, view, dark = true)
++                    }
++                }
++            }
++            audit.verify(emptyMap())
++        }
++    }
++}
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+index f64be05a9..871e46b99 100644
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+ import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Runnable
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.runner.RunWith
+@@ -71,10 +73,12 @@ import studio.ui.phone.shell.PhoneNavigator
+ import studio.ui.testkit.ViewFrames
+ import studio.ui.testkit.ViewHand
+ import kotlin.coroutines.ContinuationInterceptor
++import kotlin.coroutines.CoroutineContext
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNull
++import kotlin.test.assertTrue
+ 
+ /** The whole app on a phone that lies on the table for two minutes. A first look at a picture takes one of them. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -88,6 +92,7 @@ internal class PhotosPluginTest {
+     private val chat = ThreadId("desk")
+     private val app = AppId("photos")
+     private val frames = ViewFrames()
++    private var read = 0
+     private val alts = mapOf("gate" to "A gate", "yard" to "A yard", "shed" to "A shed")
+ 
+     private fun at(minute: Int) = StoryInstant(may(9), StoryClock(minute))
+@@ -188,6 +193,17 @@ internal class PhotosPluginTest {
+             assertEquals(1, examination(state.value, title)?.left)
+         }
+ 
++    /** A phone can hold thousands of pictures, and the finger waits for none of them. */
++    @Test
++    fun `the pictures are read beside the screen, and the gallery rings for none of them`() =
++        play { _, _ ->
++            assertTrue(read > 0)
++            assertEquals(
++                0,
++                photosApp(this, title, GalleryMedia(episode, null, null), Dispatchers.Unconfined).badge(state.value),
++            )
++        }
++
+     private fun ComposeView.nodes() =
+         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+ 
+@@ -223,7 +239,14 @@ internal class PhotosPluginTest {
+                 time.advanceUntilIdle()
+             }
+             assertFalse(session.state.value.director.locked)
+-            val background = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
++            val clock = time.scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            val background =
++                object : CoroutineDispatcher() {
++                    override fun dispatch(
++                        context: CoroutineContext,
++                        block: Runnable,
++                    ) = clock.dispatch(context, block).also { read++ }
++                }
+             val plugin = photosApp(session, title, GalleryMedia(episode, PaintedPictures, null), background)
+             val host = SessionPhoneHost(session, title, Nowhere, Unit) {}
+             frames.mount { view ->
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosScreenTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosScreenTest.kt
+index f727c591e..0e17c088b 100644
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosScreenTest.kt
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosScreenTest.kt
+@@ -1,5 +1,9 @@
+ package studio.apps.photos
+ 
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import androidx.activity.ComponentActivity
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -17,6 +21,7 @@ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.kernel.PhoneId
+ import studio.script.model.Words
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+@@ -24,6 +29,8 @@ import studio.ui.testkit.ViewFrames
+ import studio.ui.testkit.ViewHand
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertSame
+ import kotlin.test.assertTrue
+ 
+ /** The pages of the app in the hand of a player who goes to and fro. Every tile says its own name. */
+@@ -117,11 +124,106 @@ internal class PhotosScreenTest {
+             assertEquals(left, tiles())
+         }
+ 
++    /** The key of his real phone does what the arrow does: one step, and the last one belongs to the phone. */
++    @Test
++    fun `the back key goes one step at a time and then leaves the app`() =
++        shown {
++            press(ALBUMS)
++            press(FAMILY)
++            press(tiles().first())
++            val way = List(4) { pressed() }
++            assertEquals(listOf(Place.Album("family"), Place.Albums, Place.Newest, null), way)
++        }
++
++    /** What he does not see he does not hear either, or he would open a page that he believes to be closed. */
++    @Test
++    fun `an open picture keeps the page under it silent`() =
++        shown {
++            press("p4")
++            assertEquals(emptyList(), tiles())
++            assertEquals(emptyList(), named(ALBUMS))
++            press(BACK)
++            assertTrue("p4" in tiles())
++        }
++
++    @Test
++    fun `a closed album says so and is no button`() {
++        page = gallery(listOf(shot("p0", 9)), mapOf("secret" to null, "family" to listOf(0)))
++        shown {
++            press(ALBUMS)
++            assertTrue("secret, locked" in said())
++            assertEquals(emptyList(), named("secret, locked"))
++            assertEquals(1, named("family, 1 photo").size)
++        }
++    }
++
++    /** Twelve albums are more than this glass holds. The one he comes out of still lies under his finger. */
++    @Test
++    fun `the list of albums stands where he left it`() {
++        page = gallery(listOf(shot("p0", 9)), (0..11).associate { "album $it" to emptyList() })
++        shown {
++            press(ALBUMS)
++            assertEquals(emptyList(), named("album 11"))
++            scroll(11)
++            press("album 11")
++            press(BACK)
++            assertEquals(1, named("album 11").size)
++        }
++    }
++
++    /** A reader jumps from day to day, as the eye does. */
++    @Test
++    fun `the page and each of its days are headings, and a picture without a day says so`() {
++        val undated = picture("p2").run { copy(held = held.copy(frames = persistentListOf(frame("p2", alt = "p2")))) }
++        page = gallery(listOf(shot("p0", 9), shot("p1", 8), undated))
++        shown {
++            assertEquals(listOf("Photos", "9 May 2031", "8 May 2031", "Date not recorded"), headings())
++        }
++    }
++
++    /** Small signs, and no picture test sees one of them go: together they are fewer dots than it forgives. */
++    @Test
++    fun `the signs in the corners and beside the albums are drawn`() {
++        val (one, two, three) = listOf(shot("p0", 9), shot("p1", 8), shot("p2", 7))
++        val burst = one.copy(held = one.held.copy(frames = persistentListOf(one.held.cover, one.held.cover)))
++        val albums = mapOf("all" to listOf(0, 1), "few" to listOf(2), "secret" to null)
++        page = gallery(listOf(burst, two, three), albums, listOf(shot("p3", 3).thrown(1)))
++        shown {
++            assertTrue(ink("p0, 2 photos in one go", corner = 16) > 0, "A burst says how many it is")
++            assertEquals(0, ink("p1", corner = 16))
++            press(ALBUMS)
++            val (secret, gone) = listOf("secret, locked", BIN).map { drawn(it) }
++            assertNotEquals(secret.take(TILE), gone.take(TILE), "A lock is not a clock")
++            assertTrue(ink("all, 2 photos", corner = 40) > 0)
++            assertTrue(ink("few, 1 photo", corner = 40) > 0)
++            assertEquals(0, ink("secret, locked", corner = 40), "Nobody learns how many")
++        }
++    }
++
++    @Test
++    fun `each phone keeps its own seat until the story is played anew`() {
++        val seats = Seats()
++        val own = seats.of(1, PhoneId("own"))
++        own.move { it.go(Place.Albums) }
++        assertEquals(Visit(), seats.of(1, PhoneId("spare")).visit)
++        assertSame(own, seats.of(1, PhoneId("own")))
++        assertEquals(Visit(), seats.of(2, PhoneId("own")).visit)
++    }
++
++    /** One press on the back key of the phone, and where he stands then. Null: the app let it through. */
++    private fun ComposeView.pressed(): Place? {
++        val keys = (context as ComponentActivity).onBackPressedDispatcher
++        if (!keys.hasEnabledCallbacks()) return null
++        keys.onBackPressed()
++        frames.advance(200)
++        return seat.visit.place
++    }
++
+     private fun shown(play: ComposeView.() -> Unit) =
+         frames.mount { view ->
+             seat = Seat()
+             view.setContent {
+-                StudioTheme(reduceMotion = true) {
++                StudioTheme(dark = false, reduceMotion = true) {
+                     CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                         photosScreen(page, seat, PaintedPictures)
+                     }
+@@ -161,12 +263,7 @@ internal class PhotosScreenTest {
+     /** Whatever can be pressed under this name. */
+     private fun ComposeView.named(label: String) =
+         nodes().filter { node ->
+-            val texts =
+-                node.config
+-                    .getOrNull(SemanticsProperties.Text)
+-                    .orEmpty()
+-                    .map { it.text }
+-            SemanticsActions.OnClick in node.config && label in node.said() + texts
++            SemanticsActions.OnClick in node.config && label in node.said() + node.read()
+         }
+ 
+     private fun ComposeView.tiles(role: Role = Role.Button) =
+@@ -175,6 +272,28 @@ internal class PhotosScreenTest {
+             .flatMap { it.said() }
+             .filter { it.matches(Regex("""p\d+""")) }
+ 
++    private fun ComposeView.headings() =
++        nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.read() }
++
++    /** The dots of one thing on the page, column after column from the left. */
++    private fun ComposeView.drawn(label: String): List<List<Int>> {
++        val place = nodes().single { label in it.said() }.boundsInRoot
++        val sheet = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
++        val rows = place.top.toInt() until minOf(place.bottom.toInt(), height)
++        return (place.left.toInt() until place.right.toInt()).map { x -> rows.map { y -> sheet.getPixel(x, y) } }
++    }
++
++    /** How many dark dots lie in the last [corner] columns and rows of it. */
++    private fun ComposeView.ink(
++        label: String,
++        corner: Int,
++    ): Int =
++        drawn(label).takeLast(corner).sumOf { column ->
++            column.takeLast(corner).count { Color.luminance(it) < DARK }
++        }
++
++    private fun SemanticsNode.read() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
+     private fun ComposeView.said() = nodes().flatMap { it.said() }
+ 
+     private fun SemanticsNode.said() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+@@ -187,5 +306,7 @@ internal class PhotosScreenTest {
+         const val FAMILY = "family, 90 photos"
+         const val BIN = "Recently deleted, 1 photo"
+         const val BACK = "Back"
++        const val TILE = 90
++        const val DARK = 0.3f
+     }
+ }
+diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
+index efeebcc50..6c8d37507 100644
+--- a/config/unmounted-allow.txt
++++ b/config/unmounted-allow.txt
+@@ -6,7 +6,6 @@ ui/kit/src/main/kotlin/studio/ui/kit/layout/PhoneHinge.kt posture of a half-open
+ media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
+ tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
+ media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
+-sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
+ sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt S06's beginnings of an evening, walked by the tests of Phase 66 and by the season run of Phase 75.
+ surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
+ panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
+diff --git a/engine/src/main/kotlin/studio/engine/query/LockView.kt b/engine/src/main/kotlin/studio/engine/query/LockView.kt
+index 306909265..b466a6635 100644
+--- a/engine/src/main/kotlin/studio/engine/query/LockView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/LockView.kt
+@@ -7,10 +7,12 @@ import studio.engine.phone.Look
+ import studio.engine.phone.askedLock
+ import studio.engine.phone.belongsTo
+ import studio.engine.phone.looks
++import studio.engine.phone.phone
+ import studio.engine.phone.triedAt
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.script.model.ir.Target
++import studio.script.model.story.ExamTable
+ import studio.script.model.story.LockDef
+ import studio.script.model.story.LockPad
+ 
+@@ -19,7 +21,7 @@ public data class LockView(
+     val pad: LockPad,
+     /** What stands behind it: a phone has a lock screen of its own, a folder or an album has only the pad. */
+     val before: LockDef.Door,
+-    /** Story minutes that a wrong try takes from the examination. */
++    /** Story minutes that a wrong try takes. Zero where nobody counts them, as on the player's own phone. */
+     val minutes: Int,
+     /** The wrong codes of this lock, in the order in which they were tried. */
+     val tried: PersistentSet<String>,
+@@ -39,11 +41,16 @@ public fun TitleSession.lockView(frame: SessionState): LockView? =
+ internal fun SessionState.lockView(looks: List<Look>): LockView? {
+     val lock = askedLock() ?: return null
+     val index = interaction?.index ?: return null
++    val counted =
++        view.pack
++            ?.let(ExamTable.TABLE::of)
++            ?.of(phone)
++            ?.minutes != null
+     val tried = looks.filter { it.belongsTo(episode) }.mapNotNull { it.target.triedAt(lock) }
+     return LockView(
+         lock.pad.shown(),
+         lock.before,
+-        lock.minutes,
++        if (counted) lock.minutes else NONE,
+         tried.toPersistentSet(),
+         view.raw.pending
+             .attempt(index)
+diff --git a/engine/src/test/kotlin/studio/engine/phone/CustodyPageTest.kt b/engine/src/test/kotlin/studio/engine/phone/CustodyPageTest.kt
+index 0735a5524..46b7ed377 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/CustodyPageTest.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/CustodyPageTest.kt
+@@ -115,11 +115,13 @@ internal class CustodyPageTest {
+ 
+         val dear = sample.exam(minutes = 9).copy(cost = LookCost(chat = 8, paper = 8, picture = 8))
+         val later = listOf(2, 3).map { number -> played(sample.episode(dear, number = number)) }
+-        val other = log.map { it.copy(episode = 2, target = Target.File(AssetId("paper-of-two"))) }
++        val other =
++            log.map { it.copy(episode = 2, target = Target.File(AssetId("paper-of-two"))) } +
++                log.first().copy(episode = 2)
+         val now = CustodyPages(sample.title, log + other).finished(listOf(first) + later)
+         assertEquals(then, now.filter { it.episode == 1 })
+-        assertEquals(1, now.count { it.episode == 2 }, "The same thing in one examination is one line")
+-        assertEquals(sample.at(540), now.last().at)
++        // The same thing in one examination is one line, and the next one waits for the price that this phone has.
++        assertEquals(listOf(sample.at(540), sample.at(548)), now.filter { it.episode == 2 }.map { it.at })
+         val elsewhere = log.map { it.copy(season = "another") }
+         assertEquals(then, CustodyPages(sample.title, elsewhere + log).finished(listOf(first)))
+     }
+@@ -134,10 +136,12 @@ internal class CustodyPageTest {
+             rig.goOn(session)
+             session.intent(Intent.Look(session.state.value.playback, Target.Text("0000")))
+             rig.goOn(session)
+-            assertEquals(1, session.custody(session.state.value, sample.title).size)
++            val open = session.state.value
++            assertEquals(1, session.custody(open, sample.title).size)
+             assertEquals(emptyList(), rig.past(session), "It is not over yet")
+             rig.answer(session)
+             assertEquals(emptyList(), session.custody(session.state.value, sample.title), "The phone went back")
++            assertEquals(emptyList(), session.custody(open, sample.title), "Nor does an old frame bring it back")
+             val old = session.state.value
+             val then = rig.past(session)
+             assertEquals(listOf(Kind.WRONG_CODE to sample.at(540)), then.map { it.kind to it.at })
+@@ -233,6 +237,19 @@ internal class CustodyPageTest {
+         }
+     }
+ 
++    /** A picture that he saw in the files and in a message is called by its file. Nobody has taken a paper with a camera. */
++    @Test
++    fun aFileKeepsItsOwnNameAndAPaperHasNoMinuteOfACamera() {
++        for ((thing, taken) in listOf(sample.sheet to sample.at(542), sample.paper to null)) {
++            val sent = listOf(5, 7).map { AssetRef(thing.id.value, "image", placeholder = true, op = it) }
++            sample.open(sample.episode(art = sent, again = true)).use { time ->
++                time.perform(Intent.Look(time.director.state.value.playback, thing))
++                val line = time.director.custody(time.director.state.value, sample.title).single()
++                assertEquals(thing.id.value to taken, line.name to line.taken)
++            }
++        }
++    }
++
+     private fun SaveRig.answer(session: TitleSession) {
+         for (question in listOf(0, 1)) {
+             session.intent(Intent.Play(Input.Choose(question, 0)))
+diff --git a/engine/src/test/kotlin/studio/engine/query/LockViewTest.kt b/engine/src/test/kotlin/studio/engine/query/LockViewTest.kt
+index c35d3348d..4862dbc95 100644
+--- a/engine/src/test/kotlin/studio/engine/query/LockViewTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/LockViewTest.kt
+@@ -89,6 +89,20 @@ internal class LockViewTest {
+         }
+     }
+ 
++    /** The pad says what a mistake costs. Where the clock takes nothing it must not say that it does. */
++    @Test
++    fun aTryHasAPriceOnlyWhereSomebodyCountsTheMinutes() {
++        val prices =
++            listOf(sample.exam(minutes = 40), sample.exam(minutes = null), Exam(sample.own, 40)).map { exam ->
++                sample.open(sample.episode(exam, lock)).use { time ->
++                    time.director.state.value
++                        .lockView(emptyList())
++                        ?.minutes
++                }
++            }
++        assertEquals(listOf<Int?>(4, 0, 0), prices)
++    }
++
+     /** A folder on the player's own phone. Nobody counts his minutes there, but his tries are kept. */
+     @Test
+     fun aLockWithoutAnExaminationKeepsItsTriesToo() {
+@@ -140,6 +154,17 @@ internal class LockViewTest {
+         }
+     }
+ 
++    /** A line of the list that this pad cannot type would be a key without a lock. */
++    @Test
++    fun onlyWhatThePadCanTypeIsACode() {
++        sample.open(sample.episode(lock = lock)).use { time ->
++            val frame = time.director.state.value
++            val typed = listOf(ExamSample.RIGHT, "0000", "25", "25800", "abcd").map(Target::Text)
++            assertEquals(listOf(true, true, false, false, false), typed.map(frame::acceptsCode))
++            assertFalse(frame.acceptsCode(sample.paper))
++        }
++    }
++
+     /** The journal keeps the option. What the player typed is nowhere in it. */
+     @Test
+     fun aTypedCodeOpensTheLockAndAWrongOneIsHandedToTheScreen() {
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+index 39c47ee02..49c65435d 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+@@ -59,6 +59,9 @@ public object P58Words {
+     public const val MESSAGE: String = "photos.message"
+     public const val ARCHIVE_NONE: String = "photos.archive.none"
+ 
++    /** What the shell says for a tool whose question has no line of its own for a miss. */
++    public const val MISS: String = "tool.miss.unlock"
++
+     internal val words =
+         PhaseWords(
+             "photos.",
+@@ -80,6 +83,7 @@ public object P58Words {
+                     "कम से कम {count} बिंदु। समय नहीं गया",
+                     "At least {count} dots. No time lost",
+                 ),
++            MISS to Line("Galat code", "गलत कोड", "Wrong code"),
+             PAD_TRY to Line("Try karo", "आज़माओ", "Try"),
+             PAD_DELETE to Line("Hatao", "हटाओ", "Delete"),
+             PAD_CLEAR to Line("Mitao", "मिटाओ", "Clear"),
+diff --git a/sim/src/main/kotlin/studio/sim/ExamMoves.kt b/sim/src/main/kotlin/studio/sim/ExamMoves.kt
+index eda0ad372..889a9eb94 100644
+--- a/sim/src/main/kotlin/studio/sim/ExamMoves.kt
++++ b/sim/src/main/kotlin/studio/sim/ExamMoves.kt
+@@ -5,19 +5,23 @@ import kotlinx.serialization.json.intOrNull
+ import studio.engine.vm.Block
+ import studio.engine.vm.Input
+ import studio.engine.vm.Step
++import studio.engine.vm.Vm
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
++import studio.script.model.story.ExamTable
+ 
+ /**
+  * What a player can do with somebody else's phone besides answering: give it back unanswered when its time is over.
+  * The robot never looks at things, because no look can change the story. Codes, right and wrong, are targets like any other.
+  */
+-internal object ExamMoves {
+-    fun moves(
++internal object ExamMoves : MoveSource {
++    override fun moves(
+         pack: EpisodePack,
+         step: Step,
++        hand: Vm.Hand?,
+     ): List<Move<Input>> {
++        if (ExamTable.TABLE.of(pack) == null) return emptyList()
+         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return emptyList()
+         val option = pack.unanswered(index) ?: return emptyList()
+         val right = pack.interactions[index].options[option].result == ChoiceResult.RIGHT
+diff --git a/sim/src/main/kotlin/studio/sim/MoveSources.kt b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+index e1d663df3..21d5b8705 100644
+--- a/sim/src/main/kotlin/studio/sim/MoveSources.kt
++++ b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+@@ -13,6 +13,7 @@ internal object MoveSources {
+             // 56
+             // 57
+             // 58
++            ExamMoves,
+             // 59
+             // 60
+             // 61
+diff --git a/sim/src/test/kotlin/studio/sim/ExamMovesTest.kt b/sim/src/test/kotlin/studio/sim/ExamMovesTest.kt
+index c6188c2e0..8f49b95b0 100644
+--- a/sim/src/test/kotlin/studio/sim/ExamMovesTest.kt
++++ b/sim/src/test/kotlin/studio/sim/ExamMovesTest.kt
+@@ -6,6 +6,7 @@ import studio.engine.vm.Block
+ import studio.engine.vm.Input
+ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
++import studio.engine.world.Carry
+ import studio.engine.world.World
+ import studio.kernel.AppId
+ import studio.kernel.ContactId
+@@ -42,6 +43,7 @@ import studio.script.model.story.LockTable
+ import studio.script.model.story.StoryLine
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /** An episode with one locked phone, played by the robot in each of the ways a player can leave the lock. */
+ @Suppress("MagicNumber") // A made-up code, its place in the episode and the size of the campaign.
+@@ -108,7 +110,7 @@ internal class ExamMovesTest {
+         val robot =
+             Bot<Step, Input>(
+                 terminal = { if (it.block == Block.Ended) Stop.ENDED else null },
+-                valid = { step, rng -> VmMoves.valid(pack, step, rng) + ExamMoves.moves(pack, step) },
++                valid = { step, rng -> VmMoves.valid(pack, step, rng) },
+                 apply = { step, input, _ -> Vm.apply(pack, step.world, input).getOrNull() },
+             )
+         return robot.play(waiting, policy, Rng(seed))
+@@ -151,12 +153,50 @@ internal class ExamMovesTest {
+         assertEquals(0, left["FirstRight"])
+     }
+ 
++    /** Nobody names the source here. A run of the practice story knows it, and no other title draws anything new. */
++    @Test
++    fun aSeasonLetsTheMinutesRunOutAtTimes() {
++        val season = LocalSimulation.load("p58")
++        val journals = mutableListOf<List<Input>>()
++        val runs =
++            Campaign<World, Input>(season.episodes.size, { _, episode, run ->
++                if (episode ==
++                    1
++                ) {
++                    journals += run.journal
++                }
++            }) {
++                _,
++                episode,
++                previous,
++                policy,
++                rng,
++                ->
++                val pack = season.episodes[episode - 1]
++                val start = World.start(season.title, pack, previous?.result?.carry ?: Carry())
++                VmRun(pack, season.title.manifest.vocab).play(start, policy, rng)
++            }.run(400, 1, PolicyMix.alone())
++        assertEquals(emptyList(), runs.report.failures)
++        val over = journals.count { run -> run.any { it is Input.Timeout } }
++        val opened = journals.count { run -> run.none { it is Input.Timeout } }
++        System.out.appendLine("The minutes ran out in $over of ${journals.size} evenings")
++        assertTrue(over > 80 && opened > 40, "$over of ${journals.size}")
++    }
++
++    /** A clock belongs to the director, and without a borrowed phone nobody takes one back. */
++    @Test
++    fun aTitleWithoutABorrowedPhoneIsPlayedAsBefore() {
++        val plain = with(pack) { EpisodePack(header, ops, interactions, direction = direction - ExamTable.TABLE.name) }
++        assertEquals(emptyList(), ExamMoves.moves(plain, waiting, null))
++        assertEquals(1, ExamMoves.moves(pack, waiting, null).size)
++    }
++
+     /** The robot that plays well leaves the lock only where the writer means it to be left. */
+     @Test
+     fun leavingIsRightWhereTheWriterSaysSo() {
+         for ((option, right) in mapOf(0 to true, 2 to false)) {
+             val story = episode("onTimeout" to option)
+-            val move = ExamMoves.moves(story, Vm.run(story, World.start(title, story))).single()
++            val move = ExamMoves.moves(story, Vm.run(story, World.start(title, story)), null).single()
+             assertEquals(option to right, move.key?.option to move.right)
+         }
+     }
+@@ -165,7 +205,7 @@ internal class ExamMovesTest {
+     @Test
+     fun aQuestionWithoutAnAnswerForTheTimeCannotBeLeft() {
+         for (other in listOf(episode("missLimit" to 3), episode("onTimeout" to 2, "deadline" to 60))) {
+-            assertEquals(emptyList(), ExamMoves.moves(other, Vm.run(other, World.start(title, other))))
++            assertEquals(emptyList(), ExamMoves.moves(other, Vm.run(other, World.start(title, other)), null))
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
+index 0c5c753ee..a559cbf3e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
+@@ -35,6 +35,7 @@ import studio.ui.kit.components.Text
+ /** A lock as the player sees it: what the glass shows, what a mistake costs. The code is nowhere near it. */
+ internal data class PadFace(
+     val pad: LockPad,
++    /** Zero: nobody counts them, and nothing is said about a price. */
+     val minutes: Int,
+ )
+ 
+@@ -54,7 +55,8 @@ internal fun unlockPad(
+     val lamp = rememberLamp()
+     val feel = LocalHapticPlayer.current
+     val tick = Studio.haptics.tick
+-    val edit = { step: (PadState) -> PadState ->
++    // A key beats under the finger like every button. A stroke has no button, so each dot that it takes beats here.
++    val draw = { step: (PadState) -> PadState ->
+         change { old -> step(old).also { if (it.keys.size > old.keys.size) feel?.invoke(tick) } }
+     }
+     Column(
+@@ -65,11 +67,11 @@ internal fun unlockPad(
+         if (!state.pattern) entered(state)
+         price(face, state.slip)
+         if (state.pattern) {
+-            patternGrid(face.pad.marks, state, lamp, edit, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
++            patternGrid(face.pad.marks, state, lamp, draw, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
+         } else {
+-            digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
++            digitRows(face.pad.marks, lamp) { digit -> change { it.press(digit) } }
+         }
+-        padActions(state, edit) {
++        padActions(state, change) {
+             var attempt: PadTry? = null
+             change { newest -> newest.decided().also { attempt = newest.attempt() } }
+             (attempt as? PadTry.Send)?.let { send(it.code) }
+@@ -109,7 +111,7 @@ private fun price(
+         when (slip) {
+             PadTry.KnownWrong -> words.text(P58Words.PAD_KNOWN)
+             PadTry.TooShort -> words.text(P58Words.PAD_DOTS, "count" to LockPad.SHORTEST.toString())
+-            else -> words.text(P58Words.PAD_PRICE, "minutes" to face.minutes.toString())
++            else -> if (face.minutes > FREE) words.text(P58Words.PAD_PRICE, "minutes" to "${face.minutes}") else ""
+         }
+     val ink = if (slip == null) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
+     BasicText(
+@@ -191,6 +193,7 @@ private const val CLEAN = 0
+ private const val TOUCHED = 1
+ private const val SHARE = 1f
+ private const val SQUARE = 1f
++private const val FREE = 0
+ private const val PRICE_LINES = 2
+ private const val LAST_DIGIT = 9
+ private const val KEY_DP = 72
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/Hand.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/Hand.kt
+new file mode 100644
+index 000000000..5e49f82ab
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/Hand.kt
+@@ -0,0 +1,78 @@
++package studio.surfaces.unlock
++
++import android.os.SystemClock
++import android.view.MotionEvent
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.platform.ComposeView
++
++/** One hand on the glass, with one finger or two. */
++@Suppress("MagicNumber") // A stroke of four steps, 16 ms each.
++internal class Hand(
++    private val glass: ComposeView,
++) {
++    private val start = SystemClock.uptimeMillis()
++    private var step = 0
++    private var first = Offset.Zero
++    private var second: Offset? = null
++
++    fun down(at: Offset) = touch(MotionEvent.ACTION_DOWN) { first = at }
++
++    fun up() = touch(MotionEvent.ACTION_UP) {}
++
++    fun moves(
++        to: Offset,
++        other: Offset? = second,
++    ) {
++        val from = first
++        for (part in 1..4) {
++            touch(MotionEvent.ACTION_MOVE) {
++                first = from + (to - from) * (part / 4f)
++                second = other
++            }
++        }
++    }
++
++    fun second(
++        at: Offset,
++        action: Int,
++    ) {
++        touch(action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)) { second = at }
++        if (action == MotionEvent.ACTION_POINTER_UP) second = null
++    }
++
++    private fun touch(
++        action: Int,
++        change: () -> Unit,
++    ) {
++        change()
++        val at = listOfNotNull(first, second)
++        val event =
++            MotionEvent.obtain(
++                start,
++                start + 16L * step++,
++                action,
++                at.size,
++                Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = index } },
++                Array(at.size) { index ->
++                    MotionEvent.PointerCoords().apply {
++                        x = at[index].x
++                        y = at[index].y
++                        pressure = 1f
++                    }
++                },
++                0,
++                0,
++                1f,
++                1f,
++                0,
++                0,
++                0,
++                0,
++            )
++        try {
++            glass.dispatchTouchEvent(event)
++        } finally {
++            event.recycle()
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadGlassTest.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadGlassTest.kt
+new file mode 100644
+index 000000000..23848f4f9
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadGlassTest.kt
+@@ -0,0 +1,127 @@
++package studio.surfaces.unlock
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.story.LockPad
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.ViewFrames
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
++
++/** The pad on a small glass in large letters, and the lamp that passes over it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++@Suppress("MagicNumber") // Sizes in dp and moments in milliseconds.
++internal class PadGlassTest {
++    private val frames = ViewFrames()
++
++    /** In the app the tape leaves 497 dp of a glass of 360 x 568 in letters of twice their size, and the bars take up to 72. */
++    @Test
++    fun `every key keeps the size of a finger on the smallest glass with the largest letters`() {
++        for (language in listOf("en", "hi", "hi-Latn")) {
++            for (kind in LockPad.Kind.entries) {
++                val all = mutableMapOf<String, Rect>()
++                shown(kind, letters = 2f, language, still = true) { view ->
++                    frames.advance(64)
++                    for (node in view.pressable()) all[node.first] = node.second
++                }
++                assertEquals(if (kind == LockPad.Kind.DIGITS) 12 else 11, all.size, "$all")
++                val small = all.filterValues { it.width < 48f || it.height < 48f || it.bottom > HEIGHT || it.top < 0f }
++                assertEquals(emptyMap(), small, "$language $kind")
++            }
++        }
++    }
++
++    /** Whoever wants no motion sees the marks at once and at rest. For all others a light passes over them once. */
++    @Test
++    fun `the lamp passes over the glass, and without motion it has passed already`() {
++        val still = marks(still = true)
++        assertEquals(1, still.distinct().size, "$still")
++        val lit = marks(still = false)
++        assertNotEquals(lit.last(), lit.min(), "$lit")
++        assertEquals(still.last(), lit.last())
++        assertTrue(still.last() < 0.9f, "The mark stays to be seen")
++    }
++
++    /** How light the key 1 is, from the first frame to the last. Its mark is dark. */
++    private fun marks(still: Boolean): List<Float> {
++        val seen = mutableListOf<Float>()
++        shown(LockPad.Kind.DIGITS, letters = 1f, "en", still) { view ->
++            repeat(30) {
++                frames.advance(64)
++                val key = view.pressable().first { it.first.startsWith("1") }.second
++                val sheet = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
++                view.draw(Canvas(sheet))
++                seen += Color.luminance(sheet.getPixel(key.center.x.toInt() + 12, key.center.y.toInt()))
++            }
++        }
++        return seen
++    }
++
++    private fun ComposeView.pressable(): List<Pair<String, Rect>> {
++        val root = getChildAt(0) as RootForTest
++        root.measureAndLayoutForTest()
++        return root.semanticsOwner
++            .getAllSemanticsNodes(mergingEnabled = true)
++            .filter { SemanticsActions.OnClick in it.config }
++            .map { node ->
++                val said = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++                val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
++                (said + text.map { it.text }).joinToString() to node.boundsInRoot
++            }
++    }
++
++    private fun shown(
++        kind: LockPad.Kind,
++        letters: Float,
++        language: String,
++        still: Boolean,
++        look: (ComposeView) -> Unit,
++    ) {
++        val pattern = kind == LockPad.Kind.PATTERN
++        val state = PadState(pattern, if (pattern) LockPad.SHORTEST else 6)
++        val face = PadFace(LockPad(kind, 6, listOf(1, 4)), minutes = 10)
++        frames.mount { view ->
++            view.setContent {
++                StudioTheme(dark = false, reduceMotion = still) {
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of(language),
++                        LocalDensity provides Density(1f, letters),
++                    ) {
++                        Box(Modifier.fillMaxWidth().height(HEIGHT.dp)) {
++                            unlockPad(face, state, {}, {}, Modifier.fillMaxWidth().height(HEIGHT.dp))
++                        }
++                    }
++                }
++            }
++            look(view)
++        }
++    }
++
++    private companion object {
++        const val HEIGHT = 425
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadNamesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadNamesTest.kt
+index a81841283..6e31d010d 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadNamesTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadNamesTest.kt
+@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+@@ -42,11 +43,48 @@ internal class PadNamesTest {
+         assertEquals(listOf("Dot 2"), dots.filter { "2" in it })
+     }
+ 
++    /** His own pattern, for whoever cannot see the line. */
++    @Test
++    fun `a dot that belongs to the drawing says so`() {
++        val names = mutableListOf<String>()
++        shown(LockPad.Kind.PATTERN, listOf(1, 2)) { node ->
++            if (node.config.getOrNull(SemanticsProperties.Selected) == true) names += node.names()
++        }
++        assertEquals(listOf("Dot 1, with a mark", "Dot 2"), names)
++    }
++
++    /** How far he is and what became of his try come to the ear by themselves, without a search for them. */
++    @Test
++    fun `the count and the price speak when they change`() {
++        val said = mutableListOf<String>()
++        shown(LockPad.Kind.DIGITS, listOf(1)) { node ->
++            if (SemanticsProperties.LiveRegion in node.config) said += node.names()
++        }
++        assertEquals(listOf("1 of 4", "A wrong code takes 2 min"), said)
++    }
++
+     private fun pressable(kind: LockPad.Kind): List<String> {
++        val names = mutableListOf<String>()
++        shown(kind) { if (SemanticsActions.OnClick in it.config) names += it.names(written = false) }
++        return names.sorted()
++    }
++
++    private fun SemanticsNode.names(written: Boolean = true) =
++        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
++            config
++                .getOrNull(SemanticsProperties.Text)
++                .orEmpty()
++                .filter { written }
++                .map { it.text }
++
++    private fun shown(
++        kind: LockPad.Kind,
++        keys: List<Int> = emptyList(),
++        look: (SemanticsNode) -> Unit,
++    ) {
+         val pattern = kind == LockPad.Kind.PATTERN
+-        val state = PadState(pattern, if (pattern) LockPad.SHORTEST else 4)
++        val state = keys.fold(PadState(pattern, if (pattern) LockPad.SHORTEST else 4), PadState::press)
+         val face = PadFace(LockPad(kind, 4, marks), minutes = 2)
+-        var names = emptyList<String>()
+         frames.mount { view ->
+             view.setContent {
+                 StudioTheme(reduceMotion = true) {
+@@ -58,12 +96,7 @@ internal class PadNamesTest {
+             frames.advance(64)
+             val root = view.getChildAt(0) as RootForTest
+             root.measureAndLayoutForTest()
+-            names =
+-                root.semanticsOwner
+-                    .getAllSemanticsNodes(mergingEnabled = true)
+-                    .filter { SemanticsActions.OnClick in it.config }
+-                    .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
++            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).forEach(look)
+         }
+-        return names.sorted()
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
+index 8faa430b7..0dcc4c8da 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
+@@ -1,7 +1,11 @@
+ package studio.surfaces.unlock
+ 
+-import android.os.SystemClock
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
+ import android.view.MotionEvent
++import android.view.View
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.size
+@@ -27,10 +31,14 @@ import studio.script.model.Words
+ import studio.script.model.story.LockPad
+ import studio.script.model.words.P58Words
+ import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
+ import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.kit.tokens.HapticSpec
+ import studio.ui.testkit.ViewFrames
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /** Real fingers on the glass. The grid is 300 px wide, so a dot lies in the middle of each 100. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -100,6 +108,112 @@ internal class PadTouchTest {
+         }
+     }
+ 
++    /** The line goes with the finger. Lifted beside a dot it leaves nothing behind that points to one. */
++    @Test
++    fun `a lifted finger leaves only the line between the dots`() =
++        shown({ patternGrid(emptyList(), state, { 0f }, ::edit, Modifier.size(300.dp)) }) {
++            fun ink(at: Offset) = Color.luminance(drawn().getPixel(at.x.toInt(), at.y.toInt()))
++            val paper = ink(Offset(200f, 100f))
++            val hand = Hand(this)
++            hand.down(dot(1))
++            hand.moves(dot(2))
++            hand.moves(Offset(198f, 100f))
++            frames.advance(32)
++            assertTrue(ink(Offset(174f, 75f)) < paper, "The line reaches the finger")
++            hand.up()
++            frames.advance(32)
++            assertEquals(paper, ink(Offset(174f, 75f)))
++            assertTrue(ink(Offset(100f, 50f)) < paper)
++        }
++
++    /** A finger that covers the key feels it instead. */
++    @Test
++    fun `each digit is felt once and stands in its place, and Delete takes the last one`() {
++        val felt = mutableListOf<HapticSpec>()
++        val face = PadFace(LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes = 2)
++        state = PadState(pattern = false, length = 4)
++        shown({
++            CompositionLocalProvider(LocalHapticPlayer provides { felt += it }) {
++                unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize())
++            }
++        }) {
++            for (count in 1..4) {
++                touch("7")
++                assertEquals(count, felt.size)
++                assertEquals(count, filled(count))
++            }
++            touch("7")
++            assertEquals(4, filled(4))
++            touch(words.text(P58Words.PAD_DELETE))
++            assertEquals(listOf(7, 7, 7), state.keys.toList())
++        }
++    }
++
++    /** A stroke has no key, so each dot that it takes beats once under the finger. */
++    @Test
++    fun `each dot of a stroke is felt once`() {
++        val felt = mutableListOf<HapticSpec>()
++        shown({
++            CompositionLocalProvider(LocalHapticPlayer provides { felt += it }) {
++                val face = PadFace(LockPad(LockPad.Kind.PATTERN, LockPad.SHORTEST, emptyList()), minutes = 2)
++                unlockPad(face, state, ::edit, {}, Modifier.size(300.dp, 560.dp))
++            }
++        }) {
++            val dots = (1..3).map { dot -> nodes().single { "Dot $dot" in it.spoken() }.boundsInRoot.center }
++            Hand(this).run {
++                down(dots.first())
++                dots.drop(1).forEach { moves(it) }
++                up()
++            }
++            assertEquals(listOf(1, 2, 3), state.keys.toList())
++            assertEquals(3, felt.size)
++        }
++    }
++
++    @Test
++    fun `a pattern that is too short is told so, and Clear takes all of it`() {
++        val face = PadFace(LockPad(LockPad.Kind.PATTERN, LockPad.SHORTEST, emptyList()), minutes = 2)
++        shown({ unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize()) }) {
++            state = listOf(1, 2, 3).fold(state, PadState::press)
++            frames.advance(32)
++            assertEquals(true, attempt()())
++            frames.advance(32)
++            assertEquals(1, named(P58Words.PAD_DOTS).size)
++            state = listOf(1, 2, 3).fold(state, PadState::press)
++            frames.advance(32)
++            touch(words.text(P58Words.PAD_CLEAR))
++            assertEquals(emptyList(), state.keys.toList())
++        }
++    }
++
++    private fun View.drawn() = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
++
++    /** How many of the four places above the keys are dark. [count] of them is what a reader hears. */
++    private fun ComposeView.filled(count: Int): Int {
++        val said = words.text(P58Words.PAD_ENTERED, "count" to "$count", "length" to "4")
++        val row = nodes().single { said in it.spoken() }.boundsInRoot
++        val dots = drawn().run { (0..3).map { getPixel((row.left + 7 + 26 * it).toInt(), row.center.y.toInt()) } }
++        return dots.count { Color.luminance(it) < 0.3f }
++    }
++
++    /** With a finger. What a screen reader does with a key gives no beat of its own. */
++    private fun ComposeView.touch(name: String) {
++        val key = nodes().single { SemanticsActions.OnClick in it.config && name in it.spoken() }
++        Hand(this).run {
++            down(key.boundsInRoot.center)
++            frames.advance(32)
++            up()
++        }
++        frames.advance(200)
++    }
++
++    private fun SemanticsNode.spoken() =
++        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
++            config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
++    private fun ComposeView.nodes() =
++        (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
++
+     /** What the button Try does now. A quick hand presses the same one twice. */
+     private fun ComposeView.attempt(): () -> Boolean =
+         checkNotNull(
+@@ -112,9 +226,7 @@ internal class PadTouchTest {
+     /** Things that begin with these words, up to a number in them. */
+     private fun ComposeView.named(key: String): List<SemanticsNode> {
+         val name = words.text(key).substringBefore('{')
+-        return (getChildAt(0) as RootForTest)
+-            .semanticsOwner
+-            .getAllSemanticsNodes(mergingEnabled = true)
++        return nodes()
+             .filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { name in it.text } == true }
+     }
+ 
+@@ -127,8 +239,10 @@ internal class PadTouchTest {
+         play: ComposeView.() -> Unit,
+     ) = frames.mount { view ->
+         view.setContent {
+-            StudioTheme(reduceMotion = true) {
+-                CompositionLocalProvider(LocalStudioLexicon provides words) { Box(Modifier.fillMaxSize()) { page() } }
++            StudioTheme(dark = false, reduceMotion = true) {
++                CompositionLocalProvider(LocalStudioLexicon provides words) {
++                    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { page() }
++                }
+             }
+         }
+         frames.advance(64)
+@@ -143,74 +257,4 @@ internal class PadTouchTest {
+                 row * 100f + 50f,
+             )
+         }
+-
+-    private class Hand(
+-        private val glass: ComposeView,
+-    ) {
+-        private val start = SystemClock.uptimeMillis()
+-        private var step = 0
+-        private var first = Offset.Zero
+-        private var second: Offset? = null
+-
+-        fun down(at: Offset) = touch(MotionEvent.ACTION_DOWN) { first = at }
+-
+-        fun up() = touch(MotionEvent.ACTION_UP) {}
+-
+-        fun moves(
+-            to: Offset,
+-            other: Offset? = second,
+-        ) {
+-            val from = first
+-            for (part in 1..4) {
+-                touch(MotionEvent.ACTION_MOVE) {
+-                    first = from + (to - from) * (part / 4f)
+-                    second = other
+-                }
+-            }
+-        }
+-
+-        fun second(
+-            at: Offset,
+-            action: Int,
+-        ) {
+-            touch(action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)) { second = at }
+-            if (action == MotionEvent.ACTION_POINTER_UP) second = null
+-        }
+-
+-        private fun touch(
+-            action: Int,
+-            change: () -> Unit,
+-        ) {
+-            change()
+-            val at = listOfNotNull(first, second)
+-            val event =
+-                MotionEvent.obtain(
+-                    start,
+-                    start + 16L * step++,
+-                    action,
+-                    at.size,
+-                    Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = index } },
+-                    Array(at.size) { index ->
+-                        MotionEvent.PointerCoords().apply {
+-                            x = at[index].x
+-                            y = at[index].y
+-                            pressure = 1f
+-                        }
+-                    },
+-                    0,
+-                    0,
+-                    1f,
+-                    1f,
+-                    0,
+-                    0,
+-                    0,
+-                    0,
+-                )
+-            try {
+-                glass.dispatchTouchEvent(event)
+-            } finally {
+-                event.recycle()
+-            }
+-        }
+-    }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/UnlockPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/UnlockPluginTest.kt
+index 0db141c87..ca9fa635e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/unlock/UnlockPluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/UnlockPluginTest.kt
+@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+@@ -54,6 +56,7 @@ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
+ 
+ /** The mounted lock with a real session behind it. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -66,6 +69,9 @@ internal class UnlockPluginTest {
+     private val inHand = PhoneTurns(spare, ContactId("me"))
+     private val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
+ 
++    /** False: he has put the pad away. */
++    private var open by mutableStateOf(true)
++
+     private fun pack(
+         base: EpisodePack,
+         seized: Boolean,
+@@ -129,7 +135,7 @@ internal class UnlockPluginTest {
+                     ) {
+                         val frame by tool.session.state.collectAsState()
+                         Box(Modifier.fillMaxSize()) {
+-                            frame.interaction?.let {
++                            frame.interaction?.takeIf { open }?.let {
+                                 unlockSurface(tool.session).Surface(SurfaceRequest("unlock", it), host)
+                             }
+                         }
+@@ -163,14 +169,18 @@ internal class UnlockPluginTest {
+                     }
+             }
+ 
+-        fun says(text: String) =
+-            nodes().any { node ->
++        private fun written() =
++            nodes().flatMap { node ->
+                 node.config
+                     .getOrNull(SemanticsProperties.Text)
+                     .orEmpty()
+-                    .any { it.text == text }
++                    .map { it.text }
+             }
+ 
++        fun says(text: String) = text in written()
++
++        fun prices() = written().filter { "wrong code" in it }
++
+         fun tap(name: String) {
+             val node =
+                 nodes().first { node ->
+@@ -240,6 +250,36 @@ internal class UnlockPluginTest {
+             assertEquals(emptyList(), sent, "None of them was a code that the story knows")
+         }
+ 
++    /** The price stands there before he pays it, and only where somebody counts the minutes. */
++    @Test
++    fun `the pad says what a wrong code costs, and on his own phone nothing of a price`() {
++        play(seized = true) { assertEquals(listOf("A wrong code takes 4 min"), prices()) }
++        play { assertEquals(emptyList(), prices()) }
++    }
++
++    /** He puts the pad away, looks around and comes back. What he knew to be wrong he does not pay for again. */
++    @Test
++    fun `a code that was wrong before is still known when the pad comes back`() =
++        play(seized = true) {
++            fun trying(code: String): Int? {
++                type(code)
++                tryIt()
++                tool.time.advanceUntilIdle()
++                frames.advance(64)
++                return tool.session.examination(tool.state, tool.title)?.left
++            }
++            assertEquals(12, trying("0000"))
++            open = false
++            frames.advance(64)
++            open = true
++            frames.advance(64)
++            assertEquals("0 of 4", entered())
++            assertEquals(12, trying("0000"))
++            assertTrue(says(words.text(P58Words.PAD_KNOWN)))
++            assertEquals(1, told.size, "It was no second mistake")
++            assertEquals(8, trying("0001"))
++        }
++
+     @Test
+     fun `the next lock begins empty and hears nothing of the last`() =
+         play {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+index f5c5c25e2..2f5c385f2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+@@ -45,19 +45,17 @@ import studio.script.model.story.PhonesTable
+ import studio.script.model.words.P58Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.layout.safeTop
+-import studio.ui.phone.plugin.ImageSlot
+ import studio.ui.phone.shell.PageBackHandler
+ 
+ /**
+  * Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases.
+- * [images] draws the owner's wallpaper on the glass of a phone that is still shut. [cast] is everybody under the writer's
+- * name: the tape is not part of the phone, so it does not call anybody as this phone has saved him.
++ * [cast] is everybody under the writer's name: the tape is not part of the phone, so it does not call anybody as this phone
++ * has saved him.
+  */
+ @Composable
+ public fun examinedPhone(
+     session: TitleSession,
+     title: TitlePack,
+-    images: ImageSlot? = null,
+     cast: Cast = title.cast,
+     phone: @Composable () -> Unit,
+ ) {
+@@ -71,12 +69,8 @@ public fun examinedPhone(
+                 }
+             }
+         }
+-    val shut =
+-        remember(
+-            session,
+-            images,
+-            visit?.shut(title),
+-        ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
++    val owner = visit?.shut(title)
++    val shut = remember(session, owner) { owner?.let { ShutPhone(session, title, it) } }
+     CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
+         tapedPhone(session, title, visit, visit?.face(title, cast), phone)
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
+index 5fc7ec16c..5fa27e315 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
+@@ -25,7 +25,6 @@ import studio.engine.query.selectors
+ import studio.engine.session.TitleSession
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.Device
+-import studio.ui.phone.plugin.ImageSlot
+ import studio.ui.phone.shell.visibleTool
+ 
+ /** Somebody's phone that nobody has opened yet. Null: the shell draws its pages. */
+@@ -40,7 +39,6 @@ internal class ShutPhone(
+     private val session: TitleSession,
+     private val title: TitlePack,
+     private val owner: Device,
+-    private val images: ImageSlot?,
+ ) {
+     private var touched by mutableStateOf(false)
+ 
+@@ -55,7 +53,7 @@ internal class ShutPhone(
+         last = visit
+         val minute = visit?.now ?: frame.view.storyClock
+         val phone = remember(minute, rows) { StrangerPhone(title, owner, minute, visit?.exam?.previews == true, rows) }
+-        strangerLock(phone, images) {
++        strangerLock(phone) {
+             touched = true
+             wake()
+         }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
+index 7aa77c715..7467d98ac 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
+@@ -1,21 +1,15 @@
+ package studio.ui.phone.examine
+ 
+-import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Spacer
+-import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+-import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.unit.IntSize
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.query.ThreadRow
+ import studio.kernel.StoryInstant
+-import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.OpContext
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.Device
+@@ -29,8 +23,6 @@ import studio.ui.phone.notify.NoticeGroup
+ import studio.ui.phone.notify.NoticeStyle
+ import studio.ui.phone.notify.NoticeTarget
+ import studio.ui.phone.notify.rememberNoticeTheme
+-import studio.ui.phone.plugin.ImageSlot
+-import studio.ui.phone.plugin.PhoneImage
+ import studio.ui.phone.shell.PhoneTitle
+ import studio.ui.phone.shell.WallpaperLayer
+ import studio.ui.phone.shell.phoneWallpaperPalette
+@@ -65,13 +57,13 @@ internal fun StrangerPhone.notices(closed: String): PersistentList<NoticeGroup<N
+ @Composable
+ internal fun strangerLock(
+     phone: StrangerPhone,
+-    images: ImageSlot?,
+     touch: () -> Unit,
+ ) {
+     val closed = Studio.lexicon.text(P58Words.LOCK_CLOSED)
+     val screen = remember(phone, closed) { LockScreen(phone.minute, phone.notices(closed)) }
+     val book = remember(phone.title) { PhoneTitle(phone.title) }
+-    val theme = rememberNoticeTheme(book, remember(phone, images) { { picture(phone, images) } })
++    // The wall is the one that the shell has brought with this phone, or there would be two pictures of one wall.
++    val theme = rememberNoticeTheme(book, wall)
+     val style = remember(theme) { theme.lock.spoken() }
+     // A full stack may reach the date, never touch it.
+     lockSurface(screen, style, widgets = { Spacer(Modifier.height(Studio.dimens.space12)) }) { touch() }
+@@ -81,24 +73,5 @@ internal fun strangerLock(
+ private fun LockStyle<NoticeTarget>.spoken(): LockStyle<NoticeTarget> =
+     LockStyle(NoticeStyle(card.palette, card.icon) { "${it.sender}. ${it.preview}" }, heading, insertionMs, wallpaper)
+ 
+-@Composable
+-private fun picture(
+-    phone: StrangerPhone,
+-    images: ImageSlot?,
+-) {
+-    val asset = remember(phone) { phone.wallpaper() }
+-    if (asset == null || images == null) return wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked)
+-    BoxWithConstraints(Modifier.fillMaxSize()) {
+-        images.Image(asset, IntSize(constraints.maxWidth, constraints.maxHeight), Modifier.fillMaxSize(), null)
+-    }
+-}
+-
+-private fun StrangerPhone.wallpaper(): PhoneImage? {
+-    val id = device.profile?.run { lockWallpaper ?: wallpaper } ?: return null
+-    return title.assets[id.value]
+-        ?.takeIf {
+-            it.isNotBlank()
+-        }?.let { PhoneImage(AssetRef(id.value, "image", false, hash = it)) }
+-}
+-
++private val wall: @Composable () -> Unit = { wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked) }
+ private const val NONE = 0
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt
+index 067902c8a..32dafae2d 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt
+@@ -12,6 +12,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.Lexicon
++import studio.script.model.LexKeys
+ import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -31,6 +32,7 @@ import studio.ui.testkit.audit.readAloud
+ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
+ 
+ /** A miss in a tool: the author's line, then the word of the tool, then the word for all of them. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -43,6 +45,10 @@ internal class AnswerMissTest {
+         assertEquals("Not this one. Try another.", missed("bench", english))
+         val hinglish = Words.of("hi-Latn")
+         assertEquals(hinglish.text(P62Words.MISS), missed("bench", hinglish))
++        for (words in listOf("hi-Latn", "hi", "en").map(Words::of)) {
++            val said = missed("unlock", words)
++            assertNotEquals(words.text(LexKeys.TOOL_MISS_DEFAULT), said, "Nobody has looked for anything at a lock")
++        }
+     }
+ 
+     @Test
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneShotsTest.kt
+index 9402aaa6c..519388889 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneShotsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneShotsTest.kt
+@@ -1,6 +1,10 @@
+ package studio.ui.phone.examine
+ 
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Paint
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.graphics.asImageBitmap
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+@@ -9,6 +13,9 @@ import studio.script.model.Words
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.shell.LocalPhoneSets
++import studio.ui.phone.shell.PhoneSet
++import studio.ui.phone.shell.ShellCueOverrides
+ import studio.ui.phone.shell.StoryPhone
+ import studio.ui.testkit.Shot
+ import studio.ui.testkit.ShotConfig
+@@ -17,6 +24,7 @@ import kotlin.test.Test
+ /** What a player has in front of him when he takes a shut phone out of its bag, and when the story asks for its code. */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // A small painting.
+ class ShutPhoneShotsTest {
+     private val laidDown = listOf(Intent.Unlock())
+ 
+@@ -30,9 +38,32 @@ class ShutPhoneShotsTest {
+         for (look in looks) for (asked in listOf(false, true)) capture(look, asked)
+     }
+ 
++    /** The picture of its owner: a bright morning, on which the hour and the notice must still be read. */
++    @Test
++    fun wall() {
++        val large = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
++        for (look in listOf(ShotConfig.PhoneSmall, large)) capture(look, asked = true, name = "shut-wall", morning)
++    }
++
++    private val morning by lazy {
++        val picture =
++            Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).run {
++                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
++                val glass = Canvas(this)
++                glass.drawColor(0xFFF6E3B4.toInt())
++                glass.drawCircle(220f, 110f, 34f, paint.apply { color = 0xFFFFFFFF.toInt() })
++                glass.drawRect(0f, 260f, 300f, 400f, paint.apply { color = 0xFF6E9C6A.toInt() })
++                glass.drawRect(60f, 200f, 130f, 300f, paint.apply { color = 0xFFB5533C.toInt() })
++                asImageBitmap()
++            }
++        PhoneSet({ picture }, ShellCueOverrides(emptyMap()), { picture })
++    }
++
+     private fun capture(
+         look: ShotConfig,
+         asked: Boolean,
++        name: String = if (asked) "shut-asked" else "shut-laid-down",
++        walls: PhoneSet? = null,
+     ) {
+         val sample = ShutSample()
+         sample.session().use { time ->
+@@ -42,9 +73,12 @@ class ShutPhoneShotsTest {
+                 time.advanceUntilIdle()
+             }
+             val phone = sample.phone(time)
+-            Shot.capture(if (asked) "shut-asked" else "shut-laid-down", look) {
++            Shot.capture(name, look) {
+                 StudioTheme(dark = look.dark, reduceMotion = true) {
+-                    CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of("hi-Latn"),
++                        LocalPhoneSets provides walls?.let { { _ -> it } },
++                    ) {
+                         examinedPhone(time.director, sample.title) { StoryPhone(phone, { null }, {}, {}) }
+                     }
+                 }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneTest.kt
+index afd6df420..a34edc1bc 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutPhoneTest.kt
+@@ -1,10 +1,14 @@
+ package studio.ui.phone.examine
+ 
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
+ import androidx.activity.ComponentActivity
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.platform.ComposeView
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
+ import org.robolectric.android.controller.ActivityController
+ import org.robolectric.annotation.Config
+ import studio.engine.phone.examination
+@@ -13,6 +17,7 @@ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.ThreadId
+ import studio.script.model.Words
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ import studio.testkit.VirtualDirector
+ import studio.ui.kit.LocalStudioLexicon
+@@ -25,6 +30,7 @@ import studio.ui.phone.examine.ShutSample.Companion.INSIDE
+ import studio.ui.phone.examine.ShutSample.Companion.PAD
+ import studio.ui.phone.outside.isStillUnknown
+ import studio.ui.phone.settleShell
++import studio.ui.phone.shell.LocalPhoneSets
+ import studio.ui.phone.shell.StoryPhone
+ import studio.ui.phone.shellNodes
+ import studio.ui.phone.shellText
+@@ -80,7 +86,7 @@ internal class ShutPhoneTest {
+             touch()
+             assertTrue(PAD in view.shellText(), "The story went on to its question")
+             back()
+-            assertTrue(spoken().any { "Jo. New message" in it }, "It lies there as a notice")
++            assertTrue("Jo. New message" in spoken(), "It lies there as a notice, and promises no chat")
+             silent("a message")
+             touch()
+             view.tapShell(PAD)
+@@ -88,6 +94,52 @@ internal class ShutPhoneTest {
+             assertEquals(16, session.examination(state, title)?.left, "He has not opened the conversation")
+         }
+ 
++    /** The clock of that phone is the price of a mistake, and he sees it where he made the mistake. */
++    @Test
++    fun `a wrong code moves the hour on the glass`() =
++        play {
++            assertTrue("09:00" in spoken())
++            touch()
++            session.intent(Intent.Look(state.playback, Target.Text("0000")))
++            settle()
++            back()
++            assertTrue("09:04" in spoken(), "${spoken()}")
++        }
++
++    /** Its owner chose that picture. It fills the glass up to both edges, as on every phone. */
++    @Test
++    fun `the wall of its owner lies behind the glass`() =
++        play {
++            val sheet = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
++            view.draw(Canvas(sheet))
++            val row = listOf(EDGE, view.width / 2, view.width - EDGE).map { sheet.getPixel(it, view.height / 2) }
++            assertEquals(1, row.distinct().size, "$row")
++            assertTrue(row.first().run { Color.green(this) > Color.red(this) + 20 }, "It is the green of his wall")
++        }
++
++    /** The smallest glass, the largest letters, the tape and the question above it. What lies there is still whole. */
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-mdpi")
++    fun `in the largest letters the hour, the day and the notice stand whole on a small glass`() {
++        val before = RuntimeEnvironment.getFontScale()
++        RuntimeEnvironment.setFontScale(2f)
++        try {
++            play {
++                touch()
++                back()
++                val lying =
++                    listOf("09:00", "10 Feb 2024", "Jo. New message").map { said ->
++                        view.shellNodes().single { said in it.spoken() }
++                    }
++                assertEquals(lying.map { it.size.height.toFloat() }, lying.map { it.boundsInRoot.height })
++                val places = lying.map { it.boundsInRoot }
++                assertTrue(places.zipWithNext().all { (above, below) -> above.bottom <= below.top }, "$places")
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(before)
++        }
++    }
++
+     private inner class Glass(
+         val view: ComposeView,
+         val time: VirtualDirector<TitleSession, SessionState>,
+@@ -143,7 +195,10 @@ internal class ShutPhoneTest {
+             val phone = sample.phone(time)
+             withShellActivity({
+                 StudioTheme(reduceMotion = true) {
+-                    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of("en"),
++                        LocalPhoneSets provides { ShutSample.walls },
++                    ) {
+                         examinedPhone(session, title) { StoryPhone(phone, { null }, {}, {}) }
+                     }
+                 }
+@@ -155,3 +210,6 @@ internal class ShutPhoneTest {
+ 
+     private fun ActivityController<ComponentActivity>.back() = get().onBackPressedDispatcher.onBackPressed()
+ }
++
++/** Beside the case, whose edge is seen on the glass. */
++private const val EDGE = 8
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
+index 2bda0808c..41b7e2175 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
+@@ -1,10 +1,12 @@
+ package studio.ui.phone.examine
+ 
++import android.graphics.Bitmap
+ import androidx.compose.foundation.clickable
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+@@ -59,6 +61,8 @@ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.PhoneSet
++import studio.ui.phone.shell.ShellCueOverrides
+ import studio.ui.phone.shellNodes
+ import kotlin.test.assertTrue
+ 
+@@ -207,6 +211,13 @@ internal class ShutSample(
+     }
+ 
+     companion object {
++        /** What the app brings with that phone. The colour of the wall is nowhere else. */
++        val walls: PhoneSet =
++            Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).run {
++                eraseColor(0xFF2FC98C.toInt())
++                val picture = asImageBitmap()
++                PhoneSet({ picture }, ShellCueOverrides(emptyMap()), { picture })
++            }
+         const val CODE = "1407"
+         const val PAD = "Four empty places"
+         const val INSIDE = "Inside"
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockShotsTest.kt
+index 05e46edb5..4ddb4fea9 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockShotsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/StrangerLockShotsTest.kt
+@@ -51,7 +51,6 @@ class StrangerLockShotsTest {
+             CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
+                 strangerLock(
+                     StrangerSample.phone(List(count) { StrangerSample.row(it, 1 + it % 3) }, previews),
+-                    null,
+                 ) {}
+             }
+         }
