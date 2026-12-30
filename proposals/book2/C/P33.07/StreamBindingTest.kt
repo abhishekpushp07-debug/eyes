@@ -4,6 +4,7 @@ import studio.script.compiler.bind.*
 import studio.script.compiler.bind.StreamItem.*
 import studio.kernel.ContactId
 import studio.kernel.PlaceId
+import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.AppDef
 import studio.script.model.AppId
@@ -61,6 +62,37 @@ fun main() {
         captions: Set<Int> = setOf(2, 3, 5),
         effects: Map<Int, List<StreamEffect>> = mapOf(2 to listOf(LightsDown, WhiteOut, Cut))
     ) = bindStream("s", app, apps, listOf(opening) + ops.drop(1), words, 0, captions, effects, 4)
+    val apps = listOf(carrier)
+    val grammar = EventGrammar(apps)
+    fun opening(text: String, count: Long? = null, terms: StreamWords = words): Result<List<StreamCue>> {
+        val parsed = grammar.classify("${carrier.label} · $text")
+        check(parsed.kind == EventKinds.APP_NOTICE && parsed.fields["text"] == text)
+        val op = Op.Sys(SysEvent(parsed.kind, parsed.fields))
+        val source = listOf(ops[1], op)
+        return bindStream("s", app, apps, source, terms, 1, emptySet(), emptyMap()).map { stream ->
+            if (count != null && stream.cues.any { it.kind == Count }) {
+                check(terms.count(op.streamItem(apps)) == Stated(0, count))
+            }
+            stream.cues
+        }
+    }
+    val stated = listOf(StreamCue(1, Open), StreamCue(1, Count))
+    val ready = opening("Ready, 48 viewers", 48L).getOrThrow()
+    check(ready == stated) { "Expected $stated at notice, received $ready" }
+    check(opening("Ready. 61,204 viewers", 61_204L).getOrThrow() == stated)
+    check(words.count(Narration(listOf("First", "Ready, 48 viewers"))) == Stated(1, 48L))
+    for (bad in listOf("1, 234", "12 , 34", "1. 2", "− 2", "+ 2", "1/ 2")) {
+        check(opening("Ready, $bad viewers").getOrThrow() == listOf(StreamCue(1, Open)))
+    }
+    check(opening("Ready, 9223372036854775808 viewers").isFailure)
+    check(opening("1 viewers, 48 viewers").isFailure)
+    val punctuated = StreamWords("v.+", "chat")
+    for (next in listOf(" 49", ", 49", ". 9223372036854775808")) {
+        check(opening("48 v.+$next v.+", terms = punctuated).isFailure)
+    }
+    for (bad in listOf("1, 234", "1 234", ", 234")) {
+        check(opening("$bad 1", terms = StreamWords("1", "chat")).getOrThrow() == listOf(StreamCue(1, Open)))
+    }
     check(typed().getOrThrow() == stream)
     check(typed(captions = setOf(1)).exceptionOrNull()?.message == "BIND_STREAM_CAPTION_KIND")
     check(typed(captions = setOf(4)).exceptionOrNull()?.message == "BIND_STREAM_CAPTION_KIND")

@@ -46,8 +46,9 @@ class StreamWords(viewers: String, chat: String) {
     }
 
     private val number = Regex(
-        // Start at a field boundary. Never reinterpret an unsupported number's tail as a smaller count.
-        """(?:^|(?<=[\p{Ps}"])|(?<![\h\p{N}\p{Sm}\p{Pd}/,.])\h++)""" +
+        // After a complete count, \G accepts another field even when the viewers term ends in a sign.
+        """(?:^|(?<=[\p{Ps}"])|\G(?!^)[,.]?\h++|(?<=[\p{L}\p{M}][,.])\h++|""" +
+            """(?<![\h\p{N}\p{Sm}\p{Pd}/,.])\h++)""" +
             """([0-9]{1,3}(?:,[0-9]{3})++|[0-9]++)\h+""" +
             Regex.escape(viewers) + """(?![\p{L}\p{M}\p{N}_])"""
     )

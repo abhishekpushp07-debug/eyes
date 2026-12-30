@@ -41,6 +41,32 @@ DefaultGrammar.patch proposal runs only in that temporary copy. Literal question
 marks in labels are escaped separately so group-like characters cannot create
 a missing capture during EventRule field extraction.
 
+## Viewer count after punctuation
+
+Run from this folder with the same TECH and the isolated Java 21 / Kotlin
+2.5.0 library listed in [quotes/README.md](quotes/README.md) as LIB.
+
+```sh
+bash quotes/check.sh "$TECH" "$LIB"
+```
+
+The synthetic default grammar classifies `Frame.+ · Ready, 48 viewers`.
+Its Op.Sys at item 1 must yield Open and Count, with 48 at beat 0.
+To reproduce the missing Count, restore only StreamBinding.kt from
+C commit `8bf2ec19d68c35059b22fa30034c73b5017bd81d` in a disposable
+copy. The same command exits 1 with only Open. With the fix the main
+and all four quote tests pass. For the earlier quote-only comparison,
+use that commit's StreamBindingTest.kt on both sides.
+
+A comma or period after a letter or combining mark can introduce a
+space-separated count. Malformed groups, signs and fractions still
+supply no count. Overflow and two counts on one item fail binding.
+After a complete count the next field can follow even a literal term
+ending in punctuation. Both `48 v.+ 49 v.+` and `48 v.+, 49 v.+` fail
+for the term `v.+`. A numeric term alone cannot start that continuation.
+
+## Binding scope
+
 Use the overload taking AppDef and Op lists with already resolved op indices.
 The carrier must have one id match and an unambiguous display label. Its kind
 comes from AppDef. The opening event supplies the literal label and text.
