@@ -209,7 +209,8 @@ private class InterruptedRun(
             check(current.viewState.openThread == before.viewState.openThread)
             check(current.viewState.draft == before.viewState.draft)
             check(current.director.run { focus to locked } == before.director.run { focus to locked })
-            check(mountedPlace(checkpoint) == mounted) { "Mounted view changed during $action" }
+            val now = mountedPlace(checkpoint)
+            check(now == mounted) { "Mounted view changed during $action: $mounted, then $now" }
         }
         if (timeline != null) {
             timeline.latest()
