@@ -100,22 +100,6 @@ internal class PaperTitleTest {
         assertTrue(words("slip").any { "number 3864" in it }, "The number of the slip and of the pad are one")
     }
 
-    /** A wrong answer takes no paper away. Whoever gave one still sits at every table that comes after it. */
-    @Test
-    fun everyPaperStillLiesThereForWhoeverIsWrongEveryTime() =
-        played {
-            val tables =
-                List(FORMS.size) {
-                    val frame = director.state.value
-                    val prompt = assertNotNull(frame.interaction)
-                    val table = Papers.question(director, frame, prompt)?.form
-                    assertTrue(director.submitAnswer(frame, Input.Submit(prompt.index, wrong(prompt))) {})
-                    advanceUntilIdle()
-                    table
-                }
-            assertEquals(FORMS, tables)
-        }
-
     /** Silence after an answer sounds like a phone that has hung itself up. */
     @Test
     fun everyAnswerOfEveryTableIsAnswered() {
@@ -222,8 +206,6 @@ internal class PaperTitleTest {
     /** What the question of this form takes, by what it leads to. */
     private fun targets(form: String): Map<ChoiceResult, Target> =
         pack.interactions[FORMS.indexOf(form)].options.associate { it.result to it.targets.single() }
-
-    private fun wrong(question: InteractionView): Target = option(question, ChoiceResult.WRONG)
 
     /** What stands in his pin folder now. */
     private fun Played.pins(): Set<PinId> = runBlocking { director.selectors.pins.first() }.held

@@ -2,10 +2,10 @@
 T='titles/_fixtures/p59/'
 BASE=dict(s=T+'seasons/s1/e1.story',b=T+'seasons/s1/e1.bind.toml',f=T+'files.toml')
 t=[':sim:test','--tests','*PaperTitleTest']
+# A paper that only the right road shows is refused by the compiler itself (STORY_PAPER_NO_GROUND), so it needs no test here.
 G=[
 ('neighbours',t,[
  ('b','06 the number and the time are swapped','whatIsTouchedIsWhatTheAnswerSpeaksOf','at = "A parcel number"\ntargets = ["paper(pad, number)"]\n[[choice.option]]\nat = "A time"\ntargets = ["paper(pad, time)"]','at = "A parcel number"\ntargets = ["paper(pad, time)"]\n[[choice.option]]\nat = "A time"\ntargets = ["paper(pad, number)"]'),
- ('f','06 the last book comes only with the whole page','everyPaperStillLiesThereForWhoeverIsWrongEveryTime','doc = "night-book"\nvisibleFrom = "always"','doc = "night-book"\nvisibleFrom = "P02"'),
  ('s','06 a wrong answer is met with silence','everyAnswerOfEveryTableIsAnswered','- [x] A time => Wren: "A time alone could be anything."','- [x] A time'),
 ]),
 ('ink',t,[
