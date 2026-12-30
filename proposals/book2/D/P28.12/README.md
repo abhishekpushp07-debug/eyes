@@ -139,5 +139,8 @@ visibility or sending a stop. The fake-output checks cover all three cases.
 
 A confirmation must read the complete live Active receipt on each call.
 If another interval starts and pauses inside a lookup, the host can again
-look idle on the same grant. Only the director and monotonic journal
-revision can reject that earlier interval. Never reuse a cached approval.
+look idle on the same grant. Compare the identity of the pause before
+and after confirmation. A scoped listener and a supervisor resume both
+invalidate the old request on pause, even with an empty mix. The old
+request must send no start or stop and leave the grant alone. A fresh
+request still needs its own director approval and live journal revision.

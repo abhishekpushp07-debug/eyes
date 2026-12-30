@@ -293,6 +293,41 @@ class CallAudioTest {
         assertEquals(1, frames.count { it.blip == "connect" })
     }
 
+    @Test fun aFullListenerIntervalDuringConfirmationCannotLendItsSilenceToTheOldRequest() {
+        assertTrue(audio.select(incoming))
+        val first = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val held = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming, first))
+        lateinit var replacement: CallAudio.Listener
+        assertNull(audio.listenSelected(incoming, "bed", "line") {
+            replacement = requireNotNull(audio.listen(incoming, "bed", "line"))
+            audio.pause(incoming, replacement)
+        })
+        assertTrue(audio.canListen(incoming))
+        assertSame(held, path.current.value)
+        assertEquals(listOf("line", null, "line", null), frames.map { it.line })
+        val fresh = requireNotNull(audio.listen(incoming, "bed", "line"))
+        assertFalse(audio.pause(incoming, first))
+        assertFalse(audio.pause(incoming, replacement))
+        assertTrue(audio.listening(incoming, fresh))
+        assertEquals(1, frames.count { it.blip == "connect" })
+        assertSame(held, path.current.value)
+    }
+
+    @Test fun anUnscopedResumeAndPauseDuringConfirmationAlsoRetiresTheOldRequest() {
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.resumeConnected(incoming, null, null))
+        val held = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming))
+        assertNull(audio.listenSelected(incoming, null, null) {
+            assertTrue(audio.resumeConnected(incoming, null, null))
+            audio.pause(incoming)
+        })
+        assertEquals(listOf(CallMix(blip = "connect"), CallMix(), CallMix()), frames)
+        assertTrue(audio.canListen(incoming))
+        assertSame(held, path.current.value)
+    }
+
     @Test fun aNewListenerDuringConfirmationKeepsTheMixAndTheGrant() {
         assertTrue(audio.select(incoming))
         val old = requireNotNull(audio.listen(incoming, "bed", "line"))

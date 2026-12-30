@@ -58,6 +58,7 @@ class CallAudio(
     private var mix = CallMix()
     class Listener internal constructor()
     private var listener: Listener? = null
+    private var pauseStamp = Any()
 
     private inline fun change(block: () -> Boolean): Boolean {
         if (changing) return false
@@ -135,7 +136,9 @@ class CallAudio(
 
     /** Check the writer's selection and Active receipt before and after a new reservation. */
     fun listenSelected(call: CallOccurrence, bed: String?, line: String?, confirmed: () -> Boolean): Listener? {
-        if (!canListen(call) || !confirmed() || !canListen(call) ||
+        // A replacement can start and pause inside confirmed(), restoring the same silent mix and grant.
+        val before = pauseStamp
+        if (!canListen(call) || !confirmed() || pauseStamp !== before || !canListen(call) ||
             !resume(call) { start(call, bed, line, confirmed) }) return null
         return Listener().also { listener = it }
     }
@@ -160,6 +163,7 @@ class CallAudio(
         if (visible == show) return@change true
         visible = show
         if (!show) {
+            pauseStamp = Any()
             listener = null
             silence(selected)
         }
