@@ -77,6 +77,18 @@ class VideoIntakeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "strip"):
             intake.validate(data, "clip")
 
+    def test_strip_has_space_for_every_still(self):
+        for n, width, height in ((600, 4, 5), (601, 7, 3), (601, 3, 7)):
+            with self.subTest(n=n, width=width, height=height):
+                data = report(n=n)
+                strip = data["files"]["strip"]
+                strip.update(width=width, height=height)
+                intake.validate(data, "clip")
+                strip.update(width=width * height - 1, height=1)
+                with self.assertRaisesRegex(ValueError, "strip capacity"):
+                    intake.validate(data, "clip")
+        intake.validate(report("film"), "film")
+
     def test_exact_output_set(self):
         for name in ("poster", "360", "strip", "540"):
             data = report()

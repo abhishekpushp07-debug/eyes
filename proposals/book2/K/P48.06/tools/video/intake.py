@@ -98,8 +98,10 @@ def validate(data, kind):
     require(len(set(tracks)) == 1, "sizes disagree")
     if kind == "clip":
         n, fps, _ = tracks[0]
-        stills = files["strip"]["stills"]
+        strip = files["strip"]
+        stills = strip["stills"]
         require(stills == list(range(0, n, fps)) and all(type(i) is int for i in stills), "strip")
+        require(strip["width"] * strip["height"] >= len(stills), "strip capacity")
 
 
 def unique(pairs):
