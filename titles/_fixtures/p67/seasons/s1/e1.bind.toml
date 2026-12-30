@@ -50,7 +50,7 @@ id = "receipt"
 template = "typed"
 pages = ["""MILL ROAD COPY HOUSE
 Phone 40114
-14 Mar 2028   20:36
+14 Mar 2028   20:34
 1 old map, A1, scanned flat
 1 file sent to phone
 Paid in cash. No name given."""]
