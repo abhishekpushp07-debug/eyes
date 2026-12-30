@@ -69,7 +69,8 @@ class BatchSender(
         queue.reserveUsage(selection) ?: return
         val ready = window()
         val body = if (eligible(ready) && consent.state(Usage) === grant) queue.usageBody(selection) else null
-        if (body == null) {
+        // Terms can change during the final body read, after the reservation.
+        if (body == null || consent.state(Usage) !== grant) {
             queue.cancelUsage(selection)
             return
         }

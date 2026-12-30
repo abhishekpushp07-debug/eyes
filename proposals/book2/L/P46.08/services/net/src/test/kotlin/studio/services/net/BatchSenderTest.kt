@@ -22,6 +22,7 @@ object BatchSenderTest {
         var now = SendWindow(0L, online = true, handlingInput = false, openOrClosing = true, deletionPending = false)
         var status: Int? = 204
         var gate = UsageGate { it() }
+        var atRead: () -> Unit = {}
         var atGate: () -> Unit = {}
         var duringPost: () -> Unit = {}
         var daysDuringPost = 0
@@ -29,7 +30,7 @@ object BatchSenderTest {
         val settings = JournaledForgetSettings({ false }) {}
         val queue = settings.queue(object : QueueFile {
             private var data = byteArrayOf()
-            override fun read() = data.copyOf()
+            override fun read() = data.copyOf().also { atRead() }
             override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
             override fun reportCorruptSnapshot() = error("corrupt fixture")
         }) { day }
@@ -53,6 +54,33 @@ object BatchSenderTest {
 
     @JvmStatic
     fun main(args: Array<String>) {
+        for (retry in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            if (retry) {
+                status = null
+                sender.trigger()
+                check(bodies == listOf(1))
+            }
+            atGate = {
+                var reads = 0
+                atRead = {
+                    if (++reads == 2) words++ // Final body read after reservation.
+                }
+            }
+            triggerAt(700_000)
+            check(words == 2 && bodies.size == (if (retry) 1 else 0)) { "terms=$words bodies=$bodies" }
+            check(queue.pending(Usage).isEmpty())
+            check(queue.remembered() == if (retry) listOf(id(1)) else emptyList())
+            atGate = {}
+            atRead = {}
+            consent.grant(Usage, true)
+            enqueue(2)
+            status = 204
+            sender.trigger()
+            check(bodies.last() == 2)
+        }
+
         for (reply in listOf(200, 400)) with(Trial()) {
             consent.grant(Usage, true)
             enqueue(1)
@@ -310,6 +338,6 @@ object BatchSenderTest {
             }
             check(queue.pending(Usage).isEmpty())
         }
-        println("BatchSenderTest PASS 30 trials including withdrawal, deletion and replacement during post")
+        println("BatchSenderTest PASS including final-read changes, withdrawal, deletion and replacement during post")
     }
 }

@@ -64,3 +64,8 @@ The adapter must serialize transport and deletion, including late remote writes.
 Run the synchronous post inside P46.06 `withPost`. This lets P46.20 purge pending
 bodies immediately while keeping deletion pending through a late reply. The test
 uses P46.20 to verify deletion after a 204, 400, 500 or timeout.
+
+Change usage terms while reading the body after reserving its deletion ID.
+Before handing off bytes, check the captured grant again. Drop the first
+unsent reservation, but retain a reference for an earlier timed-out post.
+Neither path may dispatch the old report or delay the first fresh one.
