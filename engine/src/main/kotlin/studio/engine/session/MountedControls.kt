@@ -38,6 +38,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
         is Intent.CoachSeen -> withCoachSeen(intent)
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.KeepOrder -> withOrder(intent)
+        is Intent.Lay -> withLaid(intent)
         is Intent.Watch -> withWatched(intent)
         else -> withWriting(intent)
     }

@@ -5,6 +5,7 @@ import studio.engine.edit.saying
 import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.laid
 import studio.engine.vm.Input
 import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
@@ -25,6 +26,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -81,6 +83,18 @@ internal class OpenCase private constructor(
         val said = last as? Target.Against ?: world.grounds(pack, index, last) as? Target.Against
         val papers = last.table()?.items.orEmpty()
         return Cases.Table(said?.claim, papers.mapNotNull(::onTable).toPersistentList())
+    }
+
+    /** What the save keeps of this table. A file of last week may come a moment later, so nothing is judged here. */
+    fun kept(): Cases.Table? {
+        val things = frame.laid(index).ifEmpty { return null }
+        val said = things.first() as? Target.Against
+        val papers =
+            things.filter { it != said && it != Nothing }.mapNotNull { paper ->
+                val (thread, seq) = paper.messageRow() ?: return@mapNotNull paper
+                owner.visibleArgumentMessage(frame, thread, seq)
+            }
+        return Cases.Table(said?.claim, papers.distinct().toPersistentList())
     }
 
     private fun submissions(): List<Input.Submit> =

@@ -143,7 +143,10 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val looks: PersistentList<Look> = persistentListOf(),
-        /** Papers that lie on the case before they are handed in. */
+        /**
+         * What lies on a table before it is handed in, one part for each question. The first row of a part says whose
+         * table it is: a [Target.Pick] with the number of the question. The rows behind it belong to that tool.
+         */
         @IntroducedAt("1.4")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
