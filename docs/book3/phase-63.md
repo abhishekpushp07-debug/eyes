@@ -188,11 +188,12 @@ Done when:
 Builder B. Depends on: P63.08, P63.10, P63.19. Files: `titles/_fixtures/p63/**`, `sim/src/test/kotlin/studio/sim/SocialTitleTest.kt`
 
 Two episodes, invented people, dull names. A story at night that is gone by the next episode; a post whose comment is edited and one that is taken down; a reel
-with a clock in one frame; a list of who watched; a live room; three questions: a post, a frame of the reel as a proof, a name from the watchers.
+with a clock in one frame; a list of who watched; a live room; four questions: a post, a comment before
+its words were changed, a frame of the reel as a proof, a name from the watchers.
 Every question has a right answer with the story kept and with it lost.
 
 Done when:
-- [SIM] 2,000 runs of both episodes end, on every ending, with 0 faults; each of the three questions is answered right and wrong at least 50 times
+- [SIM] 2,000 runs of both episodes end, on every ending, with 0 faults; each of the four questions is answered right and wrong at least 50 times
 - [JVM] the robot that never keeps anything reaches the end
 
 ## P63.12 [U] docs: A look of our own
