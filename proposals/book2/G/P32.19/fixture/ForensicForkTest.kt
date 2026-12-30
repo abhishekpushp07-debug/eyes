@@ -33,7 +33,7 @@ internal class ForensicForkTest {
         }
         return ForensicMoves.inspect(pack, step, Rng(42), ForensicMoves.ListReasons(pack, reasons), { q, target ->
             q.options.indexOfFirst { it.targets.any { t -> t.matches(target) } }.takeIf { it >= 0 }
-        }) { ForensicMoves.View.Lanes(dots) }
+        }) { ForensicMoves.View.Lanes(it, dots) }
     }
 
     @Test fun listOnlyWrongAndBoundPointShareOneBudget() {
@@ -80,9 +80,36 @@ internal class ForensicForkTest {
         val approved = ForensicMoves.ListReasons(original, draft)
         draft.clear()
         fun moves(pack: EpisodePack) = ForensicMoves.inspect(pack, first, Rng(42), approved,
-            { _, _ -> null }) { ForensicMoves.View.Lanes(dots) }
+            { _, _ -> null }) { ForensicMoves.View.Lanes(it, dots) }
         assertNull(moves(publication("changed")))
         assertNull(moves(publication("first")))
         assertEquals(Input.Choose(0, 0), assertNotNull(moves(original)).moves.first().input)
+    }
+
+    @Test fun aRepeatedQuestionUsesOnlyTheRowsCapturedForThisStep() {
+        val question = InteractionDef(Presentation.TOOL, null, Resolution.COMMIT, "", null,
+            listOf(OptionDef("other"), OptionDef("dot", targets = listOf(point))))
+        val retry = first.copy(world = World(Pending(0, mapOf(0 to Attempt(setOf(0))))))
+        var forks = 0
+        val pack = EpisodePack(listOf(question)) { world, input ->
+            forks++
+            assertSame(retry.world, world)
+            Outcome.Ok(if ((input as Input.Submit).target == point) end else retry)
+        }
+        val reasons = ForensicMoves.ListReasons(pack, reason)
+        fun moves(step: Step, view: ForensicMoves.View) =
+            ForensicMoves.inspect(pack, step, Rng(42), reasons, { _, t -> if (t == point) 1 else null }) { view }
+        val source = dots.toMutableList()
+        val current = ForensicMoves.View.Lanes(retry, source)
+        source.clear()
+        assertNull(moves(first, current))
+        assertNull(moves(retry, ForensicMoves.View.Lanes(first, dots)))
+        assertNull(moves(retry.copy(), current))
+        assertNull(moves(retry, ForensicMoves.View.Lists(first, emptyList())))
+        assertEquals(0, forks)
+        val batch = assertNotNull(moves(retry, current))
+        assertEquals(listOf(OptionKey(0, 1)), batch.moves.mapNotNull { it.key })
+        assertTrue(batch.misses > 0)
+        assertEquals(batch.moves.size, forks)
     }
 }

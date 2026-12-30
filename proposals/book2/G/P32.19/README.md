@@ -51,3 +51,9 @@ pause schedules and campaigns still need host evidence.
 A list-only reason cannot substitute for a usable view. Invalid column sets and
 empty or mixed-day axes leave even approved targetless options unavailable. On a
 valid view each such option competes for a primary slot before extra aliases.
+
+Capture View.Lanes(step, dots) or View.Lists(step, columns) when the visible rows
+are produced. Return that capture from the callback. Do not retag cached rows
+with the callback argument. After any retry or restore, rebuild from the new Step.
+Even an equal copy can belong to a different visit. The simulator rejects a mismatch
+before resolving targets or applying any forks.

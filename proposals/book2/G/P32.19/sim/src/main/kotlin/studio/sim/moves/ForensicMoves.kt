@@ -140,8 +140,15 @@ internal class ForensicMoves(
     }
 
     sealed interface View {
-        class Lanes(val dots: Collection<StoryInstant>) : View
-        class Lists(val columns: List<List<Target>>) : View
+        val step: Step
+
+        class Lanes(override val step: Step, dots: Collection<StoryInstant>) : View {
+            val dots = dots.toList()
+        }
+
+        class Lists(override val step: Step, columns: List<List<Target>>) : View {
+            val columns = columns.map { it.toList() }
+        }
     }
 
     companion object {
@@ -173,7 +180,9 @@ internal class ForensicMoves(
             val reasons = listOnly.forQuestion(index)
             if (reasons.keys.any { question.options.getOrNull(it)?.targets?.isEmpty() != true }) return null
             val robot = ForensicMoves(index, question, tried, seed, reasons) { resolve(question, it) }
-            val batch = when (val rows = visible(step) ?: return null) {
+            val rows = visible(step) ?: return null
+            if (rows.step !== step) return null
+            val batch = when (rows) {
                 is View.Lanes -> robot.lanes(rows.dots)
                 is View.Lists -> robot.lists(rows.columns)
             }
