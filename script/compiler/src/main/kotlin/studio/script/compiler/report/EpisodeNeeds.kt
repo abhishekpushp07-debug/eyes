@@ -2,7 +2,6 @@ package studio.script.compiler.report
 
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
-import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.lower.routes
 import studio.script.compiler.lower.tagBody
 import studio.script.compiler.lower.toIr
@@ -16,10 +15,9 @@ import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.Present
 import studio.script.compiler.sem.StoryNote
-import studio.script.compiler.sem.Way
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.Presentation
-import kotlin.reflect.KClass
 
 /** The line of the script a need belongs to, which for a note is the line beside it, and the block that says how it plays. */
 internal class NeedPlace(
@@ -42,6 +40,7 @@ internal class EpisodeNeeds(
     private val grammar = EventGrammar(source.manifest)
     private val contexts =
         episode.ast?.let { ChoiceContext.resolve(it, tree.resolved.contexts) }.orEmpty() + overrides.routes(tree)
+    private val notes = NoteNeeds(episode)
     private val found = mutableListOf<PlacedNeed>()
 
     fun find(): List<Need> = placed().map { it.need }
@@ -58,8 +57,8 @@ internal class EpisodeNeeds(
         kind: NeedKind,
         name: String,
         ref: SourceRef,
-        bound: Boolean = ref in overrides.choices || picture(ref) != null,
-        place: NeedPlace = NeedPlace(ref, says(ref)),
+        bound: Boolean = ref in overrides.choices || overrides.picture(ref) != null,
+        place: NeedPlace = NeedPlace(ref, overrides.says(ref)),
     ) {
         // A table the compiler reads belongs to a phase that is here, so it needs no row in the list.
         val state = Abilities.state(kind, name)
@@ -67,15 +66,6 @@ internal class EpisodeNeeds(
         val need = Need(kind, name, episode.number, ref, plays, bound && plays == NeedState.Ready)
         found.add(PlacedNeed(need, place))
     }
-
-    /** The block that says how the thing at [item] plays. A question without targets has only a name for its tool. */
-    private fun says(item: SourceRef): SourceRef? {
-        val question = overrides.choices[item]?.takeIf { it.options.values.any { row -> row.targets.isNotEmpty() } }
-        return question?.block?.ref ?: picture(item)
-    }
-
-    private fun picture(ref: SourceRef): SourceRef? =
-        (overrides.pins[ref]?.block ?: overrides.art[ref]?.block ?: overrides.models[ref]?.block)?.ref
 
     private fun item(item: Item) {
         when (item) {
@@ -132,8 +122,10 @@ internal class EpisodeNeeds(
         val app =
             when (val place = tree.resolved.contexts[ref]) {
                 is Context.InThread -> {
-                    tree.resolved.threads.threads[place.id]
-                        ?.host
+                    val thread = tree.resolved.threads.threads[place.id]
+                    // A call has the whole phone. The app of the calls is only where he looks it up afterwards.
+                    if (thread?.kind == ThreadKind.CALL) return CALL
+                    thread?.host
                 }
 
                 is Context.InApp -> {
@@ -176,66 +168,11 @@ internal class EpisodeNeeds(
         note: StoryNote,
         item: SourceRef?,
     ) {
-        val (kind, name) = if (note is StoryNote.How) way(note.way) else notes[note::class] ?: return
+        val (kind, name) = notes.ability(note) ?: return
         val place = item ?: note.ref
-        val told = if (note is StoryNote.How) says(place) else overrides.choices[place]?.block?.ref ?: picture(place)
-        val bound = bound(note, place)
-        add(kind, name, note.ref, bound, NeedPlace(place, told.takeIf { bound }))
+        val bound = notes.bound(note, place)
+        add(kind, name, note.ref, bound, NeedPlace(place, notes.block(note, place).takeIf { bound }))
     }
-
-    private fun bound(
-        note: StoryNote,
-        place: SourceRef,
-    ): Boolean {
-        val question = overrides.choices[place]
-        return when (note) {
-            is StoryNote.Media -> picture(place) != null
-            is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
-            is StoryNote.Fuse -> question?.block?.get("deadline") != null
-            is StoryNote.NoAnswer -> question?.onTimeout != null
-            is StoryNote.How -> question != null && meets(question, note.way)
-            else -> false
-        }
-    }
-
-    private fun meets(
-        question: InteractionBinding,
-        way: Way,
-    ): Boolean =
-        when (way) {
-            is Way.Search -> question.block["tool"] == "search"
-            is Way.Film -> question.block["tool"] == "film"
-            is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
-            else -> question.options.values.any { row -> row.targets.isNotEmpty() }
-        }
-
-    private fun way(way: Way): Pair<NeedKind, String> =
-        when (way) {
-            is Way.Film -> {
-                NeedKind.FILM to "answer"
-            }
-
-            is Way.Thing -> {
-                NeedKind.NOTE to "how.object"
-            }
-
-            is Way.Search -> {
-                NeedKind.NOTE to
-                    if (way.within == null && way.finds == null) "how.search" else "how.search.exact"
-            }
-
-            Way.Call -> {
-                NeedKind.NOTE to "how.call"
-            }
-
-            Way.PhoneOrFace -> {
-                NeedKind.NOTE to "how.channel"
-            }
-
-            Way.Other -> {
-                NeedKind.NOTE to "how"
-            }
-        }
 
     private fun blocks() {
         val file = overrides.file ?: return
@@ -258,27 +195,11 @@ internal class EpisodeNeeds(
 
     private companion object {
         const val SCENE = "scene"
+        const val CALL = "call"
         const val UNKNOWN = "unknown"
 
         /** A question that starts like a tool of the title, `WORD · `, while the title has no tool of that word. */
         val toolWord = Regex("""^(\p{Lu}{3,}) · """)
-
-        /** THEN is for a person and AWAY END closes another note, so they ask for nothing. */
-        val notes: Map<KClass<out StoryNote>, Pair<NeedKind, String>> =
-            mapOf(
-                StoryNote.Phone::class to (NeedKind.PHONE to "change"),
-                StoryNote.Away::class to (NeedKind.PHONE to "away"),
-                StoryNote.Same::class to (NeedKind.PHONE to "same"),
-                StoryNote.Seen::class to (NeedKind.NOTE to "seen"),
-                StoryNote.Locked::class to (NeedKind.NOTE to "locked"),
-                StoryNote.RealTime::class to (NeedKind.NOTE to "realtime"),
-                StoryNote.Draft::class to (NeedKind.NOTE to "draft"),
-                StoryNote.Fuse::class to (NeedKind.NOTE to "fuse"),
-                StoryNote.NoAnswer::class to (NeedKind.NOTE to "silence"),
-                StoryNote.Media::class to (NeedKind.NOTE to "media"),
-                StoryNote.Hint::class to (NeedKind.NOTE to "hint"),
-                StoryNote.Ticks::class to (NeedKind.NOTE to "ticks"),
-            )
 
         /** The blocks of a binding file that bring something of their own. The others describe a line of the script. */
         val blocks =

@@ -1,0 +1,29 @@
+The 27 breaks that their own class did not notice. All are noticed since 30 December 2026: the untouched code with the switches in was green, then each
+break ran alone and one test was red. sw.py puts them in as switches again (it writes Brk.kt, delete that afterwards; 101 to 112 break NoteNeeds.kt and
+WaitsFor.kt). near.sh is the older list of neighbours.
+
+NOTICED BY ANOTHER CLASS, no new test (10)
+ 1  markedWordsAreReadWithTheirSigns                          6  everyNearlyRightAnswerIsRefusedWithAForm
+13  aPlaceInAPictureAWordAMomentAndALineAreBound             16  aClipNobodyHasWarnsAtItsLineAndStopsARelease
+17  aFileNobodyHasIsRefusedAsInFile                          18  both of the last two
+26  TitleWalkerTest.ignoresLinksToFilesAndDirectoriesOutsideTheTitle
+48  49  54  SayModeTest.wholeQuotesAreSpeechAndEverythingElseIsAnAct
+A TEST WAS WRITTEN (17)
+P51.03  31 SeasonRulesTest.aRuleThatIsStillToBeWrittenStopsNobodyElses
+P51.06  12 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks (a row)
+P51.08  59 60 62 MediaTagsTest.aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot
+P51.10  19 StoryAssetsTest.aRecordingThatIsSentAndPointedIntoIsAskedForOnce   23 .aPictureThatIsNamedLikeTheFilmDoesNotPassForIt (a line)
+P51.12  66 NeedsTableTest.twoPicturesOfOneLineNameItOnce   74 .aWordThatIsBoundAsACardIsNoToolThatIsMissing   75 .anObjectToTurnStandsOnThePageWithItsLine
+        68 69 WaitsForTest.whatIsBoundAndPlaysIsNotWarnedOf   71 NoteNeedsTest.aFilmIsAnsweredByAFilmOnly   72 .whatTheMessageSaysToTypeIsEnough
+        86 WaitsForRowsTest.aRowOfAnotherSeasonSaysNothingOfThisOne (its row stood at a line that met nothing in either season)
+P51.23  33 ContinuityTest.anOwnerWhoWritesOnAPhoneThatAGuestHasIsFound (a case)   36 .aTimeToldAboutACallThatItsOwnLineContradictsIsFound (a case)
+
+SEEN ON THE WAY, read in the code, not proved by a run
+- StoryAssets.kt, answers(): in the older blocks every text counts as an answer, also hints, alt and missLine. hints = ["Which thing(s) did he move?"]
+  asks for a film "s" and would stop a release. Mend: only what stands under "targets" counts.
+- AssetManifest strays: Thumbs.db and desktop.ini, which Windows writes by itself into assets/, are an ERROR for the writer. Mend: beside records in TitleWalker.
+- hand = "call" is refused without an app of kind "calls" (CallBinding), and a release refuses that app (AppKinds, P64.17). Until P64.17 is joined
+  nobody can release a story in which the player places a call, although chip and receiver do it without the app.
+- A question on a card with a deadline: FuseLine is drawn only in a chat, a call and the hearing. On a card the time seems to run unseen (S10).
+- "# LOCKED: .., opens in chapter 5": a [[lock]] can only ask in its own chapter, so a folder that opens later is built by no pocket of 58.
+  The notes DRAFT and SEEN are read by nobody, and no pocket of Book 3 brings them.

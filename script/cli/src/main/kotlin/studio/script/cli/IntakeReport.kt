@@ -9,6 +9,7 @@ import studio.script.compiler.check.RuleResult
 import studio.script.compiler.report.Need
 import studio.script.compiler.report.NeedKind
 import studio.script.compiler.report.NeedState
+import studio.script.compiler.report.unsaid
 import studio.script.compiler.report.words
 
 /** For the writer. It starts with what to do and prints fixed sentences, chapters and lines, never a word of the story. */
@@ -36,7 +37,9 @@ internal fun intakePage(intake: Intake): String =
             "What",
             intake.waiting().map { (need, phase) -> "${need.known()} (phase $phase)" to need.spot() },
         )
-        table("These play", "What", intake.playing().map { it.known() to (it.episode to NONE) })
+        val (unsaid, playing) = intake.playing().partition { it.unsaid }
+        table(UNSAID, "What", unsaid.map { it.known() to it.spot() })
+        table("These play", "What", playing.map { it.known() to (it.episode to NONE) })
         chapters(intake.chapters)
     }
 
@@ -199,6 +202,7 @@ private fun LooseChapter.json() =
 
 private const val TOOL_WORDS =
     "Is one of the prompts a tool the phone has? Then name its word in RULES.md, as in `Tools: FIND search, CLOCK clock`."
+internal const val UNSAID = "These play as plain text until a binding says how, see docs/bindings/needs.md"
 private const val NONE = 0
 private const val SINGLE = 1
 internal val pageJson = Json { prettyPrint = true }

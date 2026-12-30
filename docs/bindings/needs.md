@@ -3,7 +3,23 @@
 You may leave this file out while you write. A thing the studio cannot do yet, an answer inside a film for example, plays as plain text: the
 question with its answers as a list. The same happens when the studio can do it and no binding says how, or when a binding names a tool
 and no answer in it has a target, so that there is nothing to find. (An `action` with nothing to touch cannot be answered at all: that is told apart.) It never stops the story, and it never stops your evening: each kind
-of thing is named once, with the phase that brings it. **A release waits for all of them**, each at its line.
+of thing is named once, with the phase that brings it or with what to type. **A release waits for all of them**, each at its line.
+
+What the studio can do and only a binding can say. The first column is the name on the page, the second is what you type in `eNN.bind.toml`:
+
+| What | What you type |
+|---|---|
+| an answer inside a film | `tool = "film"` in its `[[choice]]`, with targets |
+| a question that runs out | `deadline = 12` in its `[[choice]]` |
+| a hint | `hints = ["..."]` in its `[[choice]]` |
+| by phone or face to face | `tool = "channel"` in its `[[choice]]`, with targets |
+| an answer on an object | `targets = ['hotspot(...)']` in its `[[choice.option]]` |
+| an answer by searching | `tool = "search"` in its `[[choice]]`, with targets |
+| a search in one paper, or with a stated number | `tool = "search"` in its `[[choice]]`, with targets |
+| a lock that opens in this chapter | a `[[lock]]` |
+| the file for a picture, sound or film | an `[[art]]` for a message, a `[[pin]]` or `[[model]]` for a paper |
+| a stretch in real time | `realtime = { until = "21:15" }` in a `[[stage]]` at its first line |
+| what silence means | `onTimeout = true` in the `[[choice.option]]` that silence is |
 
 Write a row when you have decided something:
 
@@ -36,13 +52,13 @@ What the studio says when a row is wrong. Only the first of them holds a release
 - `text` stands here without `why` or `by`. The row is named and not its places, so there is one line to mend.
 - Two rows say how the same thing is met. The second is named, with the line of the first.
 - `later` or `text` stands here while a binding file says already how the thing plays. Take one of the two out.
-- `binding` stands here and there is no binding. The line of the script that lacks it is named.
+- `binding` stands here and there is no binding. The line of the script that lacks it is named, with what to type.
 - `later` stands here and the phase has come. Write the binding, or `text` if you like it as it is.
 - The thing plays by now and nothing is missing. The row can go.
 - The story asks for nothing of this name, or not at this line. The nearest name is shown.
 
 A question may be bound before its phase has come. Its answers are then open as a list from the start, because no hand can use the tool yet.
-The release waits for the phase all the same.
+The release waits for the phase all the same. If it shall go out before, take the binding out and write a row with `text`.
 
 The first two titles were out before this rule, and nobody but their writer may touch them. What was found in them then, 21 findings, stands in
 `known-findings.tsv` of the compiler, each with the sum of its chapter, its code and its line. A release prints them ("Known before the rule") and
@@ -61,6 +77,7 @@ shorter: a new finding gets a binding or a row with a reason, never a line there
    "note how.call"` is `what = "the player places the call"`, the words of the page. For `beats = 2` write two rows with their `at`: a beat that comes later has
    none and is asked about again.
 5. S13: `NeedsClosed.open(season, needs, 5..8)` is the list of rule 1 for the files of these episodes. The three words of a reason are kept.
-6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase. Only what no
-   binding can say (`ALONE` in `WaitsFor.kt`: a tick, a folder that opens later) is done with that. If a note of yours needs a key of its own, say so in
-   `EpisodeNeeds.bound`, or a release waits for a binding that nobody can write.
+6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`, and write in its last column what the writer types. From then on an
+   unbound one is open without a phase. Only what no binding can say (`ALONE` in `WaitsFor.kt`: a tick, a draft) is done with that. If a note of
+   yours needs a key of its own, say so in `NoteNeeds.bound`, or a release waits for a binding that nobody can write. `AbilitiesOnThePhoneTest`
+   wants the place that draws it and a test in which it plays.

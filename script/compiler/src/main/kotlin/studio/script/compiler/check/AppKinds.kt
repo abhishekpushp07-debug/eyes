@@ -27,7 +27,7 @@ internal fun appKinds(
     val apps = source.manifest.apps
     val built =
         Abilities.rows
-            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name != NO_APP }
+            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name !in NO_APP }
             .map { it.name }
     val strange =
         apps.withIndex().filter { it.value.kind !in built }.map { (index, app) ->
@@ -54,6 +54,6 @@ internal fun appKinds(
     return strange + Problem(ProblemCode.STORY_NEED_OPEN, severity, message, source.ref("id"))
 }
 
-/** A scene outside the phone has a heading like an app, and no icon. */
-private const val NO_APP = "scene"
+/** A scene outside the phone and a call on the line have a heading like an app, and no icon. */
+private val NO_APP = setOf("scene", "call")
 private const val PHOTOS = "photos"
