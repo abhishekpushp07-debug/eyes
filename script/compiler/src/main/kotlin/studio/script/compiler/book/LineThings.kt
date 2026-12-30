@@ -9,6 +9,7 @@ import studio.script.compiler.check.Fact
 import studio.script.compiler.check.PaperSources
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.Source
+import studio.script.compiler.check.clock
 import studio.script.compiler.check.guard
 import studio.script.compiler.check.place
 import studio.script.compiler.check.printed
@@ -21,6 +22,8 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
 import studio.script.model.story.EndingTable
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable
@@ -62,6 +65,12 @@ internal class LineThings(
     private val player = input.source.player
     private val files = input.source.fileDeclarations().getOrNull()
     private val papers = PaperSources(input.tree, input.episodes, files)
+    private val edits =
+        episode.tables
+            .of(EditTable.TABLE)
+            ?.value
+            ?.edit
+            .orEmpty()
 
     /** What the writer says of a message replaces what the message says by itself. */
     fun all(): List<LineThing> {
@@ -125,9 +134,8 @@ internal class LineThings(
             val chat = thread
             when {
                 chat == null -> emptyList()
-                op is Op.Say -> listOfNotNull(said(op, chat, passed(pc)))
                 op is Op.Ask -> replies(op, chat, passed(pc))
-                else -> emptyList()
+                else -> listOfNotNull(said(op, chat, passed(pc)))
             }
         }
     }
@@ -145,19 +153,40 @@ internal class LineThings(
             val taken = if (stray) way else Source(chosen, way.place, way.guard)
             def.options[index]
                 .outcome
-                .filterIsInstance<Op.Say>()
                 .mapNotNull { said(it, thread, taken, stray) }
         }
     }
 
     private fun said(
-        op: Op.Say,
+        op: Op,
         thread: ThreadId,
         way: Source,
         stray: Boolean = false,
     ): LineThing? {
-        val at = op.at ?: input.tree.resolved.times[episode.sources.refs[way.place.op]] ?: return null
-        return message(Target.Message(thread, op.body.printed()), op.from, at, listOf(way), stray)
+        val at = op.clock ?: input.tree.resolved.times[episode.sources.refs[way.place.op]] ?: return null
+        val (by, words) = spoken(op, way.place.op) ?: return null
+        return message(Target.Message(thread, words), by, at, listOf(way), stray)
+    }
+
+    /**
+     * Whoever changes a message later speaks a second time: kept then, it has the new words and that minute. Whose it was
+     * says the table of changes, or the line itself.
+     */
+    private fun spoken(
+        op: Op,
+        pc: Int,
+    ): Pair<ContactId, String>? {
+        if (op is Op.Say) return op.from to op.body.printed()
+        val change = (op as? Op.Sys)?.event?.takeIf { it.kind == Edit.EDITED } ?: return null
+        val row = edits.find { it.at.pc == pc && it.of.episode == question.episode }
+        val by =
+            (row?.let { episode.pack.ops[it.of.pc] } as? Op.Say)?.from
+                ?: change.fields["who"]?.let {
+                    input.source.cast
+                        .resolve(it.trim())
+                        ?.id
+                }
+        return change.fields[Edit.WORDS]?.let { words -> by?.to(words) }
     }
 
     /** It vouches for whoever sent it, and for nobody he knows when the phone shows him no name. */
