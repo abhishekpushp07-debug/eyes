@@ -218,4 +218,58 @@ class AppTonesTest {
         assertEquals(listOf(Sounds.notify), sounds)
         assertEquals(listOf(NoticeHaptic.SOFT), pulses)
     }
+
+    private fun Arrival.at(seq: Int, part: Int = 0) = copy(order = (seq.toLong() shl Int.SIZE_BITS) + part)
+
+    @Test fun restartInsideResolutionLetsTheFirstNewRowRingDespiteTheOldHighOrder() {
+        val session = assertNotNull(AppTones.create(1, stranger = Sounds.call).getOrNull())
+        val previous = assertNotNull(session.resumePlayback(4, 9, 0, sounds::add, pulses::add))
+        lateinit var current: AppTones.Live
+        previous.arrive(4, chat.at(10), 0) {
+            previous.interrupt()
+            current = assertNotNull(session.resumePlayback(5, 0, 0, sounds::add, pulses::add))
+            default
+        }
+        previous.arrive(4, chat.at(100), 1) { error("retired listener") }
+        assertTrue(sounds.isEmpty() && pulses.isEmpty())
+        val first = message.at(1).copy(fresh = true)
+        current.arrive(5, first, 1) { default }
+        current.arrive(5, first, 2) { error("duplicate stranger") }
+        assertEquals(listOf(Sounds.call), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun restartInsideSoundDropsOldPulseAndStaleFramesWithoutRefillingTheBudget() {
+        val session = tones(1)
+        lateinit var current: AppTones.Live
+        val previous = assertNotNull(session.resumePlayback(6, 8, 0, {
+            sounds += it
+            current = assertNotNull(session.resumePlayback(7, 1, 3, sounds::add, pulses::add))
+        }, pulses::add))
+        previous.arrive(6, chat.at(9), 0) { default }
+        assertTrue(pulses.isEmpty())
+        current.arrive(6, chat.at(100), 1) { error("stale high order delivered on new listener") }
+        current.arrive(7, message.at(3, Int.MAX_VALUE), 2) { error("last restored part") }
+        current.arrive(7, message.at(4), 999) { default }
+        assertEquals(listOf(Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+        current.arrive(7, message.at(4, 1), 1000) { default }
+        assertEquals(listOf(Sounds.notify, Sounds.receive), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun samePlaybackRewindAndLateOlderResumeCannotReopenHistoryOrReplaceTheLiveListener() {
+        val session = tones()
+        val old = assertNotNull(session.resumePlayback(3, 7, 4, sounds::add, pulses::add))
+        old.arrive(3, chat.at(7, 3), 0) { error("already revealed") }
+        old.arrive(3, chat.at(8, 1), 0) { cues.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.SILENT) }
+        old.interrupt()
+        val current = assertNotNull(session.resumePlayback(3, 2, 0, sounds::add, pulses::add))
+        current.arrive(3, chat.at(8, 1), 1) { error("replayed after rewind") }
+        assertNull(session.resumePlayback(2, 200, 0, sounds::add, pulses::add))
+        assertTrue(sounds.isEmpty() && pulses.isEmpty())
+        current.arrive(3, chat.at(8, 2), 2) { default }
+        assertEquals(listOf(Sounds.notify), sounds)
+        assertEquals(listOf(NoticeHaptic.SOFT), pulses)
+    }
 }

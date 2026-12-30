@@ -26,10 +26,30 @@ internal class AppTones private constructor(
     )
 
     private val attempts = ArrayDeque<Long>()
+    private var playback: Long? = null
     private var lastOrder = -1L
     private var active: Live? = null
 
-    /** Skip history up to and including the host's latest already revealed order. */
+    /** Capture one session snapshot on return. A delayed resume must not replace a newer playback. */
+    fun resumePlayback(
+        playback: Long,
+        revealed: Int,
+        restoredThrough: Int,
+        sound: (String) -> Unit,
+        haptic: (NoticeHaptic) -> Unit,
+    ): Live? {
+        val previous = this.playback
+        if (previous != null && playback < previous) return null
+        if (previous != playback) {
+            this.playback = playback
+            lastOrder = -1L
+        }
+        // The phone packs each notice as a source sequence and a zero-based part.
+        val through = (maxOf(revealed, restoredThrough).toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
+        return resume(through, sound, haptic)
+    }
+
+    /** For a single stream with an already packed inclusive boundary. */
     fun resume(
         through: Long,
         sound: (String) -> Unit,
@@ -51,8 +71,12 @@ internal class AppTones private constructor(
         private fun current(arrival: Arrival) = active === this && lastOrder == arrival.order
 
         /** Only live background arrivals. Resolve the existing notice cell with current ringer policy. */
-        fun arrive(arrival: Arrival, nowMs: Long, resolve: () -> NotifyCue) {
-            if (active !== this || arrival.order <= lastOrder) return
+        fun arrive(arrival: Arrival, nowMs: Long, resolve: () -> NotifyCue) =
+            arrive(null, arrival, nowMs, resolve)
+
+        /** Use the originating frame's playback, even if the callback reaches a newer subscription. */
+        fun arrive(playback: Long?, arrival: Arrival, nowMs: Long, resolve: () -> NotifyCue) {
+            if (active !== this || playback != this@AppTones.playback || arrival.order <= lastOrder) return
             // A resolver or output may interrupt, re-enter or lose its acknowledgement.
             lastOrder = arrival.order
             val base = resolve()

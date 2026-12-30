@@ -12,18 +12,26 @@ reveal only. A defined stranger cue wins there. Other messages use contact, then
 | Messages | `ui.receive` | Pair / pair |
 | External | System app cell | System app cell |
 
-Retain one owner on the UI thread across apps and interruptions. Call `resume(through, sound, haptic)`
-on foreground entry with the last already revealed order, or -1 for a new session. Capture the returned
-listener in the live subscription. Call its `interrupt()` on pause or restore. Supply a unique increasing
-order per arrival, stable on retry, elapsed milliseconds and the corresponding background
-`NotifyCues.resolve` cell with ringer policy applied. Focused ticks, calls and the single combined
-return cue stay on their existing paths.
+Retain one owner per session on the UI thread, shared across apps and playback restarts. On return,
+take `playback`, `view.revealed` and `restoredThrough` from one current SessionState. Pass those values
+to `resumePlayback`, followed by the sound and haptic callbacks. Ignore a null result from an older
+playback. Capture the returned listener in the live subscription and call its `interrupt()` on pause.
+
+Pass the originating frame's playback to `live.arrive(playback, arrival, nowMs)` and resolve the
+background `NotifyCues` cell with ringer policy applied. Use the actual packed notice order, stable
+on retry. The cutoff covers every part of the last revealed or restored sequence. A smaller prefix
+on the same playback keeps the earlier cutoff. A later playback starts its own history while sharing
+the rolling sound budget. Delayed frames from a different playback are ignored before resolution.
+
+The three-argument `resume` and untagged `arrive` pair remains for single streams with a caller-supplied
+inclusive order. Use one mode per owner. Focused ticks, calls and the single combined return cue
+stay on their existing paths. Subscribe only to live background arrivals after the recap.
 
 An interruption may lose a cue. If a newer arrival runs inside a resolver or sound callback,
 it cancels any remaining output for the older arrival, even on the same listener. This includes
 silent arrivals. A skipped sound costs no slot. An attempted sound still counts in the shared
-rolling second. Retired listeners cannot vibrate after resume. The host must supply the correct history
-boundary after restore. Compiler integration, profile wiring, durable recovery and physical playback remain open.
+rolling second. Retired listeners cannot vibrate after resume. The host must supply one consistent snapshot
+and elapsed milliseconds. Profile wiring, mounted return, durable recovery and physical playback remain open.
 
 ## Proposed compiler binding
 
