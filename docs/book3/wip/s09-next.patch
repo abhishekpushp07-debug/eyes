@@ -83,10 +83,15 @@ index 7e92f394b..0ace2f93c 100644
  
      @Test
 diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
-index 5aeb5d3c9..3f5f3880b 100644
+index 5aeb5d3c9..048e5e1cd 100644
 --- a/docs/bindings/targets.md
 +++ b/docs/bindings/targets.md
-@@ -60,6 +60,10 @@ gallery, and it has to be there before the question. He opens its panel, and bot
+@@ -56,10 +56,14 @@ answers lies open. Otherwise somebody has to give it with a hand:
+ | with another tool | All but `details` and what waits. The page of the tool says which of them it looks at. |
+ 
+ An action takes `details(file(x))` and `file(x)` only of a photo: `x` is the name of a picture that a message of this evening brings or that lies in the
+-gallery, and it has to be there before the question. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
++gallery, and it has to be there before the question. What was thrown away counts until the bin is emptied, and a `thread(..)` from its first line on. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
  until P66.04. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
  to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
  
@@ -982,7 +987,7 @@ index 92595222a..2e5772f9a 100644
 +    fun everydayWordsAreNoKnowledge() = assertEquals(emptyList(), told(night, card("08:05", right = "On the")))
  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
-index 9f590e00e..e84534803 100644
+index 9f590e00e..d58a50032 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
 @@ -66,6 +66,19 @@ internal class StandStillTest {
@@ -992,8 +997,8 @@ index 9f590e00e..e84534803 100644
 +    /** In the list of chats somebody has a row from his first line on, on every road that leads here. */
 +    @Test
 +    fun aChatThatHasNotBegunIsNothingToTouch() {
-+        val kit = "targets = ['thread(kit)']"
-+        val line = "@ Kit\n10:01 Kit: Not yet.\n@ Nell\n"
++        val kit = "targets = ['thread(sms-kit)']"
++        val line = "@ SMS · Kit\n10:01 Kit: Not yet.\n@ Nell\n"
 +        val some = SOMETIMES.replace(COMES, line)
 +        for (story in listOf(LATE.replace(COMES, line), some)) {
 +            assertEquals(listOf(ERROR to STORY_ANSWER_WAITS), told(story, ACTION, first = kit, release = true))
