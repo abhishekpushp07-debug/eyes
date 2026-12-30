@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day;a reel may play the film of an evening before it, held by a test;a record that says stand_in = "yes" or 1 is a stand-in, it shipped as the real file;comments within 120 columns
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day;a reel may play the film of an evening before it, held by a test;a record that says stand_in = "yes" or 1 is a stand-in, it shipped as the real file;comments within 120 columns;lines within 120 columns, no import too many
 diff --git a/docs/assets.md b/docs/assets.md
 index c1b34e564..1f3678c75 100644
 --- a/docs/assets.md
@@ -79,7 +79,7 @@ index 0696dba31..304e6ad72 100644
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt
 new file mode 100644
-index 000000000..cee0bae94
+index 000000000..c250c8e80
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt
 @@ -0,0 +1,71 @@
@@ -102,14 +102,14 @@ index 000000000..cee0bae94
 +import studio.script.model.ir.Op
 +
 +/**
-+ * Only a message on a line of its own is read for tags. What was said on an old day, in an archive or in `seeds.toml`, and
-+ * what somebody says to an answer is packed as its words alone, so a photo there would be its own tag. A draft may still
-+ * have one, a release may not (`RoundEnd.HELD`).
++ * Only a message on a line of its own is read for tags. What was said on an old day, in an archive or in `seeds.toml`,
++ * and what somebody says to an answer is packed as its words alone, so a photo there would be its own tag. A draft may
++ * still have one, a release may not (`RoundEnd.HELD`).
 + */
 +internal object RawTags : SeasonCheck {
 +    private const val TOLD =
-+        "He would read the tag of this photo, video or voice note in its brackets. Only a line of its own on a day of " +
-+            "the story can send one. Send it there, or tell in words what was sent"
++        "He would read the tag of this photo, video or voice note in its brackets. Only a line of its own on a day " +
++            "of the story can send one. Send it there, or tell in words what was sent"
 +
 +    override fun check(input: SeasonInput): List<Problem> =
 +        (input.archived() + input.seeded() + input.told()).distinct().map {
@@ -205,7 +205,7 @@ index 68c801db1..d13a644f9 100644
          var last = 0L
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
 new file mode 100644
-index 000000000..b7bf06056
+index 000000000..0ada6b346
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
 @@ -0,0 +1,70 @@
@@ -235,7 +235,7 @@ index 000000000..b7bf06056
 +            if (header.season == source.manifest.seasons.first().id) number else "${header.season}-$number"
 +        }
 +
-+    /** The kind of the file that stands in the bubble. Null for a bubble without one, a place on the map for example. */
++    /** The kind of the file that stands in the bubble. Null for a bubble without one, such as a place on the map. */
 +    fun kind(body: Body.Media): String? = kinds[body.kind]
 +
 +    /** What the block of its line calls the file of this [index], counted within the message at [pc]. */
@@ -997,7 +997,7 @@ index 000000000..8dc90d866
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/MovingPictureTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MovingPictureTest.kt
 new file mode 100644
-index 000000000..55581b2b6
+index 000000000..4bd62341b
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MovingPictureTest.kt
 @@ -0,0 +1,111 @@
@@ -1024,7 +1024,7 @@ index 000000000..55581b2b6
 +import kotlin.test.assertNotNull
 +import kotlin.test.assertTrue
 +
-+/** A line with `[video loop]` promises a picture that moves. The chat plays a WebP of one to 6,000 ms and nothing else. */
++/** A line with `[video loop]` promises a picture that moves. The chat plays a WebP of 1 to 6,000 ms and nothing else. */
 +@Suppress("MagicNumber") // Offsets of the WebP container and lengths of frames.
 +internal class MovingPictureTest {
 +    @get:Rule
