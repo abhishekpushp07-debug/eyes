@@ -14,16 +14,18 @@ PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
 SCREEN	calls	64	the call app
-SCREEN	casefile	72	the case file
+SCREEN	casefile	ready	the case file
 SCREEN	chat	ready	a chat
 SCREEN	evidence	ready	the papers kept so far
+SCREEN	external	ready	an app of somebody else, seen in its notices
 SCREEN	files	ready	the files
 SCREEN	ledger	ready	the day page
 SCREEN	messages	ready	text messages
-SCREEN	photos	58	the photo app
+SCREEN	photos	ready	the photo app
 SCREEN	recorder	ready	the recorder
 SCREEN	scene	ready	face to face, outside the phone
-SCREEN	social	63	the social app
+SCREEN	social	ready	the social app
+SCREEN	stream	ready	a live broadcast
 EVENT	app.notice	ready	a notice from an app
 EVENT	banners	ready	notices over the open screen
 EVENT	call.dialing	ready	the line that a call is ringing

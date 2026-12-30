@@ -1,8 +1,8 @@
 # `book/needs.toml`: what plays as plain text, and why
 
 You may leave this file out while you write. A thing the studio cannot do yet, an answer inside a film for example, plays as plain text: the
-question with its answers as a list. The same happens when the studio can do it and no binding says how, or when a binding names a tool or an
-`action` and no answer in it has a target, so that there is nothing to touch. It never stops the story, and it never stops your evening: each kind
+question with its answers as a list. The same happens when the studio can do it and no binding says how, or when a binding names a tool
+and no answer in it has a target, so that there is nothing to find. (An `action` with nothing to touch cannot be answered at all: that is told apart.) It never stops the story, and it never stops your evening: each kind
 of thing is named once, with the phase that brings it. **A release waits for all of them**, each at its line.
 
 Write a row when you have decided something:

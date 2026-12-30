@@ -95,13 +95,13 @@ internal class WaitsFor(
         }
     }
 
-    /** The questions for a tool or a hand with nothing to point at. They are asked as a list of answers. */
+    /** The questions for a tool with nothing to point at. They are asked as a list. Of an action speaks [ActionCheck]. */
     private fun CheckedSeason.lists(): Set<SourceRef> =
         episodes.flatMapTo(mutableSetOf()) { episode ->
             episode.pack.ops.indices
                 .filter { pc ->
                     val ask = (episode.pack.ops[pc] as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
-                    ask != null && ask.present in POINTED && !ask.hasOrders()
+                    ask?.present == Presentation.TOOL && !ask.hasOrders()
                 }.map { episode.sources.refs[it] }
         }
 
@@ -225,7 +225,6 @@ internal class WaitsFor(
     private fun String.plain() = replace("`", "").trim().lowercase()
 
     private companion object {
-        val POINTED = setOf(Presentation.TOOL, Presentation.ACTION)
         const val HOW = "how"
         const val A_REASON = 3
         const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
