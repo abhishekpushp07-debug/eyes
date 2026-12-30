@@ -345,3 +345,6 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 124. **An answer in the player's hand outlives the next picture of the story.** Whoever draws a button that hands something in makes the answer once for a question and keeps it (`rememberSubmission`, `rememberAnswer`, found by S06 in b3ed166de: while the
     phone asked "is this your answer?", somebody went offline, and the question was gone). What he confirms goes to the story as it stands then; if the question has moved on, it is refused aloud. S07, S12, S13, S14 and S15 look through their rooms after
     round twelve, each with one test: he presses, the story publishes, he says yes.
+125. **The run before a JOIN is counted module by module, and the tests run in parts.** With `--continue` Gradle leaves out, without a word, the tests of a module that depends on a failed task (found by S04): a JOIN line names every module with its number,
+    and a module without a number did not run. S13's `shards.py` (now in `wip/s13-tools`) lets Gradle only compile and runs the tests in three plain Java parts, 5,461 tests in 29 minutes; a class that did not report is red. S11 takes it to `tools/book3/`
+    with round twelve, together with a test that a class which never reports turns the run red. Time limits are still measured alone (`quiet.sh`).
