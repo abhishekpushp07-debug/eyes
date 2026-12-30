@@ -7,7 +7,7 @@ first message to the last. The numbers are the pictures in `walk-68.webp`, taken
 
 | | What he sees, and where he is lost | Whose | Now |
 |---|---|---|---|
-| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S13 | mended in fd24998a5, held by a test of the engine; not yet seen on the screen |
+| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S13 | mended in two steps: the rule in fd24998a5; and on the screen the offer lay folded behind the bar of the question, where nobody looks (`InstalledQuestion.kt`). The bar now lies open when he comes back. Held by `PlaceRoadsTest` |
 | 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | S13 | a door since 1c9bd8d5e; the second reading and the pictures of it are still owed |
 | 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | taken, after P52.22 |
 | 4 | He answers wrongly and comes back: he stands at A again and the lengths he kept are gone, just when Rae asks for the second one. | S13 | mended |
@@ -24,6 +24,23 @@ room behind the pin he can touch the right thing, but the open question does not
 the pin's page (`:apps:evidence`, `drop/PlaybackDock.kt`).
 
 He is not lost here: lock, notice and chat; the plan, and a touch on a letter of it; the tape; the line at the foot of the chat that leads back in.
+
+## The second walk, 30 December 2026, on four phones
+
+`PlaceWalkTest` plays the whole episode with a finger through the real screens: with a model, with the rounds, with the stills, and on a phone that can read nothing
+of the room. All four end in the world of the engine alone. The first row has grey lines because this computer has no graphics card. Seconds are guessed from the pictures; nobody
+has walked with a phone in his hand.
+
+![Ten stops on four phones](walk-68-tiers.webp)
+
+| | What he sees, and where he is lost | About | Whose | Now |
+|---|---|---|---|---|
+| 1 | Three wrong lengths. In the room nothing says that written answers are waiting now. He finds them only when he goes out. | 10 s or more | S13, S02 | open: the bar is unfolded once he is out |
+| 2 | The tab with the pins lies on the right half of "Open", the button of the room in the chat. | 3 s, or a wrong touch | S02, `PlaybackDock.kt` | open |
+| 3 | "Keep" writes the same length a second time under the first, and the picture above gets smaller by a fifth. He wonders which of the two he confirms. | 4 s | S13, the bar of the tape | open |
+| 4 | On the drawing the number of the tape covers the yellow number of the thing he measures, and at the crate it runs over the wall. | 2 s | S13, the tape | open |
+| 5 | A phone without any picture: A to D change nothing but the light behind a letter. Nothing says that this drawing stands for the picture. | 5 s, once | S13 | open; every question can be answered on it |
+| 6 | With a still the picture at question 3 is 210 pixels wide between two dark strips, and the crosses are small. | 2 s | S13 | open |
 
 ## Buttons that are new or stand elsewhere
 

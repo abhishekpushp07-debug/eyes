@@ -7,6 +7,7 @@ import studio.engine.query.InteractionView
 import studio.engine.query.gallery
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.Social
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
@@ -40,6 +41,12 @@ internal class Asked(
     fun files(): List<FileDef> = session().revealedFiles(now)?.files.orEmpty()
 
     fun gallery(): GalleryView? = session().gallery(now, title)
+
+    /** What stands in the feed of this phone now. */
+    fun posts(): List<Social.PostView> {
+        val app = title.manifest.apps.firstOrNull { it.kind == "social" } ?: return emptyList()
+        return Social.feed(now, app.id).entries.filterIsInstance<Social.PostView>()
+    }
 
     private fun visit(): Examination? = session().examination(now, title)
 

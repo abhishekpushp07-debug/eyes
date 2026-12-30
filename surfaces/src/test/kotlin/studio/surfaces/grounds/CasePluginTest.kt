@@ -14,7 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.query.Cases
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.Words
@@ -25,6 +27,7 @@ import studio.script.model.words.P72Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.SpokenTarget
 import studio.surfaces.ToolSession
+import studio.surfaces.ToolStorage
 import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.description
@@ -39,6 +42,7 @@ import studio.ui.phone.plugin.TitlePictures
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -227,6 +231,68 @@ internal class CasePluginTest {
 
     private fun number(paper: Int) = lexicon.text(P72Words.NUMBER, "number" to paper.inc().toString())
 
+    /** He says it, the papers close, and in that moment the story publishes or his phone is put away. */
+    @Test
+    fun whatHeSaidCountsWhateverTheStoryPublishesMeanwhile() {
+        for (say in listOf<Room.() -> Unit>({ screen.pick(sentence) }, { screen.pick("Way 0") })) {
+            for (meanwhile in listOf<Room.() -> Unit>({ saveALine() }, { sleep() })) {
+                for (moment in listOf(FRAME, CLOSES)) {
+                    table {
+                        refusedOften()
+                        lay(RIGHT)
+                        say()
+                        screen.advance(moment)
+                        meanwhile()
+                        pass(THINKS + THINKS + THINKS + THINKS)
+                        phone.session.intent(Intent.Resume)
+                        phone.time.advanceUntilIdle()
+                        pass(THINKS + THINKS)
+                        assertNull(phone.state.interaction, "after $moment ms his sentence was gone")
+                        assertEquals(emptyList(), phone.state.viewState.player.laid, "it is answered")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun Room.refusedOften() {
+        for (paper in listOf(STRANGE, RIGHT, WRONG)) {
+            lay(paper)
+            screen.pick(sentence)
+            pass(THINKS)
+            if (paper != STRANGE) take(paper)
+        }
+        take(STRANGE)
+    }
+
+    /** The settings take the phone away, and nobody saves its screens. A new plugin comes with the new phone. */
+    @Test
+    fun theSettingsTakeThePhoneAwayAndLeaveHisTable() =
+        table {
+            for (kept in listOf(listOf(STRANGE, RIGHT), listOf(RIGHT), emptyList())) {
+                if (kept.size == 2) kept.forEach(::lay) else take(if (kept.isEmpty()) RIGHT else STRANGE)
+                leaves()
+                open.value = true
+                assertEquals(kept, onTheTable())
+            }
+        }
+
+    /** From the library, or after a swipe out of the recent apps, a new session is read from the disk. */
+    @Test
+    fun theSaveBringsHisTableBackAndForgetsItWithTheAnswer() {
+        val disk = ToolStorage()
+        val order = listOf(STRANGE, RIGHT)
+        table(disk = disk) { order.forEach(::lay) }
+        table(disk = disk) {
+            assertEquals(order, onTheTable())
+            take(STRANGE)
+            screen.pick(sentence)
+            pass(THINKS + THINKS)
+            assertNull(phone.state.interaction)
+            assertEquals(emptyList(), phone.state.viewState.player.laid)
+        }
+    }
+
     @Test
     fun whoLeavesTheTableFindsItAsItWas() =
         table {
@@ -279,8 +345,9 @@ internal class CasePluginTest {
 
     private fun table(
         kept: Map<String, List<Any?>> = emptyMap(),
+        disk: ToolStorage = ToolStorage(),
         play: Room.() -> Unit,
-    ) = ToolSession(::caseFixture).use { phone ->
+    ) = ToolSession(::caseFixture, disk).use { phone ->
         val felt = mutableListOf<String>()
         val walked = mutableListOf<Pair<ThreadId, Int>>()
         val saved = SaveableStateRegistry(kept) { true }
@@ -348,6 +415,29 @@ internal class CasePluginTest {
             screen.nodes().first { it.description == away(paper) }.activate()
         }
 
+        /** The phone he took it from is gone, and nobody has asked its screens for anything. */
+        fun leaves() {
+            phone.time.advanceUntilIdle()
+            open.value = false
+            screen.nodes()
+            again()
+        }
+
+        /** Another list of his pins is another picture of the story. */
+        fun saveALine() {
+            val room = phone.pack.ops.firstNotNullOf { (it as? Op.Enter)?.context as? OpContext.InThread }
+            val before = phone.state.view
+            val line = before.items(room).last { it is Item.Bubble }
+            phone.session.intent(Intent.Play(Input.SavePin(room.id, line.seq)))
+            phone.time.advanceUntilIdle()
+            assertNotSame(before, phone.state.view)
+        }
+
+        fun sleep() {
+            phone.session.intent(Intent.Pause)
+            phone.time.advanceUntilIdle()
+        }
+
         private fun away(paper: Int) = lexicon.text(P72Words.TAKE, "paper" to name(paper))
 
         /** The papers in the order in which they lie. */
@@ -378,5 +468,8 @@ internal class CasePluginTest {
         const val THINKS = 700L
         const val STILL_THINKS = 540L
         const val FRAMES = 12
+
+        /** He has thought, and the papers are on their way to each other. */
+        const val CLOSES = 650L
     }
 }

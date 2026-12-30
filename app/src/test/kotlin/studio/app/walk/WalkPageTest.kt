@@ -43,6 +43,11 @@ internal class WalkPageTest : WalkCase() {
         facts.evenings.forEach { it.standsOn(page) }
         assertEquals(emptyList(), shown.filter { ' ' in it.trim() && it.trim() in page }, "Words of the story")
         assertEquals(emptyList(), listOf("http", "<script", "url(", "{{").filter { it in page }, "It needs no network")
+        facts.found = listOf("e1-2: a target of 40 < 48 dp")
+        val marked = WalkPage("mini", listOf(facts), home).html(Fixtures.read(WalkPage.SHEET))
+        assertContains(marked, "1 open")
+        assertContains(marked, "<li><a href=\"#$ROAD-e1-2\">e1-2</a>: a target of 40 &lt; 48 dp")
+        assertContains(marked, "<figure id=\"$ROAD-e1-2\" class=\"bad\">")
     }
 
     @Test fun `a walk that stopped says so first and shows the glass`() {

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -16,6 +17,7 @@ internal object LateMoves : MoveSource {
     override fun moves(
         pack: EpisodePack,
         step: Step,
+        hand: Vm.Hand?,
     ): List<Move<Input>> {
         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return emptyList()
         // The silence of a scene outside has an end of its own, and FieldMoves knows it.

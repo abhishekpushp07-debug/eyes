@@ -52,6 +52,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.shell.LocalToolMemory
 
 @Composable
 internal fun RootScreen(
@@ -61,6 +62,7 @@ internal fun RootScreen(
     finish: () -> Unit,
 ) {
     DeferredStartup { host.start(link) }
+    host.tools.SavedWithTheActivity()
     val route = host.state.collectAsState()
     val settings by host.settingsVisible.collectAsState()
     val preferences by host.preferences.collectAsState()
@@ -125,6 +127,7 @@ private fun TitleLayer(
             LocalVoiceMuted provides (settings?.soundEnabled != true || settings.voiceVolume == MUTED_VOLUME),
             LocalObjects3dEnabled provides rendering.allows3d(settings),
             LocalObjectAllowance provides LocalFxAllowance.current,
+            LocalToolMemory provides host.tools,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 val leave = { host.leaveTitle(finish) }

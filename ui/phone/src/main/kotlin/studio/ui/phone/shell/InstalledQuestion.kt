@@ -21,19 +21,19 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.session.SessionState
 import studio.script.model.LexKeys
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -65,17 +65,19 @@ internal fun installedQuestion(
     val shut = LocalShutPhone.current != null
     val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
     val dismiss = { if (prompt != null) seen.value += prompt.index }
-    // The glass has asked for the code. No card asks for it again on the phone that it opened.
-    if (shut) SideEffect(dismiss)
     val open = { selected: String ->
         if (prompt != null) {
             dismiss()
             surfaces.present(PluginRequest(selected, prompt))
         }
     }
-    seen.keepsWhatWasOpen(state)
+    // The glass has asked for the code. No card asks for it again on the phone that it opened.
+    if (shut) SideEffect(dismiss)
+    seen.keeps(prompt, state)
+    // Under an open call nobody would see it, and it would take the first Back away from the call.
+    val covered = shut || LocalCallPlace.current?.open == true
     val fresh =
-        prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -85,16 +87,14 @@ internal fun installedQuestion(
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
                 state.ifOpen(status)
             }
-            val actions: @Composable () -> Unit = {
-                questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) {
-                    open(it ?: kind)
-                }
-            }
             CompositionLocalProvider(LocalToolAside provides aside) {
                 questionFrame(
                     bar?.takeIf { state.modal == null },
+                    initiallyExpanded = offer && pulse.earned,
                     opened = dismiss,
-                    actions = actions,
+                    actions = {
+                        questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) { open(it ?: kind) }
+                    },
                     content = content,
                 )
             }
@@ -102,11 +102,25 @@ internal fun installedQuestion(
     }
 }
 
-/** However he came to a tool, from the bar or from the chat, he has had it in his hand and needs no introduction. */
+/**
+ * What needs no introduction any more. However he came to a tool, from the bar or from the chat, he has had it in his hand;
+ * and whoever leaves the chat that asks goes his own way: the bar goes along, no sheet rises over what he looks at there.
+ */
 @Composable
-private fun MutableState<Set<Int>>.keepsWhatWasOpen(state: PhoneUiState<AppRoute>) {
-    val open = state.overlay?.key?.toIntOrNull() ?: return
-    LaunchedEffect(open) { value += open }
+private fun MutableState<Set<Int>>.keeps(
+    prompt: InteractionView?,
+    state: PhoneUiState<AppRoute>,
+) {
+    val open = state.overlay?.key?.toIntOrNull()
+    LaunchedEffect(open) { if (open != null) value += open }
+    if (prompt == null) return
+    val chat = (state.current as? PhoneRoute.App)?.route?.thread
+    val asked = chat != null && prompt.context == OpContext.InThread(chat)
+    var was by remember(prompt.index) { mutableStateOf(false) }
+    LaunchedEffect(prompt.index, asked) {
+        if (was && !asked) value += prompt.index
+        was = was || asked
+    }
 }
 
 /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
@@ -162,19 +176,16 @@ private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): Intera
 /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
 @Composable
 private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
-    var ready by remember(owner, prompt.index) { mutableStateOf(stillReads(owner.state.value) <= NO_TIME) }
+    var ready by remember(owner, prompt.index) { mutableStateOf(owner.state.value.hasRead) }
     val aloud = usingScreenReader()
     LaunchedEffect(owner, prompt.index) {
-        owner.state.distinctUntilChangedBy { it.director.readUntilMs }.collectLatest {
-            delay(stillReads(it))
-            ready = true
-        }
+        owner.state.first { it.hasRead }
+        ready = true
     }
     return ready && !aloud
 }
 
-private fun PhoneInstallation.stillReads(frame: SessionState): Long =
-    frame.director.readUntilMs - tools.clock.monotonicMs()
+private val SessionState.hasRead get() = director.readUntilMs == NO_TIME
 
 @Composable
 private fun rememberOptionPulse(
@@ -194,6 +205,9 @@ private class OptionPulse(
 ) {
     private val opacity = Animatable(OPAQUE)
     private var announced = initiallyOffered
+
+    /** What came while he was inside the tool lies open when he is back. Folded away, nobody would find it. */
+    val earned = !initiallyOffered
     val layer = Modifier.graphicsLayer { alpha = opacity.value }
 
     @Composable

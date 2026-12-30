@@ -80,6 +80,13 @@ internal class HearingPlace(
         state.chain?.clear()
     }
 
+    /** What is [gone] from the phone he fetched it from does not lie on his table any longer, and not in the row. */
+    fun forget(gone: (Target) -> Boolean) {
+        fetched = fetched.filterNot { gone(it.tendered(mark = null)) }
+        for (place in proofs.indices) if (proofs[place]?.let(gone) == true) takeOut(place)
+        state.table.has(papers.map { it.paper })
+    }
+
     fun takeOut(place: Int) {
         if (state.hush.paper != null) return
         proofs[place] = null
@@ -146,9 +153,12 @@ internal class HearingPlace(
     }
 }
 
+/** Whether the bench has looked at it. Then the room falls quiet first, whatever the paper is worth. */
+internal val Tender.weighed: Boolean get() = this is Tender.Sent || this is Tender.Refused || this is Tender.Unmoved
+
 /**
- * The paper goes back among the others, with its mark. Only one that came too late stays in his hand. [called] is who is known in the
- * room, and [person] tells the name of somebody from the heading of a paper.
+ * The paper goes back among the others, with its mark, and when it was not taken there is a word that says why. [called] is who is
+ * known in the room, and [person] tells the name of somebody from the heading of a paper.
  */
 internal fun HearingState.answered(
     tender: Tender,
@@ -156,9 +166,16 @@ internal fun HearingState.answered(
     called: Map<ContactId, String>,
     person: (String) -> Boolean = { true },
 ) {
-    if (tender == Tender.Late) return
     word =
         when (tender) {
+            is Tender.Late -> {
+                lexicon.text(WAIT)
+            }
+
+            is Tender.Gone -> {
+                lexicon.text(GONE)
+            }
+
             is Tender.OutOfTurn -> {
                 called[tender.floor].let {
                     if (it ==
@@ -212,6 +229,7 @@ private fun ChainVerdict.said(
 
 private const val TURN = "hearing.bench.turn"
 private const val WAIT = "hearing.bench.wait"
+private const val GONE = "hearing.bench.gone"
 private const val NOT_HIS = "hearing.room.turn.unnamed"
 private const val ALONE = "hearing.bench.alone"
 private const val VOICE = "hearing.bench.voice"

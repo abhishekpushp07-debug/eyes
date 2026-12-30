@@ -34,6 +34,10 @@ private const val STILL_SHAPE = 0.75f
 private const val WIDEST_SHAPE = 2f
 private const val NONE = 0
 private const val HALF = 2
+private const val ONE = 1
+
+/** So many columns of its neighbour a facet goes on with. On a small screen that is just more than a pixel. */
+private const val SPARE = 4
 
 /** One baked picture of a place on the screen. With a [round] it is the strip for the whole turn, without one a still. */
 @Stable
@@ -96,9 +100,18 @@ private fun DrawScope.picture(
         return
     }
     shot.round.seen(sight, size) { columns, onto ->
-        // One column more than its own, so that no gap opens between two facets.
-        val part = IntSize(minOf(columns.count().inc(), image.width - columns.first), image.height)
+        // The phone draws every edge soft, and without the spare columns the ground would shine through as a fine line.
+        val part = IntSize(minOf(columns.count() + SPARE, image.width - columns.first), image.height)
         withTransform({ transform(onto) }) {
+            // The last facet has nothing to go on with, so the first one begins earlier, under it.
+            if (columns.first == NONE) {
+                drawImage(
+                    image,
+                    srcSize = IntSize(ONE, image.height),
+                    dstOffset = IntOffset(-SPARE, NONE),
+                    dstSize = IntSize(SPARE + ONE, image.height),
+                )
+            }
             drawImage(image, srcOffset = IntOffset(columns.first, NONE), srcSize = part, dstSize = part)
         }
     }

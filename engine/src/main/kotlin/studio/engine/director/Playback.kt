@@ -18,6 +18,7 @@ import studio.script.model.PacingProfile
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.pack.TitlePack
 
 @Suppress("LongParameterList")
@@ -57,6 +58,9 @@ internal class Playback(
 
     /** What came where he does not look, and how long he needs for it once he opens it. */
     val unseen = mutableMapOf<Ctx, Long>()
+
+    /** Only the introduction of a tool waits for the reader, so only then somebody has to say that he has read. */
+    var asksWithATool = false
     var skipping = false
     var known = false
 
@@ -107,6 +111,8 @@ internal class Playback(
         resetComposer()
         holds.reset()
         unreadMs = ZERO_MS
+        asksWithATool = step.world.pending.interaction
+            ?.let { pack.interactions[it].present } == Presentation.TOOL
         scheduleEmits(step)
         enqueueInput(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
@@ -253,6 +259,7 @@ internal class Playback(
                 silence = current.silence?.copy(remainingMs = waitMs),
             )
         endClocks()
+        endReading()
     }
 
     private fun drain() {
@@ -275,7 +282,7 @@ internal class Playback(
         if (!gated) drain()
         skipping = false
         runClocks(live = !gated)
-        val people = minOf(receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)
+        val people = minOf(receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs, readingLeft())
         val duration = minOf(nextWait(), people, clocks.nextDelayMs)
         if (duration == Long.MAX_VALUE) return
         started = clock.monotonicMs()

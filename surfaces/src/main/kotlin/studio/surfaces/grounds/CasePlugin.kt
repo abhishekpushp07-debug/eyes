@@ -15,6 +15,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import studio.engine.casefile.caseFile
 import studio.engine.query.CaseFile
 import studio.engine.query.Cases
@@ -37,6 +38,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PageBackHandler
 
 /** What the table asks of the phone around it. [conversation] opens a thread at one of its messages. */
@@ -56,7 +58,9 @@ public class CasePlugin(
     private data class Question(
         val playback: Long,
         val index: Int,
-    )
+    ) {
+        fun standsIn(frame: SessionState) = frame.playback == playback && frame.interaction?.index == index
+    }
 
     private class Seen(
         val board: Cases.Board,
@@ -107,12 +111,12 @@ public class CasePlugin(
     ) {
         val saved = LocalSaveableStateRegistry.current
         val name = "case:${frame.episode}:${question.index}"
-        val table = remember(question) { tableAt(question) { saved?.table(name, seen.rows) ?: refused(frame) } }
+        val table = remember(question) { tableAt(question) { kept() ?: saved?.table(name, seen.rows) ?: Laid() } }
         remember(table, seen) { table.fit(seen.board.sentences.map { it.id }, seen.rows) }
         saved?.Keep(name, table, seen.rows)
         val laid by table.table.collectAsState()
         val closing = remember(table) { Animatable(OPEN) }
-        Conversation(table, laid, closing)
+        Conversation(question, table, laid, closing)
         var page by remember(table) { mutableStateOf(Page.TABLE) }
         var errand by remember(table) { mutableStateOf<CaseTableState.Errand?>(null) }
         Roam(errand)
@@ -129,7 +133,8 @@ public class CasePlugin(
                 val hands =
                     remember(table, held.isEmpty()) { CaseHands(table::choose, table::take, pick, fetch, table::say) }
                 CaseTable(sight, hands, phone.pictures, closing::value) { option ->
-                    table.offer(Cases.papers(session, option)) { Cases.choose(session, session.state.value, option) }
+                    val papers = Cases.papers(session, option)
+                    Cases.choose(session, session.state.value, option) { send -> table.offer(papers, send) }
                 }
             }
 
@@ -151,20 +156,24 @@ public class CasePlugin(
         val known = place
         if (known?.first == question) return known.second.also { it.reopen() }
         known?.second?.leave()
-        return CaseTableState(first()).also { place = question to it }
+        val keep = { laid: Laid ->
+            Cases.keep(session, question.playback, question.index, Cases.Table(laid.sentence, laid.papers))
+        }
+        return CaseTableState(first(), keep = keep).also { place = question to it }
     }
 
-    /** What lay here when the app was closed after a refusal. */
-    private fun refused(frame: SessionState): Laid =
-        Cases.refused(session, frame)?.let { Laid(it.sentence, it.papers) } ?: Laid()
+    /** The settings, the library and a new start take this plugin away. What lay here lies in the save. */
+    private fun kept(): Laid? = Cases.refused(session, session.state.value)?.let { Laid(it.sentence, it.papers) }
 
     /** He thinks for as long about a good answer as about a bad one. */
     @Composable
     private fun Conversation(
+        question: Question,
         table: CaseTableState,
         laid: Laid,
         closing: Animatable<Float, *>,
     ) {
+        val miss = LocalAnswerMiss.current
         val still = Studio.reduceMotion
         val clip = Studio.sounds.pin
         LaunchedEffect(table, laid.stage) {
@@ -172,7 +181,11 @@ public class CasePlugin(
             if (stage is Stage.Said) {
                 delay(THINK_MS)
                 stage.then?.let { return@LaunchedEffect table.answer(stage, it) }
-                if (lay(table, laid, stage)) delay(ANSWER_MS)
+                // The story may be in the middle of something. Then he waits with him until it listens again.
+                session.state.first { now ->
+                    !question.standsIn(now) || (now.decisionContext != null && said(table, laid, stage, now, miss))
+                }
+                delay(ANSWER_MS)
                 table.answer(stage, Stage.Open)
             } else if (stage is Stage.Held) {
                 try {
@@ -191,17 +204,26 @@ public class CasePlugin(
         }
     }
 
-    private fun lay(
+    /** False only when a newer frame overtook this one. A table that cannot be said any more is refused aloud. */
+    private fun said(
         table: CaseTableState,
         laid: Laid,
         said: Stage.Said,
-    ): Boolean =
-        Cases.lay(
-            session,
-            session.state.value,
-            Cases.Table(laid.sentence, laid.papers),
-            held = { send -> table.answer(said, Stage.Held(send)) },
-        ) { weak -> table.answer(said, Stage.Refused(weak, session.state.value.toolMissLine)) }
+        now: SessionState,
+        miss: (SessionState) -> Unit,
+    ): Boolean {
+        val laidDown =
+            Cases.lay(
+                session,
+                now,
+                Cases.Table(laid.sentence, laid.papers),
+                held = { send -> table.answer(said, Stage.Held(send)) },
+            ) { weak -> table.answer(said, Stage.Refused(weak, session.state.value.toolMissLine)) }
+        if (laidDown || session.state.value !== now) return laidDown
+        table.answer(said, Stage.Open)
+        miss(now)
+        return true
+    }
 
     private fun backToConversation() {
         val frame = session.state.value

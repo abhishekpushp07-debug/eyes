@@ -7,59 +7,33 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
-import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.picker.EvidenceRecents
-import studio.apps.evidence.picker.handle
 import studio.apps.evidence.picker.revealedProofPins
-import studio.engine.query.Pins
-import studio.engine.world.PlayerPin
-import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-internal class SavedNamesTest {
-    @Test
-    fun anotherSaveOfTheSameMessageNeverInheritsAnOldName() {
-        val owner = EvidenceRecents()
-        val original = PlayerPin(ThreadId("chat"), FIRST, FIRST)
-        val live = Pins(persistentSetOf(), persistentSetOf(), persistentSetOf(original))
-        owner.inventory(mapOf(original.handle() to original))
-        owner.names.value = mapOf(original.handle() to SAVED_LABEL)
-        assertEquals(SAVED_LABEL, owner.namesFor(live)[original.handle()])
-        assertTrue(EvidenceRecents().namesFor(live).isEmpty())
-        assertTrue(owner.namesFor(live.copy(saved = persistentSetOf())).isEmpty())
-        val later = original.copy(episode = FIRST.inc())
-        assertTrue(owner.namesFor(live.copy(saved = persistentSetOf(later))).isEmpty())
-        val replacement = original.copy()
-        assertTrue(owner.namesFor(live.copy(saved = persistentSetOf(replacement))).isEmpty())
-        owner.inventory(mapOf(replacement.handle() to replacement))
-        assertTrue(owner.names.value.isEmpty())
-    }
-
-    private companion object {
-        const val FIRST = 1
-    }
-}
-
+/**
+ * He gives a kept line a name, comes back to the board, and a new process brings the same session a new board. The name stands there each time.
+ * [settle] lets the session take in what was touched.
+ */
 internal fun checkSharedName(
     host: SessionPhoneHost<AppRoute, SurfaceRequest, PhotoServices>,
     route: AppRoute,
+    settle: () -> Unit,
 ) {
-    val recent = EvidenceRecents()
     val shown = mutableStateOf(true)
-    val plugin = evidenceApp(EvidenceActions(media = EvidenceMedia(recent = recent)))
+    val plugin = newBoard()
     withShell({
         StudioTheme { if (shown.value) plugin.Screen(route, host) }
     }) { view ->
@@ -72,18 +46,25 @@ internal fun checkSharedName(
         assertTrue(assertNotNull(edit.config[SemanticsActions.SetText].action).invoke(AnnotatedString(SAVED_LABEL)))
         view.settleShell()
         view.activateLabel(host.lex.text(LexKeys.DECISION_CONFIRM))
+        settle()
         shown.value = false
         view.settleShell()
         shown.value = true
         view.settleShell()
-        val labels = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-        assertTrue(labels.any { it.text == SAVED_LABEL })
+        assertTrue(SAVED_LABEL in view.labels())
     }
+    val fresh = newBoard()
+    withShell({ StudioTheme { fresh.Screen(route, host) } }) { assertTrue(SAVED_LABEL in it.labels()) }
     val visible = runBlocking { host.session.pins.first() }
-    val labels = recent.namesFor(visible)
-    val picker = revealedProofPins(visible, "Episode", "Mine", labels) { null }
+    val picker = revealedProofPins(visible, "Episode", "Mine") { null }
     assertEquals(SAVED_LABEL, picker.single { it.player }.title)
 }
+
+/** As after the settings or a restart: nothing of the board before it is left. */
+private fun newBoard() = evidenceApp(EvidenceActions(media = EvidenceMedia(recent = EvidenceRecents())))
+
+private fun ComposeView.labels(): List<String> =
+    shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
 private fun ComposeView.activateLabel(label: String) {
     val button =

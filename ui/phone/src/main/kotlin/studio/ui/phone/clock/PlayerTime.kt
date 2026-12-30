@@ -25,8 +25,8 @@ public data class PlayerTime(
     public fun policy(counts: Boolean): TimePolicy = if (met || !counts) suggested else TimePolicy.Untimed
 }
 
-/** The written length of what begins to run now: the open question, or the stretch around it. */
+/** What the story has written for the clock that begins to run now, on the question or the stretch around it. */
 public val DirectorState.countdownMs: Long?
-    get() = deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME }
+    get() = (deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME })?.div(timePolicy.allowance)
 
 private const val NO_TIME = 0L

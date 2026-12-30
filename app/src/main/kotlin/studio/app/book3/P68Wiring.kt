@@ -22,7 +22,7 @@ internal object P68Wiring : PhaseWiring {
     override fun tools(at: PlayingTitle): List<SurfacePlugin> {
         if (at.pack.placeEntries().isEmpty()) return emptyList()
         val files = at.placeFiles()
-        return listOf(PlacePlugin(at.owner, at.card) { files.media(it) })
+        return listOf(PlacePlugin(at.owner, at.card, at.tools.feedback.choices) { files.media(it) })
     }
 
     @Composable

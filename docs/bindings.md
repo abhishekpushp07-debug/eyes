@@ -206,6 +206,8 @@ maxStretchSeconds = 150
 
 For search, cross-examination and comparison, the list of options normally becomes available on the third miss. Other tools have no default miss limit. Set defaults for bound questions in `title.toml` under `[toolMiss.search]`, `[toolMiss.cross]` or `[toolMiss.compare]`. Use `line` for the feedback text and at most one of `limit`, `optionDelayMs` or `optionPolicy` for access to the list.
 
+The list of a search names only what lies open to the player at that moment: a message, line, row, file, photo or clue he could touch now, and on a phone under `[[exam]]` only what he has already opened there, because the rest still costs him minutes. What he comes upon later joins the list then.
+
 ```toml
 [toolMiss.search]
 line = "Check the sender again"
@@ -306,6 +308,10 @@ positive `episode` number and a unique `anchor`. Keep the trigger reachable
 before a manual grant. A file that contains a paper can be its pin's source
 with `source = "file(receipt)"`.
 
+Whatever opened on one evening stays open in every later episode of its season.
+The pages of a document and the rows of a log go on with it, so a later pack
+grows by them. What `[papers]` says of the sheet stays in its own episode.
+
 With a directory, `file(receipt)` addresses the directory ID. A document
 target such as `line(receipt, 2)` counts lines from one across all pages.
 An empty document may omit its pages during development. The player can
@@ -346,7 +352,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin. As a warning: no message matches, so give chat, time and first words, `message(maa, 21:04, "first words")`.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
-- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. If the picture is a new one, draw the place again or say that it still fits.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. As a warning in a feed: move it into the middle that the feed shows. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
 - `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.

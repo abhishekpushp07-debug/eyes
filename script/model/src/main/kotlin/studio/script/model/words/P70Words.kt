@@ -65,6 +65,12 @@ public object P70Words {
                     "पहले बात पूरी होने दो।",
                     "Let that be said first.",
                 ),
+            "hearing.bench.gone" to
+                Line(
+                    "Yeh ab wahan nahi hai.",
+                    "यह अब वहाँ नहीं है।",
+                    "That is not there any more.",
+                ),
             "hearing.bench.alone" to
                 Line(
                     "Sirf isse baat nahi banti.",

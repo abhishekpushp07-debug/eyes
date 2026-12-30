@@ -11,6 +11,7 @@ import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ThreadKind
@@ -100,6 +101,25 @@ internal class ArgumentLinksTest {
             binding.close()
             time.advanceUntilIdle()
             check(owner.state.value.committedInputs == original.committedInputs)
+        }
+    }
+
+    /** On his way to a paper he saves a line for himself. He still looks for the paper. */
+    @Test
+    fun whoSavesALineOnHisWayStillFindsTheSlotWaiting() {
+        active().use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            val row = frame.view.items(chat).single()
+            val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+            val binding = checkNotNull(links.find(frame, chosen::add))
+            val select = checkNotNull(links.message(chat.id, row.seq))
+            owner.intent(Intent.Play(Input.SavePin(chat.id, row.seq)))
+            time.advanceUntilIdle()
+            check(owner.state.value.view !== frame.view)
+            checkNotNull(links.message(chat.id, row.seq)) { "The row offers nothing any more" }
+            check(select() && chosen.single() == Target.Message(chat.id, TEXT, row.seq))
+            binding.close()
         }
     }
 

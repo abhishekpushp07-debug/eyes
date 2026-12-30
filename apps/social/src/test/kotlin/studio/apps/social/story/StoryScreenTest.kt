@@ -162,6 +162,23 @@ internal class StoryScreenTest {
         }
     }
 
+    /** Words need no height of their own. A picture does: it may hold what he looks for. */
+    @Test
+    fun aStoryOfWordsGivesWayToWhatPeopleWroteAndAPictureDoesNot() {
+        for ((id, gives) in listOf("mira" to true, ANN to false)) {
+            open = id
+            reading {
+                fun below() = places(said().single { "hours left" in it }).single().top
+                val alone = below()
+                change(id) { it.copy(comments = persistentListOf(StorySamples.note)) }
+                settle()
+                val then = below()
+                assertEquals(gives, then < alone, "$id: $then after $alone")
+                if (gives) assertTrue(places(ASKS).single().bottom < SCREEN, "${places(ASKS)}")
+            }
+        }
+    }
+
     private fun reading(block: SocialHost.() -> Unit) =
         onScreen({
             CompositionLocalProvider(LocalInputModeManager provides ByFinger) {
@@ -208,6 +225,7 @@ internal class StoryScreenTest {
         const val ASKS = "Ben, 00:03. Me neither."
         const val CARD = 88f
         const val NEARLY = 1f
+        const val SCREEN = 640f
         const val STAYS = "This story ended at 08:10. It is gone once you leave."
         val painted: PictureSlot = { asset, modifier -> SocialSamples.Painted(asset, modifier) }
     }
