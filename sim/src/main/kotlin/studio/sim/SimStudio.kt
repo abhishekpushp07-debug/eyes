@@ -11,11 +11,15 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.Step
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
 import studio.script.compiler.check.SimulationRules
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.read.ManifestReader
+import studio.script.model.story.EpisodeStandard
 import studio.script.model.story.PhoneTurns
 import java.nio.file.Files
 import java.nio.file.Path
@@ -99,17 +103,29 @@ public class SimStudio(
         val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        val written = traced(inputs, author) ?: return null
         val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return null
-        val written =
-            source.zip(inputs.episodes) { episode, pack ->
-                LoweredEpisode(pack, episode.sources).takeIf { episode.sources.refs.size == pack.ops.size }
-            }
+        if (end !in FIRST..inputs.episodes.size) return null
         val selected = written.take(end).map { it ?: return null }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
         return Staged(inputs, selected, playtest, written.filterNotNull().takeIf { it.size == written.size })
+    }
+
+    /** Every episode in numbers beside the standard of its title. Null when the title is not compiled or has a fault. */
+    public fun standard(title: String): StandardReport? {
+        val inputs = input(title) ?: return null
+        val author = source(inputs.title.manifest.id.value)
+        val lines = DevelopmentInputs.read(author).getOrNull()?.map { it.sources.refs } ?: return null
+        val files =
+            ManifestReader
+                .read(author)
+                .getOrNull()
+                ?.let(AssetManifest::collect)
+                ?.files ?: return null
+        if (lines.size != inputs.episodes.size) return null
+        val episodes = lines.indices.map { inputs.numbers(it.inc(), files) }
+        return StandardReport(EpisodeStandard.TABLE.of(inputs.title) ?: EpisodeStandard(), episodes, lines)
     }
 
     public fun step(
@@ -133,6 +149,24 @@ public class SimStudio(
             Dump.world(step.world),
             available.map { Json.encodeToString(Input.serializer(), it.input) },
         )
+    }
+
+    /** An episode of a title for the writer's desk. */
+    public fun desk(
+        title: String,
+        episode: Int,
+    ): Outcome<DeskBook> = TitleId.of(title).flatMap { DeskBook.open(source(it.value), episode) }
+
+    /** Compiled packs with the lines of their source. Null stands for one that does not come from the script of today. */
+    private fun traced(
+        inputs: CompiledInputs,
+        author: Path,
+    ): List<LoweredEpisode?>? {
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        if (source.size != inputs.episodes.size) return null
+        return inputs.episodes.zip(source) { pack, origin ->
+            LoweredEpisode(pack, origin.sources).takeIf { origin.sources.refs.size == pack.ops.size }
+        }
     }
 
     public fun label(token: String): String = parse(token)?.toString().orEmpty()
@@ -204,7 +238,13 @@ private fun CompiledInputs.agree(
 internal fun CompiledInputs.start(
     episode: Int,
     earlier: List<List<Input>>? = null,
-): World? {
+): World? = carryInto(episode, earlier)?.let { World.start(title, episodes[episode.dec()], it) }
+
+/** What the episodes before this one leave behind, played by somebody who is right at once or as [earlier] says. */
+internal fun CompiledInputs.carryInto(
+    episode: Int,
+    earlier: List<List<Input>>? = null,
+): Carry? {
     val current = episodes.getOrNull(episode.dec()) ?: return null
     var carry = Carry()
     for ((index, prior) in episodes.take(episode.dec()).withIndex()) {
@@ -220,7 +260,7 @@ internal fun CompiledInputs.start(
             }
         carry = after.result?.carry ?: return null
     }
-    return World.start(title, current, carry)
+    return carry
 }
 
 private const val DEFAULT_SEED = 1L

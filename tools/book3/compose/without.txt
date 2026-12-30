@@ -2,6 +2,7 @@
 :ui:testkit studio/ui/testkit/HardwareShot.kt Android bitmaps
 :ui:testkit studio/ui/testkit/PressFrame.kt Android views
 :ui:testkit studio/ui/testkit/ViewFrames.kt Android views
+:ui:testkit studio/ui/testkit/ViewHand.kt Android views
 :ui:testkit studio/ui/testkit/audit/A11yAudit.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/JourneyAudit.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/MeasuredLine.kt reads Android views
@@ -10,3 +11,7 @@
 :ui:testkit studio/ui/testkit/audit/TargetWindow.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ContactSheet.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ReviewPage.kt reads Android views
+:media:video studio/media/video/exo/ExoDeck.kt a decoder
+:media:video studio/media/video/exo/ExoDecks.kt a decoder
+:media:video studio/media/video/exo/FilmSource.kt a decoder
+:media:video studio/media/video/exo/StudioVideoFactory.kt a decoder

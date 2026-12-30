@@ -1,8 +1,12 @@
 package studio.apps.files.paper
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -35,6 +39,27 @@ internal class ReaderPlay(
         )
     }
 
+    /** A finger on the glass itself, wherever that is. Without a way to go it is a tap. */
+    fun touch(
+        from: Offset,
+        to: Offset = from,
+    ) {
+        val start = SystemClock.uptimeMillis()
+        val way = listOf(from) + List(STEPS) { lerp(from, to, it.inc().toFloat() / STEPS) } + to
+        for ((step, at) in way.withIndex()) {
+            val action =
+                when (step) {
+                    FIRST -> MotionEvent.ACTION_DOWN
+                    way.lastIndex -> MotionEvent.ACTION_UP
+                    else -> MotionEvent.ACTION_MOVE
+                }
+            val event = MotionEvent.obtain(start, start + step * FRAME_MS, action, at.x, at.y, FIRST)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        spoken()
+    }
+
     fun spoken(): List<String> = nodes().map { it.words().joinToString() }.filter(String::isNotEmpty)
 
     fun nodes(): List<SemanticsNode> {
@@ -52,7 +77,7 @@ internal class ReaderPlay(
         return root.semanticsOwner.getAllSemanticsNodes(true).filter { !it.boundsInRoot.isEmpty }
     }
 
-    private fun SemanticsNode.words(): List<String> =
+    fun SemanticsNode.words(): List<String> =
         config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 }
@@ -71,4 +96,5 @@ internal fun ViewFrames.read(
 
 private const val FIRST = 0
 private const val SETTLED = 4
+private const val STEPS = 10
 private const val FRAME_MS = 16L

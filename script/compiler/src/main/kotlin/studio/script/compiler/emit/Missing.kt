@@ -7,20 +7,26 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.RoundRelease
+import studio.script.compiler.bind.NamedAsset
+import studio.script.compiler.bind.Overrides
 import studio.script.compiler.bind.assets
+import studio.script.compiler.film.ShownFilms
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import studio.script.model.ir.PackHeader
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.invariantSeparatorsPathString
 
-/** What the record beside a file, `<name>.asset.toml`, says of it. */
+/** What the record beside a file, `<name>.asset.toml`, says of it. [speaker] is the id in the cast of who is heard. */
 public data class AssetRecord(
     val licence: String?,
     val standIn: Boolean,
+    val speaker: String? = null,
 )
 
 public enum class Lack(
@@ -31,7 +37,15 @@ public enum class Lack(
     LIMIT("is over its limit"),
     RECORD("has no record of where it comes from"),
     LICENCE("has no licence"),
+    SPEAKER("does not say who speaks"),
+    VOICE("is spoken by somebody else"),
     WORDS("has no words for somebody who cannot see or hear it"),
+    ;
+
+    internal companion object {
+        /** What the line lacks that shows the file, and not the file. */
+        val ofItsLine = setOf(VOICE, WORDS)
+    }
 }
 
 /** One thing the player meets and what it still lacks. Nothing lacking means it can ship. Episode 0 is the title itself. */
@@ -46,7 +60,8 @@ public data class Need(
     val season: SeasonId? = null,
 ) {
     override fun toString(): String =
-        "$place · $kind $id " + if (lacks.isEmpty()) "is ready" else lacks.joinToString(", ") { it.says }
+        "${place.file}:${place.line} · $kind $id " +
+            if (lacks.isEmpty()) "is ready" else lacks.joinToString(", ") { it.says }
 }
 
 /**
@@ -68,6 +83,7 @@ internal fun List<Need>.stops(
 /** Everything a title shows or plays, in the order in which the player meets it. */
 public class Missing(
     private val shelf: AssetManifest,
+    private val asked: (String) -> SourceRef = { SourceRef(TITLE_FILE, FIRST) },
     private val record: (AssetFile) -> AssetRecord?,
 ) {
     private val large = shelf.places(ProblemCode.ASSET_TOO_LARGE)
@@ -75,53 +91,112 @@ public class Missing(
     public fun needs(
         seasons: List<CheckedSeason>,
         packs: List<EpisodePack>,
+        /** Whether the build has the episode of a need. One that is cut away asks for no words. */
+        holds: (Need) -> Boolean = { true },
     ): List<Need> {
-        val places = seasons.flatMap { it.episodes }.associate { it.pack.header.place to it.sources.refs }
-        val written =
-            seasons
-                .map { it.tree }
-                .flatMap { tree ->
-                    tree.episodes.map { episode ->
-                        val story =
-                            episode.bindings.overrides.file
-                                ?.story
-                        val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
-                        (tree.season.id to episode.number) to refs
-                    }
-                }.toMap()
-        val order = seasons.map { it.tree.season.id }
+        // Episode 1 of the second season is another one than episode 1 of the first.
+        val finished = packs.associateBy { it.header.season to it.header.episode }
         val met =
-            packs.sortedWith(compareBy({ order.indexOf(it.header.season) }, { it.header.episode })).flatMap { pack ->
-                val refs = places.getValue(pack.header.place)
-                val tables = written[pack.header.place].orEmpty()
-                pack.header.assetRefs.map { asset ->
-                    pack.need(asset, asset.op?.let(refs::getOrNull) ?: tables[asset.id to asset.kind])
+            seasons.flatMap { season ->
+                val bound = season.tree.episodes.associate { it.number to it.bindings.overrides }
+                season.episodes.flatMap { own ->
+                    val header = own.pack.header
+                    val pack = finished[header.season to header.episode]
+                    pack?.shown(own, bound.getValue(header.episode)).orEmpty()
                 }
             }
-        return title(met) + met.distinctBy { it.kind to it.id }
+        // Shown twice, the file is the same: only the words can be missing in one place and not in the other.
+        val once =
+            met.groupBy { it.kind to it.id }.values.map { all ->
+                all.filter(holds).ifEmpty { all }.maxBy { it.lacks.size }
+            }
+        return title(met) + once
     }
+
+    /** What one episode shows, line by line of its script. An opening film comes first, what only a table names last. */
+    private fun EpisodePack.shown(
+        own: LoweredEpisode,
+        bound: Overrides,
+    ): List<Need> {
+        val films = ShownFilms(own)
+        val messages = header.assetRefs.mapNotNull { file -> file.op?.let { need(file, own.sources.refs[it], bound) } }
+        val tables =
+            bound.file
+                ?.story
+                ?.assets()
+                .orEmpty()
+                .map { it.need(this, films) }
+        val (opening, later) = tables.partition { films.opens(it.id) }
+        val (told, rest) = later.partition { films.line(it.id) != null }
+        val script = messages + cards(bound).filterNot { it.id in films } + told
+        return opening + script.sortedBy { it.place.line } + rest
+    }
+
+    /** Only a film says in its table what is to be seen and heard. For other tables their own rules ask. */
+    private fun NamedAsset.need(
+        pack: EpisodePack,
+        films: ShownFilms,
+    ): Need {
+        val file = shelf.files.firstOrNull { it.kind == kind && it.matches(id) }
+        // The film for large screens and the views of a place are parts of it.
+        val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
+        val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
+        val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
+        return Need(
+            pack.header.episode,
+            kind,
+            id,
+            lacks + parts.flatMap(::lacks),
+            films.line(id) ?: ref,
+            pack.header.season,
+        )
+    }
+
+    /** Pictures on cards come from the binding alone; no message carries them. */
+    private fun EpisodePack.cards(bound: Overrides): List<Need> =
+        bound.art.flatMap { (place, art) ->
+            art.assets.map { need(AssetRef(it, "image", false, picture = art.pictureMetadata(it)), place, bound) }
+        }
 
     /** The pictures of the phone itself: seen before the first line of the first episode. */
     private fun title(met: List<Need>): List<Need> {
         val unused = shelf.places(ProblemCode.ASSET_UNUSED)
         val absent = shelf.missing.filter { name -> met.none { it.id == name } }
-        val files = shelf.files.filter { file -> file.path !in unused && met.none { file.matches(it.id) } }
-        return absent.map { Need(TITLE, "file", it, setOf(Lack.FILE), SourceRef("title.toml", FIRST)) } +
+        val files = shelf.files.filter { file -> file.path !in unused && met.none { file.serves(it.id) } }
+        return absent.map { Need(TITLE, "file", it, setOf(Lack.FILE), asked(it)) } +
             files.map { Need(TITLE, it.kind, it.id, lacks(it), SourceRef(it.path, FIRST)) }
     }
 
     private fun EpisodePack.need(
         asset: AssetRef,
-        place: SourceRef?,
+        place: SourceRef,
+        bound: Overrides,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
-        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file)
-        val silent = if (tells(asset)) emptySet() else setOf(Lack.WORDS)
-        val at = place ?: SourceRef(asset.id, FIRST)
-        return Need(header.episode, asset.kind, asset.id, lacks + silent, at, header.season)
+        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file) + setOfNotNull(voice(asset, file))
+        val still =
+            bound.models[place]
+                ?.block
+                ?.children("stills")
+                ?.firstOrNull { it["asset"] == asset.id }
+        val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
+        return Need(header.episode, asset.kind, asset.id, lacks + silent, place, header.season)
     }
 
-    private val PackHeader.place get() = season to episode
+    /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
+    private fun EpisodePack.voice(
+        asset: AssetRef,
+        file: AssetFile,
+    ): Lack? {
+        val line = asset.op?.let(ops::getOrNull) as? Op.Say
+        val told = record(file)
+        return when {
+            asset.kind != "voice" || line == null || told == null -> null
+            told.speaker.isNullOrBlank() -> Lack.SPEAKER
+            told.speaker != line.from.value && !line.meta.forwarded -> Lack.VOICE
+            else -> null
+        }
+    }
 
     private fun EpisodePack.tells(asset: AssetRef): Boolean =
         when (asset.kind) {
@@ -143,6 +218,7 @@ public class Missing(
     public companion object {
         private const val TITLE = 0
         private const val FIRST = 1
+        private const val TITLE_FILE = "title.toml"
 
         public const val RECORD_FILE: String = ".asset.toml"
 
@@ -157,12 +233,24 @@ public class Missing(
                 if (Files.exists(beside)) read(beside) else null
             }
 
+        /** The first line of a title that asks for a file, so that whoever makes it can see what it is for. */
+        public fun lines(source: TitleSource): (String) -> SourceRef =
+            { name ->
+                val files = listOf(TITLE_FILE, "cast.toml").map(source.titleDir::resolve).filter(Files::exists)
+                (files + source.bindings).firstNotNullOfOrNull { file ->
+                    val line = Files.readAllLines(file).withIndex().firstOrNull { "\"$name\"" in it.value }
+                    val path = source.titleDir.relativize(file).invariantSeparatorsPathString
+                    line?.let { SourceRef(path, it.index + FIRST) }
+                } ?: SourceRef(TITLE_FILE, FIRST)
+            }
+
         /** A record nobody can read is no record. */
         private fun read(path: Path): AssetRecord? =
             TomlSource.read(path).getOrNull()?.let {
                 AssetRecord(
                     it.string("licence"),
                     it.data["stand_in"].toString() == "true",
+                    it.string("speaker"),
                 )
             }
 

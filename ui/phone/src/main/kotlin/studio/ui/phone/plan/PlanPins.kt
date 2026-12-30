@@ -32,10 +32,12 @@ public data class PlanPin(
     val sign: PlanSign,
 )
 
+/** All signs of a plan. What is [chosen] has a ring, and the floor is lit around the stand he came [from]. */
 @Immutable
 public data class PlanPins(
     val all: List<PlanPin>,
     val chosen: Set<String> = emptySet(),
+    val from: String? = null,
 ) {
     public companion object {
         public val None: PlanPins = PlanPins(emptyList())

@@ -41,6 +41,8 @@ internal data class PlaceMarks(
     val chosen: ScenePoint? = null,
     val tape: List<ScenePoint> = emptyList(),
     val reading: String = "",
+    /** An old length on the same two points. */
+    val laid: Laid? = null,
 )
 
 /** Colours and widths of the marks. They are the same over the model, a round and a still. */
@@ -75,6 +77,7 @@ internal fun DrawScope.marks(
     marks.chosen?.let(sight::project)?.let { ring(on(it), pen) }
     val ends = if (marks.tape.size == ENDS) sight.line(marks.tape.first(), marks.tape.last()) else null
     ends?.let { (from, to) -> line(on(from), on(to), pen) }
+    marks.laid?.let { beam(it, marks.tape, sight, pen) }
     marks.tape.mapNotNull(sight::project).forEach { dot(on(it), pen) }
     ends?.let { (from, to) -> reading(marks.reading, on(from), on(to), pen) }
 }

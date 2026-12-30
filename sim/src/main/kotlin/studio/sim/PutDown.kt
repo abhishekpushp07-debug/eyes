@@ -139,19 +139,24 @@ internal class PutDownRun(
             val times = if (end.nextInt(TWICE_IN).first == NONE) TWICE else ONCE
             val back = (ONCE..times).fold<Int, Place?>(steps[at]) { place, _ -> place?.let(::reopened) }
             val done = inputs.drop(at).fold(back) { place, input -> place?.next(input) }
-            val same = done != null && done.journal == last.journal && done.hash() == last.hash()
+            val same = done != null && done.hash() == last.hash() && done.keeps(last)
             val line = episode.line(pack.place(steps[at].step))
             return Evening(last.step.world, List(times) { kind }, !same, line)
         }
 
         /** Written, read and played up to the same place, as the phone does it. Nothing when that place is another one. */
         private fun reopened(place: Place): Place? {
-            val file = SaveFile(title.manifest.id, title.manifest.version, current = place.save())
-            val saved = SaveCodec.decode(write(file)).getOrNull()?.current ?: return null
+            val saved = SaveCodec.decode(write(place.file())).getOrNull()?.current ?: return null
             val start = World.start(title, pack, saved.carry, saved.seed)
             val replay = Replayer.replay(pack, start, saved.journal) as? ReplayResult.Finished ?: return null
             return Place(replay.step, saved.journal).takeIf { it.hash() == place.hash() }
         }
+
+        /** Of a wrong answer a save keeps that it was wrong and not what it was, so two journals can mean the same evening. */
+        private fun Place.keeps(other: Place) =
+            journal == other.journal || SaveCodec.encode(file()).contentEquals(SaveCodec.encode(other.file()))
+
+        private fun Place.file() = SaveFile(title.manifest.id, title.manifest.version, current = save())
 
         private fun Place.save(): CurrentEpisode =
             CurrentEpisode(

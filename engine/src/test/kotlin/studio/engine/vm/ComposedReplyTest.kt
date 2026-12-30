@@ -4,6 +4,7 @@ import studio.engine.paper.Desk
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
+import studio.engine.paper.Desk.replay
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
@@ -75,8 +76,8 @@ internal class ComposedReplyTest {
     fun aRestoredAndAFinishedEpisodeSayTheSame() {
         val (world, journal) = answered.play(page("her", "today"))
         val again = answered.kept(world to journal)
-        assertEquals(world, answered.play(*journal.inputs.toTypedArray()).first)
-        assertEquals(world.texts(), answered.play(*again.inputs.toTypedArray()).first.texts())
+        assertEquals(world, answered.replay(journal))
+        assertEquals(world.texts(), answered.replay(again).texts())
         assertEquals("her today.", world.texts()[SECOND])
     }
 
@@ -109,7 +110,11 @@ internal class ComposedReplyTest {
                 rows.first { it.seq >= given.seq }.words()
             },
         )
-        assertEquals<List<Input>>(route, desk.kept(world to journal).inputs)
+        val taken = listOf(SECOND, THIRD, THIRD, FIRST)
+        assertEquals<List<Input>>(
+            route.zip(taken) { page, option -> page.copy(option = option) },
+            desk.kept(world to journal).inputs,
+        )
     }
 
     private fun Item.words() = ((this as? Item.Bubble)?.body as? Body.Text)?.text

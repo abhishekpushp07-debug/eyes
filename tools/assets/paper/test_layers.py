@@ -14,6 +14,7 @@ import relief
 
 RECIPE = tomllib.loads((Path(__file__).parent / "p59.toml").read_text("utf-8"))
 SLIP = RECIPE["held"][0]
+FIXTURE = Path(__file__).parents[3] / "titles/_fixtures/p59"
 
 
 class LayersTest(unittest.TestCase):
@@ -21,7 +22,7 @@ class LayersTest(unittest.TestCase):
     def setUpClass(cls):
         cls.files = layers.held(SLIP, hand.hands(RECIPE))
         cls.page = 0.75 * relief.opened(cls.files["img/e1/slip.webp"]) / 255  # with the lamp behind it the sheet is darker
-        cls.words = tomllib.loads(cls.files["img/e1/slip.paper.toml"].decode())["paper"][0]["layer"]
+        cls.words = tomllib.loads(cls.files["img/e1/slip.paper.toml"].decode())["papers"]["slip"]["layers"]["layers"]
 
     def over(self, layer):
         """The page with the layer at full strength, as the phone lays it on."""
@@ -35,7 +36,7 @@ class LayersTest(unittest.TestCase):
         for layer in self.words:
             with self.subTest(layer["id"]):
                 change = np.abs(self.over(layer) - self.page).mean(axis=2)
-                x, y, wide, high = layer["place"]
+                x, y, wide, high = layer["place"].values()
                 rows, columns = change.shape
                 place = np.zeros_like(change, bool)
                 place[round(y * rows) : round((y + high) * rows), round(x * columns) : round((x + wide) * columns)] = True
@@ -51,9 +52,16 @@ class LayersTest(unittest.TestCase):
         for one in self.words:
             for other in self.words:
                 if one is not other:
-                    a, b = one["place"], other["place"]
+                    a, b = list(one["place"].values()), list(other["place"].values())
                     apart = a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
                     self.assertTrue(apart, (one["id"], other["id"]))
+
+    def test_the_compiler_reads_these_very_words(self):
+        words = self.files["img/e1/slip.paper.toml"].decode()
+        self.assertEqual(words, (FIXTURE / "assets/img/e1/slip.paper.toml").read_text("utf-8"))
+        bindings = (FIXTURE / "seasons/s1/e1.bind.toml").read_text("utf-8")
+        for layer in words.split("\n\n")[1:3]:  # The story lays the wheel and the note on its day list.
+            self.assertIn(layer.strip().replace("papers.slip.", "papers.day-list."), bindings)
 
     def test_the_files_stay_small(self):
         for name, data in self.files.items():

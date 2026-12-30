@@ -1,5 +1,6 @@
 package studio.script.compiler.bind.story
 
+import kotlinx.serialization.KSerializer
 import studio.kernel.PhoneId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -9,6 +10,7 @@ import studio.script.compiler.lower.Written
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.RowFault
+import studio.script.model.story.StoryTable
 
 /**
  * The engine takes a table whole or not at all. The writer gets every fault of it, each at the line of its row, so the
@@ -27,7 +29,12 @@ internal fun Written<*>.problem(
     code: ProblemCode,
 ): Problem = if (row < FIRST) invalid(at(table), text, code) else invalid(at("$table[$row]"), "[[$table]] $text", code)
 
-internal val SeasonInput.phones: PhonesTable? get() = books.of(PhonesTable.TABLE)?.value
+/** The same table for the compiler, which reads the [bare] type and lands in the same place of the pack. */
+internal fun <T : Any> StoryTable<T>.rows(bare: KSerializer<T>): StoryTable<T> = StoryTable(name, bare, picture)
+
+/** As the title gets it: with the conversations of each phone, and plain phones where only the script names them. */
+internal val SeasonInput.phones: PhonesTable?
+    get() = source.phones?.table(books.of(PhonesTable.TABLE)?.value)
 
 /** A title without a table of phones is one phone, and its rows need not name it. */
 internal fun PhonesTable?.fault(phone: PhoneId): String? {

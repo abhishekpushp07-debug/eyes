@@ -29,6 +29,7 @@ import studio.apps.files.list.FileListingState
 import studio.apps.files.list.FileQueries
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogFace
 import studio.apps.files.log.logScreen
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -226,7 +227,7 @@ internal class FileSearchUiTest {
                     use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
                     confirm = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
                     val answers = LogAnswers(gap = { submitted.add(it) })
-                    logScreen(id, entries, persistentListOf("Time", "Event"), answers = answers)
+                    logScreen(id, entries, LogFace(persistentListOf("Time", "Event")), answers)
                 }
             }
             val visible = view.nodes()

@@ -34,14 +34,18 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/mini/*.toml",
                     "_fixtures/mini/seasons/s*/e*.story",
                     "_fixtures/mini/seasons/s*/e*.bind.toml",
+                    "_fixtures/big/*.toml",
+                    "_fixtures/big/seasons/s*/e*.story",
+                    "_fixtures/big/seasons/s*/e*.bind.toml",
+                    "_fixtures/heads/**",
                     "_fixtures/three/*.toml",
                     "_fixtures/three/book/*.toml",
                     "_fixtures/three/seasons/s*/e*",
+                    "_fixtures/*/book/_endings.json",
                     "_fixtures/*/book/endings.json",
                     "_fixtures/p68/**/*.toml",
                     "_fixtures/p68/**/*.json",
-                    "_fixtures/p69/**/*.toml",
-                    "_fixtures/p69/seasons/**",
+                    "_fixtures/p*/**",
                 )
                 include("_fixtures/p62/**", "_fixtures/p70/**", "_fixtures/p72/**", "_fixtures/p75/**")
                 exclude("**/builders/**")

@@ -68,8 +68,9 @@ internal fun PlayerClock.Running(
     val kept = saved.time(title, needsTime())
     val time = said?.takeIf { !kept.met }?.let { kept.copy(chosen = it, met = true) } ?: kept
     val countdown = remember(owner) { owner.state.map { it.director.countdownMs }.distinctUntilChanged() }
-    val written by countdown.collectAsState(null)
-    LaunchedEffect(owner, time.policy) { owner.setTimePolicy(time.policy) }
+    val written by countdown.collectAsState(remember(owner) { owner.state.value.director.countdownMs })
+    val policy = time.policy(counts = written != null)
+    LaunchedEffect(owner, policy) { owner.setTimePolicy(policy) }
     FirstCountdown(
         time,
         written,

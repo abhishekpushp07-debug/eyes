@@ -98,25 +98,36 @@ internal class PlanSigns(
         return PlacedPin(pin, box.center)
     }
 
-    /** Rooms, then things, large ones first. A name that only fits across a line is left out: a touch says it. */
+    /** What has a number is asked for, so its name comes first. Then rooms, then the rest. Large ones go before small ones. */
     private fun names(numbers: List<PlanPin>): List<PlacedLabel> {
-        val areas =
+        val (asked, rest) =
+            plan.marks
+                .zip(outlines) { mark, (_, corners) -> mark to corners.place() }
+                .sortedByDescending { (_, box) -> box.width * box.height }
+                .partition { (mark) -> numbers.any { it.id == mark.id } }
+        val known = plan.marks.map { it.id }.toSet()
+        val points = pins.filter { it.pin in numbers && it.pin.id !in known }
+        return asked.mapNotNull { (mark, box) -> mark.label.asked(box) } +
+            points.mapNotNull { it.pin.label.asked(Rect(it.centre, sizes.disc)) } +
             plan.areas.mapNotNull { area ->
                 val box = area.corners.map(layout::toPicture).box()
                 area.label.placed { room.within(box, it) ?: room.beside(box, it) }
-            }
-        val marks =
-            plan.marks
-                .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
-                .sortedByDescending { (_, box) -> box.width * box.height }
-                .mapNotNull { (label, box) -> label.placed { room.beside(box, it, THING_COST) } }
-        val known = plan.marks.map { it.id }.toSet()
-        val points =
-            pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
-                placed.pin.label.placed { room.beside(Rect(placed.centre, sizes.disc), it, THING_COST) }
-            }
-        return areas + marks + points
+            } +
+            rest.mapNotNull { (mark, box) -> mark.label.beside(box) }
     }
+
+    /** A name that is wider than what its thing stands on, as a lamp on a small table, still finds a place beside that. */
+    private fun String.asked(thing: Rect): PlacedLabel? {
+        val below =
+            outlines
+                .filter { (_, corners) ->
+                    corners.holds(thing.center)
+                }.map { (_, corners) -> corners.box() }
+        return beside(thing) ?: below.maxByOrNull { it.width * it.height }?.let { beside(it) }
+    }
+
+    /** Nowhere rather than across a line. */
+    private fun String.beside(thing: Rect): PlacedLabel? = placed { room.beside(thing, it, THING_COST) }
 
     private fun String.placed(place: (Size) -> Rect?): PlacedLabel? =
         takeIf(String::isNotBlank)?.let { place(sizes.measure(it)) }?.let { PlacedLabel(this, it) }
@@ -187,7 +198,7 @@ private class FreeRoom(
         dearest: Int = Int.MAX_VALUE,
     ): Rect? {
         val own = size.around(thing.center)
-        val alone = own.takeIf { (it.fits(thing) || thing.isEmpty) && it.free() }
+        val alone = own.takeIf { (it.fits(thing) || thing.isEmpty) && it.free() && price(it) < dearest }
         return alone?.also(::keep) ?: cheapest(around(thing, size), dearest)
     }
 

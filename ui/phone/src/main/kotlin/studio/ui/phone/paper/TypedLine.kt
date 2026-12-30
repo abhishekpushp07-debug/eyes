@@ -16,6 +16,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import studio.kernel.Lexicon
 import studio.script.model.story.PaperBar
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
@@ -42,7 +43,7 @@ public fun TypedLine(
     val aloud =
         remember(bars, lex) {
             if (bars.isEmpty()) return@remember Modifier
-            val spoken = bars.spoken(text) { lex.text(P59Words.COVERED, "count" to "${it.letters}") }
+            val spoken = text.aloud(lex)
             Modifier.clearAndSetSemantics { this.text = AnnotatedString(spoken) }
         }
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
@@ -79,11 +80,12 @@ public fun TextLayoutResult.inkBoxes(run: TextRange): List<Rect> {
 
 public fun PaperBar.range(): TextRange = TextRange(start, start + letters)
 
-private fun List<PaperBar>.spoken(
-    text: String,
-    word: (PaperBar) -> String,
-): String =
-    asReversed().fold(text) { line, bar -> line.replaceRange(bar.start, bar.start + bar.letters, "(${word(bar)})") }
+/** The line as a reader says it. Of a black bar he says how many letters it covers. */
+internal fun String.aloud(lex: Lexicon): String =
+    PaperBar.of(listOf(this)).asReversed().fold(this) { line, bar ->
+        val covered = lex.text(P59Words.COVERED, "count" to "${bar.letters}")
+        line.replaceRange(bar.start, bar.start + bar.letters, "($covered)")
+    }
 
 private const val ABOVE = 0.78f
 private const val BELOW = 0.2f

@@ -85,6 +85,16 @@ internal class SocialWordsTest {
         assertEquals("Ann made her page private.", words.spoken(note.copy(stamp = Stamp("", ""))))
     }
 
+    /** A sentence that brings its own end gets no second one. In Hindi that end is a danda. */
+    @Test
+    fun aSentenceThatHasEndedIsNotEndedAgain() {
+        val hindi = SocialWords(Words.of(HINDI))
+        assertEquals("दुकान बंद है। चाबी वहीं है", hindi.spoken("दुकान बंद है।", "चाबी वहीं है"))
+        assertEquals("दुकान बंद है। चाबी वहीं है", hindi.spoken("दुकान बंद है", "चाबी वहीं है"))
+        for (end in ".!?…") assertEquals("Shut$end Come at nine", words.spoken("Shut$end", "Come at nine"))
+        assertEquals("Shut. Come at nine", words.spoken("Shut", "Come at nine"))
+    }
+
     private fun card(
         left: Int,
         seen: Boolean = false,

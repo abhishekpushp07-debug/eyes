@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,15 +44,13 @@ internal fun bookSearchBar(
     val search = reading.search
     val input = remember(search) { TextFieldState() }
     val finds by search.finds.collectAsState()
-    LaunchedEffect(search, input, list) {
-        snapshotFlow { input.text.toString() }.collectLatest { words ->
-            search.ask(words, reading.book.line(list.firstVisibleItemIndex))
-        }
+    val depth by rememberUpdatedState(glyphDepth())
+    val page =
+        remember(reading, list) { FindPage(reading.book, list) { text, glyph, width -> depth(text, glyph, width) } }
+    LaunchedEffect(search, input, page) {
+        snapshotFlow { input.text.toString() }.collectLatest { search.ask(it, page.from()) }
     }
-    LaunchedEffect(finds) {
-        val line = finds.current?.line ?: return@LaunchedEffect
-        reading.book.row(line)?.let { list.showInTheMiddle(it) }
-    }
+    LaunchedEffect(finds, page) { finds.current?.let { page.show(it) } }
     Column(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16)) {
         searchField(input)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -61,10 +60,10 @@ internal fun bookSearchBar(
                 Studio.type.label,
                 Studio.colors.onSurfaceMedium,
             )
-            if (finds.marks.isNotEmpty()) {
-                fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_EARLIER), null) { search.step(-STEP) }
-                fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_LATER), null) { search.step(STEP) }
-            }
+            // They stay without a find too. A row that comes and goes would move the page under the reader.
+            val some = finds.marks.isNotEmpty()
+            fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_EARLIER), null, some) { search.step(-STEP) }
+            fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_LATER), null, some) { search.step(STEP) }
         }
     }
 }

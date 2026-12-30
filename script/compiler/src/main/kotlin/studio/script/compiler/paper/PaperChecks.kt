@@ -58,9 +58,6 @@ internal object PaperChecks {
                 }
         }
 
-    private fun PaperRecord.wrong(told: String): Problem =
-        invalid(ref, "Paper $file: $told", ProblemCode.BIND_PAPER_INVALID)
-
     /** A letter that sinks or prints pale is a habit only where the page shows it. */
     private fun letters(records: List<PaperRecord>): List<Problem> =
         records.flatMap { record ->
@@ -100,6 +97,9 @@ internal object PaperChecks {
     private const val SLIPS = 20 // A tenth of the edge to either side.
     private const val OPEN = 3 * TornEdge.CLOSED
 }
+
+internal fun PaperRecord.wrong(told: String): Problem =
+    invalid(ref, "Paper $file: $told", ProblemCode.BIND_PAPER_INVALID)
 
 /** The letters by which the machine of this sheet is known. */
 internal fun PaperSheet.letters(): List<String> = listOfNotNull(machine?.sinks, machine?.worn)

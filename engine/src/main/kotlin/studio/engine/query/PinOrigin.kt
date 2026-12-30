@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.director.RevealedWorld
 import studio.engine.edit.messageBehind
 import studio.engine.query.Selectors.PinOrigin
 import studio.engine.session.SessionState
@@ -50,8 +51,10 @@ private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
 }
 
 /** Never pass a private contact label to the board, its filter, or the picker. */
-internal fun SessionState.sourceLabel(id: ThreadId): String? {
-    val cast = view.raw.cast
+internal fun SessionState.sourceLabel(id: ThreadId): String? = view.sourceLabel(id)
+
+internal fun RevealedWorld.sourceLabel(id: ThreadId): String? {
+    val cast = raw.cast
     val thread = cast.threads.firstOrNull { it.id == id } ?: return null
     val anonymous =
         when (thread.kind) {
@@ -76,7 +79,7 @@ internal fun Cast.shownName(id: ContactId): String? {
     return if (contact.kind == ContactKind.UNKNOWN_NUMBER) ANONYMOUS else contact.name
 }
 
-private const val ANONYMOUS = "••••"
+internal const val ANONYMOUS = "••••"
 
 private fun SessionState.sourceBubble(
     thread: ThreadId,

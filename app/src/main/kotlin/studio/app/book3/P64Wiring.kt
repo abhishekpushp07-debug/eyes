@@ -5,18 +5,30 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import studio.app.LocalTitleFeedback
 import studio.app.RootHost
+import studio.apps.calls.CallsPlugin
+import studio.ui.phone.call.CallSlot
+import studio.ui.phone.call.LocalCallSlot
 import studio.ui.settings.LocalSettingsRows
 
-/** Phase 64: video calls and live rooms. */
+/** Phase 64: calls over the whole phone, and the clock of the player. */
 internal object P64Wiring : PhaseWiring {
     @Composable
     override fun Around(
         at: PlayingTitle,
         content: @Composable () -> Unit,
     ) {
-        val clock = LocalPlayerClock.current ?: return content()
-        clock.Running(at.owner, at.title.manifest.id, content)
+        LocalTitleFeedback.current?.let { CallVoice(at.owner, it.audio) }
+        val room =
+            remember(at.owner) {
+                val calls = CallsPlugin(at.owner)
+                val slot: CallSlot = { host, open, leave -> calls.Call(host, open, leave = leave) }
+                slot
+            }
+        CompositionLocalProvider(LocalCallSlot provides room) {
+            LocalPlayerClock.current?.Running(at.owner, at.title.manifest.id, content) ?: content()
+        }
     }
 
     @Composable

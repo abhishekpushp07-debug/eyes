@@ -10,6 +10,7 @@ import studio.ui.phone.shell.PhoneAction.Lock
 import studio.ui.phone.shell.PhoneAction.OpenApp
 import studio.ui.phone.shell.PhoneAction.Push
 import studio.ui.phone.shell.PhoneAction.ShowOverlay
+import studio.ui.phone.shell.PhoneAction.StepOut
 import studio.ui.phone.shell.PhoneAction.Unlock
 
 internal object PhoneReducer {
@@ -31,13 +32,13 @@ internal object PhoneReducer {
         action: PhoneAction<R>,
     ): PhoneUiState<R> =
         when (action) {
-            Lock -> state.copy(locked = true)
-            Unlock -> state.copy(locked = false)
+            Lock, Unlock -> state.copy(locked = action == Lock)
             Back -> back(state)
             is ShowOverlay -> display(state, action.overlay)
             is HideOverlay -> if (action.matches(state.overlay)) state.copy(overlay = null) else state
             is EnterScene -> state.copy(scene = action.place)
             LeaveScene -> state.copy(scene = null)
+            is StepOut -> state.copy(scene = state.scene.takeUnless { action.away }, away = action.away)
             is OpenApp, is Push, Home -> navigate(state, action)
         }
 

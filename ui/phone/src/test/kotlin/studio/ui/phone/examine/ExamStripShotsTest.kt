@@ -29,10 +29,10 @@ class ExamStripShotsTest {
         val sizes = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
         val looks = sizes.flatMap { listOf(it, it.copy(dark = true), it.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) }
         for (look in looks) {
-            capture("strip", look, StripFace(note, 12, over = false), rows.take(3))
-            capture("strip-last", look, StripFace(note, 1, over = false), rows)
-            capture("strip-over", look, StripFace(note, 0, over = true), emptyList())
-            capture("strip-open", look, StripFace("Phone of Nanu", null, over = false), rows.take(1))
+            capture("strip", look, StripFace(note, 12, custodian = "Nanu"), rows.take(3))
+            capture("strip-last", look, StripFace(note, 1), rows)
+            capture("strip-over", look, StripFace(note, 0, custodian = "Inspector Raghunandan Deshpande"), emptyList())
+            capture("strip-open", look, StripFace("Phone of Nanu", null), rows.take(1))
         }
     }
 
@@ -46,7 +46,7 @@ class ExamStripShotsTest {
             CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
                 Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
                     examStrip(face, {})
-                    custodyPage(custody, Modifier.fillMaxSize())
+                    custodyPage(face, custody, Modifier.fillMaxSize())
                 }
             }
         }

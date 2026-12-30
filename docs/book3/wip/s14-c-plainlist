@@ -1,0 +1,1 @@
+:surfaces:testDebugUnitTest --tests *.ObjectionTest --tests *ObjectionLightTest --tests *ObjectionMountedTest --tests *ChainRowTest --tests *ChainRowSeenTest --tests *.TableTest --tests *HushTest --tests *InTheQuietTest --tests *RecordPageTest --tests *LaidInTimeTest --tests *SittingSheetTest --tests *StatementInkTest --tests *StatementDeskTest

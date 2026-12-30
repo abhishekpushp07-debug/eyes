@@ -14,6 +14,8 @@ import kotlin.test.assertTrue
 internal class PracticeRound(
     val title: Path = Files.createTempDirectory("round-title-"),
 ) {
+    private val box = Fixtures.repoRoot().resolve("titles/_fixtures/box")
+
     /** Whose episodes the lines and bindings go into. */
     var season = "s1"
 
@@ -22,7 +24,7 @@ internal class PracticeRound(
         mini.toFile().copyRecursively(title.toFile(), overwrite = true)
     }
 
-    /** [from] is one of the pictures of the practice title. */
+    /** [from] is one of the pictures of the box. */
     fun picture(
         from: String,
         name: String,
@@ -30,7 +32,7 @@ internal class PracticeRound(
         standIn: Boolean = true,
     ) {
         val target = Files.createDirectories(title.resolve("assets/$folder"))
-        target.resolve("$name.webp").writeBytes(title.resolve("assets/models/$from.webp").readBytes())
+        target.resolve("$name.webp").writeBytes(box.resolve("$from.webp").readBytes())
         target.resolve("$name.asset.toml").writeText("licence = \"CC0\"\nstand_in = $standIn\n")
     }
 

@@ -81,9 +81,12 @@ internal class RoundTitle private constructor(
             try {
                 val emitted = Emitter.emit(source, stage, options)
                 val whole = TitleFolder.read(emitted.getOrNull() ?: refuse(faults(emitted.problemsOrEmpty().size)))
-                // Without this list nobody would be asked about anything.
-                val needs = Emitter.needs(source).run { getOrNull() ?: refuse(faults(problemsOrEmpty().size)) }
                 val released = whole.releasedThrough(through)
+                val end = EpisodeFile.all(released.folder).last()
+                val round = RoundRelease(SeasonId(end.season), end.number)
+                // Without this list nobody would be asked about anything.
+                val look = Emitter.look(source, round = round)
+                val needs = look.getOrNull()?.needs ?: refuse(faults(look.problemsOrEmpty().size))
                 val files = AssetManifest.collect(source).files
                 return RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files), rules)
             } finally {

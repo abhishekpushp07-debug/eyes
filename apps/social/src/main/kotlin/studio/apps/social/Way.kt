@@ -13,7 +13,7 @@ private const val PARTS = 3
 private const val SEPARATOR = ":"
 
 /** What lies over the feed. The name goes into the saved state of the phone. */
-internal enum class Kind { POST, PERSON, STORY, REEL }
+internal enum class Kind { POST, PERSON, STORY, REEL, SEARCH }
 
 /** [id] is that of the post, of the person, or of the story or reel he opened first. [frame] is the picture of a reel that a link leads to. */
 @Immutable

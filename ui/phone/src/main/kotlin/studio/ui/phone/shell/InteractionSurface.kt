@@ -13,6 +13,7 @@ import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.phone.examine.UNLOCK
 
 /**
  * Pass the originating view to the session so it can reject an obsolete request.
@@ -114,7 +115,8 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    val target = frame.goesTo(result)
+    // A code is said to nobody. Whoever opens a phone stands on its home and has not opened a conversation.
+    val target = frame.goesTo(result).takeIf { frame.interaction?.tool != UNLOCK }
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
@@ -139,9 +141,11 @@ private fun TitleSession.submitInput(
     input: Input?,
     outcome: MountedOutcome,
 ) {
-    when (input) {
-        null -> outcome.post(false)
-        is Input.Choose, is Input.Submit -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
+    // Behind a pad the phone opens first. Otherwise the player sees its glass once more.
+    val leaves = input is Input.Choose || (input is Input.Submit && current.interaction?.tool != UNLOCK)
+    when {
+        input == null -> outcome.post(false)
+        leaves -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
         else -> playFrom(current, input) { accepted, _ -> outcome.post(accepted) }
     }
 }

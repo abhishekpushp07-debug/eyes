@@ -12,7 +12,6 @@ MESSAGES, BLOCKS, CHANGES, QUESTIONS, PAPERS = 400, 222, 14, 45, 30
 TURNS = CHANGES + 1
 HOLDERS, OTHERS = ["Olin", "Bram", "Tess"], ["Nora", "Pell", "Dorn"]
 IDS = {name: name.lower() for name in HOLDERS + OTHERS} | {"SMS · Dorn": "sms-dorn", "GROUP · Stock Floor": "floor"}
-OPENING = ["* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van", "# TICKS: one, then two"]
 WAITED = {3, 6, 9, 12}  # turns that open with what came while the phone lay away
 COPIED = {2, 4, 5, 7, 8, 10, 11, 13}  # turns that open with the last message of the phone before
 FORMS = ["reply", "card", "clock", "proof", "find", "diff", "action", "cross", "dialog", "scene"]
@@ -30,7 +29,7 @@ class Episode:
         self.bind = ["# Written by tools/book3/make_big.py. Change the script, not this file."]
         self.seed, self.clock = 51, 6 * 60
         self.said = self.blocks = self.asked = self.papers = 0
-        self.holder = self.place = self.last = None
+        self.holder = self.place = self.earlier = self.last = None
         self.flags, self.unread = [], []
 
     def below(self, limit):
@@ -47,7 +46,8 @@ class Episode:
         self.lines += lines
 
     def enter(self, place):
-        self.place = place
+        if place != self.place:
+            self.earlier, self.place = self.place, place
         self.add(f"@ {place}")
 
     def friend(self):
@@ -168,7 +168,7 @@ class Episode:
     def ask_cross(self, n):
         who, new, prompt = self.friend(), self.papers, f"CROSS · Which slip speaks against list {n}?"
         self.message(who, f"List {n} was finished before the van came.")
-        claim = f"message({IDS[self.holder]}-{IDS[self.place]},{at(self.clock)},\"{self.last}\")"
+        claim = f"message({self.holder.lower()}-{IDS[self.place]},{at(self.clock)},\"{self.last}\")"
         self.add(f"? {prompt}", f"- [ok] Newest slip => {self.said_back()} {self.flag('A')}",
                  "- [x] Slip before => That one agrees.")
         self.tool(prompt, ['present = "tool"', 'tool = "cross"', "missLimit = 3", "[[choice.claim]]", 'id = "finished"',
@@ -180,7 +180,8 @@ class Episode:
         prompt = f"List {n} is still on the desk."
         self.add(f"? {prompt}", f"- [ok] File it => The drawer closes. {self.flag('A')}",
                  f"- [ok] Leave it => It stays under the lamp. {self.flag('B')}")
-        self.tool(prompt, ['present = "action"'], {})
+        here, there = (f"thread({IDS[self.holder]}-{IDS[place]})" for place in (self.place, self.earlier))
+        self.tool(prompt, ['present = "action"'], {"File it": here, "Leave it": there})
 
     def ask_dialog(self, n):
         prompt = f"Share list {n} with the office?"
@@ -223,13 +224,15 @@ class Episode:
         self.holder = HOLDERS[turn % len(HOLDERS)]
         if turn in WAITED:
             self.clock += 12
-        self.add(f"# PHONE: {self.holder}, from {at(self.clock)}", *([] if turn else OPENING), f"* {self.holder} has the phone now.")
+        note = f"# PHONE: {self.holder}, from {at(self.clock)}"
+        self.lines.insert(len(self.lines) if turn else 1, note)  # the first one stands above everything that happens
         if turn in WAITED:
             self.add(f"# AWAY: {at(start)} to {at(self.clock)}")
             self.enter("Nora")
             for self.clock in range(start + 3, start + 13, 3):
                 self.message("Nora")
             self.add("# AWAY END")
+        self.add(f"* {self.holder} has the phone now.")
         if turn in COPIED:
             self.enter(before)
             self.add(f"# SAME: M01{turn:02}")
@@ -269,8 +272,11 @@ def share(total, turn):
 
 def episode():
     big = Episode()
+    big.add("* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van",
+            "# TICKS: one, then two")
     for turn in range(TURNS):
         big.turn(turn)
+    big.add("# MEANT: the label is from another year", "* The label on the drawer says Friday, 3 March 2031.")
     big.add("# LOCKED: G0101, opens in chapter 2", "* The last drawer is locked.",
             f"! {at(big.clock + 5)} · Stock Floor · The shelves are counted.")
     for name, alt, early in (("shelf-early", "A shelf with a lamp and a crate.", True), ("shelf-late", "The same shelf later.", False)):

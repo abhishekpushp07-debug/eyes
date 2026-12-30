@@ -135,6 +135,24 @@ class BubbleExtrasShotsTest {
     }
 
     @Test
+    fun aDeletionTakesAwayTheLastWords() {
+        val peer = ContactId("sender")
+        val row = mutableStateOf<Item>(Item.Bubble(1, null, peer, Body.Text("Earlier")))
+        val gone = mutableSetOf<String>()
+        withConversation(content = {
+            visibleReplacement(row.value, outgoing = false) { shown ->
+                if (row.value is Item.Deleted && shown is Item.Bubble) gone += (shown.body as Body.Text).text
+            }
+        }) { view ->
+            row.value = Item.Bubble(1, null, peer, Body.Text("Later"))
+            view.settleChat(4)
+            row.value = Item.Deleted(1, null, peer)
+            view.settleChat(16)
+            assertEquals(setOf("Later"), gone)
+        }
+    }
+
+    @Test
     fun replyHasASenderBarAndDeletionReplacesTheLiveContent() {
         val quote = QuotedLine(23L, "Guest", "A quoted line", Color.Red)
         val deleted = mutableStateOf(false)

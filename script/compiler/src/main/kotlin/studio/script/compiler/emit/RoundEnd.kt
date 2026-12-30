@@ -1,0 +1,141 @@
+package studio.script.compiler.emit
+
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.check.ActionCheck
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.ir.PackHeader
+
+/**
+ * Where the build of a round ends. What only a later episode shows is cut out of it, so no rule of a release may ask for
+ * it yet. Every other release ends with the title.
+ */
+internal class RoundEnd(
+    source: TitleSource,
+    options: CompileOptions,
+) {
+    private val round = options.round
+    private val release = options.release
+
+    /** The last episode of each season in the build. */
+    val last: Map<SeasonId, Int> = round.last(source.manifest)
+
+    /** What the phone and the episodes of the build ask for. Null for the whole title. */
+    private val named by lazy { if (round.season == null) null else source.names(last) }
+
+    /** Whether somebody comes to the names of those who made it. They stand at the end of a season. */
+    val names: Boolean =
+        release &&
+            source.manifest.seasons.any { season -> season.episodes.all { it.number <= last.getValue(season.id) } }
+
+    fun holds(header: PackHeader): Boolean = holds(header.season, header.episode)
+
+    fun holds(need: Need): Boolean = need.season != null && holds(need.season, need.episode)
+
+    private fun holds(
+        season: SeasonId,
+        episode: Int,
+    ) = episode <= last.getValue(season)
+
+    /** Whether it is said of an episode that is cut away. The place of a problem names the file and not the season. */
+    private fun SeasonTree.isLater(ref: SourceRef?): Boolean {
+        val episode = EPISODE.find(ref?.file.orEmpty())?.groupValues?.last() ?: return false
+        return !holds(season.id, episode.toInt())
+    }
+
+    fun through(season: CheckedSeason): Int = last.getValue(season.tree.season.id)
+
+    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
+    fun judged(season: CheckedSeason): List<Problem> =
+        season.problems.map { problem ->
+            val waits = problem.code != ProblemCode.BIND_CLIP_INVALID || season.tree.isLater(problem.ref)
+            if (release && !waits) problem.copy(severity = Severity.ERROR) else problem
+        }
+
+    /** What only a release calls a fault stays a warning in an episode that is cut away. */
+    fun soften(
+        season: SeasonTree,
+        problems: List<Problem>,
+    ): List<Problem> = problems.map { if (season.isLater(it.ref)) it.copy(severity = Severity.WARNING) else it }
+
+    /**
+     * What keeps this release from being built. A wallpaper that a later episode sends as a photo is a need of the round,
+     * but what the line of that photo lacks is not.
+     */
+    fun stops(
+        needs: List<Need>,
+        seasons: List<CheckedSeason>,
+        files: List<AssetFile>,
+    ): List<Problem> {
+        val met =
+            needs.mapNotNull { need ->
+                val file = files.firstOrNull { it.kind == need.kind && it.matches(need.id) }
+                when {
+                    holds(need) -> need
+                    if (file == null) asks(need.id) else asks(file) -> need.copy(lacks = need.lacks - Lack.ofItsLine)
+                    else -> null
+                }
+            }
+        val idle =
+            seasons.map { it.tree }.flatMap { tree ->
+                ActionCheck.stops(tree).filterNot { tree.isLater(it.ref) }
+            }
+        return met.stops(round, files) + idle
+    }
+
+    /** What a release says of the files. The faults that are [said] already are not said again. */
+    fun problems(
+        assets: AssetManifest,
+        said: List<Problem>,
+    ): List<Problem> {
+        val seen = said.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
+        val large =
+            assets.files.filter { it.large && asks(it) }.map {
+                val message = "A release cannot hold a large film: nothing brings it to the phone yet"
+                Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, message, SourceRef(it.path, FIRST_LINE))
+            }
+        return large +
+            assets.problems.mapNotNull {
+                when {
+                    it.unopened() -> it.copy(severity = Severity.ERROR)
+                    it.code != ProblemCode.ASSET_MISSING -> it
+                    it.message.substringAfterLast(' ') in seen -> null
+                    !asks(it.message.substringAfterLast(' ')) -> it
+                    else -> it.copy(severity = Severity.ERROR)
+                }
+            }
+    }
+
+    private fun asks(name: String) = named?.contains(name) ?: true
+
+    private fun asks(file: AssetFile) = named?.any(file::serves) ?: true
+
+    /** Five channels and their pictures lie in every installation, whether somebody can open them or not. */
+    private fun Problem.unopened() = code == ProblemCode.ASSET_UNUSED && ref?.file.orEmpty().startsWith(BENCH)
+
+    private companion object {
+        /** The script of an episode or its bindings. */
+        val EPISODE = Regex("""(?:^|/)e(\d+)\.(?:story|bind\.toml)$""")
+        const val BENCH = "assets/audio/bench/"
+        const val FIRST_LINE = 1
+    }
+}
+
+/** What the title itself and its episodes ask for, those of each season up to its [last] one. */
+private fun TitleSource.names(last: Map<SeasonId, Int>): Set<String> {
+    val later =
+        manifest.seasons.flatMapTo(mutableSetOf()) { season ->
+            season.episodes
+                .filter { it.number > last.getValue(season.id) }
+                .map { titleDir.resolve("seasons/${season.id}/e${it.number}.bind.toml") }
+        }
+    val asking = bindings - later
+    return references(this, mutableListOf(), asking) + named(this, StoryTables.all, asking).map { it.id }
+}

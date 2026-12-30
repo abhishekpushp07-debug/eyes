@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.World
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
@@ -67,22 +68,35 @@ public class RevealLoop(
             }
         }
 
-    /** Whoever goes on playing has left the recap, also where no page of it was shown. */
-    override fun onStep(step: Step) {
+    override fun onStep(step: Step): Unit = onStep(step, null)
+
+    /**
+     * Whoever goes on playing has left the recap, also where no page of it was shown. Read marks belong to the session: the
+     * director only asks whether what waited on a phone was read.
+     */
+    internal fun onStep(
+        step: Step,
+        read: Map<ThreadId, Int>?,
+    ) {
         mailbox.trySend {
-            clocks.covered = false
+            read?.let { this.read = it }
+            // A line that sends itself plays nothing.
+            if (!composer.alone) leaveRecap()
+            composer.alone = false
             enqueue(step)
         }
     }
 
     internal fun beginStep(
         step: Step,
+        read: Map<ThreadId, Int>,
         recap: Boolean,
         attendedDraft: Int?,
     ) {
         mailbox.trySend {
             waitingForRecap = recap
             restoredDraft = attendedDraft
+            this.read = read
             enqueue(step)
         }
     }
@@ -90,13 +104,13 @@ public class RevealLoop(
     internal fun dismissRecap() {
         mailbox.trySend {
             waitingForRecap = false
-            clocks.covered = false
+            leaveRecap()
         }
     }
 
     override fun focus(ctx: Ctx?) {
         mailbox.trySend {
-            if (current.locked) return@trySend
+            if (current.locked && !overTheLock(ctx)) return@trySend
             // Android can resume the visible route before the queued session wake-up.
             val pause = paused
             if (pause == null) changeFocus(ctx) else paused = pause.copy(focus = ctx)
@@ -174,7 +188,10 @@ public class RevealLoop(
     }
 
     override fun hurry() {
-        mailbox.trySend { skipOne() }
+        mailbox.trySend {
+            leaveRecap()
+            skipOne()
+        }
     }
 
     override fun pause() {

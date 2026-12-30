@@ -2,12 +2,14 @@ package studio.engine.vm
 
 /** What each kind of tool may do. A kind that is missing here looks right and refuses right answers. */
 internal object ToolKinds {
+    @Suppress("LongParameterList") // One for each thing a tool may do.
     private class Kind(
         val argued: Boolean = false,
         val counted: Boolean = false,
         val roaming: Boolean = false,
         val missLimit: Int? = null,
         val quiet: Boolean = false,
+        val inRoom: Boolean = false,
     )
 
     private const val MISSES = 3
@@ -17,19 +19,21 @@ internal object ToolKinds {
         mapOf(
             "bench" to Kind(counted = true, missLimit = MISSES),
             "case" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
-            "chain" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "chain" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES, inRoom = true),
             "channel" to Kind(counted = true, missLimit = MISSES),
             "clock" to Kind(counted = true),
-            "compare" to Kind(argued = true, missLimit = MISSES),
+            "compare" to Kind(argued = true, counted = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "devices" to Kind(),
             "envelope" to Kind(quiet = true),
-            "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES, inRoom = true),
             "field" to Kind(),
             "film" to Kind(counted = true, missLimit = MISSES),
             "leak" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "night" to Kind(quiet = true),
+            "objection" to Kind(inRoom = true),
             "place" to Kind(counted = true, missLimit = MISSES),
+            "plea" to Kind(inRoom = true),
             "search" to Kind(missLimit = MISSES),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "unlock" to Kind(counted = true, missLimit = MISSES),
@@ -46,6 +50,9 @@ internal object ToolKinds {
 
     /** What he does with it is no line of the conversation: he opens an envelope, or keeps a thought to himself. */
     val quiet: Set<String> = kinds { it.quiet }
+
+    /** Asked by somebody in a room and answered there. The scene stays, where every other tool takes him to his phone. */
+    val inRoom: Set<String> = kinds { it.inRoom }
 
     /** Misses before the list opens when neither the question nor its title says so. Null never opens it. */
     fun missLimit(tool: String?): Int? = table[tool]?.missLimit

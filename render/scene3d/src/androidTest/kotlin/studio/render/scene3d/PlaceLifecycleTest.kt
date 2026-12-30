@@ -23,8 +23,8 @@ class PlaceLifecycleTest {
     private val storeRoom =
         PlaceScene(
             AssetId("storeroom"),
-            ScenePoint(5.2, 5.0, 3.8),
-            listOf(PlaceLevel("ground", 0.0, 2.6), PlaceLevel("loft", 2.8, 2.2)),
+            ScenePoint(5.2, 4.65, 3.8),
+            listOf(PlaceLevel("ground", 0.0, 2.5), PlaceLevel("loft", 2.65, 2.0)),
             listOf(PlaceStand("a", ScenePoint(3.15, 1.6, -0.35), 318.0)),
             listOf(PlaceHold("square", ScenePoint(0.9, 0.0, -2.05), 0.6)),
         )

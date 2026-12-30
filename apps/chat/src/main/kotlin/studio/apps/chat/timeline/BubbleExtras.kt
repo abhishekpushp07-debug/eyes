@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,7 @@ internal fun visibleReplacement(
     draw: @Composable (Item) -> Unit,
 ) {
     var previous by remember(item.seq) { mutableStateOf(item as? Item.Bubble) }
+    if (item is Item.Bubble) SideEffect { previous = item }
     val before = previous
     if (before == null || item !is Item.Deleted) {
         draw(item)

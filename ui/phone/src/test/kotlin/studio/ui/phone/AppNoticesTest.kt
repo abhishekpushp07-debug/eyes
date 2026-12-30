@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.script.model.ir.OpContext
 import studio.ui.phone.notify.AppNotice
 import studio.ui.phone.notify.NoticeTarget
 import kotlin.test.Test
@@ -11,12 +12,20 @@ import kotlin.test.assertEquals
 @Suppress("MagicNumber")
 class AppNoticesTest {
     @Test
-    fun quoteGetsItsOwnLineAndTapOnlyDismisses() {
+    fun whatStandsBeforeTheFirstDotHasTheFirstLine() {
+        val row = AppNotice(AppId("app"), "Halt", "Trip card “Summer” · Found in your texts: third pot · jetty")
+        assertEquals(listOf("Trip card “Summer”", "Found in your texts: third pot · jetty"), row.lines)
+    }
+
+    @Test
+    fun quoteGetsItsOwnLineAndATapLeadsToTheApp() {
         val row = AppNotice(AppId("app"), "Alerts", "From desk “News” today", AssetId("icon"))
         assertEquals(listOf("From desk", "“News”", "today"), row.lines)
         val target = NoticeTarget.External(1L, row)
         val dismissed = mutableListOf<Long>()
-        target.tap({ error("External apps do not navigate") }, dismissed::add)
+        val opened = mutableListOf<OpContext>()
+        target.tap(opened::add, dismissed::add)
+        assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("app"))), opened)
         assertEquals(listOf(1L), dismissed)
         assertEquals(AssetId("icon"), target.app.icon)
     }

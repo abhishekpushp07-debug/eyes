@@ -45,7 +45,16 @@ internal class ThroughEpisodeTest {
     ): LoweredEpisode {
         val question = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Which way?", null, options)
         val refs = ops.indices.map { SourceRef("e1.txt", it.inc() * 10) }
-        return LoweredEpisode(EpisodePack(first.pack.header, ops, listOf(question)), OpSourceMap(refs))
+        return LoweredEpisode(
+            EpisodePack(
+                first.pack.header,
+                ops,
+                ops.filterIsInstance<Op.Ask>().map {
+                    question
+                },
+            ),
+            OpSourceMap(refs),
+        )
     }
 
     private fun unfinished(
@@ -92,11 +101,36 @@ internal class ThroughEpisodeTest {
         assertEquals(listOf(null, 10, 40, 40, null), listOf(-1, 0, 2, 3, 5).map(laid::line))
     }
 
+    /** Where nobody comes nobody is asked, so the passage is named and not every option in it. */
+    @Test
+    fun aQuestionBehindAClosedPassageIsNamedOnce() {
+        val side = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("NOBODY_SETS_IT"), false))), 3)
+        val ops = listOf(Op.Ask(0), side, Op.Ask(1), Op.Lock("End", true))
+        assertEquals(
+            listOf("s1.e1:30 is never entered"),
+            unfinished(episode(ops, listOf(OptionDef("Left"), OptionDef("Right")))),
+        )
+    }
+
+    /** One season gives one of two answers. The other is named by its line and as the writer counts, from one. */
+    @Test
+    fun anOptionIsNamedByItsPlace() {
+        val one = episode(listOf(Op.Ask(0), Op.Lock("End", true)), listOf(OptionDef("Left"), OptionDef("Right")))
+        val said =
+            (1L..20L).map { seed ->
+                Playtest(title, listOf(one), emptyList()).run(1, seed).unfinished(listOf(one)).single()
+            }
+        assertEquals(setOf(1, 2).map { "s1.e1:10, option $it is never given" }.toSet(), said.toSet())
+    }
+
     @Test
     fun aSeasonThatStopsAndAnOptionThatNobodyCanGiveAreNamed() {
         val stuck = unfinished(episode(listOf(Op.Ask(0), Op.Lock("End", true)), emptyList()))
         assertContains(stuck, "s1.e1: 40 of 40 seasons got stuck")
         assertContains(stuck, "s1.e1:20 is never entered")
+        val circle = listOf(Op.Ask(0), Op.Jump(1), Op.Lock("End", true))
+        val faulted = unfinished(episode(circle, listOf(OptionDef("Left"), OptionDef("Right"))))
+        assertContains(faulted, "s1.e1: 40 of 40 seasons got stuck", "a story that runs in a circle ends for nobody")
         val twice = LoweredEpisode(first.pack, first.sources)
         val played = Playtest(title, listOf(twice), emptyList()).run(1, 1).unfinished(listOf(twice))
         assertContains(played.joinToString("\n"), "is never given")
@@ -216,8 +250,9 @@ internal class ThroughEpisodeTest {
 
     private val stills = FilmStills(AssetId("call-poster"), FilmStrip(AssetId("call-strip"), 2, 2))
 
+    /** The last question of the episode in place of the one that [episode] wrote for it. */
     private fun LoweredEpisode.withQuestion(vararg options: OptionDef): LoweredEpisode {
         val question = InteractionDef(Presentation.REPLY, null, Resolution.RETRY, "And now?", null, options.toList())
-        return copy(pack = EpisodePack(pack.header, pack.ops, pack.interactions + question))
+        return copy(pack = EpisodePack(pack.header, pack.ops, pack.interactions.dropLast(1) + question))
     }
 }

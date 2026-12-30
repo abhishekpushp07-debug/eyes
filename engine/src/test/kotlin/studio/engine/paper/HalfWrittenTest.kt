@@ -88,14 +88,14 @@ internal class HalfWrittenTest {
 
     @Test
     fun onlyThePageOfTheOpenQuestionIsKept() {
-        val other = Desk.form.copy(ask = ASK.inc(), pen = false)
+        val other = Desk.form.copy(at = Desk.next, pen = false)
         val (title, pack) = desk.andThen(other, OptionDef("Any page"))
         val world = Vm.run(pack, World.start(title, pack)).world
         val frame = SessionState(RevealedWorld(world, world.seq, pack), DirectorState(), SessionStatus.PLAYING)
 
         fun SessionState.kept(
             form: Statement,
-            ask: Int = form.ask,
+            ask: Int = if (form.at == Desk.next) ASK.inc() else ASK,
         ) = withWriting(Intent.Write(playback, ask, Composition.of(form).write(MONDAY)))?.player?.writing?.picked
         assertEquals<List<String>?>(listOf("monday"), frame.kept(Desk.form))
         assertNull(frame.kept(other), "the next question is not open yet")

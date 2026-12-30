@@ -27,13 +27,14 @@ internal class PageRowsTest {
     }
 
     @Test
-    fun aPostWithoutADayStandsUnderTheOneBeforeItAndMakesNoGap() {
+    fun aPostWithoutADayHasThatOfTheOneItCameAfter() {
         val lost = post("lost", 1).copy(date = null)
         assertEquals(
-            listOf("Mar 2030", "14: b lost", "gap 1", "12: a"),
+            listOf("Mar 2030", "14: b", "gap 1", "12: lost a"),
             told(listOf(post("b", 14), lost, post("a", 12))),
         )
-        assertEquals(listOf(": lost", "Mar 2030", "12: a"), told(listOf(lost, post("a", 12))))
+        assertEquals(listOf("Mar 2030", "12: lost a"), told(listOf(lost, post("a", 12))))
+        assertEquals(listOf("Mar 2030", "12: a", ": lost"), told(listOf(post("a", 12), lost)), "nothing came before it")
         assertEquals(emptyList(), told(emptyList()))
     }
 

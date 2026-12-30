@@ -109,6 +109,9 @@ public data class TitleManifest private constructor(
         showPatience,
     )
 
+    /** The same title as another of its phones shows it. */
+    public fun withPhone(phone: PhoneProfile): TitleManifest = copy(phone = phone)
+
     public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> =
         validate {
             uniqueIds("seasons", seasons.map { it.id })

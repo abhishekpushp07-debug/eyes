@@ -1,0 +1,8 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+
+[sha256]
+"yard-quiet.webp" = "d8072e38dd192bf4ccbc1fe7f7f012422e26f9181357dc94bcecb40eda390a5a"

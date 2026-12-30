@@ -54,12 +54,22 @@ internal class Bubble<P : Any, T : Any>(
         background: Boolean = true,
     ) {
         if (background) canvas.fill(outline, ink.background, OPAQUE)
+        words(canvas, prepared.layout.size)
+        if (tint > CLEAR) canvas.fill(outline, ink.tint, tint.coerceAtMost(OPAQUE))
+    }
+
+    /** The name and the words stand at the top. The small print keeps to the lower corner of [size]. */
+    fun words(
+        canvas: BubbleCanvas<P, T>,
+        size: PixelSize,
+    ) {
         val positions = prepared.layout
         prepared.name?.let { canvas.text(it, positions.name, ink.name) }
         canvas.text(prepared.body, positions.body, ink.text)
-        positions.clock?.let { canvas.clock(it) }
-        canvas.text(prepared.meta, positions.meta, ink.meta)
-        if (tint > CLEAR) canvas.fill(outline, ink.tint, tint.coerceAtMost(OPAQUE))
+        val right = size.width - positions.size.width
+        val down = size.height - positions.size.height
+        positions.clock?.let { canvas.clock(PixelOffset(it.x + right, it.y + down)) }
+        canvas.text(prepared.meta, PixelOffset(positions.meta.x + right, positions.meta.y + down), ink.meta)
     }
 
     private companion object {

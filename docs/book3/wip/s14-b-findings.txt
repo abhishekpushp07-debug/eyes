@@ -1,0 +1,15 @@
+Worker B, checker. The practice title read as a player (P70.11). Read, not played on a phone.
+WRONG, mend in s14-b-title.patch
+ 1 E1 "What carries it?" and E2 "What do you show the inspector?": the right paper laid without choosing a line is answered "Go on", for the claim is not in the last line of the other side.
+ 2 E2 claim "slip" points at a pin's text, which is never a line of the record: no hand can use it.
+DEAD END FOR A HAND, engine: a paper window beside a waiting question could not be answered (E1 both tables, E2 one), so "Struck" was out of reach. The lead has the mend.
+COULD BE SPOILED: every table has an option without a target ("Nothing yet", "Nothing more", "I have nothing more"), so the question is not fully bound and
+   "Show options" lists all answers from the first second, "The receipt, stamped 21.12" among them (InteractionView.visibleOptions).
+DULL
+ 3 E1: silence is the hint ("never wrong, if you leave her alone"), yet she says the sentence whichever of the three questions he asks.
+ 4 E1 second table: four written answers of Miss Odell to wrong papers are never heard by hand, the bench only says "Go on".
+ 5 After the hearing Tobin writes the same words whatever the outcome was, also when he has just lost.
+FOR THE WRITER'S CHECK (P70.10): a warning when no claim of a table stands in the last thing the other side says. Not built.
+RecordMarks.number: a side whose mark ends in a digit ("K1") gives every paper the number K11. Read, no test yet.
+PLANS: s14-b-planfw.py ran, 17 of 17 seen. planmarks (41, RecordMarks.kt), planmoves (21, SittingMoves.kt), plan71b (35, needs A's SpeechReader.kt): never run.
+Copy s14-b-* to /tmp/s14/b without the prefix; overlay.sh is no longer needed once the lead and A are joined.

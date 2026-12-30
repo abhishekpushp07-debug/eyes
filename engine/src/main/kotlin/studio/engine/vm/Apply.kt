@@ -23,7 +23,7 @@ internal fun Execution.accept(input: Input): String? {
             is Input.DropPin -> drop(input)
             is Input.Hint -> return hint(input)
             is Input.Dismiss -> dismiss(input.interaction)
-            is Input.Timeout -> return timeout(input.interaction)
+            is Input.Timeout -> return timeout(input)
         }
     if (issue == null) {
         recordInput(input)

@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import studio.engine.vm.Block
 import studio.engine.vm.CloseReason
 import studio.engine.vm.Emit
@@ -53,7 +54,7 @@ internal class OpsBlockTest {
         assertEquals(Block.Ended, done.block)
         assertEquals(Status.ENDED, done.world.status)
         assertEquals(done.world.flags, assertNotNull(done.world.result).flags)
-        assertEquals(PageResult(ONE, ONE, input.values), done.world.pages[FIRST])
+        assertEquals(PageResult(ONE, ONE, input.values, persistentListOf("")), done.world.pages[FIRST])
         assertTrue(Emit.Closed(FIRST, CloseReason.EXPIRED) in done.emits)
         assertIs<Emit.Ended>(done.emits.last())
     }

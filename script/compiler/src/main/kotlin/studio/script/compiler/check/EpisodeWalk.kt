@@ -13,6 +13,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.EndingTable
+import studio.script.model.story.fieldSilence
 
 /** How somebody got here, newest turn first. States share the part they have in common. */
 internal class Trail(
@@ -48,9 +49,13 @@ private data class End(
 private class Answers(
     val misses: List<End>,
     ends: List<End>,
+    unanswered: List<End> = emptyList(),
 ) {
     /** Options that bring the same are one. */
     val ends = ends.distinctBy { it.gain }
+
+    /** While it stands in front of him it can also end by itself. What he has set aside has no clock any more. */
+    val now = (ends + unanswered).distinctBy { it.gain }
 }
 
 /** An optional question, a proof he put aside or a pin he may pick up. It waits until operation [until] and is gone. */
@@ -133,18 +138,19 @@ internal class EpisodeWalk(
     ): States {
         val here = close(arriving) { pc >= it.until }
         if (!pack.waits(pc, player)) return here
-        return open.fold(here, ::late)
+        return open.fold(here) { states, one -> settled(states, one, one.answers.ends) }
     }
 
-    private fun late(
+    private fun settled(
         states: States,
         open: Open,
+        ends: List<End>,
     ): States {
         val result = States()
         for ((state, trail) in states.trails) {
             result.add(state, trail)
             if (state and open.bit == NOTHING) continue
-            for (end in open.answers.ends) {
+            for (end in ends) {
                 result.add((state and open.bit.inv()) or end.gain, Trail(trail, Turn(episode, open.op, end.option)))
             }
         }
@@ -177,7 +183,7 @@ internal class EpisodeWalk(
         val gained = here.gaining(passed or pin or (pending?.bit ?: NOTHING))
         return when {
             pending == null -> answered(pc, gained)
-            pack.waits(pc, player) -> late(gained, pending)
+            pack.waits(pc, player) -> settled(gained, pending, pending.answers.now)
             else -> gained
         }
     }
@@ -201,10 +207,10 @@ internal class EpisodeWalk(
             }
             states = more
         }
-        val decides = answers.misses.isNotEmpty() || answers.ends.size > ONE
+        val decides = answers.misses.isNotEmpty() || answers.now.size > ONE
         val result = States()
         for ((state, trail) in states.trails) {
-            for (end in answers.ends) {
+            for (end in answers.now) {
                 val way = if (decides) Trail(trail, Turn(episode, pc, end.option)) else trail
                 result.add(state or end.gain, way)
             }
@@ -229,7 +235,7 @@ internal class EpisodeWalk(
                 is Op.Grant -> bits[Fact.Held(op.pin)]?.takeIf { op.mode == GrantMode.MANUAL }?.let(::picked)
                 else -> null
             }
-        return answers?.takeIf { all -> (all.misses + all.ends).any { it.gain != NOTHING } }
+        return answers?.takeIf { all -> (all.misses + all.now).any { it.gain != NOTHING } }
     }
 
     private fun picked(pin: Long) = Answers(emptyList(), listOf(End(FIRST, pin)))
@@ -247,16 +253,33 @@ internal class EpisodeWalk(
                 if (patient) result == ChoiceResult.RIGHT else !again || result != ChoiceResult.WRONG
             }
         val misses = if (again) others.map { End(it, def.options[it].gain()) } else emptyList()
-        val ends =
-            settling.map {
-                val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, it))] ?: NOTHING
-                End(it, def.options[it].gain() or chosen)
-            }
         val fields = pack.direction["choice.$pc"]
-        val runsOut = fields.number("deadline") != null && fields.number("onTimeout") == null
+        val late = late(question, fields)
+        val runsOut = late == null && fields.hasClock()
         val none = listOf(End(null, NOTHING)).takeIf { (patient || runsOut) && pack.openUntil(pc) == null }.orEmpty()
-        return Answers(misses.filter { it.gain != NOTHING }, ends + none)
+        val unanswered = listOfNotNull(late).map { end(question, it) } + none
+        return Answers(misses.filter { it.gain != NOTHING }, settling.map { end(question, it) }, unanswered)
     }
+
+    private fun end(
+        question: Int,
+        option: Int,
+    ): End {
+        val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, option))] ?: NOTHING
+        return End(option, pack.interactions[question].options[option].gain() or chosen)
+    }
+
+    /**
+     * What the engine takes when the time is up. It asks no more then, be it a miss. An examined phone is taken away
+     * without a deadline, and in a field silence is an order too.
+     */
+    private fun late(
+        question: Int,
+        fields: JsonObject?,
+    ): Int? = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { fields.hasClock() }
+
+    /** The engine knows no clock without a second on it. */
+    private fun JsonObject?.hasClock(): Boolean = (number("deadline") ?: NO_TIME) > NO_TIME
 
     private fun OptionDef.gain(): Long =
         flags.fold(NOTHING) { sum, flag -> sum or (bits[Fact.Flagged(flag)] ?: NOTHING) }
@@ -264,3 +287,4 @@ internal class EpisodeWalk(
 
 private const val FIRST = 0
 private const val ONE = 1
+private const val NO_TIME = 0

@@ -2,10 +2,12 @@ package studio.engine.phone
 
 import studio.engine.session.SessionState
 import studio.engine.vm.matchingOption
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef
+import studio.script.model.story.thing
 
 /**
  * What the save remembers of a look at [target], or null when it remembers nothing: the way there is free, the player
@@ -15,7 +17,6 @@ internal fun PhoneContents.looked(
     looks: List<Look>,
     target: Target,
 ): Target? {
-    val hand = Phones.inHand(frame) ?: return null
     val examination = frame.examination(title, looks)
     if (examination?.over == true) return null
     val thing =
@@ -27,7 +28,7 @@ internal fun PhoneContents.looked(
 
             else -> target.thing()?.takeIf(::holds)
         }
-    return thing?.takeIf { it !in looks.during(frame.episode, hand) }
+    return thing?.takeIf { frame.lookAt(it) !in looks }
 }
 
 /** The lock in front of which the story waits right now. */
@@ -39,15 +40,15 @@ internal fun SessionState.askedLock(): LockDef? {
 
 internal fun EpisodePack.question(lock: LockDef): Int? = (ops.getOrNull(lock.ask) as? Op.Ask)?.interaction
 
-/** The right code opens the door and is nobody's mistake. What fingers cannot enter here is no try. */
+/** Only the right code is nobody's mistake. A wrong one costs its minutes, whether the writer has an answer for it or not. */
 private fun LockDef.missed(
     frame: SessionState,
     typed: Target.Text,
 ): Target? {
     val pack = frame.view.pack ?: return null
     val question = pack.question(this)?.let(pack.interactions::getOrNull) ?: return null
-    if (!pad.takes(typed.folded) || question.matchingOption(typed) != null) return null
-    return wrongTry(typed.folded)
+    val opens = question.matchingOption(typed)?.let { question.options[it].result == ChoiceResult.RIGHT } == true
+    return if (opens || !pad.takes(typed.folded)) null else wrongTry(typed.folded)
 }
 
 internal const val UNLOCK: String = "unlock"

@@ -12,11 +12,13 @@ import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.StructureHash

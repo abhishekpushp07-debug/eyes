@@ -52,13 +52,16 @@ internal class MediaProjection(
                 "photo" -> PreviewMedia.Photo(maxOf(SINGLE, body.count, body.assets.size))
                 "screenshot" -> PreviewMedia.Screenshot
                 "scan" -> PreviewMedia.Scan
-                "voice" -> PreviewMedia.Voice((body.seconds ?: ZERO) * MILLIS_PER_SECOND)
+                "voice" -> PreviewMedia.Voice(body.ms())
+                "video" -> PreviewMedia.Video(body.ms())
                 "video.loop" -> PreviewMedia.Loop
                 "location.pin" -> return location(body.caption, details().place)
                 else -> return attachment()
             }
         return phrases.format(value, body.caption)
     }
+
+    private fun Body.Media.ms(): Long = (seconds ?: ZERO) * MILLIS_PER_SECOND
 
     private fun location(
         caption: String,

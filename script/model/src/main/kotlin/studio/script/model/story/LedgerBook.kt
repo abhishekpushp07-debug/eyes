@@ -48,7 +48,7 @@ public data class LedgerBook(
 @Serializable
 public data class Fact(
     val id: FactId,
-    @SerialName("is") val words: String,
+    @Words(false) @SerialName("is") val words: String,
     @SerialName("false") val lie: Boolean = false,
     val told: List<StoryLine> = emptyList(),
     val acts: List<StoryLine> = emptyList(),
@@ -63,7 +63,7 @@ public data class Witness(
     val fact: FactId,
     val at: StoryLine,
     /** The first words of that option. */
-    val option: String? = null,
+    @Words(false) val option: String? = null,
     val who: List<ContactId> = emptyList(),
 )
 
@@ -73,8 +73,8 @@ public data class Witness(
 public data class Paper(
     @Shows(Shows.PAPER)
     val file: AssetId,
-    val thing: String? = null,
-    val place: String? = null,
+    @Words(false) val thing: String? = null,
+    @Words(false) val place: String? = null,
     /** One person signs the whole page, or [who] is the column with the names: 0 the words of a line, 1 the first cell. */
     val by: ContactId? = null,
     val who: Int? = null,
@@ -95,8 +95,8 @@ public data class Paper(
 @Serializable
 @Suppress("LongParameterList")
 public data class Hold(
-    val thing: String? = null,
-    val place: String? = null,
+    @Words(false) val thing: String? = null,
+    @Words(false) val place: String? = null,
     val by: ContactId,
     val from: StoryInstant,
     val until: StoryInstant? = null,

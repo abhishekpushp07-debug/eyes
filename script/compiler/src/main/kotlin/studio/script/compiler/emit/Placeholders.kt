@@ -12,6 +12,7 @@ import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.assets
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
 import studio.script.model.LexKeys
@@ -35,6 +36,12 @@ public object Placeholders {
         through: Int = Int.MAX_VALUE,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
+        val filed =
+            source
+                .fileDeclarations()
+                .getOrNull()
+                ?.pictures()
+                .orEmpty()
         val packs =
             season.episodes.map { lowered ->
                 val header = lowered.pack.header
@@ -47,7 +54,7 @@ public object Placeholders {
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(needed, resolver.resolve())
+                        .withAssets(needed, resolver.resolve(filed))
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {
@@ -69,7 +76,8 @@ private class MediaRefs(
     private val overrides = episode.bindings.overrides
     private val refs = mutableListOf<AssetRef>()
 
-    fun resolve(): List<AssetRef> {
+    /** A picture in [filed] is asked for by its name alone, so the one that a message or a table shows already is enough. */
+    fun resolve(filed: List<NamedAsset>): List<AssetRef> {
         lowered.pack.ops.forEachIndexed { pc, op ->
             val ref = lowered.sources.refs[pc]
             when (op) {
@@ -82,7 +90,14 @@ private class MediaRefs(
             overrides.file
                 ?.assets()
                 .orEmpty()
-        named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
+        // A recording that an answer names is there already when a message carries it.
+        val carried = refs.filter { it.kind == "voice" }.map { it.id }
+        named
+            .filterNot { it.answer && it.id in carried }
+            .map(::heard)
+            .distinctBy { it.id to it.kind }
+            .mapTo(refs, ::fromTable)
+        filed.filterNot { file -> refs.any { it.id == file.id && it.kind == file.kind } }.mapTo(refs, ::fromTable)
         return refs.toList()
     }
 
@@ -121,7 +136,7 @@ private class MediaRefs(
         }
         repeat(body.count) { index ->
             val bound = names.getOrNull(index)
-            val name = bound ?: "$kind-e${episode.number}-l${ref.line}-${index.inc()}"
+            val name = bound ?: unboundName(kind, episode.number, ref.line, index)
             add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
         }
     }
@@ -170,6 +185,10 @@ private class MediaRefs(
         }
         return asset
     }
+
+    /** An answer says that something happens in this frame, and not whether that is seen or only heard. */
+    private fun heard(named: NamedAsset): NamedAsset =
+        assets.files.of(named)?.let { named.copy(kind = it.kind) } ?: named
 
     /** A table does not say how a picture is cut, so the shape of the file counts. */
     private fun fromTable(named: NamedAsset): AssetRef {
@@ -240,6 +259,14 @@ private class MediaRefs(
         const val MAX_COUNT = 1024
     }
 }
+
+/** What the file of a message is called when no block of the binding file names it. */
+internal fun unboundName(
+    kind: String,
+    episode: Int,
+    line: Int,
+    index: Int,
+): String = "$kind-e$episode-l$line-${index.inc()}"
 
 /** Emit only player-facing fields for an explicitly bound image. Never copy the binding block. */
 internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {

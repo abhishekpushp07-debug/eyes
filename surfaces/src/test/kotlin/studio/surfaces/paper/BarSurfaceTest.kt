@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config
 import studio.kernel.AssetId
 import studio.script.model.ir.Target
 
+@Suppress("MagicNumber") // Bars on a page that is written here.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BarSurfaceTest {
@@ -31,6 +32,33 @@ internal class BarSurfaceTest {
         }
 
     @Test
+    fun aHindiWordIsMeasuredAsItIsRead() =
+        PaperPlay.of(PaperSample.hindi) {
+            press("Covered, letters: 3")
+            pick("पिता")
+            assertTrue(says("पिता is too short by 1"))
+            pick("सत्यवती")
+            assertTrue(says("सत्यवती is too long by 1"))
+            pick("रुक्मिणी")
+            assertTrue(says("रुक्मिणी covers it exactly"))
+        }
+
+    @Test
+    fun everyLineAndEveryBarSaysWhichCopyItIsOn() =
+        PaperPlay.of(PaperSample.copies) {
+            for (sheet in PaperSample.copies.copies()) {
+                val copy = sheet.source.file.details.name
+                val ink = sheet.bars.size
+                val said = spoken().filter { copy in it }
+                assertTrue("$said", said.any { "Black bars: $ink" in it })
+                assertEquals("$said", 1, said.count { "The van came back" in it })
+                assertEquals("$said", ink, said.count { "$copy. Covered, letters:" in it })
+            }
+            press("Copy of May. Covered, letters: 6")
+            assertTrue(state(), says("Copy of May. Covered, letters: 6"))
+        }
+
+    @Test
     fun twoCopiesLetTheBarItselfBeTheAnswerAndCountTheirInk() =
         PaperPlay.of(PaperSample.copies) {
             assertTrue(says("Black bars: 1") && says("Black bars: 2"))
@@ -41,9 +69,11 @@ internal class BarSurfaceTest {
 
     @Test
     fun whatInkCoversIsNowhereToBeRead() =
-        PaperPlay.of(PaperSample.sealed) {
-            val spoken = spoken()
-            assertTrue(spoken.any { "Covered, letters: 6" in it })
-            assertTrue("$spoken", spoken.none { "Norton" in it || '█' in it || '\u00a0' in it })
+        PaperPlay.of(PaperSample.copies) {
+            // The older copy still has the word that the later one covers.
+            val (before, after) = listOf("Copy of March", "Copy of May").map { copy -> spoken().filter { copy in it } }
+            assertTrue("$before", before.any { "Norton" in it })
+            assertTrue("$after", after.any { "Covered, letters: 6" in it })
+            assertTrue("$after", after.none { "Norton" in it || '█' in it || '\u00a0' in it })
         }
 }
