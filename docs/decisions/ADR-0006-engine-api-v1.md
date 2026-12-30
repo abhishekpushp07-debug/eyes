@@ -484,6 +484,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.ReplayResult$Finished`
 - `studio.engine.vm.ReplayResult$Rejected`
 - `studio.engine.vm.Replayer`
+- `studio.engine.vm.ResolveDialogKt`
 - `studio.engine.vm.ResolveToolKt`
 - `studio.engine.vm.Step`
 - `studio.engine.vm.TargetsKt`
