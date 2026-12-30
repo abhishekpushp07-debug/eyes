@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import java.util.concurrent.atomic.AtomicReference
 import studio.apps.chat.answer.DetailsAnswer
 import studio.apps.chat.live.messageTime
 import studio.engine.query.mediaOrigin
@@ -71,28 +72,43 @@ internal class ShutterGrants(
             links.all { it.capture in captures && it.capture.grantSeq < it.photo.seq }
     }
 
-    private var saved = restored
-    private var writing = false
+    private enum class State { READY, BUSY, UNKNOWN, RETIRED }
+    private val state = AtomicReference(State.READY)
+    @Volatile private var saved = restored
+
+    /** Recover this playback after an unknown receipt. Only one reader can inherit the writer. */
+    fun reopen(load: () -> Saved): ShutterGrants? {
+        if (!state.compareAndSet(State.UNKNOWN, State.BUSY)) return null
+        var after = State.UNKNOWN
+        try {
+            val frame = session.state.value
+            if (frame.playback != playback) return null
+            val disk = load()
+            if (!disk.valid || session.state.value !== frame) return null
+            val replacement = ShutterGrants(session, playback, disk, persist)
+            after = State.RETIRED
+            return replacement
+        } finally {
+            state.set(after)
+        }
+    }
 
     private inline fun commit(frame: SessionState, crossinline prepare: (Saved) -> Saved?): Boolean {
-        if (writing || !saved.valid || frame.playback != playback) return false
-        // Resolving the revealed row may synchronously deliver an old viewer acknowledgement.
-        writing = true
-        val next = try {
-            prepare(saved)
-        } catch (failure: Throwable) {
-            writing = false
-            throw failure
+        if (frame.playback != playback || !state.compareAndSet(State.READY, State.BUSY)) return false
+        var after = State.READY
+        try {
+            if (!saved.valid) return false
+            val next = prepare(saved) ?: return false
+            if (!next.valid || session.state.value !== frame) return false
+            // Only storage can leave an unknown outcome. Lookup failures remain retryable.
+            after = State.UNKNOWN
+            val committed = persist(next)
+            if (committed) saved = next
+            after = State.READY
+            return committed
+        } finally {
+            state.set(after)
         }
-        if (next == null || !next.valid || session.state.value !== frame) {
-            writing = false
-            return false
-        }
-        // A throwing writer may already have committed. Reopen from storage before another write.
-        val committed = persist(next)
-        if (committed) saved = next
-        writing = false
-        return committed
     }
 
     /** Both press and fallback deliver the accepted grant here, even when feedback is suppressed. */

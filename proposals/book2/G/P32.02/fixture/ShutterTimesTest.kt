@@ -3,6 +3,8 @@ package studio.apps.chat.media
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -578,6 +580,75 @@ internal class ShutterTimesTest {
             page = sharing
             requireNotNull(display(recovered.source(pin)).info(lexicon) { true }.lines.first().action)()
             assertEquals(PhotoTimes.Choice(second.photo, PhotoTimes.Field.TAKEN), confirms.last()())
+        } finally {
+            Files.deleteIfExists(pending)
+            Files.deleteIfExists(slot)
+        }
+    }
+
+    @Test fun lostReceiptAllowsOnlyOneReplacementWriterAfterLookupAndStorageReturn() {
+        val slot = Files.createTempFile("photo-restore", ".save")
+        val pending = slot.resolveSibling("${slot.fileName}.pending")
+        val sharing = PhotoPage(thread, item, 0)
+        val second = link.copy(photo = photo.copy(page = 0))
+        try {
+            Files.write(slot, listOf(capture.toString()))
+            var reads = 0
+            fun restore(): ShutterGrants.Saved {
+                reads++
+                val lines = Files.readAllLines(slot)
+                assertEquals(capture.toString(), lines.first())
+                val known = listOf(link, second).associateBy { it.toString() }
+                return ShutterGrants.Saved(listOf(capture), lines.drop(1).map { known.getValue(it) })
+            }
+            var saves = 0
+            var lookup: (() -> Unit)? = null
+            session.state.value = SessionState({
+                lookup?.invoke()
+                row
+            })
+            lateinit var writer: ShutterGrants
+            writer = ShutterGrants(session, 1, restore()) { next ->
+                saves++
+                Files.write(pending, (next.captures + next.links).map { it.toString() })
+                Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                if (saves == 1) {
+                    lookup = {
+                        lookup = null
+                        // A second loader sees the new disk image before this save has returned.
+                        val contender = CompletableFuture.supplyAsync {
+                            assertEquals(listOf(link), restore().links)
+                            writer.reopen(::restore)
+                        }
+                        assertNull(contender.get(5, TimeUnit.SECONDS))
+                        assertEquals(2, reads)
+                    }
+                    assertTrue(session.photoTimes(photos, page, shutter, words, { page }) != null)
+                    assertNull(lookup)
+                    throw IOException("receipt lost")
+                }
+                true
+            }
+            lookup = {
+                lookup = null
+                assertNull(writer.reopen(::restore))
+                assertEquals(1, reads)
+            }
+            val failure = assertThrows(IOException::class.java) { writer.share(pin, row.seq, page, "A") }
+            assertEquals("receipt lost", failure.message)
+            assertTrue(writer.source(pin).saved.none())
+            assertThrows(IOException::class.java) { writer.reopen { throw IOException("read failed") } }
+            assertFalse(writer.share(pin, row.seq, sharing))
+            val recovered = requireNotNull(writer.reopen {
+                assertNull(writer.reopen(::restore))
+                restore()
+            })
+            assertNull(writer.reopen(::restore))
+            assertEquals(3, reads)
+            assertFalse(recovered.share(pin, row.seq, page))
+            assertTrue(recovered.share(pin, row.seq, sharing, "A"))
+            assertEquals(listOf(link, second), restore().links)
+            assertEquals(2, saves)
         } finally {
             Files.deleteIfExists(pending)
             Files.deleteIfExists(slot)

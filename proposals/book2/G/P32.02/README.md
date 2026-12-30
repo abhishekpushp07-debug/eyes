@@ -31,8 +31,12 @@ Ignore the optional file sent clock. Treat an out-of-range taken clock as absent
 Keep one ShutterGrants on the session writer per playback. Restore its Saved records from the
 same title, pack and save slot as the world. Its persist callback must commit the snapshot and
 the corresponding writer cursor atomically. Return true only after commit. A definite refusal
-allows retry. If persist throws, the write outcome is unknown and the writer must reopen from
-storage. It must never reuse that instance for writes.
+allows retry. If persist throws, the write outcome is unknown. Call writer.reopen with a fresh
+read of that same slot after the exception unwinds. Never construct a second writer for a live
+playback. The host owns the first instance and must use only the replacement returned by reopen.
+The save callback must remain valid for this playback. A failed read permits another recovery
+attempt. The old writer cannot save again. A read during grant lookup, persistence or another
+recovery cannot acquire this writer. A changed frame or invalid snapshot rejects restoration.
 
 Reserve the writer before resolving the grant. A queued viewer dismissal can arrive during
 lookup, even before storage is called. It cannot start a second write. A failed lookup is safe
