@@ -86,6 +86,12 @@ decoder error selects still 25.
 If opening inside an Ended observer fails during seek or pressure, defer
 replacement until the owner repairs accounting. The retired visit stays silent
 and its fault callbacks stay inert through both refund paths.
+An immediate Paused observer may report a model withdrawal during seek, step,
+pressure or another fault. A failed refund keeps that first diagnostic and both
+charges. The interrupted command must leave the original frame intact. An explicit
+seek can settle the refund and open a replacement on the same surface. A defensive
+test also injects a replacement inside a diagnostic after a failed end refund.
+Keep navigation queued in production as described above.
 
 Background alone pauses the viewer. After a failed background refund and a minute
 away, a fresh play first settles the old charge. Late decoder callbacks cannot

@@ -318,6 +318,101 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun aPausedFaultKeepsItsChargeUntilTheExplicitSeekReplacesTheViewer() = runBlocking {
+        for (command in 0..3) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val surface = Surface()
+            val old = f.open()
+            old.attach(surface)
+            old.play()
+            val report = old.captureFaults()
+            lateinit var fresh: StillsPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Paused(27)) {
+                        images.unreadable = { true }
+                        assertFailsWith<IllegalArgumentException> { report(ClipFault.MODEL_DISABLED) }
+                    } else if (it == PlaybackState.Paused(3)) {
+                        fresh = f.open(ref = f.clip.copy(fps = 25))
+                        fresh.attach(surface)
+                        fresh.seekTo(13)
+                        fresh.play()
+                    }
+                }
+            }
+            f.now = 1125
+            try {
+                when (command) {
+                    0 -> f.lease.pressure()
+                    1 -> old.seekTo(3)
+                    2 -> old.step(1)
+                    else -> report(ClipFault.DAMAGED_FILE)
+                }
+                assertEquals(PlaybackState.Paused(27), old.state.value)
+                assertTrue(f.lease.releasePending && !f.screen && !f.voice)
+                images.unreadable = { false }
+                assertEquals(4608L, f.lease.bytes())
+                old.seekTo(3)
+            } finally {
+                observer.cancel()
+            }
+            report(ClipFault.SURFACE_LOST)
+            old.close()
+            assertEquals(listOf(ClipFault.MODEL_DISABLED), f.diagnostics)
+            assertEquals(27, f.releasedAt)
+            assertTrue(f.lease.active === fresh && f.screen && f.voice)
+            assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
+            fresh.captureFaults()(ClipFault.DECODER_ERROR)
+            assertEquals(ClipPicture(13, 25, "key.13"), fresh.picture())
+            assertEquals(listOf(ClipFault.MODEL_DISABLED, ClipFault.DECODER_ERROR), f.diagnostics)
+            assertEquals(512L, f.lease.bytes())
+            fresh.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun aDiagnosticCannotRefundOrWakeTheReplacementDuringRecovery() {
+        for (refused in listOf(false, true)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val surface = Surface()
+            lateinit var fresh: StillsPlayback
+            val old = f.open { reason ->
+                f.diagnostics.add(reason)
+                f.free = true
+                fresh = f.open(ref = f.clip.copy(fps = 25))
+                fresh.attach(surface)
+                fresh.seekTo(13)
+                if (!refused) fresh.play()
+            }
+            old.attach(surface)
+            old.play()
+            val report = old.captureFaults()
+            f.now = 5000
+            images.unreadable = { true }
+            assertFailsWith<IllegalArgumentException> { f.lease.pressure() }
+            assertEquals(PlaybackState.Ended, old.state.value)
+            images.unreadable = { false }
+            if (refused) {
+                f.free = false
+                old.play()
+                assertTrue(!f.screen && !f.voice)
+                fresh.play()
+            } else {
+                report(ClipFault.MODEL_DISABLED)
+            }
+            old.close()
+            assertEquals(listOf(if (refused) ClipFault.NO_DECODER else ClipFault.MODEL_DISABLED), f.diagnostics)
+            assertEquals(119, f.releasedAt)
+            assertEquals(4608L, f.lease.bytes())
+            assertTrue(f.lease.active === fresh && f.screen && f.voice)
+            assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
+            fresh.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     private fun checkReplacement(f: ClipFixture, fresh: StillsPlayback) {
         assertTrue(f.lease.active === fresh)
         assertEquals(119, f.releasedAt)

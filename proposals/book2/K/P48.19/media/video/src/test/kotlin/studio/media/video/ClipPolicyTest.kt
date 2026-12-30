@@ -53,7 +53,8 @@ internal class ClipFixture(images: Pool? = null) : ClipHost {
         lighter: Boolean = false,
         disabled: Boolean = false,
         ref: ClipRef = clip,
-    ) = ClipPolicy(tier, lighter, disabled, decoders, clock, { "key.$it" }, diagnostics::add).open(ref)
+        diagnose: (ClipFault) -> Unit = { diagnostics.add(it) },
+    ) = ClipPolicy(tier, lighter, disabled, decoders, clock, { "key.$it" }, diagnose).open(ref)
 }
 
 class ClipPolicyTest {

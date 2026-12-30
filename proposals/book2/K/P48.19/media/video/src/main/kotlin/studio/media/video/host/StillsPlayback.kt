@@ -67,11 +67,10 @@ internal class StillsPlayback(
                 ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> false
             }
             // Sample completion and commit any live fault before the fallible refund.
-            player.pause()
-            if (!active) return@report
+            if (!lease.freeze(this, player) || size == ClipSize.STILLS) return@report
             silence()
             if (!decoderFault || state.value != PlaybackState.Ended) useStills(reason)
-            lease.release()
+            if (active) lease.release()
         }
     }
 
@@ -109,6 +108,7 @@ internal class StillsPlayback(
         if (!active || watching) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
         if (size != ClipSize.STILLS) lease.acquire(clip, start, at) { useStills(ClipFault.NO_DECODER) }
+        if (!active) return
         if (size != ClipSize.STILLS && !lease.takeVoice()) return
         watching = true
         lease.host.keepScreenOn(true)
@@ -131,15 +131,18 @@ internal class StillsPlayback(
     }
 
     override fun frame(): Int = player.frame().also { sync() }
-    override fun pause() = player.pause().also { sync() }
+    override fun pause() {
+        if (lease.freeze(this, player)) sync()
+    }
+
     // Freeze the old clock once, before a move can replace an unpolled Ended with Paused.
     override fun step(frames: Int) {
         pause()
-        player.step(frames)
+        if (active && !lease.releasePending) player.step(frames)
     }
 
     override fun seekTo(frame: Int) {
-        player.pause()
+        if (!lease.freeze(this, player)) return
         if (state.value == PlaybackState.Ended || lease.releasePending) sync()
         player.seekTo(frame)
         if (watching) player.play()
