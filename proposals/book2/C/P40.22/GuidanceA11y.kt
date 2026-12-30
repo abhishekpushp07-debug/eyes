@@ -1,6 +1,8 @@
 package studio.surfaces.guide
 
+import java.util.concurrent.CancellationException
 import studio.engine.query.StuckFacts
+import studio.kernel.Log
 import studio.script.model.Skill
 import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.ReturningPlayer.Prompt
@@ -34,7 +36,15 @@ internal class GuidanceProfiles {
             fun live() = current === this && prompt.presentation === view && ladder.acceptsPrompt(prompt)
             if (!live()) return@send false
             try {
-                ready(hint) && live() && commit(hint) && current === this
+                val prepared = try {
+                    ready(hint)
+                } catch (failure: Exception) {
+                    if (failure is CancellationException || failure is InterruptedException) throw failure
+                    Log.d("Guidance") { "Hint preparation failed: ${failure.javaClass.simpleName}" }
+                    false
+                }
+                // A thrown commit may already have written. Only the writer can resolve that outcome.
+                prepared && live() && commit(hint) && current === this
             } finally {
                 // A late acknowledgement still belongs to the original writer, never to the next selection.
                 if (current !== this) ladder.close()

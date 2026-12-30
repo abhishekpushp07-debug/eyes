@@ -438,6 +438,59 @@ private fun transferDuringLaunch(book: SkillBook, readerFirst: Boolean) {
     check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search))
 }
 
+private fun failedHint(book: SkillBook, readerFirst: Boolean, duringCommit: Boolean) {
+    val selected = GuidanceProfiles().select(ReturningPlayer(true, emptySet()) { error("Import") }, book)
+    val prompt = checkNotNull(selected.open(Skill.Search))
+    val prefix = listOf(HintTaken(8, 7, 0, HintType.Kind), HintTaken(8, 7, 1, HintType.Place))
+    val writer = prefix.toMutableList()
+    // The host still sees the old count until it reconciles a lost acknowledgement.
+    val facts = baseFacts.copy(hintSteps = prefix.size)
+    fun blank() = HintLadder(8, 7, emptyList(), group, true, ToolFallback.Always, prompt = prompt)
+    val original = checkNotNull(blank().resume(prompt, facts, prefix))
+    val ladder = checkNotNull(original.restore(prompt, 8, 7))
+    val failure = IllegalStateException("Interrupted hint")
+    val apps = mutableListOf<Int>()
+    var preparations = 0
+    lateinit var place: () -> Unit
+    val send = selected.hints(prompt, ladder, ready = {
+        preparations++
+        place()
+        true
+    }) {
+        writer.add(it)
+        if (duringCommit) throw failure
+        true
+    }
+    val buttons = ladder.buttons(prompt, { facts }, { d, n -> "$d/$n" }, { it }, {
+        if (!duringCommit && preparations == 1) throw failure
+        apps.add(it)
+    }, "O", { error("Unexpected choice") }, send)
+    place = checkNotNull(buttons.first().activate)
+    val sheet = ladder.sheetFor(prompt, { prompt.presentation }, { facts }, GuidanceTable(3), HintWords(), labels, send)
+    val readerTap = checkNotNull(buttons.last().activate)
+    val sheetTap = checkNotNull(sheet?.request)
+    val thrown = runCatching(if (readerFirst) readerTap else sheetTap).exceptionOrNull()
+    check(preparations == 1 && book.known().isEmpty())
+    if (!duringCommit) check(writer == prefix && apps.isEmpty())
+    (if (readerFirst) sheetTap else readerTap)()
+    val expected = prefix + HintTaken(8, 7, 2, HintType.Options)
+    check(writer == expected && apps == listOf(7)) { "Options retry failed: $writer, apps=$apps" }
+    val updated = facts.copy(hintSteps = writer.size)
+    val restored = if (duringCommit) {
+        check(thrown === failure && preparations == 1 && ladder.restore(prompt, 8, 7) == null)
+        ladder.close()
+        checkNotNull(blank().resume(prompt, updated, writer))
+    } else {
+        check(thrown == null && preparations == 2)
+        checkNotNull(ladder.restore(prompt, 8, 7))
+    }
+    readerTap()
+    sheetTap()
+    check(restored.view(updated)?.action is HintAction.Options && writer == expected && book.known().isEmpty())
+    book.record(prompt.primary, SkillEvent.DoneAssisted)
+    check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search))
+}
+
 private fun settingsReader(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     book.record(Skill.Search, SkillEvent.Demonstrated)
@@ -539,6 +592,7 @@ fun main() {
             profileReplacement(SkillBook(dir.resolve("a$order"), "T"), SkillBook(dir.resolve("b$order"), "T"), mark, order)
             for (committed in listOf(false, true)) {
                 val test = dir.resolve("receipt-$order-$committed")
+                failedHint(SkillBook(test.resolve("failed"), "T"), order, committed)
                 interruptedHint(SkillBook(test.resolve("a"), "T"), SkillBook(test.resolve("b"), "T"), order, committed)
             }
         }
@@ -558,6 +612,7 @@ fun main() {
         dir.deleteRecursively()
     }
     println("P40.22 presenter transfer · 2 orders, each 1 failed old launch, 1 fresh app, 1 Options, 1 assisted Search")
+    println("P40.22 failed hint · 2 retries, 2 lost acknowledgements, each 1 app, 1 Options, 1 assisted Search")
     println("P40.22 settings during Place · 2 orders, each 1 app, 1 new Options receipt, 1 choice, 1 assisted Search")
     println("P40.22 label interruption · first and last, each 1 Kind, current 2/2, 1 assisted Search")
     println("P40.22 synthetic · 5999/6000, 8 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")

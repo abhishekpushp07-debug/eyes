@@ -45,6 +45,14 @@ immediately to the captured player before any callback can switch players.
 Return true only after a positive receipt. A refusal leaves the step
 available for retry on the active ladder.
 
+An ordinary exception from `ready` rejects the request. Debug logging
+reports only the exception type. A new tap on either control can retry.
+Never retry automatically. Cancellation, interruption and errors propagate.
+The host must retire the interrupted presentation. An exception from
+`commit` also propagates, since the writer may already have recorded the
+step. Keep the pending gate closed, close the ladder and reconcile with
+the writer. Use `resume` on a fresh ladder with its verified receipts.
+
 A switch before acknowledgement closes the old ladder. A committed hint
 stays with the original writer even when the selection has since changed.
 On return supply the writer's accepted count. A new empty ladder stays
@@ -118,6 +126,12 @@ from another rendering is ignored. The first callback then throws.
 Its retired buttons cannot read facts or dispatch again. In both input
 orders the writer receives only Options at ordinal 2. The restored Kind
 and Place stay untouched. Only the assisted answer records Search.
+
+The failure regression interrupts the fresh Place action before it opens
+the app. A tap on the other control then records Options at ordinal 2.
+In the lost-acknowledgement case the writer appends Options before
+throwing. Even with a stale count, the second tap and transfer cannot
+replay the receipt. Recovery uses all three committed steps.
 
 The settings regression restores two verified receipts (Kind and Place)
 and returns from settings inside the Place label callback. The replacement
