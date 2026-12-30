@@ -25,8 +25,11 @@ public data class FieldTable(
     val scenes: Map<Int, FieldScene>,
 ) {
     public companion object {
-        /** This table in an episode pack. */
-        public val TABLE: StoryTable<FieldTable> = StoryTable("field", serializer())
+        /**
+         * This table in an episode pack. A letter of a cue or a call, mended while he plays, begins no evening again. What he
+         * has answered keeps its option, and an order that the scene no longer knows is laid anew.
+         */
+        public val TABLE: StoryTable<FieldTable> = StoryTable("field", serializer(), picture = true)
     }
 }
 

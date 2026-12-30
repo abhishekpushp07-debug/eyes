@@ -47,8 +47,11 @@ internal fun fieldFixture(
             pack.header,
             before + Op.Ask(FieldSamples.QUESTION) + Op.Lock("End", true),
             listOf(question),
-            direction = mapOf("choice.${before.size}" to JsonObject(mapOf(*fields))),
-            tables = mapOf("field" to FieldTable.TABLE.encode(FieldTable(mapOf(FieldSamples.QUESTION to scene)))),
+            direction =
+                mapOf(
+                    "choice.${before.size}" to JsonObject(mapOf(*fields)),
+                    "field" to FieldTable.TABLE.encode(FieldTable(mapOf(FieldSamples.QUESTION to scene))),
+                ),
         )
     return title to evening.withHashes()
 }
@@ -58,7 +61,7 @@ internal fun EngineFixture.answering(vararg options: List<Order>): EngineFixture
     val old = second.interactions.single()
     val roads = options.mapIndexed { index, orders -> OptionDef("Road $index", targets = orders.map { it.target() }) }
     val question = InteractionDef(old.present, old.tool, old.resolve, old.prompt, old.anchor, roads)
-    val evening = EpisodePack(second.header, second.ops, listOf(question), tables = second.tables)
+    val evening = EpisodePack(second.header, second.ops, listOf(question), direction = second.direction)
     return first to evening.withHashes()
 }
 

@@ -7,9 +7,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -29,9 +31,11 @@ import studio.script.model.story.Order
 import studio.surfaces.tool.ToolControls
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.Steady
 
 /**
  * What a title brings for its scenes. A plan or a still that it lacks is null. [voice] plays the voice of a call and
@@ -50,15 +54,13 @@ public class FieldMedia(
  */
 public fun fieldSurface(
     session: TitleSession,
-    memory: FieldMemory,
     fallback: SurfacePlugin,
     media: FieldMedia,
     time: @Composable () -> TimePolicy,
-): SurfacePlugin = FieldPlugin(session, memory, fallback, media, time)
+): SurfacePlugin = FieldPlugin(session, fallback, media, time)
 
 private class FieldPlugin(
     private val session: TitleSession,
-    private val memory: FieldMemory,
     private val fallback: SurfacePlugin,
     private val media: FieldMedia,
     private val time: @Composable () -> TimePolicy,
@@ -73,24 +75,48 @@ private class FieldPlugin(
         val frame by session.state.collectAsState()
         val question = request.interaction
         if (request.kind != kind || frame.interaction != question) return
-        val place = frame.playback to question.index
+        val place = remember(frame.playback, question.index) { Any() }
         val first = remember(place) { Field.view(frame) }
         if (first == null) {
             fallback.Surface(request, host)
             return
         }
-        key(place) {
-            val play =
-                rememberSaveable(saver = fieldSaver { open(first, frame, it) }) { memory[place] ?: open(first, frame) }
-            SideEffect { memory[place] = play }
+        var chosen by chosenForm(frame)
+        // His plan comes back under the same name in every process. A number of this evening would be another one there.
+        key(Steady(place)) {
+            val play = rememberSaveable(saver = fieldSaver { open(first, frame) }) { open(first, frame) }
             val run = remember(play.given, frame) { play.given?.let { Field.run(frame, it) } }
             if (run == null) keep(play, frame)
-            val form = memory.form ?: suitedForm(time())
-            tell(play, run, form)
-            fieldPage(form, { memory.form = it }) { scene(play, run, question.prompt, form) }
+            val form = chosen ?: suitedForm(time())
+            val next = pace(play, run, form)
+            fieldPage(form, { chosen = it }) { scene(play, run, question.prompt, form, next) }
             // A phone that was busy refuses an answer without a word. The order stands, and the next frame brings it again.
             val answer = play.given.takeIf { run != null && play.over(run) }
             LaunchedEffect(answer, frame, host) { answer?.let { deliver(it, frame, host) } }
+        }
+    }
+
+    /**
+     * Lets time pass, and gives back how he goes on by himself: always where no clock runs, and after a call that stood in
+     * front of the scene. Behind it nothing passes and nobody speaks, and only his own touch lets it go on.
+     */
+    @Composable
+    private fun pace(
+        play: FieldPlay,
+        run: Field.Run?,
+        form: FieldForm,
+    ): (() -> Unit)? {
+        val behind = LocalGlass.current?.called == true
+        var rests by remember(play.given) { mutableStateOf(false) }
+        SideEffect { if (behind && form.clock && play.runs) rests = true }
+        if (!behind && !(rests && form.clock)) {
+            if (play is Watch && form.clock) LaunchedEffect(play) { play.run() }
+            tell(play, run, form)
+        }
+        return when {
+            !form.clock -> { { play.next(run) } }
+            rests -> { { rests = false } }
+            else -> null
         }
     }
 
@@ -112,11 +138,10 @@ private class FieldPlugin(
     private fun open(
         first: Field.View,
         frame: SessionState,
-        elapsedMs: Long = START,
     ): FieldPlay {
         val play =
             when (val brief = first.brief) {
-                is FieldBrief.Watch -> Watch.open(brief, frame.view.storyClock, first.order, elapsedMs)
+                is FieldBrief.Watch -> Watch.open(brief, frame.view.storyClock, first.order)
                 is FieldBrief.Follow -> Walk(first, ::step)
                 is FieldBrief.Raid -> RaidDraft(brief, first.order.moves.associate { it.what to it.at })
             }
@@ -146,11 +171,12 @@ private class FieldPlugin(
         run: Field.Run?,
         prompt: String,
         form: FieldForm,
+        next: (() -> Unit)?,
     ) {
         when (play) {
-            is Watch -> watch(play, run, prompt, form)
+            is Watch -> watch(play, run, prompt, form, next)
             is Walk -> followScene(play, plan(play, play.plan, form), prompt)
-            is RaidDraft -> raid(play, run, prompt, form)
+            is RaidDraft -> raid(play, run, prompt, form, next)
         }
     }
 
@@ -167,10 +193,10 @@ private class FieldPlugin(
         run: Field.Run?,
         prompt: String,
         form: FieldForm,
+        next: (() -> Unit)?,
     ) {
-        if (form.clock) LaunchedEffect(play) { play.run() }
         val calls = run?.calls().orEmpty().take(play.voices.said)
-        val hands = Hands({ play.next(run) }.takeUnless { form.clock }, feel())
+        val hands = Hands(next, feel())
         if (form.pictures) {
             watchScene(play, prompt, media.stills, calls, hands)
         } else {
@@ -184,12 +210,12 @@ private class FieldPlugin(
         run: Field.Run?,
         prompt: String,
         form: FieldForm,
+        next: (() -> Unit)?,
     ) {
         val plan = plan(play, play.brief.plan, form)
-        val next = { play.next(run) }
         when {
             run == null -> raidScene(play, plan, prompt)
-            form.pictures -> runStage(play, run, plan, next.takeUnless { form.clock })
+            form.pictures -> runStage(play, run, plan, next)
             else -> runWords(play, run, next)
         }
     }
@@ -226,9 +252,5 @@ private class FieldPlugin(
         ToolControls(session, frame, host) { target ->
             Order.of(target)?.let { Field.view(frame, it) } != null
         }.submit(order.target())
-    }
-
-    private companion object {
-        const val START = 0L
     }
 }

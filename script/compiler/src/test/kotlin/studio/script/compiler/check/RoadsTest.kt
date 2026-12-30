@@ -108,8 +108,8 @@ internal class RoadsTest {
         scene: FieldScene? = null,
     ): Set<String> {
         val fields = FieldTable(listOfNotNull(scene).associateBy { NONE })
-        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
-        return ends(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), clock(*clock), tables))
+        val scenery = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
+        return ends(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), clock(*clock) + scenery))
     }
 
     private fun ends(evening: EpisodePack): Set<String> =

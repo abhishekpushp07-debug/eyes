@@ -1,6 +1,7 @@
 package studio.surfaces.field
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,8 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalToolMemory
+import studio.ui.phone.shell.ToolMemory
 
 /** An evening with one question that plays [scene]. Each of the [orders] is the answer of one option. */
 internal fun fieldEvening(
@@ -47,7 +50,7 @@ internal fun fieldEvening(
             pack.header,
             listOf(Op.Ask(QUESTION), Op.Lock("End", true)),
             listOf(question),
-            tables = table?.let { mapOf(Field.KIND to it) }.orEmpty(),
+            direction = table?.let { mapOf(Field.KIND to it) }.orEmpty(),
         ).withHashes()
     }
 
@@ -75,12 +78,16 @@ internal class FieldPhone(
     var open by mutableStateOf(true)
     private val request = SurfaceRequest(Field.KIND, checkNotNull(run.state.interaction))
     private val media = FieldMedia(::plan, GateSample.stills) { ::speak }
-    private val plugin = fieldSurface(run.session, FieldMemory(), Card, media) { time }
+    private val plugin = fieldSurface(run.session, Card, media) { time }
+
+    /** The memory of the phone stands above the page, as in the app. */
+    private val memory = ToolMemory()
 
     @Composable
-    fun page() {
-        if (open) plugin.Surface(request, this)
-    }
+    fun page() =
+        CompositionLocalProvider(LocalToolMemory provides memory) {
+            if (open) memory.Page(run.state, "question") { plugin.Surface(request, this) }
+        }
 
     /** The session takes what the page has told it, and the page sees that. */
     fun settle(screen: SpokenScreen) {

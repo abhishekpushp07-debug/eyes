@@ -94,7 +94,7 @@ private fun choices(
 internal fun runWords(
     draft: RaidDraft,
     run: Field.Run,
-    next: () -> Unit,
+    next: (() -> Unit)?,
 ) {
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         list(draft.told(run, Studio.lexicon), Modifier.weight(FULL))
