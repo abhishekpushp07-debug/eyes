@@ -111,6 +111,8 @@ internal class BenchPluginTest {
                     swipe(words.text(P62Words.TURN), up = false, times = 2)
                 }
                 solve(Target.Time(StoryClock(971), StoryClock(971)), P62Words.ANSWER) {
+                    // The question is new, so the voice is up again and hides the bell. "Next sound" does not betray it.
+                    swipe(words.text(P62Words.VOICE), up = false, times = 10)
                     nextUntil(words, "One heavy stroke of metal")
                     press("The big bell")
                 }

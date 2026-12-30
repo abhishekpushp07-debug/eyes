@@ -141,7 +141,7 @@ internal class EpisodeSound(
         }
     }
 
-    /** He who reads would get one side and he who listens the other, and one of the two could never answer. */
+    /** He who reads would get one side and he who listens the other, and one of the two could never be right. */
     private fun swapped(
         sound: Recording,
         mark: SoundMark,
