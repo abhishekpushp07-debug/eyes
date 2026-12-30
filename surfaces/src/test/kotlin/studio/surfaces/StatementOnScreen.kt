@@ -53,8 +53,20 @@ internal fun HearingWords.page(): StatementSheet =
                 places =
                     listOf(
                         listOf(PageLine(text("hearing.bench.alone"))),
-                        listOf(PageLine(text("hearing.table.laid"), struck = true), PageLine(text("hearing.table.marked"))),
-                        listOf(PageLine(text("hearing.chain.proof", *PROOF, "title" to text("hearing.record"), "words" to long))),
+                        listOf(
+                            PageLine(text("hearing.table.laid"), struck = true),
+                            PageLine(text("hearing.table.marked")),
+                        ),
+                        listOf(
+                            PageLine(
+                                text(
+                                    "hearing.chain.proof",
+                                    *PROOF,
+                                    "title" to text("hearing.record"),
+                                    "words" to long,
+                                ),
+                            ),
+                        ),
                         emptyList(),
                     ).map { it.toPersistentList() }.toPersistentList(),
                 head = persistentListOf(text("hearing.room.yours")),
@@ -67,7 +79,11 @@ internal fun HearingWords.page(): StatementSheet =
 internal fun HearingWords.choice(): PlaceChoice =
     with(lexicon) {
         val coming = text("hearing.breath.coming", "number" to "4")
-        choice(3, text("hearing.bench.full"), "$coming ${text("hearing.room.turn.unnamed")} ${text("hearing.table.laid")}")
+        choice(
+            3,
+            text("hearing.bench.full"),
+            "$coming ${text("hearing.room.turn.unnamed")} ${text("hearing.table.laid")}",
+        )
     }
 
 private val PROOF = arrayOf("number" to "1", "count" to "2")

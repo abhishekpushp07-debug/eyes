@@ -234,22 +234,21 @@ internal class PlaceChooserTest {
     private fun write(
         form: Statement = statementForm,
         play: Office.() -> Unit,
-    ) =
-        StatementSession(form).use { session ->
-            val office = Office(session)
-            val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
-            spokenScreen({
-                office.view = LocalView.current
-                office.focus = LocalFocusManager.current
-                CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
-                    hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
-                }
-            }) {
-                office.screen = this
-                nodes()
-                office.play()
+    ) = StatementSession(form).use { session ->
+        val office = Office(session)
+        val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
+        spokenScreen({
+            office.view = LocalView.current
+            office.focus = LocalFocusManager.current
+            CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
+                hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
             }
+        }) {
+            office.screen = this
+            nodes()
+            office.play()
         }
+    }
 
     /** Nothing takes the focus while a finger is on the glass. */
     private object Keyboard : InputModeManager {
