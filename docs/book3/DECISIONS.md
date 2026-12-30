@@ -342,3 +342,6 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
     into its own copy of the cast, in memory, in the test that needs it; a second test shows that the title as it lies in the repository is refused.
 122. **A release that has a table of endings and no names of the makers is an error**, any other title without names gets a warning (S15 as proposed). Not stricter: the names are only the owner's to give.
 123. **Outside a title the words of Book 3 are there too:** `LocalStudioLexicon` starts with `Words.of(null)`, so that nobody reads `<panel.page.head>` in the library or the settings (found by S05). S11, with a test over all three pages.
+124. **An answer in the player's hand outlives the next picture of the story.** Whoever draws a button that hands something in makes the answer once for a question and keeps it (`rememberSubmission`, `rememberAnswer`, found by S06 in b3ed166de: while the
+    phone asked "is this your answer?", somebody went offline, and the question was gone). What he confirms goes to the story as it stands then; if the question has moved on, it is refused aloud. S07, S12, S13, S14 and S15 look through their rooms after
+    round twelve, each with one test: he presses, the story publishes, he says yes.
