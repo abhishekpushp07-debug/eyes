@@ -1,0 +1,1373 @@
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ConstantGuards.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ConstantGuards.kt
+new file mode 100644
+index 000000000..47b22eb5f
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ConstantGuards.kt
+@@ -0,0 +1,41 @@
++package studio.script.compiler.check
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.report.FlagLedger
++import studio.script.compiler.report.FlagLedger.Write
++import studio.script.compiler.report.told
++
++/**
++ * A condition that holds on every road that comes to it. The writer meant a difference, and the player never sees one. A
++ * condition that holds on none is told by [Unentered], which knows the road that comes closest.
++ */
++internal class ConstantGuards(
++    private val ledger: FlagLedger,
++    private val guards: List<Guard>,
++) {
++    fun always(): List<Guard> = guards.filter { it.enters.isNotEmpty() && it.passes.isEmpty() }
++
++    fun problems(): List<Problem> =
++        always().map { guard ->
++            val set = guard.expr.flags.joinToString(". ") { "$it is set at ${ledger.of(it).writes.told(Write::said)}" }
++            val message =
++                "On every road that comes here ${guard.expr} holds, so this passage always plays. $set. " +
++                    "Take the % IF away, or give him a way to come here on which it does not hold. $MEANT"
++            Problem(ProblemCode.STORY_RULE_UNREACHABLE, Severity.WARNING, message, guard.ref)
++        }
++}
++
++/** What a condition does on the roads that come to it. Where it asks too early, that alone is told, and it is told already. */
++internal fun guardProblems(input: SeasonInput): List<Problem> {
++    val ledger = FlagLedger.of(input)
++    val early =
++        ledger.rows
++            .filter { it.verdict == FlagLedger.Verdict.TOO_EARLY }
++            .flatMap { it.reads }
++            .map { it.ref }
++    val told = early + input.tree.episodes.flatMap { it.meant() }
++    val guards = GuardRoads(input).guards.filterNot { it.ref in told }
++    return ConstantGuards(ledger, guards).problems() + Unentered(ledger, guards, input.episodes).problems()
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/GuardRoads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/GuardRoads.kt
+new file mode 100644
+index 000000000..e7fc1230f
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/GuardRoads.kt
+@@ -0,0 +1,74 @@
++package studio.script.compiler.check
++
++import studio.kernel.FlagExpr
++import studio.kernel.Outcome
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.compiler.lower.player
++import studio.script.model.ir.Op
++
++/** A condition of the script, with one road for each way in which its flags can stand when he comes to it. */
++internal class Guard(
++    val place: Fact.Passed,
++    val ref: SourceRef,
++    private val jump: Op.JumpUnless,
++    /** An error when there are too many roads to be sure. */
++    val roads: Outcome<List<Road>>,
++) {
++    val expr: FlagExpr = jump.expr
++
++    /** What stands behind it. */
++    val inside: IntRange = place.op.inc() until jump.to
++    private val known = roads.getOrNull().orEmpty()
++    val enters: List<Road> = known.filter { expr.failing(it).isEmpty() }
++    val passes: List<Road> = known - enters.toSet()
++}
++
++/** Every `% IF` of a season and what the walk over all roads knows about it. Conditions on the same flags share a walk. */
++internal class GuardRoads(
++    private val input: SeasonInput,
++    private val limit: Int = Roads.MAX_STATES,
++) {
++    private class Written(
++        val place: Fact.Passed,
++        val ref: SourceRef,
++        val jump: Op.JumpUnless,
++    )
++
++    /** The question of the night has conditions of its own, and no writer can change those. */
++    private val lines =
++        input.tree.episodes
++            .flatMap { it.ast?.items.orEmpty() }
++            .filterIsInstance<Item.BranchOpen>()
++            .mapTo(mutableSetOf()) { it.ref }
++
++    val guards: List<Guard> =
++        input.episodes
++            .flatMap { episode ->
++                episode.pack.ops.mapIndexedNotNull { pc, op ->
++                    val place = Fact.Passed(episode.pack.header.episode, pc)
++                    (op as? Op.JumpUnless)?.let { Written(place, episode.sources.refs[pc], it) }
++                }
++            }.filter { it.ref in lines }
++            .groupBy { it.jump.expr.flags }
++            .values
++            .flatMap { same -> same.chunked(TOGETHER).flatMap(::walk) }
++            .sortedWith(compareBy({ it.place.episode }, { it.place.op }))
++
++    private fun walk(same: List<Written>): List<Guard> {
++        val last = same.maxOf { it.place.episode }
++        val season = input.episodes.map { it.pack }.filter { it.header.episode <= last }
++        val watched =
++            same
++                .first()
++                .jump.expr.flags
++                .map(Fact::Flagged) + same.map { it.place }
++        val roads = Roads.of(season, watched, input.source.player, limit)
++        return same.map { one -> Guard(one.place, one.ref, one.jump, roads.map { it.at(one.place) }) }
++    }
++
++    private companion object {
++        /** A place is one more fact to follow, and there is only room for so many. */
++        const val TOGETHER = 8
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index 565371c21..23924ad64 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -171,6 +171,8 @@ internal class SeasonRules(
+                 // 73
+                 SeasonCheck(::endingProblems),
+                 // 74
++                SeasonCheck(::flagProblems),
++                SeasonCheck(::guardProblems),
+             )
+ 
+         /** The same, for tables that are worked out. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Unentered.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Unentered.kt
+new file mode 100644
+index 000000000..5c5e6c191
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Unentered.kt
+@@ -0,0 +1,68 @@
++package studio.script.compiler.check
++
++import studio.kernel.FlagExpr
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.report.FlagLedger
++import studio.script.compiler.report.FlagLedger.Write
++import studio.script.compiler.report.told
++
++/** The passages that no road enters, each with the condition that shuts it and the road that comes closest to it. */
++internal class Unentered(
++    private val ledger: FlagLedger,
++    guards: List<Guard>,
++    episodes: List<LoweredEpisode>,
++) {
++    private val words = RoadWords(episodes)
++    private val closed = guards.filter { it.roads.getOrNull() != null && it.enters.isEmpty() }
++
++    /** Proved. One that is shut only because its flag is set behind another shut door is told at that door. */
++    val shut: List<Guard> = closed.filterNot(::isBehindAnother)
++
++    /** Nobody knows about these: the walk was cut off. They never count as entered. */
++    val unknown: List<Guard> = guards.filter { it.roads.getOrNull() == null }
++
++    fun problems(): List<Problem> =
++        shut.map(::problem) + unknown.groupBy { it.why() }.map { (why, same) -> unproven(why, same) }
++
++    private fun isBehindAnother(guard: Guard): Boolean =
++        guard.expr.terms.filterNot { it.negated }.map { ledger.of(it.flag).writes }.any { writes ->
++            writes.isNotEmpty() && writes.all { write -> closed.any { it.isBefore(guard) && write in it } }
++        }
++
++    private fun Guard.isBefore(other: Guard): Boolean =
++        compareValuesBy(this, other, { it.place.episode }, { it.place.op }) < SAME
++
++    private operator fun Guard.contains(write: Write): Boolean = write.episode == place.episode && write.op in inside
++
++    private fun problem(guard: Guard): Problem {
++        val near = guard.passes.minWithOrNull(compareBy({ guard.expr.failing(it).size }, { it.turns.size }))
++        val road =
++            near?.let {
++                val wrong = guard.expr.failing(it)
++                val set = wrong.joinToString(" ") { term -> "${term.flag} is set at ${ledger.said(term)}." }
++                "The road that comes closest has ${FlagExpr(wrong)}.${words.example(it)}. $set"
++            } ?: "No road even comes to this line."
++        val message = "Nobody can ever enter this passage: ${guard.expr} never holds here. $road $MEANT"
++        return Problem(ProblemCode.STORY_PASSAGE_UNENTERED, Severity.WARNING, message, guard.ref)
++    }
++
++    private fun FlagLedger.said(term: FlagExpr.Term): String = of(term.flag).writes.told(Write::said)
++
++    private fun Guard.why(): String = roads.problemsOrEmpty().joinToString(" ") { it.message }
++
++    private fun unproven(
++        why: String,
++        same: List<Guard>,
++    ): Problem {
++        val places = same.told { words.place(it.place) }
++        val message = "Not known whether anybody ever enters these passages: $places. $why Let fewer flags decide it."
++        return Problem(ProblemCode.STORY_PASSAGE_UNENTERED, Severity.WARNING, message, same.first().ref)
++    }
++
++    private companion object {
++        const val SAME = 0
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/UnreadFlags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/UnreadFlags.kt
+new file mode 100644
+index 000000000..1ccd9538f
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/UnreadFlags.kt
+@@ -0,0 +1,77 @@
++package studio.script.compiler.check
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.report.FlagLedger
++import studio.script.compiler.report.FlagLedger.Read
++import studio.script.compiler.report.FlagLedger.Row
++import studio.script.compiler.report.FlagLedger.Verdict
++import studio.script.compiler.report.ending
++import studio.script.compiler.report.told
++
++private val ORDER = compareBy<Row>({ it.writes.first().episode }, { it.writes.first().op })
++
++/**
++ * What he chose and nothing ever asks for. While the season has no end yet, a later episode may still ask, so all of it is
++ * one line. When `book/endings.toml` says how it ends, each has its own, and a release waits for it.
++ */
++internal fun flagProblems(input: SeasonInput): List<Problem> {
++    val rows = FlagLedger.of(input).rows
++    val early = rows.filter { it.verdict == Verdict.TOO_EARLY }.flatMap { row -> row.reads.map { early(row, it) } }
++    val unread = rows.filter { it.verdict == Verdict.UNREAD && it.purpose == null }.sortedWith(ORDER)
++    return early +
++        when {
++            unread.isEmpty() -> emptyList()
++            input.episodes.ending == null -> listOf(waiting(unread))
++            else -> unread.map(::unread)
++        }
++}
++
++private fun unread(row: Row): Problem {
++    val answers = row.writes.told { if (row.meter) "${it.said} (${it.token})" else it.said }
++    val advice =
++        if (row.meter) {
++            "Only a flag opens a passage, as in {KIND} at one of these answers. " +
++                "If the meter is for you alone, write '# MEANT: ${row.name}, and why' above one of their questions."
++        } else {
++            "Ask for it with % IF ${row.name}, or take it out. " +
++                "If it is meant, write '# MEANT: ${row.name}, and why' above the question."
++        }
++    return problem("Nothing in the season asks for ${row.told()}, so this makes no difference: $answers. $advice", row)
++}
++
++private fun waiting(rows: List<Row>): Problem {
++    val names = rows.told { "${it.told()} (${it.writes.first().place})" }
++    val later = "A later episode can. Once book/endings.toml says how the season ends, each is told at its own line."
++    return problem("So far nothing asks for what he chooses here: $names. $later", rows.first())
++}
++
++/** Two ways to ask too early: the question comes later, or he may leave it open and has had no moment to answer it. */
++private fun early(
++    row: Row,
++    read: Read,
++): Problem {
++    val open = row.writes.find { read.isAfter(it.episode, it.op) }
++    val why =
++        if (open == null) {
++            "The question comes later, ${row.writes.first().place}. Ask it earlier, or move this down."
++        } else {
++            "The question of ${open.place} may stay open, and the story does not stand still before it comes here. " +
++                "Put something between them that waits for him, such as a line he sends."
++        }
++    return problem("Nobody can have chosen ${row.name} yet when this line asks for it. $why", read.ref)
++}
++
++private fun problem(
++    message: String,
++    ref: SourceRef,
++) = Problem(ProblemCode.STORY_FLAG_UNREAD, Severity.WARNING, message, ref)
++
++private fun problem(
++    message: String,
++    row: Row,
++) = problem(message, row.writes.first().ref)
++
++private fun Row.told(): String = if (meter) "the meter $name" else name
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index 709a9046a..8ca3d18d5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -26,6 +26,7 @@ import studio.script.compiler.checkBoundSeason
+ import studio.script.compiler.lower.player
+ import studio.script.compiler.read.LexiconReader
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.report.ending
+ import studio.script.compiler.report.filmReport
+ import studio.script.compiler.report.media
+ import studio.script.compiler.resolve.withCalls
+@@ -165,16 +166,21 @@ public object Emitter {
+         source: TitleSource,
+         release: Boolean,
+     ): List<Problem> {
+-        val found = flatMap { it.problems }.map { it.judged(release) }
++        val found = flatMap { season -> season.problems.map { it.judged(release, season.episodes.ending != null) } }
+         return if (release) found.heldFor(KnownFindings(source)) else found
+     }
+ 
+     /**
+      * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody can
+-     * answer who did not keep the words from before a change.
++     * answer who did not keep the words from before a change. In a season that is [whole], a choice nothing asks for too.
+      */
+-    private fun Problem.judged(release: Boolean): Problem =
+-        if (release && code in HELD) copy(severity = Severity.ERROR) else this
++    private fun Problem.judged(
++        release: Boolean,
++        whole: Boolean,
++    ): Problem {
++        val held = code in HELD || (whole && code == ProblemCode.STORY_FLAG_UNREAD)
++        return if (release && held) copy(severity = Severity.ERROR) else this
++    }
+ 
+     private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
+         val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagLedger.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagLedger.kt
+new file mode 100644
+index 000000000..7081f7fcf
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagLedger.kt
+@@ -0,0 +1,178 @@
++package studio.script.compiler.report
++
++import studio.kernel.FlagId
++import studio.kernel.SourceRef
++import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.check.openUntil
++import studio.script.compiler.check.waits
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.player
++import studio.script.compiler.sem.StoryNote
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++
++/**
++ * Every flag and every meter of a season: the answers that change it, the lines and tables that ask for it, and whether
++ * anybody asks in time. A meter has no reader at all yet, so it is only as good as the reason the writer gives for it.
++ */
++internal class FlagLedger private constructor(
++    val rows: List<Row>,
++) {
++    enum class Verdict { READ, UNREAD, TOO_EARLY, UNSET }
++
++    /** An answer after which it stands differently. [token] is what the writer typed: `KEPT`, or `M-` for a meter. */
++    @Suppress("LongParameterList") // One flat row: what, by which answer, and where.
++    class Write(
++        val token: String,
++        val answer: String,
++        val ref: SourceRef,
++        val question: SourceRef,
++        val episode: Int,
++        val op: Int,
++        /** Where he can have given it at the earliest. Null when the story never stands still while the question is open. */
++        val from: Int?,
++    ) {
++        val place: String get() = "e$episode line ${ref.line}"
++
++        /** As every finding names an answer: its line and its own words. */
++        val said: String get() = "$place > $answer"
++    }
++
++    /** A line that asks, or a table, which has no [op]. Without an [episode] it can ask whenever it likes. */
++    class Read(
++        val ref: SourceRef,
++        val episode: Int? = null,
++        val op: Int? = null,
++    ) {
++        /** Whether it still asks when operation [op] of [episode] is behind him. */
++        fun isAfter(
++            episode: Int,
++            op: Int,
++        ): Boolean =
++            this.episode == null || episode < this.episode ||
++                (episode == this.episode && (this.op == null || op < this.op))
++    }
++
++    class Row(
++        val name: String,
++        val meter: Boolean,
++        val writes: List<Write>,
++        val reads: List<Read>,
++        /** What the writer says it is for, when nothing in the season asks for it. */
++        val purpose: String?,
++    ) {
++        val verdict: Verdict =
++            when {
++                writes.isEmpty() -> Verdict.UNSET
++
++                reads.isEmpty() -> Verdict.UNREAD
++
++                reads.none { read ->
++                    writes.any { it.from != null && read.isAfter(it.episode, it.from) }
++                } -> Verdict.TOO_EARLY
++
++                else -> Verdict.READ
++            }
++    }
++
++    fun of(flag: FlagId): Row = rows.first { !it.meter && it.name == flag.value }
++
++    companion object {
++        fun of(input: SeasonInput): FlagLedger {
++            val manifest = input.source.manifest
++            val writes = Writes(input)
++            val flags = writes.flags()
++            val asked =
++                input.episodes.flatMap { it.asks() } +
++                    askers(
++                        input.episodes,
++                        input.books,
++                        manifest.phone,
++                    ).map { it.flag.value to Read(it.ref, it.episode) }
++            val reads = asked.groupBy({ it.first }, { it.second })
++            val reasons = input.reasons()
++            val rows =
++                (flags.keys + reads.keys).sorted().map { flag ->
++                    Row(flag, false, flags[flag].orEmpty(), reads[flag].orEmpty(), reasons.of(flag))
++                }
++            val meters = writes.meters()
++            return FlagLedger(
++                rows +
++                    manifest.meters.map { it.id.value }.map { meter ->
++                        Row(meter, true, meters[meter].orEmpty(), emptyList(), reasons.of(meter))
++                    },
++            )
++        }
++
++        private fun SeasonInput.reasons(): List<String> =
++            tree.episodes.flatMap { it.story.notes<StoryNote.Meant>() }.map { it.words }
++
++        /** The note has to name it, for the question it stands on may be meant to be unfair, which is another matter. */
++        private fun List<String>.of(name: String): String? = firstOrNull { name in it.split(NO_NAME) }
++
++        private val NO_NAME = Regex("[^A-Za-z0-9_-]+")
++    }
++}
++
++private fun LoweredEpisode.asks(): List<Pair<String, FlagLedger.Read>> =
++    pack.ops.flatMapIndexed { pc, op ->
++        val read = FlagLedger.Read(sources.refs[pc], pack.header.episode, pc)
++        (op as? Op.JumpUnless)
++            ?.expr
++            ?.flags
++            .orEmpty()
++            .map { it.value to read }
++    }
++
++/** The first few by name, and how many more there are. */
++internal fun <T> List<T>.told(name: (T) -> String): String =
++    take(NAMED).joinToString(", ", transform = name) + if (size > NAMED) " and ${size - NAMED} more" else ""
++
++private const val NAMED = 4
++
++/** Everything that the answers of a season change. */
++private class Writes(
++    private val input: SeasonInput,
++) {
++    private val player = input.source.player
++    private val controls =
++        input.source.manifest.meters
++            .flatMap { listOf((it.id to true) to it.up, (it.id to false) to it.down) }
++            .toMap()
++
++    fun flags(): Map<String, List<FlagLedger.Write>> = all { option -> option.flags.map { it.value to it.value } }
++
++    fun meters(): Map<String, List<FlagLedger.Write>> =
++        all { option -> option.meters.map { it.meter.value to controls.getValue(it.meter to (it.delta > NONE)) } }
++
++    private fun all(changes: (OptionDef) -> List<Pair<String, String>>): Map<String, List<FlagLedger.Write>> =
++        input.episodes
++            .flatMap { episode ->
++                episode.pack.ops.indices
++                    .flatMap { pc -> episode.writes(pc, changes) }
++            }.groupBy({ it.first }, { it.second })
++
++    private fun LoweredEpisode.writes(
++        pc: Int,
++        changes: (OptionDef) -> List<Pair<String, String>>,
++    ): List<Pair<String, FlagLedger.Write>> {
++        val question = (pack.ops[pc] as? Op.Ask)?.interaction ?: return emptyList()
++        val from = answered(pc)
++        return pack.interactions[question].options.flatMapIndexed { index, option ->
++            val ref = sources.options.getOrNull(question)?.getOrNull(index) ?: sources.refs[pc]
++            changes(option).map { (name, token) ->
++                name to FlagLedger.Write(token, option.label, ref, sources.refs[pc], pack.header.episode, pc, from)
++            }
++        }
++    }
++
++    /** What he may leave open is answered only where the story stands still, there or at a later line. */
++    private fun LoweredEpisode.answered(pc: Int): Int? {
++        val until = pack.openUntil(pc) ?: return pc
++        return (pc until until).firstOrNull { pack.waits(it, player) }
++    }
++
++    private companion object {
++        const val NONE = 0
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagUse.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagUse.kt
+index ea437415a..2d38c29b3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagUse.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/FlagUse.kt
+@@ -9,10 +9,16 @@ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
+ import studio.kernel.SourceRef
+ import studio.script.compiler.CheckedSeason
++import studio.script.compiler.bind.EndingBook
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.StoryData
+ import studio.script.model.LockWidgetDef
+ import studio.script.model.PhoneProfile
+ import studio.script.model.StatusIndicator
++import studio.script.model.story.EndingTable
++import studio.script.model.story.Moment
+ import studio.script.model.story.StoryTable
++import studio.script.model.story.ThreadBook
+ 
+ private const val FIRST_LINE = 1
+ 
+@@ -22,17 +28,44 @@ public data class FlagUse(
+     val read: List<SourceRef>,
+ )
+ 
++/** Something outside the script that asks for [flag]. It can do so until the end of [episode], or in the whole season. */
++internal class Asker(
++    val flag: FlagId,
++    val ref: SourceRef,
++    val episode: Int?,
++)
++
+ /** The flags that are asked for outside the script: by the tables of the season and by the phone itself. */
+-public fun CheckedSeason.flagsAsked(phone: PhoneProfile): Map<FlagId, List<SourceRef>> {
++public fun CheckedSeason.flagsAsked(phone: PhoneProfile): Map<FlagId, List<SourceRef>> =
++    askers(episodes, books, phone).groupBy({ it.flag }, { it.ref })
++
++internal fun askers(
++    episodes: List<LoweredEpisode>,
++    books: StoryData,
++    phone: PhoneProfile,
++): List<Asker> {
+     val shown = (phone.indicators + phone.widgets).flatMap(::flagsShown)
+-    val tables = (episodes.map { it.tables } + books).flatMap { it.written.entries }
+-    val inTables = tables.flatMap { (table, written) -> table.flags(written.value).map { it to written.at("") } }
+-    return (shown.map { it to SourceRef("title.toml", FIRST_LINE) } + inTables).groupBy({ it.first }, { it.second })
++    val signs = shown.map { Asker(it, SourceRef("title.toml", FIRST_LINE), null) }
++    val rows = episodes.flatMap { it.tables.askers(it.pack.header.episode) } + books.askers(null)
++    // What the writer types into this book are sentences. The flags stand in the table that is made of them.
++    val ends = episodes.ending?.flags.orEmpty()
++    val book = books.of(EndingBook.TABLE)?.at("ending") ?: SourceRef("book/endings.toml", FIRST_LINE)
++    return signs + rows + ends.map { Asker(it, book, null) }
+ }
+ 
++/** How the season ends, as its last evening holds it. Null while nobody has said it: then the season is not complete. */
++internal val List<LoweredEpisode>.ending: EndingTable?
++    get() = firstNotNullOfOrNull { EndingTable.TABLE.of(it.pack) }
++
++private fun StoryData.askers(episode: Int?): List<Asker> =
++    written.entries.flatMap { (table, row) -> table.flags(row.value).map { Asker(it, row.at(""), episode) } }
++
+ @Suppress("UNCHECKED_CAST") // StoryData files each value under the table whose type decoded it.
+ private fun <T : Any> StoryTable<T>.flags(value: Any?): Set<FlagId> =
+-    FlagFinder().also { format.serialize(it, value as T) }.found
++    FlagFinder().also { format.serialize(it, if (value is ThreadBook) value.forThePlayer() as T else value as T) }.found
++
++/** A promise without words never reaches the phone, so all that it asks for is asked by a report. */
++private fun ThreadBook.forThePlayer() = ThreadBook(thread.filter { it.words != null })
+ 
+ /** The flags a sign in the status bar or a line of the lock screen waits for. Its condition is plain text, `always` or flags. */
+ private fun flagsShown(part: Any?): Set<FlagId> {
+@@ -54,7 +87,8 @@ private class FlagFinder : AbstractEncoder() {
+         serializer: SerializationStrategy<T>,
+         value: T,
+     ) {
+-        found += (value as? FlagExpr)?.flags ?: flagsShown(value)
++        // A moment is written as one text, so nothing inside it comes by here.
++        found += (value as? FlagExpr ?: (value as? Moment)?.flags)?.flags ?: flagsShown(value)
+         if (value !is FlagExpr) super.encodeSerializableValue(serializer, value)
+     }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/ConstantGuardsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/ConstantGuardsTest.kt
+new file mode 100644
+index 000000000..727f6f4b9
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/ConstantGuardsTest.kt
+@@ -0,0 +1,94 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.kernel.ProblemCode
++import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.shown
++import studio.script.compiler.report.FlagLedger
++import studio.testkit.seededFaults
++import kotlin.test.assertEquals
++
++internal class ConstantGuardsTest {
++    /** Whether somebody goes in, and whether somebody goes past, for each passage of the practice season. */
++    @Test
++    fun alwaysNeverAndSometimes() {
++        val found = guards(p74()).associate { "${it.expr}" to (it.enters.isNotEmpty() to it.passes.isNotEmpty()) }
++        assertEquals(ALWAYS, found["DOOR"])
++        assertEquals(NEVER, found["COFFEE+TEA"] ?: found["TEA+COFFEE"])
++        val both = found.filterKeys { it !in listOf("DOOR", "TEA+COFFEE", "COFFEE+TEA", "DESK") }
++        assertEquals(setOf(true to true), both.values.toSet(), "$both")
++        assertEquals(ELEVEN, found.size)
++    }
++
++    @Test
++    fun theSeededOneIsToldWithTheAnswersThatDecidedIt() {
++        val found = p74().season().problems.filter { it.code == ProblemCode.STORY_RULE_UNREACHABLE }
++        val seeded = seededFaults("p74").filter { it.code == "STORY_RULE_UNREACHABLE" }
++        assertEquals(seeded.map { it.file to it.line }, found.map { it.ref?.file to it.ref?.line })
++        assertEquals(TOLD, found.single().shown())
++    }
++
++    /** Nobody gets into the passage in which it is set, so on every road it is not there. */
++    @Test
++    fun whatIsNeverSetHoldsAlwaysTheOtherWayRound() {
++        val cups = "11:48 Hale: Both? There is one clean cup."
++        val title =
++            p74()
++                .change(E1, cups to "$cups\n? Reply\n- [ok] Say: \"Both.\" => Hale: \"No.\" {BOTH}")
++                .change(E2, "% IF BLUE | Perrin's" to "% IF -BOTH | x\n14:50 Cobb: Hm.\n% END\n% IF BLUE | Perrin's")
++        assertEquals(listOf("DOOR", "-BOTH"), always(title))
++    }
++
++    /** Hale has only one cup: whoever takes tea has no coffee, and no road has neither. */
++    @Test
++    fun twoFlagsThatExcludeEachOther() {
++        fun ways(guard: String) =
++            guards(p74().change(E2, "% IF GATE | He" to "% IF $guard | He"))
++                .filter { it.place.episode == LAST }[ONE]
++                .let { it.enters.isNotEmpty() to it.passes.isNotEmpty() }
++        assertEquals(NEVER, ways("TEA+COFFEE"))
++        assertEquals(NEVER, ways("-TEA-COFFEE"))
++        assertEquals(true to true, ways("TEA-COFFEE"))
++    }
++
++    /** A walk that was cut off proves nothing, not even that it holds always. */
++    @Test
++    fun tooManyRoadsAreNotCalledConstant() {
++        val input = input(p74())
++        val cut = GuardRoads(input, limit = ONE).guards
++        assertEquals(emptyList(), ConstantGuards(FlagLedger.of(input), cut).always())
++        assertEquals(cut.size, cut.count { it.roads.problemsOrEmpty().isNotEmpty() })
++    }
++
++    @Test
++    fun whatIsMeantIsQuiet() {
++        val meant = p74().change(E2, "% IF DOOR |" to "# MEANT: she says it to everybody\n% IF DOOR |")
++        assertEquals(emptyList(), meant.season().problems.filter { it.code == ProblemCode.STORY_RULE_UNREACHABLE })
++    }
++
++    private fun always(title: WrittenTitle): List<String> {
++        val input = input(title)
++        val ledger = FlagLedger.of(input)
++        return ConstantGuards(ledger, GuardRoads(input).guards).always().map { "${it.expr}" }
++    }
++
++    private fun guards(title: WrittenTitle) = GuardRoads(input(title)).guards
++
++    private fun input(title: WrittenTitle): SeasonInput {
++        val season = title.season()
++        return SeasonInput(title.source, season.tree, season.episodes, season.books)
++    }
++
++    private fun p74() = WrittenTitle("p74")
++
++    private companion object {
++        val ALWAYS = true to false
++        val NEVER = false to true
++        const val ELEVEN = 11
++        const val LAST = 2
++        const val ONE = 1
++        const val E1 = "seasons/s1/e1.story"
++        const val E2 = "seasons/s1/e2.story"
++        const val TOLD = ""
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/UnenteredTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/UnenteredTest.kt
+new file mode 100644
+index 000000000..27c60b6b4
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/UnenteredTest.kt
+@@ -0,0 +1,101 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.shown
++import studio.script.compiler.report.FlagLedger
++import studio.testkit.seededFaults
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++internal class UnenteredTest {
++    @Test
++    fun theSeededPassageAndNoOtherWithTheRoadThatComesClosest() {
++        val found = told(p74())
++        val seeded = seededFaults("p74").filter { it.code == "STORY_PASSAGE_UNENTERED" }
++        assertEquals(seeded.map { it.file to it.line }, found.map { it.ref?.file to it.ref?.line })
++        assertEquals(TOLD, found.single().shown())
++    }
++
++    /** Of three terms one road misses two and another only one, and the shorter of two equal roads is told. */
++    @Test
++    fun theNearestRoadIsTheOneWithTheFewestWrongTerms() {
++        val (_, far) = told(p74().change(E2, "% IF GATE | He" to "% IF GATE+BLUE-TEA-COFFEE | He")).map { it.message }
++        assertContains(far, "The road that comes closest has TEA.")
++        val door = told(p74().change(E2, "% IF GATE | He" to "% IF -DOOR | He")).last().message
++        assertContains(door, "The road that comes closest has DOOR. For example:")
++    }
++
++    /** Behind the shut passage a question sets KEY. What asks for KEY is shut for that one reason, however far behind. */
++    @Test
++    fun aPassageBehindAShutOneIsToldAtTheOuterOne() {
++        assertEquals(listOf("TEA+COFFEE"), shut(p74().change(E1, CUPS to BEHIND).change(E2, KEY, LOCK)))
++        // As soon as somebody else has a key too, the second lock is a fault of its own.
++        val two = LOCK.first to LOCK.second.replace("% IF BOX |", "% IF BOX-DOOR |")
++        val other = "- [ok] Close it => The bolt is wet. {GATE}" to "- [ok] Close it => The bolt is wet. {GATE} {BOX}"
++        assertEquals(
++            listOf("TEA+COFFEE", "BOX-DOOR"),
++            shut(p74().change(E1, CUPS to BEHIND, other).change(E2, KEY, two)),
++        )
++    }
++
++    /** With room for one state only nobody can say anything, and that is said once for all of them. */
++    @Test
++    fun aWalkThatWasCutOffIsNotKnownAndNeverPassed() {
++        val input = input(p74())
++        val cut = Unentered(FlagLedger.of(input), GuardRoads(input, limit = ONE).guards, input.episodes)
++        assertEquals(emptyList(), cut.shut)
++        assertEquals(GuardRoads(input).guards.size, cut.unknown.size)
++        val message = cut.problems().first().message
++        assertContains(message, "Not known whether anybody ever enters these passages: e1 line ")
++        assertContains(message, "Not proven, too many roads: ")
++        assertEquals(
++            cut.unknown
++                .map { it.roads.problemsOrEmpty() }
++                .distinct()
++                .size,
++            cut.problems().size,
++        )
++    }
++
++    @Test
++    fun whatIsMeantIsQuiet() {
++        assertEquals(emptyList(), told(p74().change(E1, "% IF TEA+COFFEE |" to "# MEANT: a joke\n% IF TEA+COFFEE |")))
++    }
++
++    private fun told(title: WrittenTitle) =
++        title.season().problems.filter { it.code == ProblemCode.STORY_PASSAGE_UNENTERED }
++
++    private fun shut(title: WrittenTitle): List<String> {
++        val input = input(title)
++        return Unentered(
++            FlagLedger.of(input),
++            GuardRoads(input).guards.filterNot { "${it.expr}" == "DESK" },
++            input.episodes,
++        ).shut
++            .map { "${it.expr}" }
++    }
++
++    private fun input(title: WrittenTitle): SeasonInput {
++        val season = title.season()
++        assertEquals(emptyList(), season.problems.filter { it.severity == Severity.ERROR })
++        return SeasonInput(title.source, season.tree, season.episodes, season.books)
++    }
++
++    private fun p74() = WrittenTitle("p74")
++
++    private companion object {
++        const val ONE = 1
++        const val E1 = "seasons/s1/e1.story"
++        const val E2 = "seasons/s1/e2.story"
++        const val CUPS = "11:48 Hale: Both? There is one clean cup."
++        const val BEHIND = "$CUPS\n? Reply\n- [ok] Say: \"Both.\" => Hale: \"No.\" {KEY}"
++        val KEY =
++            "14:35 Hale: Last" to
++                "% IF KEY | a\n14:34 Hale: Ah.\n? Reply\n- [ok] Say: \"Ah.\" => Hale: \"So.\" {BOX}\n% END\n14:35 Hale: Last"
++        val LOCK = "% IF GATE | He" to "% IF BOX | b\n14:44 Hale: Oh.\n% END\n% IF GATE | He"
++        const val TOLD = ""
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/report/FlagLedgerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/report/FlagLedgerTest.kt
+new file mode 100644
+index 000000000..8668b72dc
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/report/FlagLedgerTest.kt
+@@ -0,0 +1,175 @@
++package studio.script.compiler.report
++
++import org.junit.Test
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.Compiler
++import studio.script.compiler.bind.THREADS
++import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.shown
++import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.report.FlagLedger.Read
++import studio.script.compiler.report.FlagLedger.Row
++import studio.script.compiler.report.FlagLedger.Verdict
++import studio.script.compiler.report.FlagLedger.Write
++import studio.testkit.seededFaults
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++internal class FlagLedgerTest {
++    /** The two pairs of the practice season, and one flag that is asked for and set by nobody. */
++    @Test
++    fun everyVerdictOnce() {
++        val rows = ledger(p74()).rows.associate { it.name to it.verdict }
++        assertEquals(
++            mapOf(
++                "GREY" to Verdict.UNREAD,
++                "BLUE" to Verdict.READ,
++                "DESK" to Verdict.TOO_EARLY,
++                "SHELF" to Verdict.READ,
++                "hale" to Verdict.UNREAD,
++            ),
++            rows.filterKeys { it in listOf("GREY", "BLUE", "DESK", "SHELF", "hale") },
++        )
++        val nobody = p74().change(E2, "% IF GATE" to "% IF GATE+NOBODY")
++        assertEquals(Verdict.UNSET, ledger(nobody).rows.single { it.name == "NOBODY" }.verdict)
++    }
++
++    /** Not by a passage of the script: by the table that says how it ends, or by a promise that the player is shown. */
++    @Test
++    fun whatATableDecidesByIsRead() {
++        val ends = p74().change("book/endings.toml", "TEA-BLUE" to "TEA-BLUE+GREY")
++        val kept = "kept = ['e2 message(hale, 14:35, \"Last time it stood\")']" to "kept = ['flag GREY']"
++        val promise = p74().change(THREADS, kept)
++        assertEquals(listOf(Verdict.READ, Verdict.READ), listOf(ends, promise).map { verdict(it, "GREY") })
++        // Without its words the promise is a line of the writer's report, and a report decides nothing.
++        val words = "words = \"I will tell you later where I found it last time.\"" to ""
++        assertEquals(Verdict.UNREAD, verdict(p74().change(THREADS, kept, words), "GREY"))
++    }
++
++    @Test
++    fun askingBeforeTheQuestionIsTooEarly() {
++        val line = "11:42 Hale: You saw it last. What colour was it?"
++
++        fun before() = p74().change(E1, line to "% IF GREY | grey\n11:41 Hale: Grey.\n% END\n$line")
++        assertEquals(Verdict.TOO_EARLY, verdict(before(), "GREY"))
++        // Once more behind the question, and somebody asks in time.
++        val both = before().change(E2, "% IF GATE | He" to "% IF GREY+GATE | He")
++        assertEquals(Verdict.READ, verdict(both, "GREY"))
++    }
++
++    /** What stays open in the first episode is over with it, and a table of that episode asks no later. */
++    @Test
++    fun aTableAsksUntilItsEpisodeIsOver() {
++        val place = SourceRef("e", ONE)
++
++        fun row(
++            read: Read,
++            from: Int? = LATE,
++        ) = Row("A", false, listOf(Write("A", "Yes", place, place, SECOND, EARLY, from)), listOf(read), null).verdict
++        assertEquals(Verdict.TOO_EARLY, row(Read(place, episode = ONE)))
++        assertEquals(Verdict.READ, row(Read(place, episode = SECOND)))
++        assertEquals(Verdict.READ, row(Read(place, episode = SECOND.inc(), op = EARLY)))
++        assertEquals(Verdict.READ, row(Read(place)))
++        assertEquals(Verdict.TOO_EARLY, row(Read(place, SECOND, LATE)))
++        assertEquals(Verdict.READ, row(Read(place, SECOND, LATE.inc())))
++        assertEquals(Verdict.TOO_EARLY, row(Read(place), from = null))
++    }
++
++    @Test
++    fun theSeededOnesAreFoundAndTheirTwinsAreNot() {
++        val found = p74().season().problems.filter { it.code == ProblemCode.STORY_FLAG_UNREAD }
++        val seeded = seededFaults("p74").filter { it.code == "STORY_FLAG_UNREAD" }
++        assertEquals(seeded.map { it.file to it.line }.toSet(), found.map { it.ref?.file to it.ref?.line }.toSet())
++        assertEquals(listOf(THE_OPEN_QUESTION, THE_FLAG, THE_METER), found.map(Problem::shown))
++    }
++
++    /** A draft plays all the same. A release of a season that says how it ends waits, and one without an end does not. */
++    @Test
++    fun aReleaseOfAWholeSeasonWaitsForIt() {
++        fun severities(
++            title: WrittenTitle,
++            release: Boolean,
++        ) = Compiler
++            .compile(title.source, CompileOptions(release = release))
++            .problems
++            .filter { it.code == ProblemCode.STORY_FLAG_UNREAD }
++            .map { it.severity }
++
++        val three = List(SEEDED) { Severity.WARNING }
++        assertEquals(three to three.map { Severity.ERROR }, severities(p74(), false) to severities(p74(), true))
++        val open = p74().remove("book/endings.toml")
++        assertEquals(three.drop(ONE) to three.drop(ONE), severities(open, false) to severities(open, true))
++        assertContains(open.season().problems.map(Problem::shown), SO_FAR)
++    }
++
++    /** The reason has to name what it is for. The same note above a question can be there for another matter. */
++    @Test
++    fun aWrittenPurposeIsEnough() {
++        val asked = "? Reply\n- [ok] Say: \"It was grey.\""
++
++        fun found(note: String) = p74().change(E1, asked to "# MEANT: $note\n$asked").season().problems
++        assertEquals(ONE, found("she is colour blind").count { "GREY" in it.message })
++        assertEquals(ONE, found("GREYER than that").count { "asks for GREY" in it.message })
++        assertEquals(NONE, found("GREY, for the second season").count { "asks for GREY" in it.message })
++        val row = ledger(p74()).rows.single { it.name == "cobb" }
++        assertEquals("cobb is for the writer alone, who wants to see how polite the players are", row.purpose)
++    }
++
++    /** Which answer moves what Cobb thinks, and in which direction. */
++    @Test
++    fun aMeterNamesTheAnswersThatMoveIt() {
++        val row = ledger(p74()).rows.single { it.name == "cobb" }
++        assertTrue(row.meter)
++        assertEquals(
++            listOf("C+ Say: \"Thank you, Cobb.\"", "C- Say: \"Do not forget it.\""),
++            row.writes.map { "${it.token} ${it.answer}" },
++        )
++        assertEquals(listOf(ONE, SECOND), row.writes.map { it.ref.line - it.question.line })
++    }
++
++    private fun verdict(
++        title: WrittenTitle,
++        flag: String,
++    ) = ledger(title).rows.single { it.name == flag }.verdict
++
++    private fun ledger(title: WrittenTitle): FlagLedger {
++        val season = title.season()
++        return FlagLedger.of(SeasonInput(title.source, season.tree, season.episodes, season.books))
++    }
++
++    private fun p74() = WrittenTitle("p74")
++
++    private companion object {
++        const val NONE = 0
++        const val ONE = 1
++        const val SEEDED = 3
++        const val SECOND = 2
++        const val EARLY = 3
++        const val LATE = 5
++        const val E1 = "seasons/s1/e1.story"
++        const val E2 = "seasons/s1/e2.story"
++        const val THE_OPEN_QUESTION =
++            "e1.story:30 Nobody can have chosen DESK yet when this line asks for it. " +
++                "The question of e1 line 29 may stay open, and the story does not stand still before it comes here. " +
++                "Put something between them that waits for him, such as a line he sends."
++        const val THE_FLAG =
++            "e1.story:10 Nothing in the season asks for GREY, so this makes no difference: " +
++                "e1 line 10 > Say: \"It was grey.\". " +
++                "Ask for it with % IF GREY, or take it out. " +
++                "If it is meant, write '# MEANT: GREY, and why' above the question."
++        const val THE_METER =
++            "e1.story:49 Nothing in the season asks for the meter hale, so this makes no difference: " +
++                "e1 line 49 > Say: \"You are very kind.\" (H+), e1 line 50 > Say: \"Tell me now.\" (H-). " +
++                "Only a flag opens a passage, as in {KIND} at one of these answers. " +
++                "If the meter is for you alone, write '# MEANT: hale, and why' above one of their questions."
++        const val SO_FAR =
++            "e1.story:10 So far nothing asks for what he chooses here: " +
++                "GREY (e1 line 10), the meter hale (e1 line 49). " +
++                "A later episode can. Once book/endings.toml says how the season ends, each is told at its own line."
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/P74SeasonTest.kt b/sim/src/test/kotlin/studio/sim/P74SeasonTest.kt
+new file mode 100644
+index 000000000..bd925c561
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/P74SeasonTest.kt
+@@ -0,0 +1,39 @@
++package studio.sim
++
++import org.junit.Test
++import studio.engine.world.Carry
++import studio.script.model.story.EndingTable
++import studio.testkit.seededFaults
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The practice season of phase 74: one fault of each kind, and beside each the same thing done right. */
++internal class P74SeasonTest {
++    private val season = LocalSimulation.load("p74")
++
++    @Test
++    fun everyRoadThroughItComesToItsEnd() {
++        var starts = setOf(Carry())
++        for (pack in season.episodes) {
++            val routes = MiniRoutes(season.title, pack, MiniRoutes::standing)
++            starts.forEach(routes::explore)
++            assertEquals(setOf(Stop.ENDED), routes.stops, pack.header.name)
++            starts = routes.carries.toSet()
++        }
++        val table = checkNotNull(EndingTable.TABLE.of(season.episodes.last()))
++        val ends = starts.map { table.matching(it.flags, emptySet()).single().id }
++        assertEquals(table.endings.map { it.id }.toSet(), ends.toSet())
++    }
++
++    /** Whoever adds a fault adds its row. A row whose line was written anew stops the reader of the list. */
++    @Test
++    fun theFolderKeepsTheListOfItsFaults() {
++        val faults = seededFaults("p74")
++        assertTrue(faults.isNotEmpty())
++        assertEquals(faults.size, faults.distinctBy { it.what }.size)
++        assertEquals(
++            faults.size + faults.size,
++            faults.flatMap { listOf(it.file to it.line, it.file to it.twin) }.toSet().size,
++        )
++    }
++}
+diff --git a/testkit/src/main/kotlin/studio/testkit/SeededFault.kt b/testkit/src/main/kotlin/studio/testkit/SeededFault.kt
+new file mode 100644
+index 000000000..66476d10c
+--- /dev/null
++++ b/testkit/src/main/kotlin/studio/testkit/SeededFault.kt
+@@ -0,0 +1,33 @@
++package studio.testkit
++
++import java.nio.file.Files
++
++/**
++ * One fault that a practice title holds on purpose, with the line beside it that is sound. [code] is what says it.
++ * [line] and [twin] count from one in [file], which is named as a finding names it.
++ */
++public class SeededFault(
++    public val what: String,
++    public val code: String,
++    public val file: String,
++    public val line: Int,
++    public val twin: Int,
++)
++
++/** The list a practice title keeps of its own faults, `book/_faults.tsv`. A line is written there by how it begins. */
++public fun seededFaults(title: String): List<SeededFault> {
++    val folder = Fixtures.repoRoot().resolve("titles/_fixtures/$title")
++    return Files.readAllLines(folder.resolve("book/_faults.tsv")).filterNot { it.startsWith("#") }.map { row ->
++        val (what, code, file, line, twin) = row.split('\t')
++        val lines = Files.readAllLines(folder.resolve(file))
++
++        fun find(start: String): Int {
++            val found = lines.indices.filter { lines[it].startsWith(start) }
++            check(found.size == ONE) { "$what: ${found.size} lines of $file begin like this: $start" }
++            return found.single().inc()
++        }
++        SeededFault(what, code, file, find(line), find(twin))
++    }
++}
++
++private const val ONE = 1
+diff --git a/titles/_fixtures/p74/book/_faults.tsv b/titles/_fixtures/p74/book/_faults.tsv
+new file mode 100644
+index 000000000..2c5fc3a47
+--- /dev/null
++++ b/titles/_fixtures/p74/book/_faults.tsv
+@@ -0,0 +1,10 @@
++# The faults of this season, one of each kind: what is wrong, the code that says it, the file and the start of the line, and
++# the line beside it that is sound. The tests read this list, so a new fault needs its row and no test has to be told.
++a flag that nobody reads	STORY_FLAG_UNREAD	seasons/s1/e1.story	- [ok] Say: "It was grey."	- [ok] Say: "It was blue."
++a flag that is read before anybody can have set it	STORY_FLAG_UNREAD	seasons/s1/e1.story	% IF DESK	% IF SHELF
++a meter that nothing reads	STORY_FLAG_UNREAD	seasons/s1/e1.story	- [ok] Say: "You are very kind."	- [ok] Say: "Thank you, Cobb."
++a branch that is always taken	STORY_RULE_UNREACHABLE	seasons/s1/e2.story	% IF DOOR	% IF GATE
++a passage that nobody enters	STORY_PASSAGE_UNENTERED	seasons/s1/e1.story	% IF TEA+COFFEE	% IF TEA+BLUE
++a question whose paper lies on another road	STORY_ANSWER_ABSENT	seasons/s1/e2.story	? Whose umbrella was it?	? Who was in the room before eleven?
++a promise that stays open in one ending	STORY_THREAD_OPEN	book/threads.toml	made = 'e1 message(cobb, 12:05,	made = 'e1 message(hale, 12:02,
++a person in two places across the border of the episodes	STORY_TWO_PLACES	book/timeline.toml	[[fact]] # Cobb	[[fact]] # Hale
+diff --git a/titles/_fixtures/p74/book/endings.toml b/titles/_fixtures/p74/book/endings.toml
+new file mode 100644
+index 000000000..5634cf465
+--- /dev/null
++++ b/titles/_fixtures/p74/book/endings.toml
+@@ -0,0 +1,16 @@
++after = 2
++
++[[ending]]
++id = "blue"
++name = "Perrin has it back"
++when = ["BLUE"]
++
++[[ending]]
++id = "tea"
++name = "A warm cup"
++when = ["TEA-BLUE"]
++
++[[ending]]
++id = "rain"
++name = "Wet to the bone"
++when = ["otherwise"]
+diff --git a/titles/_fixtures/p74/book/threads.toml b/titles/_fixtures/p74/book/threads.toml
+new file mode 100644
+index 000000000..35be742bf
+--- /dev/null
++++ b/titles/_fixtures/p74/book/threads.toml
+@@ -0,0 +1,13 @@
++# Kept on every road.
++[[thread]]
++id = "place"
++made = 'e1 message(hale, 12:02, "I will tell you later")'
++kept = ['e2 message(hale, 14:35, "Last time it stood")']
++words = "I will tell you later where I found it last time."
++
++# In the third ending nobody brings the key.
++[[thread]]
++id = "key"
++made = 'e1 message(cobb, 12:05, "I will bring the spare key")'
++kept = ['e2 message(cobb, 15:00, "Here is the spare key. Perrin")', 'e2 message(cobb, 15:00, "Here is the spare key. Drink")']
++words = "I will bring the spare key this afternoon."
+diff --git a/titles/_fixtures/p74/book/timeline.toml b/titles/_fixtures/p74/book/timeline.toml
+new file mode 100644
+index 000000000..921dc3df7
+--- /dev/null
++++ b/titles/_fixtures/p74/book/timeline.toml
+@@ -0,0 +1,16 @@
++[[road]]
++from = "Reading Room"
++to = "Old Pier"
++minutes = 20
++
++[[fact]] # Cobb, five minutes after he said that he stays at the desk
++source = "pin(P04)"
++who = "cobb"
++place = "Old Pier"
++at = "05 May 2031 · 11:45"
++
++[[fact]] # Hale, three quarters of an hour after she was seen in the reading room
++source = "pin(P05)"
++who = "hale"
++place = "Old Pier"
++at = "05 May 2031 · 11:45"
+diff --git a/titles/_fixtures/p74/cast.toml b/titles/_fixtures/p74/cast.toml
+new file mode 100644
+index 000000000..97c7fd4fe
+--- /dev/null
++++ b/titles/_fixtures/p74/cast.toml
+@@ -0,0 +1,40 @@
++[[contacts]]
++id = "ash"
++name = "Ash"
++aliases = ["ME"]
++kind = "ME"
++[[contacts]]
++id = "hale"
++name = "Hale"
++brushOffs = ["That is not it."]
++exhausted = "Let us leave it at that."
++[[contacts]]
++id = "cobb"
++name = "Cobb"
++brushOffs = ["Not that one."]
++exhausted = "I have to go back to the desk."
++[[contacts]]
++id = "perrin"
++name = "Perrin"
++
++[[threads]]
++id = "hale"
++written = "Hale"
++title = "Hale"
++kind = "CHAT"
++host = "chat"
++members = ["ash", "hale"]
++[[threads]]
++id = "cobb"
++written = "Cobb"
++title = "Cobb"
++kind = "CHAT"
++host = "chat"
++members = ["ash", "cobb"]
++[[threads]]
++id = "perrin"
++written = "Perrin"
++title = "Perrin"
++kind = "CHAT"
++host = "chat"
++members = ["ash", "perrin"]
+diff --git a/titles/_fixtures/p74/seasons/s1/e1.bind.toml b/titles/_fixtures/p74/seasons/s1/e1.bind.toml
+new file mode 100644
+index 000000000..8f6e3c43d
+--- /dev/null
++++ b/titles/_fixtures/p74/seasons/s1/e1.bind.toml
+@@ -0,0 +1,7 @@
++[[choice]]
++at = "Do you ask at the front desk?"
++resolve = "optional"
++
++[[choice]]
++at = "Do you look behind the shelf?"
++resolve = "optional"
+diff --git a/titles/_fixtures/p74/seasons/s1/e1.story b/titles/_fixtures/p74/seasons/s1/e1.story
+new file mode 100644
+index 000000000..7e39829e0
+--- /dev/null
++++ b/titles/_fixtures/p74/seasons/s1/e1.story
+@@ -0,0 +1,57 @@
++= EP 1 | Morning | 05 May 2031 | An umbrella is gone from the hook beside the reading room door.
++# Fixture of Phase 74. One fault of each kind, and beside each the same thing done right. The list is book/_faults.tsv.
++* 11:00 · You are at Reading Room · Hale: "It hung here at ten."
++* 11:40 · You are at Reading Room · Cobb: "I stay at the desk until two."
+++ P01 | The hook | Empty. A wet line runs down the wall below it.
+++ P02 | The sign-in page | Four names before eleven. The third one is Perrin.
++@ Hale
++11:42 Hale: You saw it last. What colour was it?
++? Reply
++- [ok] Say: "It was grey." => Hale: "Then it is mine." {GREY}
++- [ok] Say: "It was blue." => Hale: "Then it is not mine." {BLUE}
++% IF BLUE | He said blue
++11:44 Hale: Perrin tied a tag to it last week.
+++ P03 | A blue tag | It says Perrin, in pencil.
++% END
++11:46 Hale: I make something hot before we look any further.
++? Reply
++- [ok] Say: "Tea, please." => Hale: "Two cups." {TEA}
++- [ok] Say: "Coffee, please." => Hale: "One of each, then." {COFFEE}
++% IF TEA+COFFEE | Nobody can have asked for both
++11:48 Hale: Both? There is one clean cup.
++% END
++% IF TEA+BLUE | Tea, and he said blue
++11:49 Hale: Perrin takes tea too.
++% END
++@ Perrin
++11:55 Perrin: Somebody should ask at the front desk.
++? Do you ask at the front desk?
++- [ok] Ask there => The porter shakes his head. {DESK}
++% IF DESK | Nobody can have answered yet
++11:56 Perrin: That was quick.
++% END
++11:57 Perrin: Or it fell down behind something.
++? Do you look behind the shelf?
++- [ok] Look there => Dust, and a button. {SHELF}
++11:58 ME: Give me a minute.
++% IF SHELF | He had a minute to answer
++11:59 Perrin: Nothing behind the shelf, then.
++% END
++? Which door do you take?
++- [ok] The left door => It leads to the yard. {DOOR}
++- [ok] The right door => It leads to the yard as well. {DOOR}
++? What do you do with the yard gate?
++- [ok] Close it => The bolt is wet. {GATE}
++- [ok] Let it stand open => It bangs once.
++@ Hale
++12:02 Hale: I will tell you later where I found it last time.
++? Reply
++- [ok] Say: "You are very kind." => Hale: "I am." {H+}
++- [ok] Say: "Tell me now." => Hale: "Later, I said." {H-}
++@ Cobb
++12:05 Cobb: I will bring the spare key this afternoon.
++# MEANT: cobb is for the writer alone, who wants to see how polite the players are
++? Reply
++- [ok] Say: "Thank you, Cobb." => Cobb: "It is a small key." {C+}
++- [ok] Say: "Do not forget it." => Cobb: "I never do." {C-}
++! 12:30 · Weather · Rain until the evening.
+diff --git a/titles/_fixtures/p74/seasons/s1/e2.story b/titles/_fixtures/p74/seasons/s1/e2.story
+new file mode 100644
+index 000000000..cb2f26048
+--- /dev/null
++++ b/titles/_fixtures/p74/seasons/s1/e2.story
+@@ -0,0 +1,30 @@
++= EP 2 | Afternoon | 05 May 2031 | The rain does not stop, and three people stand at the door.
++# The paper that lies on the other road, a person in two places, and three ways to end.
++* 14:30 · You are at Old Pier · the boards are wet
+++ P04 | A ferry ticket | Cobb, stamped 11.45 at the pier.
+++ P05 | A locker receipt | Hale, stamped 11.45 at the pier.
++@ Hale
++14:35 Hale: Last time it stood behind the radiator. That is where I found it.
++? Who was in the room before eleven?
++- [pin P02] The sign-in page => Hale: "Four people."
++- [pin P01 ~] The hook => Hale: "That is only a wall."
++? Whose umbrella was it?
++- [pin P03] The tag => Hale: "Perrin's, then."
++- [pin P01 ~] The hook => Hale: "The hook is everybody's."
++% IF DOOR | Every door led to the yard
++14:45 Hale: You came in from the yard, then.
++% END
++% IF GATE | He closed the gate
++14:46 Hale: And you closed the gate behind you.
++% END
++@ Cobb
++% IF BLUE | Perrin's umbrella
++15:00 Cobb: Here is the spare key. Perrin has the umbrella back.
++% END
++% IF TEA-BLUE | Hale's umbrella, and tea
++15:00 Cobb: Here is the spare key. Drink your tea before it is cold.
++% END
++% IF -TEA-BLUE | Hale's umbrella, and coffee
++15:00 Cobb: It still rains, and I am going home.
++% END
++! 15:30 · Weather · Rain until the evening.
+diff --git a/titles/_fixtures/p74/title.toml b/titles/_fixtures/p74/title.toml
+new file mode 100644
+index 000000000..e2a952adc
+--- /dev/null
++++ b/titles/_fixtures/p74/title.toml
+@@ -0,0 +1,58 @@
++id = "p74"
++name = "The Umbrella"
++version = 1
++engineApi = 1
++locale = "en"
++blurb = "An umbrella is gone, and it rains until the evening."
++[[seasons]]
++id = "s1"
++name = "One Wet Day"
++episodes = [
++  {id="e1", number=1, file="e1.story", name="Morning"},
++  {id="e2", number=2, file="e2.story", name="Afternoon"},
++]
++
++[vocab]
++me = "ME"
++tools = {}
++unknownToken = "unsure"
++appNames = ["Files"]
++replyPrompts = ["Reply"]
++saidWords = ["you", "did", "who", "where", "please"]
++actionWords = ["inspect", "read", "save", "leave"]
++
++[[apps]]
++id = "chat"
++kind = "chat"
++label = "Talk"
++[[apps]]
++id = "files"
++kind = "files"
++label = "Files"
++[[apps]]
++id = "evidence"
++kind = "evidence"
++label = "Papers"
++[[apps]]
++id = "weather"
++kind = "external"
++label = "Weather"
++
++# What Hale and Cobb think of him. Nothing in the season ever asks for either of them.
++[[meters]]
++id = "hale"
++up = "H+"
++down = "H-"
++start = 0
++min = -2
++max = 2
++[[meters]]
++id = "cobb"
++up = "C+"
++down = "C-"
++start = 0
++min = -2
++max = 2
++
++[phone]
++owner = "Ash"

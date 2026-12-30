@@ -1,0 +1,688 @@
+diff --git a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+index 2e3ca3676..7a0ae2e5c 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.director.DirectorState
+ import studio.engine.director.RevealedWorld
+ import studio.engine.files.filesAt
++import studio.engine.query.chronologies
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.sitting.SittingBook
+@@ -16,8 +17,9 @@ import studio.script.model.pack.TitlePack
+ internal fun SessionState.papers(
+     book: SittingBook,
+     files: FileDirectory?,
++    lines: List<Pair<Int, WrittenPaper>> = emptyList(),
+ ): PersistentList<WrittenPaper> =
+-    (book.records(this, files) + view.signatures() + speeches())
++    (book.records(this, files) + view.signatures() + speeches() + lines)
+         .sortedByDescending { (row) -> row }
+         .map { (_, paper) -> paper }
+         .toPersistentList()
+@@ -26,5 +28,5 @@ internal fun SessionState.papers(
+ internal fun RevealedWorld.papers(title: TitlePack): PersistentList<WrittenPaper> {
+     val whole = pack ?: return persistentListOf()
+     val end = SessionState(this, DirectorState(revealed = revealed, locked = false), SessionStatus.EPISODE_ENDED)
+-    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this))
++    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this), title.chronologies(end))
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+index a33db11e4..4e81454ab 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+@@ -6,6 +6,7 @@ import studio.engine.world.EpisodeKey
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.StoryInstant
++import studio.script.model.ir.Target
+ 
+ /** A paper that came out of play: rebuilt from the pack and the journal every time, never saved. */
+ @Suppress("LongParameterList")
+@@ -35,6 +36,8 @@ public class WrittenPaper internal constructor(
+         internal val says: PersistentList<String> = persistentListOf(),
+         public val mark: String? = null,
+         public val called: String? = null,
++        /** What the row of a laid line stands on: one thing for a fact, two for a silence or a split. */
++        public val sources: PersistentList<Target> = persistentListOf(),
+     )
+ 
+     public class Signature internal constructor(
+diff --git a/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt b/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt
+new file mode 100644
+index 000000000..095309cd9
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt
+@@ -0,0 +1,150 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.director.RevealedWorld
++import studio.engine.files.filesAt
++import studio.engine.paper.WrittenPaper
++import studio.engine.session.SessionState
++import studio.engine.sitting.words
++import studio.engine.world.Answered
++import studio.engine.world.AttemptState
++import studio.engine.world.Item
++import studio.kernel.AssetId
++import studio.kernel.Lexicon
++import studio.kernel.ThreadId
++import studio.script.model.Words
++import studio.script.model.ir.Body
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.SpanTarget
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Chronology
++import studio.script.model.story.Clash
++import studio.script.model.story.Gap
++import studio.script.model.story.LaneFact
++import studio.script.model.story.TimelineRow
++import studio.script.model.story.TimelineTable.Lane
++import studio.script.model.story.nights
++import studio.script.model.words.LineWords
++
++/**
++ * The line of every timeline question he has settled in this episode, each with the row of his answer. It is laid from all
++ * that could be read by then and not from what he kept, so row 4 is row 4 for everybody and for ever. What he marked stands
++ * in it at its place.
++ */
++internal fun TitlePack.chronologies(frame: SessionState): List<Pair<Int, WrittenPaper>> {
++    val pack = frame.view.pack ?: return emptyList()
++    val timelines = Timelines.of(pack) ?: return emptyList()
++    val words = frame.words(Words.of(manifest.locale))
++    return pack.interactions.indices.filter { pack.interactions[it].tool == TIMELINE }.mapNotNull { ask ->
++        val answer = frame.view.settled(ask) ?: return@mapNotNull null
++        val then = frame.copy(view = RevealedWorld(frame.view.raw, answer.seq.coerceAtMost(frame.view.revealed), pack))
++        val board =
++            timelines.board(
++                then,
++                KeptThings(then, pack, true, filesAt(then.view), opened(then)),
++                written = true,
++            )
++        val marked =
++            answer.given ?: pack.interactions[ask]
++                .options[answer.option]
++                .targets
++                .firstOrNull()
++        Line(board, words).of(marked)?.let { (lane, lines) ->
++            val title = "${lane.name.orEmpty()} · ${LineWords(words).day(checkNotNull(lines.first().at).date)}"
++            answer.seq to
++                WrittenPaper(
++                    AssetId("line.$ask"),
++                    WrittenPaper.Kind.CHRONOLOGY,
++                    title,
++                    frame.episode,
++                    lines.toPersistentList(),
++                )
++        }
++    }
++}
++
++/** An old chat can be read once its file is there, or when no file of the title keeps it back. */
++private fun TitlePack.opened(then: SessionState): (ThreadId, Item.Bubble) -> Boolean {
++    val his = filesAt(then.view)?.files.orEmpty().chats()
++    val kept = files?.files.orEmpty().chats()
++    return { thread, row -> row.at != null && row.body is Body.Text && (thread in his || thread !in kept) }
++}
++
++private fun List<FileDef>.chats(): Set<ThreadId> =
++    mapNotNullTo(mutableSetOf()) { (it.source as? FileContent.OldChat)?.id }
++
++/** An answer that is in, and whose first row he has seen. */
++private fun RevealedWorld.settled(ask: Int): Answered? {
++    val attempt = raw.pending.attempt(ask)
++    val last = attempt.answers.lastOrNull()?.takeIf { attempt.state == AttemptState.RESOLVED } ?: return null
++    return last.takeIf { minOf(it.seq, raw.seq) <= revealed }
++}
++
++/** One line with every clock put right that he has read of. */
++private class Line(
++    private val board: Timelines.Board,
++    private val words: Lexicon,
++) {
++    private val clocks = board.clocks.mapTo(mutableSetOf()) { it.id }
++    private val facts = board.facts(clocks)
++    private val entries = facts.zip(board.entries).toMap()
++    private val said = LineWords(words)
++
++    /** Null when what he marked does not stand on the true line. */
++    fun of(marked: Target?): Pair<Lane, List<WrittenPaper.Line>>? {
++        val mark: TimelineRow =
++            when (marked) {
++                is SpanTarget -> {
++                    board.gaps(clocks).find {
++                        it.at == marked.from && it.until == marked.to &&
++                            it.isOn(marked)
++                    }
++                }
++
++                is SetOf -> {
++                    board.clashes(clocks).find { it.sources.toSet() == marked.items }
++                }
++
++                else -> {
++                    null
++                }
++            } ?: return null
++        val night = facts.nights().first { night -> night.any { it.source in mark.sources && it.lane == mark.lane } }
++        val his = night.filter { it.lane == mark.lane }
++        val from = his.minOf { it.at }
++        val to = his.maxOf { it.until }
++        val rows = Chronology(night.filter { it.lane == mark.lane || (it.at in from..to) }, listOf(mark)).rows
++        return lane(mark) to rows.map(::written)
++    }
++
++    private fun Gap.isOn(marked: SpanTarget) = marked.lane == null || marked.lane == lane.value
++
++    private fun lane(row: TimelineRow): Lane = board.lanes.first { it.id == row.lane }
++
++    private fun written(row: TimelineRow): WrittenPaper.Line {
++        val lane = lane(row)
++        return WrittenPaper.Line(
++            text =
++                when (row) {
++                    is LaneFact -> fact(row)
++                    is Gap -> said.silence(row, facts.filter { it.lane == row.lane }.all { row.isSureOf(it) })
++                    is Clash -> said.split(row.first, row.second, place(row.first), place(row.second))
++                },
++            by = lane.contact,
++            at = row.at,
++            called = lane.name.takeIf { lane.contact == null },
++            sources = row.sources.toPersistentList(),
++        )
++    }
++
++    /** When, what, and where it stands: the time that is printed there beside the right one. */
++    private fun fact(row: LaneFact): String {
++        val entry = entries.getValue(row)
++        return (said.time(row) + entry.text(words) + entry.from).joinToString(" · ")
++    }
++
++    private fun place(fact: LaneFact): String = entries.getValue(fact).run { place ?: from }
++}
+diff --git a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+index bbc4f19d7..85912b352 100644
+--- a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
++++ b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+@@ -41,13 +41,19 @@ internal class Sent(
+ 
+ /** Everything kept in one frame, or with [all] everything that could be: a thing that is not revealed is in neither. */
+ internal class KeptThings(
+-    private val session: TitleSession,
+     private val frame: SessionState,
+     private val pack: EpisodePack,
+     private val all: Boolean,
++    private val directory: FileDirectory?,
++    /** Whether an old row of a chat can be read. It lies there before he has the file that opens it. */
++    private val opened: (ThreadId, Item.Bubble) -> Boolean,
+ ) {
++    constructor(session: TitleSession, frame: SessionState, pack: EpisodePack, all: Boolean) :
++        this(frame, pack, all, session.revealedFiles(frame), { thread, row ->
++            session.archiveFragment(frame, thread, row) != null
++        })
++
+     private val pins = frame.visiblePins()
+-    private val directory: FileDirectory? = session.revealedFiles(frame)
+     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+     private val calls = mutableMapOf<AssetId, List<List<String>>?>()
+     private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
+@@ -138,13 +144,12 @@ internal class KeptThings(
+             log?.let { CallWords.printed(pack.direction[it.recordIn(pack.header)]) }
+         }
+ 
+-    /** The rows of an old chat lie in the thread before he has the file that opens it. */
+     private fun bubbles(thread: ThreadId) =
+         frame.view
+             .items(OpContext.InThread(thread))
+             .asSequence()
+             .filterIsInstance<Item.Bubble>()
+-            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it) != null }
++            .filter { it.seq >= FIRST_ARGUMENT_ROW || opened(thread, it) }
+ }
+ 
+ /** The book writes a message out in full. One that only repeats its words is another message. */
+diff --git a/engine/src/main/kotlin/studio/engine/query/Timelines.kt b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
+index 0815cc76d..0078e8c82 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Timelines.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
+@@ -105,13 +105,22 @@ public class Timelines private constructor(
+         all: Boolean,
+     ): Board {
+         if (frame !== session.state.value || frame.view.pack?.header != pack.header) return EMPTY
+-        val kept = KeptThings(session, frame, pack, all)
++        return board(frame, KeptThings(session, frame, pack, all))
++    }
++
++    /** All that the writer has laid, and unless only this is [written] also every message that speaks for itself. */
++    internal fun board(
++        frame: SessionState,
++        kept: KeptThings,
++        written: Boolean = false,
++    ): Board {
+         val stated =
+             table.facts.mapNotNull { fact ->
+                 kept.find(fact.source)?.let { it to frame.stated(fact.copy(source = it.source), it) }
+             }
+         val used = stated.mapNotNullTo(mutableSetOf()) { it.first.sent }
+-        val own = kept.messages.filter { it.sent !in used }.mapNotNull { frame.sentBy(it) }
++        val spoken = if (written) emptyList() else kept.messages.filter { it.sent !in used }
++        val own = spoken.mapNotNull { frame.sentBy(it) }
+         val laid = stated.map { it.second } + own
+         val entries = laid.map { it.second }
+         val known = (table.lanes + laid.mapNotNull { it.first }).distinctBy { it.id }
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 503cd4e5b..eb296a2bf 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -54,7 +54,7 @@ import kotlin.coroutines.EmptyCoroutineContext
+ @Suppress("LongParameterList")
+ public class TitleSession(
+     scope: CoroutineScope,
+-    private val title: TitlePack,
++    @get:JvmSynthetic internal val title: TitlePack,
+     pack: EpisodePack,
+     clock: WallClock,
+     sleeper: Sleeper = ClockSleeper(clock),
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+index 00c73a002..af32d22f1 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+@@ -4,11 +4,13 @@ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.persistentListOf
+ import studio.engine.paper.WrittenPaper
+ import studio.engine.paper.papers
++import studio.engine.query.chronologies
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.ContactId
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.OpContext
++import studio.script.model.pack.TitlePack
+ 
+ /** Where the sitting stands, for one session. A frame that shows nothing new gives the very same view again. */
+ public class SittingReader(
+@@ -34,7 +36,7 @@ public class SittingReader(
+         return if (same) {
+             before
+         } else {
+-            Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files).also {
++            Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files, session.title).also {
+                 last =
+                     it
+             }
+@@ -47,9 +49,10 @@ public class SittingReader(
+         val frame: SessionState,
+         val beats: List<String>,
+         val files: FileDirectory?,
++        private val title: TitlePack,
+     ) {
+         val sitting by lazy { book.open(frame, files) }
+-        val papers by lazy { frame.papers(book, files) }
++        val papers by lazy { frame.papers(book, files, title.chronologies(frame)) }
+     }
+ 
+     /** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
+diff --git a/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt b/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt
+new file mode 100644
+index 000000000..4695a692d
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt
+@@ -0,0 +1,122 @@
++package studio.engine.night
++
++import org.junit.Test
++import studio.engine.paper.WrittenPapers
++import studio.engine.query.chronologies
++import studio.engine.vm.Input
++import studio.kernel.PinId
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.TimelineTable
++import kotlin.test.assertEquals
++
++/** The line he has settled, as a paper that a hearing can lay on the table years later. */
++internal class ChronologyPaperTest {
++    @Test
++    fun whatVouchesStandsInTrueOrderWithHisSilenceAtItsPlace() =
++        settled { night ->
++            assertEquals(ROWS, night.rows())
++            val (line) = nightTitle().chronologies(night.frame).map { it.second }
++            assertEquals("Guard · 1 Jan", line.title)
++            assertEquals(
++                listOf(
++                    listOf(MET),
++                    listOf(MET, GATE),
++                    listOf(RING),
++                    listOf(GATE),
++                    listOf(CLUE_),
++                ),
++                line.lines.map {
++                    it.sources
++                },
++            )
++        }
++
++    @Test
++    fun thereIsNoPaperBeforeTheAnswerIsIn() =
++        Night().use { night ->
++            night.goOn()
++            assertEquals(emptyList(), nightTitle().chronologies(night.frame))
++        }
++
++    /** Row 4 is row 4 for everybody, whatever he kept, and nothing he reads later moves it. */
++    @Test
++    fun whatHeKeptAndWhatHeReadsLaterChangeNothing() {
++        val late =
++            TimelineTable.Fact(
++                Target.Message(NEIGHBOUR, LATE),
++                nightTable.lanes.first().id,
++                nightTable.facts[2].at,
++            )
++        val pack = nightPack(nightTable.copy(facts = nightTable.facts + late))
++        val end = pack.ops.indexOfLast { it is Op.Lock }
++        val ops =
++            pack.ops.take(end) + Op.Say(NEIGHBOUR.let { nightCast.contacts[1].id }, Body.Text(LATE)) +
++                pack.ops.drop(end)
++        val longer = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
++        settled(longer) { night ->
++            night.keep(SEEN)
++            assertEquals(ROWS, night.rows())
++        }
++    }
++
++    @Test
++    fun anotherLanguageHasTheSameRows() =
++        settled { night ->
++            val hindi = nightTitle().run { copy(manifest = manifest.inHindi()) }
++            val (one, other) = listOf(nightTitle(), hindi).map { it.lines(night) }
++            assertEquals(one.map { it.sources to it.at }, other.map { it.sources to it.at })
++            assertEquals("21:10 से 21:22 तक कुछ नहीं, 12 मिनट", other[1].text)
++        }
++
++    @Test
++    fun aPairStandsWhereTheSecondThingBegins() =
++        settled(answer = SetOf(setOf(GATE, MET))) { night ->
++            println("PAIR " + night.frame.view.raw.pending.attempt(ONE) + " " + night.timelines.board(night.session, night.frame, true).run { clashes(setOf(BOOK)).map { it.sources } + entries.map { it.source } })
++            assertEquals("21:22: Yard, and East gate too", nightTitle().lines(night)[2].text)
++        }
++
++    /** The papers of this evening hold it, and so does the same evening opened again. */
++    @Test
++    fun itLiesAmongHisPapers() =
++        settled { night ->
++            val papers = WrittenPapers(night.session).now(night.frame)
++            assertEquals(ROWS, papers.single().lines.map { it.text })
++        }
++
++    private fun settled(
++        pack: EpisodePack = nightPack(),
++        answer: Target = whenWasHeAway.first().targets.first(),
++        test: (Night) -> Unit,
++    ) = Night(pack).use { night ->
++        night.goOn()
++        night.play(Input.Submit(ONE, answer))
++        test(night)
++    }
++
++    private fun TitleManifest.inHindi() =
++        TitleManifest(id, name, version, engineApi, "hi", seasons = seasons, apps = apps)
++
++    private fun Night.rows() = nightTitle().lines(this).map { it.text }
++
++    private fun TitlePack.lines(night: Night) = chronologies(night.frame).single().second.lines
++
++    private companion object {
++        const val LATE = "He was here at eleven past"
++        val MET = Target.Message(NEIGHBOUR, SEEN)
++        val CLUE_ = Target.Pin(PinId("P1"))
++        val ROWS =
++            listOf(
++                "21:10 · I saw him at ten past nine · N",
++                "Nothing from 21:10 to 21:22, 12 minutes",
++                "21:15 · In · Desk phone",
++                "21:29 on paper · Really 21:22 · Out by the gate · Guard's book",
++                "21:29 · A torn ticket · Ticket",
++            )
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Timeline.kt b/script/model/src/main/kotlin/studio/script/model/story/Timeline.kt
+index 67b29e0ab..540a70edf 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Timeline.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Timeline.kt
+@@ -63,6 +63,10 @@ public data class Gap(
+ 
+     /** What a player hands in when he marks it. */
+     val answer: Target get() = SpanTarget(at, until, lane.value)
++
++    /** Whether nobody can have meant a minute of it with [fact]. */
++    public fun isSureOf(fact: LaneFact): Boolean =
++        fact.about == NONE || fact.until + fact.about.toLong() <= at || fact.at + -fact.about.toLong() >= until
+ }
+ 
+ /** Two sources put one lane in two places. [needs] is the road between them; zero when both hold it at once. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/LineWords.kt b/script/model/src/main/kotlin/studio/script/model/words/LineWords.kt
+new file mode 100644
+index 000000000..ef1793442
+--- /dev/null
++++ b/script/model/src/main/kotlin/studio/script/model/words/LineWords.kt
+@@ -0,0 +1,90 @@
++package studio.script.model.words
++
++import studio.kernel.Lexicon
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.script.model.story.Gap
++import studio.script.model.story.LaneFact
++
++/** The times of a night in the words of the reader. The tool on the glass and the paper that is made of it say them alike. */
++public class LineWords(
++    private val words: Lexicon,
++) {
++    /** Day and month. The year is on the papers. */
++    public fun day(date: StoryDate): String = date.format().substringBeforeLast(' ')
++
++    /** `1 hour 5 minutes`: every number with its unit in the right form. */
++    public fun length(minutes: Int): String {
++        val hours = minutes / HOUR
++        val rest = minutes % HOUR
++        return listOfNotNull(
++            count(hours, P67Words.HOUR, P67Words.HOURS).takeIf { hours > NONE },
++            count(rest, P67Words.MINUTE, P67Words.MINUTES).takeIf { rest > NONE || hours == NONE },
++        ).joinToString(" ")
++    }
++
++    private fun count(
++        count: Int,
++        one: String,
++        many: String,
++    ) = if (count == ONE) words.text(one) else words.text(many, "count" to "$count")
++
++    public fun about(said: String): String = words.text(P67Words.ABOUT, "time" to said)
++
++    public fun at(fact: LaneFact): String =
++        fact.at.clock
++            .format()
++            .orAbout(fact.isSure)
++
++    /** Nobody vouches for these minutes. Not [sure] when somebody may have meant one of them. */
++    public fun silence(
++        gap: Gap,
++        sure: Boolean,
++    ): String =
++        words.text(
++            P67Words.SILENCE,
++            "from" to
++                gap.at.clock
++                    .format()
++                    .orAbout(gap.after.isSure),
++            "to" to at(gap.before),
++            "length" to length(gap.minutes).orAbout(sure),
++        )
++
++    /** Two papers and one minute, said as evenly as the thread is drawn, and no surer than the less sure of the two. */
++    public fun split(
++        first: LaneFact,
++        second: LaneFact,
++        one: String,
++        other: String,
++    ): String {
++        val time = maxOf(first.at, second.at).clock.format()
++        val sure = first.isSure && second.isSure
++        return words.text(P67Words.SPLIT, "time" to time.orAbout(sure), "one" to one, "other" to other)
++    }
++
++    /** A time nobody corrected needs no word beside it. */
++    public fun time(fact: LaneFact): List<String> {
++        val printed = fact.span(fact.shown)
++        if (fact.at == fact.shown) return listOf(printed)
++        val real = fact.span(fact.at)
++        val other = if (fact.at.date == fact.shown.date) real else "${day(fact.at.date)} · $real"
++        return listOf(words.text(P67Words.PRINTED, "time" to printed), words.text(P67Words.REALLY, "time" to other))
++    }
++
++    private fun LaneFact.span(from: StoryInstant): String =
++        listOf(from, from + lasts.toLong())
++            .distinct()
++            .joinToString(" – ") { it.clock.format() }
++            .orAbout(isSure)
++
++    private val LaneFact.isSure get() = about == NONE
++
++    private fun String.orAbout(sure: Boolean): String = if (sure) this else about(this)
++
++    private companion object {
++        const val NONE = 0
++        const val ONE = 1
++        const val HOUR = 60
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
+index 204943313..2c585c5d1 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
+@@ -2,9 +2,9 @@ package studio.surfaces.timeline
+ 
+ import studio.kernel.Lexicon
+ import studio.kernel.StoryDate
+-import studio.kernel.StoryInstant
+ import studio.script.model.story.Gap
+ import studio.script.model.story.LaneFact
++import studio.script.model.words.LineWords
+ import studio.script.model.words.P67Words
+ import kotlin.math.abs
+ 
+@@ -12,28 +12,15 @@ import kotlin.math.abs
+ internal class NightSentences(
+     private val words: Lexicon,
+ ) : NightSpeech {
+-    /** Day and month. The year is on the papers. */
+-    override fun day(date: StoryDate): String = date.format().substringBeforeLast(' ')
++    private val line = LineWords(words)
+ 
+-    /** `1 hour 5 minutes`: every number with its unit in the right form. */
+-    override fun length(minutes: Int): String {
+-        val hours = minutes / HOUR
+-        val rest = minutes % HOUR
+-        return listOfNotNull(
+-            count(hours, P67Words.HOUR, P67Words.HOURS).takeIf { hours > NONE },
+-            count(rest, P67Words.MINUTE, P67Words.MINUTES).takeIf { rest > NONE || hours == NONE },
+-        ).joinToString(" ")
+-    }
++    override fun day(date: StoryDate): String = line.day(date)
+ 
+-    private fun count(
+-        count: Int,
+-        one: String,
+-        many: String,
+-    ) = if (count == ONE) words.text(one) else words.text(many, "count" to "$count")
++    override fun length(minutes: Int): String = line.length(minutes)
+ 
+     /** What a clock must be given back is what it is ahead: an offset of minus seven is seven minutes fast. */
+     override fun clock(dial: NightDial): String {
+-        val key = if (dial.offset < NONE) P67Words.CLOCK_FAST else P67Words.CLOCK_SLOW
++        val key = if (dial.offset < RIGHT) P67Words.CLOCK_FAST else P67Words.CLOCK_SLOW
+         return words.text(key, "clock" to dial.name, "length" to length(abs(dial.offset)))
+     }
+ 
+@@ -42,65 +29,25 @@ internal class NightSentences(
+     /** After a miss that a turned clock would have saved. Only the name: which way it is wrong stands in the sentence. */
+     override fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
+ 
+-    override fun about(said: String): String = words.text(P67Words.ABOUT, "time" to said)
+-
+-    override fun at(fact: LaneFact): String =
+-        fact.at.clock
+-            .format()
+-            .orAbout(fact.isSure)
+-
+-    private val LaneFact.isSure get() = about == NONE
++    override fun about(said: String): String = line.about(said)
+ 
+-    private fun String.orAbout(sure: Boolean): String = if (sure) this else about(this)
++    override fun at(fact: LaneFact): String = line.at(fact)
+ 
+     override fun silence(
+         gap: Gap,
+         sure: Boolean,
+-    ): String =
+-        words.text(
+-            P67Words.SILENCE,
+-            "from" to
+-                gap.at.clock
+-                    .format()
+-                    .orAbout(gap.after.isSure),
+-            "to" to at(gap.before),
+-            "length" to length(gap.minutes).orAbout(sure),
+-        )
++    ): String = line.silence(gap, sure)
+ 
+-    /** Two papers and one minute, said as evenly as the thread is drawn, and no surer than the less sure of the two. */
+     override fun split(
+         first: LaneFact,
+         second: LaneFact,
+         one: String,
+         other: String,
+-    ): String {
+-        val time = maxOf(first.at, second.at).clock.format()
+-        return words.text(
+-            P67Words.SPLIT,
+-            "time" to time.orAbout(first.isSure && second.isSure),
+-            "one" to one,
+-            "other" to other,
+-        )
+-    }
+-
+-    /** A time nobody corrected needs no word beside it. */
+-    override fun time(fact: LaneFact): List<String> {
+-        val printed = fact.span(fact.shown)
+-        if (fact.at == fact.shown) return listOf(printed)
+-        val real = fact.span(fact.at)
+-        val other = if (fact.at.date == fact.shown.date) real else "${day(fact.at.date)} · $real"
+-        return listOf(words.text(P67Words.PRINTED, "time" to printed), words.text(P67Words.REALLY, "time" to other))
+-    }
++    ): String = line.split(first, second, one, other)
+ 
+-    private fun LaneFact.span(from: StoryInstant): String =
+-        listOf(from, from + lasts.toLong())
+-            .distinct()
+-            .joinToString(" – ") { it.clock.format() }
+-            .orAbout(isSure)
++    override fun time(fact: LaneFact): List<String> = line.time(fact)
+ 
+     private companion object {
+-        const val NONE = 0
+-        const val ONE = 1
+-        const val HOUR = 60
++        const val RIGHT = 0
+     }
+ }
