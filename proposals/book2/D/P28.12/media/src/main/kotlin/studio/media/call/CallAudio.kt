@@ -128,9 +128,14 @@ class CallAudio(
     fun listen(call: CallOccurrence, bed: String?, line: String?): Listener? =
         listenSelected(call, bed, line) { !call.retired }
 
+    /** Only a silent interval can reuse a connected call's grant. A first gain still has to acquire it. */
+    fun canListen(call: CallOccurrence): Boolean =
+        !changing && selected === call && listener == null &&
+            (if (call.connected) !visible && path.current.value === call.grant else !call.grant.spent)
+
     /** Check the writer's selection and Active receipt before and after a new reservation. */
     fun listenSelected(call: CallOccurrence, bed: String?, line: String?, confirmed: () -> Boolean): Listener? {
-        if (!confirmed() || listener != null || call.connected && visible ||
+        if (!canListen(call) || !confirmed() || !canListen(call) ||
             !resume(call) { start(call, bed, line, confirmed) }) return null
         return Listener().also { listener = it }
     }

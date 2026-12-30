@@ -1,6 +1,6 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Twenty-nine fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Thirty-two fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
 Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with `select(null)`. A new call needs a new grant. Bind that same occurrence to the P28.21 writer. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
@@ -120,3 +120,24 @@ confirmation is cancelled. Its failed start must stop the loop and
 haptic before returning the error. A performed ring is already silent
 before Spent and receives no second stop. The host assumes one trusted
 writer, synchronous non-throwing output and a live check on each read.
+
+## Checking a held grant before resume
+
+`holdsVoice` remains true for a paused call and for a fresh listener
+using that same reservation. A writer about to claim an interval calls
+`canListen(call)` after its last lookup. This checks the selected host
+and free listener slot. A previously connected call also needs a paused
+host and its exact grant. A first gain still has to acquire the path
+with a grant that was never spent. A busy path does not spend it.
+For a live callback continue to use `listening(call, listener)`.
+
+`listenSelected` checks eligibility before asking for confirmation
+and again when that read returns. A delayed request cannot run its
+callback over a live listener. If the lookup starts another listener or
+hands the grant to a recording, reject the old request without changing
+visibility or sending a stop. The fake-output checks cover all three cases.
+
+A confirmation must read the complete live Active receipt on each call.
+If another interval starts and pauses inside a lookup, the host can again
+look idle on the same grant. Only the director and monotonic journal
+revision can reject that earlier interval. Never reuse a cached approval.

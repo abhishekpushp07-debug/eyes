@@ -279,6 +279,51 @@ class CallAudioTest {
         }
     }
 
+    @Test fun aDelayedGainCannotBorrowTheReplacementsPauseFromItsOwnConfirmation() {
+        assertTrue(audio.select(incoming))
+        val old = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val held = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming, old))
+        val fresh = requireNotNull(audio.listen(incoming, "bed", "line"))
+        assertNull(audio.listenSelected(incoming, "bed", "stale") { audio.pause(incoming, fresh) })
+        assertFalse(audio.pause(incoming, old))
+        assertTrue(audio.listening(incoming, fresh))
+        assertSame(held, path.current.value)
+        assertEquals(listOf("line", null, "line"), frames.map { it.line })
+        assertEquals(1, frames.count { it.blip == "connect" })
+    }
+
+    @Test fun aNewListenerDuringConfirmationKeepsTheMixAndTheGrant() {
+        assertTrue(audio.select(incoming))
+        val old = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val held = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming, old))
+        lateinit var fresh: CallAudio.Listener
+        assertNull(audio.listenSelected(incoming, "bed", "stale") {
+            fresh = requireNotNull(audio.listen(incoming, "bed", "new"))
+            true
+        })
+        assertFalse(audio.pause(incoming, old))
+        assertTrue(audio.listening(incoming, fresh))
+        assertSame(held, path.current.value)
+        assertEquals(listOf("line", null, "new"), frames.map { it.line })
+    }
+
+    @Test fun aGrantReplacedInsideAResumedConfirmationMustNotStopTheNewRecording() {
+        assertTrue(audio.select(incoming))
+        val old = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val held = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming, old))
+        val next = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertNull(audio.listenSelected(incoming, "bed", "stale") {
+            path.release(held)
+            path.acquire(next)
+        })
+        assertFalse(audio.pause(incoming, old))
+        assertSame(next, path.current.value)
+        assertEquals(listOf("line", null), frames.map { it.line })
+    }
+
     @Test fun aDelayedStopCannotSilenceAnIdenticalConnectedMixOnFreshFocus() {
         assertTrue(audio.select(incoming))
         val old = requireNotNull(audio.listen(incoming, "bed", "line"))
