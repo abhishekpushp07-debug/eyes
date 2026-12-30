@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day;a reel may play the film of an evening before it, held by a test
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -550,10 +550,10 @@ index 5ddaab7e0..a76b6b455 100644
          val warnings = mutableListOf<Problem>()
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
 new file mode 100644
-index 000000000..c4000e5b7
+index 000000000..f7338c282
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,261 @@
 +package studio.script.compiler.emit
 +
 +import org.junit.Rule
@@ -599,6 +599,25 @@ index 000000000..c4000e5b7
 +    /** `Social.film` finds a reel by its row alone. Without one the page is a poster with words. */
 +    @Test
 +    fun aReelWithoutItsRowNeverRuns() {
++        reel()
++        asksForItsRow("counter")
++    }
++
++    /** The page asks every evening of the season so far, so a film that he has seen in a chat needs no second row. */
++    @Test
++    fun aReelPlaysTheFilmOfAnEveningBeforeIt() {
++        reel()
++        val row =
++            "[[film]]\nid = \"counter\"\nsize = { frames = 150, fps = 15 }\nposter = \"counter-still\"\n" +
++                "strip = { sheet = \"counter-strip\", columns = 4, rows = 3, count = 12 }\n" +
++                "[[art]]\nat = 'message(nell, 00:01, \"[video\")'\nassets = [\"counter\"]"
++        evening("e1", "! 00:02", "@ Nell\n00:01 Nell: [video, 0.10] The counter.", row)
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val film = Emitter.prepare(source, CompileOptions()).needs.filter { it.kind == "clip" && it.id == "counter" }
++        assertTrue(film.isNotEmpty() && film.none { Lack.ROW in it.lacks }, "the list says $film")
++    }
++
++    private fun reel() {
 +        app("board", "social", "Board")
 +        root.resolve("cast.toml").appendText(
 +            "\n[[threads]]\nid = \"page\"\nwritten = \"Board · Corner\"\ntitle = \"Corner\"\n" +
@@ -611,7 +630,6 @@ index 000000000..c4000e5b7
 +            "[[reel]]\nid = \"counter\"\nat = 'message(page, \"The counter\")'\nclip = \"counter\"\n" +
 +                "poster = \"counter-still\"\nwords = \"Hands count coins.\"",
 +        )
-+        asksForItsRow("counter")
 +    }
 +
 +    /** `SessionState.film` gives a call its clip by the same row. Without one the call is a still. */
@@ -774,10 +792,18 @@ index 000000000..c4000e5b7
 +    private fun secondEvening(
 +        lines: String,
 +        bound: String = "",
++    ) = evening("e2", "! 00:10", lines, bound)
++
++    private fun evening(
++        episode: String,
++        before: String,
++        lines: String,
++        bound: String,
 +    ) {
-+        val script = root.resolve("seasons/s1/e2.story")
-+        script.writeText(script.readText().replaceFirst("! 00:10", "$lines\n! 00:10"))
-+        root.resolve("seasons/s1/e2.bind.toml").appendText("\n$bound\n")
++        val script = root.resolve("seasons/s1/$episode.story")
++        check(before in script.readText())
++        script.writeText(script.readText().replaceFirst(before, "$lines\n$before"))
++        root.resolve("seasons/s1/$episode.bind.toml").appendText("\n$bound\n")
 +    }
 +
 +    private fun release(through: Int): Outcome<Path> {
