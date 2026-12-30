@@ -3,9 +3,7 @@ package studio.apps.chat.live
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,7 +97,7 @@ internal fun messageInfo(
 ) {
     val lines = remember(info, words) { info.lines(words) }
     if (info.details.file != null) LaunchedEffect(target) { readFile(target) }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(INSET.dp)) {
+    Column(Modifier.fillMaxWidth().padding(INSET.dp)) {
         if (info.sender.isNotBlank()) BasicText(info.sender, Modifier.semantics { heading() }, style = style)
         for (line in lines) BasicText(line, Modifier.padding(top = SPACE.dp), style = style)
     }

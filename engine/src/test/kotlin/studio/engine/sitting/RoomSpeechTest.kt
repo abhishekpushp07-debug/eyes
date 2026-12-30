@@ -12,6 +12,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.RoomSpeeches
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

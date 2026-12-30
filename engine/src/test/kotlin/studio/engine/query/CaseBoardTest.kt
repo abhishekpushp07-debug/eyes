@@ -2,6 +2,7 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.SessionClock
+import studio.engine.query.CaseFixture.Companion.ANY
 import studio.engine.query.CaseFixture.Companion.BILL
 import studio.engine.query.CaseFixture.Companion.FIRST
 import studio.engine.query.CaseFixture.Companion.KEY
@@ -12,15 +13,26 @@ import studio.engine.query.CaseFixture.Companion.PHOTO
 import studio.engine.query.CaseFixture.Companion.RECEIPT
 import studio.engine.query.CaseFixture.Companion.SPARE
 import studio.engine.query.CaseFixture.Companion.UNSEEN
+import studio.engine.query.CaseFixture.Companion.WELL_LINE
 import studio.engine.query.CaseFixture.Companion.leg
 import studio.engine.query.CaseFixture.Companion.option
 import studio.engine.query.CaseFixture.Companion.said
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.vm.messageRow
+import studio.kernel.AssetId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
@@ -114,6 +126,64 @@ internal class CaseBoardTest {
     }
 
     @Test
+    fun eightPapersFitOnTheTableAndNoNinth() {
+        val all = PAPERS + LINE + OTHER_LINE + WELL_LINE
+        assertEquals(Cases.MOST.inc(), all.size)
+        CaseFixture(listOf(option("He came back", four))).open().use { time ->
+            assertFalse(time.lay(*all.toTypedArray()))
+            assertTrue(
+                time.director.journal.inputs
+                    .isEmpty(),
+            )
+            assertTrue(time.lay(*all.drop(ANY).toTypedArray()))
+        }
+    }
+
+    @Test
+    fun aFileIsAPaperOnceItIsOnHisPhone() {
+        val origin = FileOrigin(SeasonId("s1"), ANY)
+        val date = StoryDate(YEAR, ANY, ANY)
+        val entries =
+            listOf(FileVisibility.Always, FileVisibility.Granted(UNSEEN.id, origin.season)).mapIndexed { index, gate ->
+                val id = AssetId("file$index")
+                FileDef(id, FileDetails("a", id.value, date), FileContent.Document(id.value, origin, FIRST), gate)
+            }
+        val files = FileDirectory(listOf(FileFolder("a", "A")), entries)
+        val (open, hidden) = entries.map { Target.File(it.id) }
+        val case = listOf(option("He came back", Grounds(listOf(leg(hidden, open)))))
+        CaseFixture(case, files = files).open().use { time ->
+            assertFalse(time.lay(hidden))
+            assertTrue(
+                time.director.journal.inputs
+                    .isEmpty(),
+            )
+            assertTrue(time.lay(open))
+            assertNull(time.director.state.value.interaction)
+        }
+    }
+
+    @Test
+    fun aLabelTellsNothingBeforeTheThirdRefusal() {
+        val label = OptionView(FIRST, "He came back", tried = false)
+        CaseFixture(listOf(option(label.label, two))).open().use { time ->
+            val session = time.director
+            for (paper in listOf(BILL, PHOTO, LINE)) {
+                val frame = session.state.value
+                assertNull(Cases.papers(session, label))
+                assertFalse(Cases.choose(session, frame, label))
+                assertTrue(time.lay(KEY, paper))
+            }
+            assertEquals(listOf(label), Cases.labels(session, session.state.value))
+            assertNull(Cases.papers(session, label.copy(label = "He never left")))
+            val papers = assertNotNull(Cases.papers(session, label))
+            assertEquals(setOf<Target>(KEY, RECEIPT), papers.toSet())
+            assertTrue(time.lay(*papers.toTypedArray()))
+            assertNull(session.state.value.interaction)
+            assertNull(Cases.papers(session, label))
+        }
+    }
+
+    @Test
     fun aSentenceIsSaidOnlyWhereThereIsAChoice() {
         val claims = mapOf("came" to "He came back", "left" to "He left early")
         val options = listOf(option("Came", said("came", two)), option("Left", said("left", four), ChoiceResult.WRONG))
@@ -156,5 +226,9 @@ internal class CaseBoardTest {
             }
             assertNull(session.state.value.interaction)
         }
+    }
+
+    private companion object {
+        const val YEAR = 2031
     }
 }

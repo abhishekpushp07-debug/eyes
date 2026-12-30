@@ -2,6 +2,7 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
@@ -51,7 +52,8 @@ public data class CaseFile(
 
     /**
      * [number] is given once, in the order in which he received them. Papers and hearings may quote it. [thread] and [row] lead
-     * back to the message that brought it, and [row] counts in its own [episode], like HistoryItem.item.
+     * back to the message that brought it, and [row] counts in its own [episode], like HistoryItem.item. [app] is where
+     * he found it when that was neither a conversation nor a room.
      */
     @Suppress("LongParameterList")
     public data class Exhibit(
@@ -64,6 +66,7 @@ public data class CaseFile(
         val at: StoryInstant?,
         val thread: ThreadId? = null,
         val row: Int? = null,
+        val app: AppId? = null,
     )
 
     /** He was asked [asked] and he said [said], both in the words that stood on his screen. */

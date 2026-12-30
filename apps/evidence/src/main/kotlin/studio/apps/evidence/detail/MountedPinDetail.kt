@@ -7,6 +7,7 @@ import studio.apps.evidence.board.GroupOrigin
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinSource
 import studio.apps.evidence.card.PinThumbnail
+import studio.apps.evidence.custody.mountedLabel
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -80,6 +81,7 @@ internal fun MountedPinDetail(
             val routes = actions.copy(showSource = source ?: fallback, active = { actions.active() && showing() })
             PinDetailView(detail, routes, image) {
                 detail.modelKey?.let { media?.models?.entry?.invoke(it) }
+                mountedLabel(links, grant)
                 pinAnswers(grant, pin.key, pin.title, links?.answers)
             }
         }

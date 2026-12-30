@@ -30,6 +30,8 @@ import studio.apps.chat.ChatTools
 import studio.apps.evidence.drop.PlaybackDock
 import studio.apps.evidence.drop.PlaybackEvidenceDock
 import studio.apps.files.doc.TypedPagePreview
+import studio.engine.phone.Phones
+import studio.engine.phone.on
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -76,6 +78,14 @@ internal class PhonePlayback(
     val title: TitlePack,
 )
 
+/** Everybody under the name that the phone in hand has saved for them (P52.19). A title of one phone stays as it is. */
+@Composable
+internal fun PhonePlayback.asSavedOnThisPhone(): PhonePlayback {
+    val changes = remember(this) { owner.state.map { Phones.inHand(it)?.phone }.distinctUntilChanged() }
+    val phone by changes.collectAsState(Phones.inHand(owner.state.value)?.phone)
+    return remember(this, phone) { phone?.let { PhonePlayback(owner, title.on(it)) } ?: this }
+}
+
 /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
 @Composable
 internal fun PlayPhone(
@@ -118,7 +128,9 @@ private fun MountedPhone(
             if (pack != null) {
                 val dock = remember(pack) { source.evidenceDock(pack) }
                 val media = rememberMedia(host, source, pack, images)
-                val at = remember(pack, lifecycle, media, feedback) { host.graph.playingTitle(source, pack, media) }
+                val shown = source.asSavedOnThisPhone()
+                val at =
+                    remember(pack, lifecycle, media, feedback, shown) { host.graph.playingTitle(shown, pack, media) }
                 val phone =
                     remember(at) {
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)

@@ -1,0 +1,23 @@
+[[thread]]
+id = "list"
+made = 'e1 message(tarn, 08:50, "I will send you")'
+kept = ['e2 message(tarn, 08:31, "Here is the list")']
+words = "I will send you the list of keys tomorrow."
+
+[[thread]]
+id = "why"
+made = 'e1 message(olm, 08:46, "I will tell you why")'
+kept = ['e4 message(olm, 08:40, "You wanted to know")']
+words = "I will tell you why it matters."
+
+[[thread]]
+id = "copy"
+made = 'e1 message(floor, 08:43, "Nor me. I will bring")'
+kept = ['e3 message(floor, 08:31, "I found the copy")']
+words = "I will bring the copy, if I can find it."
+
+[[thread]]
+id = "silence"
+made = "flag QUIET"
+kept = ['e4 message(floor, 08:50, "Nobody told you")']
+words = "I will tell nobody that you asked."

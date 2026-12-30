@@ -99,6 +99,32 @@ internal class CompositionTest {
         assertEquals(listOf("tuesday"), Composition.of(inPencil, page.picked).picked)
     }
 
+    /** An update may put other words in the place of a sentence. The old ones stay for whoever has signed them. */
+    @Test
+    fun aRetiredSentenceStandsOnlyWhereItWasSigned() {
+        val old = clauses.map { if (it.id == "monday" || it.id == "opened") it.copy(retired = true) else it }
+        val later =
+            inPen.copy(
+                clauses = old + Clause("noon", "On Monday, at noon.", slot = "day", says = listOf("day")),
+            )
+        val signed = Composition.of(later, listOf("monday", "opened"))
+        assertEquals(listOf("On Monday I had the key.", "I opened the box."), signed.text())
+        val draft = Composition.draft(later, listOf("monday", "opened", "knew"))
+        assertEquals(listOf("I knew it was empty."), draft.text())
+        val offered = draft.places.map { place -> place.sentences.map { it.text } }
+        assertEquals(
+            listOf(listOf("On Tuesday I had the key.", "On Monday, at noon."), listOf("I knew it was empty.")),
+            offered,
+        )
+        val loose = clauses.map { it.copy(slot = null, retired = it.id == "tuesday") }
+        val missing = Composition.of(inPen.copy(clauses = loose)).missing.first()
+        assertEquals(
+            "monday",
+            loose.filterNot { it.retired }[checkNotNull(missing.place)].id,
+            "the place that can be filled",
+        )
+    }
+
     @Test
     fun aTapOnWhatStandsOrOnNothingChangesNothing() {
         val page = inPen.page("monday")

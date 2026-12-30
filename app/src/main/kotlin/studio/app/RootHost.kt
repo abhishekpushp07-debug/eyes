@@ -161,16 +161,17 @@ internal class RootHost(
             detail.value = null
             val title = current.value as? RootState.InTitle
             val failed = title != null && title.session.state.value.saveHealth is SaveHealth.FAILING
+            val link = pendingLink
+            pendingLink = null
+            display.value = null
+            // Before the library shows: what somebody asks for there at once must not be refused.
+            exiting = false
             current.value =
                 if (title != null && failed) {
                     RootState.Hub(BootResult.Failure.Storage.message, title.titleId)
                 } else {
                     current.value.next(RootEvent.Exit)
                 }
-            display.value = null
-            exiting = false
-            val link = pendingLink
-            pendingLink = null
             if (!failed) {
                 if (link != null) follow(link) else after()
             }

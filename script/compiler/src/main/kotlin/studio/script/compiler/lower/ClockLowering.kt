@@ -12,6 +12,7 @@ import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.bind.invalid
 import studio.script.model.PacingProfile
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.RealtimeSpan
@@ -63,7 +64,7 @@ private class ClockLowering(
                 if (until == null && block["seconds"] != null) {
                     refuse(block, ProblemCode.BIND_INVALID, "seconds belongs to a deadline at a story time")
                 }
-                if (block["deadline"] != null) checkTimeout(choice, timeline.interactions[op.interaction].resolve)
+                if (block["deadline"] != null) checkTimeout(choice, timeline.interactions[op.interaction])
                 val key = "choice.$pc"
                 until?.let { put(key, seconds(block, timeline.direction.getValue(key), it, minutes[pc])) }
             }
@@ -71,14 +72,14 @@ private class ClockLowering(
 
     private fun checkTimeout(
         choice: InteractionBinding,
-        resolve: Resolution,
+        asked: InteractionDef,
     ) {
-        // The field has an answer to silence of its own and says itself what is missing.
-        val open = resolve == Resolution.COMMIT && choice.onTimeout == null && choice.block["tool"] != "field"
-        if (resolve == Resolution.RETRY) {
+        // In a field silence can be an order. Whether it is one, FieldCheck says.
+        val open = asked.resolve == Resolution.COMMIT && asked.tool != FIELD && choice.onTimeout == null
+        if (asked.resolve == Resolution.RETRY) {
             val message = "A question that waits for the right answer cannot run out"
             refuse(choice.block, ProblemCode.BIND_CALL_INVALID, message)
-        } else if (resolve == Resolution.OPTIONAL || open) {
+        } else if (asked.resolve == Resolution.OPTIONAL || open) {
             val message = "Mark the option that comes when the time is over, on a question the story waits for"
             refuse(choice.block, ProblemCode.BIND_CALL_INVALID, message)
         }
@@ -157,6 +158,7 @@ private class ClockLowering(
     }
 
     private companion object {
+        const val FIELD = "field"
         const val PASSED = 0
         const val NEXT_MINUTE = 1
         const val HALF_DAY = 720

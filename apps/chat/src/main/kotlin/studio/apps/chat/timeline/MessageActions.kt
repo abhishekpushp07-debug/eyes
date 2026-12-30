@@ -1,8 +1,11 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,6 +30,7 @@ import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.LocalSenderOrder
 import studio.apps.chat.live.MessageInfo
+import studio.apps.chat.live.alsoTold
 import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.messageTime
 import studio.apps.chat.live.rememberChatCues
@@ -70,6 +74,12 @@ internal fun messageActions(
     var details by remember(selection) { mutableStateOf<MessageTarget?>(null) }
     val cues = rememberChatCues(host)
     val scope = rememberCoroutineScope()
+
+    fun leave() {
+        full = false
+        details = null
+        if (!selection.state.clear()) return
+    }
     val info = details
     val seq = info?.seq ?: selection.activeKey()
     val items = messages.items
@@ -80,7 +90,7 @@ internal fun messageActions(
             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
                 if (info != null) {
                     val typed = items.getOrNull(index.dec()).typedAt()
-                    chatSheetBody { graphics.details(host, info, item, typed, messages.edit(item)) }
+                    chatSheetBody { graphics.details(host, info, item, typed, messages.edit(item), ::leave) }
                 } else {
                     selection.messageOptions(host, graphics.cast.thread.id, item, save = { target ->
                         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -95,11 +105,7 @@ internal fun messageActions(
     val cover = remember(selection) { ViewerCoverage() }
     if (overlay != null) cover.cover()
     CompositionLocalProvider(LocalViewerCoverage provides cover, LocalSenderOrder provides graphics.cast.order) {
-        PhoneOverlayHost(overlay, onDismiss = {
-            full = false
-            details = null
-            if (!selection.state.clear()) return@PhoneOverlayHost
-        }) { timeline(overlay != null) }
+        PhoneOverlayHost(overlay, onDismiss = ::leave) { timeline(overlay != null) }
     }
 }
 
@@ -115,6 +121,7 @@ private fun MessageGraphics.details(
     row: Item.Bubble,
     typed: StoryInstant?,
     edit: Reworded?,
+    leave: () -> Unit,
 ) {
     val sender = cast.sender(row.from)
     val receipt = if (row.from == cast.player) receipts?.owner?.status(target.seq) else null
@@ -123,7 +130,10 @@ private fun MessageGraphics.details(
     val details = MessageInfo.Details(file, date, row.meta.setAt, edit)
     val info = MessageInfo(sender, row.messageTime, receipt, typed, details)
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
+        alsoTold(host, target, style, leave)
+    }
 }
 
 @Composable

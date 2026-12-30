@@ -1,13 +1,16 @@
+import json
 import re
 import unittest
 
 import season_gate as gate
 import season_report
+import test_season_gate as whole
+from season_reports import judge
 from test_season_gate import BUILD, FOUND, NUMBERS, SHEET, fault, files, report
 
-PAGE = """# p75, build 3f9a01c2d4e5, 2027-01-14
+PAGE = """# p75, build 3f9a01c2d4e5, engine 5b470c502aaa, 2027-01-14
 
-FAILED: 8 passed, 1 failed, 1 waiting.
+FAILED: 10 passed, 1 failed, 1 waiting.
 
 ## Waits, and for whom
 
@@ -30,6 +33,8 @@ FAILED: 8 passed, 1 failed, 1 waiting.
 - a whole season on a phone in between
 - a whole season on a strong phone
 - a whole season without 3D and video
+- somebody has read all of it in each language
+- strangers play it to the end, each on another phone
 - twenty of thirty strangers reach an ending
 
 ## In numbers
@@ -47,12 +52,12 @@ FAILED: 8 passed, 1 failed, 1 waiting.
 
 
 def page(debts=None, **changed):
-    return season_report.page(gate.results(files(**changed), SHEET, "p75", BUILD, FOUND), debts, "p75", BUILD, "2027-01-14")
+    return season_report.page(gate.results(files(**changed), SHEET, BUILD, FOUND), debts, BUILD, "2027-01-14")
 
 
 class SeasonReportTest(unittest.TestCase):
     def test_the_page_of_a_season_that_is_nearly_there(self):
-        debts = {"owed": {"picture": 2, "voice": 1}, "paid": 4}
+        debts = judge("debt", report({"owed:picture": 2, "owed:voice": 1, "paid": 4}), *BUILD[:3])
         self.assertEqual(PAGE, page(debts, phone_floor=None, media=report(NUMBERS["media"], [fault("clip", "no_plain_form")])))
 
     def test_what_waits_stands_before_what_failed(self):
@@ -66,6 +71,23 @@ class SeasonReportTest(unittest.TestCase):
         for text in (page(), page(missing=report({}, [long] * 40)), page(**{name.replace("-", "_"): None for name in gate.NAMES})):
             self.assertLessEqual(max(map(len, text.splitlines())), season_report.WIDTH)
         self.assertIn("and 28 more", page(missing=report({}, [long] * 40)))
+        self.assertNotIn(" more\n", page(missing=report({}, [long] * season_report.MOST)))
+        counts = {f"ending:{'z' * 150}": 10000, "seasons": 10000, "stuck": 0}
+        debts = judge("debt", report({f"owed:{'k' * 9}{number}": 1 for number in range(40)}), *BUILD[:3])
+        self.assertLessEqual(max(map(len, page(debts, campaign=report(counts)).splitlines())), season_report.WIDTH)
+
+    def test_everybody_finds_only_his_own_lines(self):
+        text = page(panel=None, phone_plain=None).split("## Passed")[0]
+        self.assertEqual(["phone-plain", "panel"], re.findall(r"\*\*\n\n- .*\((.*)\)\n  .*\n\n", text))
+        self.assertNotIn("## Passed", page(**{name.replace("-", "_"): None for name in gate.NAMES}))
+
+    def test_debts_are_those_of_this_build(self):
+        for text, line in {
+            report({"owed:clip": 3}, build="0" * 64): "- debt: belongs to another build",
+            report({"owed:he was right": 3}): "- debt: numbers must be",
+            report({"paid": 2}): "- owed: nothing\n- paid so far: 2",
+        }.items():
+            self.assertIn(f"## Debts\n\n{line}", page(judge("debt", text, *BUILD[:3])))
 
     def test_a_sentence_in_a_report_never_gets_onto_the_page(self):
         words = "He was right all along"
@@ -73,6 +95,20 @@ class SeasonReportTest(unittest.TestCase):
             text = page(missing=broken)
             self.assertIn("## Failed", text)
             self.assertIsNone(re.search("right|along", text))
+
+
+class ThePageOfTheseFilesTest(whole.TheCommandTest):
+    """Every damage once more: the page ends with the code of the gate."""
+
+    main = staticmethod(season_report.main)
+
+    def test_the_debts_are_read_from_their_file(self):
+        file = self.place / "debt.json"
+        for text, line in ((report({"owed:clip": 3}, build=self.build.hash, engine=self.build.engine), "- owed: 3 clip"), ("", "- debt: is no JSON")):
+            file.write_text(text)
+            code, said = self.ends(str(self.place), str(file))
+            self.assertEqual(0, code)
+            self.assertIn(line, said)
 
 
 if __name__ == "__main__":

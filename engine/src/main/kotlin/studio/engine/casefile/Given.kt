@@ -18,6 +18,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
@@ -60,6 +61,17 @@ internal class Answers(
             .keys
             .mapNotNull(::given)
             .sortedBy { it.from }
+
+    /**
+     * The optional questions that the story has gone past, each with the last row before it. As long as a question is the
+     * last thing on the screen, nobody has left it lying.
+     */
+    fun lying(): List<Pair<CaseFile.Question, Int>> =
+        world.pending.optional.mapNotNull { index ->
+            val op = pack.ops.indexOfFirst { (it as? Op.Ask)?.interaction == index }
+            val row = view.playedAt(op) ?: return@mapNotNull null
+            CaseFile.Question("${pack.header.episode}.$index", asked(index, row), null) to row.dec()
+        }
 
     private fun given(index: Int): Given? {
         val def = pack.interactions[index]

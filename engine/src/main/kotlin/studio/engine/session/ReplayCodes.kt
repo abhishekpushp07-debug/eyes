@@ -89,12 +89,29 @@ internal class ReplayCodes(
         attempt: Attempt,
     ) {
         when (val answer = attempt.answer) {
-            is ClauseTarget -> words(COMPOSED, index, answer.picked)
-            is Target.Sequence -> words(ORDERED, index, answer.orderWords())
+            is ClauseTarget -> composed(index, answer)
+            is Target.Sequence -> order(index, answer.orderWords())
             is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
             is SetOf -> laid(index, answer)
             else -> write(Input.Choose(index, attempt.answers.last().option))
         }
+    }
+
+    /** Letter by letter, because a later episode quotes the paper and the option alone cannot say it. */
+    private fun MutableList<Int>.composed(
+        interaction: Int,
+        paper: ClauseTarget,
+    ) {
+        addAll(listOf(COMPOSED, interaction, paper.picked.size))
+        for (clause in paper.picked) addWord(clause)
+    }
+
+    private fun MutableList<Int>.order(
+        interaction: Int,
+        words: List<String>,
+    ) {
+        addAll(listOf(ORDERED, interaction, words.size))
+        for (word in words) addWord(word)
     }
 
     /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
@@ -146,7 +163,7 @@ internal class ReplayCodes(
         } else {
             addAll(listOf(if (saved.part == null) BOOKMARK else BOOKMARK_PART, input.interaction))
             addAll(listOf(threads.position(saved.thread), saved.seq))
-            saved.part?.let { word(it.address) }
+            saved.part?.let { addWord(it.address) }
         }
     }
 
@@ -183,10 +200,10 @@ internal class ReplayCodes(
             TIMEOUT -> Input.Timeout(next())
             DISMISS -> Input.Dismiss(next())
             FILL -> fill(limit)
-            COMPOSED -> Input.Submit(next(), ClauseTarget(words(limit)))
-            ORDERED -> Input.Submit(next(), words(limit).wordsOrder())
+            COMPOSED -> Input.Submit(next(), ClauseTarget(List(nextSize(limit)) { nextWord(limit) }))
+            ORDERED -> Input.Submit(next(), List(nextSize(limit)) { nextWord(limit) }.wordsOrder())
             ANSWER -> Input.Submit(next(), number())
-            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
+            LAID -> Input.Submit(next(), SetOf(List(nextSize(limit)) { paper() }.toSet()))
             MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
             else -> kept.read(tag, this, limit) ?: choices[tag]
         }
@@ -205,7 +222,15 @@ internal class ReplayCodes(
             else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
         }
 
+    private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(nextWord(limit)))
+
+    private fun Iterator<Int>.fill(limit: Int): Input.Fill {
+        val page = next()
+        return Input.Fill(page, List(nextSize(limit)) { next() })
+    }
+
     private companion object {
+        const val ZERO = 0
         const val ANY = -1
         const val SEND = -1
         const val PROOF = -2

@@ -56,6 +56,9 @@ internal object StreetSample {
             ),
         )
 
+    /** Lost at the first corner and noticed at the second. */
+    val lost = Order(listOf(Order.Move("stall", "cloth.near"), Order.Move("bridge", "over.near")))
+
     private fun block(
         id: String,
         name: String,

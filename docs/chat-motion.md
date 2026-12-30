@@ -26,6 +26,8 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `Composer.ready.pillIn` | 150 ms | Scale up once on ready, then back over the same interval | Keep the ready colour |
 | `TypingRow.DURATION_MS` | 900 ms | Cycle three typing dots while visible | Steady dots |
 | `TypingRow.REPLACE_MS` | 160 ms | Morph typing into a real bubble or withdraw it | Replace in place |
+| `SignState.SIGN_AFTER_MS` | 240 ms | Let the header follow the sent message before a second word comes | Keep the delay |
+| `SignState.SIGN_STAYS_MS` | 4000 ms | Leave that word long enough to be read when the answer is quick | Keep the reading interval |
 | `Ticks.FADE_MS` | 150 ms | Reveal a new delivery or read mark | Draw the new state |
 | `BubbleExtras.DELETE_MS` | 150 ms | Crossfade a deleted body to its placeholder | Replace in place |
 | `Rewording.REWORD_MS` | 180 ms | Turn old words into new ones and let the bubble grow down | New words at once |

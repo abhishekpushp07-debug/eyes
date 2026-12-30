@@ -67,7 +67,7 @@ internal class Playback(
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     val clocks = ClockTrack()
-    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs)
+    val calls = CallTrack(title, pack, pacing, clocks, clock::monotonicMs)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null

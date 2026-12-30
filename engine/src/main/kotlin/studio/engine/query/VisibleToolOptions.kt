@@ -74,12 +74,21 @@ internal fun TitleSession.confirmToolRow(
     elapsedMs: Long,
     completed: (Boolean) -> Unit,
 ): Boolean {
-    if (option.tried || option !in visibleToolRows(frame, misses, elapsedMs)) return false
-    val prompt = frame.interaction ?: return false
-    val input = namedInput(frame, prompt, option.index) ?: return false
+    val input = toolRowInput(frame, option, misses, elapsedMs) ?: return false
     if (state.value !== frame) return false
     playFrom(frame, input) { accepted, _ -> completed(accepted) }
     return true
+}
+
+/** What a published label would hand in, and null for every other. */
+internal fun TitleSession.toolRowInput(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    elapsedMs: Long,
+): Input.Submit? {
+    if (option.tried || option !in visibleToolRows(frame, misses, elapsedMs)) return null
+    return frame.interaction?.let { namedInput(frame, it, option.index) }
 }
 
 private fun TitleSession.namedInput(
@@ -127,7 +136,7 @@ private fun TitleSession.shownSet(
 private fun TitleSession.visibleMessage(
     frame: SessionState,
     message: Target.Message,
-): Target? = messageSources(frame).firstOrNull { message.matches(it) }
+): Target? = (frame.leak()?.messages?.asSequence() ?: messageSources(frame)).firstOrNull { message.matches(it) }
 
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =

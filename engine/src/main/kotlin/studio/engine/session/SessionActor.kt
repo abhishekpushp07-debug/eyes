@@ -14,6 +14,7 @@ import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
@@ -191,7 +192,8 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        val input = admitted(asked) ?: return
+        refusal(asked)?.let { return output.reject(it) }
+        val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -206,15 +208,9 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
-    /** [input] as it is played, or null when it was refused. */
-    private suspend fun admitted(input: Input): Input? {
-        val reason = refusal(input) ?: return if (input is Input.SavePin) kept(input) else input
-        output.reject(reason)
-        return null
-    }
-
     /** A line of an earlier evening brings the story's own pin for it. */
-    private suspend fun kept(input: Input.SavePin): Input.SavePin? {
+    private suspend fun kept(input: Input): Input? {
+        if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current
         if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {
             output.reject("Player pin limit reached")
