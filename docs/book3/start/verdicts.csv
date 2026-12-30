@@ -43,3 +43,4 @@ P61.20,built,,2026-12-30,"Was done; stands on P61.14, which is back. No fault of
 P72.09,reject,a0a992192,2026-12-30,"Set to done by its crew; read from outside: the order refuses a flag of a sealed answer that is read before the envelope opens, and SealLeaks does not look at `given` of a [[watch]] or [[device]], nor at `when` of the outcome of a hearing. A new device in his list tells him what he sealed. Test: wip/cto-exam/P72.09-a-device-gives-a-sealed-answer-away.patch, red first."
 P72.10,built,c18e78e9c,2026-12-30,"Set to done by its crew; stands on P72.09, and its test never asks for the devices or the hearing: it asks both."
 P72.14,built,5644ba8d3,2026-12-30,"Set to done by its crew; meets its order, but the words of a promise may come from the branch he did not take, and then the case file quotes to him what he never read (decision 168)."
+P61.21,built,,2026-12-30,"Was done; stands on P61.15, which is built since P61.14 went back. No fault of its own found."

@@ -4,8 +4,16 @@ lap 2 A: P60.16 P62.06 P53.13 P71.05 P52.13 P54.06 P57.05 | B: P67.11 P58.15 P73
 lap 3 A: P70.09 P69.03 P57.08 P54.10 P72.02 P61.13 P67.14 | B: P61.05 P69.04 P53.08
 lap 4 A: P63.27 P53.07 P64.01 P75.14 P63.10 P52.06 P52.02 | B: P68.03 P56.16 P52.15
 lap 5 A: P51.03 P59.03 P73.04 P56.08 P73.05 | B: P53.04 P57.15 P70.02
+lap 6 (order.txt, by the CTO's new order): P58.16 P57.21 P57.20 P69.11 P52.19 P54.19 P58.13 P53.23 P55.09 P70.15 P54.09 P69.16 P68.15 P61.12 P71.02 P52.07 P53.09 P58.05 P58.07 P61.09 P69.08 P70.22 P71.04 P73.19 P61.16
+lap 7: P67.04 P68.08 P68.18 P51.01 P51.04 P51.07 P52.05 P53.01 P53.05 P53.11 P53.12 P53.16 P54.05 P55.06 P56.07 P56.09 P56.12 P57.01 P57.03 P57.04 P57.07 P58.02 P58.06 P58.19 P59.02 P59.04 P60.01 P61.04 P61.06 P61.07 P61.17 P62.02 P66.15 P67.01 P67.02 P67.03 P67.19
+lap 8: P61.15 P61.20 P72.09 P72.10 P72.14 P72.20 P73.02 P73.12 P69.01 P69.07 P70.03 P70.04 P70.08 P70.13 P70.16 P70.18 P71.01 P71.03 P71.06 P71.08 P71.09 P72.01 P72.03 P72.04 P72.05 P72.06 P75.15 P67.22
+lap 9: P51.05 P52.03 P54.01 P54.11 P56.06 P59.05 P66.01 P66.02 P68.12 P68.13 P68.14 P51.02 P51.09 P52.01 P52.08 P53.02 P53.03 P53.06 P54.02 P54.03 P54.04 P54.07 P54.08 P54.12 P55.03 P55.04 P55.05 P56.01 P56.17 P57.02 P58.01 P59.01 P60.17 P61.01 P61.02 P61.03 P61.10 P61.21 P61.22 P62.01 P62.04 P62.12 P63.01 P63.08 P67.06 P67.08 P68.01 P68.05 P68.09 P68.11
 
 # state at the stop line: lap 1 and lap 2 reported (20 of 221 read, 19 hold, P61.14 falls)
 # lap 3, by reading, reported: P53.08 falls; P69.03 back to built (second agent owed); the other eight hold. 30 of 221 read, 27 hold
 # lap 4, by reading: all ten hold. 40 of 221 read, 37 hold. Gaps in NOTES.md, last chapter
 # lap 5, by reading: P56.08 falls, the other seven hold. The draw is finished: 48 of 221 read, 44 hold, 3 fall (P61.14 P53.08 P56.08), P69.03 back to built
+# lap 6, by reading: P70.22 and P57.20 fall, P58.16 to mend, the other 22 hold (P53.23 and P61.09 only as a number). 73 of 221 read, 148 left
+# lap 7, by reading: P56.09 falls with its ground (P56.08), P53.16 to mend, P56.12 row to reword, the others hold. 110 of 221 read, 111 left
+# lap 8, by reading: P70.16 falls (no sound behind RoomSound), P61.15 and P61.20 with their ground (P61.14), P72.09 to mend, P72.10 with it, P72.14 a hole beyond the order. 132 of 221 read and six of S15's branch, 89 left
+# lap 9, by reading: P61.21 falls with its ground (P61.15). 182 of 221 read and six of S15's branch, 39 left

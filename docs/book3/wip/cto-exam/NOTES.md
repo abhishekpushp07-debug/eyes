@@ -268,3 +268,17 @@ SMALL
 - Envelope.kt (surfaces/grounds, P72.11, built): the button that puts the envelope away scrolls with the words, so at 360 x 568 and 2.0 it lies below the edge. Back leads out. Rule 167.
 HOLD: P72.20 P73.02 P73.12 P69.01 P69.07 P70.03 P70.04 P70.08 P70.13 P70.18 P71.01 P71.03 P71.06 P71.08 P71.09 P72.01 P72.03 P72.04 P72.05 P72.06 P75.15 P67.22
 NEXT: P66.01 P66.02, then order.txt from P68.12.
+
+### Lap 9 (50 pockets), joined 8b6ee347c, by reading, nothing run
+FALLS (the ground)
+- P61.21: stands on P61.15, which is built since P61.14 went back. In itself it holds: four worlds, one actor in one.
+HOLDS ONLY AS A NUMBER
+- P68.14: PlaceTiersTest writes its own copy of the picking (inModel, inPicture), because :sim cannot see the page. It proves names -> target -> hash, not what a finger does. The finger is proved in surfaces (PlaceSession, PlaceAnswerTest) and in app (PlaceWalkTest).
+- P53.02: its row says 1 of 2 breaks noticed. The unnoticed one is still open: nobody writes a phone in a hand over the player's own phone without a name (WatchRows.kt, `row.way != IN_HAND`). Patch P53.02-a-phone-in-a-hand-needs-no-name (applies to joined, not run). P53.14 says which tests catch its unnoticed break; that of P61.10 (a short number alone) falls now by SharedWordsTest line 64 (₹500 alone is three signs), by reading; P53.03 (2 of 3) does not say which one it was: the row should name it. P61.11 comes in lap 10.
+ROWS TO REWORD
+- P55.05: its proof is "2342 tests, 5 failed, not run again, :sim did not compile". The later run bf4f2eb92 (264 of the command line green) covers PeopleTest; the row should name it.
+- P54.07: the order wants a film with a place in its header and one with two lengths "refused by name" by intake.py. intake.py makes both sizes itself and takes the notes out; the compiler refuses the two (BIND_FILM_NOTES, BIND_FILM_PAIR, P54.08). Good for the player, but the row should say it.
+- P61.22: "the verb of the cli is asked of S01": it is there, PrivatePages.kt:30.
+SMALL
+- P52.03: "nothing else in the engine names a kind": casefile/Given.kt:222 names case and cross in a set of its own, 101 and 139 use it. By the order of P72.13 right; so a right paper laid down in a hearing (exhibit, chain) is in no case file. A question for S15, not a fault of P52.03.
+HOLD: all others, see draw.txt.

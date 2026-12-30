@@ -20,6 +20,14 @@ The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81
 
 1. The keeper: the walk, then round sixteen. 2. Hand-ins that are ready, at most six pockets a crew. 3. The rejects of `verdicts.csv`: S11 P65.02, .04, .06, .08, .09, .12 to .15 and P75.01, .02, .04, .20; S03 P61.14. 4. Decision 151 (a page remembers its scroll by what it shows): S14 first. 5. One rule for every tool: an answer is taken or stays open (S08, with the phone's own list of options; the timeline is S12's `74c768b5b`). 6. A picture in two `[[art]]` blocks (S07, decision 153). 7. Phase 59 closed as the first one: S13 plays its practice title.
 
+## Small things owed, by crew (rows and tests; with the next commit)
+
+- S01 P55.05: name the run without a red one (bf4f2eb92), not the one with five.
+- S03 P53.02: the test `wip/cto-exam/P53.02-a-phone-in-a-hand-needs-no-name.patch`; P53.03: say which of three breaks was not noticed.
+- S04 P54.07: the refusing is done by the compiler (P54.08), not by `intake.py`; say so.
+- S07 P61.22: "the verb is asked of S01" is settled. P61.21 is `built` until P61.14 and P61.15 are done.
+- S13 P68.14: say that it proves the same names and the same world, and that the finger is proved by `PlaceAnswerTest` and `PlaceWalkTest`.
+
 ## The first line for each crew after the pause (renewed 18:25 UTC)
 
 **Start: Thursday 31 December, 1:10 AM Indian time (30 December, 19:40 UTC), all crews at once, decision 163.** What lay only on the computers of the crews was compared with GitHub at 18:55 UTC by nine leads, tree by tree: nothing is missing, half work lies as patches in `wip/` (S01, S03 and S06 had nothing open).
