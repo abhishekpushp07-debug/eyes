@@ -28,6 +28,14 @@ than the media duration range use the same clamped elapsed time on the full Long
 When the reader is active and the voice is unavailable, it reads the complete caption once,
 even during a partial reveal.
 
+The profile clock can dispatch UI events during a read. Recheck the current occurrence
+and playback state before using its sample. Three cases in `SpokenSubtitlesTest` failed
+before this check and passed in the 176-test joint JVM suite. Replacing a muted line now
+finishes its caption at 400 ms instead of 100 ms without sampling the replacement at
+150 ms. Skipping a queued line finishes its caption at 400 ms instead of 200 ms and
+prevents the clip from opening. If the same line starts playing during the read, its
+caption immediately uses the clip position of 175 ms instead of the profile's 100 ms.
+
 Run `SpokenSubtitlesTest.muteDuringPositionReadCannotLendTheRenewedCallClockToTheRetiredCaption`.
 Mute during a position read, drain inline and lose the cut reply. The reader waits for
 confirmation, then reads the first translation once. Unmute and start the next line on
@@ -59,7 +67,7 @@ show both words immediately. At 400 ms of profile time the layout now shows only
 Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
-`94bcaafddaabebd29ba9a5f676f017722bfeed16` (D50). Set `LIB` to the jars listed below including
+`ffa1ddf486aedcd962616635bd95e242ad8d5c73` (D51). Set `LIB` to the jars listed below including
 coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
 three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
 In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
@@ -266,7 +274,7 @@ Replace the listener while the description drains. Previously the old request op
 the renewed grant. The host now reads the caption once and only the next line starts playback.
 In `SpokenSubtitlesTest.losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace`,
 pause the call inside clip open. The translation stays on its silent clock and the director
-keeps the grant. These checks use D50 call state and a synthetic clip.
+keeps the grant. These checks use D51 call state and a synthetic clip.
 
 Run `SpokenLineOutputTest.failedMuteCanRetryButOnlyThePlayerDrainReleasesTheCaption`. Mute while the
 clip sink throws on cut, restore the sink and call `host.reconcile()`. Previously the host waited without

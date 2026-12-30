@@ -73,6 +73,8 @@ internal class SpokenSubtitles(
         val timed = SpeakingState(caption.contact, caption.text, caption.mine, span) {
             if (!silent()) caption.elapsedMs() else {
                 val elapsed = spoken.elapsedMs()
+                // Reading the profile can retire this line or start its queued recording.
+                if (!silent()) return@SpeakingState caption.elapsedMs()
                 val position = profile?.positionMs(elapsed)?.toLong() ?: elapsed.coerceIn(0L, length)
                 if (position == length) span else {
                     // Round once. Only oversized products need wider arithmetic.

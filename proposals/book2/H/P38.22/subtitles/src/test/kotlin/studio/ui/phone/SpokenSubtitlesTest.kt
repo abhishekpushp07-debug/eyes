@@ -134,6 +134,77 @@ class SpokenSubtitlesTest {
         check(audio.end(call))
     }
 
+    @Test fun replacementInsideTheMutedProfileReadRetiresOnlyTheOldClock() {
+        host.output(readerOn = true, soundOn = false)
+        var samples = 0
+        val spoken = SpeakingState(ContactId("test"), "src 0", false, 800) {
+            samples++
+            host.output(readerOn = true, soundOn = true)
+            assertTrue(present(2, 1))
+            clips.positionMs = 550
+            clips.onPosition = { fail("Retired caption sampled the replacement") }
+            200L
+        }
+        assertTrue(surface.present(1, marks, 0, 1000, owner, spoken, "0", "fr"))
+        val first = captions.single().caption
+        assertEquals(listOf("aa bb"), reads)
+        event(SpeechEvent.FINISHED)
+        event(SpeechEvent.DRAINED)
+        assertEquals(400L, first.elapsedMs())
+        host.skip(1)
+        assertEquals(400L, first.elapsedMs())
+        assertEquals(1, samples)
+        clips.onPosition = {}
+        assertEquals(150L, captions.last().caption.elapsedMs())
+        assertEquals(1, clips.plays)
+        assertEquals(0, clips.cuts)
+        clips.drain(true)
+        assertEquals(listOf("aa bb"), reads)
+    }
+
+    @Test fun playbackStartingInsideTheProfileReadUsesTheCurrentClipPosition() {
+        val ui = SpokenSurfaceTest.Ui()
+        val queued = newSurface(ui)
+        var samples = 0
+        val spoken = SpeakingState(ContactId("test"), "src 0", false, 800) {
+            samples++
+            ui.drain()
+            clips.positionMs = 175
+            200L
+        }
+        assertTrue(queued.present(1, marks, 0, 1000, owner, spoken, "0", "fr"))
+        val caption = captions.single().caption
+        assertEquals(0, clips.opens)
+        assertEquals(175L, caption.elapsedMs())
+        clips.positionMs = 250
+        assertEquals(250L, caption.elapsedMs())
+        assertEquals(1, samples)
+        assertEquals(1, clips.plays)
+        clips.drain(true)
+        ui.drain()
+        assertEquals(400L, caption.elapsedMs())
+        assertTrue(reads.isEmpty())
+    }
+
+    @Test fun skipInsideTheProfileReadWithdrawsTheQueuedStartAndCompletesTheCaption() {
+        val ui = SpokenSurfaceTest.Ui()
+        val queued = newSurface(ui)
+        var samples = 0
+        val spoken = SpeakingState(ContactId("test"), "src 0", false, Long.MAX_VALUE) {
+            samples++
+            host.skip(1)
+            Long.MAX_VALUE / 2
+        }
+        assertTrue(queued.present(1, marks, 0, 1000, owner, spoken, "0", "fr"))
+        val caption = captions.single().caption
+        assertEquals(400L, caption.elapsedMs())
+        ui.drain()
+        assertEquals(400L, caption.elapsedMs())
+        assertEquals(1, samples)
+        assertEquals(0, clips.opens)
+        assertTrue(reads.isEmpty())
+    }
+
     @Test fun muteDuringPositionReadCannotLendTheRenewedCallClockToTheRetiredCaption() {
         val audio = CallAudio(path) {}
         val call = CallOccurrence(false)
