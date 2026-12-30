@@ -598,6 +598,44 @@ class CompileCacheTest {
         assertEquals(listOf("2", "3", "6"), compiled)
     }
 
+    @Test fun recheckingAPlanUsesTheSameExactFlagNamesAsLowering() {
+        val flags = sortedSetOf(String.CASE_INSENSITIVE_ORDER, "ally")
+        val sources = listOf(episodes[0], episodes[1].copy(reads = EpisodeSummary(flags = flags)))
+        val cache = CompileCache(File(temp.root, "packs"), "selectors")
+        fun current(result: Map<String, WitnessedPack>) = cache.matchesPlan(
+            manifest, cast, sources, result.map { it.key to it.value.witness.generation }, checks.last(),
+        )
+        fun lower(): Map<String, WitnessedPack> {
+            compiled.clear()
+            return cache.buildWithWitness(manifest, cast, sources, { row, generation ->
+                compiled += row.id
+                val pack = byteArrayOf(row.earlier.size.toByte())
+                val exports = if (row.id == "1") EpisodeSummary(flags = setOf("ally")) else EpisodeSummary()
+                CompiledEpisode(pack, exports, OrderedWitness(generation, InputHashes.sha256(pack).toHexString(), pack))
+            }, { checks += it })
+        }
+        val first = lower()
+        assertTrue(current(first))
+        assertArrayEquals(byteArrayOf(1), first.getValue("2").pack)
+        flags.clear()
+        flags += "ALLY"
+        assertTrue(!current(first))
+        val edited = lower()
+        assertEquals(listOf("2"), compiled)
+        assertTrue(current(edited))
+        assertArrayEquals(byteArrayOf(0), edited.getValue("2").pack)
+        assertWitnessedPacks(edited, lower())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertWitnessedPacks(edited, lower())
+        flags.clear()
+        flags += "ally"
+        assertTrue(!current(edited))
+        assertTrue(current(first))
+        assertWitnessedPacks(first, lower())
+        assertEquals(listOf("2"), compiled)
+    }
+
     @Test fun cacheDeletionAndMixedHitsProduceIdenticalBytesAndChecks() {
         episodes[1].script.appendText("\nf=z\nf=x\np=x\nt=x")
         val initial = build()

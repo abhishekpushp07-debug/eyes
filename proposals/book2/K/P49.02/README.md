@@ -22,7 +22,8 @@ A missing register file stops capture, while a present file with missing facts m
 validation. Stop lowering on failure. Restoring an earlier revision may reuse its evidence.
 
 Supply all possible reads, including names that do not exist yet. Omit the selector to observe
-everything or use an empty summary to observe nothing. Matching preserves producer order and
+everything or use an empty summary to observe nothing. Lowering and plan rechecks both match
+exact names even when a caller stores flags in a case-insensitive set. Matching preserves producer order and
 separates flags, pins and threads. A changed export reaches an indirect reader only when an
 intermediate episode changes the summary that reader uses. The season check runs even on all hits.
 
@@ -42,7 +43,7 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Twenty-two synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+Twenty-three synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
 concurrent edits, shared and scoped inventories, shared buffers and input isolation.
 A same-size binding edit that moves a target without changing the timestamp must refresh its
 source location even when the pack bytes match. A later rejection must use the new location.

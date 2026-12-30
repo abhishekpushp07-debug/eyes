@@ -161,7 +161,7 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
             for ((index, episode) in episodes.withIndex()) {
                 val (id, key) = expected[index]
                 if (id != episode.id) return false
-                val inputs = capture.snapshot(episode).withEarlier(earlier, episode.reads)
+                val inputs = capture.snapshot(episode).withEarlier(earlier, episode.reads?.canonical())
                 if (InputHashes.key(compilerVersion, inputs, true).toHexString() != key) return false
                 earlier[id] = summaries.getValue(id)
             }
