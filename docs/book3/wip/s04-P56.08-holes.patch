@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -65,22 +65,29 @@ index 0696dba31..304e6ad72 100644
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
 new file mode 100644
-index 000000000..570d5fbe2
+index 000000000..53ba89a43
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,58 @@
 +package studio.script.compiler.check
 +
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
 +import studio.kernel.Problem
 +import studio.kernel.ProblemCode
 +import studio.kernel.Severity
++import studio.kernel.SourceRef
 +import studio.script.compiler.ast.Item
++import studio.script.compiler.read.TomlSource
 +import studio.script.compiler.resolve.Context
++import studio.script.compiler.resolve.MediaTags
 +import studio.script.model.ThreadKind
 +
 +/**
-+ * What was said on an old day is packed as its words alone, so a photo there would be its own tag, in brackets. A draft
-+ * may still have one, a release may not (`RoundEnd.HELD`).
++ * What was said on an old day, in an archive or in `seeds.toml`, is packed as its words alone, so a photo there would be
++ * its own tag, in brackets. A draft may still have one, a release may not (`RoundEnd.HELD`).
 + */
 +internal object OldDays : SeasonCheck {
 +    private const val TOLD =
@@ -88,16 +95,36 @@ index 000000000..570d5fbe2
 +            "Tell in words what was sent, or send it on a day of the story"
 +
 +    override fun check(input: SeasonInput): List<Problem> =
-+        input.tree.episodes.flatMap { episode ->
-+            val messages = episode.ast?.items.orEmpty().filterIsInstance<Item.Message>()
-+            messages
-+                .filter { input.isOld(it) && !episode.media[it.ref]?.media.isNullOrEmpty() }
-+                .map { Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, TOLD, it.ref) }
-+        }
++        (input.archived() + input.seeded()).map { Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, TOLD, it) }
++
++    private fun SeasonInput.archived(): List<SourceRef> =
++        tree.episodes
++            .flatMap { it.ast?.items.orEmpty() }
++            .filterIsInstance<Item.Message>()
++            .filter { isOld(it) && MediaTags.isIn(it.text) }
++            .map { it.ref }
 +
 +    private fun SeasonInput.isOld(message: Item.Message): Boolean {
 +        val place = tree.resolved.contexts[message.ref] as? Context.InThread ?: return false
 +        return tree.resolved.threads.threads[place.id]?.kind == ThreadKind.ARCHIVE
++    }
++
++    /** What is wrong with the file itself, `SeedBinding` says. */
++    private fun SeasonInput.seeded(): List<SourceRef> {
++        val file = source.seeds?.let { TomlSource.read(it).getOrNull() } ?: return emptyList()
++        return file.data["seed"].rows().flatMapIndexed { seed, thread ->
++            val messages = (thread as? JsonObject)?.get("messages").rows()
++            messages.indices.filter { messages[it].hasTag() }.map { index ->
++                SourceRef("seeds.toml", file.line("seed[$seed].messages[$index]"))
++            }
++        }
++    }
++
++    private fun JsonElement?.rows(): List<JsonElement> = (this as? JsonArray).orEmpty()
++
++    private fun JsonElement.hasTag(): Boolean {
++        val text = (this as? JsonObject)?.get("text") as? JsonPrimitive
++        return text != null && MediaTags.isIn(text.content)
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
@@ -494,6 +521,20 @@ index 373b71856..29f5fb7ea 100644
 +        put("what", MissingPage.short.getValue(lack).replace(odd, "_").trim('_'))
      }
  }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+index 5ddaab7e0..a76b6b455 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+@@ -79,6 +79,9 @@ public object MediaTags {
+         return Checked(rows, warnings)
+     }
+ 
++    /** Whether a line would show more than words. */
++    internal fun isIn(text: String): Boolean = bracketed.findAll(text).any { parse(it.groupValues.last()) != null }
++
+     public fun extract(message: Item.Message): Checked<MediaMessage> {
+         val media = mutableListOf<Media>()
+         val warnings = mutableListOf<Problem>()
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
 new file mode 100644
 index 000000000..76b14ffa5
@@ -737,10 +778,10 @@ index 000000000..76b14ffa5
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt
 new file mode 100644
-index 000000000..600c2ef4a
+index 000000000..940c40d6f
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,59 @@
 +package studio.script.compiler.emit
 +
 +import studio.script.compiler.FilmText
@@ -780,7 +821,8 @@ index 000000000..600c2ef4a
 +    /** A line that names a picture of the film instead of the film shows no film, whatever row has that picture. */
 +    @Test
 +    fun thePosterOfAFilmIsNotTheFilm() {
-+        val named = FilmTitle(FilmText.STORY, FilmText.bind()).change("assets = [\"gate\"]", "assets = [\"gate-poster\"]")
++        val title = FilmTitle(FilmText.STORY, FilmText.bind())
++        val named = title.change("assets = [\"gate\"]", "assets = [\"gate-poster\"]")
 +        val asked = named.needs().single { it.kind == "clip" && it.id == "gate-poster" }
 +        assertEquals(setOf(Lack.FILE, Lack.ROW), asked.lacks)
 +    }
@@ -788,16 +830,16 @@ index 000000000..600c2ef4a
 +    private fun title(
 +        tags: String,
 +        names: String,
-+    ) = FilmTitle("@ Brae\n17:14 Brae: $tags\n", "[[art]]\nat = 'message(brae, 17:14)'\nassets = [$names]\n")
++    ) = FilmTitle("@ Brae\n17:14 Brae: $tags\n", bound(names))
++
++    private fun bound(names: String) = "[[art]]\nat = 'message(brae, 17:14, \"[photo\")'\nassets = [$names]\n"
 +
 +    private fun FilmTitle.packs() =
 +        assertNotNull(Placeholders.resolve(source, season(), AssetManifest.collect(source)).getOrNull())
 +
-+    private fun FilmTitle.shown(): List<AssetRef> =
-+        packs().single().header.assetRefs.filter { it.op != null }
++    private fun FilmTitle.shown(): List<AssetRef> = packs().single().header.assetRefs.filter { it.op != null }
 +
-+    private fun FilmTitle.needs() =
-+        Missing(AssetManifest.collect(source)) { good }.needs(listOf(season()), packs())
++    private fun FilmTitle.needs() = Missing(AssetManifest.collect(source)) { good }.needs(listOf(season()), packs())
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt
 new file mode 100644
@@ -961,7 +1003,7 @@ index 000000000..55581b2b6
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
-index 6057d9102..d35ddabf5 100644
+index 6057d9102..ad49dc18d 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 @@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
@@ -972,7 +1014,7 @@ index 6057d9102..d35ddabf5 100644
  import studio.script.compiler.CompileOptions
  import studio.script.compiler.RoundRelease
  import studio.script.compiler.checkSeason
-@@ -90,6 +91,17 @@ internal class RoundEndTest {
+@@ -90,6 +91,27 @@ internal class RoundEndTest {
          assertEquals(listOf("[video, 0.31] The gate.", "[video loop] The sea."), shown)
      }
  
@@ -987,10 +1029,20 @@ index 6057d9102..d35ddabf5 100644
 +        }
 +    }
 +
++    /** These messages lie on the phone from the first evening on, so no round can wait with them. */
++    @Test
++    fun aPhotoAmongTheMessagesFromBefore() {
++        val row = "{date=\"1 Jan 2027\", time=\"07:05\", sender=\"nell\", text=\"[photo] The key.\"}"
++        root.resolve("seeds.toml").writeText("[[seed]]\nthread = \"old-desk\"\nmessages = [$row]\n")
++        val said = stops(1).single()
++        assertEquals("seeds.toml", said.ref?.file)
++        assertTrue("An old day holds words only" in said.message, said.message)
++    }
++
      @Test
      fun aMovingPictureReachesItsMessage() {
          root.picture("e2", "sea")
-@@ -100,7 +112,23 @@ internal class RoundEndTest {
+@@ -100,7 +122,23 @@ internal class RoundEndTest {
          val pack = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull()).last()
          val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Media)?.kind == "video.loop" }
          val pictures = pack.header.assetRefs.filter { it.op == line && it.kind == "image" }
