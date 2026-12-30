@@ -127,3 +127,73 @@ class Intake(unittest.TestCase):
         self.noise(8000)
         self.intake("consent", ok=False)
         self.intake("long", author="अ" * 11000, ok=False)
+
+
+class Receipt(unittest.TestCase):
+    """No codecs or audio fixtures. Exercise the production final-pass and staging paths."""
+
+    def run_cli(self, byte_count, *options, fail_write=False):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        token = root / "placeholder"
+        token.write_bytes(b"input")
+        config = {"ffmpeg_sha256": hashlib.sha256(b"input").hexdigest(),
+                  "voice": {"lufs": -19, "peak": -2}}
+        args = ["intake.py", str(root), str(token), "--as", "sample", "--kind", "voice",
+                "--source", "generated", "--licence", "test", "--by", "fixture", *options]
+        output = io.StringIO()
+        # First pass misses target. Neither its length nor its digest may escape.
+        replies = [SimpleNamespace(stdout=value) for value in
+                   (b"first", range(48000 * 4), b"final!", range(byte_count))]
+        with (
+            patch.object(sys, "argv", args),
+            patch.object(intake_module.tomllib, "loads", return_value=config),
+            patch.object(intake_module.shutil, "which", return_value=str(token)),
+            patch.object(intake_module, "prepare", return_value=None),
+            patch.object(intake_module, "measure", side_effect=[(-20, -8), (-21, -8), (-19, -6)]),
+            patch.object(intake_module, "render", side_effect=replies),
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.ExitStack() as stack,
+        ):
+            if fail_write:
+                stack.enter_context(patch.object(Path, "rename", side_effect=OSError("unavailable")))
+            try:
+                intake_module.main()
+            except SystemExit as error:
+                self.assertEqual(error.code, 2)
+                self.assertFalse((root / "sample").exists())
+                return None, output.getvalue()
+        return root / "sample", output.getvalue()
+
+    def test_final_pass_identity_and_adjacent_frames(self):
+        for frames in (59280, 59281):
+            with self.subTest(frames=frames):
+                bundle, output = self.run_cli(frames * 4, "--receipt")
+                self.assertIsNotNone(bundle)
+                self.assertEqual(json.loads(output), dict(
+                    asset="sample", kind="voice", frames=frames, rate=48000, bytes=6,
+                    sha256=hashlib.sha256((bundle / "sample.ogg").read_bytes()).hexdigest()))
+                self.assertEqual((bundle / "sample.ogg").read_bytes(), b"final!")
+
+    def test_default_is_silent_and_preserves_sidecar(self):
+        before, silent = self.run_cli(59281 * 4)
+        after, receipt = self.run_cli(59281 * 4, "--receipt")
+        self.assertEqual(silent, "")
+        self.assertTrue(receipt)
+        self.assertEqual((before / "sidecar.json").read_bytes(), (after / "sidecar.json").read_bytes())
+        self.assertEqual(sorted(p.name for p in after.iterdir()), ["sample.ogg", "sidecar.json"])
+
+    def test_no_receipt_on_failed_commit(self):
+        self.assertEqual(self.run_cli(59280 * 4, "--receipt", fail_write=True), (None, ""))
+
+    def test_empty_or_partial_frame_cannot_stage(self):
+        for size in (0, 59280 * 4 + 1):
+            with self.subTest(size=size):
+                self.assertEqual(self.run_cli(size), (None, ""))

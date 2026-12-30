@@ -118,7 +118,10 @@ def encode(binary, pcm, target):
             "-fflags", "+bitexact", "-f", "ogg",
         ]).stdout
         decoded = render(binary, ogg, ["-f", "ogg"], PCM).stdout
-        if len(ogg) > target.get("bytes", len(ogg)) or (cue and len(decoded) > 4 * RATE * 0.4):
+        frames, remainder = divmod(len(decoded), 4)
+        if not frames or remainder:
+            raise ValueError("expected complete mono float frames")
+        if len(ogg) > target.get("bytes", len(ogg)) or (cue and frames > RATE * 0.4):
             raise ValueError("bus budget exceeded")
         loudness, peak = measure(binary, decoded)
         if cue and abs(peak - target["peak"]) <= 0.25:
@@ -127,7 +130,7 @@ def encode(binary, pcm, target):
             break
     else:
         raise ValueError("encoded take missed target")
-    return ogg, len(decoded) / (4 * RATE), loudness, peak
+    return ogg, frames, loudness, peak
 
 
 # These keys cannot also be asset IDs in the compiler's pack projection.
@@ -147,6 +150,7 @@ def main():
     parser.add_argument("--by", required=True)
     parser.add_argument("--licence", required=True)
     parser.add_argument("--fit", type=note_seconds, metavar="M.SS", help="fit a voice note to its tag within one second")
+    parser.add_argument("--receipt", action="store_true", help="print final frame count and asset identity as JSON")
     args = parser.parse_args()
     if args.fit is not None and args.kind != "voice":
         parser.error("--fit requires a voice note")
@@ -165,7 +169,8 @@ def main():
         if not args.file.is_file() or args.file.stat().st_size > 256_000_000:
             raise ValueError("expected a local WAV up to 256 MB")
         raw = args.file.read_bytes()
-        ogg, seconds, loudness, peak = encode(binary, prepare(binary, raw, args.fit), targets[args.kind])
+        ogg, frames, loudness, peak = encode(binary, prepare(binary, raw, args.fit), targets[args.kind])
+        seconds = frames / RATE
         if args.fit is not None and abs(seconds - args.fit) > 1:
             raise ValueError("decoded voice misses tag by more than one second")
         data = dict(source=args.source, performer=args.by.strip(), licence=args.licence.strip(),
@@ -183,6 +188,9 @@ def main():
             (bundle / f"{args.asset}.ogg").write_bytes(ogg)
             (bundle / "sidecar.json").write_bytes(sidecar)
             bundle.rename(destination)
+        if args.receipt:
+            print(json.dumps(dict(asset=args.asset, kind=args.kind, bytes=len(ogg), sha256=data["output_sha256"],
+                                  frames=frames, rate=RATE), sort_keys=True))
     except (OSError, EOFError, RuntimeError, wave.Error, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         parser.error(str(error) or "invalid input")
 

@@ -37,3 +37,16 @@ or hyphens. Avoid the metadata keys in RESERVED. The escaped sidecar must fit 64
 The complete voice Ogg must average at most 6,000 bytes per decoded second.
 Packet boundaries can make a slightly longer take exceed the limit even when
 a shorter one fits. Check the final file size for each take before staging it.
+
+For a trusted local build, add `--receipt` to print one JSON line after staging.
+Capture stdout only on success. The line identifies the asset slug, kind, encoded
+bytes (count), sha256, frames and rate (Hz). The last two values come from the
+final unpadded mono measurement. A mark in integer milliseconds must satisfy
+`0 <= ms * rate < frames * 1000`. At 48 kHz, 1235 ms fails with 59280 frames
+and passes with 59281. Never infer frames from the preview or rounded seconds.
+Check the receipt against the staged bytes, declared use and approved provenance.
+The receipt itself cannot authorize playback. The default command remains silent
+and the strict sidecar schema is unchanged.
+
+From tests, run `python3 -B -m unittest test_audio_intake.Receipt` to reproduce
+the retry, adjacent-frame and staging checks with the codec calls stubbed.
