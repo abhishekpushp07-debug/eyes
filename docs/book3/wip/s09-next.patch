@@ -1,4 +1,4 @@
-# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). NOT COMPILED yet, lint 0. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (Tellings.kt). (2) P63.29: a list that comes after a while, and the list of a search for a message, name only what he can hand in anyway, so they are no hand (Asking.liesOpen, LoweringPack.openLists).
+# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). NOT COMPILED yet, lint 0. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (Tellings.kt). (2) P63.29: a list that comes after a while, and the list of a search for a message, name only what he can hand in anyway, so they are no hand. (3) P63.29: each tool takes its own answers and no others, a new column in the PROMPT rows of abilities.tsv.
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
 index 213b3670c..6ca616b69 100644
 --- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
@@ -82,6 +82,21 @@ index 7e92f394b..0ace2f93c 100644
          }
  
      @Test
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index 5aeb5d3c9..3f5f3880b 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -60,6 +60,10 @@ gallery, and it has to be there before the question. He opens its panel, and bot
+ until P66.04. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
+ to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
+ 
++Some tools take only their own answers: `cross`, `chain`, `exhibit` and `case` papers, messages and pins, `film` what lies in a film or on a wall, `bench` what
++lies in a recording, `place` what lies in a room, `leak` a person or a message, `channel` a chat or a person, `unlock` a text. `clock` and `compare` are not
++judged beyond this table. A list that comes after a while names only what he could hand in without it, so it opens no way of its own.
++
+ Any other pair is told in a draft at the line of the answer, with what to write instead, and a release stops there: `STORY_ANSWER_WAITS`.
+ 
+ **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
 diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
 index ab51961f7..7c3b190c4 100644
 --- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
@@ -234,6 +249,75 @@ index 8535e0639..b93a81ba6 100644
 +            }
 +        assertEquals(listOf("", "Ann", "Bo"), names)
 +    }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+index fcc553f99..d61ae8fae 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+@@ -8,6 +8,7 @@ import studio.script.compiler.bind.InteractionBinding
+ import studio.script.compiler.report.Abilities
+ import studio.script.compiler.report.Asking
+ import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Resolution
+ 
+ /**
+@@ -44,7 +45,7 @@ internal object AnswerHands : SeasonCheck {
+             options.values.flatMap { option ->
+                 val lacks = option.targets.map { way.lacks(it, asked) }
+                 val none = if (null in lacks) emptyList() else lacks.filterNotNull().distinct()
+-                none.filterNot { met && !it.waits(way) }.map { way.fault(it, option.ref ?: block.ref) }
++                none.filterNot { met && !it.waits }.map { it.fault(option.ref ?: block.ref) }
+             }
+         if (way != Asking.ACTION || met || told.isNotEmpty()) return told
+         return listOf(Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, UNBOUND, block.ref))
+@@ -72,23 +73,36 @@ internal object AnswerHands : SeasonCheck {
+         forms(raw).none { (head, thing) -> head == THREAD && thing in unopened } &&
+             Asking.ACTION.lacks(raw, asked) == null
+ 
+-    /** The row of the first form in [raw] that has no hand, from the outside in. */
++    /** What no hand gives here, and whether somebody will bring one. */
++    private data class Lack(
++        val words: String,
++        val waits: Boolean = false,
++    )
++
++    /** The first form in [raw] that has no hand, from the outside in. */
+     private fun Asking.lacks(
+         raw: String,
+         asked: AskedAt,
+-    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.panel(thing)) }
++    ): Lack? =
++        forms(raw).firstNotNullOfOrNull { (head, thing) ->
++            lacks(head, asked.panel(thing))?.let(::lack) ?: asked.question.refuses(head)
++        }
++
++    /** A camera has its hand in a film, and nobody can lay it on the table of another tool. */
++    private fun InteractionDef.refuses(head: String): Lack? {
++        if (Abilities.takes(tool, head)) return null
++        val taken = Abilities.takes(tool).joinToString { "$it(..)" }
++        return Lack("No hand can give $head(..) to the tool $tool, so write what it takes: $taken")
++    }
+ 
+     private fun forms(raw: String): Sequence<Pair<String, String>> =
+         form.findAll(raw.replace(quoted, "")).map { it.destructured.run { component1() to component2().trim() } }
+ 
+-    private fun Abilities.Row.waits(way: Asking) = hands.getValue(way).word == "waits"
+-
+-    private fun Asking.fault(
+-        row: Abilities.Row,
+-        ref: SourceRef,
+-    ): Problem {
+-        val yet = if (row.waits(this)) " yet" else ""
+-        val message = "No hand can give ${row.form} to $told$yet, so ${row.instead}"
+-        return Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, message, ref)
++    private fun Asking.lack(row: Abilities.Row): Lack {
++        val waits = row.hands.getValue(this).word == "waits"
++        val yet = if (waits) " yet" else ""
++        return Lack("No hand can give ${row.form} to $told$yet, so ${row.instead}", waits)
+     }
++
++    private fun Lack.fault(ref: SourceRef) = Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, words, ref)
  }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
 index 9c2ac2e0b..f8e89b05b 100644
@@ -395,7 +479,7 @@ index faf581b14..f3261a911 100644
          }
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
-index 953be49d6..ae42510aa 100644
+index 953be49d6..e41514a8f 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
 @@ -42,7 +42,7 @@ public enum class Asking(
@@ -407,7 +491,22 @@ index 953be49d6..ae42510aa 100644
              return when (asked.present) {
                  Presentation.ACTION -> ACTION
                  Presentation.TOOL -> tool.takeUnless { pack.liesOpen(question) }
-@@ -69,15 +69,20 @@ public enum class Asking(
+@@ -58,26 +58,33 @@ public enum class Asking(
+             target: Target,
+             pack: EpisodePack,
+             question: Int,
+-        ): Boolean = of(pack, question)?.gives(target, pack) != false
++        ): Boolean = of(pack, question)?.gives(target, pack, pack.interactions[question].tool) != false
+ 
+         private fun Asking.gives(
+             target: Target,
+             pack: EpisodePack,
++            tool: String?,
+         ): Boolean {
+             val panel = if (target.photo()?.let(pack::shows) == true) Panel.GALLERY else Panel.NONE
+-            return lacks(target.head, panel) == null && target.parts().all { gives(it, pack) }
++            val taken = lacks(target.head, panel) == null && Abilities.takes(tool, target.head)
++            return taken && target.parts().all { gives(it, pack, tool) }
          }
  
          /**
@@ -433,6 +532,112 @@ index 953be49d6..ae42510aa 100644
      }
  }
  
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+index df29f5b38..2a59dc964 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+@@ -71,6 +71,8 @@ internal object Abilities {
+     private const val READY = "ready"
+     private const val SEARCH = 4
+     private const val INSTEAD = 6
++    private const val TAKES = 4
++    private const val SILENCE = "nothing"
+     private const val PHOTO = "(photo)"
+     private const val CHAT = "(chat photo)"
+ 
+@@ -105,6 +107,8 @@ internal object Abilities {
+         val hands: Map<Asking, Hand>,
+         /** Of an answer: what a writer does where no hand gives it. */
+         val instead: String?,
++        /** Of a tool: the only answers that it takes. Empty where nobody has said so. */
++        val takes: List<String>,
+     ) {
+         /** Of an answer, as a writer reads it. */
+         val form: String
+@@ -134,11 +138,24 @@ internal object Abilities {
+         panel: Panel = Panel.NONE,
+     ): Row? = panel.rows.firstNotNullOfOrNull { table[NeedKind.ANSWER to name + it] }
+ 
++    /** All that this [tool] takes, or nothing when nobody has said so. */
++    fun takes(tool: String?): List<String> = tool?.let { table[NeedKind.PROMPT to it] }?.takes.orEmpty()
++
++    /**
++     * Whether the page of this [tool] takes [answer]. What is no answer of a writer it need not know, and silence has a button
++     * beside every tool.
++     */
++    fun takes(
++        tool: String?,
++        answer: String,
++    ): Boolean = takes(tool).let { it.isEmpty() || answer in it } || answer == SILENCE || answer(answer) == null
++
+     private fun row(line: String): Row {
+         val cells = line.split('\t')
+         val (kind, name, state, words) = cells
+         val ways = if (kind == NeedKind.ANSWER.name) listOf(state) + cells.subList(SEARCH, INSTEAD) else emptyList()
+         val hands = ways.map { Hand(it.substringBefore(' '), it.substringAfter(' ', "")) }
++        val takes = if (kind == NeedKind.PROMPT.name) cells.getOrNull(TAKES)?.split(' ').orEmpty() else emptyList()
+         val phase = state.toIntOrNull()?.let(NeedState::Planned)
+         val plays = if (state.startsWith(READY)) NeedState.Ready else phase ?: NeedState.New
+         return Row(
+@@ -148,6 +165,7 @@ internal object Abilities {
+             words,
+             Asking.entries.zip(hands).toMap(),
+             cells.getOrNull(INSTEAD),
++            takes,
+         )
+     }
+ }
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 7eaabd6bc..f85607e92 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -2,35 +2,36 @@
+ # ANSWER is a form of docs/bindings/targets.md. It has a word for each way of asking: first for a tool, then behind the plain words for
+ # a search and for an action. "ready" and the test in which a hand gives it so on a screen, "waits" and the pocket or phase that brings
+ # the hand, or "no" where nobody plans one. The last column is what a writer does instead. On a card he touches the option itself.
++# A tool of PROMPT that takes only some of the answers names them in one more column, as VisibleToolOptions.kt of the engine does.
+ # A row with (photo) speaks of a picture that a chat or the gallery shows. The row without it then speaks of every other thing.
+ # (chat photo) is one that a message brings to a phone without a gallery. Its row goes, and with it the word, when
+ # ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt of S06 is in: from then on the chat tells the story of the panel.
+ PROMPT	action	ready	a button on the thing itself
+-PROMPT	bench	ready	the sound bench
++PROMPT	bench	ready	the sound bench	file heard hotspot moment recording side time
+ PROMPT	card	ready	a question on a card
+-PROMPT	case	ready	a sentence and the papers that carry it
+-PROMPT	chain	ready	papers laid in their order
+-PROMPT	channel	ready	choose the way a word is told
++PROMPT	case	ready	a sentence and the papers that carry it	against file info line message phrase pin row set
++PROMPT	chain	ready	papers laid in their order	against file line message phrase pin row sequence set thread
++PROMPT	channel	ready	choose the way a word is told	contact thread
+ PROMPT	clock	ready	set the clock
+ PROMPT	compare	ready	two things side by side
+-PROMPT	cross	ready	a statement against a paper
++PROMPT	cross	ready	a statement against a paper	against file line message phrase pin row sequence set thread
+ PROMPT	devices	ready	the page of open devices
+ PROMPT	dialog	ready	a window that asks
+ PROMPT	envelope	ready	a sealed envelope
+-PROMPT	exhibit	ready	a paper laid on the table of a hearing
++PROMPT	exhibit	ready	a paper laid on the table of a hearing	against file line message phrase pin row sequence set thread
+ PROMPT	field	65	orders on the plan
+-PROMPT	film	ready	a place or a moment in a film
+-PROMPT	leak	ready	who passed it on
++PROMPT	film	ready	a place or a moment in a film	camera hotspot moment sequence span stretch thing
++PROMPT	leak	ready	who passed it on	contact message
+ PROMPT	night	ready	a thought kept for the night
+ PROMPT	objection	ready	an objection in a hearing
+-PROMPT	place	ready	a question that is answered in a room
++PROMPT	place	ready	a question that is answered in a room	hotspot length set spot
+ PROMPT	plea	70	a paper to sign or to refuse
+ PROMPT	proof	ready	show a paper
+ PROMPT	reply	ready	an answer in a chat
+ PROMPT	search	ready	search the phone
+ PROMPT	statement	71	a statement to put together and sign
+ PROMPT	timeline	67	the board of a night
+-PROMPT	unlock	ready	a lock to open
++PROMPT	unlock	ready	a lock to open	text
+ PROMPT	words	71	a written answer to put together
+ SCREEN	calls	64	the call app
+ SCREEN	casefile	ready	the case file
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
 index 893519397..625bda21b 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
@@ -463,10 +668,62 @@ index 893519397..625bda21b 100644
  
      /** The studio opens the list of the field, and does not then blame the writer for an open list. */
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
-index 8a835d273..5ef17c2f8 100644
+index 8a835d273..ea680d4de 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
-@@ -172,7 +172,16 @@ internal class AnswerRowsTest {
+@@ -141,6 +141,51 @@ internal class AnswerRowsTest {
+         assertEquals(emptyList(), told(STOP, CARD))
+     }
+ 
++    /** A camera has its hand in a film. On the table of a cross nobody can lay it, and the writer reads what goes there. */
++    @Test
++    fun eachToolTakesItsOwnAnswersAndNoOthers() {
++        val taken =
++            mapOf(
++                "cross" to "message(tove, \"The key\")",
++                "channel" to "thread(tove)",
++                "leak" to "contact(tove)",
++                "unlock" to "text(\"key\")",
++            )
++        for ((tool, own) in taken) {
++            for (answer in taken.values + "app(messages)") {
++                val told =
++                    title(
++                        "['$answer']",
++                        "present = \"tool\"\ntool = \"$tool\"",
++                        "targets = ['$own']",
++                    ).told(release = true)
++                val takes = answer.substringBefore('(') in Abilities.takes(tool)
++                assertEquals(if (takes) 0 else 1, told.size, "$answer to $tool")
++                if (!takes) assertContains(told.single().message, "to the tool $tool, so write what it takes: ")
++            }
++        }
++        assertEquals(
++            "No hand can give app(..) to the tool leak, so write what it takes: contact(..), message(..)",
++            title(
++                "['app(messages)']",
++                "present = \"tool\"\ntool = \"leak\"",
++                "targets = ['contact(tove)']",
++            ).told().single().message,
++        )
++    }
++
++    /** What a tool takes is an answer of a writer, for which a tool has a hand. */
++    @Test
++    fun aToolNamesOnlyAnswersThatAreThere() {
++        val tools = Abilities.rows.filter { it.takes.isNotEmpty() }
++        assertEquals(listOf(NeedKind.PROMPT), tools.map { it.kind }.distinct())
++        for (tool in tools) assertEquals(emptyList(), tool.takes - rows.map { it.name }.toSet(), tool.name)
++        assertTrue(
++            "cross" in tools.map { it.name } && Abilities.takes("clock").isEmpty(),
++            "a clock takes more than its page",
++        )
++    }
++
+     private fun action(
+         key: String,
+         cup: String,
+@@ -172,7 +217,16 @@ internal class AnswerRowsTest {
          val stop = "['$STOP']"
          assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
          assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
