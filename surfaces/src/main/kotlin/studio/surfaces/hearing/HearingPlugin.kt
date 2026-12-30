@@ -146,7 +146,8 @@ public class HearingPlugin(
             )
         val shown = here.before ?: view
         val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
-        hearing(sheet, remember(shown) { shown.plan() }, here.state, acts, covered = covered, words = words)
+        val plan = remember(shown) { shown.plan() }
+        hearing(sheet, plan, here.state, acts, covered = covered, asked = state.interaction?.index, words = words)
     }
 
     @Composable

@@ -1,0 +1,391 @@
+{
+ "t": [
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "targets = [\"recording(porch)\"]",
+    "targets = [\"recording(attic) \"]"
+   ],
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "targets = [\"recording(attic)\"]",
+    "targets = [\"recording(porch)\"]"
+   ]
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "clock = \"16.12\"",
+   "clock = \"16.13\""
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "heard(porch, 5.6)\"",
+   "heard(porch, 5.6, 0.4)\""
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "- [ok] Left => Una: \"Then the other one holds the phone.\"",
+    "- [x] Left => Una: \"Then the other one holds the phone.\""
+   ],
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "- [x] Right => Una: \"That one",
+    "- [ok] Right => Una: \"That one"
+   ]
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "- [ok] Close to the middle",
+    "- [x] Close to the middle"
+   ],
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "- [x] Right at the start",
+    "- [ok] Right at the start"
+   ]
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "text = \"The hum trips\"",
+   "text = \"The hum trips close to the middle, where the first one was made\""
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "from = 8.2\nto = 11.0",
+    "from = 1.2\nto = 4.0"
+   ]
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "text = \"A deep voice\"",
+   "text = \"A high voice\""
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "side = \"LEFT\"",
+    "side = \"OTHER\""
+   ],
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "side = \"RIGHT\"",
+    "side = \"LEFT\""
+   ],
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "side = \"OTHER\"",
+    "side = \"RIGHT\""
+   ]
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "from = 9.493\nto = 12.693",
+   "from = 3.0\nto = 5.0"
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "tool = \"bench\"\nreference = \"stair\"\nform = \"moment\"",
+   "tool = \"bench\"\nreference = \"stair\"\nform = \"rooms\""
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.story",
+   "17:02 Una: The big bell goes at 16:12 every day.",
+   "17:02 Una: The big bell goes at noon every day."
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.story",
+   "? TAPE \u00b7 Who had the ladder?\n- [ok] The one who was never in the mill => Una: \"That is what I think too.\"\n- [x] Nobody => Una: \"It did not walk.\"\n",
+   ""
+  ],
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.story",
+   "17:04 Una: [voice note, 0.14]",
+   "17:04 Una: [voice note, 0.09]"
+  ],
+  [
+   "titles/_fixtures/p62/title.toml",
+   "tools = { TAPE=\"bench\" }",
+   "tools = { TAPE=\"clock\" }"
+  ]
+ ],
+ "c": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "(bench.file to \"bench\")",
+   "(bench.file to \"voice\")"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "bench.layers.associate { it.picture to \"image\" } + (bench.file to \"bench\")",
+   "bench.layers.associate { it.picture to \"image\" }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "bench.layers.associate { it.picture",
+   "bench.layers.take(2).associate { it.picture"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "refs[pc]] ?: return\n",
+   "refs[pc]] ?: return refuse(sound.episode.sources.refs[pc], \"no binding\")\n"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "rows.bench.mapNotNull { row",
+   "rows.bench.reversed().mapNotNull { row"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "SoundTable(benches, rows.hour)",
+   "SoundTable(benches.take(2), rows.hour)"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "SoundTable(benches, rows.hour)",
+   "SoundTable(benches, rows.hour.take(0))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt",
+   "        BENCH to { frame, input -> visibleSound(frame, input.target) },\n",
+   "        BENCH to { frame, input -> !visibleSound(frame, input.target) },\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+   "if (prompt.tool == BENCH && !visibleSound(frame, input.target)) return false",
+   "if (prompt.tool == BENCH && visibleSound(frame, input.target)) return false"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "?.takeIf { it.tool == BENCH } ?: return null",
+   "?: return null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "options.firstNotNullOfOrNull { option -> option.targets.firstNotNullOfOrNull(::form) }",
+   "options.firstNotNullOfOrNull { option -> option.targets.firstNotNullOfOrNull(::form) } ?: Bench.Form.MOMENT"
+  ]
+ ],
+ "e1": [
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "        .sortedBy { it.seq }\n",
+   ""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "carriers().firstOrNull { note in",
+   "carriers().lastOrNull { note in"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "source.id in visiblePins().held",
+   "true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "if (opened || files.ordinarySeed(thread))",
+   "if (true)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "state.value !== frame || ",
+   ""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "?.takeIf { it.tool == BENCH }",
+   ""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "is Moment -> target.clip in frame.view.broughtFiles()",
+   "is Moment -> true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Bench.kt",
+   "Moment(note, SoundBench.frameAt(ms))",
+   "Moment(note, SoundBench.frameAt(ms + 10))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "EDGE_MS = 120L",
+   "EDGE_MS = 100L"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "HALF_TURNED = 50",
+   "HALF_TURNED = 49"
+  ]
+ ],
+ "e2": [
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "brought.mapNotNull(benches::get)",
+   "sound.benches.filter { it.note in brought }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "val files = fileProjection(frame) ?: return null",
+   "val files = fileProjection(state.value) ?: return null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   " || frame.decisionContext == null",
+   ""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "?.hours?.isNotEmpty() == true",
+   "?.hours != null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Bench.kt",
+   "side.name.lowercase()",
+   "side.name"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Bench.kt",
+   ".snapshot(frame).isNotEmpty()",
+   ".snapshot(frame).isEmpty()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "it * TWICE > heard",
+   "it * TWICE >= heard"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "if (layer(mark)?.kind == LayerKind.VOICE) return null",
+   "if (false) return null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "AUDIBLE = 20 * 100",
+   "AUDIBLE = 21 * 100"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt",
+   "BENCH to { frame, input -> visibleSound(frame, input.target) }",
+   "BENCH to { _, _ -> true }"
+  ]
+ ],
+ "e3": [
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "sound.hours.filter { frame.shows(it.source, files) }",
+   "sound.hours"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "source.asset in view.broughtFiles()",
+   "files.has(source.asset)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "is Target.Line -> files.has(source.file)",
+   "is Target.Line -> true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "is LogRowTarget -> files.has(source.file)",
+   "is LogRowTarget -> false"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "is Target.Hotspot -> target.asset in frame.view.broughtFiles()",
+   "is Target.Hotspot -> true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "is Target.File -> target.id in frame.view.broughtFiles()",
+   "is Target.File -> true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "is Target.Time -> Bench.Form.CLOCK",
+   "is Target.Time -> null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "atMs in over.fromMs - EDGE_MS until over.toMs + EDGE_MS",
+   "atMs in over.fromMs until over.toMs"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Hearing.kt",
+   "mark.channel == null -> Clarity.CLEAR",
+   "mark.channel == null -> Clarity.SMUDGE"
+  ]
+ ],
+ "n9": [
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "if (opened || files.ordinarySeed(thread))",
+   "if (opened)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "it is Item.Bubble && it.seq >= first && source",
+   "it is Item.Bubble && source"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "is Target.File -> files.has(source.id)",
+   "is Target.File -> true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   ".assets.orEmpty()",
+   ".assets.orEmpty().take(1)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "Bench.Sent(it, row.at)",
+   "Bench.Sent(it, null)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "raw.cast.threads\n        .flatMap { items",
+   "raw.cast.threads.take(1)\n        .flatMap { items"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "source.matches(Target.Message(thread.id, it.searchableText()))",
+   "source.matches(Target.Message(thread.id, (it.body as? Body.Text)?.text.orEmpty()))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+   "if (sound.benches.isEmpty() && sound.hours.isEmpty()) return sound\n",
+   "if (sound.benches.isEmpty()) return sound\n"
+  ]
+ ],
+ "n10": [
+  [
+   "engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt",
+   "\"bench\" to Kind(counted = true, missLimit = MISSES)",
+   "\"bench\" to Kind(counted = true, missLimit = 2)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt",
+   "\"bench\" to Kind(counted = true, missLimit = MISSES)",
+   "\"bench\" to Kind(missLimit = MISSES)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+   "if (prompt.tool == BENCH && !visibleSound(frame, input.target)) return false\n",
+   "if (prompt.tool == BENCH && frame.status.name.isEmpty()) return false\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+   "?.getOrNull(question.index)",
+   "?.getOrNull(0)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/bench/Bench.kt",
+   "SoundBench.frameAt(ms))",
+   "SoundBench.frameAt(ms), 25)"
+  ]
+ ]
+}

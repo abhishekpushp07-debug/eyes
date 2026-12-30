@@ -3,7 +3,10 @@ package studio.surfaces.bench
 import android.os.SystemClock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +31,8 @@ internal class GlassFilmTest {
     private val glass = Glass(story.session)
     private val film = FakeVideoEngine(SystemClock::uptimeMillis, 1).open(Yard.clip, ClipRole.MAIN)
 
+    private val born = mutableListOf<Lifecycle.State>()
+
     @After
     fun over() = story.close()
 
@@ -41,10 +46,10 @@ internal class GlassFilmTest {
             film.play()
             pause(A_SECOND)
             assertEquals(PlaybackState.Playing, film.state.value)
-            inFront(true)
+            glass.inFront(true)
             pause(A_SECOND)
             val rests = assertIs<PlaybackState.Paused>(film.state.value, "The film runs on where nobody sees it")
-            inFront(false)
+            glass.inFront(false)
             pause(A_SECOND)
             assertEquals(rests, film.state.value, "Nothing goes on by itself")
             film.play()
@@ -52,11 +57,58 @@ internal class GlassFilmTest {
             assertEquals(PlaybackState.Playing, film.state.value)
         }
 
-    /** The phone sets it when it draws a call over itself. */
-    private fun inFront(called: Boolean) {
-        Glass::class.java.methods
-            .single { it.name.startsWith("setCalled") }
-            .invoke(glass, called)
+    /** He had stopped it himself. A call comes and goes, and it still stands at his picture. */
+    @Test
+    fun aFilmThatRestedStillRestsAfterTheCall() =
+        fingerScreen({
+            CompositionLocalProvider(LocalGlass provides glass) {
+                GlassWindow({}) { ClipSurface(film, Modifier.fillMaxSize()) {} }
+            }
+        }) {
+            film.play()
+            pause(A_SECOND)
+            film.pause()
+            pause(A_SECOND)
+            val rests = film.state.value to film.frame()
+            glass.inFront(true)
+            pause(A_SECOND)
+            glass.inFront(false)
+            pause(A_SECOND)
+            assertEquals(rests, film.state.value to film.frame())
+        }
+
+    /** The film lies under another page. A call silences both, and not only the upper one. */
+    @Test
+    fun aFilmUnderAnotherPageStopsToo() =
+        fingerScreen({
+            CompositionLocalProvider(LocalGlass provides glass) {
+                GlassWindow({}) { ClipSurface(film, Modifier.fillMaxSize()) {} }
+                GlassWindow({}) {}
+            }
+        }) {
+            film.play()
+            pause(A_SECOND)
+            glass.inFront(true)
+            pause(A_SECOND)
+            assertIs<PlaybackState.Paused>(film.state.value)
+        }
+
+    /** The phone builds its screen anew while a call is in front. The page under it is asleep from its first moment. */
+    @Test
+    fun aPageThatIsBuiltUnderACallIsAsleepFromTheStart() {
+        glass.inFront(true)
+        fingerScreen({
+            CompositionLocalProvider(LocalGlass provides glass) {
+                GlassWindow({}) {
+                    val life = LocalLifecycleOwner.current.lifecycle
+                    SideEffect { born += life.currentState }
+                    ClipSurface(film, Modifier.fillMaxSize()) {}
+                }
+            }
+        }) {
+            pause(A_SECOND)
+            assertEquals(emptyList(), born.filter { it.isAtLeast(Lifecycle.State.STARTED) }, "$born")
+        }
     }
 
     private companion object {

@@ -165,7 +165,13 @@ class PlayTonightTest {
     /** Nobody asks the writer about these, so they stand among what the studio wonders about. The promise goes all the same. */
     @Test
     fun aGuessThatIsNoQuestionTakesThePromiseAwayToo() {
-        val codes = mapOf("STORY_WATCH_UNFAIR" to false, "BIND_FIELD_INVALID" to false, "BIND_INVALID" to true)
+        val codes =
+            mapOf(
+                "STORY_WATCH_UNFAIR" to false,
+                "STORY_LEAK_UNFAIR" to false,
+                "BIND_FIELD_INVALID" to true,
+                "BIND_INVALID" to true,
+            )
         for ((code, playable) in codes) {
             val page = MovePage(fits(Doubt(code, SourceRef("e1.bind.toml", 1))))
             assertEquals(playable, page.headline.startsWith("It can be played tonight."), code)

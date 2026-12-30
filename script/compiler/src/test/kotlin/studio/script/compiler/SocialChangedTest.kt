@@ -120,6 +120,9 @@ internal class SocialChangedTest {
         val film = "[[art]]\nat = 'message(bruno, \"[video, 0.12]\")'\nassets = [\"door\"]\n"
         val sent = Evening("@ Bruno\n22:01 Bruno: [video, 0.12]\n${gone.script}", gone.rows + film)
         assertEquals(emptyList(), refusals(Moment(door, 288, 4), sent), "Bruno sent it too, and the question opens it")
+        val some = "$FORK\n@ Bruno\n${onlyIf("STAY", "22:01 Bruno: [video, 0.12]")}\n${gone.script}"
+        val once = Evening(some, gone.rows + film)
+        assertEquals(emptyList(), refusals(Moment(door, 288, 4), once), "It opens it to whoever never got it as well")
     }
 
     /** What the clock over the door says can be seen while the reel is up, and only a picture of it says so. */

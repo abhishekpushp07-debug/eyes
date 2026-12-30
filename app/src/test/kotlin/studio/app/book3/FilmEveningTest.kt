@@ -118,10 +118,12 @@ internal class FilmEveningTest {
         settle()
     }
 
-    private fun SlicePlayer.told(): List<String> =
-        state.view
-            .items(OpContext.InThread(title.cast.threads.single().id))
+    private fun SlicePlayer.told(): List<String> {
+        val only = title.cast.threads.single()
+        return state.view
+            .items(OpContext.InThread(only.id))
             .mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
+    }
 
     /** The camera in front is larger than its lane. */
     private fun SlicePlayer.front(camera: String): Rect = all(camera).map { it.boundsInWindow }.maxBy { it.height }

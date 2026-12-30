@@ -16,21 +16,23 @@ import studio.ui.phone.plugin.SurfacePlugin
  * comes back from the settings.
  */
 @Stable
-@Suppress("LongParameterList") // All that a phase may need to know of the phone, in one place.
 internal class PlayingTitle(
     val title: TitlePack,
     val pack: EpisodePack,
     val owner: TitleSession,
     val tools: PlaybackTools,
     val details: ProofLinks,
-    private val first: PlayingTitle? = null,
 ) {
     init {
         require(pack.header.title == title.manifest.id)
     }
 
     /** The same evening with other names for the people in it. */
-    fun named(title: TitlePack) = PlayingTitle(title, pack, owner, tools, details, first ?: this)
+    fun named(title: TitlePack): PlayingTitle =
+        PlayingTitle(title, pack, owner, tools, details).also { it.first = first ?: this }
+
+    /** The one that was made for this playback. Null in it itself. */
+    private var first: PlayingTitle? = null
 
     /** As the writer calls everybody, whatever the phone in hand has saved. */
     val cast: Cast get() = (first ?: this).title.cast
@@ -38,14 +40,8 @@ internal class PlayingTitle(
     /** The registered card. A tool that cannot be drawn hands its question to it. */
     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
 
-    /** One for the tool and the conversation, under all names, so that both know where he left it. Null without a player. */
+    /** One for the tool and the conversation, under every name, so both know where he left it. Null without a player. */
     val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) {
-        if (first ==
-            null
-        ) {
-            P54Wiring.films(this)
-        } else {
-            first.films
-        }
+        first.let { if (it == null) P54Wiring.films(this) else it.films }
     }
 }

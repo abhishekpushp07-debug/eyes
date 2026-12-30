@@ -1,12 +1,13 @@
 package studio.surfaces.hearing
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -16,15 +17,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import studio.surfaces.bench.goesOn
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.shell.PageBackHandler
+import kotlin.math.roundToInt
 
 /** What he has in his hands and before his eyes during one sitting. Nothing in here knows whether the room waits for something. */
 @Stable
@@ -75,6 +80,8 @@ internal fun hearing(
     still: (@Composable () -> Unit)? = null,
     /** A question of the phone lies over the lower part: what is left belongs to the words. */
     covered: Boolean = false,
+    /** Which question the words belong to. Another one is read from its beginning. */
+    asked: Int? = null,
     words: @Composable () -> Unit = {},
 ) {
     // Whoever has to hear the question lets the paper sink. It is in his hand again when the breath is over.
@@ -87,22 +94,20 @@ internal fun hearing(
             ) { room(plan, folded = reading != null || covered, still = still) }
             Box(Modifier.weight(END)) {
                 // A screen reader does not wander into what the paper covers.
-                Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {
-                    recordPage(
-                        sheet,
-                        state.pen,
-                        state.held,
-                        state::take,
-                        Modifier.weight(END).padding(horizontal = SIDE.dp),
-                        acts.goOn,
-                    )
-                    if (!covered) {
-                        Box(Modifier.heightIn(max = HALF.dp)) { words() }
-                        state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
-                        state.word?.let { benchWord(it) }
-                        lowerEdge(state, acts.fetch, sheet.breath)
-                    }
-                }
+                threeParts(
+                    if (reading == null) Modifier else Modifier.clearAndSetSemantics {},
+                    record = {
+                        Column {
+                            val place = Modifier.weight(END).padding(horizontal = SIDE.dp)
+                            recordPage(sheet, state.pen, state.held, state::take, place, acts.goOn)
+                        }
+                    },
+                    said = {
+                        val open = asked != null || state.chain != null
+                        if (open && !covered) whatHeCanSay(sheet, state, acts, asked, words)
+                    },
+                    edge = { if (!covered) lowerEdge(state, acts.fetch, sheet.breath) },
+                )
                 if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }
         }
@@ -114,15 +119,59 @@ internal fun hearing(
     }
 }
 
-/** What lies under his thumb: his papers, and for the length of one breath the word that stops it. */
+/** The answers in words and the places for his proofs. The way down is shown where they go on. */
+@Composable
+private fun whatHeCanSay(
+    sheet: RecordSheet,
+    state: HearingState,
+    acts: HearingActs,
+    asked: Int?,
+    words: @Composable () -> Unit,
+) {
+    val scroll = remember(asked) { ScrollState(NONE) }
+    Column(Modifier.goesOn(scroll).verticalScroll(scroll)) {
+        words()
+        state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
+    }
+}
+
+/**
+ * The [edge] with his papers has its place first. What can be [said] takes no more than its share of what is left and is scrolled
+ * beyond that, and the [record] has the rest, so that he can always read, speak and lay down.
+ */
+@Composable
+private fun threeParts(
+    modifier: Modifier,
+    record: @Composable () -> Unit,
+    said: @Composable () -> Unit,
+    edge: @Composable () -> Unit,
+) = Layout({
+    for (part in listOf(record, said, edge)) Box(propagateMinConstraints = true) { part() }
+}, modifier.fillMaxSize()) { (record, said, edge), page ->
+    val free = page.copy(minHeight = NONE)
+    val foot = edge.measure(free)
+    val left = page.maxHeight - foot.height
+    val words = said.measure(free.copy(maxHeight = (left * SAID).roundToInt()))
+    val lines = record.measure(Constraints.fixed(page.maxWidth, left - words.height))
+    layout(page.maxWidth, page.maxHeight) {
+        lines.place(NONE, NONE)
+        words.place(NONE, lines.height)
+        foot.place(NONE, page.maxHeight - foot.height)
+    }
+}
+
+/** What lies under his thumb: his papers, over them the word of the bench, and for the length of one breath the word that stops it. */
 @Composable
 private fun lowerEdge(
     state: HearingState,
     fetch: () -> Unit,
     breath: Breath?,
-) = Box {
-    tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
-    overHisPapers(breath)
+) = Column {
+    state.word?.let { benchWord(it) }
+    Box {
+        tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
+        overHisPapers(breath)
+    }
 }
 
 @Composable
@@ -157,5 +206,5 @@ private fun benchWord(words: String) =
 
 internal const val SIDE = 8
 
-/** What he can say never takes more of the page than this. The rest is reached by scrolling. */
-private const val HALF = 260
+/** What he can say never takes more than this of the height that his papers leave. */
+private const val SAID = 0.6f

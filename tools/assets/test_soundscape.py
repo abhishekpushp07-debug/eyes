@@ -34,6 +34,22 @@ class SoundscapeTest(unittest.TestCase):
             for name in made:
                 self.assertEqual(Path(one, name).read_bytes(), Path(two, name).read_bytes(), name)
 
+    def test_the_title_has_its_words_where_the_sounds_are(self):
+        """Whoever reads must meet each sound in the second in which the others hear it."""
+        binding = tomllib.loads((SCORES[0].parents[1] / "seasons/s1/e1.bind.toml").read_text("utf-8"))
+        self.assertEqual({score.stem for score in SCORES}, {bench["note"] for bench in binding["bench"]})
+        for bench in binding["bench"]:
+            layers, places = soundscape.render(
+                tomllib.loads((SCORES[0].parent / f"{bench['note']}.toml").read_text("utf-8")))
+            for layer in ("voice", "behind"):
+                told = [(mark["from"], mark["to"]) for mark in bench["mark"] if mark["layer"] == layer.upper()]
+                made = [(round(start, 3), round(end, 3)) for one, _, start, end in places if one == layer]
+                self.assertEqual(sorted(made), sorted(told), f"{bench['note']}, {layer}")
+            hums = sorted((mark["from"], mark["to"]) for mark in bench["mark"] if mark["layer"] == "ROOM")
+            ends = [0, *(end for _, end in hums)]
+            self.assertEqual([start for start, _ in hums], ends[:-1], "one hum begins where the other ends")
+            self.assertEqual(round(len(layers["room"]) / soundscape.RATE, 3), ends[-1])
+
     def test_hum_breaks_at_the_cut_and_nowhere_else(self):
         for name in ("porch", "stair"):  # their tones are all multiples of the mains and leave its turn alone
             score = tomllib.loads((SCORES[0].parent / f"{name}.toml").read_text("utf-8"))

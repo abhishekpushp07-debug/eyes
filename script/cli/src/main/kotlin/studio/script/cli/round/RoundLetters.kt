@@ -26,6 +26,8 @@ internal data class LastRound(
 internal class RoundLetters(
     private val round: Round,
     private val book: PanelBook,
+    /** The language of the title. The app speaks it to everybody, in whatever language he was written to. */
+    private val spoken: String?,
     private val last: LastRound = LastRound(),
     /** Where the app is, when the store gives it out. Without it the owner sends the file. */
     private val link: String? = null,
@@ -49,7 +51,6 @@ internal class RoundLetters(
     }
 
     private fun values(guest: PanelGuest): Map<String, String> {
-        val app = Words.of(guest.language.tag)
         // Whoever writes Hindi in Latin letters says the English months.
         val locale = Locale.forLanguageTag(if (guest.language == PanelLanguage.HINDI) "hi" else "en")
         val day =
@@ -62,8 +63,9 @@ internal class RoundLetters(
             "count" to "${last.changed}",
             "link" to link.orEmpty(),
             "day" to day.format(DateTimeFormatter.ofPattern("d MMMM uuuu", locale)),
-            "page" to app.text(P57PageWords.PAGE_HEAD),
-            "leave" to app.text(P57PageWords.LEAVE_NAME),
+            // The settings belong to no title, and what belongs to none is English.
+            "page" to Words.of(null).text(P57PageWords.PAGE_HEAD),
+            "leave" to Words.of(spoken).text(P57PageWords.LEAVE_NAME),
         )
     }
 

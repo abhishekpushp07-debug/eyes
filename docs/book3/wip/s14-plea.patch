@@ -1,0 +1,632 @@
+Base: the head of book3/s14 with P71.11 and P71.12 (30 December, 12:53 UTC). P70.19, the plea, first half: the engine names the papers to be signed (SittingView.Move.drafts), the compiler wants one paper for each option (MoveRules.plea), and P70WordsTest's half in surfaces (HearingButtonsTest: no word on a button is cut). Lint clean, NEVER compiled, never ran.
+First: tools/book3/p.sh :engine:test --tests '*PleaPapersTest' --tests '*RecordMarksTest' :script:compiler:test --tests '*PleaCheckTest' --tests '*SittingCheckTest'
+Then the screen: during a plea the table holds the drafts alone, "All papers" is not there, and openPaper has the signature line of P71.17 (statement/SignatureLine.kt) as the last thing INSIDE its scroll instead of the two buttons: so nobody signs what he has not read to its end, by eye or by ear, without a rule of its own. No drafts: asked in words as today. p70 needs two papers (+ P08, + P09) before "Which paper do you sign?".
+
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+index c1e4c4471..45467c8e1 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+@@ -1,5 +1,7 @@
+ package studio.engine.sitting
+ 
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.paper.WrittenPaper
+ import studio.engine.session.SessionState
+@@ -14,6 +16,7 @@ import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
+ import studio.script.model.story.Sitting
+ import studio.script.model.story.Sittings
+ import studio.script.model.story.places
+@@ -147,7 +150,14 @@ internal class SittingReading(
+         val tool = frame.interaction?.takeIf { it.present == Presentation.TOOL }
+         return listOfNotNull(tool, frame.window, frame.interaction)
+             .firstNotNullOfOrNull { open -> entry.moves.firstOrNull { it.ask == open.index } }
+-            ?.let { SittingView.Move(it.ask, it.kind, it.voices, book.pack.silence(it.ask)) }
++            ?.let { SittingView.Move(it.ask, it.kind, it.voices, book.pack.silence(it.ask), drafts(it.ask)) }
++    }
++
++    /** One paper for each option, or none at all: then the question is asked in words, like every other one. */
++    private fun drafts(ask: Int): PersistentList<Target> {
++        val question = book.pack.interactions[ask].takeIf { it.tool == PLEA } ?: return persistentListOf()
++        val papers = question.options.mapNotNull { it.targets.singleOrNull()?.takeIf(names::holds) }
++        return if (papers.size == question.options.size) papers.toPersistentList() else persistentListOf()
+     }
+ 
+     private fun outcome(): String? {
+@@ -174,6 +184,8 @@ internal class SittingReading(
+     }
+ }
+ 
++private const val PLEA = "plea"
++
+ /** The player's answers to a question in order, also one whose place is not on the screen yet. */
+ internal fun SessionState.answers(ask: Int): List<Answered> =
+     view.raw.pending
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingView.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingView.kt
+index 5d260f503..6f6979578 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingView.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingView.kt
+@@ -53,6 +53,8 @@ public class SittingView internal constructor(
+         public val voices: Int,
+         /** The option that is taken when nobody says anything. */
+         public val silence: Int?,
++        /** The papers that lie before him to be signed, in the order of the question. What each of them brings is not said. */
++        public val drafts: PersistentList<Target>,
+     )
+ 
+     /** [left] counts story minutes down to the moment the person must be let go or brought before the bench. */
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt b/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
+index 0cf8a7dad..f43d58d8d 100644
+--- a/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
++++ b/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
+@@ -27,16 +27,19 @@ private val claims = mapOf(closed to "closed at six", nobody to "Nobody came", h
+ internal fun move(kind: MoveKind): Sitting.Move = Sitting.Move(line(ANY), kind)
+ 
+ /** One question of the hearing, with the writer's notes for it. */
++@Suppress("LongParameterList")
+ internal data class Round(
+     val move: Sitting.Move,
+     val options: List<OptionDef>,
+     val note: Map<String, JsonPrimitive> = emptyMap(),
+     val resolution: Resolution = Resolution.COMMIT,
+     val next: Op.Say = says(chair, "Go on."),
++    /** The papers lie before him, and he writes his name under one. Without it a plea is asked in words. */
++    val signed: Boolean = false,
+ ) {
+     private val tool =
+         move.kind
+-            .takeIf { it == MoveKind.EXHIBIT || it == MoveKind.CHAIN }
++            .takeIf { it == MoveKind.EXHIBIT || it == MoveKind.CHAIN || signed }
+             ?.name
+             ?.lowercase()
+     private val present = if (tool == null) Presentation.CARD else Presentation.TOOL
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/PleaPapersTest.kt b/engine/src/test/kotlin/studio/engine/sitting/PleaPapersTest.kt
+new file mode 100644
+index 000000000..d6104499f
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/sitting/PleaPapersTest.kt
+@@ -0,0 +1,55 @@
++package studio.engine.sitting
++
++import studio.engine.vm.Input
++import studio.kernel.AssetId
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.story.Sitting.MoveKind
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/** A plea with papers: they lie before him in the order of the question, and he writes his name under one of them. */
++internal class PleaPapersTest {
++    private val papers = listOf(Target.File(slip), Target.File(register))
++
++    private fun plea(
++        targets: List<Target?>,
++        signed: Boolean = true,
++    ) = Round(
++        move(MoveKind.PLEA),
++        targets.mapIndexed { at, paper -> OptionDef("Paper $at", targets = listOfNotNull(paper)) },
++        signed = signed,
++    )
++
++    private fun Room.drafts() = assertNotNull(view()?.move).drafts
++
++    @Test
++    fun thePapersLieThereInTheOrderOfTheQuestion() {
++        assertEquals<List<Target>>(papers, hearing(plea(papers)).drafts())
++        assertEquals<List<Target>>(papers.reversed(), hearing(plea(papers.reversed())).drafts())
++    }
++
++    /** Half a table would hide a way out from him. Then it is asked in words. */
++    @Test
++    fun oneThatIsNotThereLeavesNone() {
++        assertEquals(emptyList(), hearing(plea(papers + null)).drafts())
++        assertEquals(emptyList(), hearing(plea(papers + Target.File(AssetId("elsewhere")))).drafts())
++        assertEquals(emptyList(), hearing(plea(papers, signed = false)).drafts())
++        val exhibit = Round(move(MoveKind.EXHIBIT), papers.map { OptionDef("$it", targets = listOf(it)) })
++        assertEquals(emptyList(), hearing(exhibit).drafts(), "What he may show is his secret and not the table's")
++    }
++
++    @Test
++    fun hisNameUnderAPaperIsTheAnswer() {
++        val room = hearing(plea(papers))
++        room.play(Input.Submit(FIRST, papers.last()))
++        assertEquals(listOf("|Register"), room.marks())
++        assertNull(room.view()?.move)
++    }
++
++    private companion object {
++        const val FIRST = 0
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
+index dbcfb0691..bdc6bae5a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
+@@ -44,8 +44,7 @@ internal class MoveRules(
+             },
+             table(question)?.let { fault(".kind", it) },
+             objection(question)?.let { fault("", "An objection. $it") },
+-            fault("", "A plea offers only one paper. Give the question a second option")
+-                .takeIf { move.kind == MoveKind.PLEA && question.options.size < PAIR },
++            plea(question)?.let { fault("", it) },
+             fault("", "A chain needs voices = 2 or more").takeIf { move.kind == MoveKind.CHAIN && move.voices < PAIR },
+             fault(".at", "$PASSED Put a question or a line of his own before it").takeIf { passesBy(question) },
+         ) + options(question) + papers(ask, question) + secrets(question)
+@@ -63,6 +62,49 @@ internal class MoveRules(
+         }
+     }
+ 
++    /** Whoever signs has read. So each option is a paper of its own, and a table holds no more than he can take in his hand. */
++    private fun plea(question: InteractionDef): String? {
++        val signed = question.tool == MoveKind.PLEA.word()
++        if (move.kind !=
++            MoveKind.PLEA
++        ) {
++            return "This question asks for a name on a paper. Write kind = \"plea\"".takeIf { signed }
++        }
++        val papers =
++            question.options.map {
++                it.targets.singleOrNull()?.takeIf { paper ->
++                    paper is Target.Pin ||
++                        paper is Target.File
++                }
++            }
++        val bare = papers.indexOf(null)
++        return when {
++            question.options.size < PAIR -> {
++                "A plea offers only one paper. Give the question a second option"
++            }
++
++            !signed -> {
++                null
++            }
++
++            bare in papers.indices -> {
++                "\"${question.options[bare].label}\" is no paper that he could sign. Give this option one: targets = ['pin(P08)']"
++            }
++
++            papers.distinct().size < papers.size -> {
++                "Two options are the same paper. Give each its own"
++            }
++
++            papers.size > SHEETS -> {
++                "${papers.size} papers are too many for one table. Leave $SHEETS at most"
++            }
++
++            else -> {
++                null
++            }
++        }
++    }
++
+     /** The breath between question and answer needs an end, and what happens when nobody speaks. */
+     private fun objection(question: InteractionDef): String? {
+         val button = question.tool == MoveKind.OBJECTION.word()
+@@ -183,6 +225,7 @@ internal class MoveRules(
+     private companion object {
+         const val PAIR = 2
+         const val NEXT = 1
++        const val SHEETS = 4
+         const val UNOPENED = "No file opens the old chat it stands in. Give files.toml a [[file]] with thread"
+         const val PASSED =
+             "This question can never be answered: the story runs on to its until without waiting for the player."
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PleaCheckTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PleaCheckTest.kt
+new file mode 100644
+index 000000000..e65e0ce57
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PleaCheckTest.kt
+@@ -0,0 +1,50 @@
++package studio.script.compiler
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** What he signs: a paper he can read to its end, one for each option of the question. */
++internal class PleaCheckTest : SittingRig() {
++    /** With the tool he reads each paper to its end and writes his name under one of them, so each has to be there. */
++    @Test
++    fun whatHeSignsIsAPaper() {
++        val given = "* Kit: \"Sign, please.\"" to "$SHORT\n$CAREFUL\n* Kit: \"Sign, please.\""
++        val question = "[[choice]]\nat = \"Which paper\"\npresent = \"tool\"\ntool = \"plea\"\n"
++
++        fun signed(vararg papers: String) =
++            "[sittings.first]" to
++                question +
++                listOf("The short", "The careful").zip(papers) { at, paper -> option(at, paper) }.joinToString("") +
++                "\n[sittings.first]"
++
++        assertEquals(emptyList(), problems(given, signed("pin(P08)", "pin(P09)")))
++        refused("\"The careful one\" is no paper", given, signed("pin(P08)"), line = "Which paper")
++        refused("\"The short one\" is no paper", given, signed("text(\"short\")", "pin(P09)"), line = "Which paper")
++        refused("Two options are the same paper", given, signed("pin(P08)", "pin(P08)"), line = "Which paper")
++        val other = "sign?\", kind = \"plea\"" to "sign?\", kind = \"question\""
++        refused("asks for a name on a paper", given, signed("pin(P08)", "pin(P09)"), other, line = "Which paper")
++        val lines = more.joinToString("") { "- [ok] Paper $it => Kit nods.\n" }
++        val bound = more.joinToString("") { option("Paper $it", "pin(P$it)") }
++        val grants = more.joinToString("") { "+ P$it | Paper $it | One line.\n" }
++        refused(
++            "5 papers are too many",
++            "* Kit: \"Sign, please.\"" to "$SHORT\n$CAREFUL\n$grants* Kit: \"Sign, please.\"",
++            "- [ok] The careful one => Kit nods.\n" to "- [ok] The careful one => Kit nods.\n$lines",
++            "[sittings.first]" to
++                question + option("The short", "pin(P08)") + option("The careful", "pin(P09)") + bound +
++                "\n[sittings.first]",
++            line = "Which paper",
++        )
++    }
++
++    private fun option(
++        at: String,
++        paper: String,
++    ) = "[[choice.option]]\nat = \"$at\"\ntargets = ['$paper']\n"
++
++    private companion object {
++        const val SHORT = "+ P08 | Short request | Strike the whole charge."
++        const val CAREFUL = "+ P09 | Careful request | Cut it to the value on the label."
++        val more = listOf("A", "B", "C")
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SittingCheckTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SittingCheckTest.kt
+index 5c2bb6030..86794836b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/SittingCheckTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SittingCheckTest.kt
+@@ -1,7 +1,5 @@
+ package studio.script.compiler
+ 
+-import org.junit.Rule
+-import org.junit.rules.TemporaryFolder
+ import studio.kernel.PinId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+@@ -14,36 +12,8 @@ import studio.testkit.Fixtures
+ import kotlin.test.Test
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+-import kotlin.test.assertNotNull
+-
+-internal class SittingCheckTest {
+-    @get:Rule
+-    val temp = TemporaryFolder()
+-
+-    /** One change to the good episode, wherever its words stand. */
+-    private fun changed(vararg changes: Pair<String, String>): Room {
+-        for ((old, _) in changes) assertContains(STORY + BINDING, old)
+-
+-        fun String.with() = changes.fold(this) { text, (old, new) -> text.replace(old, new) }
+-        return Room.of(temp.newFolder().toPath(), STORY.with(), BINDING.with())
+-    }
+-
+-    private fun problems(vararg changes: Pair<String, String>): List<Problem> = changed(*changes).problems
+-
+-    /** The one problem, at the line that holds [line]. */
+-    private fun refused(
+-        sentence: String,
+-        vararg changes: Pair<String, String>,
+-        line: String = changes.first().second,
+-        code: ProblemCode = ProblemCode.BIND_SITTING_INVALID,
+-    ) {
+-        val problem = problems(*changes).single()
+-        assertContains(problem.message, sentence)
+-        assertEquals(code to Severity.ERROR, problem.code to problem.severity)
+-        val text = changes.fold(BINDING) { text, (old, new) -> text.replace(old, new) }
+-        assertContains(text.lines()[assertNotNull(problem.ref).line.dec()], line)
+-    }
+ 
++internal class SittingCheckTest : SittingRig() {
+     @Test
+     fun aGoodSittingPassesWithoutAWord() {
+         assertEquals(emptyList(), problems())
+@@ -226,75 +196,5 @@ internal class SittingCheckTest {
+                 "- [ok] Let her => Nell says that it was dark. {PASSED}"
+         const val UNTIL = "until = 'event(\"The bench rises\")'"
+         const val ASKED = "pin(P01))'"
+-        val STORY =
+-            """
+-            = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
+-            + P01 | Receipt | Stamped at noon.
+-            * All rise
+-            @ Nell
+-            10:02 Nell: I closed at noon.
+-            ? What do you show?
+-            - [ok] The receipt => Nell reads it twice. {SHOWN}
+-            - [x] The door => Nell waits.
+-            10:03 Nell: The light was off.
+-            ? She breathes in. Do you let her answer?
+-            - [ok] Object => Kit nods.
+-            - [ok] Let her => Nell says that it was dark. {PASSED}
+-            * Kit: "Go on."
+-            10:04 Nell: I left at ten.
+-            * Kit: "Sign, please."
+-            ? Which paper do you sign?
+-            - [ok] The short one => Kit writes. {SIGNED}
+-            - [ok] The careful one => Kit nods.
+-            % IF SHOWN+SIGNED | Won
+-            * Kit: "It stands."
+-            % END
+-            % IF PASSED | Lost
+-            * Kit: "It was dark, she says."
+-            % END
+-            * The bench rises
+-            * The door closes
+-            ! 10:09 · Chats · One new message.
+-            """.trimIndent()
+-        val BINDING =
+-            """
+-            [[choice]]
+-            at = "What do you show?"
+-            tool = "exhibit"
+-            present = "tool"
+-            resolve = "optional"
+-            until = 'event("Kit: "Go on")'
+-            [[choice.claim]]
+-            id = "shut"
+-            from = 'message(nell, "I closed")'
+-            [[choice.option]]
+-            at = "The receipt"
+-            targets = ['against(shut, pin(P01))']
+-            [[choice]]
+-            at = "She breathes in"
+-            deadline = 8
+-            [[choice.option]]
+-            at = "Let her"
+-            onTimeout = true
+-
+-            [sittings.first]
+-            kind = "hearing"
+-            name = "First"
+-            from = 'event("All rise")'
+-            until = 'event("The bench rises")'
+-            voices = { P01 = "kit" }
+-            seats = [{ who = "kit", role = "Chair", side = "bench" }]
+-            floors = [{ from = 'message(nell, "I closed")', who = "kit" }]
+-            degrees = [
+-              { id = "lost", words = "Lost.", when = "PASSED" },
+-              { id = "won", words = "Won.", when = "SHOWN+SIGNED" },
+-              { id = "open", words = "Put off." },
+-            ]
+-            moves = [
+-              { at = "What do you show?", kind = "exhibit", answers = [{ option = "The door", by = "kit", item = "pin(P01)" }] },
+-              { at = "She breathes in", kind = "objection", strikes = ["Object"] },
+-              { at = "Which paper do you sign?", kind = "plea" },
+-            ]
+-            """.trimIndent()
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SittingRig.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SittingRig.kt
+new file mode 100644
+index 000000000..51c818463
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SittingRig.kt
+@@ -0,0 +1,113 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** A dull sitting with nothing wrong in it, and one thing changed at a time. */
++internal abstract class SittingRig {
++    @get:Rule
++    val temp = TemporaryFolder()
++
++    /** One change to the good episode, wherever its words stand. */
++    protected fun changed(vararg changes: Pair<String, String>): Room {
++        for ((old, _) in changes) assertContains(STORY + BINDING, old)
++
++        fun String.with() = changes.fold(this) { text, (old, new) -> text.replace(old, new) }
++        return Room.of(temp.newFolder().toPath(), STORY.with(), BINDING.with())
++    }
++
++    protected fun problems(vararg changes: Pair<String, String>): List<Problem> = changed(*changes).problems
++
++    /** The one problem, at the line that holds [line]. */
++    protected fun refused(
++        sentence: String,
++        vararg changes: Pair<String, String>,
++        line: String = changes.first().second,
++        code: ProblemCode = ProblemCode.BIND_SITTING_INVALID,
++    ) {
++        val problem = problems(*changes).single()
++        assertContains(problem.message, sentence)
++        assertEquals(code to Severity.ERROR, problem.code to problem.severity)
++        val text = changes.fold(BINDING) { text, (old, new) -> text.replace(old, new) }
++        assertContains(text.lines()[assertNotNull(problem.ref).line.dec()], line)
++    }
++
++    protected companion object {
++        val STORY =
++            """
++            = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
++            + P01 | Receipt | Stamped at noon.
++            * All rise
++            @ Nell
++            10:02 Nell: I closed at noon.
++            ? What do you show?
++            - [ok] The receipt => Nell reads it twice. {SHOWN}
++            - [x] The door => Nell waits.
++            10:03 Nell: The light was off.
++            ? She breathes in. Do you let her answer?
++            - [ok] Object => Kit nods.
++            - [ok] Let her => Nell says that it was dark. {PASSED}
++            * Kit: "Go on."
++            10:04 Nell: I left at ten.
++            * Kit: "Sign, please."
++            ? Which paper do you sign?
++            - [ok] The short one => Kit writes. {SIGNED}
++            - [ok] The careful one => Kit nods.
++            % IF SHOWN+SIGNED | Won
++            * Kit: "It stands."
++            % END
++            % IF PASSED | Lost
++            * Kit: "It was dark, she says."
++            % END
++            * The bench rises
++            * The door closes
++            ! 10:09 · Chats · One new message.
++            """.trimIndent()
++        val BINDING =
++            """
++            [[choice]]
++            at = "What do you show?"
++            tool = "exhibit"
++            present = "tool"
++            resolve = "optional"
++            until = 'event("Kit: "Go on")'
++            [[choice.claim]]
++            id = "shut"
++            from = 'message(nell, "I closed")'
++            [[choice.option]]
++            at = "The receipt"
++            targets = ['against(shut, pin(P01))']
++            [[choice]]
++            at = "She breathes in"
++            deadline = 8
++            [[choice.option]]
++            at = "Let her"
++            onTimeout = true
++
++            [sittings.first]
++            kind = "hearing"
++            name = "First"
++            from = 'event("All rise")'
++            until = 'event("The bench rises")'
++            voices = { P01 = "kit" }
++            seats = [{ who = "kit", role = "Chair", side = "bench" }]
++            floors = [{ from = 'message(nell, "I closed")', who = "kit" }]
++            degrees = [
++              { id = "lost", words = "Lost.", when = "PASSED" },
++              { id = "won", words = "Won.", when = "SHOWN+SIGNED" },
++              { id = "open", words = "Put off." },
++            ]
++            moves = [
++              { at = "What do you show?", kind = "exhibit", answers = [{ option = "The door", by = "kit", item = "pin(P01)" }] },
++              { at = "She breathes in", kind = "objection", strikes = ["Object"] },
++              { at = "Which paper do you sign?", kind = "plea" },
++            ]
++            """.trimIndent()
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HearingButtonsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HearingButtonsTest.kt
+new file mode 100644
+index 000000000..2fe633671
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/HearingButtonsTest.kt
+@@ -0,0 +1,105 @@
++package studio.surfaces
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.MonotonicFrameClock
++import androidx.compose.runtime.remember
++import androidx.compose.ui.text.TextLayoutResult
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.runBlocking
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.hearing.Breath
++import studio.surfaces.hearing.BreathTime
++import studio.surfaces.hearing.Chain
++import studio.surfaces.hearing.HearingActs
++import studio.surfaces.hearing.HearingState
++import studio.surfaces.hearing.RecordSheet
++import studio.surfaces.hearing.hearing
++import studio.ui.kit.components.LocalTextLayoutAudit
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** What stands on a button of the room can be read there: on the narrow phone, with large letters, in each language. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class HearingButtonsTest {
++    @Test
++    fun noWordOnAButtonIsCut() {
++        for (words in HearingWords.entries) {
++            val written = mutableMapOf<String, TextLayoutResult>()
++            for (scene in listOf<@Composable () -> Unit>({ inHisHand() }, { onTheTable() }, { inOneBreath() })) {
++                spokenScreen({
++                    hearingDesk(words) {
++                        smallPhone {
++                            CompositionLocalProvider(
++                                LocalTextLayoutAudit provides { written[it.layoutInput.text.text] = it },
++                            ) { scene() }
++                        }
++                    }
++                }) { assertTrue(nodes().isNotEmpty()) }
++            }
++            for (key in BUTTONS) {
++                val word = words.lexicon.text(key)
++                val shown = assertNotNull(written[word], "$key stands on no button")
++                assertFalse(shown.hasVisualOverflow, "'$word' is cut")
++                val breaks = (0 until shown.lineCount.dec()).map { shown.getLineEnd(it) }
++                assertTrue(breaks.all { word[it.dec()].isWhitespace() }, "'$word' breaks inside a word")
++            }
++        }
++    }
++
++    @Composable
++    private fun inHisHand() = room { table.pull("book") }
++
++    @Composable
++    private fun onTheTable() = room { chain = Chain(PAIR) }
++
++    @Composable
++    private fun inOneBreath() = room(breath = true) {}
++
++    @Composable
++    private fun room(
++        breath: Boolean = false,
++        before: HearingState.() -> Unit,
++    ) {
++        val state =
++            remember {
++                HearingState(lines.size).apply {
++                    table.has(papers)
++                    pen.stopped = true
++                    before()
++                }
++            }
++        val sheet =
++            remember {
++                val moments = generateSequence(START) { LATER }.iterator()
++                val pause = Breath(BreathTime(LATER, untimed = true), moments::next) {}
++                runBlocking(AtOnce) { pause.run() }
++                RecordSheet(TITLE, lines.toPersistentList(), asked = lines.size, breath = pause.takeIf { breath })
++            }
++        hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
++    }
++
++    private object AtOnce : MonotonicFrameClock {
++        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R = onFrame(START)
++    }
++
++    private companion object {
++        const val PAIR = 2
++        const val START = 0L
++        const val LATER = 1_000L
++        val BUTTONS =
++            listOf(
++                "hearing.paper.back",
++                "hearing.paper.lay",
++                "hearing.table.all",
++                "hearing.breath.object",
++                "hearing.breath.pass",
++                "hearing.chain.place",
++            )
++    }
++}
