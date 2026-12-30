@@ -154,3 +154,26 @@ class Review(unittest.TestCase):
         self.assertIn("Pair with a · owed", html)
         self.assertNotIn("Outside regions", html)
         self.assertNotIn("no visible change", html)
+
+    def test_budget_uses_original_dimensions_before_thumbnail(self):
+        self.manifest.write_text(json.dumps([self.rows[2]]))
+        path = self.manifest.parent / 'assets/img/e1/d.webp'
+        for size, verdict in [((2048, 32), 'within'), ((2049, 32), 'over'), ((32, 2049), 'over')]:
+            with self.subTest(size=size):
+                Image.new('RGB', size).save(path, lossless=True)
+                self.assertLess(path.stat().st_size, 450000)
+                result = self.invoke()
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn(f'{size[0]} × {size[1]} px (max side 2048) · {verdict} budget',
+                              self.page.read_text())
+
+    def test_byte_excess_still_fails_at_allowed_dimensions(self):
+        self.manifest.write_text(json.dumps([self.rows[2]]))
+        path = self.manifest.parent / 'assets/img/e1/d.webp'
+        # Deterministic pixel noise keeps both dimensions under the cap.
+        image = Image.frombytes('RGB', (512, 512), hashlib.shake_256(b'tile').digest(512 * 512 * 3))
+        image.save(path, lossless=True)
+        self.assertGreater(path.stat().st_size, 450000)
+        result = self.invoke()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('512 × 512 px (max side 2048) · over budget', self.page.read_text())

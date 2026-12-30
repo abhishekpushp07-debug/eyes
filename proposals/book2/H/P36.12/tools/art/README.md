@@ -34,3 +34,8 @@ verdict. Each line gives the largest connected edit in that region.
 The outside line flags unmarked edits at or above the same threshold.
 Bounds are original first-image pixels with the right and bottom excluded.
 An owed pair has no measurements. Thresholds await owner calibration.
+
+Check the dimensions beside the byte count before approving the sheet.
+A 2049 × 32 solid WebP fits the byte cap but exceeds the longest side.
+The sheet now shows over budget even when the thumbnail looks small.
+The test command above covers both orientations and a larger file under the pixel limit.

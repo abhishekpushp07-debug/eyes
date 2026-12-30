@@ -130,8 +130,10 @@ def sheet(title, episode, output=None, expected_lock=None):
                     source = " · ".join(map(escape, credits))
             if expected_lock and source == "Unverified provenance":
                 raise ValueError(f"{name}: check the image bytes and credits before review")
-            status = "over budget" if len(data) > 450000 else "within budget"
-            info = f"{len(data)} / 450000 bytes · {status}<p>{source}</p>"
+            over = len(data) > 450000 or max(image.size) > 2048
+            status = "over budget" if over else "within budget"
+            info = (f"{len(data)} / 450000 bytes · {image.width} × {image.height} px "
+                    f"(max side 2048) · {status}<p>{source}</p>")
             if row.get("depth"):
                 info += tilt(image, assets / (name + ".depth.png"))
         report = None
