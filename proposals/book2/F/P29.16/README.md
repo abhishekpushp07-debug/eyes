@@ -29,6 +29,10 @@ While `accepts` runs, a second tap on that visit is ignored. A veto or exception
 only if the visit is still current. A new visit owns its own guard and strip immediately, even if the old
 callback returns true and both headings and row labels match. The old callback cannot reopen the prior visit.
 
+The navigation callback may show the same page again before the first tap returns.
+PersonNamingTest first taps a held call, then opens the other messenger and reopens the page
+inside the callback. Only the replacement visit can route back, even after the old visit closes again.
+
 To reproduce the old stale tap, retain a callback for the first thread, reopen the same page instance and invoke the old callback. Previously the old page accepted its own row. `reopeningTheSamePageRevokesBothTheOldTapAndItsDisposal` now checks that only the new visit opens the second thread, exactly once.
 
 From the checkout root use JDK 21 and LIB and SERIAL as in P29.04. Run `bash proposals/book2/F/P29.16/check.sh`.

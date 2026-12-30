@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.info.PersonPage.Call
 import studio.apps.chat.info.PersonPage.Host
 import studio.apps.chat.info.PersonPage.Named
 import studio.apps.chat.info.PersonPage.Person
@@ -170,6 +171,38 @@ class PersonNamingTest {
         visit.open(page.rows.last())
         visit.open(page.rows.last())
         assertEquals(listOf<Pair<AppId, ChatRoute>>(AppId("b") to ChatRoute.Thread(sms)), taps)
+    }
+
+    @Test fun navigationCanReopenTheSamePageBeforeTheFirstTapReturns() {
+        val view = Visible(cast, direct, AppId("calls"), listOf(Call(peer, "one", "C")))
+        val page = assertNotNull(view.conversation(chat) { it.masked })
+        val taps = mutableListOf<Pair<AppId, ChatRoute>>()
+        lateinit var host: Host
+        lateinit var previous: Host.Visit
+        lateinit var current: Host.Visit
+        host = Host { app, route ->
+            taps.add(app to route)
+            if (taps.size == 1) {
+                assertTrue(assertNotNull(previous.strip).buttons.isEmpty())
+                current = assertNotNull(host.show(page, policy) { true })
+            }
+        }
+        previous = assertNotNull(host.show(page, policy) {
+            assertEquals(AppId("b"), it.app)
+            true
+        })
+        previous.open(page.rows.last()) // A held call cannot consume the visit or reach validation.
+        previous.open(page.rows[1])
+        previous.close()
+        previous.open(page.rows.first())
+        val fresh = assertNotNull(current.strip)
+        assertTrue(fresh.enabled)
+        current.open(page.rows.first())
+        assertFalse(fresh.enabled)
+        assertEquals(listOf<Pair<AppId, ChatRoute>>(
+            AppId("b") to ChatRoute.Thread(sms),
+            AppId("a") to ChatRoute.Thread(chat),
+        ), taps)
     }
 
     @Test fun replacementDuringAcceptanceOwnsItsStripAndTheNewTargetEvenWithTheSameLabels() {
