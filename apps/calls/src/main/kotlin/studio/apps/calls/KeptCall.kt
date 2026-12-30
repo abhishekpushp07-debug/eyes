@@ -34,6 +34,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.kit.tokens.TypeTokens
 
 private const val TIME_WIDTH = 48
 private const val FIRST = 0
@@ -138,7 +139,8 @@ private fun keptLine(
         Row(
             Modifier.weight(LIT).padding(vertical = space.space8).clearAndSetSemantics { contentDescription = spoken },
         ) {
-            Text(time, Modifier.width(TIME_WIDTH.dp), Studio.type.meta, Studio.colors.onSurfaceLow)
+            val column = TIME_WIDTH.dp * Studio.type.meta.grown(TypeTokens.Default.meta).coerceAtLeast(LIT)
+            Text(time, Modifier.width(column), Studio.type.meta, Studio.colors.onSurfaceLow)
             Column {
                 if (speaker != null) Text(speaker, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
                 val color = if (line.mine) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
