@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import studio.kernel.*
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.*
 import studio.script.compiler.read.TomlSource
 import studio.script.compiler.resolve.*
 import studio.script.model.ir.*
@@ -19,7 +20,11 @@ internal class AnchorTest {
     private val say = Op.Say(ContactId("a"), Body.Text("ab"))
     private val ops = listOf(say, Op.Grant(PinId("a")), Op.Enter(OpContext.InThread(ThreadId("b"))), say)
     private val refs = listOf(first, other, at, at)
-    private val items = listOf(Item.Message(first, "11:00", "ab"), Item.Message(at, null, "ab"), Item.Event(other, "ev"))
+    private val items = listOf(
+        Item.Message("11:00", "a", "ab", false, first),
+        Item.Message("day", "b", "ab", false, at),
+        Item.Event("ev", other),
+    )
     private val contexts = mapOf(first to Context.InThread(ThreadId("a")), at to Context.InThread(ThreadId("b")))
 
     private fun bind(
@@ -43,26 +48,66 @@ internal class AnchorTest {
             assertEquals("BIND_VIEWING_SITE", bind("""message(b,"a")""", mapping = refs.take(3) + wrong)
                 .problemsOrEmpty().single().message)
         }
-        val duplicate = items + Item.Message(at, null, "ac")
+        val duplicate = items + Item.Message("day", "b", "ac", false, at)
         assertEquals("BIND_VIEWING_SITE", bind("""message(b,"a")""", duplicate).problemsOrEmpty().single().message)
     }
 
-    @Test fun invalidClockMustNotSelectAnUntimedMessage() {
+    @Test fun invalidClockMustNotSelectADatedMessage() {
         for (anchor in listOf("""message(b,99:99,"ab")""", """message(b,11:00,"ab")""", """message(b,"")""")) {
             val problem = bind(anchor).problemsOrEmpty().single()
             assertEquals("BIND_VIEWING_SITE", problem.message)
             assertEquals(SourceRef("paper.toml", 8), problem.ref)
         }
-        val timed = items.dropLast(2) + Item.Message(at, "11:00", "ab")
+        val timed = items.dropLast(2) + Item.Message("11:00", "b", "ab", false, at)
         assertEquals(setOf(3), bind("""message(b,11:00,"ab")""", timed).getOrNull()!!.cues.keys)
     }
 
     @Test fun eventRequiresCompleteSyntaxAndMatchingInstruction() {
-        val event = listOf(Item.Event(at, "ev"))
+        val event = listOf(Item.Event("ev", at))
         val sys = ops.dropLast(1) + Op.Sys(SysEvent("card"))
         assertEquals(setOf(3), bind("""event("ev")""", event, program = sys).getOrNull()!!.cues.keys)
         assertEquals("BIND_VIEWING_SITE", bind("""event("ev""", event, program = sys).problemsOrEmpty().single().message)
         assertEquals("BIND_VIEWING_SITE", bind("""event("ev")""", event).problemsOrEmpty().single().message)
         assertEquals("BIND_VIEWING_SITE", bind("""message(b,"ab")""", program = sys).problemsOrEmpty().single().message)
+    }
+
+    @Test fun bindTheDirectedMessageAndNeverItsSuppressedNeighbourOrSplitCaption() {
+        val hidden = at.copy(column = 7)
+        val archive = Item.Message("day", "b", "ab", false, hidden)
+        val live = Item.Message("day", "b", "ab", false, at)
+        val tree = SeasonTree(Resolved(contexts + (hidden to Context.InThread(ThreadId("history")))))
+        fun read(thread: String, split: Boolean = false, prior: Boolean = true): Outcome<WhileViewingBinding.Bound> {
+            val stage = JsonObject(mapOf(
+                "at" to JsonPrimitive("""message($thread,"ab")"""),
+                "whileViewing" to JsonPrimitive("pin(a)"),
+                "lockKeeps" to JsonPrimitive("true", false),
+            ))
+            TomlSource.input = TomlSource(JsonObject(mapOf("stage" to JsonArray(listOf(stage)))), mapOf("stage[0]" to 8))
+            val entry = Entry(BindingBlock(stage, SourceRef("paper.toml", 8)))
+            val overrides = Overrides(mapOf((if (thread == "b") at else hidden) to entry))
+            val target = if (split) live.copy(text = "ab [forwarded: copy]") else live
+            val anchors = Anchors(tree, SeasonEpisode(Ast(listOf(archive, target))))
+            val media = MediaTags.extract(target).value
+            // An archive message is present in Anchors but has neither an op nor a source-map entry.
+            val emitted = lowerMessage(target, ContactId("b"), media, null)
+            val mapping = refs.take(3) + emitted.map { at }
+            val timeline = PackTimeline(ops.take(3) + emitted, emptyList(), emptyList())
+                .direct(overrides, mapping, ContactId("a"))
+            assertEquals(if (split) 5 else 4, timeline.ops.size)
+            assertEquals(thread == "b", (timeline.ops[3] as Op.Say).meta.lockKeeps)
+            assertEquals(false, "stage.2" in timeline.direction)
+            val episode = LoweredEpisode(EpisodePack(timeline.ops), OpSourceMap(mapping))
+            return episode.readViewingStages(
+                Path.of("paper.toml"), anchors, mapOf(3 to WhileViewingBinding.Site(false, false, false, false)),
+                if (prior) setOf(0, 3) else setOf(3), setOf(1), emptyMap(),
+            )
+        }
+        assertEquals(listOf("pc=3 whileViewing=pin(a) fallback=20s"), read("b").getOrNull()?.coverage())
+        assertEquals("BIND_VIEWING_FIRST", read("b", prior = false).problemsOrEmpty().single().message)
+        for (result in listOf(read("history"), read("b", split = true))) {
+            val error = result.problemsOrEmpty().single()
+            assertEquals("BIND_VIEWING_SITE", error.message)
+            assertEquals(SourceRef("paper.toml", 8), error.ref)
+        }
     }
 }

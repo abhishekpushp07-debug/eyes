@@ -1,12 +1,5 @@
-package studio.script.compiler.ast
+package studio.script.compiler.parse
 
-import studio.kernel.PinId
-import studio.kernel.SourceRef
-
-sealed interface Item {
-    val ref: SourceRef
-    data class Message(override val ref: SourceRef, val time: String?, val text: String) : Item
-    data class Event(override val ref: SourceRef, val text: String) : Item
-    data class Pin(override val ref: SourceRef, val id: PinId) : Item
-    data class Choice(override val ref: SourceRef, val prompt: String) : Item
-}
+// Option parsing is outside the message and event binding fixture.
+class OptionKind
+class OptionResult

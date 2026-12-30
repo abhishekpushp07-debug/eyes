@@ -58,7 +58,15 @@ lowering, delivery guarantees and title coverage remain outside this test.
 Use readAnchoredViewingStages with Anchors and the corresponding main program and refs.
 Only message(thread, optional-clock, "prefix") and event("prefix") select deliveries.
 Run binding.sh with the same inputs as above. The pinned Anchors.kt runs against small
-AST and context fixtures, outside the proposed module. With an untimed message, try
+context fixtures, outside the proposed module. With a dated message, try
 99:99 then omit the clock. The first must fail at the stage header and the second
 must select the exact Say after Enter. Event anchors select Sys or Narrate only.
 No title, full lowering, or actual delivery guarantee is exercised here.
+
+Call loweredEpisode.readViewingStages with anchors and guaranteed facts from the same lowering.
+Run binding.sh as above. The test uses the pinned AST, MediaTags, lowerMessage,
+PackTimeline and direct with synthetic inputs. An archived neighbour at the preceding column
+has no emitted instruction. Select it and expect SITE. Select the live message and expect PC 3
+after Enter. Split it into a forward and caption and expect SITE even with only PC 3 guaranteed.
+The archive omission is supplied by the fixture. EpisodePack, overrides and unrelated interaction
+types are stand-ins. The test does not parse a title or prove production delivery guarantees.

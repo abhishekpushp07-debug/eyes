@@ -10,6 +10,7 @@ import studio.script.model.ir.ViewKind
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.bind.WhileViewingBinding as V
 import studio.script.model.ir.ViewKey
 
@@ -153,3 +154,15 @@ internal fun readAnchoredViewingStages(
         }
     }
 }
+
+/** Pair the directed timeline with its own source map. Never zip authored items with emitted ops. */
+internal fun LoweredEpisode.readViewingStages(
+    path: Path,
+    anchors: Anchors,
+    sites: Map<Int, V.Site>,
+    deliveries: Set<Int>,
+    committedPins: Set<Int>,
+    otherAccess: Map<ViewKey, Set<Int>>,
+): Outcome<V.Bound> = readAnchoredViewingStages(
+    path, anchors, pack.ops, sources.refs, sites, deliveries, committedPins, otherAccess,
+)
