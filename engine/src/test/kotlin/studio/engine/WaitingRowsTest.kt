@@ -27,7 +27,10 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
@@ -139,6 +142,26 @@ internal class WaitingRowsTest {
                 .activity.preview,
         )
     }
+
+    /** Taken back or not, it is a message on its way. And nobody waits for him in an old chat or in a call that is over. */
+    @Test
+    fun aDeletedMessageIsANumberAndASilentConversationNeverCalls() {
+        val gone = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(Item.Deleted(next)))))
+        val frame = pending.copy(view = RevealedWorld(gone, 1))
+        assertEquals(1, frame.unreadCount(chat.id))
+        assertFalse(frame.waitsIn(chat.id))
+        val call = screen.copy(notices = persistentListOf(notice.copy(sender = null, seq = null, preview = "")))
+        for (kind in ThreadKind.entries) {
+            val threads = world.cast.threads.map { if (it.id == chat.id) it.like(kind) else it }
+            val told = world.copy(cast = Cast(world.cast.contacts, threads))
+            val loud = kind !in setOf(ThreadKind.ARCHIVE, ThreadKind.CALL, ThreadKind.APP)
+            val state = before.copy(view = RevealedWorld(told, 1), director = call)
+            assertEquals(loud, state.waitsIn(chat.id), "$kind")
+            assertEquals(if (loud) 1 else 0, state.badge(listOf(chat.id)), "$kind")
+        }
+    }
+
+    private fun ThreadDef.like(kind: ThreadKind) = ThreadDef(id, written, kind, this.title, host, members, preexisting)
 
     @Test
     fun aWaitingDirectorRetainsTypingOnlyForTheOpenThread() {
