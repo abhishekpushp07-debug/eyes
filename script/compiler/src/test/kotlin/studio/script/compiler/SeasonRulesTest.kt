@@ -194,6 +194,17 @@ internal class SeasonRulesTest {
         assertContains(broken.message, "IndexOutOfBounds")
     }
 
+    /** Somebody has begun his rule and not ended it. That is told, and what the others find is told too. */
+    @Test
+    fun aRuleThatIsStillToBeWrittenStopsNobodyElses() {
+        val here = SourceRef("e1.story", 4)
+        val begun = SeasonCheck { TODO("the rest of the rule") }
+        val speaks = SeasonCheck { listOf(invalid(here, "read")) }
+        val problems = finish(title(null), SeasonRules(listOf(begun, speaks), emptyList())).single().problems
+        assertTrue(problems.any { it.ref == here && it.message == "read" })
+        assertContains(problems.single { it.code == ProblemCode.STORY_RULE_FAILED }.message, "NotImplementedError")
+    }
+
     @Test
     fun aTableThatIsWorkedOutStandsBesideTheWrittenOnes() {
         val made = Shelf("made", StoryLine(SeasonId("s1"), 2, 0))
