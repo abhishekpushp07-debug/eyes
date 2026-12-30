@@ -94,7 +94,8 @@ internal class NightPlan(
 
     fun of(quiet: Quiet): Quiet? = between(of(quiet.after), of(quiet.before))
 
-    private fun between(
+    /** The silence that lies between these two. */
+    fun between(
         after: Thing?,
         before: Thing?,
     ): Quiet? = lanes.flatMap(PlannedLane::silences).firstOrNull { it.after === after && it.before === before }
@@ -134,6 +135,9 @@ internal class NightPlan(
 }
 
 private fun LaneFact.asPrinted(): LaneFact = copy(offset = EXACT)
+
+/** The same number for the same fact in every process and whichever clocks are turned. */
+internal val LaneFact.sign: Int get() = asPrinted().toString().hashCode()
 
 internal val StoryInstant.minutes: Double get() = epochMinute.toDouble()
 

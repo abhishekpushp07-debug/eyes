@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.paper.Composition
+import studio.engine.query.Timelines
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Outcome
@@ -78,6 +79,12 @@ public sealed interface Intent {
         val playback: Long,
         val question: Int,
         val things: PersistentList<Target>,
+    ) : Intent
+
+    /** How his hand lies on the line of a night, after every touch. What he sees and never a story action. */
+    public data class LeaveNight(
+        val playback: Long,
+        val night: Timelines.Hand,
     ) : Intent
 
     /** Words and the selected blank are view state, never a story action. */

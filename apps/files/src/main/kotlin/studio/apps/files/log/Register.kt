@@ -22,9 +22,11 @@ internal fun register(
     val words = Studio.lexicon
     val headers =
         persistentListOf(words.text(LexKeys.SEARCH_TIME), words.text(LexKeys.FILES_ENTRY)).addingAll(table.columns)
-    if (pack.isBook(content)) {
-        nightBook(hit.file.id, rows, headers, answers)
-    } else {
-        logScreen(hit.file.id, rows, LogFace(headers, table.kind), answers)
+    keepsRows(pack) {
+        if (pack.isBook(content)) {
+            nightBook(hit.file.id, rows, headers, answers)
+        } else {
+            logScreen(hit.file.id, rows, LogFace(headers, table.kind), answers)
+        }
     }
 }

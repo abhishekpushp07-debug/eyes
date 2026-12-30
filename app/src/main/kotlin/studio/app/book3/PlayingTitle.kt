@@ -9,6 +9,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.film.FilmPages
 import studio.surfaces.sessionCard
+import studio.surfaces.timeline.TimelineSurface
 import studio.ui.phone.plugin.SurfacePlugin
 
 /**
@@ -43,5 +44,10 @@ internal class PlayingTitle(
     /** One for the tool and the conversation, under every name, so both know where he left it. Null without a player. */
     val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) {
         first.let { if (it == null) P54Wiring.films(this) else it.films }
+    }
+
+    /** The night he lays out, one under every name. A question and the board of his evidence open the same one. */
+    val night: TimelineSurface by lazy(LazyThreadSafetyMode.NONE) {
+        first.let { if (it == null) P67Wiring.night(this) else it.night }
     }
 }

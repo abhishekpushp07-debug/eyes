@@ -106,7 +106,7 @@ internal class AbilitiesTest {
     fun aToolThatIsNotThereNeverHidesItsAnswers() {
         val limit = "missLimit = 3\n"
         val never = "optionPolicy = \"never\"\n"
-        for (tool in listOf("timeline", "radar", "serach")) {
+        for (tool in listOf("statement", "radar", "serach")) {
             for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
         }
         assertEquals(null, policy("search", limit))

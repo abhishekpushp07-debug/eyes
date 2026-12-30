@@ -8,12 +8,14 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.words.P53Words
 import studio.script.model.words.P61Words
+import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 
 private const val CHANNEL = "channel"
 private const val DEVICES = "devices"
 private const val LEAK = "leak"
+private const val TIMELINE = "timeline"
 
 /**
  * Words that can go more than one way stand in the composer of the conversation they were asked in, like every other reply.
@@ -54,5 +56,6 @@ internal fun ownToolName(kind: String): String? =
         CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
         DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
         LEAK -> Studio.lexicon.text(P61Words.LEAK_OPEN)
+        TIMELINE -> Studio.lexicon.text(P67Words.LAY_OUT)
         else -> null
     }

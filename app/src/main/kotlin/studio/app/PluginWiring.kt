@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import studio.app.book3.P67Wiring
 import studio.app.book3.PhaseWiring
 import studio.app.book3.PlayingTitle
 import studio.app.book3.phaseWirings
@@ -143,7 +144,7 @@ internal object PluginWiring {
                         at.owner,
                         title.manifest,
                         title.cast::groupInfoExcerpt,
-                        EvidenceReading(documentSource(at.owner, episode), signedPageSource()),
+                        EvidenceReading(documentSource(at.owner, episode), signedPageSource(), P67Wiring.board(at)),
                         groupInfoSource(title.cast),
                     ),
             )

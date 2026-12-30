@@ -42,6 +42,9 @@ public object P67Words {
     public const val KNOT: String = "timeline.knot"
     public const val SILENCE: String = "timeline.silence"
     public const val SPLIT: String = "timeline.split"
+
+    /** Something has come between the two ends of a silence that he had marked. */
+    public const val FILLED: String = "timeline.filled"
     public const val EMPTY: String = "timeline.empty"
     public const val AS_LIST: String = "timeline.list"
     public const val AS_LINE: String = "timeline.line"
@@ -118,6 +121,12 @@ public object P67Words {
                     "{time}: {one}, aur {other} bhi",
                     "{time}: {one}, और {other} भी",
                     "{time}: {one}, and {other} too",
+                ),
+            FILLED to
+                Line(
+                    "{length} khaali the. Ab yahan kuch hai.",
+                    "{length} ख़ाली थे। अब यहाँ कुछ है।",
+                    "{length} were bare. Now something stands here.",
                 ),
             EMPTY to
                 Line(

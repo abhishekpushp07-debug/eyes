@@ -187,6 +187,7 @@ private fun answerBar(
 ) {
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(shown, Modifier.weight(WHOLE), Studio.type.mono)
+        keepButton(target)
         val attach = if (target is LogRowTarget) LocalArgumentLinks.current?.offer(target) else null
         evidenceButton(attach, rememberAnswer(target, submit), preview, current)
     }

@@ -1,21 +1,44 @@
 package studio.surfaces.timeline
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.filterNotNull
 import studio.engine.query.Timelines
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PageBackHandler
+
+/** The night he lays himself. It is the same one with a question and without, as he left it. */
+public interface TimelineSurface : SurfacePlugin {
+    /**
+     * Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read, and
+     * for a message its line in the chat.
+     */
+    @Composable
+    public fun Night(open: (Target, Int?) -> Unit)
+}
+
+/** [coached] says whether the title shows a gesture once. Install one for each playback. */
+public fun timelineSurface(
+    session: TitleSession,
+    pack: EpisodePack,
+    coached: Boolean = true,
+): TimelineSurface = TimelinePlugin(session, Timelines.of(pack), coached)
 
 internal class TimelinePlugin(
     private val session: TitleSession,
@@ -23,7 +46,7 @@ internal class TimelinePlugin(
     coached: Boolean,
 ) : TimelineSurface {
     override val kind = "timeline"
-    private var book = NightBook(session.state.value.playback)
+    private var book = session.state.value.run { NightBook(playback, viewState.player.night) }
     private val coach = NightCoach(seen = !coached || kind in session.state.value.viewState.coached, ::coached)
     private val answer = timelines?.let { NightAnswer(session, it) { book } }
 
@@ -40,7 +63,7 @@ internal class TimelinePlugin(
     }
 
     @Composable
-    override fun Night(open: (Target) -> Unit) =
+    override fun Night(open: (Target, Int?) -> Unit) =
         laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
 
     @Composable
@@ -72,7 +95,23 @@ internal class TimelinePlugin(
         val open = remember(frame, words, held) { opened(frame, words, held) }
         val view = open.view
         if (view != null && !view.marks.holding.isEmpty) PageBackHandler { view.marks.touch(Touched.Empty) }
+        saved(open)
         nightTool(open, question, deeds)
+    }
+
+    /** What he has laid out is work, so it lies in the save of the title (decision 133) and goes wherever the phone goes. */
+    @Composable
+    private fun saved(book: NightBook) {
+        val leave = { night: Timelines.Hand -> session.intent(Intent.LeaveNight(book.playback, night)) }
+        LaunchedEffect(book) { snapshotFlow(book::hand).filterNotNull().collect(leave) }
+        // Where he looked last goes with him too.
+        DisposableEffect(book) { onDispose { book.hand()?.let(leave) } }
+    }
+
+    /** The book of a story that was begun again is another one, and nothing lies in it. */
+    private fun of(playback: Long): NightBook {
+        if (book.playback != playback) book = NightBook(playback, session.state.value.viewState.player.night)
+        return book
     }
 
     /**
@@ -84,7 +123,7 @@ internal class TimelinePlugin(
         words: Lexicon,
         held: Boolean,
     ): NightBook {
-        if (book.playback != frame.playback) book = NightBook(frame.playback)
+        val book = of(frame.playback)
         val board = timelines?.board(session, frame) ?: return book
         if (!held && session.state.value === frame) book.lay(board, words)
         return book

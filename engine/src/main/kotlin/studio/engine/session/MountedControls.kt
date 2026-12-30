@@ -40,6 +40,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
         is Intent.KeepOrder -> withOrder(intent)
         is Intent.NamePin -> withPinName(intent)
         is Intent.Lay -> withLaid(intent)
+        is Intent.LeaveNight -> withNight(intent)
         is Intent.Watch -> withWatched(intent)
         else -> withWriting(intent)
     }
@@ -49,6 +50,11 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
     if (intent.playback != playback || status != SessionStatus.PLAYING) return viewState
     if (intent.seq <= START || intent.seq > view.revealed || intent.seq in player.dismissedNotices) return viewState
     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
+}
+
+private fun SessionState.withNight(intent: Intent.LeaveNight): ViewState {
+    val same = intent.playback != playback || intent.night == viewState.player.night
+    return if (same) viewState else viewState.copy(player = viewState.player.copy(night = intent.night))
 }
 
 /** A post is opened once and for all. */

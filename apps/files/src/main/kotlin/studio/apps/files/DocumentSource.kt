@@ -43,7 +43,7 @@ public fun documentSource(
     }
 }
 
-private fun EpisodePack.matches(frame: SessionState): Boolean {
+internal fun EpisodePack.matches(frame: SessionState): Boolean {
     val active = frame.episode
     return active.title == header.title && active.season == header.season && active.episode == header.episode
 }

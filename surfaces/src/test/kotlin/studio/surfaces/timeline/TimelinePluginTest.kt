@@ -122,7 +122,7 @@ internal class TimelinePluginTest {
     @Test
     fun withoutAQuestionAThingOpensItsPaperAndTheNightStaysHis() {
         val opened = mutableListOf<Target>()
-        Glass().show({ if (open) plugin.Night { opened += it } }) {
+        Glass().show({ if (open) plugin.Night { source, _ -> opened += source } }) {
             press(RIGHT)
             press(LIST)
             press(BOTH)

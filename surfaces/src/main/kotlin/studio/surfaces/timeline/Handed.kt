@@ -25,7 +25,7 @@ internal fun List<Thing>.handed(): Handed? {
 /** What the tool does with what he holds. With a question he hands it in, without one a paper opens. */
 internal class NightDeeds(
     private val give: ((Handed) -> Unit)? = null,
-    private val open: ((Target) -> Unit)? = null,
+    private val open: ((Target, Int?) -> Unit)? = null,
 ) {
     fun of(
         handed: Handed?,
@@ -34,7 +34,7 @@ internal class NightDeeds(
         val one = things.singleOrNull()
         return when {
             give != null && handed != null -> NightDeed(P67Words.SHOW_THIS) { give(handed) }
-            open != null && one != null -> NightDeed(P67Words.OPEN) { open(one.fact.source) }
+            open != null && one != null -> NightDeed(P67Words.OPEN) { open(one.fact.source, one.note.line) }
             else -> null
         }
     }

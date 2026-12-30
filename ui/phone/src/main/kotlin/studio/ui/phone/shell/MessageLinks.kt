@@ -15,7 +15,7 @@ import studio.ui.phone.plugin.AppRoute
 
 /** A result can navigate only while its playback and the exact revealed row are still on this phone. */
 public class MessageLinks {
-    private enum class Origin { TOOL, CHAT, EVIDENCE }
+    private enum class Origin { TOOL, CHAT, EVIDENCE, PAGE }
 
     private var active: InstalledMount? = null
     private var navigate: ((ThreadId, Int, Origin) -> Unit)? = null
@@ -34,7 +34,11 @@ public class MessageLinks {
             if (origin == Origin.EVIDENCE && route.thread != thread) return@follow
             val parent = installation.routes.destination(OpContext.InApp(route.app)) ?: return@follow
             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
-            mount.controller.openChild(parent, route)
+            if (origin == Origin.PAGE) {
+                mount.controller.openOver(parent.copy(route = route))
+            } else {
+                mount.controller.openChild(parent, route)
+            }
         }
     }
 
@@ -69,6 +73,14 @@ public class MessageLinks {
         seq: Int,
     ) {
         navigate?.invoke(thread, seq, Origin.CHAT)
+    }
+
+    /** Back brings him to the page on which he touched it, not to the list of his chats. */
+    public fun openOver(
+        thread: ThreadId,
+        seq: Int,
+    ) {
+        navigate?.invoke(thread, seq, Origin.PAGE)
     }
 }
 

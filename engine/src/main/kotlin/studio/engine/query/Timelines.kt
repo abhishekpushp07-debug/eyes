@@ -1,8 +1,16 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import studio.engine.save.SavedList
+import studio.engine.save.SavedSet
+import studio.engine.session.MAX_ENTRIES
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -26,6 +34,7 @@ public class Timelines private constructor(
     private val pack: EpisodePack,
 ) {
     /** One thing on a thread: its words, where it came from, and the clock that printed its time. */
+    @Suppress("LongParameterList") // Made in one place, out of a fact and what he kept of it.
     public class Entry internal constructor(
         internal val fact: TimelineTable.Fact,
         public val text: String,
@@ -33,6 +42,8 @@ public class Timelines private constructor(
         /** As the writer wrote it. */
         public val place: String? = null,
         private val call: List<String>? = null,
+        /** The line of its chat, when it is a message: two of them may say the same. */
+        public val line: Int? = null,
     ) {
         public val source: Target get() = fact.source
         public val clock: String? get() = fact.clock
@@ -70,6 +81,43 @@ public class Timelines private constructor(
 
         public fun clashes(set: Set<String> = emptySet()): PersistentList<Clash> =
             facts(set).clashes(table.ways).toPersistentList()
+    }
+
+    /**
+     * The hand he has laid on a night. What stands there comes from what he keeps, and a thing goes by a number that is
+     * the same in every process, so one that he lets go of later is only missing here.
+     */
+    @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
+    @Suppress("LongParameterList") // All of it is his, and only the first is never missing.
+    public data class Hand(
+        /** The minute in the middle of what he looks at. */
+        val at: Double,
+        /** How close he looks. Null: he sees it whole. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val scale: Double? = null,
+        /** The clocks he has put right. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedSet::class)
+        val turned: PersistentSet<String> = persistentSetOf(),
+        /** The threads in his order. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val threads: PersistentList<String> = persistentListOf(),
+        /** What he holds. With [silent] it is the bare stretch between these two. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val held: PersistentList<Int> = persistentListOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val silent: Boolean = false,
+        /** Null until he has chosen between the list and the line. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val asList: Boolean? = null,
+    ) {
+        init {
+            require(at.isFinite() && (scale == null || (scale.isFinite() && scale > RIGHT)))
+            require(maxOf(turned.size, threads.size, held.size) <= MAX_ENTRIES)
+        }
     }
 
     /** Empty when the frame has passed. The writer's word about a message replaces what the message says by itself. */
@@ -162,7 +210,7 @@ public class Timelines private constructor(
     private fun entry(
         fact: TimelineTable.Fact,
         kept: Kept,
-    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call)
+    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call, kept.sent?.seq)
 
     private fun SessionState.named(lane: Lane): Lane =
         lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))

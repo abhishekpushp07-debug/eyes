@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -114,6 +115,7 @@ internal fun LazyItemScope.callRow(
                     },
                 ).clearAndSetSemantics {
                     contentDescription = record.heard(row)
+                    if (row.number == paper.found) selected = true
                     if (kept == true) stateDescription = words.text(P67Words.KEPT)
                     keep?.let { (name, wanted) -> onClick(name) { act(wanted) } }
                     customActions = acts.map { (name, wanted) -> CustomAccessibilityAction(name) { act(wanted) } }

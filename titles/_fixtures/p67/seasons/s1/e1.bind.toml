@@ -1,31 +1,33 @@
-# What is chosen in a chat is sent as it stands: he has to put his own name under it.
+# These two are answered on his own line, with what he has kept. "No time at all" stands only in the list of last resort.
 [[choice]]
 at = "For how long can nobody speak"
+present = "tool"
+tool = "timeline"
 [[choice.option]]
 at = "Twelve minutes"
-say = true
+targets = ['span("14 Mar 2028, 20:31", "14 Mar 2028, 20:43", tarun)']
 [[choice.option]]
 at = "Seven minutes"
-say = true
-[[choice.option]]
-at = "No time"
-say = true
+targets = ['span("14 Mar 2028, 20:24", "14 Mar 2028, 20:31", tarun)']
 [[choice.option]]
 at = "Nineteen minutes"
-say = true
+targets = ['span("14 Mar 2028, 20:24", "14 Mar 2028, 20:43", tarun)']
 
 [[choice]]
 at = "Which two papers"
+present = "tool"
+tool = "timeline"
 [[choice.option]]
 at = "The receipt"
-say = true
+targets = ["set(pin(P01), row(desk-phone, 10))"]
 [[choice.option]]
 at = "What Nafisa saw"
-say = true
+targets = ['set(pin(P02), message(evening, 20:47, "Reading room lamps are off"))']
 [[choice.option]]
 at = "The loan ledger"
-say = true
+targets = ["set(row(loans, 4), row(gate, 4))"]
 
+# What is chosen in a chat is sent as it stands: he has to put his own name under it.
 [[choice]]
 at = "What goes on the page?"
 [[choice.option]]

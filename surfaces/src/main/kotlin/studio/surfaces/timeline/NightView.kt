@@ -42,6 +42,11 @@ internal class NightView(
         axis = at
     }
 
+    /** The threads in the order in which he left them. */
+    fun hang(lanes: List<LaneId>) {
+        chosen = lanes.filter(chosen::contains) + (chosen - lanes.toSet())
+    }
+
     fun strands(
         axis: LaneAxis,
         words: WordRoom,
@@ -57,6 +62,12 @@ internal class NightView(
     var elapsed by mutableDoubleStateOf(TOGETHER)
     var arrival by mutableStateOf<Arrival?>(null)
         private set
+
+    /** So many minutes were bare, and he had marked them, until this came. */
+    var filled by mutableStateOf<Pair<Int, Holding>?>(null)
+
+    /** Said as long as he holds what stands there now. */
+    fun filled(now: Holding): Int? = filled?.takeIf { it.second == now }?.first
 
     init {
         if (before != null) {

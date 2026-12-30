@@ -144,6 +144,14 @@ internal fun factPeek(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12),
         ) {
+            view.filled(holding)?.let { minutes ->
+                val length = "length" to view.night.speech.length(minutes)
+                Text(
+                    Studio.lexicon.text(P67Words.FILLED, length),
+                    Modifier.liveRegion(polite = true),
+                    Studio.type.label,
+                )
+            }
             if (holding.several.isEmpty()) slips(view, holding) else pile(view, holding)
         }
     }
