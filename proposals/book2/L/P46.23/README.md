@@ -27,3 +27,8 @@ with owner-only permissions. Keep inputs and output private and outside version 
 P46.10 sees completed runs only. No new telemetry is collected. The optional
 denominators, real P40.19 join, completeness of daily snapshots, owner review and
 integration remain open. Use only synthetic inputs in this draft.
+
+On rollover, supply a complete replacement week. A group revised to zero reports
+must lose its frame labels, even if all groups disappear. No previous week is
+merged into the page. Invalid counts still leave the last valid page intact.
+This is a local rendering rule. It does not reverse counts already aggregated.

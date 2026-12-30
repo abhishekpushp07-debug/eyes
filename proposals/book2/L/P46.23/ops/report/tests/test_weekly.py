@@ -49,6 +49,35 @@ class WeeklyTest(unittest.TestCase):
         self.assertEqual(page.count("studio.sample.f"), 3)
         self.assertLess(page.index("sample.f3"), page.index("sample.f2"))
 
+    def test_rollover_drops_withdrawn_groups_and_old_funnel(self):
+        out = write_report(self.week, self.index)
+        self.assertIn("studio.sample.f3", out.read_text("utf-8"))
+        revised = dict(self.week, firstDay=18, daily=[], stops={}, sessions={}, groups=[
+            dict(frames=["studio.sample.f3"], count=0),
+            dict(frames=["studio.sample.f4"], count=2),
+        ])
+        write_report(revised, self.index)
+        page = out.read_text("utf-8")
+        self.assertIn("Days 18–24", page)
+        self.assertIn("studio.sample.f4", page)
+        self.assertNotIn("studio.sample.f3", page)
+        self.assertNotIn("Q2 ×", page)
+        self.assertNotIn("95.0%", page)
+        revised["groups"][1]["count"] = 0
+        write_report(revised, self.index)
+        self.assertNotIn("studio.sample.", out.read_text("utf-8"))
+        self.assertEqual(list(out.parent.iterdir()), [out])
+
+    def test_invalid_crash_groups_cannot_replace_the_page(self):
+        out = write_report(self.week, self.index)
+        before = out.read_bytes()
+        top = [dict(count=2, frames=("studio.sample.A", "studio.sample.B"))] * 10
+        malformed = ("abc", {}, [], [""], ["  "], [None], ["a", "b", "c"])
+        for groups in [{}, ""] + [top + [dict(count=1, frames=value)] for value in malformed]:
+            with self.subTest(groups=groups), self.assertRaises(ValueError):
+                write_report(dict(self.week, groups=groups), self.index)
+            self.assertEqual(out.read_bytes(), before)
+
     def test_missing_evidence_and_escaping(self):
         del self.week["stops"], self.week["sessions"]
         self.week["groups"][0]["frames"] = ["</td><script>"]

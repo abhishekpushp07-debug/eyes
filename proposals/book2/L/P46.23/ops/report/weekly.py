@@ -128,7 +128,19 @@ def render(week, index):
             raise ValueError("Invalid session totals")
         free = total - crashed
         sessions.append((version, free, total, f"{free / total:.1%}" if total else "—"))
-    groups = sorted(week.get("groups", []), key=lambda g: -count(g["count"]))
+    supplied = week.get("groups", [])
+    if not isinstance(supplied, list):
+        raise ValueError("Expected a list of crash groups")
+    groups = []
+    for group in supplied:
+        if not count(group["count"]):
+            continue
+        frames = group["frames"]
+        if (not isinstance(frames, (list, tuple)) or not 1 <= len(frames) <= 2
+                or not all(isinstance(frame, str) and frame.strip() for frame in frames)):
+            raise ValueError("Expected one or two restored frames")
+        groups.append(group)
+    groups.sort(key=lambda g: -g["count"])
     return "".join([
         '<!doctype html><html lang="en"><meta charset="utf-8">',
         """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">""",
