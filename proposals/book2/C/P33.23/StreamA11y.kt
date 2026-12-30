@@ -37,7 +37,7 @@ internal class StreamA11y(
             return PoliteQueue(output)
         }
 
-        inner class Surface internal constructor(internal val send: (String, Ticket) -> Unit) {
+        inner class Surface internal constructor(internal val start: (String, Ticket) -> Boolean) {
             fun pause() {
                 if (selected !== this) return
                 selected = null
@@ -66,6 +66,12 @@ internal class StreamA11y(
         inner class Ticket internal constructor(val surface: Surface, private val id: Any?) {
             private var success: Boolean? = null
             private var silent = false
+            private var accepted = false
+
+            internal fun started() {
+                accepted = true
+                finish()
+            }
 
             fun terminal() = end(false)
             fun finished() = end(true)
@@ -82,14 +88,20 @@ internal class StreamA11y(
             }
 
             private fun finish() {
-                if (success == null || !silent || output.active !== this) return
+                if (!accepted || success == null || !silent || output.active !== this) return
                 if (success == true && id != null && warning === id && selected === surface) read = id
                 output.active = null
                 dispatch()
             }
         }
 
-        fun attach(send: (String, Ticket) -> Unit) = Surface(send).also {
+        fun attach(send: (String, Ticket) -> Unit) = attachChecked { words, ticket ->
+            send(words, ticket)
+            true
+        }
+
+        /** Return false only for a definitive refusal with no output to drain. */
+        fun attachChecked(start: (String, Ticket) -> Boolean) = Surface(start).also {
             if (output.current !== this) return@also
             selected?.pause()
             selected = it
@@ -114,7 +126,17 @@ internal class StreamA11y(
                     if (id != null && visit.warning !== id) continue
                     val ticket = visit.Ticket(surface, id)
                     output.active = ticket
-                    surface.send(words, ticket)
+                    // Inline completion cannot enable Continue before the start result and any replacement.
+                    if (surface.start(words, ticket)) {
+                        ticket.started()
+                    } else {
+                        output.active = null
+                        if (id == null && output.current === visit) {
+                            // Keep an unspoken caption for the next surface without spinning on a refusal.
+                            surface.pause()
+                            visit.pending.addFirst(words to null)
+                        }
+                    }
                 }
             } finally {
                 output.sending = false

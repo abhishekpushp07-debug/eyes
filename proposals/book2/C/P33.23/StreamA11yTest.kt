@@ -725,7 +725,124 @@ private fun rapidAttach() {
     check(posted == listOf("AX", "BX", "BY"))
 }
 
+private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
+    val director = StreamDirector(RealtimeRun(60_000, StoryInstant(1), emptyList()))
+    val first = checkNotNull(director.attach(0))
+    if (reader) check(first.open(0, 5, 8_000, 2))
+    check(first.change(200, Rate.DoubleTime))
+    if (!reader) check(first.open(600, 5, 8_000, 2))
+    check(first.change(700, Rate.Untimed))
+    val before = checkNotNull(first.fuse(1_199, 5))
+    check(before.remainingUnits == if (reader) 45_300L else 47_700L)
+    check(before.prompt.ageMs == if (reader) 1_199L else 599L)
+    check(director.pause(first, 1_199))
+    val edits = listOf(Edit(0, Rate.Standard), Edit(200, Rate.DoubleTime), Edit(700, Rate.Untimed))
+    val queue = StreamA11y.PoliteQueue()
+    lateinit var ticket: StreamA11y.PoliteQueue.Ticket
+    lateinit var stale: () -> Boolean
+    lateinit var current: StreamA11y.PoliteQueue.Surface
+    lateinit var denied: () -> Boolean
+    var offers = 0
+    val old = queue.attach { words, active ->
+        if (words == "prefix") ticket = active else {
+            if (drainFirst) active.drained()
+            active.finished()
+            if (!drainFirst) active.drained()
+            check(!stale())
+            active.surface.pause()
+            check(director.replace(null, object : Handoff {
+                lateinit var value: Snapshot
+                override fun publish(snapshot: Snapshot): Boolean {
+                    check(snapshot.history == edits && snapshot.activeMs == 1_199L && snapshot.events.isEmpty())
+                    value = snapshot
+                    return true
+                }
+                override fun claim() = value
+            }))
+            current = queue.attachChecked { label, next ->
+                check(label == "X")
+                ticket = next
+                ++offers != 1
+            }
+            denied = current.warning("X")
+        }
+    }
+    queue("prefix")
+    stale = old.warning("X")
+    ticket.terminal()
+    ticket.drained()
+    check(offers == 1 && !denied() && !stale())
+    val saved = checkNotNull(director.projectionSample())
+    val refused = ticket
+    val ambiguous = current.warning("X")
+    refused.finished()
+    refused.drained()
+    check(offers == 2 && !ambiguous())
+    if (drainFirst) ticket.drained() else ticket.terminal()
+    check(!ambiguous())
+    if (drainFirst) ticket.terminal() else ticket.drained()
+    repeat(2) { ticket.finished() }
+    check(!ambiguous())
+    val withdrawn = current.warning("X")
+    ticket.finished()
+    ticket.drained()
+    current.pause()
+    check(!withdrawn())
+    val fresh = queue.attachChecked { _, active ->
+        active.finished()
+        active.drained()
+        true
+    }.warning("X")
+    old.pause()
+    check(!withdrawn() && !ambiguous() && !denied() && !stale())
+    var now = 601_199L
+    check(!first.tick(now) && director.projectionSample() === saved && saved.activeMs == 1_199L)
+    check(fresh() && !fresh())
+    val owner = checkNotNull(director.attach(now))
+    check(owner.fuse(now, 5) == before && owner.change(now, rate))
+    val access = StreamA11y("L", "P", { "E" }, { it }, "M", { "F" }, {})
+    fun bind(target: StreamA11y.Host, enabled: Boolean) = target.fuseAt(
+        0, before.prompt.initialMs, listOf("X", "X"), enabled, { now }, { at -> owner.prompt(at, 5)?.ageMs },
+    ) { at, option -> owner.choose(at, 5, option) }
+    val prior = bind(access.attach(), !reader)
+    val rows = bind(checkNotNull(access.replace {}).attach(), reader)
+    check(prior.size == 3 && prior.none { it.activate() } && rows.none { it.activate() })
+    now++
+    check(rows[1].activate() && rows.none { it.activate() })
+    check(director.takeDecision(owner, 5) == Decision(5, 1_200, 1) && director.takeDecision(owner, 5) == null)
+    check(!director.replace(owner, object : Handoff {
+        override fun publish(snapshot: Snapshot): Boolean {
+            check(snapshot.history == if (rate == Rate.Untimed) edits else edits + Edit(1_199, rate))
+            return false
+        }
+        override fun claim() = error("Refused")
+    }))
+}
+
+private fun deniedCaption() {
+    val queue = StreamA11y.PoliteQueue()
+    val heard = mutableListOf<String>()
+    queue("A")
+    queue("B")
+    queue.attachChecked { words, _ ->
+        check(words == "A")
+        false
+    }
+    queue("C")
+    queue.attach { words, ticket ->
+        heard += words
+        ticket.finished()
+        ticket.drained()
+    }
+    check(heard == listOf("A", "B", "C"))
+}
+
 fun main() {
+    deniedCaption()
+    for (drain in listOf(false, true)) for (reader in listOf(false, true)) {
+        for (rate in Rate.entries) guardedReturn(drain, reader, rate)
+    }
+    println("P33.23 JVM 16 guarded returns, 2 reader changes, 4 rates, 2 withdrawal orders, 1 refused caption")
     rapidAttach()
     for (drain in listOf(false, true)) for (cut in listOf(false, true)) {
         for (rate in Rate.entries) retireSpeech(drain, cut, rate)

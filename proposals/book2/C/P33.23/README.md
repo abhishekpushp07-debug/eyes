@@ -33,9 +33,8 @@ inside that withdrawal. If it replaces the controller while an effect,
 span end or fuse length is being formatted, the old surface sends nothing.
 The next bind announces the pending words. Once the polite sink receives
 the words, even an inline replacement must preserve that occurrence.
-The sink owns completion and drain. Use one serial writer and sink that
-accepts every submission. Retry after a lost sink acknowledgement needs
-a separate delivery contract.
+The sink owns completion and drain. Use one serial writer. A lost sink
+acknowledgement needs a separate delivery contract.
 
 If the output replaces pending lines, retain one StreamA11y.PoliteQueue as
 the polite sink across every controller replacement. Attach the surface
@@ -43,9 +42,18 @@ with queue.attach. Its callback accepts one line and its own ticket. Report
 ticket.terminal() on that exact request's terminal outcome and ticket.drained()
 on confirmed silence, in either order. A posted event, focus loss, elapsed
 time or a return from cancel cannot establish either condition. Forward events
-on the same serial writer. The adapter requires an accepting output that
-can report both signals. A missing signal stalls later lines until the actual
+on the same serial writer. Use attach only for an accepting output that can
+report both signals. A missing signal stalls later lines until the actual
 outcome is reconciled. There is no speculative timeout or retry.
+
+For a fallible start use queue.attachChecked. Return false only when the
+adapter knows the request never started and nothing is pending. Reissue a
+refused warning with a new Continue. For a refused ordinary line the queue
+pauses that surface and retains the line ahead of later speech in the same
+visit. Attach a ready output to deliver it. If the start is uncertain, keep
+the ticket by returning true and wait for a real end and confirmed silence.
+An ambiguous end uses terminal(). Adapters must translate platform failures
+into these outcomes before returning on the writer.
 
 Pause the old queue surface before requesting a cut or clearing the display.
 The owner remains responsible for cutting or finishing the active request.
@@ -68,8 +76,20 @@ only for successful reading of that exact request. The first outcome wins.
 Neither cancellation nor uncertain completion grants Continue, even after
 drain. Reissue the warning after interruption or surface replacement. Only
 a successful reading and confirmed drain on the current surface enable one
-press. Resume the selected director on that press, after any other required
-return steps. The ordinary caption queue never authorizes Continue.
+press. The start callback must also have returned. An inline end and drain
+cannot race a reader replacement in the callback. Withdrawal after drain
+revokes a still unused Continue. Resume the selected director on that press,
+after any other required return steps. The ordinary caption queue never
+authorizes Continue.
+
+Sixteen synthetic returns queue a warning behind a prefix and try its
+Continue inside synchronous delivery before replacing the reader. They
+then refuse a start, report an ambiguous end followed by duplicate success,
+and withdraw another warning after drain. Stale actions leave the final
+grant untouched. A paused controller transfer preserves the edits at 200
+and 700 ms. The selected reader changes in both directions. A fresh Continue
+restores the exact sample after ten minutes, followed by a single decision
+at 600 or 1,200 foreground milliseconds of prompt age across all four rates.
 
 Use fuseAt for a semantics action. Bind only the decision labels. Capture the
 selected director host, item and reader setting. Pass prompt(now, item).initialMs
