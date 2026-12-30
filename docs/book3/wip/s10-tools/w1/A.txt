@@ -1,0 +1,64 @@
+09 whoever places a call is not brought back
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
+if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
+
+09 a ring that leads nowhere can be taken
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+?.takeIf { it.answers }?.from
+?.from
+
+10 an end inside an answer is nowhere
+engine/src/main/kotlin/studio/engine/query/CallFold.kt
+.any { option -> option.outcome.any { it.holds(event) } }
+.any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }
+
+10 whoever rang before swallows the call of somebody else
+engine/src/main/kotlin/studio/engine/query/CallFold.kt
+                call.contact == contact\n
+                call.contact != null\n
+
+10 a call on the screen stands in the log already
+engine/src/main/kotlin/studio/engine/query/CallLog.kt
+!live || phone != hand || index != fold.open
+!live || phone != hand || index >= NONE
+
+03 an evening goes on by itself under Untimed
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
+get() = span?.clock
+
+02 a time that is over is told twice
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+it.copy(clock = it.clock.endingAfter(NOW), called = true)
+it.copy(clock = it.clock.endingAfter(NOW))
+
+09 a locked phone cannot be answered
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+            (it == ctx || it == current.focus)
+            it == ctx && !current.locked
+
+09 the phone never gives up the screen
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+return if (rings) SIX_RINGS_MS else profile.nudgeMs
+return profile.nudgeMs
+
+08 the clock runs past an end that may still come
+engine/src/main/kotlin/studio/engine/director/CallBook.kt
+Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))
+Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))
+
+08 the clock of a call runs backwards
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+book.reaches(place, saidMs).coerceAtLeast(from)
+book.reaches(place, saidMs)
+
+04 a save forgets what has run since the last tick
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val clock = if (asking) open.clock.spend(ms, policy) else open.clock
+val clock = open.clock
+
+09 a locked phone takes no answer to a ring
+engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+(!locked || call.live != null)
+!locked
