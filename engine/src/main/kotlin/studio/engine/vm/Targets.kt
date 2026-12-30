@@ -3,22 +3,17 @@ package studio.engine.vm
 import studio.kernel.Fold
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 
-/** The thing that a number stands for. Null when the script no longer has it. */
-public fun InteractionDef.declared(number: Target.Pick): Target? {
-    val placed = placed(number) ?: return null
-    return options[placed.option ?: return null].targets.getOrNull(placed.index)
-}
+/** The thing that a number stands for, counted through all options. What a save calls it is known only to its world. */
+public fun InteractionDef.declared(number: Target.Pick): Target? =
+    options.flatMap { it.targets }.getOrNull(number.index).takeIf { number.option == null }
 
-/** A number that counts through all options, as journals of the first book do, becomes a place inside its option. */
-internal fun InteractionDef.placed(number: Target.Pick): Target.Pick? {
-    if (number.option != null) return number.takeIf { it.option in options.indices }
-    var place = number.index
-    for ((option, entry) in options.withIndex()) {
-        if (place in entry.targets.indices) return Target.Pick(place, option)
-        place -= entry.targets.size
-    }
-    return null
+/** The option that holds the thing. */
+internal fun InteractionDef.optionOf(number: Target.Pick): Int? {
+    if (number.option != null) return number.option
+    val holders = options.flatMapIndexed { option, entry -> entry.targets.map { option } }
+    return holders.getOrNull(number.index)
 }
 
 /** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
@@ -39,7 +34,7 @@ private fun Target.Text.acceptsText(submitted: Target): Boolean =
     submitted is Target.Text && Fold.tokens(submitted.folded).containsAll(Fold.tokens(folded))
 
 private fun Target.Message.contains(selected: Target.Message): Boolean =
-    thread == selected.thread && Fold.normalize(fragment) in Fold.normalize(selected.fragment)
+    thread == selected.thread && fragment.asItStands() in selected.fragment.asItStands()
 
 private fun Target.Sequence.inOrder(selected: Target.Sequence): Boolean =
     !selected.openTail &&

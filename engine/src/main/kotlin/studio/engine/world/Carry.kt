@@ -3,6 +3,8 @@
     SavedContactId::class,
     SavedFlagId::class,
     SavedMeterId::class,
+    SavedPhoneId::class,
+    SavedThreadId::class,
 )
 
 package studio.engine.world
@@ -23,12 +25,16 @@ import studio.engine.save.SavedFlagId
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
 import studio.engine.save.SavedMeterId
+import studio.engine.save.SavedPhoneId
 import studio.engine.save.SavedSet
+import studio.engine.save.SavedThreadId
 import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.MeterId
+import studio.kernel.PhoneId
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 
 @Serializable
 public data class CardKey(
@@ -38,6 +44,7 @@ public data class CardKey(
 
 @Suppress("LongParameterList")
 @Serializable
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class Carry(
     @Serializable(with = SavedSet::class)
     val flags: PersistentSet<FlagId> = persistentSetOf(),
@@ -49,7 +56,43 @@ public data class Carry(
     val counters: Stats = Stats(),
     @Serializable(with = SavedMap::class)
     val patience: PersistentMap<ContactId, Int> = persistentMapOf(),
-)
+    /** Null after an evening that was finished before there were such facts. */
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val facts: SeasonFacts? = null,
+) {
+    /**
+     * What the player last saw of people and chats, for the next episode to begin with. The first four are the contract of
+     * Book 2. What stands at the top belongs to the first phone, or to a title that is one phone: a name learned on one
+     * phone is not known on another.
+     */
+    @Serializable
+    public data class SeasonFacts(
+        /** Who is in each chat. A group whose last member left stays, with nobody in it. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val members: PersistentMap<
+            ThreadId,
+            @Serializable(with = SavedList::class)
+            PersistentList<ContactId>,
+        > =
+            persistentMapOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val presence: PersistentMap<ContactId, String> = persistentMapOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val names: PersistentMap<ContactId, String> = persistentMapOf(),
+        /** The chats that exist for him. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedSet::class)
+        val threads: PersistentSet<ThreadId> = persistentSetOf(),
+        /** The same for each further phone of the title. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val phones: PersistentMap<PhoneId, SeasonFacts> = persistentMapOf(),
+    )
+}
 
 @Serializable
 @Suppress("LongParameterList")

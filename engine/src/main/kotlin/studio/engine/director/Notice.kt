@@ -15,7 +15,8 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 
-internal fun TitlePack.notice(
+/** How [item] is announced, now or after it has waited on a phone that lay away. */
+public fun TitlePack.notice(
     context: Ctx,
     item: Item,
 ): Notice {

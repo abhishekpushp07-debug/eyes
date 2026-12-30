@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.engine.world.World
 import studio.engine.world.drop
 import studio.engine.world.grant
 import studio.engine.world.save
@@ -23,6 +24,7 @@ import studio.script.model.ir.Phrase
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.ir.pictureSource
 
 /** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
@@ -57,7 +59,7 @@ internal fun addressed(raw: String): Target? =
     }
 
 internal fun Execution.save(input: Input.SavePin): String? {
-    val fault = if (input.episode == null) missing(input) else foreign(input.thread, input.episode)
+    val fault = if (input.episode == null) missing(input) else foreign(input.episode)
     if (fault != null) return fault
     val pin = PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
@@ -71,20 +73,21 @@ internal fun Execution.save(input: Input.SavePin): String? {
 
 private fun Execution.missing(input: Input.SavePin): String? {
     val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    val row = items.firstOrNull { it.seq == input.seq } ?: return "Item does not exist"
-    return "The part is not in the item".takeIf { input.part?.let { row.yields(input.thread, it) } == false }
+    return "Item does not exist".takeIf { items.none { it.seq == input.seq } }
 }
 
-/** The machine knows no row of an earlier episode. That the player had it is for the session to prove, before it plays the input. */
-private fun Execution.foreign(
-    thread: ThreadId,
-    episode: Int,
-): String? =
-    when {
-        episode !in FIRST_EPISODE until world.episode.episode -> "Not an earlier episode"
-        world.cast.threads.none { it.id == thread } -> "Unknown thread"
-        else -> null
-    }
+private fun Execution.foreign(episode: Int): String? =
+    "Not an earlier episode".takeIf { episode !in FIRST_EPISODE until world.episode.episode }
+
+/**
+ * Whether he marks what is not there. The machine knows no row of an earlier episode but the names of the chats. That the
+ * player had such a row is for the session to prove. A row of today that is missing altogether is refused in [save].
+ */
+internal fun World.fault(input: Input.SavePin): String? {
+    if (input.episode != null) return "Unknown thread".takeIf { cast.threads.none { it.id == input.thread } }
+    val row = threads[input.thread]?.items?.firstOrNull { it.seq == input.seq } ?: return null
+    return "The part is not in the item".takeIf { input.part?.let { row.yields(input.thread, it) } == false }
+}
 
 /** Whether [part] can have come out of this row. What feeds and papers hold is known only to the screen that shows them. */
 internal fun Item.yields(

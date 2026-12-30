@@ -8,7 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
-import studio.kernel.Fold
+import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -16,6 +16,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
 
@@ -24,12 +25,23 @@ internal fun Execution.submit(input: Input.Submit): String? {
     val def = open(index) ?: return "Interaction is not open"
     if (def.present != Presentation.TOOL && def.present != Presentation.ACTION) return "No target is requested"
     val target = input.target
+    if (input.option != null) return repeat(input, input.option)
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
-    val number = target as? Target.Pick ?: def.settledBy(target)
-    if (number != null) return pickNumbered(def, number, input)
+    if (target is Target.Pick) return pickNumbered(def, target, index)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
-    if (option != null) return pick(Input.Choose(index, option), world.given(def, option, selected))
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) } ?: return miss(input)
+    return pick(Input.Choose(index, option), world.given(def, option, selected))
+}
+
+/** A journal says what came of it, so nothing is looked up again. */
+private fun Execution.repeat(
+    input: Input.Submit,
+    option: Int,
+): String? =
+    if (option == Input.UNANSWERED) miss(input) else pick(Input.Choose(input.interaction, option), input.target)
+
+private fun Execution.miss(input: Input.Submit): String? {
+    val index = input.interaction
     val pending = world.pending
     val previous = pending.attempt(index)
     val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
@@ -39,40 +51,41 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/**
- * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
- * keeps its words, and the papers of a case come with it. When an update took the thing away, the option still stands.
- */
+/** Looking the thing up again by its content could find another target that fits as well. */
 private fun Execution.pickNumbered(
     def: InteractionDef,
-    submitted: Target.Pick,
-    input: Input.Submit,
+    number: Target.Pick,
+    index: Int,
 ): String? {
-    val number = def.placed(submitted)
-    val option = number?.option ?: return "Target index is out of range"
     val thing = def.declared(number)
-    val table = input.target.table()
-    if (table == null && thing != null && !world.allowsInfo(pack, thing)) return "Target index is out of range"
-    val kept = if (table != null) input.target else thing as? ClauseTarget
-    return pick(Input.Choose(input.interaction, option), kept ?: number.takeIf { thing != null && def.names(option) })
+    val option = def.optionOf(number)
+    if (thing == null || option == null) return "Target index is out of range"
+    // What the writer asks of a paper is no part of the paper that was handed in.
+    val given = (thing as? ClauseTarget)?.copy(terms = null) ?: world.named(def, option, thing)
+    return pick(Input.Choose(index, option), given)
 }
 
-/** Whether the option alone cannot say which of the declared things the player handed in. */
-private fun InteractionDef.names(option: Int): Boolean =
-    tool in ToolKinds.argued && options[option].targets.size > ONE_THING
+/** Only where the option alone cannot say which of its things the player handed in. */
+private fun World.named(
+    question: InteractionDef,
+    option: Int,
+    thing: Target,
+    gave: Target? = null,
+): Target.Pick? {
+    val several = question.tool in ToolKinds.argued && question.options[option].targets.size > ONE_THING
+    return if (several) Target.Pick(code(thing, gave), option) else null
+}
 
 private fun World.given(
     question: InteractionDef,
     option: Int,
     selected: Target,
 ): Target? {
-    if (selected is ClauseTarget) return selected
-    val targets = question.options[option].targets
-    val chosen = targets.indexOfFirst { it.matches(selected) }
-    val number = Target.Pick(chosen, option)
+    if (selected is ClauseTarget) return selected.copy(terms = null)
+    val thing = question.options[option].targets.first { it.matches(selected) }
     val table = selected.table()
-    if (table != null && targets[chosen].isDeclaration()) return laid(number, table)
-    return number.takeIf { question.names(option) }
+    if (table != null && thing.isDeclaration()) return laid(Target.Pick(code(thing), option), table)
+    return named(question, option, thing, selected)
 }
 
 /** What was handed in, as the writer declared it, or the paper the player composed, or the papers of a case. */
@@ -80,8 +93,8 @@ internal fun World.given(
     pack: EpisodePack,
     interaction: Int,
 ): Target? {
-    val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
-    return pack.interactions[interaction].declared(answer)
+    val answer = pending.attempt(interaction).answer
+    return if (answer is Target.Pick) declared(pack, interaction, answer) else answer
 }
 
 internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
@@ -136,7 +149,7 @@ internal fun World.selection(
     }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
-    return Target.Message(target.thread, message.searchableText())
+    return Target.Message(target.thread, message.searchableText(), message.seq)
 }
 
 private fun World.selectionOf(target: SetOf): Target? {
@@ -161,10 +174,19 @@ public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<
     return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
-/** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
-private fun World.candidates(target: Target.Message): List<Item.Bubble> {
-    val fitting = bubbles(target).toList()
-    return fitting.filter { it.searchableText() == target.fragment }.ifEmpty { fitting }
+private fun World.candidates(target: Target.Message): List<Item.Bubble> =
+    threads[target.thread]?.items.orEmpty().bubblesOf(target)
+
+/**
+ * The rows that [message] may stand for. A piece the player handed in names its own. The writer names a whole bubble, so
+ * words that are a whole bubble mean this one and not a longer one around them.
+ */
+internal fun List<Item>.bubblesOf(message: Target.Message): List<Item.Bubble> {
+    val bubbles = filterIsInstance<Item.Bubble>()
+    message.row?.let { row -> return bubbles.filter { it.seq == row } }
+    val key = message.fragment.asItStands().ifEmpty { return emptyList() }
+    val fitting = bubbles.filter { key in it.searchableText().asItStands() }
+    return fitting.filter { it.searchableText() == message.fragment }.ifEmpty { fitting }
 }
 
 /** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
@@ -175,18 +197,12 @@ private fun World.message(
     seq: Int?,
 ): Item.Bubble? {
     if (seq == null) return candidates(target).firstOrNull()
-    return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
+    return bubble(target.thread, seq)
 }
 
-private fun World.bubbles(target: Target.Message): Sequence<Item.Bubble> {
-    val key = Fold.normalize(target.fragment)
-    if (key.isEmpty()) return emptySequence()
-    return threads[target.thread]
-        ?.items
-        .orEmpty()
-        .asSequence()
-        .filterIsInstance<Item.Bubble>()
-        .filter { key in Fold.normalize(it.searchableText()) }
-}
+private fun World.bubble(
+    thread: ThreadId,
+    seq: Int,
+): Item.Bubble? = threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 
 private const val ONE_THING = 1

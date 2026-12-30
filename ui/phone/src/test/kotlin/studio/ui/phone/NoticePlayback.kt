@@ -30,6 +30,7 @@ import studio.script.model.SeasonDef
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
+import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -101,6 +102,7 @@ internal class NoticeProgram(
     follow: Boolean,
     ending: Boolean = false,
     opening: StoryInstant? = null,
+    vocab: Vocab = Vocab(),
 ) {
     private val player = NoticePlayback.player
     private val sender = NoticePlayback.sender
@@ -122,6 +124,7 @@ internal class NoticeProgram(
             apps =
                 AppDef.defaults + AppDef(AppId("journal"), "external", "Journal"),
             attention = attention,
+            vocab = vocab,
         )
     private val contacts = listOf(Contact(player, "You", kind = ContactKind.ME), Contact(sender, "Jo Carter"))
     private val members = contacts.map { it.id }
@@ -157,7 +160,10 @@ internal class NoticeProgram(
         EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
             .withFirstAuthoredTime(opening?.clock)
 
-    fun session(episode: EpisodePack = this.episode): VirtualDirector<TitleSession, SessionState> =
+    fun session(
+        episode: EpisodePack = this.episode,
+        title: TitlePack = this.title,
+    ): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

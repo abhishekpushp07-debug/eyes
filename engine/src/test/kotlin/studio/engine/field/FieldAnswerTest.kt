@@ -129,11 +129,11 @@ class FieldAnswerTest {
     @Test
     fun `the order itself is kept and every replay reaches the same world`() {
         for ((fixture, orders) in every) {
-            for (order in orders) {
+            for ((index, order) in orders.withIndex()) {
                 val before = fixture.waiting()
                 val step = assertNotNull(fixture.answer(submit(order)))
                 val journal = Journal().append(submit(order), before, step)
-                assertEquals(listOf<Input>(submit(order)), journal.inputs.toList())
+                assertEquals(listOf<Input>(submit(order).copy(option = index)), journal.inputs.toList())
                 val codes = ReplayCodes(fixture.first, fixture.second, assertNotNull(step.world.result))
                 val compact = codes.record(CurrentEpisode(before.episode, "", "", journal = journal))
                 val result = step.world.result.copy(replay = compact)
@@ -142,6 +142,23 @@ class FieldAnswerTest {
                 assertEquals(WorldHash.of(step.world), WorldHash.of(again.world))
                 assertEquals(order.target(), again.world.given(fixture.second, QUESTION))
             }
+        }
+    }
+
+    @Test
+    fun `an order that was taken once keeps its option when the scene has changed`() {
+        val order = FieldSamples.raidOrders[CLEAN]
+        val before = raid.waiting()
+        val taken = Journal().append(submit(order), before, assertNotNull(raid.answer(submit(order)))).inputs.single()
+        val (lost, clean, costly) = FieldSamples.raidOrders
+        val moved = fieldFixture(FieldSamples.raid, listOf(clean, lost, costly))
+        assertEquals(LOST, moved.answer(submit(order)).option(), "played anew it would end elsewhere")
+        val walk = fieldFixture(FieldSamples.walk, FieldSamples.walkOrders)
+        assertNull(walk.answer(submit(order)), "played anew it would be no order at all")
+        for (after in listOf(moved, walk)) {
+            val again = assertNotNull(Vm.applyRecorded(after.second, after.waiting(), taken).getOrNull())
+            assertEquals(CLEAN, again.option())
+            assertEquals(order.target(), again.world.given(after.second, QUESTION))
         }
     }
 

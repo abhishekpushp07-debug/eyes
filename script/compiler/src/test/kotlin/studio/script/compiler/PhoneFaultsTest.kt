@@ -3,6 +3,7 @@ package studio.script.compiler
 import org.junit.Rule
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.script.compiler.emit.Emitter
 import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -19,14 +20,14 @@ internal class PhoneFaultsTest {
     fun theClockGoesBackOnlyWhereTheNoteSaysSo() {
         fun clock(note: String) =
             rig.errors(
-                "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n! 23:59 · Kit: Later",
+                "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n! Later",
             )
         assertEquals(emptyList(), clock("from 09:05, the same day again"))
         assertEquals(emptyList(), clock("from 09:05, the next day"))
         assertEquals(emptyList(), clock("from 17:31"))
         assertEquals(emptyList(), clock("from 07:00"))
-        assertClock("Ten hours are the most", clock("from 07:29, again"))
-        assertClock("inside one day only", clock("from 17:31, the same evening again"))
+        assertClock("Ten hours are the most", clock("from 07:29, the same day again"))
+        assertClock("Ten hours are the most", clock("from 17:31, the same evening again"))
         assertClock("the same day again", clock("from 09:05"))
     }
 
@@ -35,7 +36,7 @@ internal class PhoneFaultsTest {
         fun day(note: String): String {
             val (_, pack) =
                 rig.played(
-                    "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n09:06 Ash: Yes.\n! 23:59 · Kit: Later",
+                    "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n09:06 Ash: Yes.\n! Later",
                 )
             return pack.ops
                 .filterIsInstance<Op.Say>()
@@ -55,7 +56,7 @@ internal class PhoneFaultsTest {
             block: String,
             line: String,
         ) = rig.errors(
-            "# PHONE: Ash, from 07:30\n# AWAY: $block\n@ Kit\n$line\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! 23:59 · Kit: Later",
+            "# PHONE: Ash, from 07:30\n# AWAY: $block\n@ Kit\n$line\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! Later",
         )
         assertEquals(emptyList(), away("06:00 to 07:30", "06:10 Kit: Look."))
         assertEquals(emptyList(), away("23:00 to 07:30", "23:10 Kit: Look.\n01:10 Kit: Still."))
@@ -78,15 +79,25 @@ internal class PhoneFaultsTest {
     }
 
     @Test
+    fun aBlockInsideABlockIsRefused() {
+        val nested =
+            rig.errors(
+                "# PHONE: Ash, from 07:30\n# AWAY: 06:00 to 07:30\n@ Kit\n06:10 Kit: Look.\n# AWAY: 06:20 to 07:00\n" +
+                    "06:30 Kit: Still.\n# AWAY END\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! Later",
+            )
+        assertContains(nested.joinToString { it.message }, "Close this stretch")
+    }
+
+    @Test
     fun itIsAlwaysCertainWhosePhoneItIs() {
         val unsaid =
             rig
                 .errors(
-                    "@ Kit\n09:00 Kit: Look.\n# PHONE: Ash, from 09:10\n@ Kit\n! 23:59 · Kit: Later",
+                    "@ Kit\n09:00 Kit: Look.\n# PHONE: Ash, from 09:10\n@ Kit\n! Later",
                 ).single()
         assertEquals(ProblemCode.STORY_PHONE_UNSURE, unsaid.code)
         assertEquals(2, unsaid.ref?.line)
-        val alone = rig.errors("# PHONE: Kit, from 09:00\n@ Kit\n09:01 Kit: Look.\n! 23:59 · Kit: Later").single()
+        val alone = rig.errors("# PHONE: Kit, from 09:00\n@ Kit\n09:01 Kit: Look.\n! Later").single()
         assertEquals(ProblemCode.STORY_PHONE_UNSURE, alone.code)
         assertEquals(3, alone.ref?.line)
         val stranger = rig.errors(PhoneRig.HOUR, "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n").first()
@@ -97,17 +108,66 @@ internal class PhoneFaultsTest {
     /** A mistake in the file is told at its line, and never as an exception. */
     @Test
     fun aFaultInTheFileIsToldAtItsLine() {
-        for ((phones, line) in listOf(
-            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to 1,
-            "[[phone]]\nid = \"ash\"\nowner = \"nobody\"\n" to 3,
-            "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nskin = \"WOOD\"\n" to 4,
-            "[[phone]]\nid = \"ash\"\n" to 1,
-            "[[phone]\n" to 1,
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
+        val invalid = ProblemCode.BIND_INVALID
+        for ((phones, fault) in listOf(
+            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to (invalid to 1),
+            "[[phone]]\nid = \"ash\"\nowner = \"nobody\"\n" to (invalid to 3),
+            "${ash}skin = \"WOOD\"\n" to (invalid to 4),
+            "${ash}guests = [\"nobody\"]\n" to (invalid to 4),
+            "[[phone]]\nid = \"ash\"\n" to (invalid to 1),
+            "$ash$ash" to (ProblemCode.BIND_DUPLICATE_KEY to 4),
+            "[[phone]\n" to (ProblemCode.PARSE_TOML to 1),
         )) {
-            val faults = rig.errors(PhoneRig.HOUR, phones).filter { it.ref?.file == "book/phones.toml" }
-            assertTrue(faults.any { it.ref?.line == line }, "$phones: $faults")
+            assertContains(faults(phones), fault, phones)
         }
     }
+
+    /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */
+    @Test
+    fun theColoursOfEveryPhoneMustBeReadable() {
+        fun told(look: String): List<Pair<Int?, String>> {
+            val first = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
+            val phones = "$first[[phone]]\nid = \"kit\"\nowner = \"kit\"\n[phone.profile]\n$look\n"
+            return Emitter
+                .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
+                .compilation.problems
+                .filter { it.ref?.file == "book/phones.toml" }
+                .map { it.ref?.line to it.message }
+        }
+        assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
+        val (line, dim) = told("dark = true\ntokens = { accent = \"#23302F\" }").single()
+        assertEquals(9, line)
+        assertContains(dim, "less than 4.5:1")
+        val (row, blue) = told("carrier = \"Hill\"\ncase = \"blue\"").single()
+        assertEquals(9, row)
+        assertContains(blue, "is no colour")
+        assertContains(told("case = \"#101010\"").single().second, "hardly seen")
+    }
+
+    /** What title.toml may not say of its phone, phones.toml may not say of one. */
+    @Test
+    fun theLookOfAPhoneIsCheckedLikeThatOfTheTitle() {
+        val kit = "[[phone]]\nid = \"kit\"\nowner = \"kit\"\n"
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n[phone.profile]\nbattery = 64\n"
+        for (value in listOf("battery = 1000", "onlineLingerMs = -5", "ghostKeyboardLabel = \"\"")) {
+            val faults = faults("$ash$kit[phone.profile]\ncarrier = \"Net\"\n$value\n")
+            assertEquals(listOf(ProblemCode.BIND_PHONE_INVALID to 11), faults, value)
+        }
+        // The colours of a phone lie over those of the title, so whether they can be read is measured there.
+        val pale = "tokens = { surface0 = \"#FFFFFF\", onSurfaceHigh = \"#FFFFFF\" }\n"
+        assertEquals(listOf(ProblemCode.PARSE_VALUE_INVALID to 6), faults("$ash$pale$kit"))
+        assertEquals(
+            listOf(ProblemCode.BIND_PHONE_INVALID to 6),
+            faults("${ash}tokens = { surfaec = \"#FFFFFF\" }\n$kit"),
+        )
+    }
+
+    private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
+        rig
+            .problems(PhoneRig.HOUR, phones)
+            .filter { it.ref?.file == "book/phones.toml" }
+            .map { it.code to it.ref?.line }
 
     private fun assertClock(
         words: String,

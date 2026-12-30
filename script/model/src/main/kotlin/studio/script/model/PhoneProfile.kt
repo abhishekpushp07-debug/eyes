@@ -89,6 +89,8 @@ public data class PhoneProfile private constructor(
     val ghostKeyboardEnabled: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val ghostKeyboardLabel: String = SPACE_LABEL,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val case: String = "",
 ) {
     init {
         require(widgets.size <= MAX_LOCK_WIDGETS)
@@ -120,6 +122,8 @@ public data class PhoneProfile private constructor(
         ghostKeyboardEnabled: Boolean = true,
         @IntroducedAt("1.6")
         ghostKeyboardLabel: String = SPACE_LABEL,
+        @IntroducedAt("1.7")
+        case: String = "",
     ) : this(
         owner,
         wallpaper,
@@ -139,6 +143,7 @@ public data class PhoneProfile private constructor(
         onlineLingerMs,
         ghostKeyboardEnabled,
         ghostKeyboardLabel,
+        case,
     )
 
     public fun validate(

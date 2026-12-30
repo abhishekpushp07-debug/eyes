@@ -1,0 +1,936 @@
+diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
+index af50511e..c5b2b41b 100644
+--- a/docs/bindings/phones.md
++++ b/docs/bindings/phones.md
+@@ -33,7 +33,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
+   points at one copy takes the other. Copies have the same date, minute, letters and sender. One between two people lies on their two
+   phones, one to a group in this group on every phone.
+-- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
++- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`, nor at a paper in a folder of
++  Asha's phone.
+ 
+ **What time**
+ - The date of the first note is the one in the first line of the episode, so it takes none of the words below. From then on the clock
+@@ -89,6 +90,7 @@ skin = "KEYPAD"
+ | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
+ | `phone` | `profile` | How the phone looks: the keys of `phone.profile`. What is left out is as `title.toml` has it, but the owner's name. The limits there hold here too. |
+ | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |
++| `phone` | `folders` | Folders of `files.toml` that lie on this phone, each on one only. A folder that no phone names lies on the first phone of this file. |
+ | `phone` | `threads` | Worked out from the script. Leave it out. |
+ | `phone.profile` | `owner` | The name the phone shows for its owner. |
+ | `phone.profile` | `wallpaper` | Picture behind the apps. |
+diff --git a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
+index 9769e180..702e767d 100644
+--- a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
++++ b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
+@@ -20,7 +20,7 @@ import studio.script.model.ir.Target
+ import studio.script.model.story.SoundTable
+ 
+ internal fun TitleSession.revealedSound(frame: SessionState): SoundTable? {
+-    val files = fileProjection(frame) ?: return null
++    val files = knownFiles(frame) ?: return null
+     val sound = SoundTable.of(frame.view.pack ?: return null)
+     if (sound.benches.isEmpty() && sound.hours.isEmpty()) return sound
+     val benches = sound.benches.associateBy { it.note }
+diff --git a/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt b/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt
+index 7847ad29..7ff085d6 100644
+--- a/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt
++++ b/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt
+@@ -4,6 +4,7 @@ import studio.engine.vm.Emit
+ import studio.engine.vm.Step
+ import studio.engine.world.Item
+ import studio.engine.world.Status
++import studio.kernel.PhoneId
+ import studio.kernel.TitleId
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+@@ -12,20 +13,37 @@ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.FileOrigin
+ import studio.script.model.ir.FileVisibility
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
++import java.util.concurrent.ConcurrentHashMap
+ 
+ /**
+- * One immutable projection per save and branch. Only [visible] is for the app.
++ * One immutable projection per save and branch. Only [visible] is for the app, and of a title that is told on several
++ * phones only [on] the one in hand.
+  * Rebuild by replaying the branch's acknowledged steps after loading a journal.
+  */
+ internal class RevealedFiles private constructor(
+     private val title: TitleId,
+     private val directory: FileDirectory,
+     private val pending: Set<FileVisibility>,
++    private val phones: PhonesTable?,
++    private val on: Set<PhoneId>? = null,
+ ) {
+-    val visible: FileDirectory = directory.without(pending)
++    val visible: FileDirectory = directory.without(pending, ::elsewhere)
+     val complete: Boolean get() = pending.isEmpty()
+     private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
+ 
++    private val parts = ConcurrentHashMap<Set<PhoneId>, RevealedFiles>()
++
++    /** What lies on these phones, the same projection for every frame in which nothing else came to light. */
++    fun on(held: Set<PhoneId>): RevealedFiles =
++        if (phones == null || held.isEmpty()) {
++            this
++        } else {
++            parts.getOrPut(held) { RevealedFiles(title, directory, pending, phones, held) }
++        }
++
++    private fun elsewhere(folder: String): Boolean = on != null && phones?.deviceOfFolder(folder)?.id !in on
++
+     /** Negative rows from a live chat are ordinary only when no file controls its seed history. */
+     fun ordinarySeed(thread: ThreadDef): Boolean =
+         thread.preexisting &&
+@@ -47,7 +65,7 @@ internal class RevealedFiles private constructor(
+             pending.filterTo(mutableSetOf()) { gate ->
+                 step.reveals(gate, displayedOperations, revealed)
+             }
+-        return if (unlocked.isEmpty()) this else RevealedFiles(title, directory, pending - unlocked)
++        return if (unlocked.isEmpty()) this else RevealedFiles(title, directory, pending - unlocked, phones)
+     }
+ 
+     companion object {
+@@ -57,7 +75,7 @@ internal class RevealedFiles private constructor(
+             val directory = title.files ?: FileDirectory(emptyList(), emptyList())
+             val pending = directory.files.mapTo(mutableSetOf()) { it.visibleFrom }
+             pending.remove(FileVisibility.Always)
+-            return RevealedFiles(title.manifest.id, directory, pending)
++            return RevealedFiles(title.manifest.id, directory, pending, PhonesTable.TABLE.of(title))
+         }
+     }
+ }
+@@ -96,8 +114,11 @@ private fun Step.shows(
+     }
+ }
+ 
+-private fun FileDirectory.without(hidden: Set<FileVisibility>): FileDirectory {
+-    val entries = files.filterNot { it.visibleFrom in hidden }
++private fun FileDirectory.without(
++    hidden: Set<FileVisibility>,
++    elsewhere: (String) -> Boolean,
++): FileDirectory {
++    val entries = files.filterNot { it.visibleFrom in hidden || elsewhere(it.details.folder) }
+     val used = entries.mapTo(mutableSetOf()) { it.details.folder }
+     return FileDirectory(folders.filter { it.id in used }, entries)
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+index 3b1014a1..dbb8968f 100644
+--- a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
++++ b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+@@ -1,6 +1,8 @@
+ package studio.engine.files
+ 
+ import studio.engine.director.DirectorMode
++import studio.engine.phone.Phones
++import studio.engine.phone.phonesHeld
+ import studio.engine.session.Restored
+ import studio.engine.session.SessionIndex
+ import studio.engine.session.SessionState
+@@ -91,7 +93,13 @@ internal class SessionFileIndex(
+         if (updated !== before.files) current = Snapshot(before.playback, updated)
+     }
+ 
+-    fun visible(state: SessionState): RevealedFiles? {
++    /** What lies on the phone in hand. */
++    fun visible(state: SessionState): RevealedFiles? = revealed(state)?.on(setOfNotNull(Phones.inHand(state)?.phone))
++
++    /** What he may know of: the papers on every phone that he has held. */
++    fun known(state: SessionState): RevealedFiles? = revealed(state)?.on(state.view.phonesHeld)
++
++    private fun revealed(state: SessionState): RevealedFiles? {
+         val frame = current ?: return null
+         val director = state.director
+         if (state.playback != frame.playback || state.status != SessionStatus.PLAYING) return null
+diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+index 7c3e6f09..882dbe46 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+@@ -29,6 +29,7 @@ internal class PhoneContents(
+     private val files: FileDirectory?,
+ ) {
+     private val pack = frame.view.pack
++    private val phones = PhonesTable.TABLE.of(title)
+     private val shut =
+         pack
+             ?.let(::locksOf)
+@@ -40,9 +41,7 @@ internal class PhoneContents(
+ 
+     /** A title without a table of phones is one phone, and every conversation lies there. */
+     val threads: Collection<ThreadId> =
+-        PhonesTable.TABLE.of(title).let { phones ->
+-            if (phones != null) phones.device(phone)?.threads.orEmpty() else frame.conversations()
+-        }
++        if (phones != null) phones.device(phone)?.threads.orEmpty() else frame.conversations()
+ 
+     val pictures: List<ChatPicture> by lazy { frame.chatPictures(threads) }
+ 
+@@ -71,7 +70,10 @@ internal class PhoneContents(
+         }
+ 
+     private fun holdsFile(id: AssetId): Boolean =
+-        files?.files.orEmpty().any { it.id == id && Door.Folder(it.details.folder) !in shut }
++        files?.files.orEmpty().any {
++            val folder = it.details.folder
++            it.id == id && Door.Folder(folder) !in shut && phones?.run { deviceOfFolder(folder).id == phone } != false
++        }
+ 
+     private fun holdsPicture(id: AssetId): Boolean =
+         photos().any { it.photo.asset == id && it.photo.album?.let(::closed) != true } ||
+diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
+index 88736ac0..d4eefced 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
+@@ -63,11 +63,15 @@ internal fun RevealedWorld.changeAt(seq: Int): Pair<PhoneId, PhoneId>? {
+     return (old to new).takeIf { old != new }
+ }
+ 
++/** Every phone that he has had in his hand by now. Empty for a title that is one phone. */
++internal val RevealedWorld.phonesHeld: Set<PhoneId>
++    get() {
++        val first = Phones.handAt(this, FIRST_ROW)?.phone ?: return emptySet()
++        return raw.hands.filter { it.since <= revealed }.mapTo(mutableSetOf(first)) { it.phone }
++    }
++
+ /** What he may know of: a conversation on a phone that he has held. One that he never held gives nothing away. */
+-internal fun RevealedWorld.hasHeld(chat: ThreadId): Boolean {
+-    val phone = raw.phones[chat] ?: return true
+-    return Phones.handAt(this, FIRST_ROW)?.phone == phone || raw.hands.any { it.since <= revealed && it.phone == phone }
+-}
++internal fun RevealedWorld.hasHeld(chat: ThreadId): Boolean = raw.phones[chat]?.let { it in phonesHeld } != false
+ 
+ internal val RevealedWorld.conversationsInHand: List<ThreadDef>
+     get() {
+diff --git a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+index d47eb87a..6fd8809a 100644
+--- a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
++++ b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+@@ -41,7 +41,8 @@ internal class KeptThings(
+     private val all: Boolean,
+ ) {
+     private val pins = frame.visiblePins()
+-    private val directory: FileDirectory? = session.revealedFiles(frame)
++    private val directory: FileDirectory? = session.knownFiles(frame)?.visible
++    private val here: FileDirectory? = session.revealedFiles(frame)
+     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+ 
+     /** What lies on another phone could be kept no more, but what he has kept there he has. */
+@@ -63,11 +64,13 @@ internal class KeptThings(
+         when (source) {
+             is Target.Message -> messages.firstOrNull { it.says(source) }
+             is Target.Pin -> clue(source)
+-            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
+-            is LogRowTarget -> row(source).takeIf { all || source in frame.viewState.player.rowPins }
++            is Target.Line -> passage(source.file, source).takeIf { inReach(source.file) || source in frame.viewState.linePins }
++            is LogRowTarget -> row(source).takeIf { inReach(source.file) || source in frame.viewState.player.rowPins }
+             else -> null
+         }
+ 
++    private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
++
+     /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
+     fun readable(source: Target): Boolean =
+         when (source) {
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 8c433045..6ff822bc 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -114,7 +114,15 @@ public class TitleSession(
+     internal fun fileProjection(frame: SessionState): RevealedFiles? =
+         actor.files.visible(frame)?.takeIf { state.value === frame }
+ 
+-    /** A directory belongs to one current reveal boundary and expires with that frame. */
++    /** For what he knows and keeps: a paper of a phone that he has laid down is not in its folders, but he has read it. */
++    @JvmSynthetic
++    internal fun knownFiles(frame: SessionState): RevealedFiles? =
++        actor.files.known(frame)?.takeIf { state.value === frame }
++
++    /**
++     * A directory belongs to one current reveal boundary and expires with that frame. It has the folders of the phone
++     * in hand.
++     */
+     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+ 
+     public class SavedLine internal constructor(
+@@ -125,7 +133,7 @@ public class TitleSession(
+ 
+     /** Resolve saved addresses through the live directory. The save itself never contains document text. */
+     public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
+-        val files = revealedFiles(frame) ?: return persistentListOf()
++        val files = knownFiles(frame)?.visible ?: return persistentListOf()
+         val lines = frame.documentBookmarks(files)
+         return if (state.value === frame) lines else persistentListOf()
+     }
+@@ -150,7 +158,8 @@ public class TitleSession(
+         actor.mailbox.barrier(actor.reader) {
+             if (!canBookmark(frame)) return@barrier false
+             if (saved && !actor.files.reading(frame)) return@barrier false
+-            val next = revealedFiles(frame)?.let(edit) ?: return@barrier false
++            val files = if (saved) fileProjection(frame) else knownFiles(frame)
++            val next = files?.visible?.let(edit) ?: return@barrier false
+             actor.update(next)
+             true
+         }
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+index 292ce3e8..d5d32575 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+@@ -19,7 +19,7 @@ public class SittingReader(
+         val pack = frame.view.pack ?: return null
+         val before = last?.takeIf { it.book.pack === pack }
+         // A paused or locked screen has no directory. The names on the papers stay what they were.
+-        val files = session.revealedFiles(frame) ?: before?.files
++        val files = session.knownFiles(frame)?.visible ?: before?.files
+         val beats = frame.freshBeats()
+         if (before != null && before.world === frame.view && before.beats == beats &&
+             before.files == files
+diff --git a/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
+new file mode 100644
+index 00000000..9cf833ce
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
+@@ -0,0 +1,173 @@
++package studio.engine
++
++import kotlinx.coroutines.launch
++import kotlinx.serialization.json.add
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.putJsonArray
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.ELEVEN
++import studio.engine.HandOverStory.Companion.KIT
++import studio.engine.HandOverStory.Companion.SINGLE
++import studio.engine.HandOverStory.Companion.START
++import studio.engine.phone.PhoneContents
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.script.model.AttentionMode
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertSame
++import kotlin.test.assertTrue
++
++/** A folder lies on one phone. Its papers are there and nowhere else, but what he has read he knows. */
++internal class PhoneFoldersTest {
++    private val two = TwoPhones()
++    private val hour = two.hour
++    private val header = hour.fixture.second.header
++    private val files = AppId("files")
++    private val papers = listOf("list" to "desk", "note" to "bag", "bill" to "shelf").map { (id, folder) -> paper(id, folder) }
++
++    /** Nobody names the shelf, so it lies on the first phone. */
++    private val title =
++        two.title().run {
++            val phones = checkNotNull(PhonesTable.TABLE.of(this)).devices
++            val devices = phones.map { it.copy(folders = listOf(if (it.id == ASH) "desk" else "bag")) }
++            copy(
++                files = FileDirectory(listOf("desk", "bag", "shelf").map { FileFolder(it, it) }, papers),
++                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
++            )
++        }
++    private val pack =
++        hour
++            .phones(
++                listOf(
++                    Op.Enter(hour.old),
++                    hour.line(hour.old, "One", ELEVEN),
++                    hour.handOver(KIT, ELEVEN),
++                    Op.Enter(hour.one),
++                    hour.line(hour.one, "Two", ELEVEN),
++                    hour.handOver(ASH, null),
++                    Op.Enter(hour.old),
++                    hour.line(hour.old, "Three", ELEVEN),
++                    hour.handOver(KIT, null),
++                    Op.Lock("End", true),
++                ),
++            ).let { plain ->
++                val words =
++                    papers.associate { paper ->
++                        "doc.${paper.id.value}" to buildJsonObject { putJsonArray("pages") { add("Of ${paper.id}") } }
++                    }
++                EpisodePack(plain.header, plain.ops, direction = words).withTables(plain.tables)
++            }
++
++    private fun paper(
++        id: String,
++        folder: String,
++    ) = FileDef(
++        AssetId(id),
++        FileDetails(folder, id, header.date),
++        FileContent.Document(id, FileOrigin(header.season, header.episode), SINGLE),
++        FileVisibility.Always,
++    )
++
++    private fun TitleSession.inFolders(frame: SessionState = state.value) =
++        assertNotNull(revealedFiles(frame)).run { folders.map { it.id } to files.map { it.id.value } }
++
++    private fun TitleSession.known() = assertNotNull(knownFiles(state.value)).visible.files.map { it.id.value }
++
++    /** At a change the phone lies there locked, and a locked phone shows no folder. */
++    private fun SessionClock.takeUp() {
++        director.intent(Intent.Unlock())
++        advance(START.toLong())
++    }
++
++    @Test
++    fun aPhoneHasItsOwnFoldersAndTheFirstOneThoseThatNobodyNames() {
++        (title to pack).sessionClock().use { time ->
++            time.advance(START.toLong())
++            time.takeUp()
++            assertEquals(listOf("desk", "shelf") to listOf("list", "bill"), time.director.inFolders())
++            assertEquals(listOf("list", "bill"), time.director.known())
++            val first = time.director.revealedFiles(time.director.state.value)
++            time.perform(Intent.Focus(hour.old))
++            time.takeUp()
++            assertEquals(KIT, held(time.director.state.value))
++            assertEquals(listOf("bag") to listOf("note"), time.director.inFolders())
++            assertEquals(listOf("list", "note", "bill"), time.director.known())
++            time.advanceUntilIdle()
++            time.takeUp()
++            assertEquals(ASH, held(time.director.state.value))
++            // The same papers are the same directory, so nothing on the screen is built again.
++            assertSame(first, time.director.revealedFiles(time.director.state.value))
++        }
++    }
++
++    /** What an examination takes for a look lies on the phone that is looked through. */
++    @Test
++    fun aPaperIsHeldByThePhoneOfItsFolder() {
++        (title to pack).sessionClock().use { time ->
++            time.advance(START.toLong())
++            time.takeUp()
++            val frame = time.director.state.value
++            for ((phone, own) in listOf(ASH to listOf("list", "bill"), KIT to listOf("note"))) {
++                val contents = PhoneContents(title, frame, phone, title.files)
++                assertEquals(own, papers.map { it.id }.filter { contents.holds(Target.File(it)) }.map { it.value })
++            }
++        }
++    }
++
++    /** A line he kept from the first phone is still his on the second, and he can let it go there. */
++    @Test
++    fun aKeptLineStaysWithHimOnEveryPhone() {
++        (title to pack).sessionClock().use { time ->
++            val session = time.director
++            val line = Target.Line(AssetId("list"), SINGLE)
++
++            fun keep(saved: Boolean) {
++                time.perform(Intent.Focus(OpContext.InApp(files)))
++                val done = mutableListOf<Boolean>()
++                time.scope.launch { done += session.setLinePin(session.state.value, line, saved) }
++                time.advance(START.toLong())
++                assertEquals(listOf(true), done)
++            }
++            time.advance(START.toLong())
++            time.takeUp()
++            keep(true)
++            time.advanceUntilIdle()
++            time.takeUp()
++            assertEquals(KIT, held(session.state.value))
++            assertEquals(listOf(line), session.savedLines(session.state.value).map { it.line })
++            keep(false)
++            assertTrue(session.savedLines(session.state.value).isEmpty())
++        }
++    }
++
++    /** One phone, or several without a word about folders: everything as before, on the first one. */
++    @Test
++    fun withoutAWordEverythingLiesOnTheFirstPhone() {
++        val plain = two.title().copy(files = title.files)
++        for ((told: TitlePack, story) in listOf(plain to pack, hour.title(AttentionMode.FREE).copy(files = title.files) to sample().second)) {
++            (told to story).sessionClock().use { time ->
++                time.advance(START.toLong())
++                time.takeUp()
++                assertEquals(listOf("list", "note", "bill"), time.director.inFolders().second)
++            }
++        }
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt b/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
+index 94045495..77fbfa35 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
+@@ -17,6 +17,7 @@ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.SeedHistory
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
+ 
+ /**
+  * `title.pack` without its later episodes. What the engine reads by type is cut by type: the row of an episode in the
+@@ -53,6 +54,7 @@ internal class TitleCut(
+                     seeds = seeds,
+                     places = whole.places - places.gone,
+                     assets = emptyMap(),
++                    tables = tables(files),
+                 ).json()
+         val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
+         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
+@@ -106,6 +108,15 @@ internal class TitleCut(
+         return FileDirectory(unused + used.filter { folder -> files.any { it.details.folder == folder.id } }, files)
+     }
+ 
++    /** A folder that went with its last file is not named by its phone either. */
++    private fun tables(files: FileDirectory?): Map<String, JsonObject> {
++        val phones = PhonesTable.TABLE.of(whole)?.takeIf { all -> all.devices.any { it.folders.isNotEmpty() } }
++        if (phones == null) return whole.tables
++        val there = files?.folders.orEmpty().mapTo(mutableSetOf()) { it.id }
++        val devices = phones.devices.map { it.copy(folders = it.folders.filter(there::contains)) }
++        return whole.tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices)))
++    }
++
+     /** The phone reads old messages only while their numbers run without a gap up to -1, and no pack points at one. */
+     private fun seeds(
+         all: SeedHistory,
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+index e5d4d90e..65af57fc 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
+ import kotlinx.serialization.json.jsonObject
+ import org.junit.Test
+ import studio.kernel.Hash
++import studio.kernel.PhoneId
+ import studio.script.model.CanonicalJson
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.SeedHistory
+@@ -12,6 +13,8 @@ import studio.script.model.pack.PackExpectation
+ import studio.script.model.pack.PackReader
+ import studio.script.model.pack.StructureHash
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import studio.script.model.story.PhonesTable
+ import java.nio.ByteBuffer
+ import java.nio.file.Files
+ import java.time.LocalDate
+@@ -135,6 +138,23 @@ internal class ReleasedTitleTest {
+         assertEquals(listOf(old.entries.first().text), cut?.entries?.map { it.text })
+     }
+ 
++    /** The drawer goes with its only paper. Then the phone that has it in its folders may not name it either. */
++    @Test
++    fun aPhoneDoesNotNameAFolderThatIsNotThereYet() {
++        val owner =
++            whole.pack.cast.contacts
++                .first()
++                .id
++        val phones = PhonesTable(listOf(Device(PhoneId("one"), owner, folders = listOf("desk", "nine"))))
++        val tables = whole.pack.tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(phones))
++        val cut =
++            whole
++                .with(whole.pack.copy(tables = tables))
++                .releasedThrough("s1/e01")
++                .folder.pack
++        assertEquals(listOf("desk"), PhonesTable.TABLE.of(cut)?.devices?.flatMap { it.folders })
++    }
++
+     @Test
+     fun whatNobodyNamesIsRefusedByName() {
+         val pack = whole.pack.copy(assets = whole.pack.assets + ("stray-shot" to PracticeTitle.digest("lobby-map")))
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt
+index 47a51a9e..3f75bf41 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt
+@@ -1,8 +1,10 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
++import studio.script.compiler.bind.fileDeclarations
+ import studio.script.compiler.lower.Written
+ import studio.script.model.phoneColorRoles
+ import studio.script.model.story.PhonesTable
+@@ -11,7 +13,29 @@ import studio.script.model.story.PhonesTable
+ internal object PhoneFile {
+     fun check(input: SeasonInput): List<Problem> {
+         val file = input.books.of(PhonesTable.TABLE) ?: return emptyList()
+-        return guests(file) + looks(input, file)
++        return guests(file) + folders(input, file) + looks(input, file)
++    }
++
++    /** What is wrong in files.toml itself is told there. */
++    private fun folders(
++        input: SeasonInput,
++        file: Written<PhonesTable>,
++    ): List<Problem> {
++        val files = input.source.fileDeclarations()
++        if (files is Outcome.Err) return emptyList()
++        val known =
++            files
++                .getOrNull()
++                ?.folders
++                .orEmpty()
++                .map { it.id }
++        return file.value.devices.flatMapIndexed { row, device ->
++            device.folders.mapIndexedNotNull { place, folder ->
++                if (folder in known) return@mapIndexedNotNull null
++                val message = "'$folder' is no folder of files.toml: ${known.joinToString().ifEmpty { "it has none" }}."
++                fault(ProblemCode.BIND_PHONE_INVALID, message, file.at("$TITLE[$row].folders[$place]"))
++            }
++        }
+     }
+ 
+     /** A name in a note means one phone: its own, or the one on which it is a guest. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneReach.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneReach.kt
+index bc5b096a..988c2e09 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneReach.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneReach.kt
+@@ -1,17 +1,21 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.AssetId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.SourceRef
+-import studio.kernel.ThreadId
+ import studio.script.compiler.ast.Item
+ import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.resolve.PhoneCast
+ import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.DetailTarget
+ import studio.script.model.ir.InfoTarget
++import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+ import studio.script.model.ir.parts
++import studio.script.model.story.Device
+ 
+ /** Every right answer can be given on the phone in the hand, or with something that was kept. */
+ internal object PhoneReach {
+@@ -21,7 +25,7 @@ internal object PhoneReach {
+     ): List<Problem> =
+         scene.rows(lowered) { turn, ref, op ->
+             if (op !is Op.Ask) return@rows emptyList()
+-            val here = Here(scene.phones.conversations(turn.device.id))
++            val here = Here(scene.phones, turn.device)
+             val lines = (scene.items.find { it.ref == ref } as? Item.Choice)?.options.orEmpty().map { it.ref }
+             val options = lowered.pack.interactions[op.interaction].options
+             options
+@@ -41,17 +45,26 @@ internal object PhoneReach {
+         ref,
+     )
+ 
+-    /** What a player can point at with these conversations. All else is something he keeps or finds in a file. */
++    /** What a player can point at with the conversations and the folders of this phone. All else is something he keeps. */
+     private class Here(
+-        private val chats: Set<ThreadId>,
++        private val phones: PhoneCast,
++        private val device: Device,
+     ) {
++        private val chats = phones.conversations(device.id)
++
+         fun has(target: Target): Boolean =
+             when (target) {
+                 is Target.Message -> target.thread in chats
+                 is Target.Thread -> target.id in chats
+                 is InfoTarget -> target.thread in chats
+                 is SetOf -> target.items.count(::has) >= target.enough
++                is Target.File -> lies(target.id)
++                is Target.Line -> lies(target.file)
++                is LogRowTarget -> lies(target.file)
++                is DetailTarget -> lies(target.asset)
+                 else -> target.parts().all(::has)
+             }
++
++        private fun lies(file: AssetId): Boolean = phones.holding(file)?.let { it.id == device.id } != false
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt
+index 6f382855..b99f4265 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt
+@@ -1,12 +1,14 @@
+ package studio.script.compiler.resolve
+ 
+ import studio.kernel.AppId
++import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.PhoneId
+ import studio.kernel.Slug
+ import studio.kernel.ThreadId
+ import studio.script.compiler.ast.EpisodeAst
+ import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.fileDeclarations
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.sem.StoryNote
+ import studio.script.compiler.sem.StoryNotes
+@@ -40,6 +42,14 @@ internal class PhoneCast private constructor(
+     private val written = source.written
+     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
+     private val script by lazy { PhoneScript(source, this) }
++    private val files by lazy {
++        source
++            .fileDeclarations()
++            .getOrNull()
++            ?.files
++            .orEmpty()
++            .associate { it.id to it.details.folder }
++    }
+     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
+ 
+     /** By phone, in the order in which the script names them, after those that cast.toml gives to this phone itself. */
+@@ -76,6 +86,12 @@ internal class PhoneCast private constructor(
+ 
+     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
+ 
++    /** The phone on which this paper lies, in its folder. Null for what is no row of files.toml. */
++    fun holding(file: AssetId): Device? {
++        val folder = files[file] ?: return null
++        return devices.find { folder in it.folders } ?: devices.first()
++    }
++
+     /** Null before the first note, and for a name that has no phone. */
+     fun turnAt(
+         notes: StoryNotes,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
+index 47e69145..c223a4b1 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
+@@ -38,6 +38,7 @@ internal object PhoneDevices {
+         val id: String,
+         val owner: String,
+         val guests: List<String> = emptyList(),
++        val folders: List<String> = emptyList(),
+         val profile: JsonObject = JsonObject(emptyMap()),
+     )
+ 
+@@ -56,7 +57,8 @@ internal object PhoneDevices {
+             try {
+                 val rows = loose.decodeFromJsonElement(Owners.serializer(), source.data).phone
+                 rows.associate {
+-                    Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) to it.profile.keys
++                    val guests = it.guests.map(::ContactId)
++                    Device(PhoneId(it.id), ContactId(it.owner), guests = guests, folders = it.folders) to it.profile.keys
+                 }
+             } catch (_: SerializationException) {
+                 null
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+index 7263763b..41d637db 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+@@ -123,6 +123,24 @@ internal class PhoneFaultsTest {
+         }
+     }
+ 
++    /** A folder that nobody has made, at the word that names it. One folder on two phones is refused with the file. */
++    @Test
++    fun aPhoneHasOnlyFoldersOfTheTitle() {
++        fun told(
++            folders: String,
++            files: String? = null,
++        ) = rig
++            .errors(PhoneRig.HOUR, PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"), papers = files)
++            .map { Triple(it.code, it.ref?.line, it.message) }
++        val (code, line, message) = told("[\"bag\", \"desk\"]", FOLDER).single()
++        assertEquals(ProblemCode.BIND_PHONE_INVALID to 7, code to line)
++        assertContains(message, "'desk' is no folder of files.toml: bag")
++        assertContains(told("[\"bag\"]").single().third, "it has none")
++        assertEquals(emptyList(), told("[\"bag\"]", FOLDER))
++        val twice = PHONES.replace("owner =", "folders = [\"bag\"]\nowner =")
++        assertEquals(setOf(ProblemCode.BIND_INVALID), rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet())
++    }
++
+     /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */
+     @Test
+     fun theColoursOfEveryPhoneMustBeReadable() {
+@@ -177,4 +195,9 @@ internal class PhoneFaultsTest {
+         assertEquals(ProblemCode.STORY_PHONE_CLOCK, problem.code, problems.toString())
+         assertContains(problem.message, words)
+     }
++
++    private companion object {
++        const val FOLDER = "[[folder]]\nid = \"bag\"\nname = \"Bag\"\n"
++        val PHONES = listOf("ash", "kit", "nana").joinToString("\n") { "[[phone]]\nid = \"$it\"\nowner = \"$it\"" }
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
+index a208e628..48008701 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
+@@ -47,10 +47,22 @@ internal class PhoneReachTest {
+         )
+     }
+ 
++    /** The bag lies on Kit's phone. Nobody names the desk, so it lies on the first one, which is Ash's. */
++    @Test
++    fun aPaperLiesOnThePhoneOfItsFolder() {
++        for (here in listOf("file(note)", "line(note, 1)", "set(1 of file(list), line(note, 1))")) {
++            assertEquals(emptyList(), asked(here, papers = true), here)
++        }
++        for (away in listOf("file(list)", "line(list, 1)", "details(file(list))", "sequence(file(note), file(list))")) {
++            assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to 17), asked(away, papers = true), away)
++        }
++    }
++
+     private fun asked(
+         vararg targets: String,
+         wrong: String = "message(kit-crew, 09:22, \"Good\")",
+         same: Boolean = false,
++        papers: Boolean = false,
+     ): List<Pair<ProblemCode, Int?>> {
+         val question = "+ P01 | Rain | It rains.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait."
+         val mark = if (same) "# SAME: M0104\n" else ""
+@@ -81,6 +93,36 @@ internal class PhoneReachTest {
+             at = "That"
+             targets = ['$wrong']
+             """
+-        return rig.errors(hour, bind = bind).map { it.code to it.ref?.line }
++        val folders = PAPERS.takeIf { papers }
++        val docs = if (papers) listOf("list", "note").joinToString("") { doc(it) } else ""
++        return rig
++            .errors(hour, PHONES.takeIf { papers }, bind.trimIndent() + docs, papers = folders)
++            .map { it.code to it.ref?.line }
++    }
++
++    private fun doc(id: String) = "\n[[doc]]\nid = \"$id\"\ntemplate = \"typed\"\npages = [\"Rain\"]\n"
++
++    private companion object {
++        val PHONES =
++            listOf("ash", "kit", "nana").joinToString("\n") { "[[phone]]\nid = \"$it\"\nowner = \"$it\"" }.replace(
++                "owner = \"kit\"",
++                "owner = \"kit\"\nfolders = [\"bag\"]",
++            )
++        val PAPERS =
++            listOf("list" to "desk", "note" to "bag").joinToString("\n") { (id, folder) ->
++                """
++                [[folder]]
++                id = "$folder"
++                name = "$folder"
++                [[file]]
++                id = "$id"
++                folder = "$folder"
++                name = "$id"
++                kind = "document"
++                date = "1 Jan 2030"
++                doc = "$id"
++                visibleFrom = "always"
++                """.trimIndent()
++            }
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
+index 36da0170..7af22399 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
+@@ -22,6 +22,7 @@ internal class PhoneRig : TemporaryFolder() {
+         phones: String? = null,
+         bind: String? = null,
+         cast: String? = null,
++        papers: String? = null,
+     ): TitleSource {
+         val root = newFolder().toPath()
+         val files =
+@@ -31,6 +32,7 @@ internal class PhoneRig : TemporaryFolder() {
+                 "seasons/s1/e1.story" to "= EP 1 | One | 1 Jan 2030 | Three phones.\n" + script.trimIndent() + "\n",
+                 "seasons/s1/e1.bind.toml" to bind?.trimIndent(),
+                 "book/phones.toml" to phones?.trimIndent(),
++                "files.toml" to papers?.trimIndent(),
+             )
+         for ((name, text) in files) {
+             val file = root.resolve(name)
+@@ -45,7 +47,8 @@ internal class PhoneRig : TemporaryFolder() {
+         phones: String? = null,
+         bind: String? = null,
+         cast: String? = null,
+-    ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast), CompileOptions()).errors()
++        papers: String? = null,
++    ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast, papers), CompileOptions()).errors()
+ 
+     /** Warnings too. */
+     fun problems(
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Phones.kt b/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
+index 1aadb396..e90bba60 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
+@@ -32,6 +32,8 @@ public data class PhonesTable(
+         require(devices.none { '-' in it.id.value }) { "The id of a phone is one word without a hyphen" }
+         val threads = devices.flatMap { it.threads }
+         require(threads.distinct().size == threads.size) { "A conversation lies on exactly one phone" }
++        val folders = devices.flatMap { it.folders }
++        require(folders.distinct().size == folders.size) { "A folder lies on exactly one phone" }
+     }
+ 
+     public fun device(id: PhoneId): Device? = devices.firstOrNull { it.id == id }
+@@ -39,6 +41,9 @@ public data class PhonesTable(
+     /** Null for what belongs to no phone, such as a scene. */
+     public fun deviceOf(thread: ThreadId): Device? = devices.firstOrNull { thread in it.threads }
+ 
++    /** A folder that no phone names lies on the first one. */
++    public fun deviceOfFolder(folder: String): Device = devices.firstOrNull { folder in it.folders } ?: devices.first()
++
+     public companion object {
+         /** Stored in [studio.script.model.pack.TitlePack.tables], which no episode counts: a new wallpaper restarts nothing. */
+         public val TABLE: StoryTable<PhonesTable> = StoryTable("phones", serializer())
+@@ -49,6 +54,7 @@ public data class PhonesTable(
+  * One phone. The same two people may write to each other on two phones: these are two conversations with two ids.
+  * [threads] follow from the script, nobody types them. [names] holds only the contacts that this phone has saved under
+  * another name than the cast gives them. A guest is somebody who holds this phone for a while without owning it.
++ * [folders] are those of `files.toml` that lie on this phone, by their id.
+  */
+ @OptIn(ExperimentalSerializationApi::class)
+ @Serializable
+@@ -68,6 +74,9 @@ public data class Device(
+     @EncodeDefault(EncodeDefault.Mode.NEVER)
+     @Serializable(with = FrozenListSerializer::class)
+     val guests: List<ContactId> = emptyList(),
++    @EncodeDefault(EncodeDefault.Mode.NEVER)
++    @Serializable(with = FrozenListSerializer::class)
++    val folders: List<String> = emptyList(),
+ )
+ 
+ /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
+diff --git a/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt b/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
+index 697a3a45..3fd0ba2c 100644
+--- a/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
+@@ -17,6 +17,7 @@ import studio.script.model.story.StoryTable
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFailsWith
++import kotlin.test.assertFalse
+ import kotlin.test.assertNull
+ 
+ internal class PhonesTableTest {
+@@ -50,6 +51,19 @@ internal class PhonesTableTest {
+         assertNull(PhonesTable.TABLE.of(title("phones" to loose)))
+     }
+ 
++    /** A table that says nothing of folders keeps every byte. */
++    @Test
++    fun aFolderLiesOnOnePhoneAndOneThatNobodyNamesOnTheFirst() {
++        val bag = second.copy(folders = listOf("bag"))
++        val own = PhonesTable(listOf(first.copy(folders = listOf("desk")), bag))
++        assertEquals(own, PhonesTable.TABLE.of(title(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(own))))
++        assertEquals(listOf(first.id, second.id, first.id), listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id })
++        assertEquals(first, phones.deviceOfFolder("bag"))
++        assertFalse("folders" in PhonesTable.TABLE.encode(phones).toString())
++        assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag")), bag)) }
++        assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag", "bag")))) }
++    }
++
+     @Test
+     fun whatCameWhileThePhoneLayAwayIsKnownByItsOperation() {
+         val turns = PhoneTurns(first.id, ash, listOf(PhoneTurns.Away(second.id, FROM, TO)))

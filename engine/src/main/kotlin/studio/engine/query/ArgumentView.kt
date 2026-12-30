@@ -130,8 +130,7 @@ private fun MutableList<Pair<Target, String>>.addMessages(
 ) {
     for (row in rows) {
         if (row !is Item.Bubble || (!includeSeeds && row.seq < FIRST_ARGUMENT_ROW)) continue
-        val text = row.visibleFragment()
-        add(Target.Message(id, text) to (name + " · " + text))
+        add(Target.Message(id, row.visibleFragment(), row.seq) to (name + " · " + row.label()))
     }
 }
 
@@ -147,9 +146,14 @@ private val PUBLIC_FIELDS = setOf("form", "earlier", "later", "tapOn", "claim", 
 
 /** A hidden transcript is not a label or fragment that the player may collect. */
 internal fun Item.Bubble.visibleFragment(): String {
-    val transcript = (body as? Body.Media)?.transcript
-    val description = searchableText()
-    return if (transcript == null) description else description.removeSuffix(" $transcript")
+    val transcript = (body as? Body.Media)?.transcript ?: return searchableText()
+    return searchableText().removeSuffix(transcript).trim()
+}
+
+/** The hour tells two voice notes of the same length apart for him too. */
+private fun Item.Bubble.label(): String {
+    val hour = at?.clock?.format().takeIf { (body as? Body.Media)?.transcript != null }
+    return listOfNotNull(visibleFragment(), hour).joinToString(" · ")
 }
 
 /** Recheck both the current question and the exact reveal. Archive grants are scoped to a session. */
@@ -173,7 +177,7 @@ internal fun TitleSession.visibleArgumentMessage(
                 }
             }
         }
-    return fragment?.let { Target.Message(thread, it) }
+    return fragment?.let { Target.Message(thread, it, seq) }
 }
 
 internal const val FIRST_ARGUMENT_ROW = 0
@@ -195,6 +199,16 @@ internal fun TitleSession.visibleCrossSubmission(
     return containsSources(frame, board, items)
 }
 
+/** The [parts] that he may hand in now, each asked by itself with the rule for the whole. A tool that takes no pieces has a rule of its own. */
+internal fun TitleSession.partsAtHand(
+    frame: SessionState,
+    parts: List<Target>,
+): List<Target> {
+    val prompt = frame.interaction?.takeIf { it.handsInPieces } ?: return parts
+    val board = argumentView(frame, prompt) ?: return emptyList()
+    return parts.filter { containsSources(frame, board, listOf(it)) }
+}
+
 private fun TitleSession.containsSources(
     frame: SessionState,
     board: ArgumentView,
@@ -209,9 +223,13 @@ private fun TitleSession.containsSources(
     return state.value === frame && items.all { it.liesIn(sources) }
 }
 
-/** A phrase or a panel is as visible as the thing it belongs to. */
+/** A phrase or a panel is as visible as the thing it belongs to. A message that names no row is any with these words. */
 private fun Target.liesIn(sources: Set<Target>): Boolean =
-    this in sources || parts().let { inside -> inside.isNotEmpty() && inside.all { it.liesIn(sources) } }
+    this in sources || (this as? Target.Message)?.isAnyOf(sources) == true ||
+        parts().let { inside -> inside.isNotEmpty() && inside.all { it.liesIn(sources) } }
+
+private fun Target.Message.isAnyOf(sources: Set<Target>): Boolean =
+    row == null && sources.any { (it as? Target.Message)?.copy(row = null) == this }
 
 private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
     val claims = fields["claim"] as? JsonArray

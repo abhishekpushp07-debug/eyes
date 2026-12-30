@@ -1,7 +1,6 @@
 package studio.script.compiler.check
 
 import studio.kernel.FlagExpr
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
@@ -9,13 +8,13 @@ import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.SeasonTree
-import studio.script.model.ir.Body
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.words
 
 /** One way in which a paper reaches him. */
 internal class Source(
@@ -70,7 +69,7 @@ internal class PaperSources(
         return episode.pack.ops.mapIndexedNotNull { pc, op ->
             if (op is Op.Enter) context = op.context
             val said = ((op as? Op.Say)?.body ?: return@mapIndexedNotNull null).words()
-            val there = context == OpContext.InThread(message.thread) && message.fragment in Fold.normalize(said)
+            val there = context == OpContext.InThread(message.thread) && message.fragment in said
             if (there) passed(episode, pc) else null
         }
     }
@@ -124,13 +123,6 @@ internal fun Target.written(): String =
         is Target.File -> "file($id)"
         is Target.Message -> "message($thread, \"${fragment.split(' ').take(WORDS).joinToString(" ")}\")"
         else -> toString()
-    }
-
-internal fun Body.words(): String =
-    when (this) {
-        is Body.Text -> text
-        is Body.Media -> listOfNotNull(caption, transcript).joinToString(" ")
-        else -> ""
     }
 
 /** Enough to find the message again. */

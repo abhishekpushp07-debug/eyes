@@ -3,14 +3,66 @@
 A title is told on several phones as soon as its script says `# PHONE: Asha, from 09:00`. Then everybody named in such a note has a
 plain phone, and this file is only needed to give each phone its own look. With the file, everybody named must have a phone in it.
 
-What follows from the script by itself, without a line here:
+## What the script decides
 
-- Each heading `@ Name` under a phone is a conversation of that phone. The same two people have one on each of their phones. Its id
-  is the phone, a hyphen and the usual id: `asha-ravi`. A chat in `cast.toml` with such an id is written for this phone alone.
-- `ME` is whoever holds the phone. The owner's own name means the same on their phone.
-- `# PHONE` inside an `% IF` ends with it, and the phone from before is back in the hand.
-- The clock may go back at a `# PHONE`, inside one day and by ten hours at most: `# PHONE: Asha, from 09:05, the same morning again`.
-- `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up at the note above.
+No line here is needed for any of this. The names are Asha, Ravi and Nana; the group is `Family`.
+
+**Whose phone**
+- Every line stands below a `# PHONE:` note, so the first note comes before the first line of the episode.
+- `# PHONE: Asha` takes a name of the cast. `# PHONE: old` takes the `id` of a phone in this file, for somebody who has two.
+- `# PHONE: Asha, held by Ravi, from 09:00` puts Asha's phone into Ravi's hand: taken away, found or lent. The chats, names and look stay
+  Asha's, and Ravi speaks as `ME` there. He needs no line in the file for it, and his own phone stays his own.
+- Inside an `% IF` the note ends with it, and the phone from before is back in the hand. Under every note something has to happen.
+
+**Who speaks**
+- `ME` is whoever holds the phone, and so is `You` in an event. ME is a contact of its own in `cast.toml`, beside Asha and Ravi.
+- On Asha's phone her own name means the same: `09:04 Asha: Yes.`, `=> Asha: "Yes."`, `* Asha is typing…`, `* Asha added Ravi`.
+  A line that only others could see is refused there: `* Asha · online`, or a lock line from Asha.
+- A guest speaks as `ME` too, because the player holds the phone. The guest's own name is refused there: `09:31 ME: This is Joe.`
+
+**Which chat**
+- Each heading `@ Name` under a note is a conversation of that phone. The same two people have one on each of their phones. Its id is
+  the phone, a hyphen and the usual id: `asha-ravi`, `asha-family`. A bind file names it so: `message(asha-ravi, 09:04, "Yes")`.
+- A chat in `cast.toml` whose id begins so, `asha-ravi`, is for this phone alone. A group for everybody must not begin like a phone.
+- `members` of a group names everybody who is in it, the owners of the phones too: `members = ["asha", "ravi", "nana"]`. Each phone leaves
+  its owner out by itself. Who is not named has to be brought in before the first message: `* Ravi added Nana`.
+- Notes that somebody writes to oneself need a line in `cast.toml`, with `members = ["self"]`. Else a chat with nobody but the owner is refused.
+- An app such as `@ Files` lies on every phone and is declared once in `cast.toml`, with `kind = "APP"`.
+- After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
+  a question without one is refused.
+- A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
+  points at one copy takes the other. Copies have the same date, minute, letters and sender. One between two people lies on their two
+  phones, one to a group in this group on every phone.
+- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
+
+**What time**
+- The date of the first note is the one in the first line of the episode, so it takes none of the words below. From then on the clock
+  runs on over all phones.
+- A phone is never taken up before the last minute it has shown itself, by whatever road the player comes. `again` goes back against
+  the other phone: after 09:20 on Ravi's phone Asha's may go on at 09:05, if it has shown nothing later than 09:05. A second note for the
+  phone in the hand may skip hours and never go back.
+- A later hour is the same day. An hour more than ten hours back is the next day. An hour that lies just before, over midnight too, needs
+  a word right after it, or the note is refused:
+
+| Above it is | The note | It is then |
+|---|---|---|
+| 17:30 | `# PHONE: Asha, from 09:05, the same morning again` | 09:05 of this day, ten hours back at most |
+| 00:20 | `# PHONE: Asha, from 23:55, the same night again` | 23:55 of the day before |
+| 00:20 | `# PHONE: Asha, from 23:55, later the same day` | 23:55 of this day |
+| 17:30 | `# PHONE: Asha, from 18:05, the next day` | 18:05 of the next day, whatever the hour is |
+| 00:30 | `# PHONE: Asha, from 07:00, the next morning` | 07:00 of this day: the night belonged to the day before |
+
+- Only these three forms count, with any word for the time of day, and only there. All other words are for people.
+- Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
+  `later the same day` and `the next day` always mean one.
+- An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
+  the date of that note has to be the same whether the player was there or not.
+- Between two notes the clock steps at most 14 hours ahead from the second day on. After `from 00:10` a line at 23:58 could be the evening
+  before, so it is refused: what came before stands under `AWAY`, and a later part of the day gets its own note.
+- `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up. It stands right
+  under the note, begins no earlier than the last minute this phone has shown, and may begin the evening before: `# AWAY: 23:00 to 07:30`.
+
+## The file
 
 ```toml
 [[phone]]
@@ -18,6 +70,7 @@ id = "asha"
 owner = "asha"
 names = { ravi = "R. bhai", maa = "Ma" }
 [phone.profile]
+case = "#B8683C"
 carrier = "Jio"
 battery = 64
 wallpaper = "asha-wall"
@@ -31,17 +84,18 @@ skin = "KEYPAD"
 | Block | Key | What it means |
 |---|---|---|
 | `phone` | `id` | One word without a hyphen. Conversations of this phone begin with it. |
-| `phone` | `owner` | Whose phone it is, a contact. |
-| `phone` | `guests` | Contacts without a phone of their own. Named in a `# PHONE` note, they hold this one. |
+| `phone` | `owner` | Whose phone it is, a contact. Of two with one owner, the name means the first and the `id` either. |
+| `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one, so each stands on one phone only. |
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
-| `phone` | `profile` | How the phone looks: the keys of `phone.profile`. Without it, it looks as `title.toml` says. |
+| `phone` | `profile` | How the phone looks: the keys of `phone.profile`. What is left out is as `title.toml` has it, but the owner's name. The limits there hold here too. |
 | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
 | `phone.profile` | `wallpaper` | Picture behind the apps. |
 | `phone.profile` | `lockWallpaper` | Picture on the lock screen. |
-| `phone.profile` | `dark` | Dark or light. |
+| `phone.profile` | `dark` | Dark or light. A light phone in a dark title begins with the plain light colours, not with the title's. |
 | `phone.profile` | `tokens` | Colours by role, as in `title.toml`. |
+| `phone.profile` | `case` | Colour of the case, such as `#B8683C`. Its edge stays at the side of the screen. Without it each phone gets one of six. |
 | `phone.profile` | `carrier` | Network in the status bar. |
 | `phone.profile` | `battery` | Charge in percent. |
 | `phone.profile` | `grid` | Apps on the home screen, in order. |

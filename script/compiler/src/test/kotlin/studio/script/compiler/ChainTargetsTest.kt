@@ -64,7 +64,7 @@ internal class ChainTargetsTest {
     fun threeProofsOfTwoVoicesMakeTwoPairs() {
         val table = table(mapOf("P01" to "nell"))
         assertEquals(
-            listOf("pin(P01) and pin(P02)", "message(nell, \"i closed at nine\") and pin(P02)"),
+            listOf("pin(P01) and pin(P02)", "message(nell, \"I closed at nine.\") and pin(P02)"),
             table.sets("shut", "2", "pin(P01)", "message(nell, \"I closed\")", "pin(P02)"),
         )
     }
@@ -76,7 +76,7 @@ internal class ChainTargetsTest {
             room.sittings.values
                 .single()
                 .voices
-        val driver = "message(bea, \"i was at her side hatch \")"
+        val driver = "message(bea, \"I was at her side hatch \")"
         val mine = arrayOf("pin(P01)", "pin(P02)", "line(register, 4)")
         val sets =
             Table(room, voices, "What do you show Miss Odell now?")

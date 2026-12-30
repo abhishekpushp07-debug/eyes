@@ -116,6 +116,12 @@ internal object Desk {
         return world to journal
     }
 
+    /** The same out of a journal, on this script or on an update of it. */
+    fun EngineFixture.replay(journal: Journal): World =
+        journal.inputs.fold(Vm.run(second, World.start(first, second)).world) { world, input ->
+            assertNotNull(Vm.applyRecorded(second, world, input).getOrNull(), "$input").world
+        }
+
     /** What is left of a finished episode: the codes of its result, read again. */
     fun EngineFixture.kept(played: Pair<World, Journal>): Journal {
         val (world, journal) = played

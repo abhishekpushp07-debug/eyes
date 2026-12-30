@@ -21,8 +21,14 @@ public class Written<T> internal constructor(
     private val file: String,
     private val source: TomlSource,
 ) {
-    /** The line of a row or of one key, by the names of the type: `at("walls[2]")`, `at("walls[2].id")`. */
-    public fun at(path: String): SourceRef = SourceRef(file, source.line(path))
+    /**
+     * The line of a row or of one key, by the names of the type: `at("walls[2]")`, `at("walls[2].id")`.
+     * What nobody wrote stands where its row does.
+     */
+    public fun at(path: String): SourceRef {
+        val places = generateSequence(path) { it.substringBeforeLast('.', "").ifEmpty { null } }
+        return SourceRef(file, source.line(places.firstOrNull { it in source.lines } ?: path))
+    }
 }
 
 /**
