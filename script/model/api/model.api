@@ -7828,6 +7828,7 @@ public final class studio/script/model/story/LedgerBook$Companion {
 public final class studio/script/model/story/LedgerKt {
 	public static final fun gaps (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;)Ljava/util/List;
 	public static synthetic fun gaps$default (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun recordIn (Lstudio/script/model/ir/FileContent$Document;Lstudio/script/model/ir/PackHeader;)Ljava/lang/String;
 	public static final fun recordIn (Lstudio/script/model/ir/FileContent$Log;Lstudio/script/model/ir/PackHeader;)Ljava/lang/String;
 }
 
