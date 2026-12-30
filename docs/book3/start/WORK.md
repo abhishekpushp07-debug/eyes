@@ -24,11 +24,11 @@ Since 17:17 UTC the leads let one long run go alone, without workers: what never
 
 | Crew | Head at rest | First, after 19:30 UTC |
 |---|---|---|
-| S01 | 76c161a1a | the reds of its whole run (one pure test, checkGenericity, ktlint, 13 detekt; `hand/s01.md`), then P55.17 handed in and a JOIN; then one list of what holds a release and "not counted" (decisions 157, 158, serious). P55.13 is accepted and waits for P51.22, which wants its verdict next |
+| S01 | 76c161a1a | the reds of its whole run (one pure test, checkGenericity, ktlint, 13 detekt; `hand/s01.md`), then P55.17 handed in and a JOIN; then one list of what holds a release and "not counted" (decisions 157, 158, serious). P55.13 is accepted and waits for P51.22, which nobody else has broken yet: S09 breaks it, then hand it in |
 | S02 | 4a92b4385 | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it; the folder that no phone names (158) goes with it. Its rest run was refused, it waits for the owner's yes |
 | S03 | 5af029930 | P61.14 handed in after its last 3 breaks; then decision 155, the second of Phase 53; `ChannelSheetShotsTest` is red for every crew, look at the picture first; P53.08 came back (157), S01 builds the mend, S03 reads it |
 | S04 | 8b02041c7 | the film page after a killed phone: 1 red in `FilmChatTest`; the wall: 4 picture tests red; the row of P56.16 says "one frame", its test allows 1.5 |
-| S05 | ba6e6de91 | P57.13 can still give a player away: its mend first; then the 38 breaks that never ran |
+| S05 | 359b1b42b | one word in `SmallPhoneTest.kt:116` (checkGenericity), then JOIN: 5,376 tests, 0 failed; then P57.13 can still give a player away: its mend first; then the 38 breaks that never ran |
 | S06 | 6790a3ffd | **opening the settings takes the last paper and the stranger's phone away from him:** red, the mend never compiled |
 | S07 | 375c60b1f | the lamp on the cheap phone (148), 1 red; then what is missing to close Phase 59; then the picture in two `[[art]]` blocks |
 | S08 | 47c532b6e | P62.08, .09 and .10 are accepted; the new red `BenchDrawnTest.aPlateIsFilledAsFarAsItsLayerIsLoud`; a stranger on 08dd08d3b; then the late answer in the nine tools and at the phone's own options |
