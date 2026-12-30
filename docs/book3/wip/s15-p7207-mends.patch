@@ -1,4 +1,32 @@
-base f39b5302c (P72.07, the three faults of the stranger: all three written, not compiled yet)
+base f39b5302c (P72.07, the three faults of the stranger: all three written with the page for writers, not compiled yet)
+diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
+index b456434dc..b17c753bf 100644
+--- a/docs/bindings/photos.md
++++ b/docs/bindings/photos.md
+@@ -6,6 +6,10 @@ itself, when it lies in an album, or when nobody ever sent it.
+ A row counts only for its own episode, and so does a picture that somebody sends: the next evening its conversation keeps the words and not the
+ picture. If a later episode asks about it, write its row there again. The same holds for a picture that only a film, a post or a room shows:
+ what stands about it, `detail(gate, made)`, the player hands in from its page in the gallery or in a chat, and without a row it has none.
++A film has that page in the gallery only: write its row when you ask what stands about it.
++
++On several phones a picture lies where its row or its message puts it. A question about it is refused when the player holds another phone
++at that line, and the compiler names both. Give each phone a row of its own, with `phone = "..."`, or ask where the picture lies.
+ 
+ The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A list of apps that you write takes the place of the six that every phone has (chats, messages, files, ledger, evidence, recorder),
+ so write them all, in one line above the first `[` of `title.toml`. A draft warns of rows without a gallery and prints this line, a release stops:
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index b67c088eb..6978ed9fd 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -16,7 +16,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+ | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
+ | the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
+-| one line of that panel | `detail(receipt, made)` | A picture has the panel in the gallery and in a chat, see [photos](photos.md). |
++| one line of that panel | `detail(receipt, made)` | A picture has the panel in the gallery and in a chat, a film only in the gallery, see [photos](photos.md). |
+ | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
+ | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
+ | things in order | `sequence(pin(P01), file(receipt), *)` | `*` lets him go on after these. |
 diff --git a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
 index 37256eee6..45bca9aa0 100644
 --- a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
