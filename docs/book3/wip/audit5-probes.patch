@@ -118,14 +118,15 @@ index 8426ae804..2c4d52a07 100644
          const val WON = "when = \"SHOWN+SIGNED\""
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/ScepticProbeTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/ScepticProbeTest.kt
 new file mode 100644
-index 000000000..bff97e82e
+index 000000000..bc48e5cab
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/ScepticProbeTest.kt
-@@ -0,0 +1,337 @@
+@@ -0,0 +1,438 @@
 +package studio.script.compiler.bind.story
 +
 +import org.junit.Test
 +import studio.kernel.Severity
++import studio.script.compiler.CheckedSeason
 +import studio.script.compiler.CompileOptions
 +import studio.script.compiler.emit.Emitter
 +import studio.script.compiler.read.ManifestReader
@@ -217,6 +218,12 @@ index 000000000..bff97e82e
 +        assertTrue(problems.any { "Who else has a key" in it || "STORY_ANSWER_ABSENT" in it }, "nothing said: $problems")
 +    }
 +
++    /** Without the rule about the first ten lines of an evening: the small title breaks it and no finding is about it. */
++    private fun CheckedSeason.said(): List<String> =
++        problems
++            .filter { it.code.name != "STORY_RULE_FAILED" }
++            .map { "${it.severity} ${it.code} ${it.ref?.file}:${it.ref?.line} ${it.message}" }
++
 +    private val bag =
 +        """
 +        = EP 1 | The Shed | 9 May 2031 | A folder that is shut.
@@ -281,13 +288,13 @@ index 000000000..bff97e82e
 +    @Test
 +    fun writer3QuestionBehindALockThatStayedShut() {
 +        val made = smallTitle(listOf(bag), mapOf("seasons/s1/e1.bind.toml" to lock, "files.toml" to files))
-+        val all = made.problems.map { "${it.severity} ${it.code} ${it.ref?.file}:${it.ref?.line} ${it.message}" }
++        val all = made.said()
 +        println("== writer3\n${all.joinToString("\n")}")
 +        val ask = made.episodes.single().pack
 +        for ((pc, op) in ask.ops.withIndex()) {
 +            if (op is Op.Ask) println("ask $pc ${ask.interactions[op.interaction].resolve} ${ask.direction["choice.$pc"]}")
 +        }
-+        assertTrue(made.problems.isNotEmpty(), "nothing said")
++        assertTrue(all.isNotEmpty(), "nothing said")
 +    }
 +
 +    private val late =
@@ -311,13 +318,102 @@ index 000000000..bff97e82e
 +                listOf(late),
 +                mapOf("seasons/s1/e1.bind.toml" to rows, "files.toml" to files.replace("visibleFrom = \"always\"", gate)),
 +            )
-+        val all = made.problems.map { "${it.severity} ${it.code} ${it.ref?.file}:${it.ref?.line} ${it.message}" }
++        val all = made.said()
 +        println("== writer2\n${all.joinToString("\n")}")
 +        val ask = made.episodes.single().pack
 +        for ((pc, op) in ask.ops.withIndex()) {
 +            if (op is Op.Ask) println("ask $pc ${ask.interactions[op.interaction].resolve} ${ask.direction["choice.$pc"]}")
 +        }
-+        assertTrue(made.problems.isNotEmpty(), "nothing said")
++        assertTrue(all.isNotEmpty(), "nothing said")
++    }
++
++    /** Green: a file behind a pin that comes too late is named, so the check runs in this title. */
++    @Test
++    fun controlWriter2FileBehindALatePin() {
++        val rows = lock.substringAfter("onTimeout = true\n")
++        val story = late.replace("11:00 Nell: I send you the list.", "11:00 Nell: I send you the list.\n        + P01 | The list | Who has a key.")
++        val made =
++            smallTitle(
++                listOf(story),
++                mapOf("seasons/s1/e1.bind.toml" to rows, "files.toml" to files.replace("\"always\"", "\"P01\"")),
++            )
++        println("== control writer2\n${made.said().joinToString("\n")}")
++        assertTrue(made.said().any { "STORY_ANSWER_ABSENT" in it }, "${made.said()}")
++    }
++
++    private fun case(
++        gone: Boolean,
++        early: Boolean,
++    ): List<String> {
++        val hatch = "10:00 Nell: I was at her side hatch at ten past nine."
++        val script =
++            """
++            = EP 1 | The Hatch | 9 May 2031 | A message that goes away.
++            @ Nell
++            09:50 Nell: Are you there?
++            ${if (early) hatch else "10:00 Nell: Wait."}
++            ${if (gone) "* This message was deleted" else "10:01 Nell: So there."}
++            10:20 Nell: Forget it.
++            ? What do you tell her?
++            - [ok] She was there => So she knows.
++            - [x] Nothing yet => Look again.
++            ${if (early) "11:00 Nell: Thank you." else hatch.replace("10:00", "11:00")}
++            ! 11:05 · Chats · One new message.
++            """
++        val edit = "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(mine-nell, \"I was at her side\")'\n"
++        val rows =
++            """
++            [[choice]]
++            at = "What do you tell her?"
++            present = "tool"
++            tool = "case"
++            resolve = "commit"
++            [[choice.option]]
++            at = "She was there"
++            targets = ['grounds(message(mine-nell, "I was at her side"))']
++            [[choice.option]]
++            at = "Nothing yet"
++            targets = ['lacks(1)']
++            """.trimIndent()
++        return smallTitle(listOf(script), mapOf("seasons/s1/e1.bind.toml" to (if (gone) edit else "") + rows)).said()
++    }
++
++    /** Green: a paper of a case that comes after the question is an error, and one that is there is none. */
++    @Test
++    fun controlWriter4CaseWithALateMessage() {
++        println("== control writer4 good ${case(gone = false, early = true)}\n== late ${case(gone = false, early = false)}")
++        assertEquals(emptyList(), case(gone = false, early = true))
++        assertTrue(case(gone = false, early = false).any { "BIND_CASE_INVALID" in it })
++    }
++
++    @Test
++    fun writer4CaseOnADeletedMessage() {
++        val told = case(gone = true, early = true)
++        println("== writer4 case $told")
++        assertTrue(told.isNotEmpty(), "nothing said")
++    }
++
++    /** A tool question while somebody is on the line. The call room shows it nowhere (Talk.turn). */
++    @Test
++    fun together3ToolQuestionOnTheLine() {
++        val change: (Path) -> Unit = {
++            it.edit("title.toml", "tools = { CLOCK=\"clock\" }", "tools = { CLOCK=\"clock\", FIND=\"search\" }")
++            it.edit("seasons/s1/e1.story", "? Answer.\n", "? FIND · Where does she say it?\n")
++            it.edit(
++                "seasons/s1/e1.bind.toml",
++                "[[choice]]\nat = \"Wim is calling\"",
++                "[[choice]]\nat = \"FIND\"\n[[choice.option]]\nat = \"He never picks up\"\n" +
++                    "targets = ['message(orla, \"Are you home yet\")']\n[[choice.option]]\nat = \"It's one\"\n" +
++                    "targets = ['message(orla, \"Wait.\")']\n[[choice]]\nat = \"Wim is calling\"",
++            )
++        }
++        val problems = new("p64", change)
++        val pack = prepared(copy("p64", change)).seasons.first().episodes.first().pack
++        val ask = pack.ops.indexOfFirst { op -> op is Op.Ask && pack.interactions[op.interaction].tool == "search" }
++        println("== together3 ask at $ask ${pack.interactions[(pack.ops[ask] as Op.Ask).interaction].present}")
++        for (pc in (ask - 12).coerceAtLeast(0)..ask + 12) pack.ops.getOrNull(pc)?.let { println("op $pc $it".take(230)) }
++        println("== together3 $problems")
++        assertTrue(problems.isNotEmpty(), "nothing said about a tool on an open line")
 +    }
 +
 +    @Test
@@ -350,9 +446,9 @@ index 000000000..bff97e82e
 +            targets = ['message(mine-nell, "Forget it")']
 +            """
 +        val made = smallTitle(listOf(script), mapOf("seasons/s1/e1.bind.toml" to rows))
-+        val all = made.problems.map { "${it.severity} ${it.code} ${it.ref?.file}:${it.ref?.line} ${it.message}" }
++        val all = made.said()
 +        println("== writer4\n${all.joinToString("\n")}")
-+        assertTrue(made.problems.isNotEmpty(), "nothing said")
++        assertTrue(all.isNotEmpty(), "nothing said")
 +    }
 +
 +    private fun directions(name: String): Map<String, List<String>> =
@@ -365,16 +461,19 @@ index 000000000..bff97e82e
 +        }.groupBy({ it.first }, { it.second })
 +
 +    @Test
-+    fun honest2AndReach1Directions() {
-+        for (name in listOf("p53", "p61", "p65", "p67")) println("== $name\n" + directions(name).entries.joinToString("\n"))
++    fun honest2LeakIsOpenFromTheStart() {
 +        val open = directions("p61").getValue("leak").filter { "\"always\"" in it }
-+        val shut = directions("p65").getValue("field").filter { "\"always\"" !in it && "missLimit" !in it && "optionDelayMs" !in it }
-+        assertEquals(emptyList(), open, "leak is open from the start")
-+        assertEquals(emptyList(), shut, "field has no list")
++        assertEquals(emptyList(), open)
 +    }
 +
 +    @Test
-+    fun reach1AndReach4Release() {
++    fun reach1FieldHasNoListAtAll() {
++        val shut = directions("p65").getValue("field").filter { "\"always\"" !in it && "missLimit" !in it && "optionDelayMs" !in it }
++        assertEquals(emptyList(), shut)
++    }
++
++    @Test
++    fun reach1ReleaseSaysNothing() {
 +        for (name in listOf("p53", "p54", "p58", "p61", "p63", "p64", "p65", "p67", "p70", "p72")) {
 +            val needs = told(copy(name)).filter { "STORY_NEED_OPEN" in it }
 +            println("== release $name ${needs.size}\n" + needs.joinToString("\n"))
@@ -418,7 +517,9 @@ index 000000000..bff97e82e
 +                    Files.createDirectories(folder.resolve("book"))
 +                    Files.writeString(
 +                        folder.resolve("book/needs.toml"),
-+                        "[[need]]\nwhat = \"a question that runs out\"\nmet = \"$it\"\n",
++                        listOf("a question that runs out", "what silence means").joinToString("") { what ->
++                            "[[need]]\nwhat = \"$what\"\nmet = \"$it\"\n"
++                        },
 +                    )
 +                }
 +                told(folder)
