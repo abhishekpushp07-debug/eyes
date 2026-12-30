@@ -7,6 +7,7 @@ import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
+import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.SessionState
@@ -151,6 +152,22 @@ internal class SocialMorningTest {
 
     @Test
     fun whatEndedInTheNightIsOverBeforeTheMorningSaysAWord() = atDawn(600, StoryClock(8 * 60 + 10), ::assertOver)
+
+    /** The morning brings no row for the feed. What ended in the night the search of the phone does not find either. */
+    @Test
+    fun theSearchOfThePhoneFindsNothingThatEndedInTheNight() {
+        for ((opening, found) in listOf(StoryClock(8 * 60) to 1, StoryClock(8 * 60 + 10) to 0)) {
+            inTheMorning(600, opening) { rig, session, _ ->
+                rig.tell(session, Intent.Unlock())
+                PhoneSearch(session, villageTitle).use { phone ->
+                    rig.time.scope.launch { phone.prepareHistory() }
+                    rig.time.advance(0)
+                    assertEquals(found, phone.query("sleeve").size, "$opening")
+                    assertEquals(1, phone.query("night").size)
+                }
+            }
+        }
+    }
 
     @Test
     fun aMorningWithoutAnHourHasThatOfTheLastWordOfTheNight() = atDawn(50, null, ::assertOver)

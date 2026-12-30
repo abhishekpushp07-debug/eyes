@@ -196,11 +196,11 @@ private fun TitleSession.shows(
         }
 
         is PostTarget -> {
-            frame.view.standsOnPage(target.id)
+            frame.view.standsOnPage(target.id, past.read(frame))
         }
 
         is CommentTarget -> {
-            frame.view.standsOnPage(target.id)
+            frame.view.standsOnPage(target.id, past.read(frame))
         }
 
         else -> {

@@ -1,0 +1,151 @@
+# base f38ea0007 · PostInBetweenWalkTest: changed after its last run (3 tests, 1 red: after a killed app its hand did not open the post again), did NOT run since, never compiled in this form. Not linted
+diff --git a/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt b/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt
+new file mode 100644
+index 000000000..0219b96aa
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt
+@@ -0,0 +1,144 @@
++package studio.app.walk
++
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.app.Disturbance
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.walk.hands.OPENING
++import studio.app.walk.hands.SearchHand
++import studio.app.walk.hands.aside
++import studio.app.walk.hands.confirm
++import studio.app.walk.hands.openTool
++import studio.app.walk.hands.targets
++import studio.engine.vm.Block
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.world.Carry
++import studio.engine.world.World
++import studio.kernel.PinId
++import studio.kernel.TitleId
++import studio.script.model.LexKeys
++import studio.script.model.ir.CommentTarget
++import studio.script.model.ir.PostTarget
++import studio.script.model.ir.Target
++import studio.sim.walk.Road
++import studio.sim.walk.WalkPlan
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++
++/** Decision 138 for a player with a life: the app dies between his touch and his yes, and he looks for the post where the question leads him. */
++@Config(application = PostInBetweenWalkTest.App::class)
++internal class PostInBetweenWalkTest : WalkCase() {
++    /** After each of them the question still waits, and one or two touches more hand the post in. */
++    @Test fun `the app dies or turns while the phone asks whether he means it`() =
++        stage { stage ->
++            val between = Between(stage.player)
++            repeat(Disturbance.entries.size) {
++                stage.startAgain()
++                stage.play(listOf(stage.evening()), Hands.standard.with(between))
++            }
++            assertEquals(Disturbance.entries.size, between.met)
++        }
++
++    /** The question opens the search. Whoever types a word of the post there comes to it, and hands it in where it stands. */
++    @Test fun `the search of the question leads to the post and to the comment`() =
++        stage { it.play(listOf(it.evening()), Hands.standard.with(Searching())) }
++
++    @Test fun `large letters in Hindi hand both in`() =
++        stage(HeldPhone("hindi, large", language = "hi", large = true)) { it.play(listOf(it.evening())) }
++
++    private fun WalkStage.evening(): WalkPlan {
++        val pack = title.season().first().pack
++        val things = listOf<Target>(PostTarget("hook"), CommentTarget("which"))
++        val send = { _: Int? -> Input.Send }
++        val shown = listOf("P05", "P08").map { pin -> { asked: Int? -> Input.Present(assertIs(asked), PinId(pin)) } }
++        val deeds = listOf(send) + things.map { { asked: Int? -> Input.Submit(assertIs(asked), it) } } + shown + send
++        val answers = mutableListOf<Input>()
++        var world = World.start(title.pack, pack, Carry())
++        for (deed in deeds) {
++            val step = Vm.run(pack, world)
++            val input = deed((step.block as? Block.NeedsChoice)?.interaction)
++            answers += input
++            world =
++                assertNotNull(Vm.apply(pack, step.world, input).getOrNull(), "The engine does not take $input").world
++        }
++        return WalkPlan.of(title.pack, pack, Road.Given(answers.toPersistentList()))
++    }
++
++    /** He has said that this is the post. Before he can say yes, something comes in between. */
++    private class Between(
++        private val player: SlicePlayer,
++    ) : Hand {
++        override val answers = SearchHand.answers
++        var met = 0
++            private set
++
++        override fun play(
++            glass: Glass,
++            asked: Asked,
++        ) {
++            if (asked.targets.first() !is PostTarget) return SearchHand.play(glass, asked)
++            val use = asked.words.text(LexKeys.EVIDENCE_USE)
++            val yes = asked.words.text(LexKeys.DECISION_CONFIRM)
++            glass.run {
++                aside(asked)
++                asked.open("social")
++                pause(OPENING)
++                openPost()
++                press(await("the word under the post") { button(use) })
++                pause(OPENING)
++                await("the yes") { button(yes) }
++                player.disturb(Disturbance.entries[met++]) {}
++                pause(OPENING)
++                // Whoever comes back after a killed app has the feed before him and opens the post once more.
++                if (button(yes) == null && button(use) == null) openPost()
++                if (button(yes) == null) press(await("the word again") { button(use) }).also { pause(OPENING) }
++                confirm(asked)
++            }
++        }
++    }
++
++    private companion object {
++        const val POST = "The keys are on the hook"
++        const val COMMENT = "The brass hook?"
++
++        fun Glass.openPost() {
++            press(find("the post") { Can.PRESS in it.can && it.tells(POST) })
++            pause(OPENING)
++        }
++    }
++
++    /** Never opens the app himself. He types a word into the search that the question brought, and touches what it finds. */
++    private class Searching : Hand {
++        override val answers = SearchHand.answers
++
++        override fun play(
++            glass: Glass,
++            asked: Asked,
++        ) = glass.run {
++            val comment = asked.targets.first() is CommentTarget
++            openTool(asked)
++            type(
++                await("the search field") { shown.firstOrNull { Can.TYPE in it.can } },
++                if (comment) "brass" else "keys",
++            )
++            pause(OPENING)
++            press(find("the row of it") { Can.PRESS in it.can && it.tells(if (comment) COMMENT else POST) })
++            pause(OPENING)
++            val use = asked.words.text(LexKeys.EVIDENCE_USE)
++            if (comment) {
++                val row = find("the comment") { Can.PRESS in it.can && it.tells(COMMENT) }
++                press(row)
++                pause(OPENING)
++            }
++            press(await("the word that hands it in") { shown.lastOrNull { it.says(use) && Can.PRESS in it.can } })
++            pause(OPENING)
++            confirm(asked)
++        }
++    }
++
++    internal class App : WalkApp(TitleId("p63"))
++}

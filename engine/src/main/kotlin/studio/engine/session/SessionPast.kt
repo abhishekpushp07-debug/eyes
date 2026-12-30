@@ -12,6 +12,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.paper.WrittenPaper
 import studio.engine.query.NotebookPage
 import studio.engine.query.faces
+import studio.engine.social.Social
 import studio.engine.world.SeasonState
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -38,7 +39,14 @@ internal class SessionPast(
 
     /** Empty once [frame] belongs to a run that is over. What is past stays as it is while the story goes on. */
     suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
-        list(frame) { archive.episodes(frame.episode, it) }
+        list(frame) { archive.episodes(frame.episode, it) }.also {
+            if (actor.state.value.playback == frame.playback) read = frame.playback to Social.Past(it)
+        }
+
+    @Volatile private var read: Pair<Long, Social.Past>? = null
+
+    /** The same without waiting. A page that shows last night has asked for it before, so whatever he touches there is known here. */
+    fun read(frame: SessionState): Social.Past = read?.takeIf { it.first == frame.playback }?.second ?: Social.Past.None
 
     /** The same episodes as finished frames, for readers of a frame. Empty once [frame] belongs to a run that is over. */
     suspend fun evenings(frame: SessionState): List<SessionState> =

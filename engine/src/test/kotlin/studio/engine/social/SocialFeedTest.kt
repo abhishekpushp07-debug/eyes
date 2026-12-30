@@ -54,6 +54,11 @@ class SocialFeedTest {
         assertEquals(listOf("line-2-3", "line-2-2", "note", "cart", "gate", "line-1--1"), ids)
         val gate = feed.entries.filterIsInstance<Social.PostView>().single { it.id == "gate" }
         assertEquals(listOf("Where is Kay?", "Still nobody?"), gate.comments.map { it.words })
+        assertEquals(
+            listOf("where", "line-2-1"),
+            gate.comments.map { it.id },
+            "a list with two of one name stops the phone",
+        )
         assertEquals(90, gate.likes)
         assertEquals(
             AssetId("cart-clip"),
@@ -106,6 +111,15 @@ class SocialFeedTest {
                 .single()
                 .watchers
                 .isEmpty(),
+        )
+        assertEquals(
+            listOf(bo),
+            at(4, day(1, 22, 30))
+                .stories
+                .single()
+                .watchers
+                .map { it.who },
+            "in its own minute",
         )
     }
 
