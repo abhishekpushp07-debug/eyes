@@ -185,7 +185,7 @@ One short episode, two characters, five questions, one for each form and one for
 Dull names, no word of any real title. Everything that sounds comes from P62.04.
 
 Done when:
-- [SIM] `sim/src/test/kotlin/studio/sim/BenchTitleTest.kt`: the title compiles with 0 findings, and once more without its bindings (level 0) and plays to its end both times
+- [SIM] `sim/src/test/kotlin/studio/sim/BenchTitleTest.kt`: the title compiles with no finding but the one that decision 96 wants for its unbound question, and once more without its bindings (level 0) and plays to its end both times
 
 ## P62.09 [U] :engine: What is open to be taken apart
 
