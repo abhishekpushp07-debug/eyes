@@ -101,14 +101,8 @@ internal fun orderSlots(
                     .border(BORDER_DP.dp, colors.outline)
                     .semantics { isTraversalGroup = true },
             ) {
-                val gesture =
-                    if (slot.filled) {
-                        Modifier
-                            .reorder(scroll, index, actions) { pulled = it }
-                            .moves(index, slots.lastIndex, labels, actions)
-                    } else {
-                        Modifier
-                    }
+                val gesture = if (slot.filled) Modifier.reorder(scroll, index, actions) { pulled = it } else Modifier
+                val moves = if (slot.filled) Modifier.moves(index, slots.lastIndex, labels, actions) else Modifier
                 BasicText(
                     text = slot.text,
                     style = style,
@@ -117,19 +111,24 @@ internal fun orderSlots(
                             .fillMaxWidth()
                             .sizeIn(minWidth = MIN_SLOT_DP.dp, minHeight = MIN_SLOT_DP.dp)
                             .then(gesture)
+                            .then(moves)
                             .clickable(role = Role.Button) { actions.find(index) }
                             .padding(if (slot.filled) besideTheButton(alone = slots.size == ONE) else PaddingValues())
                             .padding(vertical = SPACE_DP.dp, horizontal = INSET_DP.dp),
                 )
-                slot.takeOut?.let { words ->
-                    val corner = Modifier.align(Alignment.TopEnd)
-                    Pressable({ val _ = actions.remove(index) }, corner, description = words) {
-                        Icon(Icons.Close, null, Modifier.size(Studio.dimens.space16), colors.onSurfaceMedium)
-                    }
-                }
+                slot.takeOut?.let { takeOut(it, Modifier.align(Alignment.TopEnd)) { val _ = actions.remove(index) } }
             }
         }
     }
+}
+
+@Composable
+private fun takeOut(
+    words: String,
+    corner: Modifier,
+    act: () -> Unit,
+) = Pressable(act, corner, description = words) {
+    Icon(Icons.Close, null, Modifier.size(Studio.dimens.space16), Studio.colors.onSurfaceMedium)
 }
 
 /** The button stays in its corner however long the words are. In a narrow place they begin under it, in one that is alone beside it. */
