@@ -1,10 +1,12 @@
 package studio.ui.phone.examine
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -59,6 +61,8 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneSet
+import studio.ui.phone.shell.ShellCueOverrides
 import studio.ui.phone.shellNodes
 import kotlin.test.assertTrue
 
@@ -207,6 +211,13 @@ internal class ShutSample(
     }
 
     companion object {
+        /** What the app brings with that phone. The colour of the wall is nowhere else. */
+        val walls: PhoneSet =
+            Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).run {
+                eraseColor(0xFF2FC98C.toInt())
+                val picture = asImageBitmap()
+                PhoneSet({ picture }, ShellCueOverrides(emptyMap()), { picture })
+            }
         const val CODE = "1407"
         const val PAD = "Four empty places"
         const val INSIDE = "Inside"

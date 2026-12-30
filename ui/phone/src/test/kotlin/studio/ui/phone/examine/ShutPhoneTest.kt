@@ -1,10 +1,14 @@
 package studio.ui.phone.examine
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import studio.engine.phone.examination
@@ -13,6 +17,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.Words
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
@@ -25,6 +30,7 @@ import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
 import studio.ui.phone.outside.isStillUnknown
 import studio.ui.phone.settleShell
+import studio.ui.phone.shell.LocalPhoneSets
 import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shellNodes
 import studio.ui.phone.shellText
@@ -80,13 +86,59 @@ internal class ShutPhoneTest {
             touch()
             assertTrue(PAD in view.shellText(), "The story went on to its question")
             back()
-            assertTrue(spoken().any { "Jo. New message" in it }, "It lies there as a notice")
+            assertTrue("Jo. New message" in spoken(), "It lies there as a notice, and promises no chat")
             silent("a message")
             touch()
             view.tapShell(PAD)
             settle()
             assertEquals(16, session.examination(state, title)?.left, "He has not opened the conversation")
         }
+
+    /** The clock of that phone is the price of a mistake, and he sees it where he made the mistake. */
+    @Test
+    fun `a wrong code moves the hour on the glass`() =
+        play {
+            assertTrue("09:00" in spoken())
+            touch()
+            session.intent(Intent.Look(state.playback, Target.Text("0000")))
+            settle()
+            back()
+            assertTrue("09:04" in spoken(), "${spoken()}")
+        }
+
+    /** Its owner chose that picture. It fills the glass up to both edges, as on every phone. */
+    @Test
+    fun `the wall of its owner lies behind the glass`() =
+        play {
+            val sheet = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(sheet))
+            val row = listOf(EDGE, view.width / 2, view.width - EDGE).map { sheet.getPixel(it, view.height / 2) }
+            assertEquals(1, row.distinct().size, "$row")
+            assertTrue(row.first().run { Color.green(this) > Color.red(this) + 20 }, "It is the green of his wall")
+        }
+
+    /** The smallest glass, the largest letters, the tape and the question above it. What lies there is still whole. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun `in the largest letters the hour, the day and the notice stand whole on a small glass`() {
+        val before = RuntimeEnvironment.getFontScale()
+        RuntimeEnvironment.setFontScale(2f)
+        try {
+            play {
+                touch()
+                back()
+                val lying =
+                    listOf("09:00", "10 Feb 2024", "Jo. New message").map { said ->
+                        view.shellNodes().single { said in it.spoken() }
+                    }
+                assertEquals(lying.map { it.size.height.toFloat() }, lying.map { it.boundsInRoot.height })
+                val places = lying.map { it.boundsInRoot }
+                assertTrue(places.zipWithNext().all { (above, below) -> above.bottom <= below.top }, "$places")
+            }
+        } finally {
+            RuntimeEnvironment.setFontScale(before)
+        }
+    }
 
     private inner class Glass(
         val view: ComposeView,
@@ -143,7 +195,10 @@ internal class ShutPhoneTest {
             val phone = sample.phone(time)
             withShellActivity({
                 StudioTheme(reduceMotion = true) {
-                    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                    CompositionLocalProvider(
+                        LocalStudioLexicon provides Words.of("en"),
+                        LocalPhoneSets provides { ShutSample.walls },
+                    ) {
                         examinedPhone(session, title) { StoryPhone(phone, { null }, {}, {}) }
                     }
                 }
@@ -155,3 +210,6 @@ internal class ShutPhoneTest {
 
     private fun ActivityController<ComponentActivity>.back() = get().onBackPressedDispatcher.onBackPressed()
 }
+
+/** Beside the case, whose edge is seen on the glass. */
+private const val EDGE = 8

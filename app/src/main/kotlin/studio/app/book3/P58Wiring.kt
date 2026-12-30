@@ -22,7 +22,7 @@ internal object P58Wiring : PhaseWiring {
     override fun Around(
         at: PlayingTitle,
         content: @Composable () -> Unit,
-    ) = examinedPhone(at.owner, at.title, at.images, at.cast, content)
+    ) = examinedPhone(at.owner, at.title, at.cast, content)
 
     private val PlayingTitle.images
         get() =

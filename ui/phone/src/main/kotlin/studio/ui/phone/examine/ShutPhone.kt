@@ -25,7 +25,6 @@ import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
-import studio.ui.phone.plugin.ImageSlot
 import studio.ui.phone.shell.visibleTool
 
 /** Somebody's phone that nobody has opened yet. Null: the shell draws its pages. */
@@ -40,7 +39,6 @@ internal class ShutPhone(
     private val session: TitleSession,
     private val title: TitlePack,
     private val owner: Device,
-    private val images: ImageSlot?,
 ) {
     private var touched by mutableStateOf(false)
 
@@ -55,7 +53,7 @@ internal class ShutPhone(
         last = visit
         val minute = visit?.now ?: frame.view.storyClock
         val phone = remember(minute, rows) { StrangerPhone(title, owner, minute, visit?.exam?.previews == true, rows) }
-        strangerLock(phone, images) {
+        strangerLock(phone) {
             touched = true
             wake()
         }
