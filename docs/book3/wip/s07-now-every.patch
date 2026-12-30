@@ -1,10 +1,10 @@
-# base 82cb7f0c5 · worker 1 at f45fc23e8: the test over every tool (144) while it is being mended; it compiles and runs, some cases are red on purpose or not understood yet. Replaces s07-now-every.patch.
+# base 82cb7f0c5 of book3/s07 · decision 144, the test over every tool, worker 1's last state of 30 December, 17:10 UTC. NOT COMPILED: its only build stopped at one error (view.raw is internal), changed to view.revealed since. The version before it ran once: 28 cases, 26 red, 25 of them the test's own fault. What is true and what is not: docs/book3/resume/s07.md. Replaces every older form of this patch.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
 new file mode 100644
-index 000000000..4190a84c2
+index 000000000..a46c00742
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,28 @@
 +package studio.app.book3
 +
 +import kotlin.test.Test
@@ -25,21 +25,22 @@ index 000000000..4190a84c2
 +            mapOf(
 +                "card" to "One touch is the whole answer",
 +                "dialog" to "One touch is the whole answer",
++                "channel" to "One touch on a way sends what he says",
++                "night" to "One touch on a face is the whole answer",
++                "envelope" to "He reads it and puts it down again",
++                "devices" to "Shutting one out asks twice, and whoever was away is asked twice again",
++                "plea" to "The room asks it on its card, where one touch is the whole answer",
 +            )
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
 new file mode 100644
-index 000000000..780cfc98d
+index 000000000..7a080750e
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,113 @@
 +package studio.app.book3
 +
-+import androidx.compose.ui.semantics.SemanticsActions
-+import androidx.compose.ui.semantics.SemanticsNode
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
 +import org.junit.Rule
 +import org.junit.Test
 +import org.junit.runner.RunWith
@@ -48,15 +49,13 @@ index 000000000..780cfc98d
 +import org.robolectric.annotation.Config
 +import studio.app.ActivityFrames
 +import studio.app.InterruptionApp
-+import studio.app.RootState
 +import studio.app.SliceAudio
 +import studio.app.SlicePlayer
-+import studio.app.action
-+import studio.app.labels
++import studio.engine.session.Intent
 +import studio.engine.session.SessionStatus
 +import studio.engine.vm.Input
++import studio.sim.walk.WalkPlan
 +import kotlin.test.assertEquals
-+import kotlin.test.assertTrue
 +
 +/**
 + * Decision 144, over every tool that the app mounts: he does something in it and goes away on every road the phone has.
@@ -70,34 +69,54 @@ index 000000000..780cfc98d
 +    qualifiers = "w360dp-h740dp-mdpi",
 +)
 +internal class EveryToolTest(
-+    private val asked: ToolQuestion,
++    private val asked: AskedTool,
 +) {
 +    @get:Rule val frames = ActivityFrames()
 +
 +    @Test
 +    fun hisWorkIsKeptOnEveryRoad() =
 +        SlicePlayer(frames).use { player ->
-+            player.openParcel(asked.name)
-+            player.goTo(asked)
-+            val tool = OpenTool(player, asked)
-+            val made = tool.doSomething()
-+            System.out.appendLine("$asked made $made")
-+            assertTrue(made.isNotEmpty(), "Nothing he touches changes $asked: ${tool.page()}")
++            val (question, tool, made) =
++                asked.questions.firstNotNullOfOrNull { player.workOn(it) } ?: error("Nothing he does stays in $asked")
++            say("made $made")
 +            val lost = mutableMapOf<String, Set<String>>()
-+            for ((road, go) in roads(asked)) {
++            for ((road, go) in roads(question)) {
 +                go(player)
 +                tool.open()
 +                val gone = made - tool.page()
 +                if (gone.isNotEmpty()) lost[road] = gone
-+                System.out.appendLine("$asked after $road lost $gone")
++                say("after $road lost $gone")
 +            }
 +            assertEquals(emptyMap(), lost, "$asked")
 +        }
 +
++    /** What he has made at this question. Null: every touch there is a whole answer, or changes nothing. */
++    private fun SlicePlayer.workOn(question: ToolQuestion): Triple<ToolQuestion, OpenTool, Set<String>>? {
++        val answers = mutableSetOf<String>()
++        repeat(TRIES) { again ->
++            if (again > 0 || host.title.value != null) beginAgain(question)
++            openParcel(question.name)
++            goTo(question)
++            val tool = OpenTool(this, asked.kind, ::say)
++            val made = tool.doSomething(answers)
++            if (made != null) return Triple(question, tool, made).takeIf { made.isNotEmpty() }
++        }
++        error("$asked takes every touch for his answer: $answers")
++    }
++
++    private fun SlicePlayer.beginAgain(question: ToolQuestion) {
++        leave()
++        inTheLibrary { reset(question.evening.title) }
++    }
++
++    private fun say(words: String) = System.out.appendLine("$asked: $words").let { }
++
 +    internal companion object {
++        private const val TRIES = 8
++
 +        @JvmStatic
 +        @Parameters(name = "{0}")
-+        fun tools(): List<ToolQuestion> = PracticeTools.asked.filterNot { it.kind in EveryToolIsAskedTest.keepsNothing }
++        fun tools(): List<AskedTool> = PracticeTools.asked.filterNot { it.kind in EveryToolIsAskedTest.keepsNothing }
 +
 +        private fun roads(asked: ToolQuestion): Map<String, (SlicePlayer) -> Unit> =
 +            toolRoads +
@@ -110,96 +129,145 @@ index 000000000..780cfc98d
 +    }
 +}
 +
-+/** The way to a question is the quickest that the story knows. Only the tool itself is touched. */
-+private fun SlicePlayer.goTo(asked: ToolQuestion) {
-+    repeat(LONGEST) {
-+        reachDecision()
-+        settle(FEW_FRAMES)
-+        val now = state
-+        val question = now.interaction
-+        if (now.status == SessionStatus.EPISODE_ENDED) {
++/** The way to a question is the one that the engine alone would take. Only the tool itself is touched. */
++private fun SlicePlayer.goTo(question: ToolQuestion) {
++    var plan: WalkPlan? = null
++    for (evening in PracticeTools.way(question)) {
++        plan = plan?.next(evening) ?: WalkPlan.of(title, evening)
++        if (evening.header.episode > state.episode.episode) {
++            check(state.status == SessionStatus.EPISODE_ENDED) { "The evening does not end: ${state.director.mode}" }
 +            leave()
-+            openParcel(asked.name)
-+            return@repeat
++            openParcel(question.name)
 +        }
-+        if (now.episode == asked.evening && question?.index == asked.index) return
-+        val next = question?.options?.firstOrNull { !it.tried }
-+        val input = if (question == null || next == null) Input.Send else Input.Choose(question.index, next.index)
-+        session.playFrom(now, input) { _, _ -> }
-+        settle(FEW_FRAMES)
++        for (beat in plan.beats) {
++            reachDecision()
++            settle(FEW_FRAMES)
++            if (state.episode == question.evening && state.interaction?.index == question.index) return
++            // The phone sends by itself what waits long enough.
++            if (beat.input == Input.Send && state.view.revealed >= beat.after.told) continue
++            session.intent(Intent.Play(beat.input))
++            settle(FEW_FRAMES)
++        }
++        reachDecision()
 +    }
-+    error("Nobody asked for $asked. The story stands at ${state.episode}, ${state.interaction?.prompt}")
++    error("Nobody asked for ${question.index} of ${question.evening}. The story stands at ${state.interaction?.prompt}")
 +}
+diff --git a/app/src/test/kotlin/studio/app/book3/OpenTool.kt b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
+new file mode 100644
+index 000000000..5881ff5eb
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
+@@ -0,0 +1,155 @@
++package studio.app.book3
 +
-+/** The page of a tool as a reader has it: every word of it, and how each thing stands. */
-+private class OpenTool(
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.words.P64Words
++
++/** The tool of the question that waits, as a reader meets it: its words, how each thing stands and what can be done. */
++internal class OpenTool(
 +    private val player: SlicePlayer,
-+    private val asked: ToolQuestion,
++    kind: String,
++    private val say: (String) -> Unit,
 +) {
++    private val prompt = checkNotNull(player.state.interaction).prompt
++
++    /** The bar and the small sheet bear the word of the tool. Before his first clock he says how time shall run. */
++    private val doors =
++        player.title.manifest.vocab.tools.keys + kind +
++            (player.title.lexicon[LexKeys.DECISION_SHOW_OPTIONS] ?: "Show options") +
++            Words.of("en").text(P64Words.CLOCK_UNTIMED)
 +
 +    /** A tool that opened by itself has no door, and then everything on the screen is of it. */
-+    private val outside = if (doors().isEmpty()) emptySet() else page()
++    private val outside = if (bar() == null && door() == null) emptySet() else page()
 +    private val own: Set<String>
 +
 +    init {
-+        walkIn { doors().isEmpty() }
-+        own = page() - outside
-+        System.out.appendLine("$asked own $own")
++        repeat(DOORS) { step { page().any { it !in outside } } }
++        check(door() == null) { "No way into the tool from ${page()}" }
++        own = names() - outside.mapTo(mutableSetOf()) { it.substringBefore(STANDS) }
++        say("own $own")
 +    }
 +
-+    fun page(): Set<String> =
-+        player
-+            .nodes()
-+            .filterNot {
-+                SemanticsProperties.LiveRegion in it.config
-+            }.flatMapTo(mutableSetOf(), ::told)
++    fun page(): Set<String> = seen().flatMapTo(mutableSetOf(), ::told)
 +
-+    fun open() = walkIn { isOpen() }
++    /** He finds the tool open, or something of his own lying over it. */
++    fun open() {
++        repeat(DOORS) { if (!step { atRest() }) return }
++        check(bar() == null) { "No way back into the tool from ${page()}" }
++    }
 +
-+    private fun isOpen(): Boolean = page().count { it in own } > own.size / HALF
++    /** No page of the tool lies over what he found when he opened it. */
++    private fun atRest(): Boolean = names().count { it in own } * HALF >= own.size
 +
-+    /** What stands there only since he touched it. Three things are enough, and none of them ends the question. */
-+    fun doSomething(): Set<String> {
++    /**
++     * What stands there only since he touched it. A few things are enough. Null: he touched what is his answer, and
++     * next time he knows it by [answers].
++     */
++    fun doSomething(answers: MutableSet<String>): Set<String>? {
 +        val before = page()
-+        var done = NOTHING
-+        for (name in hands().map { it.first }.distinct()) {
-+            if (done == ENOUGH) break
++        val inputs = player.state.committedInputs
++        val touched = mutableListOf<String>()
++        var done = 0
++        while (touched.size < MOST && (done < ENOUGH || !atRest())) {
++            val (name, act) = hands().firstOrNull { (name) -> name !in touched && name !in answers } ?: break
 +            val was = page()
-+            val hand = hands().firstOrNull { it.first == name } ?: continue
-+            hand.second()
++            touched += name
++            act()
 +            player.settle(FEW_FRAMES)
-+            check(player.state.interaction?.index == asked.index) { "$name was taken as his answer" }
-+            if (!isOpen()) {
-+                open()
-+            } else if ((page() - was).isNotEmpty()) {
-+                done++
-+            }
-+            System.out.appendLine("$asked touch $name: ${page() - was}")
++            if (player.state.committedInputs == inputs) open()
++            if (page() != was) done++
++            say("touch $name: ${page() - was}")
++            if (player.state.committedInputs != inputs) break
 +        }
-+        return page() - before
++        val made = standing() - before
++        if (player.state.committedInputs == inputs) return made
++        say("${touched.last()} is his answer")
++        answers += touched.last()
++        return null
++    }
++
++    /** What plays comes to its end first. Of what never stands still only that counts which is there twice. */
++    private fun standing(): Set<String> {
++        repeat(LONG) {
++            val was = page()
++            player.settle(LOOK)
++            if (page() == was) return was
++        }
++        val last = page()
++        player.settle(LOOK)
++        return last intersect page()
 +    }
 +
 +    /** All that can be touched in the tool, by the name a reader hears. What stood there before is not of it. */
 +    private fun hands(): List<Pair<String, () -> Unit>> =
-+        player
-+            .nodes()
++        seen()
 +            .flatMap { node ->
 +                val name = node.labels().firstOrNull().orEmpty()
 +                val press = node.action()?.let { act -> name to { act() } }
-+                val slide = node.config.getOrNull(SemanticsActions.SetProgress)?.action
-+                val rail = slide?.let { set -> "$name, slider" to { set(node.middle()) } }
 +                val more =
 +                    node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { act ->
 +                        act.label to { act.action() }
 +                    }
-+                (listOfNotNull(press, rail) + more).filter { (words) ->
-+                    words.isNotBlank() &&
-+                        outside.none { words in it }
-+                }
-+            }.map { (name, act) -> name to { act().let { } } }
++                listOfNotNull(press, node.rail(name)) + more
++            }.filter { (name) -> name.isNotBlank() && outside.none { name in it } }
++            .map { (name, act) -> name to { act().let { } } }
 +
-+    private fun SemanticsNode.middle(): Float =
-+        config[SemanticsProperties.ProgressBarRangeInfo].run { (range.start + range.endInclusive) / HALF }
++    /** It goes where it does not stand yet. */
++    private fun SemanticsNode.rail(name: String): Pair<String, () -> Boolean>? {
++        val slide = config.getOrNull(SemanticsActions.SetProgress)?.action ?: return null
++        val rail = config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) ?: return null
++        val (from, to) = rail.range.run { start to endInclusive }
++        val middle = (from + to) / HALF
++        return "$name, slider" to { slide(if (rail.current < middle) middle else (from + middle) / HALF) }
++    }
 +
 +    private fun told(node: SemanticsNode): List<String> {
 +        val config = node.config
@@ -211,46 +279,46 @@ index 000000000..780cfc98d
 +                config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.let { "${it.current}" },
 +                config.getOrNull(SemanticsProperties.EditableText)?.text,
 +            )
-+        return node.labels().filter(String::isNotBlank).map { (listOf(it) + stands).joinToString(" | ") }
++        return node.labels().filter(String::isNotBlank).map { (listOf(it) + stands).joinToString(STANDS) }
 +    }
 +
-+    /** The question waits in a bar or a sheet, and some rooms open by themselves. */
-+    private fun doors(): List<SemanticsNode> {
-+        val names =
-+            player.title.manifest.vocab.tools
-+                .filterValues { it == asked.kind }
-+                .keys + asked.kind
-+        val prompt = checkNotNull(player.state.interaction).prompt
-+        val here = player.nodes().filter { it.action() != null }
-+        return here.filter { node -> node.labels().any { it in names } }.ifEmpty {
-+            here.filter { node -> node.labels().any { prompt in it } }
-+        }
-+    }
++    private fun names(): Set<String> = page().mapTo(mutableSetOf()) { it.substringBefore(STANDS) }
 +
-+    private fun walkIn(there: () -> Boolean) {
-+        repeat(DOORS) {
-+            if (there()) return
-+            doors().lastOrNull()?.let { player.press("the way into $asked", it) }
-+            player.settle(FEW_FRAMES)
-+        }
-+        check(there()) { "No way into $asked from ${page()}" }
++    private fun seen(): List<SemanticsNode> = player.nodes().filterNot { SemanticsProperties.LiveRegion in it.config }
++
++    /** The word of the tool, which only something that leads into it bears. */
++    private fun door(): SemanticsNode? = pressed { it in doors }
++
++    /** The question itself. A tool may repeat it, and there it leads nowhere. */
++    private fun bar(): SemanticsNode? = door() ?: pressed { prompt.isNotBlank() && prompt in it }
++
++    private fun pressed(named: (String) -> Boolean): SemanticsNode? =
++        player.nodes().lastOrNull { node -> node.action() != null && node.labels().any(named) }
++
++    /** False: he is there already. */
++    private fun step(there: () -> Boolean): Boolean {
++        if (door() == null && there()) return false
++        bar()?.let { player.press("the way into the tool", it) }
++        player.settle(FEW_FRAMES)
++        return true
 +    }
 +
 +    private companion object {
-+        const val NOTHING = 0
++        const val STANDS = " | "
 +        const val ENOUGH = 3
++        const val MOST = 12
 +        const val DOORS = 6
 +        const val HALF = 2
++        const val LOOK = 90
++        const val LONG = 40
 +    }
 +}
-+
-+private const val LONGEST = 40
 diff --git a/app/src/test/kotlin/studio/app/book3/PracticeTools.kt b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
 new file mode 100644
-index 000000000..ac6024ca4
+index 000000000..77d18807b
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,107 @@
 +package studio.app.book3
 +
 +import kotlinx.coroutines.CoroutineDispatcher
@@ -270,13 +338,18 @@ index 000000000..ac6024ca4
 +import studio.ui.phone.shell.MessageLinks
 +import kotlin.coroutines.ContinuationInterceptor
 +
-+/** The first question of a practice title for this [kind] of tool. Each [form] of it has a table of its own. */
++/** A question of a practice title that asks for a tool, by the [name] of the title. */
 +internal class ToolQuestion(
-+    val kind: String,
-+    val form: String,
 +    val evening: EpisodeKey,
 +    val index: Int,
 +    val name: String,
++)
++
++/** One [kind] of tool. Each [form] of it has a table of its own. Every evening gives its first question for it. */
++internal class AskedTool(
++    val kind: String,
++    private val form: String,
++    val questions: List<ToolQuestion>,
 +) {
 +    override fun toString(): String = "$kind $form".trim()
 +}
@@ -304,17 +377,27 @@ index 000000000..ac6024ca4
 +    }
 +
 +    /** An earlier evening is quicker to reach, and so is an earlier question. */
-+    val asked: List<ToolQuestion> by lazy {
++    val asked: List<AskedTool> by lazy {
 +        evenings
 +            .flatMap { (key, pack) ->
++                val name = packs.installed(key.title).manifest.name
 +                pack.interactions.withIndex().mapNotNull { (index, question) ->
-+                    val name = packs.installed(key.title).manifest.name
-+                    question.tool?.let { ToolQuestion(it, pack.form(index), key, index, name) }
++                    question.tool?.let { (it to pack.form(index)) to ToolQuestion(key, index, name) }
 +                }
-+            }.groupBy { "$it" }
-+            .map { (_, all) -> all.minBy { it.evening.episode * EVENING + it.index } }
-+            .sortedBy { "$it" }
++            }.groupBy({ it.first }, { it.second })
++            .map { (tool, all) ->
++                val near = all.sortedBy { it.evening.episode * EVENING + it.index }.distinctBy { it.evening }
++                AskedTool(tool.first, tool.second, near)
++            }.sortedBy { "$it" }
 +    }
++
++    /** The evenings up to a question, for they are played one after the other. */
++    fun way(to: ToolQuestion): List<EpisodePack> =
++        evenings
++            .filter { (key) -> key.copy(episode = to.evening.episode) == to.evening }
++            .filter { (key) -> key.episode <= to.evening.episode }
++            .sortedBy { (key) -> key.episode }
++            .map { it.second }
 +
 +    private fun EpisodePack.form(question: Int): String {
 +        val at = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
