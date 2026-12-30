@@ -80,7 +80,7 @@ internal class CartTitleTest {
             .first()
             .options) {
             val moment = assertIs<Moment>(option.targets.first())
-            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ')
+            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ').replace('.', ':')
             val told = film.words.seen.single { it.text.startsWith(time) }
             assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
             assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
