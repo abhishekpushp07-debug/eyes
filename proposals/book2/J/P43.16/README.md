@@ -76,7 +76,9 @@ A fresh client rebuilds the inventory and can use an existing verified marker fo
 
 ## Discard acknowledgement during replacement
 
-Carry the original Request, installation writer and exact bound Discard into the three-argument recordDiscard. Use the one-argument adapter effect only in that same writer turn. Capture its current request and writer on entry. Check canDiscard again after the physical removal scan, immediately before acknowledging the terminal. Keep acknowledgement, physical retirement and the inventory update uninterrupted on that writer. A matching file name, generation or surviving client alone grants no authority.
+Carry the original Request, installation writer, exact bound Discard and caller context into recordDiscard. Its scanDiscard adapter receives the pinned writer and terminal plus a stillCurrent check. Call that check on entry after any handoff and again after positive removal evidence, immediately before acknowledgement. Keep acknowledgement, physical retirement and the inventory update uninterrupted on that writer. Never look up a replacement request to finish an old callback. The guard expires when the adapter returns. A matching file name, generation or surviving client alone grants no authority.
+
+Cancellation before acknowledgement leaves the terminal pending even if the folder is already gone. An independent loss of mobile consent still stops the exact live transfer once. Preserve a separately authorized transfer and any newer press. A fresh reconciliation can drain the original terminal without moving its retry deadline. A1 and A3 remain pinned pending independent checks of discard, verification and fetch.
 
 On turnover keep the original dispatch, issuing client, generation and discard time pending. Rebuild the complete binding on cold replacement. The current shell can acknowledge the original charge once after positive removal. A press used while draining the selected chapter is spent. Require a fresh press, eligibility, retry delay and any metered approval. Never replay a pending Find. Late callbacks for the old generation cannot retire a same-key reinstall.
 

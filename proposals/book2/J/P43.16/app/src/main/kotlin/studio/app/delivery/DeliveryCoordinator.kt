@@ -250,16 +250,22 @@ internal interface DeliveryWriter : PackDelivery {
     fun generation(id: UnitId): Long?
     /** Retain exact transport terminals across shells until the same installation rescans removed. */
     val discards: List<Discard>
-    fun canDiscard(r: Request, writer: Any, event: Discard) =
-        r.current(this) && writer === installationWriter && installationsCurrent &&
-            discards.any { it === event } && event.generation > 0 && generation(event.attempt.id) == event.generation
+    /** Keep the original caller and press through lookup, removal scan and terminal acknowledgement. */
+    fun recordDiscard(request: Request, writer: Any, event: Discard, caller: CoroutineContext): Boolean {
+        var open = true
+        fun current() = open && request.current(this) && writer === installationWriter && installationsCurrent &&
+            discards.any { it === event } && event.generation > 0 && generation(event.attempt.id) == event.generation &&
+            caller.isActive
+        if (!current()) return false
+        return try {
+            scanDiscard(writer, event, ::current)
+        } finally {
+            open = false
+        }
+    }
 
-    /** Delayed handoffs must retain the request, writer and exact bound terminal. */
-    fun recordDiscard(request: Request, writer: Any, event: Discard) =
-        canDiscard(request, writer, event) && recordDiscard(event)
-
-    /** Capture the current request and writer. Recheck canDiscard after scanning, immediately before acknowledgement. */
-    fun recordDiscard(event: Discard): Boolean
+    /** Check stillCurrent on entry and again after scanning, immediately before uninterrupted confirmation. */
+    fun scanDiscard(writer: Any, event: Discard, stillCurrent: () -> Boolean): Boolean
     fun canVerify(r: Request, writer: Any, id: UnitId, generation: Long) =
         r.current(this) && writer === installationWriter && installationsCurrent && generation(id) == generation &&
             state(id).value == DeliveryState.Installed && discards.none { it.attempt.id == id }
@@ -318,12 +324,12 @@ internal class DeliveryCoordinator(
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
         for (event in if (bound) port.discards else emptyList()) {
             if (!current(r)) return null
-            if (writer !== port.installationWriter || !port.installationsCurrent) break
+            if (!caller.isActive || writer !== port.installationWriter || !port.installationsCurrent) break
             val id = event.attempt.id
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
             if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
-            port.recordDiscard(r, writer, event)
+            port.recordDiscard(r, writer, event, caller)
         }
         // A rebind invalidates new work, but the same client can still withdraw consent for its live transfer.
         if (!current(r)) return null
