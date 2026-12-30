@@ -24,7 +24,8 @@ internal object FormRoom {
         ! 10:09 · Chats · One new message.
         """.trimIndent()
 
-    val PAPER: String = "paper = { id = \"first\", title = \"Statement\", by = \"ash\", head = [\"Taken at the desk\"] }"
+    val PAPER: String =
+        "paper = { id = \"first\", title = \"Statement\", by = \"ash\", head = [\"Taken at the desk\"] }"
 
     val FORM: String =
         """

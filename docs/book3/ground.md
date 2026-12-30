@@ -117,7 +117,9 @@ That list today, all of it small:
 
 - SHA-256, GZIP with its CRC-32 and a bounded inflater: packs and saves
 - day numbers and the length of a month: `StoryTime`, `VisibleClock`
-- text folding (NFKD), code points and whole signs (`\\X`): search and previews
+- text folding (NFKD, NFC), code points and whole signs (`\\X`): search and previews
 - patterns with named groups and `region`: event lines and rule cards
 - decimal numbers written out plainly: canonical JSON
-- locks, `@Volatile`, an atomic reference, a weak reference, a set of bits: caches and search
+- locks, `@Volatile`, an atomic reference, a weak reference, a set of bits, maps shared by threads and maps by identity: caches and search
+- strict `atan2`, degrees and rounding, the very same numbers on every device: who sees whom on a floor plan
+- AES-GCM, HMAC, PBKDF2, ECDSA over P-256 with its curve arithmetic, Base64: sealed packs, invitations and signatures

@@ -38,16 +38,20 @@ private fun runCompiler(
     root: Path,
     output: PrintStream,
 ): Int {
+    runBook(args.asList(), root, output)?.let { return it }
     val request = Args.parse(args)
     if (request == null) {
         output.appendLine(
-            "Usage: studioc <check|compile|stats|missing|ledger|art-brief|voice-brief|writing-brief|explain|doctor> " +
-                "<title|code>",
+            "Usage: studioc <check|compile|stats|missing|needs|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
+        output.appendLine("Usage: studioc <branches|clues> <title> [--words]")
+        output.appendLine("Usage: studioc ledger <title>")
+        output.appendLine("Usage: studioc media <title> [--ask]")
         output.appendLine("Usage: studioc missing <title> --json")
         output.appendLine("Usage: studioc scan-bundle <file>")
         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
         output.appendLine("Usage: studioc story check --loose <folder> [--report <file>]")
+        for ((name, command) in bookCommands) output.appendLine("Usage: studioc $name ${command.usage}")
         output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
         output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")

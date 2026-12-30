@@ -42,13 +42,9 @@ public data class ArtBinding(
             ) {
                 return Outcome.Err(listOf(invalid(block.ref, "Expected media or pin")))
             }
-            val regions =
-                block.children("regions").map {
-                    val coords = it.strings("coords").map { value -> value.toDoubleOrNull() ?: Double.NaN }
-                    Region(it["id"].orEmpty(), it["shape"] ?: "rect", coords, it["altLabel"])
-                }
+            val regions = block.children("regions").map(BindingBlock::region)
             val art = ArtBinding(item, block, regions)
-            if (art.assets.isEmpty() || art.aspect?.matches(Regex("[1-9][0-9]*:[1-9][0-9]*")) == false) {
+            if (art.assets.isEmpty() || art.aspect?.matches(ASPECT) == false) {
                 return Outcome.Err(listOf(invalid(block.ref, "Expected assets and a positive aspect ratio")))
             }
             val issue = Geometry.validate(regions)
@@ -59,16 +55,23 @@ public data class ArtBinding(
         public fun comparable(
             a: ArtBinding,
             b: ArtBinding,
-        ): Boolean = ratio(a) == ratio(b)
+        ): Boolean = ratio(a.aspect) == ratio(b.aspect)
 
-        private fun ratio(image: ArtBinding): Double {
-            val aspect = image.aspect ?: "4:3"
+        /** How many times as wide as high. */
+        internal fun ratio(written: String?): Double {
+            val aspect = written?.takeIf(ASPECT::matches) ?: "4:3"
             return aspect.substringBefore(':').toDouble() / aspect.substringAfter(':').toDouble()
         }
     }
 }
 
 private const val PAIR_SIZE = 2
+private val ASPECT = Regex("[1-9][0-9]*:[1-9][0-9]*")
+
+internal fun BindingBlock.region(): Region {
+    val coords = strings("coords").map { it.toDoubleOrNull() ?: Double.NaN }
+    return Region(this["id"].orEmpty(), this["shape"] ?: "rect", coords, this["altLabel"])
+}
 
 /** A single targeted image cannot identify the separate reference photograph. */
 internal fun Overrides.comparisons(): List<Problem> {

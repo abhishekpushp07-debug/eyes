@@ -44,7 +44,9 @@ internal class AskedPermissionShotsTest {
 
     @Test
     fun aShortRequestAndALongOne() {
-        for ((name, asked) in listOf("permission-short" to short, "permission-long" to long)) {
+        val card = short.copy(shown = persistentListOf("Trip card \"Summer\"", "Ona, Tove, Rask · still valid"))
+        val every = listOf("permission-short" to short, "permission-card" to card, "permission-long" to long)
+        for ((name, asked) in every) {
             for (scale in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
                 for (dark in listOf(false, true)) {
                     Shot.capture(name, ShotConfig(360, 640, dark = dark, fontScale = scale)) {

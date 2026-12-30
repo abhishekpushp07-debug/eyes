@@ -269,6 +269,7 @@ One page a chapter for somebody who does not know the story: what he believes at
 
 Done when:
 - [JVM] five points a chapter, none after the answer is shown; the sheet names no pin that is not yet found
+- [JVM] the sheet has a place for the clock at the start and at the end, the one real number for the playing time (G04)
 
 ## P55.20 [S] docs: The writer's evening, on one page
 

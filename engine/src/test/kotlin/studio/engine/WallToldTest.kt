@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** The wall opens with a wrong clock until the message that tells of it was shown, and not one message sooner. */
+@Suppress("MagicNumber") // Nothing, or the first question.
 internal class WallToldTest {
     private val sample = sample()
     private val thread =

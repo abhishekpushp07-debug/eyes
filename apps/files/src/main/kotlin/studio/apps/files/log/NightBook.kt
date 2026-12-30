@@ -32,6 +32,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.serialization.json.JsonPrimitive
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
+import studio.apps.files.rememberAnswer
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
@@ -63,7 +64,7 @@ internal fun nightBook(
     answers: LogAnswers = LogAnswers(),
 ) {
     // Where a line and a space are both answers one finger cannot tell them apart on a ruled page.
-    if (answers.gap != null && answers.row != null) return logScreen(file, rows, headers, answers = answers)
+    if (answers.gap != null && answers.row != null) return logScreen(file, rows, LogFace(headers), answers)
     val marks = remember(file, rows) { BookMarks(rows) }
     val pages = remember(rows) { rows.pages() }
     val lexicon = Studio.lexicon
@@ -186,7 +187,7 @@ private fun answerBar(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(shown, Modifier.weight(WHOLE), Studio.type.mono)
         val attach = if (target is LogRowTarget) LocalArgumentLinks.current?.offer(target) else null
-        evidenceButton(attach, submit?.let { send -> { send(target) } }, preview, current)
+        evidenceButton(attach, rememberAnswer(target, submit), preview, current)
     }
 }
 

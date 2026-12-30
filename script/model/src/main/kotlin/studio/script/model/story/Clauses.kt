@@ -24,13 +24,13 @@ import studio.script.model.ir.EpisodePack
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class Clause(
-    val id: String,
-    val text: String,
+    @Words(false) val id: String,
+    @Words val text: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val slot: String? = null,
+    @Words(false) val slot: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
-    val says: List<String> = emptyList(),
+    @Words(false) val says: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val retired: Boolean = false,
 )
@@ -43,14 +43,14 @@ public data class Clause(
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class ClauseRule(
-    val why: String,
+    @Words val why: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val needs: String? = null,
+    @Words(false) val needs: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val bars: String? = null,
+    @Words(false) val bars: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
-    val apart: List<String> = emptyList(),
+    @Words(false) val apart: List<String> = emptyList(),
 ) {
     init {
         require(why.isNotBlank()) { "why is the sentence he reads when the page is refused" }
@@ -115,14 +115,14 @@ public data class Statement(
     public data class Paper(
         @property:Shows(Shows.PAPER)
         val id: AssetId,
-        val title: String,
+        @Words val title: String,
         val by: ContactId,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
-        val head: List<String> = emptyList(),
+        @Words val head: List<String> = emptyList(),
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
-        val foot: List<String> = emptyList(),
+        @Words val foot: List<String> = emptyList(),
     )
 }
 

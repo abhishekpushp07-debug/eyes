@@ -14,6 +14,10 @@ internal class Moves<I : Any>(
 
     fun send(input: I) = add(Move(input, MoveKind.SEND))
 
+    fun wait(move: Move<I>?) {
+        if (move != null) add(move)
+    }
+
     fun offer(
         claim: I,
         decline: I?,

@@ -53,25 +53,20 @@ public data class MediaMessage(
 public object MediaTags {
     private const val SECONDS_PER_MINUTE = 60
     private const val MIN_COUNT = 1
-    private const val SUPPORTED = "photo, screenshot, scan, video, video loop, location pin, voice note and forwarded"
+    private const val SUPPORTED =
+        "[photo], [3 photos], [screenshot], [scan], [video, 1.24], [video loop], [location pin], [voice note, 0.38] " +
+            "and [forwarded]"
     private val bracketed = Regex("""\[([^\[\]]+)]""")
     private val counted = Regex("""(?:([0-9]+) )?(photos?|screenshots?|scans?)""")
     private val duration = Regex("""(voice note|video), ([0-9]+)\.([0-5][0-9])""")
-    private val mediaWords =
-        setOf(
-            "photo",
-            "photos",
-            "screenshot",
-            "screenshots",
-            "scan",
-            "scans",
-            "video",
-            "location",
-            "voice",
-            "forwarded",
+
+    /** Begins with the word of a tag, however the rest is written. */
+    private val nearTag =
+        Regex(
+            """[0-9 ]*(?:(?:photo|screenshot|scan|video)s?|location|voice|forwarded|audio|document|file|gif|""" +
+                """image|jpeg|mp3|pdf|png|sticker)(?![\p{L}\p{M}]).*""",
+            RegexOption.IGNORE_CASE,
         )
-    private val unsupportedWords =
-        setOf("audio", "document", "file", "gif", "image", "jpeg", "mp3", "pdf", "png", "sticker")
 
     public fun extract(episode: EpisodeAst): Checked<Map<SourceRef, MediaMessage>> {
         val warnings = mutableListOf<Problem>()
@@ -92,7 +87,7 @@ public object MediaTags {
                 val (tag) = match.destructured
                 val value = parse(tag)
                 if (value == null) {
-                    if (looksLikeMedia(tag)) {
+                    if (nearTag.matches(tag)) {
                         warnings.add(
                             Problem(
                                 ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN,
@@ -165,12 +160,5 @@ public object MediaTags {
             "screenshot" -> Media.Screenshot(count)
             else -> Media.Scan(count)
         }
-    }
-
-    private fun looksLikeMedia(tag: String): Boolean {
-        val first = tag.substringBefore(' ')
-        val label = if (first.isNotEmpty() && first.all { it.isDigit() }) tag.substringAfter(' ') else tag
-        val word = label.substringBefore(' ').trimEnd(',', ':').lowercase()
-        return word in mediaWords || word in unsupportedWords
     }
 }

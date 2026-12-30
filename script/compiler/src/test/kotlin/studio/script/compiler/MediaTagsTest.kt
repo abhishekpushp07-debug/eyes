@@ -78,7 +78,7 @@ class MediaTagsTest {
             },
         )
         assertEquals(listOf(Media.VideoLoop("")), read("[video loop]").value.media)
-        for (wrong in listOf("[video, 1.75]", "[video, 1.5]", "[video, 84]", "[video]")) {
+        for (wrong in listOf("[video, 1.75]", "[video, 1.5]", "[video,1.24]", "[Videos, 1.24]", "[video]")) {
             val result = read(wrong)
             assertEquals(MediaMessage(wrong, emptyList()), result.value)
             assertEquals(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN, result.warnings.single().code)
@@ -115,10 +115,10 @@ class MediaTagsTest {
         }
         val draft = Emitter.emit(source, createTempDirectory())
         assertNotNull(draft.getOrNull(), "a draft is built")
-        assertEquals(listOf(Severity.WARNING to place + 1), told(draft))
+        assertEquals(listOf(Severity.WARNING to place.inc()), told(draft))
         val release = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
         assertNull(release.getOrNull())
-        assertEquals(listOf(Severity.ERROR to place + 1), told(release))
+        assertEquals(listOf(Severity.ERROR to place.inc()), told(release))
     }
 
     private fun read(text: String) = MediaTags.extract(message(text))

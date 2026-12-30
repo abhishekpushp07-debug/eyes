@@ -37,6 +37,21 @@ internal class PhoneFocusTest {
     private val list = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, null))
     private val chat = PhoneReducer.reduce(list, PhoneAction.Push(thread))
 
+    /** The engine has moved him to the line and back. Only the page knows where he is now. */
+    @Test
+    fun aPageThatACallLayOverIsToldAgain() {
+        val call = mutableStateOf(false)
+        withShell({ reportPhoneFocus(reporter, { chat }) { call.value } }) { view ->
+            assertEquals(listOf<Ctx?>(page), seen)
+            call.value = true
+            view.settleShell()
+            assertEquals(listOf<Ctx?>(page), seen)
+            call.value = false
+            view.settleShell()
+            assertEquals(listOf<Ctx?>(page, page), seen)
+        }
+    }
+
     @Test
     fun oneOwnerAcrossAnimationModalPauseAndDisposal() {
         val owner =

@@ -22,6 +22,8 @@ private const val LOG_OUT = "Log out, SM-T510"
 private const val SURE = "Tap again, SM-T510"
 private const val OUT = "Log it out"
 private const val LEAVE = "Leave it as it is"
+private const val FIRST = 0
+private const val LEAVE_IT = 1
 private const val ASKED = 1
 private const val ONCE = 1
 
@@ -36,7 +38,7 @@ internal class P53DevicesTest {
     ) = EveningPhone("en", change = change).use { phone ->
         phone.missing = without
         phone.until(ASKED)
-        phone.show(null, dark = false)
+        phone.settle()
         phone.check()
     }
 
@@ -64,6 +66,21 @@ internal class P53DevicesTest {
             assertNotEquals(ASKED, question)
             assertTrue(tabletIsOpen)
             assertFalse(PAGE in said())
+        }
+
+    /** He reads the last message, leaves the conversation and wants to see his chats. */
+    @Test
+    fun whoOnlyWentBackKeepsHisList() =
+        EveningPhone("en").use { phone ->
+            phone.until(FIRST)
+            phone.answer(LEAVE_IT)
+            phone.press("Back")
+            assertEquals(ASKED, phone.question, "the story goes on where he is now")
+            assertFalse(PAGE in phone.said() && LOG_OUT in phone.said(), "${phone.said()}")
+            assertTrue("Tove" in phone.said().joinToString(), "his chats: ${phone.said()}")
+            phone.press(QUESTION)
+            phone.press(PAGE)
+            assertTrue(LOG_OUT in phone.said())
         }
 
     @Test

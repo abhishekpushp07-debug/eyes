@@ -177,6 +177,10 @@ public sealed interface Input {
         val interaction: Int,
     ) : Input
 
+    /**
+     * The time of a question is over. [option] is what came of it: an option, or a number below zero when the question closed
+     * without one. Only the session knows and writes it, for the replay. Null asks the pack, as a journal without it does.
+     */
     @Serializable
     @SerialName("timeout")
     @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)

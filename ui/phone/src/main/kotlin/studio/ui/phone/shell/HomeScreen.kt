@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
@@ -31,6 +32,8 @@ internal class HomeLayout(
     private val installed = apps.mapNotNull { app -> plugins[app.id]?.let { app to it } }
     val grid = installed.filterNot { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
     val dock = installed.filter { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
+
+    fun bounds(app: AppId): Rect? = installed.firstOrNull { it.first.id == app }?.second?.bounds
 }
 
 @Composable

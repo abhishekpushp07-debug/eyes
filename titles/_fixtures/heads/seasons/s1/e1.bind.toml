@@ -1,0 +1,124 @@
+# Every answer there is, as docs/bindings/targets.md shows it.
+[[doc]]
+id = "receipt"
+template = "typed"
+pages = ["One lamp\nTwo keys"]
+
+[[log]]
+id = "calls"
+rows = [{ time = "05:10", text = "Kit" }, { time = "05:40", text = "Anna" }]
+
+[[info]]
+thread = "contact"
+createdBy = "kit"
+createdOn = "1 Feb 2028"
+pinnedEntries = [{ row = "notice", text = "Rules" }]
+
+[[post]]
+id = "beach"
+at = 'message(board, 05:50, "Low water")'
+
+[[comment]]
+id = "beach-3"
+at = 'message(board, 05:55, "Who left")'
+on = "beach"
+
+[[art]]
+at = "pin(P01)"
+assets = ["note-photo"]
+aspect = "4:3"
+alt = "A folder on a desk."
+[[art.regions]]
+id = "folder"
+shape = "rect"
+coords = [0.10, 0.18, 0.28, 0.39]
+altLabel = "Folder"
+
+[[choice]]
+at = "What do you show"
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "Sequence"
+targets = ['sequence(pin(P01), file(receipt), *)']
+[[choice.option]]
+at = "Against"
+targets = ['against(arrival, pin(P01))']
+[[choice.option]]
+at = "Message"
+targets = ['message(contact, 06:05, "I found it")']
+[[choice.option]]
+at = "Text"
+targets = ['text("early")']
+[[choice.option]]
+at = "Hotspot"
+targets = ['hotspot(note-photo, folder)']
+[[choice.option]]
+at = "Time"
+targets = ['time(06:00, 06:05)']
+[[choice.option]]
+at = "Pin"
+targets = ['pin(P01)']
+[[choice.option]]
+at = "Info"
+targets = ['info(contact, notice)']
+[[choice.option]]
+at = "Thread"
+targets = ['thread(contact)']
+[[choice.option]]
+at = "App"
+targets = ['app(files)']
+[[choice.option]]
+at = "File"
+targets = ['file(receipt)']
+[[choice.option]]
+at = "Line"
+targets = ['line(receipt, 2)']
+[[choice.option]]
+at = "Row"
+targets = ['row(calls, 2)']
+[[choice.option]]
+at = "Phrase"
+targets = ['phrase(message(contact, "I found"), "found it")']
+[[choice.option]]
+at = "Set"
+targets = ['set(2 of pin(P01), pin(P02), file(receipt))']
+[[choice.option]]
+at = "Nothing"
+targets = ['nothing()']
+[[choice.option]]
+at = "Details"
+targets = ['details(file(receipt))']
+[[choice.option]]
+at = "One detail"
+targets = ['detail(receipt, made)']
+[[choice.option]]
+at = "Control"
+targets = ['control(recorder-stop)']
+[[choice.option]]
+at = "Clauses"
+targets = ['clauses(came, ~alone, left)']
+[[choice.option]]
+at = "Contact"
+targets = ['contact(anna)']
+[[choice.option]]
+at = "Post"
+targets = ['post(beach)']
+[[choice.option]]
+at = "Comment"
+targets = ['comment(beach-3)']
+[[choice.option]]
+at = "Moment"
+targets = ['moment(clip, 310, 4)']
+[[choice.option]]
+at = "Stretch"
+targets = ['stretch(clip, 310, 420, 4)']
+[[choice.option]]
+at = "Thing"
+targets = ['thing(clip, door, 310, 420)']
+[[choice.option]]
+at = "Span"
+targets = ['span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)']
+[[choice.option]]
+at = "Order"
+targets = ['order(gate: one, yard: two)']

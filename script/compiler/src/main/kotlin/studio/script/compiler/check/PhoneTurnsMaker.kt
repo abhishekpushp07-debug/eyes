@@ -21,7 +21,8 @@ internal object PhoneTurnsMaker : TableMaker {
             val tree = trees.getValue(number)
             val first = tree.story.notes<StoryNote.Phone>().firstNotNullOfOrNull { phones.turn(it.note) } ?: continue
             val copies = copies(SameMessages(tree, input.tree.resolved.contexts), episode)
-            val turns = PhoneTurns(first.device.id, first.holder, away(phones, tree.story, episode), copies)
+            val away = away(phones, tree.story, episode) + dated(phones, tree.story, episode)
+            val turns = PhoneTurns(first.device.id, first.holder, away.sortedBy { it.from }, copies)
             into.put(number, PhoneTurns.TABLE, turns)
         }
     }
@@ -38,6 +39,24 @@ internal object PhoneTurnsMaker : TableMaker {
                     .filter { episode.sources.refs[it].line in block.lines }
             if (rows.isEmpty()) null else PhoneTurns.Away(phone, rows.first(), rows.last())
         }
+
+    /**
+     * A message with a day in place of a minute cannot come now. It lay there, also when an `% IF` stands around it, and
+     * nobody waits until it is opened: on somebody else's phone that would take the player's minutes.
+     */
+    private fun dated(
+        phones: PhoneCast,
+        notes: StoryNotes,
+        episode: LoweredEpisode,
+    ): List<PhoneTurns.Away> {
+        val blocks = notes.notes<StoryNote.Away>().map { it.lines }
+        val lines = episode.sources.refs.map { it.line }
+        return episode.pack.ops.indices.mapNotNull { row ->
+            val old = (episode.pack.ops[row] as? Op.Say)?.meta?.dated == true && blocks.none { lines[row] in it }
+            val phone = if (old) phones.turnAt(notes, lines[row])?.device?.id else null
+            phone?.let { PhoneTurns.Away(it, row, row) }
+        }
+    }
 
     /** The first copy in the episode and each that comes again. */
     private fun copies(

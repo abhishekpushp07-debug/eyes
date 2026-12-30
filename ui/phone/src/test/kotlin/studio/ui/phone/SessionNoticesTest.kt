@@ -222,6 +222,28 @@ internal class SessionNoticesTest {
             assertEquals(chat, session.state.value.director.focus)
         }
 
+    /** The clocks of the engine stand behind the page, so it has to come where the story tells no time as well. */
+    @Test
+    fun aStoryWithoutAClockHasThePageToo() {
+        val timeless = NoticeProgram(ops.map { if (it is Op.Say) it.copy(at = null) else it }, follow = true)
+        session(timeless).use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, timeless.title, time.clock, time.scope)
+            session.intent(Intent.Unlock())
+            time.advanceUntilIdle()
+            assertNull(session.state.value.storyClock)
+            session.intent(Intent.Pause)
+            time.advance(7 * 3_600_000L)
+            session.intent(Intent.Resume)
+            time.advanceUntilIdle()
+            assertNull(assertNotNull(notices.state.value.recap).minute)
+            notices.leaveRecap(notices.state.value.playback)
+            time.advance(0L)
+            assertNull(notices.state.value.recap)
+            assertNull(session.state.value.director.recap)
+        }
+    }
+
     @Test
     fun sixRequestsGroupByContextAndClearingTheNewestPreservesOtherGroups() {
         val deliveries = listOf(chat, group, chat, sms, group, chat)

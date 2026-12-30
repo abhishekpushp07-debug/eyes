@@ -20,7 +20,7 @@ private const val CLOSED_MS = 1_800L
 internal const val AFTER_CALL_MS = 200L
 
 private fun Playback.showCall() {
-    current = current.copy(call = calls.state, callScript = calls.script)
+    current = current.copy(call = calls.state, callScript = calls.script, callPiece = calls.piece)
 }
 
 /** What has to pass on the phone before this row may come. An episode without calls never notices. */
@@ -99,11 +99,20 @@ internal fun Playback.enqueueTurn(step: Step) {
             showCall()
         }
     }
+    val behind = step.asksBehindTheRing(this)
     enqueueWords { calls.speech.owed() }
     queue.add {
         calls.rung = true
         calls.speech.reach(pc)
+        calls.asksBehindTheRing = behind
+        showCall()
     }
+}
+
+private fun Step.asksBehindTheRing(on: Playback): Boolean {
+    val asked = (block as? Block.NeedsChoice)?.interaction ?: return false
+    val place = world.pending.attempt(asked).context
+    return on.calls.book.onTheLine(place) != null && on.pack.callRoles(asked).isEmpty()
 }
 
 /** The line that has just been closed stays for a moment. Then the phone is free, and he is where he was. */
@@ -147,15 +156,23 @@ internal fun Playback.decide(step: Step) {
     calls.role = role
     if (role != CallRole.Answer) {
         calls.refuse()
-    } else if (calls.pickUp(current.focus)) {
+    } else if (calls.pickUp()) {
         openLine()
     }
     showCall()
 }
 
 private fun Playback.openLine() {
+    calls.comes(current.focus, calls.line)
     current = current.copy(focus = calls.line)
 }
+
+/** A call stands over the lock screen. It can be taken there, left and come back to, and the phone stays locked. */
+internal fun Playback.overTheLock(ctx: Ctx?): Boolean =
+    calls.line.let {
+        it != null &&
+            (it == ctx || it == current.focus)
+    }
 
 /** The ring is on the screen, over whatever is open. A question about it needs no other place. */
 internal fun Playback.asksAboutTheRing(
@@ -170,7 +187,9 @@ internal fun Playback.answer(
     before: Ctx?,
     ctx: Ctx?,
 ) {
-    val taken = ctx != null && ctx == calls.line && current.mode != DirectorMode.IDLE && calls.pickUp(before)
+    calls.comes(before, ctx)
+    val decided = current.mode != DirectorMode.IDLE || calls.asksBehindTheRing
+    val taken = ctx != null && ctx == calls.line && decided && calls.pickUp()
     if (!taken) return
     if (fixed) endFixed(paidMs = ZERO_MS)
     waitMs = calls.speech.pause(watching?.pc, rhythm)
@@ -226,7 +245,7 @@ private fun Playback.reach(
     item: Item,
 ) {
     val rings = calls.state is CallState.Ringing
-    if (current.focus == line) return answer(before = null, line)
+    if (current.focus == line) return answer(before = line, line)
     if (rings || !comesAnyway(item)) requireFocus(line, title.inputNotice(line))
 }
 

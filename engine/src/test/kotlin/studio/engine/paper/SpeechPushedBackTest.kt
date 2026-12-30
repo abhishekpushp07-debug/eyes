@@ -78,7 +78,12 @@ internal class SpeechPushedBackTest {
         assertEquals(emptyList(), room.frame().speeches(), "he has the floor")
         say(LAST, PRICE)
         assertNull(card())
-        val lines = room.frame().speeches().single().second.lines
+        val lines =
+            room
+                .frame()
+                .speeches()
+                .single()
+                .second.lines
         assertEquals(listOf(KEY, HATCH, KEY, PRICE), lines.map { it.text })
     }
 

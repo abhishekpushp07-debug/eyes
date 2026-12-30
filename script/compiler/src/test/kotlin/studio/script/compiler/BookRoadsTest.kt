@@ -18,12 +18,14 @@ import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The book folder, and one title with one file of each kind that Book 3 adds. */
+@Suppress("MagicNumber")
 internal class BookRoadsTest {
     @get:Rule val temporary = TemporaryFolder()
 
@@ -62,7 +64,7 @@ internal class BookRoadsTest {
                 assertEquals(hash == small, hash in index)
                 assertEquals(hash == small, Files.exists(out.resolve("assets/$hash")))
             }
-            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues[1] }
+            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues.last() }
             assertEquals(named, assertNotNull(Emitter.look(read(root)).getOrNull()).digests)
         }
     }
@@ -80,11 +82,7 @@ internal class BookRoadsTest {
         assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
         val asked = FilmTitle(FilmText.STORY, FilmText.bind()).film("yard.large.mp4", "plain.large.mp4").source
         val words = AssetManifest.collect(asked).problems.map { it.message }
-        assertEquals(
-            1,
-            words.count { it.endsWith("Missing asset: yard") },
-            "a binding asks for it, and it is told once",
-        )
+        assertNotNull(words.singleOrNull { it.endsWith("Missing asset: yard") }, "a binding asks for it, and it is told once")
     }
 
     @Test fun aBookFileIsFoundByItsName() {
@@ -142,6 +140,56 @@ internal class BookRoadsTest {
         val lost = problems.filter { it.message == "No matching asset" }
         assertEquals(strays, lost.map { it.ref?.file })
         assertTrue(lost.all { it.code == ProblemCode.ASSET_UNUSED && it.severity == Severity.WARNING })
+    }
+
+    @Test fun aFileThatNoRoadLeadsToIsNamedWithItsPlace() {
+        val root = title()
+        val lost =
+            listOf(
+                "assets/clip/gate.mp4",
+                "assets/clip/e1/Gate.mp4",
+                "assets/img/e1/a.PNG",
+                "assets/models/a.glb",
+                "book/A.toml",
+                "book/s1/phones.toml",
+                "book/phones.tml",
+                "Book/phones.toml",
+                "books/phones.toml",
+                "season/s1/e1.story",
+            )
+        for (path in lost) put(root, path, movie())
+        put(root, "assets/LICENSES.md", movie())
+        put(root, "assets/_raw/gate.mov", movie())
+        put(root, "drafts/phones.toml", movie())
+        val problems = AssetManifest.collect(read(root)).problems.filter { it.stops() }
+        assertEquals(lost.sorted(), problems.mapNotNull { it.ref?.file }.sorted())
+        assertContains(problems.first { it.ref?.file == lost.first() }.message, "assets/clip/e<N>/<name>.mp4")
+    }
+
+    @Test fun anEpisodeMayWeighMoreThanTheAverageButNotAnyAmount() {
+        fun films(
+            episode: Int,
+            vararg sizes: Int,
+        ): Path {
+            val root = title()
+            sizes.forEachIndexed { index, size -> put(root, "assets/clip/e$episode/film-$index.mp4", movie(size)) }
+            return root
+        }
+
+        fun heavy(root: Path) =
+            AssetManifest
+                .collect(read(root))
+                .problems
+                .filter {
+                    it.stops()
+                }.map { it.message.substringBefore(" weigh") }
+        assertEquals(emptyList(), heavy(films(1, HALF_FILM)))
+        assertEquals(listOf("The films of episode 1"), heavy(films(1, HALF_FILM, HALF_FILM)))
+        val whole = films(1, HALF_FILM)
+        for (name in listOf("a", "b", "c")) put(whole, "assets/clip/e2/$name.large.mp4", movie(CLIP_LIMIT))
+        assertEquals(emptyList(), heavy(whole), "a large film is not installed")
+        val release = Emitter.emit(read(whole), temporary.newFolder().toPath(), CompileOptions(release = true))
+        assertEquals(4, assertIs<Outcome.Err>(release).problems.count { "large film" in it.message })
     }
 
     private fun oversized(root: Path): List<String?> =
@@ -234,5 +282,6 @@ internal class BookRoadsTest {
         const val PLACE_LIMIT = 3_000_000
         const val CLIP_LIMIT = 8 * 1024 * 1024
         const val BENCH_EXTRA = 400
+        const val HALF_FILM = 5 * 1024 * 1024
     }
 }

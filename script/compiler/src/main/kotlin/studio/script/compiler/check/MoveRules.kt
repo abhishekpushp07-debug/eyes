@@ -66,24 +66,37 @@ internal class MoveRules(
     /** The breath between question and answer needs an end, and what happens when nobody speaks. */
     private fun objection(question: InteractionDef): String? {
         val button = question.tool == MoveKind.OBJECTION.word()
-        if (move.kind != MoveKind.OBJECTION) return "This question is asked as one. Write kind = \"objection\"".takeIf { button }
+        if (move.kind !=
+            MoveKind.OBJECTION
+        ) {
+            return "This question is asked as one. Write kind = \"objection\"".takeIf { button }
+        }
         val direction = pack.direction["choice.${move.at.pc}"].orEmpty()
         val passed = (direction["onTimeout"] as? JsonPrimitive)?.intOrNull
         return when {
-            direction["deadline"] == null -> "Give it a deadline in [[choice]], or she never gets to answer"
+            direction["deadline"] == null -> {
+                "Give it a deadline in [[choice]], or she never gets to answer"
+            }
 
-            passed == null -> "Say what happens when it passes: onTimeout = true at the option that lets her answer"
+            passed == null -> {
+                "Say what happens when it passes: onTimeout = true at the option that lets her answer"
+            }
 
             passed in
                 move.strikes.map(
                     question::option,
                 )
-            -> "Silence must not strike. Give onTimeout to the option that lets her answer"
+            -> {
+                "Silence must not strike. Give onTimeout to the option that lets her answer"
+            }
 
-            button && question.options.size != PAIR ->
+            button && question.options.size != PAIR -> {
                 "One button cannot say which. Give it two options, and let the bench ask for the ground in a question of its own"
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 

@@ -181,7 +181,9 @@ internal class FairWatchTest {
         val key = "09:09 ME: The key is in the blue boot."
         val script =
             "@ Tove\n$before\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] As a text => {TEXT}\n" +
-                "% IF HERE | Here\n09:08 Tove: He reads this.\n$key\n% END\n% IF TEXT | There\n@ ${way.second}\n$key\n% END"
+                "% IF HERE | Here\n09:08 Tove: He reads this.\n$key\n% END\n" +
+                "% IF TEXT | There\n@ ${way.second}\n$key\n% END\n" +
+                "* 09:10 · The lamp goes out."
         val ways =
             "[[choice]]\nat = 'Tell her.'\npresent = 'tool'\ntool = 'channel'\n" +
                 "[[choice.option]]\nat = 'Here'\ntargets = ['thread(tove)']\n" +

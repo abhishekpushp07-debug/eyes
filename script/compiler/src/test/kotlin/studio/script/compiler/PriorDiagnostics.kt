@@ -109,11 +109,17 @@ private fun titleCases() =
 private fun encodingCases() =
     mapOf(
         ProblemCode.PARSE_TEXT_BOM to
-            DiagnosticFixture(::textCase, "Byte-order mark detected. Save as UTF-8 without BOM."),
+            DiagnosticFixture(
+                ::textCase,
+                "An invisible mark stands before the first line. Save the file as UTF-8, not as UTF-8 with BOM.",
+            ),
         ProblemCode.PARSE_TEXT_CRLF to
             DiagnosticFixture(::textCase, "Windows line endings detected. Save with LF line endings."),
         ProblemCode.PARSE_TEXT_NFC to
-            DiagnosticFixture(::textCase, "Decomposed characters detected. Normalize the text to NFC."),
+            DiagnosticFixture(
+                ::textCase,
+                "A letter and its accent are stored as two characters here. Delete the letter and type it again.",
+            ),
         ProblemCode.PARSE_TEXT_TAB to DiagnosticFixture(::textCase, "Tab in script. Replace it with spaces."),
         ProblemCode.PARSE_TEXT_ZERO_WIDTH to
             DiagnosticFixture(::textCase, "Invisible formatting character. Delete the stray zero-width character."),

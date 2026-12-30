@@ -13,6 +13,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
     current =
         current.copy(
             focus = ctx,
+            readUntilMs = ctx?.let(::readUntil) ?: current.readUntilMs,
             nudge = current.nudge.takeUnless { resumed },
             mode = if (resumed) DirectorMode.REVEALING else current.mode,
             notices = current.notices.clearing(ctx),
@@ -39,7 +40,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     target = null
     watching = event
     if (phone(event)) return
-    val attention = title.attention(ctx, item, current.focus, current.scene)
+    val attention = attention(event)
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
     } else if (attention.notify && restoredDraft != item.seq) {
@@ -53,11 +54,14 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     }
 }
 
+internal fun Playback.attention(event: Emit.ItemAdded): Attention =
+    title.attention(event.context, event.item, current.focus, current.scene, examined(event.item.seq))
+
 private fun Playback.checkAttention() {
     val event = watching ?: return
     if (current.mode == DirectorMode.WAITING_FOCUS || phone(event)) return
     val (ctx, item) = event
-    val attention = title.attention(ctx, item, current.focus, current.scene)
+    val attention = attention(event)
     if (attention.waitForFocus && !comesAnyway(item)) requireFocus(ctx, title.notice(ctx, item))
     if (attention.scene != null) current = current.copy(scene = attention.scene, focus = ctx, locked = false)
 }

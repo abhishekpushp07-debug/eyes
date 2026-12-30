@@ -9,10 +9,11 @@ public fun nearestKey(
     options: Collection<String>,
 ): String? {
     val query = key.lowercase()
-    return options.minWithOrNull(compareBy<String> { distance(query, it.lowercase()) }.thenBy { it })
+    return options.minWithOrNull(compareBy<String> { lettersApart(query, it.lowercase()) }.thenBy { it })
 }
 
-private fun distance(
+/** How many letters to change, add or take out until one word is the other. */
+public fun lettersApart(
     query: String,
     candidate: String,
 ): Int {

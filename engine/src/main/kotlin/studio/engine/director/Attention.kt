@@ -36,6 +36,7 @@ internal fun TitlePack.attention(
     item: Item,
     focus: Ctx?,
     activeScene: SceneStarts? = null,
+    examined: Boolean = false,
 ): Attention {
     if (item.silent) return Attention(waitForFocus = false, notify = false, scene = null)
     val scene =
@@ -45,7 +46,7 @@ internal fun TitlePack.attention(
             else -> null
         }
     val notify = context != OpContext.InScene && focus != context && alertsFor(item)
-    return Attention(notify && manifest.attention == AttentionMode.FOLLOW, notify, scene)
+    return Attention(notify && !examined && manifest.attention == AttentionMode.FOLLOW, notify, scene)
 }
 
 private fun TitlePack.alertsFor(item: Item): Boolean =

@@ -1,0 +1,90 @@
+package studio.app.walk.hands
+
+import studio.app.walk.Asked
+import studio.app.walk.Can
+import studio.app.walk.Glass
+import studio.app.walk.Lost
+import studio.app.walk.Seen
+import studio.app.walk.await
+import studio.app.walk.button
+import studio.app.walk.find
+import studio.script.model.LexKeys
+import studio.script.model.ir.DetailTarget
+import studio.script.model.ir.Target
+import studio.script.model.words.P58Words
+
+/** The answer stands somewhere in the phone. The player goes there, marks it and says that this is it. */
+internal fun Glass.showWhereItStands(
+    asked: Asked,
+    target: Target,
+) {
+    aside(asked)
+    if (target is DetailTarget) {
+        detail(asked, target)
+    } else {
+        line(asked, target)
+        press(await("the button beside the line") { button(asked.words.text(LexKeys.EVIDENCE_USE)) })
+    }
+    // The phone asks once more, and does not take a double tap for a yes.
+    pause(OPENING)
+    confirm(asked)
+}
+
+/** The introduction of the tool is in the way of the phone. Its bar stays. */
+internal fun Glass.aside(asked: Asked) {
+    pause(OPENING)
+    if (button(asked.toolName) != null) back()
+    pause(OPENING)
+}
+
+/** The sheet of a picture, and on it the line with the right label. */
+private fun Glass.detail(
+    asked: Asked,
+    target: DetailTarget,
+) {
+    val picture =
+        asked.gallery()?.pictures?.firstOrNull { taken -> taken.frames.any { it.asset == target.asset } }
+            ?: throw Lost("The picture is not on this phone")
+    val shows =
+        picture.cover.art
+            ?.picture
+            ?.alt
+            .orEmpty()
+    asked.open(PHOTOS)
+    press(find("the picture \"$shows\"") { it.tells(shows) && Can.PRESS in it.can })
+    pause(OPENING)
+    press(await("the button for its details") { button(asked.words.text(P58Words.DETAILS)) })
+    pause(OPENING)
+    val label = asked.words.text(target.field.label)
+    press(find("the line \"$label\"") { it.says(label) && Can.PRESS in it.can })
+}
+
+/** A row of a log or a line of a paper, in the file that holds it. */
+private fun Glass.line(
+    asked: Asked,
+    target: Target,
+) {
+    val (name, words) = asked.passage(target)
+    asked.open(FILES)
+    press(find("the paper \"$name\"") { it.says(name) && Can.PRESS in it.can })
+    pause(OPENING)
+    press(find("the line \"$words\"") { Can.PRESS in it.can && it.isRow(words) })
+    pause(OPENING)
+}
+
+/** A log is drawn in columns, a paper in one piece. */
+private fun Seen.isRow(whole: String) = this.words.any { it.isNotBlank() } && this.words.all { it.trim() in whole }
+
+private val String.label: String
+    get() =
+        when (this) {
+            "made" -> P58Words.MADE
+            "sent" -> P58Words.SENT
+            "device" -> P58Words.DEVICE
+            "place" -> P58Words.PLACE
+            "edited" -> P58Words.EDITED
+            else -> throw Lost("A picture says nothing about \"$this\"")
+        }
+
+private const val PHOTOS = "photos"
+private const val FILES = "files"

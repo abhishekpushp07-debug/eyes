@@ -20,12 +20,12 @@ edited = false
 
 | Block | Key | What it means |
 | --- | --- | --- |
-| `photo` | `asset` | The picture or clip. One file lies once on each phone. |
+| `photo` | `asset` | The picture, or the still of a clip under the same name. One file lies once on each phone. |
 | `photo` | `phone` | The phone it lies on. Leave it out in a title that is one phone. |
 | `photo` | `album` | The `id` of an album on the same phone. Left out: it lies only among all pictures. |
 | `photo` | `kind` | `photo`, `screenshot` or `clip`. Left out: `photo`. |
 | `photo` | `burst` | One word shared by all frames of one press of the shutter, two at least. |
-| `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode. |
+| `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode, so a picture that somebody else sends needs it, and never a line above that message. |
 | `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. |
 | `photo` | `made` | When the shutter closed, by the file. Never later than a message that sends it. |
 | `photo` | `device` | What took it, by the file. |

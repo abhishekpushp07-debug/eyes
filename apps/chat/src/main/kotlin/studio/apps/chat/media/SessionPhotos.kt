@@ -42,6 +42,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
@@ -67,7 +68,7 @@ internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
 @Stable
 internal class SessionPhotos(
     private val session: TitleSession,
-    private val pack: EpisodePack,
+    val pack: EpisodePack,
     private val cast: Cast,
     private val slot: PhotoSlot,
     private val attached: () -> Boolean = { true },

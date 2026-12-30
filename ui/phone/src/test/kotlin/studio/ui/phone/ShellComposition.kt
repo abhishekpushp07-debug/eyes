@@ -40,12 +40,38 @@ private class ShellClock {
         clock.sendFrame(time)
         main.idle()
     }
+
+    /** One task of the main thread and then a frame. False when nothing was waiting. */
+    fun step(): Boolean {
+        val main = shadowOf(Looper.getMainLooper())
+        val waited = !main.isIdle
+        if (waited) main.runOneTask()
+        Snapshot.sendApplyNotifications()
+        time += FRAME_NS
+        clock.sendFrame(time)
+        return waited
+    }
 }
 
 internal fun ComposeView.settleShell(frames: Int = DEFAULT_FRAMES) {
     repeat(frames) { (tag as ShellClock).frame() }
 }
 
+/** A frame after every single task, so that [look] sees each picture that the phone could show for a moment. */
+internal fun ComposeView.stepShell(look: () -> Unit) {
+    val host = tag as ShellClock
+    var steps = MANY_STEPS
+    do {
+        val waited = host.step()
+        look()
+        steps--
+    } while (waited && steps > NO_STEPS)
+    host.frame()
+    look()
+}
+
+private const val MANY_STEPS = 500
+private const val NO_STEPS = 0
 private const val DEFAULT_WIDTH = 412
 private const val DEFAULT_HEIGHT = 915
 private const val ORIGIN = 0

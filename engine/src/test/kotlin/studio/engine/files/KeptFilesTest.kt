@@ -1,5 +1,6 @@
 package studio.engine.files
 
+import kotlinx.coroutines.delay
 import studio.engine.FirstRight
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
@@ -22,7 +23,9 @@ import studio.engine.world.Carry
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.FlagExpr
+import studio.kernel.Outcome
 import studio.kernel.PinId
+import studio.kernel.SeasonId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -155,6 +158,35 @@ internal class KeptFilesTest {
         }
     }
 
+    /** The disk is slow, and the list of papers may already lie open. It has to hear of them without a touch. */
+    @Test
+    fun aLateAnswerReachesTheListThatIsAlreadyOpen() {
+        val store = AtomicStore(MemoryFileSpace())
+        SaveRig(store, source = packs()).use { rig ->
+            val session = rig.open()
+            rig.finish(session)
+            rig.begin(session, 2)
+            rig.read(session)
+            rig.close(session)
+        }
+        val slow =
+            object : PackSource by packs() {
+                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+                    if (key.episode == 1) delay(DISK_MS)
+                    return Outcome.Ok(evening(key.episode))
+                }
+            }
+        SaveRig(store, source = slow).use { rig ->
+            val session = rig.open()
+            rig.look(session)
+            val lists = mutableListOf<List<String>>()
+            rig.time.observe(session.state) { lists.add(session.held()) }
+            assertEquals(listOf(listOf("open", "ticket", "later")), lists)
+            rig.time.advance(DISK_MS)
+            assertEquals(listOf(listOf("open", "ticket", "later"), listOf("open", "held", "ticket", "later")), lists)
+        }
+    }
+
     @Test
     fun anEveningBegunAgainKnowsOnlyWhatCameBeforeIt() {
         SaveRig(AtomicStore(MemoryFileSpace()), source = packs()).use { rig ->
@@ -173,24 +205,26 @@ internal class KeptFilesTest {
     /** The build after his first evening has one line more, so the line he saw has the number of another now. */
     @Test
     fun aCorrectedScriptIsAskedByItsOwnLines() {
-        val store = AtomicStore(MemoryFileSpace())
-        SaveRig(store, source = packs()).use { rig ->
-            val session = rig.open()
-            rig.finish(session)
-            rig.close(session)
-        }
-        val corrected =
-            object : PackSource by packs(more = 1) {
-                override suspend fun earlier(
-                    key: EpisodeKey,
-                    structure: String,
-                ): EpisodePack? = evening(key.episode).takeIf { it.header.structureHash == structure }
-            }
         assertNotEquals(evening(1).header.structureHash, evening(1, more = 1).header.structureHash)
-        SaveRig(store, source = corrected).use { rig ->
-            val session = rig.open()
-            rig.begin(session, 2)
-            assertEquals(listOf("open", "held", "ticket"), session.held())
+        for (old in listOf(true, false)) {
+            val store = AtomicStore(MemoryFileSpace())
+            SaveRig(store, source = packs()).use { rig ->
+                val session = rig.open()
+                rig.finish(session)
+                rig.close(session)
+            }
+            val corrected =
+                object : PackSource by packs(more = 1) {
+                    override suspend fun earlier(
+                        key: EpisodeKey,
+                        structure: String,
+                    ): EpisodePack? = evening(key.episode).takeIf { old && it.header.structureHash == structure }
+                }
+            SaveRig(store, source = corrected).use { rig ->
+                val session = rig.open()
+                rig.begin(session, 2)
+                assertEquals(listOf("open", "held", "ticket"), session.held(), "the script he played is here: $old")
+            }
         }
     }
 
@@ -203,6 +237,7 @@ internal class KeptFilesTest {
         assertEquals(setOf(at(1, 3), at(1, 4)), files.before(key.copy(episode = 2)))
         assertEquals(setOf(at(1, 3), at(1, 4), at(2, 4)), files.before(key.copy(episode = 3)))
         assertEquals(emptySet(), RevealedFiles.start(fixture.first).before(key.copy(episode = 3)))
+        assertEquals(emptySet(), files.before(key.copy(season = SeasonId("another"), episode = 3)), "not his season")
     }
 
     /** Found on `p61`: Harm sent the label of the bag on the second evening, and on the third it was gone. */
@@ -247,5 +282,9 @@ internal class KeptFilesTest {
             file = file.copy(current = current).compact(title, pack, world)
         }
         return title to file
+    }
+
+    private companion object {
+        const val DISK_MS = 1_000L
     }
 }

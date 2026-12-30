@@ -66,7 +66,14 @@ private fun Modifier.taken(
 ): Modifier {
     val lexicon = Studio.lexicon
     val spoken = remember(row, lexicon) { row.spoken(lexicon) }
-    val label = if (hand.goOn != null) LexKeys.SCENE_ADVANCE else if (held) RELEASE else TAKE
+    val label =
+        if (hand.goOn != null) {
+            LexKeys.SCENE_ADVANCE
+        } else if (held) {
+            RELEASE
+        } else {
+            TAKE
+        }
     return this
         .heldBy(held, hand.look)
         .clickable(onClickLabel = lexicon.text(label)) { hand.touch(row.number) }

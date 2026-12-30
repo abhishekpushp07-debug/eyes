@@ -1,6 +1,5 @@
 package studio.apps.files
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
@@ -22,23 +20,31 @@ import studio.apps.files.archive.ArchiveCover
 import studio.apps.files.archive.ArchiveShelf
 import studio.apps.files.archive.ArchiveShelves
 import studio.apps.files.archive.RevealedArchive
+import studio.apps.files.archive.SavedPlace
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
+import studio.apps.files.calls.CallSource
+import studio.apps.files.calls.callPage
 import studio.apps.files.doc.DocumentActions
-import studio.apps.files.doc.documentScreen
+import studio.apps.files.doc.SearchedPaper
 import studio.apps.files.doc.savedLines
+import studio.apps.files.doc.searchedPaper
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogTable
-import studio.apps.files.log.logScreen
-import studio.apps.files.log.withMatch
+import studio.apps.files.log.register
+import studio.apps.files.paper.Liftable
+import studio.apps.files.paper.LiftableImage
+import studio.apps.files.paper.inHand
 import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
@@ -50,15 +56,14 @@ import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.examine.mayShow
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.LocalArgumentLinks
-import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceViewer
-import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
 
@@ -113,7 +118,7 @@ private class EpisodeFiles(
             withFileVisit({ selected === hit }) {
                 Column(Modifier.fillMaxSize()) {
                     fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
-                    reading(hit, frame, host)
+                    if (mayShow(Target.File(hit.file.id))) reading(hit, frame, host)
                 }
             }
         }
@@ -163,9 +168,9 @@ private class EpisodeFiles(
         val file = hit.file
         val kinds = session.fileAnswers(frame)
         val question = frame.interaction?.index
-        val miss = LocalAnswerMiss.current
+        val send = session.rememberSubmission(frame)
         val answer: FileAnswer? =
-            question?.let { index -> { target -> session.sendFile(frame, Input.Submit(index, target), miss) } }
+            remember(send) { send?.let { hand -> { target -> hand { Input.Submit(it, target) } } } }
         when (val content = file.source) {
             is FileContent.Document -> {
                 val line = kinds?.line == true
@@ -173,23 +178,20 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                val table = remember(content) { LogTable.of(pack, content) }
-                val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
                 val answers =
                     LogAnswers(
                         row = answer.takeIf { kinds?.row == true },
                         gap = answer.takeIf { kinds?.gap == true },
                     )
-                val headers =
-                    persistentListOf(
-                        Studio.lexicon.text(LexKeys.SEARCH_TIME),
-                        Studio.lexicon.text(LexKeys.FILES_ENTRY),
-                    ).addingAll(table.columns)
-                logScreen(file.id, rows, headers, answers = answers)
+                // A stretch between two rows is asked for on the ordinary page.
+                val record = LogTable.record(pack, content).takeIf { answers.gap == null }
+                callPage(session, title.cast, CallSource(file.id, record, hit.line), answers.row) {
+                    register(hit, pack, content, answers)
+                }
             }
 
             is FileContent.OldChat -> {
-                oldChat(hit, frame, question?.takeIf { kinds?.message == true })
+                oldChat(hit, content.id, frame, question?.takeIf { kinds?.message == true })
             }
 
             is FileContent.Image -> {
@@ -208,7 +210,7 @@ private class EpisodeFiles(
     ) {
         evidenceViewer()
         val file = hit.file
-        val pages = remember(content) { pack.documentPages(content).toPersistentList() }
+        val pages = remember(content) { pack.documentPages(file).toPersistentList() }
         val pin =
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
@@ -226,17 +228,20 @@ private class EpisodeFiles(
             remember(file.id, pins, pin) {
                 if (pin == null) pins.savedLines(file.id) else persistentSetOf()
             }
-        val actions = DocumentActions(save, submit, line, saved)
         if (pages.isEmpty()) {
             Text(Studio.lexicon.text(LexKeys.FILES_EMPTY))
         } else {
-            documentScreen(file.id, pages, actions, hit.documentLocation())
+            Liftable(file.id.value, { pages.getOrNull(it)?.let { page -> pack.inHand(file, it, page) } }) { lift ->
+                val actions = DocumentActions(save, submit, line, saved, lift)
+                searchedPaper(SearchedPaper(title, file.id, pages), background, actions, hit.documentLocation())
+            }
         }
     }
 
     @Composable
     private fun oldChat(
         hit: FileHit,
+        thread: ThreadId,
         frame: SessionState,
         question: Int?,
     ) {
@@ -245,15 +250,16 @@ private class EpisodeFiles(
         var reading by remember(books, file) { mutableStateOf(books.ready(file.id)) }
         LaunchedEffect(books, file) { reading = books.open(file) }
         val book = reading?.archive
-        val miss = LocalAnswerMiss.current
+        val send = session.rememberSubmission(frame).takeIf { question != null }
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
         val actions =
             ArchiveActions(
                 { seq -> book?.save(seq)?.let { session.sendFile(frame, it) } },
-                question?.let { index ->
-                    { seq -> book?.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
-                },
+                remember(send, book) { send?.let { hand -> { seq -> hand { book?.answer(seq, it) } } } },
                 hit.line,
+                SavedPlace(frame.viewState.scroll[thread]) { row, height ->
+                    session.intent(Intent.Scroll(thread, row, frame.playback, height))
+                },
             )
         archiveScreen(ArchiveCover(file.details.name, file.details.date), reading, user.id, actions)
     }
@@ -269,14 +275,7 @@ private class EpisodeFiles(
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
         if (asset != null && service != null) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                service.Image(
-                    PhoneImage(asset),
-                    IntSize(constraints.maxWidth, constraints.maxHeight),
-                    Modifier.fillMaxSize(),
-                    file.details.name,
-                )
-            }
+            pack.LiftableImage(file, asset, service)
         } else {
             Text(file.details.name)
         }

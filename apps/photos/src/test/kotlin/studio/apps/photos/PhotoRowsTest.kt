@@ -69,19 +69,19 @@ class PhotoRowsTest {
     @Test
     fun `a corner says how many or how long and the voice says the same`() {
         val words = Words.of("en")
-        val clip = Photo.Kind.CLIP
+        val film = Photo.Kind.CLIP
         val pictures =
             listOf(
                 picture("a"),
                 picture("b", kind = Photo.Kind.SCREENSHOT),
                 picture("c", frames = 5),
-                picture("d", kind = clip, seconds = 72),
-                picture("e", kind = clip),
+                picture("d", kind = film, clip = clip("d", 72)),
+                picture("e", kind = film),
             )
         assertEquals(listOf(null, null, "×5", "1:12", null), pictures.map(Picture::badge))
         val said = listOf("Photo", "Screenshot", "Photo, 5 photos in one go", "Clip, 1:12", "Clip")
         assertEquals(said, pictures.map { it.spoken(words) })
-        val described = Picture("f", Photo.Kind.PHOTO, persistentListOf(frame("f", alt = "A gate at night")))
-        assertEquals("A gate at night", described.spoken(words))
+        val gate = picture("f").held.copy(frames = persistentListOf(frame("f", alt = "A gate at night")))
+        assertEquals("A gate at night", Picture(gate).spoken(words))
     }
 }

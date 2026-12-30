@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.readable
+import studio.engine.edit.saying
 import studio.engine.edit.standing
 import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
@@ -115,7 +116,7 @@ private fun SessionState.evidence(
             if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
             add(Target.Thread(thread.id) to name)
-            addMessages(thread.id, name, rows, ordinary)
+            addAll(view.pieces(thread.id, name, rows, ordinary))
         }
     }
 
@@ -126,17 +127,17 @@ private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
         .map { it to standing(it.id) }
         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
 
-private fun MutableList<Pair<Target, String>>.addMessages(
+/** What each message of a conversation says now, as a piece that he can hand in. */
+private fun RevealedWorld.pieces(
     id: ThreadId,
     name: String,
     rows: List<Item>,
     includeSeeds: Boolean,
-) {
-    for (row in rows) {
-        if (row !is Item.Bubble || (!includeSeeds && row.seq < FIRST_ARGUMENT_ROW)) continue
-        add(Target.Message(id, row.visibleFragment(), row.seq) to (name + " · " + row.label()))
-    }
-}
+): List<Pair<Target, String>> =
+    rows
+        .filterIsInstance<Item.Bubble>()
+        .filter { includeSeeds || it.seq >= FIRST_ARGUMENT_ROW }
+        .map { Target.Message(id, it.visibleFragment(), saying(id, it.seq)) to (name + " · " + it.label()) }
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
     visiblePins().held.map { id ->
@@ -187,7 +188,7 @@ internal fun TitleSession.visibleArgumentMessage(
                 }
             }
         }
-    return fragment?.let { Target.Message(thread, it, seq) }
+    return fragment?.let { Target.Message(thread, it, frame.view.saying(thread, row.seq)) }
 }
 
 internal const val FIRST_ARGUMENT_ROW = 0

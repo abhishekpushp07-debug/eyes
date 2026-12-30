@@ -1,6 +1,38 @@
-base: s03-page-step1.patch on 77807f60. P53.24 points 9, 8, 11 and 3 of the walk: written, NEVER compiled. Tests: only point 9 has one. Apply step1 first, then: tail -n +2 FILE | git apply --3way
+base cf1b9ba9a (book3/s03, step 1 is in). P53.24 points 9, 8, 11 and 3 of the walk. Apply: tail -n +3 FILE | git apply --3way
+NOT run: none of its main code has been compiled. Point 9 has a test, seen red without the code (WatcherScreenTest, 9 tests, 1 failed); point 3 has one that has not run (P53DevicesTest); points 8 and 11 change the pictures watcher-row and channel-composer, which need recordShots and a look.
+diff --git a/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt b/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
+index c8acbffa6..09d50faf2 100644
+--- a/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
+@@ -10,6 +10,7 @@ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.story.DeviceNames
++import studio.ui.testkit.audit.readAloud
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotEquals
+@@ -68,6 +69,18 @@ internal class P53DevicesTest {
+             assertFalse(PAGE in said())
+         }
+ 
++    /** The page closes with his answer. What came of it stands above his chats. */
++    @Test
++    fun whatCameOfHisAnswerStandsAboveHisChats() =
++        asked {
++            press(LOG_OUT)
++            press(SURE)
++            val all = screen.readAloud()
++            for (words in listOf("Your account is open in 2 places", "It is gone from the list", "Tove")) {
++                assertTrue(all.any { words in it }, "\"$words\" is not in $all")
++            }
++        }
++
+     /** He reads the last message, leaves the conversation and wants to see his chats. */
+     @Test
+     fun whoOnlyWentBackKeepsHisList() =
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
-index 467dc54df..6f2ac026a 100644
+index e82068d42..b2bb4389b 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/ChatPlugins.kt
 @@ -31,18 +31,21 @@ public object ChatPlugins {

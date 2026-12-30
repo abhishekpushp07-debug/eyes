@@ -2,6 +2,7 @@ package studio.engine.vm
 
 /** What each kind of tool may do. A kind that is missing here looks right and refuses right answers. */
 internal object ToolKinds {
+    @Suppress("LongParameterList") // One for each thing a tool may do.
     private class Kind(
         val argued: Boolean = false,
         val counted: Boolean = false,

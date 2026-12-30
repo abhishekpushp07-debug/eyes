@@ -19,6 +19,7 @@ import studio.engine.session.TitleSession
 import studio.engine.session.call
 import studio.engine.session.callLine
 import studio.engine.vm.Input
+import studio.script.model.CallRole
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.phone.plugin.AppPluginHost
@@ -88,6 +89,10 @@ public class CallsPlugin(
         val question = frame.interaction?.index
         val line = frame.callLine
         when {
+            role == CallRole.RingOut -> {
+                owner.letPass(frame, done)
+            }
+
             option != null && question != null -> {
                 owner.playFrom(frame, Input.Choose(question, option.index)) { accepted, _ -> done(accepted) }
             }
@@ -110,6 +115,7 @@ public class CallsPlugin(
         val input =
             when (this) {
                 TalkAct.GoOn -> return host.intent(Intent.Hurry)
+                TalkAct.LetPass -> return owner.letPass(owner.state.value, done)
                 TalkAct.Say -> Input.Send
                 is TalkAct.Choose -> Input.Choose(question, option)
                 is TalkAct.Show -> Input.Present(question, pin)

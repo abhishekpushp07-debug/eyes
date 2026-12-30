@@ -110,7 +110,9 @@ internal object Desk {
             with(
                 second.interactions.single(),
             ) { InteractionDef(present, tool, resolve, prompt, anchor, listOf(option)) }
-        val ops = second.ops.take(second.ops.indexOf(Op.Ask(ASK)).inc()) + Op.Ask(second.interactions.size) + second.ops.last()
+        val ops =
+            second.ops.take(second.ops.indexOf(Op.Ask(ASK)).inc()) + Op.Ask(second.interactions.size) +
+                second.ops.last()
         val forms = Clauses.TABLE.encode(Clauses.TABLE.of(second).orEmpty() + ("second" to form))
         val pictures = mapOf(Clauses.TABLE.name to forms)
         return first to EpisodePack(second.header, ops, second.interactions + asked, direction = pictures)

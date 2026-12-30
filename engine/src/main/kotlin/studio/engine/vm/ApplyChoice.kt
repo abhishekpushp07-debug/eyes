@@ -18,7 +18,7 @@ internal fun Execution.pick(
         return "Option has already been used"
     }
     attempt(index, input.option)
-    answer(index, input.option, def.retries(option.result), given)
+    answer(index, input.option, def.retries(option.result) && input.option != pack.unanswered(index), given)
     if (def.present == Presentation.ACTION) offerActionPin(index)
     recordInput(input, option.result)
     return null

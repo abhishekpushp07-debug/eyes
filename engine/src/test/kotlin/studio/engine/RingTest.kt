@@ -47,7 +47,7 @@ internal class RingTest {
                 // To open the line of somebody who has no words does not take the call.
                 v.answer()
                 v.pass(TWO_RINGS - CallLoop.TICK)
-                assertEquals(ringing to RING, v.call to v.screen.revealed)
+                assertEquals(ringing.copy(answers = false) to RING, v.call to v.screen.revealed)
                 v.now { focus(CallLoop.home) }
                 v.until { mode == DirectorMode.ENDED }
                 assertEquals(CallState.Idle, v.call)
@@ -174,6 +174,49 @@ internal class RingTest {
         }
     }
 
+    /** Who picks up says the first word. What he says is no answer to the ring, so its time begins on the line. */
+    @Test
+    fun aQuestionOnTheLineWaitsUntilHeHasTakenTheCall() {
+        val options = listOf("Hello?", "Who is it?").map { option(it, it.take(THREE), spoken = true) }
+        val limit = mapOf("choice.$THREE" to JsonObject(mapOf("deadline" to JsonPrimitive(EIGHT))))
+        val ops = listOf(inChat, event("incoming"), onTheLine, Op.Ask(NONE_YET), ravi.says("It's me")) + after
+        CallLoop(CallStory(ops, options, limit)).use { v ->
+            v.until { mode == DirectorMode.IDLE }
+            v.pass(TEN_MINUTES)
+            assertEquals(ringing to null, v.call to v.screen.deadline)
+            v.answer()
+            assertEquals(pickedUp to CallLoop.line, v.call to v.screen.focus)
+            assertEquals(EIGHT_SECONDS, v.screen.deadline?.remainingMs)
+            v.pass(ANSWER)
+            v.play(Input.Choose(NONE_YET, NONE_YET))
+            v.until { (call as? CallState.Connected)?.speaking == ravi.id }
+            v.finish()
+        }
+    }
+
+    /** In the night the phone lies there locked. He takes the call, and afterwards it lies there as before. */
+    @Test
+    fun aLockedPhoneCanBeAnsweredAndStaysLocked() {
+        val limit = mapOf("choice.$FOUR" to JsonObject(mapOf("deadline" to JsonPrimitive(EIGHT))))
+        val words = listOf(onTheLine, ravi.says("Who is it?"), Op.Ask(NONE_YET))
+        val options = listOf(option("Me", "ME"), option("Nobody", "NOBODY"))
+        CallLoop(CallStory(listOf(inChat, event("incoming")) + words + after, options, limit), locked = true).use { v ->
+            v.untilRinging()
+            v.now { focus(CallLoop.chat) }
+            assertEquals(null to ringing, v.screen.focus to v.call)
+            v.answer()
+            assertEquals(CallLoop.line to pickedUp, v.screen.focus to v.call)
+            v.until { deadline != null }
+            assertEquals(v.nowMs + EIGHT_SECONDS, v.screen.deadline?.untilMs)
+            v.now { focus(null) }
+            assertEquals(null, v.screen.focus)
+            v.answer()
+            v.play(Input.Choose(NONE_YET, NONE_YET))
+            v.until { call == CallState.Idle }
+            assertEquals(null to true, v.screen.focus to v.screen.locked)
+        }
+    }
+
     @Test
     fun aLineWithoutARingRingsAsWell() {
         CallLoop(CallStory(listOf(onTheLine, ravi.says("It's me")) + after)).use { v ->
@@ -192,6 +235,10 @@ internal class RingTest {
         const val FIRST_WORD = 2
         const val ONE = 1
         const val TWO = 2
+        const val THREE = 3
+        const val FOUR = 4
+        const val EIGHT = 8
+        const val EIGHT_SECONDS = 8_000L
         const val ANSWER = 500L
         const val LAPSE = 4_000L
         const val TWO_RINGS = 6_000L

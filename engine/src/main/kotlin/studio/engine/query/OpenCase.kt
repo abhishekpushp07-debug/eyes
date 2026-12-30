@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.edit.saying
 import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -119,7 +120,7 @@ internal class OpenCase private constructor(
                 .toList()
                 .bubblesOf(wanted)
                 .firstOrNull() ?: return null
-        return Target.Message(wanted.thread, rows.getValue(row), row.seq)
+        return Target.Message(wanted.thread, rows.getValue(row), frame.view.saying(wanted.thread, row.seq))
     }
 
     /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */
@@ -150,8 +151,10 @@ internal class OpenCase private constructor(
 
     private fun rowsOf(paper: Target.Message): Sequence<Item.Bubble> =
         readable(paper.thread)
-            .filter { (row, words) -> words == paper.fragment && (paper.row ?: row.seq) == row.seq }
-            .map { it.first }
+            .filter { (row, words) ->
+                words == paper.fragment &&
+                    paper.row in listOf(null, frame.view.saying(paper.thread, row.seq))
+            }.map { it.first }
 
     /**
      * He may lay the message itself where the case knows it as an exhibit. A proof understands him in the same way,

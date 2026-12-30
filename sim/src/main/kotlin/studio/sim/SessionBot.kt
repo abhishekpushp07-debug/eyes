@@ -42,12 +42,15 @@ internal data class SessionRun(
     val actions: Int,
 )
 
+@Suppress("LongParameterList") // The last one has a default.
 internal class SessionBot<C : Any, I : Any>(
     private val state: () -> SessionFrame<C, I>,
     private val advance: (Long) -> Unit,
     private val unlock: (C?) -> Unit,
     private val focus: (C?) -> Unit,
     private val play: (I) -> Unit,
+    /** How long the player did nothing, when this is what he does. Null for everything that he does. */
+    private val wait: (I) -> Long? = { null },
 ) {
     fun run(
         policy: Policy<I>,
@@ -78,7 +81,7 @@ internal class SessionBot<C : Any, I : Any>(
                 actions++
             } else if (frame.canPlay) {
                 val input = frame.select(policy, inputs, draw)
-                play(input)
+                elapsed += act(input)
                 inputs.add(input)
                 actions++
             } else {
@@ -88,6 +91,12 @@ internal class SessionBot<C : Any, I : Any>(
             }
             advance(ZERO_LONG)
         }
+    }
+
+    private fun act(input: I): Long {
+        val waited = wait(input)
+        if (waited == null) play(input)
+        return waited ?: ZERO_LONG
     }
 
     private fun follow(
@@ -113,11 +122,12 @@ internal class SessionBot<C : Any, I : Any>(
         const val STALL_MS = 300_000L
         const val FOLLOW_MS = 1000L
         const val WANDER_MS = 250L
-        const val POLL_MS = 50L
         const val WANDER_RATE = 4
         const val DEFAULT_BUDGET = 5000
     }
 }
 
+/** How often it looks at a story that goes on by itself. It sees a question that much later at most. */
+internal const val POLL_MS = 50L
 private const val ZERO = 0
 private const val ZERO_LONG = 0L

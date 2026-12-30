@@ -31,11 +31,11 @@ internal class StatementReaderTest {
         form: Statement = Desk.form,
         check: SessionClock.(StatementReader) -> Unit,
     ) = Desk.episode(form).sessionClock().use { time ->
-            time.perform(Intent.SetPace(Pace.INSTANT))
-            time.perform(Intent.Unlock())
-            time.followNotices()
-            time.check(StatementReader(time.director))
-        }
+        time.perform(Intent.SetPace(Pace.INSTANT))
+        time.perform(Intent.Unlock())
+        time.followNotices()
+        time.check(StatementReader(time.director))
+    }
 
     private fun SessionClock.sign(
         reader: StatementReader,

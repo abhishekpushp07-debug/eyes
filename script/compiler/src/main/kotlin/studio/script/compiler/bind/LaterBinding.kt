@@ -14,12 +14,13 @@ import studio.script.compiler.lower.Written
 import studio.script.model.ir.Op
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /** The message [at] was written before it went, at the moment [set]: a clock, or a date with a clock. */
 @Serializable
 internal data class Later(
     val at: StoryLine,
-    val set: String,
+    @Words(false) val set: String,
 )
 
 /** Only read. What is true of a message stands in the message, so nothing of this table is packed. */

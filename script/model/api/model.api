@@ -719,6 +719,7 @@ public final class studio/script/model/MeterDef$Companion {
 }
 
 public final class studio/script/model/NearestKeyKt {
+	public static final fun lettersApart (Ljava/lang/String;Ljava/lang/String;)I
 	public static final fun nearestKey (Ljava/lang/String;Ljava/util/Collection;)Ljava/lang/String;
 }
 
@@ -2146,6 +2147,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public final fun getDirection ()Ljava/util/Map;
 	public final fun getFirstAuthoredTime-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getFormatMinor ()I
+	public final fun getFormerStructure ()Ljava/lang/String;
 	public final fun getHeader ()Lstudio/script/model/ir/PackHeader;
 	public final fun getInfoPages ()Ljava/util/List;
 	public final fun getInteractions ()Ljava/util/List;
@@ -2159,6 +2161,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public final fun withAssets (ZLjava/util/List;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withContentHash (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withFirstAuthoredTime-xhigEwM (Lstudio/kernel/StoryClock;)Lstudio/script/model/ir/EpisodePack;
+	public final fun withFormerStructure (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withHashes ()Lstudio/script/model/ir/EpisodePack;
 	public final fun withInfoPages (Ljava/util/Collection;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withTables (Ljava/util/Map;Ljava/util/Map;)Lstudio/script/model/ir/EpisodePack;
@@ -8204,6 +8207,82 @@ public final class studio/script/model/story/MomentMark$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/NeedBook {
+	public static final field Companion Lstudio/script/model/story/NeedBook$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lstudio/script/model/story/NeedBook;
+	public static synthetic fun copy$default (Lstudio/script/model/story/NeedBook;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/NeedBook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNeed ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/NeedBook$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/NeedBook$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/NeedBook;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/NeedBook;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/NeedBook$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/NeedBook$Met : java/lang/Enum {
+	public static final field BINDING Lstudio/script/model/story/NeedBook$Met;
+	public static final field Companion Lstudio/script/model/story/NeedBook$Met$Companion;
+	public static final field LATER Lstudio/script/model/story/NeedBook$Met;
+	public static final field TEXT Lstudio/script/model/story/NeedBook$Met;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/NeedBook$Met;
+	public static fun values ()[Lstudio/script/model/story/NeedBook$Met;
+}
+
+public final class studio/script/model/story/NeedBook$Met$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/NeedBook$Row {
+	public static final field Companion Lstudio/script/model/story/NeedBook$Row$Companion;
+	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/story/NeedBook$Met;
+	public final fun component3 ()Lstudio/script/model/story/StoryLine;
+	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;)Lstudio/script/model/story/NeedBook$Row;
+	public static synthetic fun copy$default (Lstudio/script/model/story/NeedBook$Row;Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;ILjava/lang/Object;)Lstudio/script/model/story/NeedBook$Row;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getMet ()Lstudio/script/model/story/NeedBook$Met;
+	public final fun getWhat ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/NeedBook$Row$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/NeedBook$Row$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/NeedBook$Row;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/NeedBook$Row;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/NeedBook$Row$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/story/Order {
 	public static final field Companion Lstudio/script/model/story/Order$Companion;
 	public fun <init> (Ljava/util/Collection;)V
@@ -9422,6 +9501,34 @@ public final class studio/script/model/story/ReadsAlong$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/RecordKind : java/lang/Enum {
+	public static final field BATTERY Lstudio/script/model/story/RecordKind;
+	public static final field CARS Lstudio/script/model/story/RecordKind;
+	public static final field Companion Lstudio/script/model/story/RecordKind$Companion;
+	public static final field NETWORKS Lstudio/script/model/story/RecordKind;
+	public static final field NOTICES Lstudio/script/model/story/RecordKind;
+	public static final field SCREEN Lstudio/script/model/story/RecordKind;
+	public static final field STEPS Lstudio/script/model/story/RecordKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getForm ()Lstudio/script/model/story/RecordKind$Form;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/RecordKind;
+	public static fun values ()[Lstudio/script/model/story/RecordKind;
+}
+
+public final class studio/script/model/story/RecordKind$Companion {
+	public final fun of (Lkotlinx/serialization/json/JsonObject;)Lstudio/script/model/story/RecordKind;
+}
+
+public final class studio/script/model/story/RecordKind$Form : java/lang/Enum {
+	public static final field BARS Lstudio/script/model/story/RecordKind$Form;
+	public static final field BLOCKS Lstudio/script/model/story/RecordKind$Form;
+	public static final field LINE Lstudio/script/model/story/RecordKind$Form;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/RecordKind$Form;
+	public static fun values ()[Lstudio/script/model/story/RecordKind$Form;
+}
+
 public final class studio/script/model/story/Reel : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Reel$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -10589,6 +10696,10 @@ public final class studio/script/model/story/Tally$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/ThingKt {
+	public static final fun thing (Lstudio/script/model/ir/Target;)Lstudio/script/model/ir/Target;
+}
+
 public final class studio/script/model/story/ThingPlace {
 	public static final field Companion Lstudio/script/model/story/ThingPlace$Companion;
 	public fun <init> (ILjava/util/List;)V
@@ -11506,6 +11617,16 @@ public final synthetic class studio/script/model/story/Witness$$serializer : kot
 
 public final class studio/script/model/story/Witness$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface annotation class studio/script/model/story/Words : java/lang/annotation/Annotation {
+	public abstract fun read ()Z
+}
+
+public final synthetic class studio/script/model/story/Words$Impl : studio/script/model/story/Words {
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun read ()Z
 }
 
 public abstract interface annotation class studio/script/model/story/WriterOnly : java/lang/annotation/Annotation {

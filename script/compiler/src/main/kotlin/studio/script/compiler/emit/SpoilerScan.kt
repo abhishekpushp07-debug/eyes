@@ -131,7 +131,7 @@ internal object SpoilerScan {
         entries.forEachIndexed { i, row ->
             val table = row as? JsonObject ?: return@forEachIndexed
             for ((name, value) in table) {
-                if (type == "clues" && name != "label") continue
+                if (type == "clues" && name != "label" && name != "truth") continue
                 val ref = SourceRef(file, toml.line("$type[$i].$name"))
                 strings(value).forEach { remember(it, ref) }
                 if (value is JsonArray) remember(strings(value).joinToString(" "), ref)

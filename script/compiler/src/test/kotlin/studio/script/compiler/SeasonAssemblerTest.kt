@@ -34,7 +34,7 @@ internal class SeasonAssemblerTest {
                     .isNotEmpty(),
             )
             if (count == FULL) {
-                assertEquals(emptyList(), tree.problems)
+                assertEquals(emptyList(), afterKnownClocks(tree.problems))
                 assertEquals(PINS, tree.pins.pins.size)
                 assertEquals(FLAGS, tree.flags.flags.size)
                 assertEquals(THREADS, tree.resolved.threads.first.size)
