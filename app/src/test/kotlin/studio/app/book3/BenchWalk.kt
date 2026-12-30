@@ -39,6 +39,7 @@ internal class BenchWalk(
 
     fun enter() {
         player.advanceUntil("catalog") { player.host.startup.value != null }
+        player.advanceUntil("library") { player.nodes().any { it.action() != null } }
         player.select("title", "Three Notes")
         player.tap("play", "Play")
         player.advanceUntil("title open") {
