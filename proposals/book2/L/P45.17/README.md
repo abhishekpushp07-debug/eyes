@@ -10,7 +10,7 @@ Use P45.04 with `FakeStore.forSession`.
 bash P45.17/check.sh
 ```
 
-Twenty-six isolated JUnit checks join the draft offer, progress, coordinator, disk ownership,
+Twenty-eight isolated JUnit checks join the draft offer, progress, coordinator, disk ownership,
 restore, access, revocation and delivery models. The suite uses one synthetic account, one
 pass, two neutral units and an exact fixture match for proof verification. The first unit
 is preinstalled. Only the second can be fetched. It has one four-byte file. The test marks
@@ -76,6 +76,15 @@ Seven further checks replace the host around a marker failure.
   Two successful refreshes leave one launch, one acknowledgement, one fetch,
   one physical deletion and unchanged grant bytes and file key. Repeated
   idempotent clear requests do not count as extra deletions.
+
+Two checks interrupt `cancelRestored` after the fake revokes its exact payment.
+The same marker writer now counts and interrupts both cancellation paths.
+An I/O failure before deletion leaves a marker with no payment. A failure
+just after deletion leaves neither. Both leave the original row waiting.
+Reopen offline, then return a complete empty result. The orphan still blocks
+another press. Only the marker-free opening allows a new one. Replay the old
+callbacks and restored cancellation before and after that press. Only its new
+payment can settle. Three clear requests remove two distinct markers in total.
 
 The fake alone supplies live payment identity and acknowledgement status.
 Reading a verified local grant never records or implies acknowledgement.

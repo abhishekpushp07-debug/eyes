@@ -98,7 +98,11 @@ class PurchaseUiBoundaryTest {
             if (restored == null || !binding.current() || line.row !== restored || marker() != pass) return false
             if (payment == null || store.pendingAttempt(pass) !== payment) return false
             store.revoke(pass)
-            Files.delete(pending)
+            try {
+                writeMarker(pass, false)
+            } catch (_: IOException) {
+                return false
+            }
             line.cancelPending(pass, restored)
             return true
         }
@@ -133,21 +137,23 @@ class PurchaseUiBoundaryTest {
             return answer
         }
 
+        private fun writeMarker(product: ProductId, waiting: Boolean) {
+            check(product == pass)
+            clearUnconfirmed = !waiting
+            if (!waiting) clearCalls++
+            beforeMarker()
+            if (waiting) Files.writeString(pending, product.value)
+            else if (Files.deleteIfExists(pending)) deletions++
+            afterMarker()
+            clearUnconfirmed = false
+        }
+
         private val coordinator = PurchaseCoordinator(
             countedStore, disk,
             verify = { it == paid },
             acknowledged = { it.token in store.acknowledgements },
             current = binding::current,
-            pending = { product, waiting ->
-                check(product == pass)
-                clearUnconfirmed = !waiting
-                if (!waiting) clearCalls++
-                beforeMarker()
-                if (waiting) Files.writeString(pending, product.value)
-                else if (Files.deleteIfExists(pending)) deletions++
-                afterMarker()
-                clearUnconfirmed = false
-            },
+            pending = ::writeMarker,
             publish = line::ownership,
         )
 
@@ -419,31 +425,45 @@ class PurchaseUiBoundaryTest {
         }
     }
 
-    private suspend fun cancelAndReplace(deleted: Boolean, replaceInClear: Boolean) {
+    private enum class Cancellation { DuringClear, AfterFailure, Restored }
+
+    private suspend fun cancelAndReplace(deleted: Boolean, cut: Cancellation) {
         val dir = files.root.toPath()
         val old = first()
         check(old.buy(BuyState.Pending) is Value)
         val firstPayment = checkNotNull(store.pendingAttempt(pass))
         val quiet = old.line.row
-        val queries = ownershipQueries
-        store.revoke(pass)
         ownershipFailure = StoreFailure.Unavailable
+        val cancelling = if (cut == Cancellation.Restored) Host(dir).apply { start() } else old
+        val openingRow = cancelling.line.row
+        check(openingRow == quiet && cancelling.marker() == pass && store.pendingAttempt(pass) === firstPayment)
+        val queries = ownershipQueries
         lateinit var fresh: Host
         val interrupt: () -> Unit = {
-            if (replaceInClear) fresh = Host(dir)
+            check(store.pendingAttempt(pass) == null && cancelling.waiting() == !deleted)
+            check(cancelling.line.row === openingRow)
+            if (cut == Cancellation.DuringClear) fresh = Host(dir)
             throw IOException()
         }
-        if (deleted) old.afterMarker = interrupt else old.beforeMarker = interrupt
-        val reply = old.callback(BuyState.Cancelled)
-        if (!replaceInClear) fresh = Host(dir)
-        check(reply == Failure(if (replaceInClear) StoreFailure.Rejected else StoreFailure.Error))
+        if (deleted) cancelling.afterMarker = interrupt else cancelling.beforeMarker = interrupt
+        if (cut == Cancellation.Restored) {
+            check(!cancelling.cancelRestored()) { "Interrupted restored cancellation reported success" }
+            check(!cancelling.cancelRestored() && cancelling.pressPassRow() == null)
+        } else {
+            store.revoke(pass)
+            val reason = if (cut == Cancellation.DuringClear) StoreFailure.Rejected else StoreFailure.Error
+            check(old.callback(BuyState.Cancelled) == Failure(reason))
+        }
+        check(cancelling.line.row === openingRow && deletions == if (deleted) 1 else 0)
+        if (cut != Cancellation.DuringClear) fresh = Host(dir)
         check(old.line.row === quiet && old.pressPassRow() == null && clearCalls == 1)
         check(ownershipQueries == queries && store.pendingAttempt(pass) == null && !store.settle(firstPayment, paid))
         val opening = fresh.line.row
         fun unchanged() {
             check(fresh.marker() == (if (deleted) null else pass) && fresh.line.row === opening)
             check(opening == if (deleted) BuyProgress.Row(Action.Offer) else quiet)
-            check(!fresh.cancelRestored() && store.pendingAttempt(pass) == null && presses == 1)
+            check(!cancelling.cancelRestored() && !fresh.cancelRestored() && clearCalls == 1)
+            check(store.pendingAttempt(pass) == null && presses == 1)
             check(fresh.history().contentEquals(byteArrayOf(1)) && fresh.sheet.visible == null)
             if (!deleted) check(fresh.pressPassRow() == null)
             fresh.locked()
@@ -462,27 +482,37 @@ class PurchaseUiBoundaryTest {
         val nextPayment = checkNotNull(store.pendingAttempt(pass))
         check(nextPayment !== firstPayment && !store.settle(firstPayment, paid))
         rejectLate(old)
+        check(!cancelling.cancelRestored() && store.pendingAttempt(pass) === nextPayment && clearCalls == 1)
         check(fresh.marker() == pass && fresh.line.row == quiet && fresh.pressPassRow() == null)
         check(store.settle(nextPayment, paid))
         repeat(2) { check(fresh.refresh() is Value) }
         check(!fresh.waiting() && fresh.row() == EpisodeAccess.Ready && fresh.fetches == 1)
         check(presses == 2 && acknowledgements == 1 && store.acknowledgements == setOf(paid.token))
+        check(clearCalls == 3 && deletions == 2 && fresh.history().contentEquals(byteArrayOf(1)))
     }
 
     @Test fun replaceDuringCancellationBeforeDelete() = runBlocking {
-        cancelAndReplace(deleted = false, replaceInClear = true)
+        cancelAndReplace(deleted = false, Cancellation.DuringClear)
     }
 
     @Test fun replaceDuringCancellationAfterDelete() = runBlocking {
-        cancelAndReplace(deleted = true, replaceInClear = true)
+        cancelAndReplace(deleted = true, Cancellation.DuringClear)
     }
 
     @Test fun replaceAfterCancellationFailedBeforeDelete() = runBlocking {
-        cancelAndReplace(deleted = false, replaceInClear = false)
+        cancelAndReplace(deleted = false, Cancellation.AfterFailure)
     }
 
     @Test fun replaceAfterCancellationFailedAfterDelete() = runBlocking {
-        cancelAndReplace(deleted = true, replaceInClear = false)
+        cancelAndReplace(deleted = true, Cancellation.AfterFailure)
+    }
+
+    @Test fun restoredCancellationInterruptedBeforeDelete() = runBlocking {
+        cancelAndReplace(deleted = false, Cancellation.Restored)
+    }
+
+    @Test fun restoredCancellationInterruptedAfterDelete() = runBlocking {
+        cancelAndReplace(deleted = true, Cancellation.Restored)
     }
 
     @Test fun livePendingWithoutMarkerBlocksAnotherPress() = runBlocking {
