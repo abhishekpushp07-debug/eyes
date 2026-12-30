@@ -48,6 +48,7 @@ import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.PageBackHandler
 
 /**
  * The listener looks at him from the top. His own words lie below, near his thumb, and every paper that he lays lifts
@@ -63,6 +64,7 @@ internal fun CaseTable(
 ) {
     var asks by remember { mutableStateOf(false) }
     val words = sight.words?.takeUnless { asks }
+    if (asks) PageBackHandler { asks = false }
     val scroll = key(words == null) { rememberScrollState(if (words == null) FIRST else Int.MAX_VALUE) }
     FollowTheHand(sight.papers.size, sight.laid.lacks || sight.offers.isNotEmpty(), scroll)
     val edge = Studio.dimens.space16

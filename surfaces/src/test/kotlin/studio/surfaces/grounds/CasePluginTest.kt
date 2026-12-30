@@ -185,6 +185,20 @@ internal class CasePluginTest {
         }
 
     @Test
+    fun backLeadsFromTheOtherSentencesToTheOneHeChose() {
+        val said = CaseSample.sentences.first()
+        val sight = CaseSample.table(CaseSample.THREE, CaseSample.sentences, said.id)
+        val paper = CaseSample.papers.first().name
+        spokenScreen({ CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) } }) {
+            pick(lexicon.text(P72Words.QUOTE, "text" to said.words))
+            assertTrue(nodes().none { paper in it.label })
+            assertEquals(emptyList(), unheard())
+            back()
+            assertTrue(nodes().any { paper in it.label })
+        }
+    }
+
+    @Test
     fun whileTheListenerThinksNoOtherPageHidesWhatHeSays() =
         table {
             lay(STRANGE)
