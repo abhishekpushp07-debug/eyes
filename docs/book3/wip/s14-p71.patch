@@ -1,4 +1,4 @@
-Base cb75e04d3, comes after s14-speech-quote.patch. P71.13 the practice title p71 and P71.14 the robot that writes every page (ClauseMoves), by hand A, 30 December. Replaces s14-a3-p71. Linted only: NOTHING in :sim of this was ever compiled.
+Base cb75e04d3 with the speeches and quotations (P71.11, P71.12), which are on the branch now. P71.13 the practice title p71 and P71.14 the robot that writes every page (ClauseMoves), by hand A, 30 December. Replaces s14-a3-p71. Linted only: NOTHING in :sim of this was ever compiled.
 First: tools/book3/p.sh :sim:test --tests '*ClauseMovesTest' --tests '*PracticeStatementTest' --tests '*PracticeHearingTest' --tests '*FirstChoiceGuardTest', then the 14 breaks of s14-a4-moves.py. PracticeTitle.kt meets s14-robot.patch: take this one, it knows both calls.
 
 diff --git a/sim/src/main/kotlin/studio/sim/ClauseMoves.kt b/sim/src/main/kotlin/studio/sim/ClauseMoves.kt
@@ -1104,3 +1104,46 @@ index 000000000..c15d0be87
 +
 +[phone]
 +owner = "Wren"
+diff --git a/docs/book3/phase-71.md b/docs/book3/phase-71.md
+--- a/docs/book3/phase-71.md	2026-12-30 12:52:37.034684466 +0000
++++ b/docs/book3/phase-71.md	2026-12-30 12:52:37.034743229 +0000
+@@ -270,15 +270,20 @@
+ 
+ ## P71.13 [U] titles: The key, the two words, the reading
+ 
+-Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`
++Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`, `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`
+ 
+ Our own practice title in three short episodes. Episode 1: a statement at a desk about a borrowed key, seven places, a rule of the paper, one refusal by the
+ officer, one sentence that is worth striking. Episode 2: an answer in two words where the third gives a friend away, and a speech of four points in
+ three breaths with a silence in it. Episode 3: his sentence is read out to him, and what he struck, if he did.
+ 
++Decided while building: the third word names nobody. She asks for two, "Nobody else", and the word beside them is "slept": now she knows that somebody lives there.
++Whoever strikes the line and writes it again has it standing, so that answer comes before the one for a struck line. The points of the speech stand on
++the card in his short words and are heard in others in every breath. What others say of his page has to be true of every page he can write, so nobody names a
++sentence that he may have left out: neither a coat nor a tin, nor "you wrote: nobody else slept there".
++
+ Done when:
+-- [SIM] all three compile without a warning and play at level 0
+-- [SIM] every option is reached; the count of pages of the statement is printed and under 4,096
++- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: all three compile without a warning and play at level 0
++- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: every option is reached; the count of pages of the statement is printed and under 4,096
+ 
+ ## P71.14 [U] :sim: The robot writes every page
+ 
+@@ -289,9 +294,13 @@
+ The robot takes the compiler's pages as moves, one for each different answer on its roads, and all of them once at the question itself. It also writes pages
+ the paper must refuse and expects the refusal.
+ 
++Decided while building: on his roads he hands in the longest page of each answer, for the shortest is the writer's example and stands in the list of answers. A
++refused page never reaches the machine, for the reader keeps it back: so the test writes all of them with the pen, in a real session, and nothing is sent. The
++report counts by the answers and has the numbers of options and no words, like the rest of it.
++
+ Done when:
+-- [SIM] the three exits of the statement, both replies and all orders of the speech (4 x 3 x 2 and the silences) end without a fault; the road report has
+-  the number of pages written, refused and answered
++- [SIM] `sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt`: the exits of the statement, the replies and all orders of the speech (4 x 3 x 2 and the silences)
++  end without a fault; the road report has the number of pages written, refused and answered
+ 
+ ## P71.15 [U] :surfaces: The page
+ 

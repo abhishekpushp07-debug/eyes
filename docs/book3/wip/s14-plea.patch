@@ -1,4 +1,4 @@
-Base cb75e04d3. P70.19, the plea, first half: the engine names the papers to be signed (SittingView.Move.drafts), the compiler wants one paper for each option (MoveRules.plea), and P70WordsTest's half in surfaces (HearingButtonsTest: no word on a button is cut). Lint clean, NEVER compiled, never ran.
+Base: the head of book3/s14 with P71.11 and P71.12 (30 December, 12:53 UTC). P70.19, the plea, first half: the engine names the papers to be signed (SittingView.Move.drafts), the compiler wants one paper for each option (MoveRules.plea), and P70WordsTest's half in surfaces (HearingButtonsTest: no word on a button is cut). Lint clean, NEVER compiled, never ran.
 First: tools/book3/p.sh :engine:test --tests '*PleaPapersTest' --tests '*RecordMarksTest' :script:compiler:test --tests '*PleaCheckTest' --tests '*SittingCheckTest'
 Then the screen: during a plea the table holds the drafts alone, "All papers" is not there, and openPaper has the signature line of P71.17 (statement/SignatureLine.kt) as the last thing INSIDE its scroll instead of the two buttons: so nobody signs what he has not read to its end, by eye or by ear, without a rule of its own. No drafts: asked in words as today. p70 needs two papers (+ P08, + P09) before "Which paper do you sign?".
 
@@ -147,7 +147,7 @@ index 000000000..d6104499f
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
-index 1baf8e784..d0e7b88c3 100644
+index dbcfb0691..bdc6bae5a 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/MoveRules.kt
 @@ -44,8 +44,7 @@ internal class MoveRules(
@@ -210,14 +210,14 @@ index 1baf8e784..d0e7b88c3 100644
      /** The breath between question and answer needs an end, and what happens when nobody speaks. */
      private fun objection(question: InteractionDef): String? {
          val button = question.tool == MoveKind.OBJECTION.word()
-@@ -179,6 +221,7 @@ internal class MoveRules(
+@@ -183,6 +225,7 @@ internal class MoveRules(
      private companion object {
          const val PAIR = 2
          const val NEXT = 1
 +        const val SHEETS = 4
+         const val UNOPENED = "No file opens the old chat it stands in. Give files.toml a [[file]] with thread"
          const val PASSED =
              "This question can never be answered: the story runs on to its until without waiting for the player."
-         const val STILL =
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PleaCheckTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PleaCheckTest.kt
 new file mode 100644
 index 000000000..e65e0ce57
