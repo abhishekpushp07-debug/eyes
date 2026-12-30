@@ -133,7 +133,7 @@ internal class StatementLargestTest {
         play: Writing.() -> Unit,
     ) = StatementSession(form(lines)).use { office ->
         val laid = mutableListOf<TextLayoutResult>()
-        val plugin = StatementPlugin(office.session, NoSitting)
+        val plugin = StatementPlugin(office.session, office.cast, NoSitting)
         val request = SurfaceRequest("statement", checkNotNull(office.state.interaction))
         spokenScreen({
             hearingDesk {

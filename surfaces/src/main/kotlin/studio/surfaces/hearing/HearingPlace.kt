@@ -137,7 +137,7 @@ internal class HearingPlace(
         val chain = state.chain ?: return listOf(paper.tendered(mark))
         val empty = chain.links.count { it == null }
         if (empty == ONE) return proofs.map { it ?: paper.tendered(mark) }
-        state.word = if (empty == NONE) around.lexicon.text(FULL) else null
+        state.word = if (empty == NONE) around.lexicon.text(ROW_FULL) else null
         if (empty > ONE) {
             put(paper, mark)
             around.senses.land()
