@@ -165,6 +165,27 @@ class TestEventsTest {
         check(!bind(listOf(task), variant = release to Leaf("other.Check", "item[1]")))
     }
 
+    @Test fun rejectMisboundDiscoveryBeforeOpeningCheckout() {
+        val release = Task(":a:release")
+        val cases = listOf("sample.Check" to "one", "sample.Check" to "two")
+        for ((requirement, classes) in listOf(
+            key.copy(module = ":other") to cases,
+            key to listOf("sample.Other" to "one"),
+            key to listOf("other.Check" to "one"),
+            key to cases + ("other.Check" to "one"),
+        )) {
+            val failure = runCatching {
+                TestEvents(
+                    owner, temp.root.toPath(), listOf(task to cases, release to classes),
+                    Task::path, Leaf::className, Leaf::name,
+                    listOf(requirement to listOf(task), requirement to listOf(release)),
+                ).close()
+            }.exceptionOrNull()
+            check(failure is IllegalArgumentException && "second" in failure.message.orEmpty())
+            listen(listOf(key to listOf(task))).use { checkNotNull(it.start(task)) }
+        }
+    }
+
     @Test fun duplicateProducerAcrossContributionsFailsBeforeCheckoutReservation() {
         val entry = key to listOf(task)
         check(runCatching { listen(listOf(entry, entry)) }.exceptionOrNull() is IllegalArgumentException)

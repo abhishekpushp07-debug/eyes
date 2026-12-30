@@ -171,3 +171,10 @@ rerunning just one of the two registered variants in a fresh build directory.
 Even with a successful terminal signal and nine fresh leaves, the partial build
 must read zero indexes and deliver zero effects. The full build reads two
 synthetic indexes through the supplied parser stub and delivers both rows once.
+
+Run TestEventsTest.rejectMisboundDiscoveryBeforeOpeningCheckout with the command above.
+Registration now checks every contributed task against the unfiltered class inventory
+before reserving the checkout. A wrong module, missing suite, divergent package or
+ambiguous short name fails even before the first producer starts. Qualify class names
+when needed. Registration only checks the supplied plan. The fresh closed reports
+and the two indexes must still pass the same producer check at consumption.

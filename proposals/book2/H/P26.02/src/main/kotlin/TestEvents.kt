@@ -21,7 +21,12 @@ internal class TestEvents<T : Any, D : Any>(
     // Freeze the plan before opening the checkout. Never pick a variant from completed reports.
     private val required = buildMap<Requirement, MutableSet<String>> {
         val paths = IdentityHashMap<T, String>()
-        for ((task, producer) in registered) paths[task] = producer.path
+        val suites = mutableSetOf<Pair<String, String>>()
+        for ((index, entry) in registered.withIndex()) {
+            val (task, producer) = entry
+            paths[task] = producer.path
+            for ((cls, _) in inventory[index].second) suites.add(producer.path to cls)
+        }
         for ((key, tasks) in plan) {
             require(tasks.isNotEmpty()) { "$key: missing producer" }
             val producers = getOrPut(key) { mutableSetOf() }
@@ -29,6 +34,9 @@ internal class TestEvents<T : Any, D : Any>(
                 val id = requireNotNull(paths[task]) { "$key: unregistered producer" }
                 require(producers.add(id)) { "$key: duplicate producer" }
             }
+        }
+        for ((key, producers) in this) {
+            LedgerEligibility.requireProducer(key.pocket, key.module, key.test, producers, suites)
         }
     }
     private val reports = TaskReports(owner, registered.map { it.second }, scratch)

@@ -17,6 +17,20 @@ internal object LedgerEligibility {
             """trace|perfetto-trace|gz|xlsx|wav|ogg|m4a)(?![\p{L}\p{N}\p{M}\p{Cf}_/\\-]|\.+[\p{L}\p{N}\p{M}\p{Cf}_])""",
     )
 
+    fun requireProducer(
+        id: String, module: String, test: String, required: Set<String>?, suites: Set<Pair<String, String>>,
+    ) {
+        val selected = suites.filter { (task, name) ->
+            (required == null || task in required) &&
+                (!module.startsWith(':') || module == task.substringBeforeLast(':').ifEmpty { ":" }) &&
+                (name == test || name.substringAfterLast('.') == test)
+        }
+        val producers = selected.map { (task, name) -> task.substringBeforeLast(':') to name }.toSet()
+        require(producers.size == 1 && (required == null || selected.map { it.first }.toSet() == required)) {
+            "$id: missing or ambiguous producer for $test in ${required ?: module}"
+        }
+    }
+
     fun validate(
         books: Iterable<List<Definition>>,
         rows: List<Row>,
@@ -47,17 +61,7 @@ internal object LedgerEligibility {
             }
             require(item.tests.containsAll(item.producers.keys)) { "$id: unknown test producer" }
             for (test in item.tests) {
-                val matches = suites.filter { (task, name) ->
-                    val module = task.substringBeforeLast(':').ifEmpty { ":" }
-                    (!item.module.startsWith(':') || item.module == module) &&
-                        (name == test || name.substringAfterLast('.') == test)
-                }
-                val required = item.producers[test]
-                val selected = if (required == null) matches else matches.filter { it.first in required }
-                val producers = selected.map { (task, name) -> task.substringBeforeLast(':') to name }.toSet()
-                require(producers.size == 1 && (required == null || selected.map { it.first }.toSet() == required)) {
-                    "$id: missing or ambiguous producer for $test in ${required ?: item.module}"
-                }
+                requireProducer(id, item.module, test, item.producers[test], suites)
             }
             credited.add(id)
         }
