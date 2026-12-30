@@ -1,4 +1,4 @@
-# base 9c9d41e35, branch s13-l, 7579f4143. Compiles? See docs/book3/resume/s13.md.
+# base 9c9d41e35, branch s13-l, 7579f4143
 diff --git a/render/scene3d/src/main/kotlin/studio/render/scene3d/api/PlaceSight.kt b/render/scene3d/src/main/kotlin/studio/render/scene3d/api/PlaceSight.kt
 index e725916d8..ac91eaf8f 100644
 --- a/render/scene3d/src/main/kotlin/studio/render/scene3d/api/PlaceSight.kt

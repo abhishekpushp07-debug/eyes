@@ -1,0 +1,587 @@
+# base 9c9d41e35, branch s13-p, 38002031e
+diff --git a/docs/bindings/needs.md b/docs/bindings/needs.md
+index a768f5782..503369b43 100644
+--- a/docs/bindings/needs.md
++++ b/docs/bindings/needs.md
+@@ -64,3 +64,9 @@ shorter: a new finding gets a binding or a row with a reason, never a line there
+ 6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase. Only what no
+    binding can say (`ALONE` in `WaitsFor.kt`: a tick, a folder that opens later) is done with that. If a note of yours needs a key of its own, say so in
+    `EpisodeNeeds.bound`, or a release waits for a binding that nobody can write.
++
++## Some episodes only
++
++`studioc needs <title> --episodes 10-12` asks whether these episodes are settled, long before the title is released. It is the same rule and
++the same rows: what is bound passes, what stays `text` with `why` and `by` passes, and every other thing is named at its line and holds the
++range back. The other episodes are not judged. In a title with several seasons write `--episodes s2.1-3`, because each season counts from one.
+diff --git a/docs/book3/one-evening.md b/docs/book3/one-evening.md
+new file mode 100644
+index 000000000..e93fab97c
+--- /dev/null
++++ b/docs/book3/one-evening.md
+@@ -0,0 +1,21 @@
++# One evening: new episodes on the phone
++
++For whoever has the episodes and wants to play them tonight. One command asks one question after the other, stops at the first that a person has to answer, and says who.
++
++```sh
++tools/book3/episodes-in.sh <title> 10-12 --from <folder of the chapters> --before <compiled title that is out now>
++```
++
++| It asks | A no goes to | What to do then |
++|---|---|---|
++| Are the chapters in the title as they were written? | the writer | `docs/book3/phase-55.md`. A chapter never changes on the way in; the page of the intake says which line is not understood |
++| Does the title compile? | whoever binds the episodes | The first error names file and line. `studioc doctor <title>` says more |
++| Is everything the episodes ask for bound, or plain text with a reason? | the writer | Bind it, or write a row in `book/needs.toml` with `met = "text"`, `why` and `by`: `docs/bindings/needs.md` |
++| Do films, walls and rooms fit, and can the weakest phone answer? | whoever makes the pictures | Each line names the thing, its number, the limit and the cheapest way out |
++| Do the saves of the version before go on? | the writer | "Writer must decide" stands at an episode that is out and has changed its story |
++| Do 10,000 seasons reach the end, and none is stuck? | whoever binds the episodes | The report names the season and the question. Fewer for a first look: `--runs 200` |
++| Does the real screen end where the engine ends, on every road? | whoever builds that tool | `docs/book3/walk.md`; a picture of every stop lies in `app/build/walk/`. Without a computer that can build the app: `--no-glass` |
++
++The page `build/reports/evening/<title>.md` holds the answers and no word of the story. The exit code is 0 only when all seven were asked: a question that nobody asked stands there
++as `not asked`, and the code is 3.
++What no machine can ask stands in the pockets of Phase 69 with `[STORY]`: whether the room is the room of the chapter, and whether a film shows the moment.
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/Args.kt b/script/cli/src/main/kotlin/studio/script/cli/Args.kt
+index 5c4042cb3..cdde5c0d7 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/Args.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/Args.kt
+@@ -9,10 +9,12 @@ internal data class Args(
+     val operands: List<String>,
+     val out: String? = null,
+     val flags: Set<String> = emptySet(),
++    val span: EpisodeSpan? = null,
+ ) {
+     companion object {
+         private const val FIRST_OPERAND = 1
+         private const val DIFF_OPERANDS = 2
++        private const val EPISODES = "--episodes"
+         private val commands =
+             setOf(
+                 "check",
+@@ -47,6 +49,7 @@ internal data class Args(
+             return when {
+                 command == "story" && rest.firstOrNull() == "check" -> loose(rest.drop(FIRST_OPERAND))
+                 command == "check" && "--loose" in rest -> loose(rest)
++                command == "needs" && EPISODES in rest -> needs(rest)
+                 command in commands -> standard(command, rest)
+                 else -> null
+             }
+@@ -92,6 +95,14 @@ internal data class Args(
+             return folder?.let { Args("loose", listOf(it), report) }
+         }
+ 
++        /** The title may stand in front of the option or behind it. */
++        private fun needs(rest: List<String>): Args? {
++            val at = rest.indexOf(EPISODES)
++            val span = rest.getOrNull(at.inc())?.let(EpisodeSpan::of) ?: return null
++            val title = rest.filterIndexed { index, _ -> index != at && index != at.inc() }.singleOrNull()
++            return title?.takeUnless { it.startsWith("--") }?.let { Args("needs", listOf(it), span = span) }
++        }
++
+         private fun diff(rest: List<String>): Args? =
+             rest
+                 .takeIf { it.size == DIFF_OPERANDS && it.none { value -> value.startsWith("--") } }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/Commands.kt b/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
+index b03ab3b4e..f729dce7b 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
+@@ -243,6 +243,7 @@ internal class Commands(
+         source: TitleSource,
+         args: Args,
+     ): List<Problem> {
++        args.span?.let { return settled(source, it, output) }
+         val seasons = source.manifest.seasons.map { Binder.bind(source, SeasonAssembler.assemble(source, it)) }
+         val directory = reports(source)
+         val count =
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/Main.kt b/script/cli/src/main/kotlin/studio/script/cli/Main.kt
+index 64315ae93..aa8e74b6c 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/Main.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/Main.kt
+@@ -47,6 +47,7 @@ private fun runCompiler(
+         output.appendLine("Usage: studioc <branches|clues> <title> [--words]")
+         output.appendLine("Usage: studioc <ledger|days> <title>")
+         output.appendLine("Usage: studioc media <title> [--ask]")
++        output.appendLine("Usage: studioc needs <title> --episodes <10-12|s2.1-3>")
+         output.appendLine("Usage: studioc <missing|media> <title> --json")
+         output.appendLine("Usage: studioc scan-bundle <file>")
+         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/SettledEpisodes.kt b/script/cli/src/main/kotlin/studio/script/cli/SettledEpisodes.kt
+new file mode 100644
+index 000000000..bc0349f57
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/SettledEpisodes.kt
+@@ -0,0 +1,45 @@
++package studio.script.cli
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.report.NeedsClosed
++import java.io.PrintStream
++
++/** `10-12`, or `s2.1-3` in a title with several seasons, because each of them counts from one. */
++internal data class EpisodeSpan(
++    val season: String?,
++    val episodes: IntRange,
++) {
++    companion object {
++        private val written = Regex("""(?:([\w-]+)\.)?(\d{1,4})-(\d{1,4})""")
++
++        fun of(text: String): EpisodeSpan? {
++            val (season, first, last) = written.matchEntire(text)?.destructured ?: return null
++            return EpisodeSpan(
++                season.ifEmpty { null },
++                first.toInt()..last.toInt(),
++            ).takeUnless { it.episodes.isEmpty() }
++        }
++    }
++}
++
++/** Whether a range of episodes may go on to the phone tonight. The problems say line by line what holds it back. */
++internal fun settled(
++    source: TitleSource,
++    span: EpisodeSpan,
++    output: PrintStream,
++): List<Problem> {
++    val seasons = source.manifest.seasons.map { it.id }
++    val season = seasons.singleOrNull { span.season == null || it.value == span.season }
++    if (season == null) {
++        val message = "Say which season: --episodes ${seasons.joinToString(" or ") { "$it.1-3" }}"
++        return listOf(Problem(ProblemCode.STORY_NEED_OPEN, Severity.ERROR, message))
++    }
++    val problems = NeedsClosed.problems(source, season, span.episodes)
++    val open = problems.filter { it.severity == Severity.ERROR }
++    val told = if (open.isEmpty()) "are settled" else "are held back, open lines: ${open.size}"
++    output.appendLine("Episodes ${span.episodes.first} to ${span.episodes.last} $told")
++    return problems
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
+new file mode 100644
+index 000000000..a2765a527
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
+@@ -0,0 +1,68 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.testkit.Fixtures
++import java.io.ByteArrayOutputStream
++import java.io.PrintStream
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** What the evening of new episodes asks: may they go on, or does somebody have to decide something first. */
++internal class NeedsClosedCommandTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private fun run(vararg args: String): Pair<Int, List<String>> {
++        val output = ByteArrayOutputStream()
++        val code = PrintStream(output).use { runCli(arrayOf(*args), Fixtures.repoRoot(), it) }
++        return code to "$output".lines().filter(String::isNotBlank)
++    }
++
++    /** One question more in the second episode, for a tool that nobody has heard of. */
++    private fun mini(): String {
++        val copy = temporary.newFolder()
++        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini").toFile()
++        check(mini.copyRecursively(copy, overwrite = true))
++        val second = copy.resolve("seasons/s1/e2.story")
++        val lines = second.readLines()
++        val end = lines.indexOfLast { it.startsWith("!") }
++        val asked = listOf("? LAMP · Which one is lit?", "- [ok] The left one => Yes.", "- [x] The right one => No.")
++        second.writeText((lines.take(end) + asked + lines.drop(end)).joinToString("\n"))
++        return copy.absolutePath
++    }
++
++    @Test
++    fun anEpisodeThatIsSettledGoesOnAndTheOneBesideItIsHeldWithItsLine() {
++        val title = mini()
++        assertEquals(
++            SUCCESS to "Episodes 1 to 1 are settled",
++            run("needs", title, "--episodes", "1-1").run {
++                first to
++                    second.single()
++            },
++        )
++        for (order in listOf(arrayOf(title, "--episodes", "1-2"), arrayOf("--episodes", "s1.1-2", title))) {
++            val (code, said) = run("needs", *order)
++            assertEquals(CONTENT_ERROR, code)
++            assertContains(said.single { "error" in it }, "e2.story")
++            assertEquals("Episodes 1 to 2 are held back, open lines: 1", said.first())
++        }
++    }
++
++    @Test
++    fun aRangeThatNobodyUnderstandsAsksForAnotherOne() {
++        for (span in listOf("1", "2-1", "one-two", "s1.", "")) {
++            assertEquals(USAGE, run("needs", "mini", "--episodes", span).first, span)
++        }
++        assertEquals(USAGE, run("needs", "mini", "--episodes").first)
++        assertEquals(USAGE, run("needs", "mini", "other", "--episodes", "1-1").first)
++        assertEquals(
++            USAGE to listOf("Say which season: --episodes s1.1-3"),
++            run("needs", "mini", "--episodes", "s9.1-1"),
++        )
++        val (code, said) = run("needs", "mini", "--episodes", "1-7")
++        assertEquals(CONTENT_ERROR, code)
++        assertContains(said.first(), "has no episode 3, 4, 5, 6, 7")
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+index 03df47c01..e8e0b7d1d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+@@ -55,21 +55,32 @@ internal class WaitsFor(
+                     season.tree.problems.none { it.severity == Severity.ERROR }
+             }
+ 
+-    fun problems(release: Boolean): List<Problem> {
++    /** Of the whole title, or [only] of these files: of what they ask for, and of the rows that speak of it. */
++    fun problems(
++        release: Boolean,
++        only: Set<String>? = null,
++    ): List<Problem> {
+         if (!whole) return emptyList()
+         val asked = seasons.flatMap(::asked)
+-        val open = asked.filter { it.open && it.row()?.met != Met.TEXT }
+-        val wrong =
+-            rows.indices.mapNotNull { row ->
+-                val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
+-                val held = release && rows[row].unsigned() != null
+-                val severity = if (held) Severity.ERROR else Severity.WARNING
+-                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
+-            }
++        val here = asked.filter { only == null || it.placed.place.item.file in only }
++        val open = here.filter { it.open && it.row()?.met != Met.TEXT }
++        val told = rows.indices.filter { row -> only == null || here.any { row in it.rows } }
++        val wrong = told.mapNotNull { wrong(it, asked, release) }
+         if (release) return wrong + open.map { known.held(it.problem(". ", FOR_GOOD)) }
+         return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", FOR_GOOD) !in known })
+     }
+ 
++    private fun wrong(
++        row: Int,
++        asked: List<Asked>,
++        release: Boolean,
++    ): Problem? {
++        val text = fault(row, asked) ?: rows[row].unsigned() ?: return null
++        val held = release && rows[row].unsigned() != null
++        val severity = if (held) Severity.ERROR else Severity.WARNING
++        return Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
++    }
++
+     /** One line for a kind of thing, however often the story asks for it. */
+     private fun once(open: List<Asked>): List<Problem> =
+         open.groupBy { it.placed.need.title }.values.map { places ->
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+new file mode 100644
+index 000000000..b8e47b774
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+@@ -0,0 +1,46 @@
++package studio.script.compiler.report
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.SeasonId
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.check.WaitsFor
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.TitleSource
++
++/**
++ * Whether some episodes of a season are settled, long before the title is released: everything they ask for is bound, or
++ * stays plain text and somebody has said why. It is the rule that a release waits for, asked of these episodes alone.
++ */
++public object NeedsClosed {
++    /** What still holds [episodes] back has the severity of an error. A title that does not compile says that first. */
++    public fun problems(
++        source: TitleSource,
++        season: SeasonId,
++        episodes: IntRange,
++    ): List<Problem> {
++        val written =
++            source.manifest.seasons
++                .find { it.id == season }
++                ?.episodes
++                .orEmpty()
++                .associate { it.number to "seasons/$season/${it.file}" }
++        val absent = episodes.filterNot(written::containsKey)
++        if (episodes.isEmpty() || absent.isNotEmpty()) {
++            val message = "Season $season has no episode ${absent.joinToString().ifEmpty { "in $episodes" }}"
++            return listOf(Problem(ProblemCode.STORY_NEED_OPEN, Severity.ERROR, message, SourceRef("title.toml", FIRST)))
++        }
++        val title = Emitter.prepare(source, CompileOptions())
++        val broken = title.compilation.problems.filter { it.severity == Severity.ERROR }
++        return broken.ifEmpty {
++            WaitsFor(
++                source,
++                title.seasons,
++            ).problems(release = true, only = episodes.mapTo(mutableSetOf(), written::getValue))
++        }
++    }
++
++    private const val FIRST = 1
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+new file mode 100644
+index 000000000..104520d28
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+@@ -0,0 +1,79 @@
++package studio.script.compiler
++
++import org.junit.Test
++import studio.kernel.SeasonId
++import studio.kernel.Severity
++import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.report.NeedsClosed
++import java.nio.file.Files
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Three episodes come in one evening while the rest of the season is still being written. */
++@Suppress("MagicNumber") // Numbers of episodes.
++internal class NeedsClosedTest : WaitsForSample() {
++    private fun title(rows: String = ROWS) =
++        SmallTitle(
++            "$START\n$LOST\n${ask("RADAR")}",
++            "$START\n${ask("SIREN")}\n${ask("LAMP")}",
++            "$START\n${ask("DOOR")}",
++        ).apply {
++            bind(FIRST, WHERE)
++            tools("tools = { ", "tools = { FIND=\"search\", ")
++            val book = Files.createDirectories(source.titleDir.resolve("book"))
++            Files.writeString(book.resolve("needs.toml"), rows)
++        }
++
++    private fun SmallTitle.held(episodes: IntRange): List<String> {
++        val read = assertNotNull(ManifestReader.read(source.titleDir).getOrNull())
++        return NeedsClosed.problems(read, SeasonId("s1"), episodes).map {
++            "${it.severity} ${it.ref?.file}:${it.ref?.line}: ${it.message}".replace("seasons/s1/", "")
++        }
++    }
++
++    /** Bound and plain with a reason pass. Plain without a reason and open are named, each where it is mended. */
++    @Test
++    fun ofFourNeedsTwoPassAndTwoAreNamed() {
++        assertEquals(emptyList(), title().held(1..1))
++        val (reason, open) = title().held(1..2)
++        assertContains(reason, "ERROR book/needs.toml:6: Say in three words or more why this stays plain text")
++        assertContains(open, "ERROR e2.story:7: Nobody builds this yet: prompt LAMP")
++        assertEquals(2, title().held(1..2).size)
++    }
++
++    /** What is not here yet is nobody's fault this evening. */
++    @Test
++    fun onlyTheEpisodesOfTheRangeAreAsked() {
++        assertEquals(listOf("DOOR"), title().held(3..3).map { it.substringAfter("prompt ").substringBefore('.') })
++        assertEquals(3, title().held(1..3).size)
++        // A wrong row for the second episode does not hold the third one back.
++        val stray = "$ROWS[[need]]\nwhat = \"prompt NOBODY\"\nmet = \"later\"\n"
++        assertEquals(1, title(stray).held(3..3).size)
++    }
++
++    @Test
++    fun anEpisodeThatDoesNotExistIsNeverSettled() {
++        for ((range, said) in listOf(3..5 to "Season s1 has no episode 4, 5", 9..9 to "Season s1 has no episode 9")) {
++            assertEquals(listOf("ERROR title.toml:1: $said"), title().held(range))
++        }
++        assertEquals(1, title().held(2..1).count { it.startsWith("${Severity.ERROR}") })
++    }
++
++    /** Half a story says nothing about needs, and nothing said is not the same as settled. */
++    @Test
++    fun aTitleThatDoesNotCompileIsNotSettled() {
++        val broken = title("[[need]]\nmet = \"never\"\n")
++        assertTrue(broken.held(1..1).single().startsWith("ERROR book/needs.toml:2: "))
++    }
++
++    private fun ask(word: String) =
++        "? $word · Where is it?\n- [ok] North => Tove: \"Fine.\"\n- [x] South => Tove: \"No.\""
++
++    private companion object {
++        const val START = "@ Tove\n06:05 Tove: The key is gone"
++        const val ROWS =
++            "[[need]]\nwhat = \"prompt RADAR\"\nmet = \"text\"\n$SIGNED[[need]]\nwhat = \"prompt SIREN\"\nmet = \"text\"\n"
++    }
++}
+diff --git a/tools/book3/episodes-in.sh b/tools/book3/episodes-in.sh
+new file mode 100755
+index 000000000..a6fb750a5
+--- /dev/null
++++ b/tools/book3/episodes-in.sh
+@@ -0,0 +1,60 @@
++#!/usr/bin/env bash
++# One evening: new episodes from the writer's folder to the screen, in one run.
++#   tools/book3/episodes-in.sh <title> <10-12|s2.1-3> [--from <folder of chapters>] [--before <compiled title>] [--runs <seasons>] [--no-glass]
++# One question after the other. It stops at the first one that a person has to answer, and says who. The page is build/reports/evening/<title>.md
++# and holds no word of the story. Exit 0: everything was asked and answered. 1: somebody has to decide. 3: nothing is wrong, but something was not asked.
++set -uo pipefail
++here=$PWD; cd "$(git rev-parse --show-toplevel)" || exit 2
++usage() { sed -n '3p' "$0" | cut -c5-; exit 2; }
++path() { case $1 in /*) echo "$1" ;; *) echo "$here/$1" ;; esac; }
++title=; span=; from=; before=; runs=10000; glass=yes
++while [ $# -gt 0 ]; do
++  case $1 in
++    --from) [ $# -gt 1 ] || usage; from=$(path "$2"); shift ;;
++    --before) [ $# -gt 1 ] || usage; before=$(path "$2"); shift ;;
++    --runs) [ $# -gt 1 ] || usage; runs=$2; shift ;;
++    --no-glass) glass= ;;
++    -*) usage ;;
++    *) if [ -z "$title" ]; then title=$1; elif [ -z "$span" ]; then span=$1; else usage; fi ;;
++  esac
++  shift
++done
++[[ $title =~ ^[a-z][a-z0-9_-]*$ && $span =~ ^([A-Za-z0-9_-]+\.)?([0-9]+)-([0-9]+)$ && $runs =~ ^[1-9][0-9]*$ ]] || usage
++numbers=${span##*.}; first=${numbers%-*}; last=${numbers#*-}
++[ "$first" -le "$last" ] || usage
++
++studioc=${STUDIOC:-}; walk=${WALK:-tools/book3/walk.sh}
++if [ -z "$studioc" ]; then
++  bash tools/book3/p.sh :script:cli:installDist > /dev/null || { echo "studioc does not build, so nothing was asked"; exit 2; }
++  studioc=script/cli/build/install/studioc/bin/studioc
++fi
++out=build/reports/evening; mkdir -p "$out/logs"; page=$out/$title.md; rows=(); left=0; n=0
++
++finish() { # what stands at the end, exit code
++  { echo "# $title, episodes $first to $last"; echo; echo "$1"; echo; echo "| Question | Answer | Who can act |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } > "$page"
++  echo "$1"; echo "page: $page"; exit "$2"
++}
++ask() { # the question, who answers when it is no, the command
++  local question=$1 who=$2 log; shift 2; n=$((n + 1)); log=$out/logs/$n.txt
++  if "$@" > "$log" 2>&1; then rows+=("| $question | yes | |"); echo "yes   $question"; return; fi
++  rows+=("| $question | **no**, see \`$log\` | $who |"); echo "NO    $question"; tail -n 12 "$log" | sed 's/^/      /'
++  finish "It stops here: $question The next step is for $who." 1
++}
++skip() { rows+=("| $1 | not asked: $2 | |"); echo "-     $1 Not asked: $2"; left=$((left + 1)); }
++same() { # nothing that was out already begins again or asks the writer
++  "$studioc" compile "$title" --out "$out/now" && "$studioc" diff "$before" "$out/now/$title" | tee /dev/stderr | { ! grep -q "Writer must decide\|Unable to verify"; }
++}
++glass() { for ((episode = first; episode <= last; episode++)); do bash "$walk" "$title" "$episode" || return 1; done; }
++
++if [ -n "$from" ]; then ask "Are the chapters in the title as they were written?" "the writer" "$studioc" story intake "$from" --into "$title"
++else skip "Are the chapters in the title as they were written?" "no folder was named with --from"; fi
++ask "Does the title compile?" "whoever binds the episodes" "$studioc" check "$title"
++ask "Is everything the episodes ask for bound, or plain text with a reason?" "the writer" "$studioc" needs "$title" --episodes "$span"
++ask "Do films, walls and rooms fit, and can the weakest phone answer?" "whoever makes the pictures" "$studioc" media "$title"
++if [ -n "$before" ]; then ask "Do the saves of the version before go on?" "the writer" same
++else skip "Do the saves of the version before go on?" "no compiled title was named with --before"; fi
++ask "Do $runs seasons reach the end of episode $last, and none is stuck?" "whoever binds the episodes" "$studioc" sim "$title" --through "$last" --runs "$runs"
++if [ -n "$glass" ]; then ask "Does the real screen end where the engine ends, on every road?" "whoever builds the tool at which it stopped" glass
++else skip "Does the real screen end where the engine ends, on every road?" "it was called with --no-glass"; fi
++if [ $left = 0 ]; then finish "Every question was asked, and every answer is yes. The writer can play it tonight." 0
++else finish "Nothing is wrong so far, but $left of the questions were not asked." 3; fi
+diff --git a/tools/book3/test_episodes_in.py b/tools/book3/test_episodes_in.py
+new file mode 100644
+index 000000000..c61b41744
+--- /dev/null
++++ b/tools/book3/test_episodes_in.py
+@@ -0,0 +1,101 @@
++"""The evening asks its questions in one order, stops at the first no, and never calls a question answered that nobody asked."""
++import os
++import stat
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[2]
++TITLE = "p69"
++STUB = """#!/usr/bin/env bash
++echo "$(basename "$0") $*" >> "$CALLS"
++case "$*" in *"$NO"*) echo "e2.story:7: this is open"; exit 1 ;; esac
++[ "$1" = diff ] && echo "${DIFF:-s1 1 SAME Save continues}"
++exit 0
++"""
++
++
++class Evening(unittest.TestCase):
++    def setUp(self):
++        self.folder = Path(tempfile.mkdtemp())
++        for name in ("studioc", "walk"):
++            file = self.folder / name
++            file.write_text(STUB)
++            file.chmod(file.stat().st_mode | stat.S_IEXEC)
++
++    def play(self, *words, no="nothing at all", diff=""):
++        calls = self.folder / "calls"
++        calls.write_text("")
++        env = {**os.environ, "STUDIOC": str(self.folder / "studioc"), "WALK": str(self.folder / "walk"), "CALLS": str(calls), "NO": no}
++        if diff:
++            env["DIFF"] = diff
++        done = subprocess.run(["bash", "tools/book3/episodes-in.sh", *words], cwd=ROOT, env=env, text=True, capture_output=True)
++        page = ROOT / f"build/reports/evening/{TITLE}.md"
++        return done.returncode, done.stdout, calls.read_text().splitlines(), page.read_text() if page.exists() else ""
++
++    WHOLE = (TITLE, "2-3", "--from", "/chapters", "--before", "/old")
++
++    def test_every_question_in_its_order(self):
++        code, said, calls, page = self.play(*self.WHOLE)
++        self.assertEqual(0, code, said)
++        self.assertEqual(
++            [
++                "studioc story intake /chapters --into p69",
++                "studioc check p69",
++                "studioc needs p69 --episodes 2-3",
++                "studioc media p69",
++                "studioc compile p69 --out build/reports/evening/now",
++                "studioc diff /old build/reports/evening/now/p69",
++                "studioc sim p69 --through 3 --runs 10000",
++                "walk p69 2",
++                "walk p69 3",
++            ],
++            calls,
++        )
++        self.assertEqual(7, page.count("| yes |"))
++
++    def test_it_stops_at_the_first_no_and_says_who(self):
++        for no, calls, who in (
++            ("intake", 1, "the writer"),
++            ("check", 2, "whoever binds"),
++            ("needs", 3, "the writer"),
++            ("media", 4, "whoever makes the pictures"),
++            ("compile", 5, "the writer"),
++            ("sim", 7, "whoever binds"),
++            ("p69 2", 8, "whoever builds the tool"),
++        ):
++            code, said, made, page = self.play(*self.WHOLE, no=no)
++            self.assertEqual((1, calls), (code, len(made)), no)
++            self.assertIn("this is open", said)
++            self.assertIn(f"The next step is for {who}", said)
++            self.assertEqual(1, page.count("**no**"), no)
++            self.assertIn(who, page)
++
++    def test_a_save_that_would_not_go_on_is_the_writers_decision(self):
++        for line in ("s1 1 BREAKING Writer must decide", "Unable to verify compiled title packs"):
++            code, said, calls, _ = self.play(*self.WHOLE, diff=line)
++            self.assertEqual((1, 6), (code, len(calls)), line)
++            self.assertIn("Do the saves of the version before go on?", said)
++
++    def test_what_nobody_asked_is_not_a_yes(self):
++        code, said, calls, page = self.play(TITLE, "1-1", "--no-glass", "--runs", "20")
++        self.assertEqual(3, code)
++        self.assertEqual(["studioc check p69", "studioc needs p69 --episodes 1-1", "studioc media p69", "studioc sim p69 --through 1 --runs 20"], calls)
++        self.assertEqual(3, page.count("not asked: "))
++        self.assertNotIn("tonight", said)
++
++    def test_the_season_goes_to_the_needs_and_the_number_to_the_robot(self):
++        _, _, calls, _ = self.play(TITLE, "s2.4-5", "--no-glass")
++        self.assertIn("studioc needs p69 --episodes s2.4-5", calls)
++        self.assertIn("studioc sim p69 --through 5 --runs 10000", calls)
++
++    def test_words_that_make_no_sense_ask_nothing(self):
++        for words in ((), (TITLE,), (TITLE, "3-2"), (TITLE, "two"), ("../x", "1-2"), (TITLE, "1-2", "--from"), (TITLE, "1-2", "--runs", "0"), (TITLE, "1-2", "more")):
++            code, said, calls, _ = self.play(*words)
++            self.assertEqual((2, []), (code, calls), words)
++            self.assertIn("episodes-in.sh <title>", said)
++
++
++if __name__ == "__main__":
++    unittest.main()

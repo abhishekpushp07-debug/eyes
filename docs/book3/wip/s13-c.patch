@@ -1,10 +1,10 @@
-# base 9c9d41e35, branch s13-c, 24dd8c62e
+# base 9c9d41e35, branch s13-c, d1fa85251
 diff --git a/app/src/test/kotlin/studio/app/book3/DoorPhone.kt b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
 new file mode 100644
-index 000000000..a63a2c676
+index 000000000..f1e1efd60
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,128 @@
 +package studio.app.book3
 +
 +import android.view.View
@@ -66,19 +66,26 @@ index 000000000..a63a2c676
 +    assertTrue(asks())
 +}
 +
-+internal fun DoorTime.untilARoomIsHeld(
-+    step: Long = A_SECOND,
-+    rooms: Int = 1,
-+) {
-+    repeat((A_MINUTE * A_SECOND / step).toInt()) {
++internal fun DoorTime.untilARoomIsHeld(rooms: Int = 1) {
++    repeat(A_MINUTE) {
 +        val state = director.state.value
 +        if (Places.held(state).size == rooms) return
 +        state.director.notices
 +            .firstOrNull()
 +            ?.let { director.intent(Intent.Unlock(it)) }
-+        advance(step)
++        advance(A_SECOND)
 +    }
 +    error("Nobody was given a room")
++}
++
++/** From the first message to the pin of the book, with the right answers. */
++internal fun DoorTime.untilBothRoomsAreHeld() {
++    untilARoomIsHeld()
++    untilItAsks()
++    touchTheSquare()
++    untilItAsks()
++    give(Places.Ask.STAND, "c")
++    untilARoomIsHeld(rooms = 2)
 +}
 +
 +internal fun playing(
@@ -127,7 +134,7 @@ index 000000000..a63a2c676
 +
 +private fun SemanticsNode.whole(): List<SemanticsNode> = listOf(this) + children.flatMap { it.whole() }
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
-index 36102a8c9..75d597c38 100644
+index 36102a8c9..20a9d5ce4 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
 @@ -1,7 +1,6 @@
@@ -138,7 +145,7 @@ index 36102a8c9..75d597c38 100644
  import androidx.activity.ComponentDialog
  import androidx.compose.runtime.CompositionLocalProvider
  import androidx.compose.runtime.getValue
-@@ -9,44 +8,35 @@ import androidx.compose.runtime.mutableStateOf
+@@ -9,44 +8,30 @@ import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
  import androidx.compose.runtime.saveable.SaveableStateRegistry
  import androidx.compose.runtime.setValue
@@ -167,7 +174,6 @@ index 36102a8c9..75d597c38 100644
 -import studio.engine.session.TitleSession
  import studio.engine.session.ViewState
 -import studio.engine.vm.Input
-+import studio.kernel.AssetId
  import studio.kernel.PinId
 -import studio.kernel.SeasonId
 -import studio.kernel.TitleId
@@ -181,10 +187,6 @@ index 36102a8c9..75d597c38 100644
 +import studio.script.model.ir.OptionDef
 +import studio.script.model.ir.Presentation
 +import studio.script.model.ir.Resolution
-+import studio.script.model.scene.PlaceRef
-+import studio.script.model.story.PlaceEntry
-+import studio.script.model.story.PlaceTable
-+import studio.script.model.story.placeEntries
  import studio.ui.kit.StudioTheme
  import studio.ui.phone.plugin.SurfaceRequest
 -import studio.ui.phone.shell.MessageLinks
@@ -193,7 +195,7 @@ index 36102a8c9..75d597c38 100644
  import kotlin.test.assertContains
  import kotlin.test.assertEquals
  import kotlin.test.assertFalse
-@@ -63,8 +53,9 @@ internal class PlaceDoorTest {
+@@ -63,8 +48,9 @@ internal class PlaceDoorTest {
      /** The page of one pin as the evidence app leaves room for it, while the story plays. */
      private fun pinPage(
          pin: String,
@@ -205,27 +207,15 @@ index 36102a8c9..75d597c38 100644
          frames.mount { view ->
              view.setContent { StudioTheme { P68Wiring.Around(at) { LocalPinPage.current(PinId(pin)) } } }
              frames.advance(A_MOMENT)
-@@ -95,6 +86,29 @@ internal class PlaceDoorTest {
+@@ -95,6 +81,17 @@ internal class PlaceDoorTest {
              assertEquals(emptyList(), view.words())
          }
  
-+    /** The same episode with a room behind the pin of the book as well. */
-+    private fun withACellar(pack: EpisodePack): EpisodePack {
-+        val room = pack.placeEntries().values.single()
-+        val cellar = with(room.place) { PlaceRef(AssetId("cellar"), "The cellar", floors, stands, things) }
-+        val table = PlaceTable(listOf(room, PlaceEntry(PinId("P06"), cellar)))
-+        return pack.withTables(pack.tables, mapOf(PlaceTable.TABLE.run { name to encode(table) }))
-+    }
-+
 +    @Test
 +    fun ofTwoRoomsEachPinOpensItsOwn() {
 +        for ((pin, name) in mapOf("P05" to "The store room", "P06" to "The cellar")) {
-+            pinPage(pin, ::withACellar) { view, time ->
-+                time.untilARoomIsHeld()
-+                time.touchTheSquare()
-+                time.untilItAsks()
-+                time.give(Places.Ask.STAND, "c")
-+                time.untilARoomIsHeld(rooms = 2)
++            pinPage(pin, EpisodePack::withACellar) { view, time ->
++                time.untilBothRoomsAreHeld()
 +                frames.advance(A_MOMENT)
 +                assertEquals(listOf(name), view.words())
 +            }
@@ -235,7 +225,7 @@ index 36102a8c9..75d597c38 100644
      private var kept by mutableStateOf(SaveableStateRegistry(null) { true })
  
      private var stands by mutableStateOf(true)
-@@ -117,8 +131,9 @@ internal class PlaceDoorTest {
+@@ -117,8 +114,9 @@ internal class PlaceDoorTest {
      /** The card of one pin as the chat draws it, and what it asks the phone to show. */
      private fun pinCard(
          pin: String,
@@ -247,7 +237,7 @@ index 36102a8c9..75d597c38 100644
          val shown = mutableListOf<SurfaceRequest>()
          kept = SaveableStateRegistry(null) { true }
          frames.mount { view ->
-@@ -159,8 +174,7 @@ internal class PlaceDoorTest {
+@@ -159,8 +157,7 @@ internal class PlaceDoorTest {
              frames.advance(A_MOMENT)
              assertEquals(true, view.touch())
              assertTrue(visiting())
@@ -257,13 +247,26 @@ index 36102a8c9..75d597c38 100644
              assertFalse(visiting(), "the question brings the same room")
              assertEquals(ONCE, shown.size)
          }
-@@ -194,10 +208,33 @@ internal class PlaceDoorTest {
+@@ -182,10 +179,11 @@ internal class PlaceDoorTest {
+             assertTrue(visiting())
+         }
+ 
++    /** The cellar, because no question ever comes that would close it as well. */
+     @Test
+     fun whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself() =
+-        pinCard("P05") { view, time, _ ->
+-            time.touchTheSquare()
++        pinCard("P06", EpisodePack::withACellar) { view, time, _ ->
++            time.untilBothRoomsAreHeld()
+             frames.advance(A_MOMENT)
+             view.touch()
+             assertTrue(visiting())
+@@ -194,10 +192,32 @@ internal class PlaceDoorTest {
              time.advance(A_MOMENT)
              assertEquals(emptyList(), Places.held(time.director.state.value))
              assertFalse(visiting(), "nobody holds this room")
 -            time.untilARoomIsHeld()
-+            time.untilARoomIsHeld(A_BLINK)
-+            assertFalse(time.asks(), "a question would have closed it as well")
++            time.untilBothRoomsAreHeld()
              assertFalse(visiting())
          }
  
@@ -292,7 +295,7 @@ index 36102a8c9..75d597c38 100644
      /** To a screen reader the real card is a stop of its own. Beside it the door would be a button without a name. */
      @Test
      fun theCardIsOneButtonThatSaysItsNameAndWhatATouchDoes() =
-@@ -215,19 +252,6 @@ internal class PlaceDoorTest {
+@@ -215,19 +235,6 @@ internal class PlaceDoorTest {
              assertNull(view.touch())
          }
  
@@ -312,7 +315,7 @@ index 36102a8c9..75d597c38 100644
      @Test
      fun onlyATitleWithARoomGetsTheTool() {
          for ((title, tools) in mapOf("p68" to listOf("place"), "mini" to emptyList())) {
-@@ -235,65 +259,10 @@ internal class PlaceDoorTest {
+@@ -235,65 +242,7 @@ internal class PlaceDoorTest {
          }
      }
  
@@ -376,9 +379,6 @@ index 36102a8c9..75d597c38 100644
 -        const val A_MOMENT = 400L
 -        const val A_SECOND = 1_000L
 -        const val A_MINUTE = 60
-+
-+        /** Shorter than from the pin to its question. */
-+        const val A_BLINK = 100L
      }
  }
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
@@ -649,10 +649,10 @@ index 000000000..51635286d
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
 new file mode 100644
-index 000000000..7fe202bc3
+index 000000000..f2811a579
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,263 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsNode
@@ -730,6 +730,7 @@ index 000000000..7fe202bc3
 +
 +    /** The card of a pin in the chat, wherever it has scrolled to, and a finger on it. */
 +    private fun SlicePlayer.touchCard(name: String) {
++        layTheQuestionAside()
 +        repeat(LOOKS) {
 +            val card = nodes().firstOrNull { name in it.labels() && it.action() != null && it.isWhole() }
 +            if (card != null) {
@@ -740,6 +741,13 @@ index 000000000..7fe202bc3
 +            scroll(-UP)
 +        }
 +        error("No card of $name: ${nodes().flatMap { it.labels() }}")
++    }
++
++    /** A new question rises over the chat, and Back leaves it to its line at the top. */
++    private fun SlicePlayer.layTheQuestionAside() {
++        settle(PAGE)
++        if (!reads(PINS)) back()
++        assertTrue(reads(PINS), "the chat is free")
 +    }
 +
 +    private fun SemanticsNode.isWhole() = boundsInRoot.height >= size.height && size.height > 0
@@ -861,7 +869,8 @@ index 000000000..7fe202bc3
 +    fun thePageOfEachPinLeadsIntoItsOwnRoom() =
 +        evening {
 +            for ((card, room) in mapOf(STORE to STORE, BOOK to TwoRoomsApp.CELLAR)) {
-+                tap("pins", "Evidence items: 2")
++                layTheQuestionAside()
++                tap("pins", PINS)
 +                settle(PAGE)
 +                tap("card", card)
 +                settle(PAGE)
@@ -899,6 +908,7 @@ index 000000000..7fe202bc3
 +        val PLACES = TitleId("p68")
 +        const val STORE = "The store room"
 +        const val BOOK = "The book"
++        const val PINS = "Evidence items: 2"
 +        const val PAGE = 40
 +        const val PAGES = 2
 +        const val LOOKS = 12
@@ -988,11 +998,11 @@ index 000000000..3561af7e0
 +}
 diff --git a/docs/book3/notes/s13-breaks.md b/docs/book3/notes/s13-breaks.md
 new file mode 100644
-index 000000000..677962b4f
+index 000000000..5c1a06286
 --- /dev/null
 +++ b/docs/book3/notes/s13-breaks.md
-@@ -0,0 +1,32 @@
-+# S13, the breaker: what came out by 17:12 UTC, 30 December 2026
+@@ -0,0 +1,38 @@
++# S13, the breaker: what came out by the stop at 17:14 UTC, 30 December 2026
 +
 +Broken by an agent that built none of it, with `docs/book3/wip/s13-tools/breaks.py`. "Noticed" means red in the test classes that the table names; where the whole
 +`:engine` ran as well, it says so. No verdict here is from memory. Branch `s13-c`.
@@ -1003,27 +1013,33 @@ index 000000000..677962b4f
 +| P69.14 | 25 (b7-twelve) | 21 | `s-seconds` (his time played is lost), `b-numbers` (numbers of the exhibits), `b-flags` (what he decided on earlier evenings), `r-last-first` (his last decision comes first). For the last one a test stands in `PreviouslyTest`, read and not run against it. For the other three no answer yet. |
 +| P69.09 | 7 (b6-save) | 2 in its own test, 2 more in the whole of `:engine` | `s-preview`: **the sentence of the pocket itself has no test**: a bookmark on a photo that is gone may still show the photo. `s-film-is-story`, `s-room-is-story`: the table cannot tell, because the fixture is compiled before the rule is broken. `s-judged` and `s-repeat` are red in other classes of `:engine`. |
 +| P69.10 | 4 (b6-cart) | 3 | `y-open`: something that the writer said yes to is proposed again. The files of the fixture (`cart_data.py`, 9 changes) are not broken yet. |
-+| P68.23 | 14 (c-door) | 2 known, 12 without a verdict | `enter-visits` and `visit-stays` are red in `PlaceDoorTest`. No verdict is worth more until the clean run is green, see below. |
++| P68.23 | 14 (c-door), 4 of them ran | 3 | `enter-visits`, `visit-stays` and `close-dead` turn tests of `PlaceDoorTest` red that are green on the right code. `visit-stays-lost` (a room opens by itself) changed nothing against the clean run. The other ten have no verdict, the wrong tool and the two mixed rooms among them. |
 +| P68.24, P68.20, P68.19 | 0 | 0 | Not begun. |
 +
 +## Owed tests that were wrong
 +- P69.09, `aBookmarkOnAPictureThatIsGoneBecomesItsPlainCard` marked the last line in the chat and not the film, and the pin instead of the photo. So it was green over two broken rules.
-+  It is written anew and marks the film and the photo themselves, and first asks that the photo is there. **Not run yet.**
++  It is written anew and marks the film and the photo themselves, and first asks that the photo is there. **Not run:** the owed part did not compile without `BROKEN=1`
++  (a cast that is not needed, and warnings are errors). That is mended, and the build after it was stopped.
 +- P69.10, `aSaveFromBeforeTheSecondLookIsStillOneOfThisStory` is new, for the two rules that the table cannot tell. **Not run yet.**
 +
-+## P68.23, the door: red on the right code, cause not found
++## P68.23, the door: red on the right code, a mend of the tests never ran
 +`TwoRoomsTest` is new: the real app on 360 x 568, two rooms in one evening, a finger on the card in the chat, after the settings, the library, a turn, an hour, a killed app
-+and an update, and once at letters 2.0. **All its 6 tests are red on the right code.** He touches the card "The book", behind which lies the cellar, and stands in the store room.
-+That is either the fault we are looking for, or the finger of the test meets the sheet of the open question, which lies over the chat and leads into the store room. The second is more
-+likely: `PlaceDoorTest` finds the right room on the page of the pin, and later only the sheet could be read. Nobody has looked yet, so it is neither a fault nor a proof.
-+In `PlaceDoorTest` one of the owed tests is red on the right code too: `whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself` stops at its own condition, that nothing is
-+asked yet when the pin comes. Its clock steps too far, or the question comes at once.
++and an update, and once at letters 2.0. In its only run **all its 6 tests were red on the right code**: he touches the card "The book", behind which lies the cellar, and
++stands in the store room. By reading (`InstalledQuestion.kt`) a new question rises as a sheet over the chat, and its button leads into the store room, so the finger most
++likely met that sheet. Now the test lays the question aside first (024641b16). **That has not run**, so it is still open whether the app has the fault.
++`whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself` (`PlaceDoorTest`) was red on the right code too, at its own condition: the question about the store room was
++there already. It asks about the cellar now, which no question closes. **Not run either.**
 +**Do not take the app tests of this branch into `book3/s13` before both are cleared.**
 +
 +## Which of the five has no test (small phone at letters 2.0, a reader, no sound, Back / settings / library, a killed app)
 +- P69.13, P69.14, P69.10: nothing of them is on a screen. They speak to the writer, or to the robot.
 +- P69.09: a killed app is asked of the engine only. On the mounted phone nobody opens an old save after an update.
 +- P68.23: until `TwoRoomsTest` is green all five on the mounted phone, except that `PlaceDoorTest` holds Back, a turn, and the name that a reader hears, in a window of its own.
++
++## Next
++1. `shards.py <folder> :engine,:script:compiler,:sim SecondLookSave CartTitle FairMedia CartStory TwelveEpisodes`, then `b6-save` again: `s-preview` and `s-judged` have to be red in `SecondLookSaveTest`.
++2. `breaks.py <folder> tables/c-door.py`. The clean run must be green first. If "The book" still leads into the store room, it is a fault of the app.
++3. `c-gate`, `c-fair`, `cart_data.py`, and the four green ones of `b7-twelve` against the whole of `:engine`. Then P68.24, P68.20, P68.19.
 diff --git a/docs/book3/wip/s13-tools/breaks.py b/docs/book3/wip/s13-tools/breaks.py
 index 82e08deeb..b8c02017e 100644
 --- a/docs/book3/wip/s13-tools/breaks.py
@@ -1262,7 +1278,7 @@ index 000000000..a07be15bf
 +    ('m-through', M, 'FilmMoment(clip, frame..through)', 'FilmMoment(clip, frame..frame)'),
 +]
 diff --git a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
-index 1bcb5bd7f..674d7ea75 100644
+index 1bcb5bd7f..ecca77448 100644
 --- a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
 @@ -16,14 +16,18 @@ import studio.engine.vm.Step
@@ -1340,7 +1356,7 @@ index 1bcb5bd7f..674d7ea75 100644
 +                if (film == null) {
 +                    op
 +                } else {
-+                    (op as Op.Say).copy(
++                    op.copy(
 +                        body =
 +                            with(film) {
 +                                Body.Media(kind, count, seconds, caption, transcript, listOf(AssetId("yard")))

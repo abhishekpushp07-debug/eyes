@@ -1,6 +1,6 @@
-# base 9c9d41e35, branch s13-b, 53922930c
+# base 9c9d41e35, branch s13-b, c732ac617
 diff --git a/app/src/test/kotlin/studio/app/DisturbedWindow.kt b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
-index ac8af8168..bb0f6cd1e 100644
+index ac8af8168..8575ecf02 100644
 --- a/app/src/test/kotlin/studio/app/DisturbedWindow.kt
 +++ b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
 @@ -74,8 +74,12 @@ private fun SlicePlayer.resumed(event: Disturbance) {
@@ -23,7 +23,7 @@ index ac8af8168..bb0f6cd1e 100644
      owner = Robolectric.buildActivity(StudioActivity::class.java)
      shadowOf(activity).setApplication(fresh)
 -    owner.setup(restored)
-+    owner.setup(restored.takeIf { window })
++    if (window) owner.setup(restored) else owner.setup()
      check(host.graph !== graph && activity.application === fresh)
 +    if (!window) return
      advanceUntil("new session") { host.state.value is RootState.InTitle }
