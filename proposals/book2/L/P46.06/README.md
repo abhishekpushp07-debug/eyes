@@ -138,3 +138,10 @@ purge, so a pending append cannot restore withdrawn bytes after the marker clear
 An unrelated diagnostic purge must leave usage eligible. These markers are local
 to this queue instance. A failed file write still requires host recovery. Keep
 storage and fault reporting non-reentrant throughout each snapshot operation.
+
+To reproduce an interrupted cancellation, run BatchQueueTest.interruptedRollback via
+the test main above. Reserve on day 11 with or without a day 10 timeout. Throw an
+IOException after syncing the staged cancellation, before moving it. Stop that writer.
+A new writer on day 12 discards staging, treats both attempts as uncertain and
+ignores the old ticket. Withdraw usage, cancel the day 12 retry and verify that the
+diagnostic remains. The deletion ID survives day 40 and expires on day 41.

@@ -1,5 +1,6 @@
 package studio.services.core
 
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -16,6 +17,7 @@ import studio.services.core.telemetry.*
 
 private class Disk(private val file: Path, var kill: Boolean = false) : QueueFile {
     private val temp = file.resolveSibling("staging")
+    var failMove = false
     var faults = 0
     override fun reportCorruptSnapshot() { faults++ }
     override fun read(): ByteArray {
@@ -27,6 +29,7 @@ private class Disk(private val file: Path, var kill: Boolean = false) : QueueFil
         Files.write(temp, bytes)
         FileChannel.open(temp, WRITE).use { it.force(true) }
         if (kill) Runtime.getRuntime().halt(79)
+        if (failMove) throw IOException("interrupted before atomic move")
         Files.move(temp, file, REPLACE_EXISTING, ATOMIC_MOVE)
     }
 }
@@ -105,6 +108,48 @@ object BatchQueueTest {
         haltBeforeCommit(file, "cancel")
         expires(11) // The staged cancellation never committed. The dispatch remains uncertain on restart.
         check(!Files.exists(file.resolveSibling("staging")) && disk.faults == 0)
+    }
+
+    private fun interruptedRollback(file: Path) {
+        val body = byteArrayOf(5)
+        val key = id(40)
+        val other = id(41)
+        for (retry in listOf(false, true)) {
+            var day = 10
+            val disk = Disk(file)
+            val original = BatchQueue(disk) { day }
+            check(original.append(Usage, key, body) && original.append(Diagnostics, other, body))
+            if (retry) check(original.reserveUsage(key) == BatchQueue.Reservation.First)
+            day = 11
+            val old = checkNotNull(original.selectUsage())
+            val kind = if (retry) BatchQueue.Reservation.Retry else BatchQueue.Reservation.First
+            check(original.reserveUsage(old) == kind)
+            val committed = Files.readAllBytes(file)
+            disk.failMove = true
+            check(runCatching { original.cancelUsage(old) }.exceptionOrNull() is IOException)
+            val staged = file.resolveSibling("staging")
+            check(Files.readAllBytes(file).contentEquals(committed))
+            check(!Files.readAllBytes(staged).contentEquals(committed) && original.currentUsage(old))
+
+            // Stop the failed writer. Reopening must discard the staged cancellation, even on a first send.
+            day = 12
+            val recovered = Disk(file)
+            val queue = BatchQueue(recovered) { day }
+            val live = checkNotNull(queue.selectUsage())
+            check(!Files.exists(staged) && recovered.read().contentEquals(committed))
+            check(queue.reserveUsage(live) == BatchQueue.Reservation.Retry)
+            queue.cancelUsage(old)
+            queue.finishUsage(old, accepted = false)
+            check(!queue.currentUsage(old) && queue.currentUsage(live))
+            check(queue.usageBody(live)?.contentEquals(body) == true)
+            queue.clear(Usage)
+            queue.cancelUsage(live)
+            check(queue.pending(Usage).isEmpty() && queue.pending(Diagnostics) == listOf(other))
+            day = 40
+            check(queue.remembered() == listOf(key))
+            day++
+            check(queue.remembered().isEmpty() && recovered.read().isEmpty() && recovered.faults == 0)
+        }
     }
 
     private fun clockReplacement(file: Path) {
@@ -290,6 +335,7 @@ object BatchQueueTest {
         val root = Files.createTempDirectory(Path.of("build/l3"), "queue-")
         try {
             retryAge(root.resolve("retry"))
+            interruptedRollback(root.resolve("interrupted"))
             clockReplacement(root.resolve("turnover"))
             clockReentry(root.resolve("reentry"))
             var today = 10
@@ -493,7 +539,7 @@ object BatchQueueTest {
                 check(!q.withDeletionSelection { error("post still active") })
             }
             check(q.withDeletionSelection { id(18) in it })
-            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retries and replies")
+            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, two failed moves and replies")
         } finally {
             root.toFile().deleteRecursively()
         }
