@@ -14,6 +14,12 @@ speaker waits for the active line to finish or clear. A foreign spoken row must 
 A player's row carries mine and a null speaker. Resolve the local contact separately at the live host.
 An invalid row consumes no sequence. Never use a rejected callback to construct a screen frame.
 
+Use reveal(take, seq, row) only for immediate, serialized delivery. A delayed reveal must pass
+the exact speaking state captured when the line was authorized as the fourth argument. A notice
+preserves speech but changes that state, even at the same offset. Reconfirm the original line,
+take and selection before scheduling a fresh delivery against the new state. Never substitute
+the latest state into a stale callback. A rejected reveal leaves the sequence available.
+
 Read recorder and recordingRows(thread) together at the changed callback. The second argument names
 the one changed list, or null for a state change alone. The host queues any new command until delivery
 returns. If delivery throws, reread both selectors. A failed start returns to idle because the caller

@@ -58,7 +58,11 @@ internal class RecorderSelector(
         return true
     }
 
-    fun reveal(take: Take, seq: Long, row: RecordingRow): Boolean {
+    fun reveal(take: Take, seq: Long, row: RecordingRow): Boolean = reveal(take, seq, row, recorder)
+
+    // A delayed reveal belongs to the captured line even if the same speaker starts again.
+    fun reveal(take: Take, seq: Long, row: RecordingRow, expected: RecorderState): Boolean {
+        if (expected !== recorder) return false
         if (row.text.isBlank() || row.mine != (row.speaker == null)) return false
         val speaker = (recorder as? RecorderState.Live)?.speaking
         if (!row.mine && speaker != null && row.speaker != speaker) return false

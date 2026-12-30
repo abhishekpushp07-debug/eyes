@@ -104,6 +104,22 @@ class RecorderSelectorTest {
         assertEquals(listOf(line), owner.recordingRows(thread))
     }
 
+    @Test fun aDelayedRevealCannotClaimAnEqualSpeakerAfterClear() {
+        val owner = RecorderSelector()
+        val take = checkNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.speaking(take, speaker))
+        val stale = owner.recorder
+        assertTrue(owner.speaking(take, null, stale))
+        assertTrue(owner.speaking(take, speaker))
+        val current = owner.recorder
+        assertEquals(stale, current)
+        assertFalse(owner.reveal(take, 7, line.copy(text = "Old"), stale))
+        assertTrue(owner.recordingRows(thread).isEmpty())
+        assertTrue(owner.reveal(take, 7, line, current))
+        assertFalse(owner.reveal(take, 8, line, current))
+        assertEquals(listOf(line), owner.recordingRows(thread))
+    }
+
     @Test fun historyIsDetachedAndRestoringRejectsOldHandles() {
         val old = checkNotNull(RecorderSelector().start(thread, "Room"))
         val history = mutableListOf(line)
