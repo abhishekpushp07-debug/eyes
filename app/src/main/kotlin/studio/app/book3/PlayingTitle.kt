@@ -16,7 +16,6 @@ import studio.ui.phone.plugin.SurfacePlugin
  * comes back from the settings.
  */
 @Stable
-@Suppress("LongParameterList") // All that a phase may need to know of the phone, in one place.
 internal class PlayingTitle(
     val title: TitlePack,
     val pack: EpisodePack,
