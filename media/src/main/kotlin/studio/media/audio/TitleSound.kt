@@ -34,7 +34,7 @@ public class TitleSound(
     private var activeBed: String? = null
     private var targetTension = SILENT
     private var rampUntil = Long.MIN_VALUE
-    private val focus =
+    private val focus: GameFocus =
         GameFocus(app) { event ->
             if (!released && foreground) {
                 awaitingGain = event == FocusChange.TRANSIENT_LOSS
