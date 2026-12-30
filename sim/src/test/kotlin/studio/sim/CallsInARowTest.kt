@@ -13,6 +13,8 @@ import studio.engine.session.call
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** She rings, he lets it go, she rings again, and then somebody else does. The phone may die in every moment of it. */
 internal class CallsInARowTest {
@@ -50,11 +52,69 @@ internal class CallsInARowTest {
         assertEquals(List(THREE) { emptyList<Item>() }, taken.map { (_, now) -> now.callWords().toList() })
     }
 
+    /** Nobody rings the second time: she is on the line at once. Not a word of the first call may stand there. */
+    @Test
+    fun aCallWithoutARingBeginsWithoutTheWordsOfTheLastOneToo() {
+        val night = title.compile(NIGHT.replace("            * 21:02 · Incoming voice call · कविता\n", ""), CAST, RINGS)
+        val frames = play(listOf(RING, ON_THE_LINE).associateWith { Input.Choose(it, FIRST) }, night = night)
+        val second =
+            frames.dropWhile { it.call !is CallState.Ended }.filter {
+                it.call is CallState.Connected &&
+                    it.who() == HER
+            }
+        assertTrue(second.isNotEmpty())
+        for (frame in second) assertFalse(FIRST_WORDS in frame.callWords().toString(), "${frame.at()}")
+    }
+
+    /** He is on the line with her, and somebody else calls in vain. What she has said stays where it is. */
+    @Test
+    fun aMissedCallOfSomebodyElseTakesNoWordsAway() {
+        val frames = afterTheKnock()
+        val knocked = frames.minOf { it.view.revealed }
+        for (frame in frames.filter { it.view.revealed == knocked }) {
+            assertTrue(HER_WORDS in frame.callWords().toString(), "${frame.at()}")
+        }
+    }
+
+    /** And when she goes on it is still the same call: one row in the list, and every word of it to read again. */
+    @Test
+    fun whatSheSaysAfterItBelongsToTheSameCall() {
+        for (frame in afterTheKnock()) {
+            assertTrue(
+                HER_WORDS in frame.callWords().toString(),
+                "${frame.at()} ${frame.callLog().calls.map { it.rows }}",
+            )
+        }
+    }
+
+    /** She is on the line for the second time, and he has just missed the other one. */
+    private fun afterTheKnock(): List<SessionState> {
+        val knock = "            @ रवि\n            * Missed voice call · रवि · 21.02\n            @ CALL · कविता\n"
+        val night = title.compile(NIGHT.replace(BEGINS, BEGINS + knock), CAST, RINGS)
+        return play(listOf(RING, ON_THE_LINE).associateWith { Input.Choose(it, FIRST) }, night = night).filter {
+            it.call is CallState.Connected && it.who() == HER &&
+                it.callLog().calls.any { call -> call.contact?.value == HIM }
+        }
+    }
+
+    /** The second time he calls her. The phone dies while it rings at her end, and he is not asked about the first ring again. */
+    @Test
+    fun whoeverCallsBackIsStillCallingWhenThePhoneHasDied() {
+        val placed = NIGHT.replace("* 21:02 · Incoming voice call · कविता", "* Calling · कविता · ringing")
+        val night = title.compile(placed, CAST, RINGS)
+        val answers = mapOf(RING to Input.Choose(RING, SECOND), ON_THE_LINE to Input.Choose(ON_THE_LINE, FIRST))
+        val whole = play(answers, night = night)
+        val moments = whole.filter { it.call is CallState.Dialing }.distinctBy { it.at() }
+        assertTrue(moments.isNotEmpty())
+        for (moment in moments) survives(moment, answers, whole.last(), night)
+    }
+
     private fun survives(
         moment: SessionState,
         answers: Map<Int, Input>,
         end: SessionState,
-    ) = StoredPhone(data.title, data.episodes, answers).use { phone ->
+        night: CompiledInputs = data,
+    ) = StoredPhone(night.title, night.episodes, answers).use { phone ->
         val first = phone.open()
         val before = phone.play(first) { it.at() == moment.at() }.last()
         phone.stop(first)
@@ -62,7 +122,7 @@ internal class CallsInARowTest {
         val after = again.state.value
         val told = "${before.at()}"
         // Before the first word nobody has heard that he picked up, and it rings again. A line just closed closes again.
-        if (before.call is CallState.Ringing || before.callWords().isNotEmpty()) {
+        if (before.call is CallState.Ringing || before.call is CallState.Dialing || before.callWords().isNotEmpty()) {
             assertEquals(before.who(), after.who(), told)
             assertEquals(before.callWords(), after.callWords(), told)
         }
@@ -73,8 +133,9 @@ internal class CallsInARowTest {
     private fun play(
         answers: Map<Int, Input>,
         policy: TimePolicy = TimePolicy.Standard,
+        night: CompiledInputs = data,
     ): List<SessionState> =
-        StoredPhone(data.title, data.episodes, answers).use { phone ->
+        StoredPhone(night.title, night.episodes, answers).use { phone ->
             val session = phone.open()
             session.setTimePolicy(policy)
             phone.play(session) { it.status == SessionStatus.EPISODE_ENDED }
@@ -86,6 +147,7 @@ internal class CallsInARowTest {
         when (val now = call) {
             is CallState.Ringing -> now.from.value
             is CallState.Connected -> now.with.value
+            is CallState.Dialing -> now.with.value
             else -> null
         }
 
@@ -102,6 +164,9 @@ internal class CallsInARowTest {
         const val LONG = 40
         const val SHORTEST = 9
         const val HER = "kavita"
+        const val HER_WORDS = "अब बताओ।"
+        const val BEGINS = "            21:02 कविता: अब बताओ।\n"
+        const val FIRST_WORDS = "पहली बार में ही?"
         const val HIM = "ravi"
         const val NIGHT = """
             = EP 1 | रात | 3 Nov 2030 | फ़ोन बजता है।

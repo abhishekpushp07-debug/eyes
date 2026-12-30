@@ -33,6 +33,7 @@ import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -73,8 +74,10 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
+    // Under an open call nobody would see it, and it would take the first Back away from the call.
+    val covered = shut || LocalCallPlace.current?.open == true
     val fresh =
-        prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)

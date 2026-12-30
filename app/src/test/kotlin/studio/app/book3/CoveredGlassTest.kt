@@ -70,6 +70,19 @@ internal class CoveredGlassTest {
             assertTrue(benchIsOpen(), "The bench is gone: ${words()}")
         }
 
+    /** Back belongs to the call that stands in front, and not to the page that nobody sees behind it. */
+    @Test
+    @Config(application = RingingPhone::class)
+    fun backMakesTheCallSmallAndLeavesTheBenchBehindIt() =
+        atTheBench {
+            pass("the ring") { state.call is CallState.Ringing }
+            settle(A_WHILE)
+            activity.onBackPressedDispatcher.onBackPressed()
+            settle(A_WHILE)
+            assertTrue(state.call is CallState.Ringing)
+            assertTrue(benchIsOpen(), "Back closed the bench behind the call: ${words()}")
+        }
+
     /** A question with eight seconds waits for him behind the page, however long he listens. */
     @Test
     @Config(application = AskingPhone::class)
@@ -80,7 +93,13 @@ internal class CoveredGlassTest {
             assertNull(state.director.deadline)
             assertNotNull(state.interaction)
             val inputs = state.committedInputs
-            press("back", nodes().last { word(LexKeys.CHAT_BACK) in it.labels() && it.config.contains(SemanticsActions.OnClick) })
+            press(
+                "back",
+                nodes().last {
+                    word(LexKeys.CHAT_BACK) in it.labels() &&
+                        it.config.contains(SemanticsActions.OnClick)
+                },
+            )
             settle(A_WHILE)
             assertTrue(!benchIsOpen())
             step()

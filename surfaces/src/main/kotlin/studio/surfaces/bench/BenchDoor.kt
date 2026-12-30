@@ -42,6 +42,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.glass.GlassPage
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.VoicePlayback
@@ -111,7 +112,7 @@ public class BenchDoor(
         val aside = opened?.let { key(it) { glass?.Covered { opened = null } } } == true
         Box(Modifier.fillMaxSize()) {
             Box(if (opened == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
-            opened?.let { key(it) { openNote(it, aside) } }
+            opened?.let { key(it) { GlassPage(aside) { openNote(it, aside) } } }
         }
     }
 

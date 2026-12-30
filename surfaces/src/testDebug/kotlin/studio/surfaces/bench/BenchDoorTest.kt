@@ -141,6 +141,31 @@ internal class BenchDoorTest {
         }
     }
 
+    /** Somebody calls while he listens. The recording is silent with its page, and stands where he was when it comes back. */
+    @Test
+    fun aCallStopsTheSoundAndTheBenchStandsThereAgainWhereItWas() =
+        fingerScreen({ chat() }) {
+            pull()
+            val layers = opened.single()
+            layers.play()
+            layers.placeMs = 5_000
+            pause(100)
+            inFront(true)
+            pause(1_000)
+            assertEquals(BenchRun.RESTS, layers.now, "the recording goes on under the ring")
+            inFront(false)
+            pause(1_000)
+            assertEquals(1 to false, opened.size to ("closed" in layers.told))
+            assertEquals(5_000L to BenchRun.RESTS, desk().reel.placeMs to layers.now, "nothing bursts out after a call")
+        }
+
+    /** The phone sets it when it draws a call over itself. */
+    private fun inFront(called: Boolean) {
+        Glass::class.java.methods
+            .single { it.name.startsWith("setCalled") }
+            .invoke(glass, called)
+    }
+
     @Test
     fun aNoteThatRestsOpensAtRestAndOneThatWasNeverPlayedKeepsTheBenchsOwnPlace() =
         fingerScreen({ chat() }) {

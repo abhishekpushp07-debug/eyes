@@ -8,6 +8,7 @@ import studio.engine.query.OptionView
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.callLine
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
@@ -113,7 +114,8 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    val target = frame.goesTo(result)
+    // Whoever is asked on the line goes back to the call, which has no page of its own in the phone underneath.
+    val target = frame.goesTo(result).takeIf { it != frame.callLine }
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
