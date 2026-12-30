@@ -64,7 +64,7 @@ public fun StoryPhone(
     leave: () -> Unit,
     overrides: ShellCueOverrides = defaultOverrides,
 ) {
-    key(installation) {
+    key(Steady(installation)) {
         val scope = rememberCoroutineScope()
         val exit by rememberUpdatedState(leave)
         val signal by rememberUpdatedState(emit)
