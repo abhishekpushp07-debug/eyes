@@ -104,10 +104,12 @@ internal class ShutterTimesTest {
         assertEquals(4, attempts)
     }
 
-    @Test fun unknownWriteOutcomeRequiresReloadAndFailedFeedbackNeverRepeatsTheGrant() {
+    @Test fun unknownWriteOutcomeRequiresReload() {
         var disk = ShutterGrants.Saved()
-        val writer = ShutterGrants(session, 1, disk) {
+        var receipt: ShutterGrants.Receipt? = null
+        val writer = ShutterGrants(session, 1, disk, { receipt }) {
             disk = it
+            receipt = ShutterGrants.Receipt(it, true)
             error("receipt lost")
         }
         val failure = assertThrows(IllegalStateException::class.java) {
@@ -115,8 +117,11 @@ internal class ShutterTimesTest {
         }
         assertEquals("receipt lost", failure.message)
         assertFalse(writer.accept(pin, capture.taken, row))
-        val reopened = ShutterGrants(session, 1, disk) { error("duplicate") }
+        val reopened = requireNotNull(writer.reopen { disk })
         assertFalse(reopened.accept(pin, capture.taken, row))
+    }
+
+    @Test fun failedFeedbackNeverRepeatsTheGrant() {
         val fresh = ShutterGrants(session, 1, ShutterGrants.Saved()) { true }
         assertThrows(IllegalStateException::class.java) {
             fresh.accept(pin, capture.taken, row) { error("cue unavailable") }
@@ -543,7 +548,8 @@ internal class ShutterTimesTest {
             tap()
             var writes = 0
             lateinit var writer: ShutterGrants
-            writer = ShutterGrants(session, 1, initial) { next ->
+            var receipt: ShutterGrants.Receipt? = null
+            writer = ShutterGrants(session, 1, initial, { receipt }) { next ->
                 writes++
                 old.dismiss()
                 tap()
@@ -551,6 +557,7 @@ internal class ShutterTimesTest {
                 assertFalse(writer.share(pin, row.seq, sharing))
                 Files.write(pending, (next.captures + next.links).map { it.toString() })
                 Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                receipt = ShutterGrants.Receipt(next, true)
                 page = PhotoPage(thread, item, 1)
                 onLookup = {
                     onLookup = null
@@ -575,7 +582,7 @@ internal class ShutterTimesTest {
             val known = listOf(link, second).associateBy { it.toString() }
             val disk = ShutterGrants.Saved(listOf(capture), lines.drop(1).map { known.getValue(it) })
             assertEquals(listOf(link, second), disk.links)
-            val recovered = ShutterGrants(session, 1, disk) { error("duplicate share") }
+            val recovered = requireNotNull(writer.reopen { disk })
             assertFalse(recovered.share(pin, row.seq, sharing))
             page = sharing
             requireNotNull(display(recovered.source(pin)).info(lexicon) { true }.lines.first().action)()
@@ -608,10 +615,12 @@ internal class ShutterTimesTest {
                 row
             })
             lateinit var writer: ShutterGrants
-            writer = ShutterGrants(session, 1, restore()) { next ->
+            var receipt: ShutterGrants.Receipt? = null
+            writer = ShutterGrants(session, 1, restore(), { receipt }) { next ->
                 saves++
                 Files.write(pending, (next.captures + next.links).map { it.toString() })
                 Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                receipt = ShutterGrants.Receipt(next, true)
                 if (saves == 1) {
                     lookup = {
                         lookup = null
@@ -655,6 +664,56 @@ internal class ShutterTimesTest {
         }
     }
 
+    @Test fun matchingSavedRecordsCannotSettleALostReceiptWithoutStorageAuthority() {
+        val sharing = PhotoPage(thread, item, 0)
+        val before = ShutterGrants.Saved(listOf(capture), listOf(link))
+        var disk = before
+        var writes = 0
+        val writer = ShutterGrants(session, 1, before) { next ->
+            writes++
+            disk = next
+            throw IOException("receipt lost")
+        }
+        assertThrows(IOException::class.java) { writer.share(pin, row.seq, sharing, "A") }
+        assertEquals(2, disk.links.size)
+        for (image in listOf(before, disk)) {
+            assertNull(writer.reopen { ShutterGrants.Saved(image.captures, image.links) })
+            assertFalse(writer.share(pin, row.seq, sharing, "B"))
+            assertEquals(listOf(link), writer.source(pin).saved.toList())
+        }
+        assertEquals(1, writes)
+    }
+
+    @Test fun aDelayedReceiptSettlesOnlyItsOwnWriteEvenWhenARetryHasIdenticalRecords() {
+        val before = ShutterGrants.Saved(listOf(capture))
+        var disk = before
+        var receipt: ShutterGrants.Receipt? = null
+        val attempts = mutableListOf<ShutterGrants.Saved>()
+        val writer = ShutterGrants(session, 1, before, { receipt }) { next ->
+            attempts += next
+            if (attempts.size == 2) disk = next
+            throw IOException("receipt lost")
+        }
+        assertThrows(IOException::class.java) { writer.share(pin, row.seq, page, "A") }
+        assertNull(writer.reopen { error("storage still busy") })
+        receipt = ShutterGrants.Receipt(attempts.single(), false)
+        assertNull(writer.reopen { attempts.single() })
+        val retry = requireNotNull(writer.reopen { disk })
+        assertThrows(IOException::class.java) { retry.share(pin, row.seq, page, "A") }
+        assertEquals(attempts.first().links, attempts.last().links)
+        assertNull(retry.reopen { error("receipt belongs to the earlier attempt") })
+        receipt = ShutterGrants.Receipt(attempts.last(), true)
+        assertNull(retry.reopen { ShutterGrants.Saved(before.captures) })
+        assertFalse(retry.share(pin, row.seq, page))
+        assertTrue(retry.source(pin).saved.none())
+        val recovered = requireNotNull(retry.reopen { ShutterGrants.Saved(disk.captures, disk.links) })
+        assertEquals(link, recovered.source(pin).saved.single())
+        assertFalse(recovered.share(pin, row.seq, page))
+        assertNull(writer.reopen { disk })
+        assertNull(retry.reopen { disk })
+        assertEquals(2, attempts.size)
+    }
+
     @Test fun recoveryCannotForgetAConfirmedGrantOrSubstituteAnotherShare() {
         val sharing = PhotoPage(thread, item, 0)
         val second = link.copy(photo = photo.copy(page = 0))
@@ -663,10 +722,12 @@ internal class ShutterTimesTest {
             var disk = empty
             var saves = 0
             lateinit var writer: ShutterGrants
-            writer = ShutterGrants(session, 1, disk) { next ->
+            var receipt: ShutterGrants.Receipt? = null
+            writer = ShutterGrants(session, 1, disk, { receipt }) { next ->
                 saves++
                 if (saves == 3) {
                     if (replaced) disk = next
+                    receipt = ShutterGrants.Receipt(next, replaced)
                     throw IOException("receipt lost")
                 }
                 disk = next
@@ -909,7 +970,8 @@ internal class ShutterTimesTest {
         var disk = ShutterGrants.Saved(listOf(capture), listOf(link))
         var writes = 0
         lateinit var writer: ShutterGrants
-        writer = ShutterGrants(session, 1, disk) { next ->
+        var receipt: ShutterGrants.Receipt? = null
+        writer = ShutterGrants(session, 1, disk, { receipt }) { next ->
             writes++
             active = DetailsAnswer.Attempt()
             page = PhotoPage(thread, item, 1)
@@ -922,6 +984,7 @@ internal class ShutterTimesTest {
             assertFalse(writer.share(pin, row.seq, sharing))
             assertNull(session.photoTimes(photos, sharing, writer.source(pin), words, { sharing }))
             disk = next
+            receipt = ShutterGrants.Receipt(next, true)
             error("receipt lost")
         }
         val failure = assertThrows(IllegalStateException::class.java) {
@@ -936,7 +999,7 @@ internal class ShutterTimesTest {
         assertEquals(listOf(taken, taken), previews)
         assertEquals(taken, confirms.last()())
         assertNull(confirms.last()())
-        val restored = ShutterGrants(session, 1, disk) { error("duplicate share") }
+        val restored = requireNotNull(writer.reopen { disk })
         assertFalse(restored.share(pin, row.seq, sharing))
         page = sharing
         val recovered = display(restored.source(pin))
@@ -978,7 +1041,12 @@ internal class ShutterTimesTest {
         tap()
         var disk = ShutterGrants.Saved()
         lateinit var writer: ShutterGrants
-        writer = ShutterGrants(session, 1, disk) { next ->
+        var receipt: ShutterGrants.Receipt? = null
+        writer = ShutterGrants(session, 1, disk, { receipt }) { next ->
+            if (next.links.isNotEmpty()) {
+                disk = next
+                return@ShutterGrants true
+            }
             view.dismiss()
             active = null
             tap()
@@ -986,6 +1054,7 @@ internal class ShutterTimesTest {
             assertFalse(writer.accept(pin, capture.taken, row))
             assertFalse(writer.share(pin, row.seq, page))
             disk = next
+            receipt = ShutterGrants.Receipt(next, true)
             error("receipt lost")
         }
         val failure = assertThrows(IllegalStateException::class.java) {
@@ -997,10 +1066,7 @@ internal class ShutterTimesTest {
         assertEquals(1, previews.size)
         assertFalse(writer.accept(pin, capture.taken, row))
         assertFalse(writer.share(pin, row.seq, page))
-        val restored = ShutterGrants(session, 1, disk) {
-            disk = it
-            true
-        }
+        val restored = requireNotNull(writer.reopen { disk })
         assertFalse(restored.accept(pin, capture.taken, row))
         assertTrue(restored.share(pin, row.seq, page, "A"))
         assertEquals(listOf(capture), disk.captures)
@@ -1018,13 +1084,15 @@ internal class ShutterTimesTest {
         val ring = requireNotNull(panel.prepareRing(0.5f, 0.5f, attempt))
         var disk = ShutterGrants.Saved(listOf(capture))
         lateinit var writer: ShutterGrants
-        writer = ShutterGrants(session, 1, disk) { next ->
+        var receipt: ShutterGrants.Receipt? = null
+        writer = ShutterGrants(session, 1, disk, { receipt }) { next ->
             footer.dismiss()
             attached = false
             tap()
             assertNull(ring(attempt))
             assertFalse(writer.share(pin, row.seq, page))
             disk = next
+            receipt = ShutterGrants.Receipt(next, true)
             error("receipt lost")
         }
         val failure = assertThrows(IllegalStateException::class.java) {
@@ -1034,7 +1102,7 @@ internal class ShutterTimesTest {
         assertFalse(writer.share(pin, row.seq, page))
         assertNull(session.photoTimes(photos, page, writer.source(pin), words, { page }))
         assertEquals(listOf(link), disk.links)
-        val restored = ShutterGrants(session, 1, disk) { error("duplicate share") }
+        val restored = requireNotNull(writer.reopen { disk })
         assertFalse(restored.share(pin, row.seq, page))
         page = PhotoPage(thread, item, 1)
         val fresh = display(restored.source(pin))

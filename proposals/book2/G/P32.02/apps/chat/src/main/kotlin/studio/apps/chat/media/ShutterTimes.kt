@@ -62,6 +62,7 @@ internal class ShutterGrants(
     private val session: TitleSession,
     private val playback: Long,
     restored: Saved,
+    private val settled: () -> Receipt? = { null },
     private val persist: (Saved) -> Boolean,
 ) {
     class Saved(captures: List<ShutterCapture> = emptyList(), links: List<ShutterLink> = emptyList()) {
@@ -72,13 +73,16 @@ internal class ShutterGrants(
             links.all { it.capture in captures && it.capture.grantSeq < it.photo.seq }
     }
 
+    /** Only storage may resolve the exact object it received in persist, after its transaction settles. */
+    class Receipt(val attempt: Saved, val committed: Boolean)
+
     private enum class State { READY, BUSY, UNKNOWN, RETIRED }
     private val state = AtomicReference(State.READY)
     @Volatile private var saved = restored
     private var attempted: Saved? = null
 
     // Valid snapshots have unique records. A codec may enumerate them in a different order.
-    private fun Saved.matches(other: Saved?) = other != null &&
+    private fun Saved.matches(other: Saved) =
         captures.toSet() == other.captures.toSet() && links.toSet() == other.links.toSet()
 
     /** Recover this playback after an unknown receipt. Only one reader can inherit the writer. */
@@ -88,10 +92,12 @@ internal class ShutterGrants(
         try {
             val frame = session.state.value
             if (frame.playback != playback) return null
+            val receipt = settled() ?: return null
+            if (receipt.attempt !== attempted || session.state.value !== frame) return null
             val disk = load()
-            if (!disk.valid || (!disk.matches(saved) && !disk.matches(attempted))) return null
+            if (!disk.valid || !disk.matches(if (receipt.committed) receipt.attempt else saved)) return null
             if (session.state.value !== frame) return null
-            val replacement = ShutterGrants(session, playback, disk, persist)
+            val replacement = ShutterGrants(session, playback, disk, settled, persist)
             attempted = null
             after = State.RETIRED
             return replacement

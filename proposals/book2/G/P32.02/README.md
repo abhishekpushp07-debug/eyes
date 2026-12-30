@@ -31,19 +31,30 @@ Ignore the optional file sent clock. Treat an out-of-range taken clock as absent
 Keep one ShutterGrants on the session writer per playback. Restore its Saved records from the
 same title, pack and save slot as the world. Its persist callback must commit the snapshot and
 the corresponding writer cursor atomically. Return true only after commit. A definite refusal
-allows retry. If persist throws, the write outcome is unknown. Call writer.reopen with a fresh
-read of that same slot after the exception unwinds. Never construct a second writer for a live
-playback. The host owns the first instance and must use only the replacement returned by reopen.
-The save callback must remain valid for this playback. A failed read permits another recovery
-attempt. The old writer cannot save again. A read during grant lookup, persistence or another
-recovery cannot acquire this writer. A changed frame or invalid snapshot rejects restoration.
+allows retry. If persist throws, the write outcome is unknown. Never construct a second writer
+for a live playback. The host owns the first instance and must use only the replacement returned
+by writer.reopen after the exception unwinds. Both storage callbacks belong to this playback.
 
-After an unknown result, load the authoritative slot after all outstanding storage work settles.
-Only two outcomes can follow one atomic write. The slot contains every record of the last
-confirmed snapshot or every record of the attempted snapshot. Compare all fields, including
-device, without relying on record order. A mismatch keeps recovery available and writes blocked.
-The host must guarantee freshness. A stale copy identical to the last confirmed snapshot cannot
-be distinguished here from a write that failed before replacement.
+Supply settled from the same storage actor as persist. Retain the exact Saved object passed to
+persist with its transaction ID until recovery finishes. Only after the transaction settles may
+the actor return Receipt with that object and the definitive commit or refusal recorded against
+that ID. An unavailable outcome returns null. A missing callback leaves recovery blocked. An
+acknowledged viewer, a timed-out request and a cached read cannot resolve a transaction.
+
+After settlement, reopen loads a fresh copy of the same slot and cursor. The complete record set
+must match the attempted image on commit or the last confirmed image on refusal, including all
+device fields regardless of record order. An old receipt, failed read, changed frame or mismatch
+keeps recovery retryable and writes blocked. During lookup, persistence or recovery no other
+reader can acquire the writer. A successful handoff retires the prior instance permanently.
+
+Run matchingSavedRecordsCannotSettleALostReceiptWithoutStorageAuthority in the JVM suite.
+Lose the second share receipt after replacement and offer the exact prior and new snapshots
+without settlement. Both must fail. In aDelayedReceiptSettlesOnlyItsOwnWriteEvenWhenARetryHasIdenticalRecords,
+refuse the first transaction, then commit an identical retry and lose both replies. Deliver the
+first receipt again, then the second receipt with an obsolete image. Neither can authorize a
+writer. The matching second receipt and full slot recover one link after exactly two writes.
+The synthetic actor exercises this protocol only. The production actor still needs a durable
+per-transaction result, an atomic world cursor and slot, and a tested restore path after death.
 
 To reproduce recoveryCannotForgetAConfirmedGrantOrSubstituteAnotherShare, accept a grant and
 share one page. Throw on the second share, both before and after replacing the slot. During
