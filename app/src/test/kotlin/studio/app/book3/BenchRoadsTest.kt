@@ -3,6 +3,7 @@ package studio.app.book3
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +64,34 @@ internal class BenchRoadsTest {
             }
         }
 
+    /** He begins the evening again. The note comes again too, and nobody has touched its bench yet. */
+    @Test
+    fun anEveningThatHeBeginsAgainKnowsNothingOfTheOldBench() =
+        atTheNote { player ->
+            assertEquals(true, assertNotNull(player.handle())())
+            player.settle(PAGE)
+            val fresh = assertNotNull(player.place())
+            val strip = assertNotNull(player.strip())
+            assertEquals(true, strip.config[SemanticsActions.SetProgress].action?.invoke(FIRST_S))
+            player.settle(PAGE)
+            assertNotEquals(fresh, player.place())
+            val name = player.title.manifest.name
+            val old = player.session
+            player.host.exit()
+            player.advanceUntil("the library") { player.host.state.value is RootState.Hub }
+            var begun = false
+            player.host.scope.launch { begun = player.host.restart(NOTES) }
+            player.advanceUntil("a new beginning") { begun }
+            player.openParcel(name)
+            player.settle(PAGE)
+            assertNotEquals(old, player.session)
+            assertNull(player.place(), "The old page lies over the new evening")
+            player.toTheNote()
+            assertEquals(true, assertNotNull(player.handle())())
+            player.settle(PAGE)
+            assertEquals(fresh, player.place())
+        }
+
     private fun SlicePlayer.back() {
         activity.onBackPressedDispatcher.onBackPressed()
         settle(PAGE)
@@ -71,15 +100,19 @@ internal class BenchRoadsTest {
     private fun atTheNote(play: (SlicePlayer) -> Unit) =
         SlicePlayer(frames).use { player ->
             player.boot(NOTES)
-            player.advanceUntil("the lock") {
-                player.state.director.notices
-                    .isNotEmpty()
-            }
-            player.session.intent(Intent.Unlock())
-            player.chat(ThreadId("una"))
-            player.advanceUntil("the note") { player.handle() != null }
+            player.toTheNote()
             play(player)
         }
+
+    private fun SlicePlayer.toTheNote() {
+        advanceUntil("the lock") {
+            state.director.notices
+                .isNotEmpty()
+        }
+        session.intent(Intent.Unlock())
+        chat(ThreadId("una"))
+        advanceUntil("the note") { handle() != null }
+    }
 
     /** The pull on a voice note, as a screen reader offers it. */
     private fun SlicePlayer.handle(): (() -> Boolean)? =
