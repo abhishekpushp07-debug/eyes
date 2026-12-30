@@ -98,6 +98,30 @@ internal class ClauseCheckTest {
         assertContains(assertNotNull(huge.fault), "Most of them come from \"p1\" (7), \"p3\" (7), \"p4\" (7)")
     }
 
+    /** Every line struck in every way is no page he would call short, and the one he can sign is not lost among them. */
+    @Test
+    fun theShortestOfManyPagesIsOneHeCanSign() {
+        val struck = IntArray(TWELVE) { SIX }.let(::form)
+        val late =
+            struck.run {
+                copy(
+                    clauses =
+                        clauses.map {
+                            if (it.id in
+                                listOf("p10-5", "p11-5")
+                            ) {
+                                it.copy(says = listOf(it.id))
+                            } else {
+                                it
+                            }
+                        },
+                )
+            }
+        val both = late.copy(rules = listOf("p10-5", "p11-5").map { ClauseRule("Both of them.", needs = it) })
+        val fault = assertNotNull(Compositions(both, both.clauses.map { "~" + it.id }).fault)
+        assertContains(fault, "The shortest is:\n    Line 10.5.\n    Line 11.5.")
+    }
+
     private fun room(
         letter: String,
         signed: String,
@@ -178,16 +202,21 @@ internal class ClauseCheckTest {
                 "    On Tuesday I had the key.\n    I knew the box was empty.\nAsk for more there",
             once.problems.single().message,
         )
+        val taken = FormRoom.STORY.replace("[x] A letter", "[ok] A letter")
+        val right =
+            FormRoom.of(
+                temp.newFolder().toPath(),
+                answers = FormRoom.answers("clauses()", "clauses(needs(knew))"),
+                story = taken,
+            )
+        assertContains(right.faults(), "nobody ever gets this answer", message = "only a wrong page comes back to him")
         val bare = room("clauses()", "") { it.replace("targets = ['']", "") }
         assertContains(bare.faults(), "\"You sign\": no page gets this answer")
         val late =
-            room("clauses()", "") {
-                it
-                    .replace(
-                        "targets = ['']",
-                        "onTimeout = true",
-                    ).replace("resolve = \"retry\"", "resolve = \"commit\"\ndeadline = 9")
-            }
+            room(
+                "clauses()",
+                "",
+            ) { it.replace("targets = ['']", "onTimeout = true").replace("retry\"", "commit\"\ndeadline = 9") }
         assertEquals("", late.faults(), "whoever says nothing writes no page")
     }
 

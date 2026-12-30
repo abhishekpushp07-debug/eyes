@@ -1,6 +1,6 @@
 M='sim/src/main/kotlin/studio/sim/SittingMoves.kt'
 SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
-RUNNER=('sim/src/test/kotlin/studio/sim/MutantRunTest.kt','studio.sim',['studio.sim.SittingSimTest'])
+RUNNER=('sim/src/test/kotlin/studio/sim/MutantRunTest.kt','studio.sim',['studio.sim.SittingSimTest#'+m for m in ('whateverHeLaysDownStandsThereAsHeLaidIt','whereTwoAreAskedForHeTriesEveryPair','whoeverComesBackFindsTheRoomAsHeLeftIt','whatTheRobotLaysAPlayerCanLay')])
 GIT=False
 BREAKS=[
 (M,'{ optional + setOfNotNull(interaction) }','{ if (#) setOfNotNull(interaction) else if (studio.Mutant.on(2)) optional else optional + setOfNotNull(interaction) }'),

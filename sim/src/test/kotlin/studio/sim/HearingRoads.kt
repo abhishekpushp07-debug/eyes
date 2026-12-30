@@ -45,6 +45,9 @@ internal class HearingRoads(
     private val taken = mutableMapOf<Input, Road>()
     private val missed = mutableSetOf<Input>()
 
+    /** What the machine took. */
+    val accepted: Set<Input> get() = taken.keys
+
     /** All that he has tried. */
     val tried: Set<Input> get() = taken.keys + missed
 
