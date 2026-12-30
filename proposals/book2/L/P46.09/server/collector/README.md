@@ -107,3 +107,20 @@ The atomic day listing test covers competing publishers and delete/reinsert.
 This volatile reference retains day revisions until disposal. It is for
 bounded simulations only. Durable storage and independent evidence of
 distinct voters remain separate requirements.
+
+## Offline raw retention
+
+Run `node --test test/collector.test.ts` from this directory with Node 24.
+Call `store.advanceTo(day)` on the simulated server clock before requests.
+It starts at zero and accepts nondecreasing nonnegative 32-bit signed integers.
+The return value is the number of raw objects removed. A report first stored
+on day 100 survives day 129 and expires on day 130 even if replayed on 129.
+The client day groups reports and cannot extend storage. The test exercises
+both purposes, same-day survivors, rollback refusal and a stale publisher.
+
+A listing's `isCurrent()` checks only the raw rows. Publishing changes the
+publication revision independently. Expiry hides affected shares and rejects
+older publishers like explicit deletion. Discard detached rows after use.
+This is a proposed first-receipt boundary for the in-memory simulation.
+No scheduler, durable lifecycle, protection against first arrival after
+expiry, or policy approval is implied.

@@ -9,31 +9,42 @@ export interface Objects {
 
 // In-process reference for one writer. Reopening loses all rows and published shares.
 export function memoryStore<Document>() {
-  const objects = new Map<string, { day: number, body: string }>()
-  const revisions = new Map<number, symbol>()
+  let today = 0
+  const objects = new Map<string, { day: number, body: string, received: number }>()
+  const revisions = new Map<number, { raw: symbol | undefined }>()
   const shares = new Map<number, readonly Document[]>()
 
   function invalidate(day: number) {
-    revisions.set(day, Symbol())
+    revisions.set(day, { raw: Symbol() })
     shares.delete(day)
   }
 
+  function drop(id: string) {
+    const old = objects.get(id)
+    if (old) {
+      objects.delete(id)
+      invalidate(old.day)
+    }
+  }
+
   return {
+    // Simulate a storage lifecycle tick independent of the client-supplied report day.
+    advanceTo(day: number) {
+      if (!int(day) || day < today) throw new RangeError("Expected a monotonic storage day")
+      today = day
+      const before = objects.size
+      for (const [id, row] of objects) if (today - row.received >= 30) drop(id)
+      return before - objects.size
+    },
     async put(day: number, id: string, body: string) {
       const old = objects.get(id)
       if (old) return old.day === day && old.body === body
-      objects.set(id, { day, body })
+      objects.set(id, { day, body, received: today })
       invalidate(day)
       return true
     },
     async remove(ids: string[]) {
-      for (const id of ids) {
-        const old = objects.get(id)
-        if (old) {
-          objects.delete(id)
-          invalidate(old.day)
-        }
-      }
+      for (const id of ids) drop(id)
     },
     published(day: number) {
       return structuredClone(shares.get(day) ?? [])
@@ -44,11 +55,13 @@ export function memoryStore<Document>() {
       for (const [id, obj] of objects) if (obj.day === day) rows.set(day + "/" + id, obj.body)
       return {
         rows,
+        isCurrent: () => revision?.raw === revisions.get(day)?.raw,
         async publishIfCurrent(documents: readonly Document[]) {
           const copy = structuredClone(documents)
           if (revision !== revisions.get(day)) return false
-          invalidate(day)
+          revisions.set(day, { raw: revision?.raw })
           if (copy.length) shares.set(day, copy)
+          else shares.delete(day)
           return true
         }
       }
