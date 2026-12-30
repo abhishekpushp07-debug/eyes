@@ -1,10 +1,10 @@
-# base 3ad8ca74a060555b23da1f4a53bbf09612b69b9f · work in progress of lead, saved 01:36:07 UTC; resume/s07.md says what of it ran
+# base d810c95c95ceb0bb39b8c4bfa699d216a49ff4bf · work in progress of lead, saved 01:51:53 UTC; resume/s07.md says what of it ran
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 new file mode 100644
-index 000000000..d056ad73c
+index 000000000..8f80ad812
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,131 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -44,10 +44,14 @@ index 000000000..d056ad73c
 +            player.advanceUntil("library") { player.nodes().any { it.action() != null } }
 +            player.select("library", "The Grey Parcel")
 +            player.tap("play", "Play")
-+            player.advanceUntil("player") { player.host.state.value is RootState.InTitle && player.host.title.value != null }
++            player.advanceUntil("player") {
++                player.host.state.value is RootState.InTitle &&
++                    player.host.title.value != null
++            }
 +            for ((form, road) in roads) {
 +                player.reachDecision()
 +                val question = assertNotNull(player.state.interaction, form).index
++                player.openSheet()
 +                road(player)
 +                player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
 +            }
@@ -64,7 +68,7 @@ index 000000000..d056ad73c
 +        /** What the thing with this name does when a reader presses it, or the first of its further actions with this name. */
 +        fun SlicePlayer.press(words: String) {
 +            var act: (() -> Boolean)? = null
-+            advanceUntil(words) {
++            advanceUntil("$words. Here is: ${nodes().flatMap { it.labels() }}") {
 +                val here = nodes()
 +                act =
 +                    here.lastOrNull { node -> node.labels().any { words in it } && node.action() != null }?.action()
@@ -77,6 +81,17 @@ index 000000000..d056ad73c
 +            check(checkNotNull(act)()) { "$words does nothing" }
 +            settle()
 +        }
++
++        /** The question comes as a small sheet over the chat. Its button bears the word of the tool. */
++        fun SlicePlayer.openSheet() {
++            val words = title.manifest.vocab.tools.keys
++            advanceUntil("the sheet of the question") { button(words) != null }
++            check(checkNotNull(button(words)?.action())())
++            settle()
++        }
++
++        fun SlicePlayer.button(words: Set<String>) =
++            nodes().lastOrNull { node -> node.labels().any { it in words } && node.action() != null }
 +
 +        fun SlicePlayer.slide(
 +            words: String,
@@ -145,10 +160,10 @@ index d2f3a194f..462ad875d 100644
  
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
 new file mode 100644
-index 000000000..bd85e2cca
+index 000000000..07883c9ad
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,65 @@
 +package studio.surfaces.paper
 +
 +import androidx.compose.foundation.layout.Box
@@ -201,7 +216,12 @@ index 000000000..bd85e2cca
 +        advance(SETTLE)
 +        val drawn = mutableListOf<TextLayoutResult>()
 +        val name = nodes().single { it.label == paper }
-+        assertTrue(name.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(drawn) == true)
++        assertTrue(
++            name.config
++                .getOrNull(SemanticsActions.GetTextLayoutResult)
++                ?.action
++                ?.invoke(drawn) == true,
++        )
 +        assertTrue(drawn.isNotEmpty() && drawn.none { it.hasVisualOverflow }, "$paper is cut off")
 +    }
 +
@@ -324,7 +344,7 @@ index 000000000..f803a38a0
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
-index 9fee0c227..0fac70b6c 100644
+index 9fee0c227..6b9b4b3c5 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 @@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
@@ -350,18 +370,22 @@ index 9fee0c227..0fac70b6c 100644
  
      /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
      fun shows(text: String): Boolean = screen.nodes().any { text in it.label && !it.boundsInRoot.isEmpty }
-@@ -74,6 +81,24 @@ internal class PaperPlay(
+@@ -74,6 +81,28 @@ internal class PaperPlay(
          check(rail.set()?.invoke(to) == true)
      }
  
 +    /** Where a thing that says [words] is seen. */
-+    fun seen(words: String): Rect = bounds { words in it.description || words in it.label }
++    fun seen(words: String): Rect = bounds(words) { words in it.description || words in it.label }
 +
 +    /** Of two that bear one name the one on the table: it says how it lies, the small one in the tray says nothing. */
-+    fun lying(words: String): Rect = bounds { words in it.description && it.state().isNotEmpty() }
++    fun lying(words: String): Rect = bounds(words) { words in it.description && it.state().isNotEmpty() }
 +
-+    private fun bounds(what: (SemanticsNode) -> Boolean) =
-+        screen.nodes().last { what(it) && !it.boundsInRoot.isEmpty }.boundsInRoot
++    private fun bounds(
++        words: String,
++        what: (SemanticsNode) -> Boolean,
++    ): Rect =
++        screen.nodes().lastOrNull { what(it) && !it.boundsInRoot.isEmpty }?.boundsInRoot
++            ?: error("Nowhere to be seen: $words. Here is: ${spoken()}")
 +
 +    /** A fingertip in its middle. */
 +    fun tap(words: String) = touch(listOf(seen(words).center))
@@ -435,3 +459,25 @@ index 388cbccab..f27efcf9e 100644
      fun submit(target: Target) {
          session.intent(Intent.Play(Input.Submit(checkNotNull(prompt).index, target)))
          time.advanceUntilIdle()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+index 1372f197a..59492a920 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+@@ -148,7 +148,7 @@ public fun answerLine(
+     val callbackToken = remember(preview, confirm) { Any() }
+     val currentToken by rememberUpdatedState(callbackToken)
+     answerLineContent(
+-        { BasicText(preview, it, style = style, maxLines = SINGLE_LINE, overflow = TextOverflow.Ellipsis) },
++        { BasicText(preview, it, style = style, maxLines = TWO_LINES, overflow = TextOverflow.Ellipsis) },
+         confirmLabel,
+         style,
+         enabled,
+@@ -198,5 +198,8 @@ private fun answerLineContent(
+ private const val TARGET_DP = 48
+ private const val GUTTER_DP = 8
+ private const val SINGLE_LINE = 1
++
++/** The name of a chosen thing at the largest letters of a small phone. */
++private const val TWO_LINES = 2
+ private const val FILL = 1f
+ private const val NO_CACHE = 0
