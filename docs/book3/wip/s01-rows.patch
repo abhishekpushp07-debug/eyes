@@ -1,5 +1,7 @@
-base 21e0e46d2 · head of the worker 1a784bc61 · reach-4 and the 27 breaks, half built · git apply --3way after leaving out the lines that begin with base or #
-# 1a784bc61 WIP: S01-b at the pause, reach-4 half built and the state of the 27 breaks
+base fbd8b7c36 · head of the worker b6eb78ce6 · reach-4 (P51.10): NEVER COMPILED, no test of it ran · git apply --3way after leaving out the lines that begin with base or #
+# Proved: WaitsForTest.whatIsBoundAndPlaysIsNotWarnedOf (inside) is red on a0362c39a: a release says 'Phase 64 brings this: a question that runs out. It plays as plain text' of a question that runs out on the phone.
+# Inside: the rows of abilities.tsv that are mounted (away, change, same, fuse, silence, how.call, how.search.exact, realtime, locked), a fifth column that says what to type, NoteNeeds.kt, Look.beats, a table on the page of the intake for what no binding speaks of, AbilitiesOnThePhoneTest.
+# Still to do: compile; golden intake-big.*; docs/bindings/needs.md; the filter in CallFixture.kt; the whole compiler, command line and robot.
 diff --git a/docs/book3/wip/s01-breaks/a2/near.sh b/docs/book3/wip/s01-breaks/a2/near.sh
 new file mode 100644
 index 000000000..fc81d7f89
@@ -130,6 +132,91 @@ index 000000000..0369bdeb1
 +Still to do: compile; WaitsForTest (its list of notes without a binding is now draft, seen, ticks; "Write its binding" has the words of column 5 behind it), WaitsForRowsTest, NeedsTableTest (PHONES),
 + the new test; docs/bindings/needs.md; IntakeReport and MovePage: a note that is ready and not bound must not vanish from the page, a list "until a binding says how";
 + golden intake-big.*; the filters in WrittenPagesTest, CallFixture and P54FixtureTest.
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+index cbb29be5d..539214030 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+@@ -17,6 +17,7 @@ import studio.script.compiler.emit.Need
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.ManifestRules
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.report.NeedState
+ import studio.script.model.SeasonDef
+ import java.io.IOException
+ import java.nio.file.Path
+@@ -25,6 +26,7 @@ import kotlin.io.path.exists
+ import kotlin.io.path.readLines
+ import kotlin.io.path.readText
+ import kotlin.io.path.writeText
++import studio.script.compiler.report.Need as Beat
+ 
+ /** Chapters of [folder] on their way into the title at [place]. Only the chapters in [replace] may change one that is there. */
+ internal class Move(
+@@ -52,6 +54,8 @@ internal class Fits(
+     val toMake: List<Need>,
+     /** What the compiler wonders about, when no question is about it. */
+     val noticed: List<Doubt>,
++    /** What the phone can do and no binding says how, so that it plays as plain text. */
++    val unbound: List<Beat> = emptyList(),
+ )
+ 
+ /** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
+@@ -200,14 +204,13 @@ internal class MoveIn(
+         val (open, noticed) = warned.partition { it.code in Questions.rows }
+         val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
+-        val toMake =
+-            Emitter
+-                .look(source)
+-                .getOrNull()
+-                ?.needs
+-                .orEmpty()
+-                .filter { need -> need.lacks.any { it in made } }
+-        val fits = Fits(intake, toMake, noticed.distinct())
++        val look = Emitter.look(source).getOrNull()
++        val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
++        // The compiler names each kind of thing once. The page has all its places.
++        val open = problems.filter { it.code == ProblemCode.STORY_NEED_OPEN }.mapNotNull { it.ref }
++        val beats = look?.beats.orEmpty().filter { it.state == NeedState.Ready && !it.bound }
++        val kinds = beats.filter { it.ref in open }.map { it.kind to it.name }.toSet()
++        val fits = Fits(intake, toMake, noticed.distinct(), beats.filter { it.kind to it.name in kinds })
+         return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
+     }
+ 
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
+index 0b3dc9bda..f7cd8d38d 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
+@@ -51,6 +51,12 @@ internal class MovePage(
+         intake?.waiting().orEmpty().map { (need, phase) -> "${need.known()} (phase $phase)" to need.spot() } +
+             intake?.fresh().orEmpty().map { (need, thing) -> need.strange(thing) to need.spot() }
+ 
++    private val unbound =
++        moved.fits
++            ?.unbound
++            .orEmpty()
++            .map { it.known() to it.spot() }
++
+     val headline: String
+         get() {
+             val first =
+@@ -68,7 +74,7 @@ internal class MovePage(
+                     tell(moved.questions.size, "question for the writer", "questions for the writer"),
+                     tell(made.size, "picture or sound to make", "pictures and sounds to make"),
+                     tell(
+-                        waits.map { it.first }.distinct().size,
++                        (waits + unbound).map { it.first }.distinct().size,
+                         "thing plays as plain text",
+                         "things play as plain text",
+                     ),
+@@ -111,6 +117,7 @@ internal class MovePage(
+             )
+             versions()
+             table("Pictures and sounds to make", "What", made)
++            table("These play as plain text until a binding says how, see docs/bindings/needs.md", "What", unbound)
+             table("These wait for a phase and play as plain text until then", "What", waits)
+             table(
+                 "Your own rules that do not hold",
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt
 index 8954b11bf..4100f4abe 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt
@@ -281,6 +368,36 @@ index 03df47c01..2faede38f 100644
  private const val ANSWER = "answer"
 -private val ALONE = setOf("draft", "locked", "realtime", "seen", "ticks")
 +private val ALONE = setOf("draft", "seen", "ticks")
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index 709a9046a..03dd61dae 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -26,6 +26,7 @@ import studio.script.compiler.checkBoundSeason
+ import studio.script.compiler.lower.player
+ import studio.script.compiler.read.LexiconReader
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.report.NeedsTable
+ import studio.script.compiler.report.filmReport
+ import studio.script.compiler.report.media
+ import studio.script.compiler.resolve.withCalls
+@@ -38,6 +39,7 @@ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.PhonesTable
+ import java.io.IOException
+ import java.nio.file.Path
++import studio.script.compiler.report.Need as Beat
+ 
+ internal data class PreparedTitle(
+     val compilation: Compilation,
+@@ -61,6 +63,9 @@ public class Look internal constructor(
+ ) {
+     public val needs: List<Need> get() = prepared.needs
+ 
++    /** What the story asks of the phone, line by line, and whether a binding says how it plays. */
++    public val beats: List<Beat> by lazy { prepared.seasons.flatMap { NeedsTable.of(source, it.tree) } }
++
+     /** Of every file that `index.json` names when these sources are compiled. */
+     public val digests: Set<String> by lazy {
+         packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.installed.map { it.sha256 }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
 index bd5d34cda..513f66956 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
@@ -720,3 +837,171 @@ index 929720bc2..389c200a0 100644
 +NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is
  NOTE	ticks	29	the ticks beside a message
  TABLE	log	ready	a paper with rows of times
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesOnThePhoneTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesOnThePhoneTest.kt
+new file mode 100644
+index 000000000..139646e4b
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesOnThePhoneTest.kt
+@@ -0,0 +1,67 @@
++package studio.script.compiler
++
++import studio.script.compiler.report.Abilities
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
++import studio.testkit.Fixtures
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * What no tool draws: a phone that changes hands, a clock that runs out, an app. The phone is Android, so its source is read
++ * here as text, and each row names the place that shows the thing. [AbilitiesTest] holds the tools.
++ */
++internal class AbilitiesOnThePhoneTest {
++    /** A row that is ready and not drawn hides a hole. One that is drawn and waits tells the writer of a fault that is none. */
++    @Test
++    fun aThingIsReadyWhenThePhoneShowsItAndOnlyThen() {
++        val drawn = shown.filter { (_, place) -> place.second in Fixtures.read(place.first) }.keys
++        assertEquals(emptySet(), shown.keys - drawn, "Here it was drawn. Name its new place, or give its row a phase")
++        val rows = Abilities.rows.filter { it.kind in kinds && it.state == NeedState.Ready }
++        val ready = rows.map { "${it.kind} ${it.name}" }.toSet() - told
++        assertEquals(emptySet(), ready - drawn, "Name the place that draws it, or give its row a phase")
++        assertEquals(emptySet(), drawn - ready, "The phone shows these. Set their rows in abilities.tsv to ready")
++    }
++
++    private companion object {
++        const val APP = "app/src/main/kotlin/studio/app"
++        const val PHONE = "ui/phone/src/main/kotlin/studio/ui/phone"
++        val kinds = setOf(NeedKind.PHONE, NeedKind.NOTE, NeedKind.FILM, NeedKind.SCREEN)
++        val shown =
++            mapOf(
++                "PHONE change" to ("$PHONE/shell/StoryPhone.kt" to "phoneInHand("),
++                "PHONE away" to ("$PHONE/notify/PlaybackNotices.kt" to "cameMeanwhile("),
++                "PHONE same" to
++                    (
++                        "script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt" to
++                            "SameMessages("
++                    ),
++                "NOTE fuse" to ("$APP/book3/PlayerClock.kt" to "FirstCountdown("),
++                "NOTE silence" to
++                    ("apps/chat/src/main/kotlin/studio/apps/chat/composer/TimedReplies.kt" to "LetItPass("),
++                "NOTE how.call" to ("$APP/book3/P64Wiring.kt" to "CallsPlugin("),
++                "NOTE how.search.exact" to
++                    ("apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt" to "searchedPaper("),
++                "NOTE realtime" to ("$PHONE/shell/StatusBar.kt" to "MinuteRing("),
++                "NOTE locked" to ("$APP/book3/P58Wiring.kt" to "unlockSurface("),
++                "FILM answer" to ("$APP/book3/P54Wiring.kt" to "FilmPlugin("),
++                "FILM video" to ("$APP/book3/P54Wiring.kt" to "FilmSlot("),
++                "SCREEN call" to ("$APP/book3/P64Wiring.kt" to "CallsPlugin("),
++                "SCREEN casefile" to ("$APP/book3/P72Wiring.kt" to "CaseFilePlugin("),
++                "SCREEN chat" to ("$APP/PluginWiring.kt" to "ChatPlugins.forTitle("),
++                "SCREEN evidence" to ("$APP/PluginWiring.kt" to "evidenceApp("),
++                "SCREEN external" to ("$APP/book3/P53Wiring.kt" to "OutsideApp("),
++                "SCREEN files" to ("$APP/PluginWiring.kt" to "filesApp("),
++                "SCREEN ledger" to ("$APP/PluginWiring.kt" to "LedgerPlugin.forTitle("),
++                "SCREEN messages" to ("$APP/PluginWiring.kt" to "ChatPlugins.forTitle("),
++                "SCREEN photos" to ("$APP/book3/P58Wiring.kt" to "photosApp("),
++                "SCREEN recorder" to ("$APP/PluginWiring.kt" to "ChatPlugins.recorder("),
++                "SCREEN social" to ("$APP/book3/P63Wiring.kt" to "socialApp("),
++                "SCREEN stream" to ("$APP/book3/P63Wiring.kt" to "streamApp("),
++            )
++
++        /** Nothing of its own is drawn for these: a tool, a picture or the scene's own words stand in the place. */
++        val told =
++            setOf("NOTE hint", "NOTE media", "NOTE how.channel", "NOTE how.object", "NOTE how.search", "SCREEN scene")
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
+index 136fcc01e..d3fef1304 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
+@@ -74,7 +74,7 @@ internal class NeedsTableTest {
+         assertEquals(emptyList(), needs.filter { it.state == NeedState.New })
+         assertEquals("how.channel how.search", counted(needs.filter { it.bound })["NOTE"])
+         assertEquals(emptyList(), needs.filter { it.bound && it.state != NeedState.Ready })
+-        assertEquals(NeedState.Planned(PHONES), needs.first { it.kind == NeedKind.PHONE }.state)
++        assertEquals(NeedState.Planned(TICKS), needs.first { it.name == "ticks" }.state)
+         val page = NeedsTable.markdown(needs)
+         assertTrue("| a film with its length |  | 1 | 0 | e1.story: " in page, page)
+         assertTrue(page.indexOf("play as plain text until then") < page.indexOf("## These play"))
+@@ -174,7 +174,7 @@ internal class NeedsTableTest {
+         const val FIRST = 1
+         const val SECOND = 2
+         const val ONCE = 1
+-        const val PHONES = 52
++        const val TICKS = 29
+         const val PROMPTS = 5
+         const val SCREENS = 6
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+index 7d59652a9..c66f71500 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+@@ -7,6 +7,7 @@ import studio.script.compiler.report.Abilities
+ import studio.script.compiler.report.Need
+ import studio.script.compiler.report.NeedKind
+ import studio.script.compiler.report.NeedState
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+ 
+@@ -49,7 +50,10 @@ internal class WaitsForTest : WaitsForSample() {
+         assertEquals(emptyList(), told(null, true, search(bind = WHERE)))
+         // A note says more than the question it stands above, and one binding mends both. So only the note is named.
+         val note = "# HOW: search \"key\"\n"
+-        val how = stop.replace("search the phone", "an answer by searching")
++        val how =
++            stop
++                .replace("search the phone", "an answer by searching")
++                .replace("Write its binding.", "Write its binding: tool = \"search\" in its [[choice]], with targets.")
+         assertEquals(listOf("STOP e1.story:4: $how"), told(null, true, search(note)))
+         assertEquals(emptyList(), told(null, true, search(note, WHERE)))
+         // A block that names the tool alone is not enough: there is nothing to find.
+@@ -71,18 +75,32 @@ internal class WaitsForTest : WaitsForSample() {
+         for (release in listOf(false, true)) assertEquals(emptyList(), told(null, release, story))
+     }
+ 
+-    /** The question is bound and well. Only the note above it waits, and the row for the line is about that. */
++    /** The question is bound and well. Only the notes above it wait, and the row for the line is about them. */
+     @Test
+     fun aRowForAWholeLineLeavesAloneWhatPlays() {
+-        val fuse = "# FUSE: 8\n# IF NO ANSWER: 2\n"
++        val notes = "# DRAFT: D01\n# TICKS: one\n"
+         val later = "[[need]]\nat = \"e1 FIND\"\nmet = \"later\"\n"
+-        assertEquals(emptyList(), told(later, story = search(fuse, WHERE)))
+-        val stops = told(later, true, search(fuse, WHERE)).map { it.substringBefore(": Phase") }
++        assertEquals(emptyList(), told(later, story = search(notes, WHERE)))
++        val stops = told(later, true, search(notes, WHERE)).map { it.substringBefore(": Phase") }
+         assertEquals(listOf("STOP e1.story:4", "STOP e1.story:5"), stops)
+         // The other way round the first row takes one thing of the line, and the second one the rest.
+-        val one = "[[need]]\nat = \"e1 FIND\"\nwhat = \"what silence means\"\nmet = \"text\"\n$SIGNED"
+-        assertEquals(emptyList(), told(one + later, story = search(fuse, WHERE)))
+-        assertEquals(1, told(one + later, true, search(fuse, WHERE)).size)
++        val one = "[[need]]\nat = \"e1 FIND\"\nwhat = \"a draft kept on one phone\"\nmet = \"text\"\n$SIGNED"
++        assertEquals(emptyList(), told(one + later, story = search(notes, WHERE)))
++        assertEquals(1, told(one + later, true, search(notes, WHERE)).size)
++    }
++
++    /** A question that runs out does so on the phone, so nobody may read that it plays as plain text (AUDIT-5, reach-4). */
++    @Test
++    fun whatIsBoundAndPlaysIsNotWarnedOf() {
++        val notes = "# FUSE: 8\n# IF NO ANSWER: 2\n"
++        val runs = WHERE.replace(FIND, "${FIND}resolve = \"commit\"\ndeadline = 8\n") + "onTimeout = true\n"
++        val row = "[[need]]\nat = \"e1 FIND\"\nmet = \"binding\"\n"
++        for (rows in listOf(null, row)) assertEquals(emptyList(), told(rows, true, search(notes, runs)), "$rows")
++        // Only searched and never timed: then both notes are open, and each says what to type.
++        val says = told(null, true, search(notes, WHERE))
++        assertEquals(listOf(4, 5), says.map { it.substringAfter("e1.story:").substringBefore(':').toInt() })
++        assertContains(says.first(), "Write its binding: deadline = 12 in its [[choice]].")
++        assertContains(says.last(), "Write its binding: onTimeout = true in the [[choice.option]] that silence is.")
+     }
+ 
+     /** What a crew sets to `ready` must be able to be ready: some notes have no binding that anybody could write. */
+@@ -93,7 +111,7 @@ internal class WaitsForTest : WaitsForSample() {
+             state: NeedState = NeedState.Ready,
+         ) = Need(NeedKind.NOTE, name, FIRST, SourceRef("e1.story", FIRST), state, false).open(emptySet())
+         val alone = Abilities.rows.filter { it.kind == NeedKind.NOTE && !open(it.name) }.map { it.name }
+-        assertEquals(listOf("draft", "locked", "realtime", "seen", "ticks"), alone)
++        assertEquals(listOf("draft", "seen", "ticks"), alone)
+         assertTrue(alone.all { open(it, NeedState.Planned(LATER)) })
+     }
+ }
