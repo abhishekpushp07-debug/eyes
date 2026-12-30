@@ -144,12 +144,12 @@ private class Things(
         when (target) {
             is Target.Message -> message(at.episode, target)
             is Target.Pin -> pin(target.id)
-            is Target.Hotspot -> picture(at.episode, target.asset)
+            is Target.Hotspot -> picture(at, target.asset)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
             is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.paper()?.let { picture(at.episode, it) }
+            else -> target.paper()?.let { picture(at, it) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -193,13 +193,13 @@ private class Things(
 
     /** Null when it is there from the beginning, and when nobody shows it: then it belongs to the tool itself. */
     private fun picture(
-        episode: Int,
+        at: Spot,
         asset: AssetId,
     ): Thing? {
         val name = "the picture $asset"
-        return when (val shown = pictures.of(episode, asset)) {
+        return when (val shown = pictures.of(at, asset)) {
             Pictures.Shown.Always -> null
-            Pictures.Shown.Elsewhere -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), Pictures.ELSEWHERE)
+            is Pictures.Shown.Missing -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), shown.comes)
             is Pictures.Shown.At -> Thing(name, shown.spots)
             null -> opening.film(asset.value) ?: file(asset.value)
         }
@@ -207,7 +207,10 @@ private class Things(
 
     /** The file whose page is this picture. */
     private fun paper(asset: AssetId): String? =
-        files.values.firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }?.id?.value
+        files.values
+            .firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }
+            ?.id
+            ?.value
 
     /** Null for a file that is always there, or that another season has opened. */
     private fun file(id: String): Thing? {

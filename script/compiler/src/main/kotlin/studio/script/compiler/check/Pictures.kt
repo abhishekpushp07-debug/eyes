@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.names
 
@@ -15,34 +16,65 @@ internal class Pictures(
         /** In the gallery before the episode begins. */
         data object Always : Shown
 
-        /** Only another evening has it, and its gallery is not tonight's. */
-        data object Elsewhere : Shown
+        /** Somebody showed it, and at the question it is not there: how it [comes]. */
+        class Missing(
+            val comes: String,
+        ) : Shown
 
         class At(
             val spots: Set<Spot>,
         ) : Shown
     }
 
-    /** Null when nobody shows it, or something of this [episode] that is no message and no gallery. */
+    /** Null when nobody shows it, or something of this evening that is no message and no gallery. */
     fun of(
-        episode: Int,
+        question: Spot,
         asset: AssetId,
     ): Shown? {
-        val rows = rows(episode, asset)
+        val episode = question.episode
+        val (rows, over) = rows(question, asset)
         val sent = input.episodes.indices.flatMap { sent(it, asset.value) }
         // A film and a voice note stay in their old chat. Of a picture only its words do.
         val (near, far) = sent.partition { it.episode == episode || !isPicture(it) }
         val spots = near + rows.mapNotNull { row -> row.after?.let { Spot(episode, it) } }
         return when {
             rows.any { it.after == null } -> Shown.Always
+
             spots.isNotEmpty() -> Shown.At(spots.toSet())
+
             input.episodes[episode].pack.names(asset) -> null
-            far.isNotEmpty() || input.episodes.indices.any { rows(it, asset).isNotEmpty() } -> Shown.Elsewhere
+
+            over.isNotEmpty() -> Shown.Missing(OVER)
+
+            far.isNotEmpty() ||
+                input.episodes.indices.any {
+                    photos(
+                        it,
+                        asset,
+                    ).isNotEmpty()
+                }
+            -> Shown.Missing(ELSEWHERE)
+
             else -> null
         }
     }
 
+    /** The rows of the evening that asks, and those that the phone has forgotten when the question comes. */
     private fun rows(
+        question: Spot,
+        asset: AssetId,
+    ): Pair<List<Photo>, List<Photo>> {
+        val pack = input.episodes[question.episode].pack
+        val now =
+            pack.ops
+                .take(question.pc)
+                .lastOrNull { it.clock != null }
+                ?.clock
+        val table = PhotoTable.TABLE.of(pack)
+        return photos(question.episode, asset).partition { table?.shelf(it, now) != PhotoTable.Shelf.Gone }
+    }
+
+    private fun photos(
         episode: Int,
         asset: AssetId,
     ) = PhotoTable.TABLE
@@ -72,7 +104,8 @@ internal class Pictures(
     }
 
     companion object {
-        const val ELSEWHERE = "only in another episode, write its [[photo]] in this one too"
+        private const val ELSEWHERE = "only in another episode, write its [[photo]] in this one too"
+        private const val OVER = "no more, its days among the deleted ones are over by then"
         private val STILLS = setOf("photo", "screenshot", "scan")
     }
 }

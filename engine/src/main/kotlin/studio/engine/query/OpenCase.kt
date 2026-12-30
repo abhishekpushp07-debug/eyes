@@ -7,6 +7,8 @@ import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.session.laid
+import studio.engine.session.words
+import studio.engine.session.wordsOf
 import studio.engine.vm.Input
 import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
@@ -98,6 +100,9 @@ internal class OpenCase private constructor(
             }
         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
     }
+
+    /** A message on the table says something else than when he laid it, or it is gone: the writer did that, not he. */
+    fun isReworded(): Boolean = frame.wordsOf(index)?.let { it != words(kept()?.papers.orEmpty()) } == true
 
     private fun submissions(): List<Input.Submit> =
         owner.journal.inputs
