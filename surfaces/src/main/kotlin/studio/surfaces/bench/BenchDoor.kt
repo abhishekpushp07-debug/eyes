@@ -63,18 +63,11 @@ public class BenchDoor(
     private val benches = SoundTable.of(pack).benches.associateBy { it.note.value }
     private var opened: OpenNote? by mutableStateOf(null)
     private var first: AssetRef? by mutableStateOf(null)
-<<<<<<< HEAD
     private val played = {
         with(session.state.value) {
             Played("${episode.title.value}/${episode.season.value}/${episode.episode}", playback, committedInputs)
         }
     }
-=======
-
-    /** Never the count of playbacks: each sitting counts from nought, and the faders would be lost (decision 133). */
-    private val playing =
-        with(session.state.value) { "${episode.title.value}/${episode.season.value}/${episode.episode}" }
->>>>>>> 179017e38
 
     /** Around the [wave] of a voice note. A note without a bench keeps its wave and gets nothing else. */
     @Composable
