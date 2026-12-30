@@ -1,4 +1,4 @@
-base 05370fa6d02d6705e527532aa7f540ea72ead564 : P72.21 You said so on day N, not yet green as a whole
+base 05370fa6d02d6705e527532aa7f540ea72ead564 : P72.21 You said so on day N, and SameWordsTest. What ran and what did not: resume/s15.md. tail -n +2 it | git apply
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt
 index 30f6d4023..7b6504ceb 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt
@@ -242,7 +242,7 @@ index e2b4d0bc6..afebed245 100644
      val last get() = differentSender(next)
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt
 new file mode 100644
-index 000000000..1351f1e24
+index 000000000..33666b063
 --- /dev/null
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt
 @@ -0,0 +1,269 @@
@@ -437,7 +437,7 @@ index 000000000..1351f1e24
 +
 +    /** For the eye, in the reports of the build. */
 +    private fun ComposeView.keep(name: String) {
-+        val file = File("build/reports/said-so/$name.png").apply { parentFile.mkdirs() }
++        val file = File("build/reports/said-so/$name.png").apply { parentFile?.mkdirs() }
 +        file.outputStream().use { captureChat().compress(Bitmap.CompressFormat.PNG, BEST, it) }
 +    }
 +
@@ -775,10 +775,10 @@ index 000000000..8008e4893
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt b/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt
 new file mode 100644
-index 000000000..eadcdf023
+index 000000000..f8a99dc26
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,105 @@
 +package studio.engine.casefile
 +
 +import kotlinx.coroutines.runBlocking
@@ -791,6 +791,7 @@ index 000000000..eadcdf023
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.EpisodePack
 +import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
 +import studio.script.model.ir.OptionDef
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
@@ -856,8 +857,16 @@ index 000000000..eadcdf023
 +    private fun EpisodePack.corrected(): EpisodePack {
 +        fun String.corrected() = OLD.zip(NEW).fold(this) { text, (old, new) -> text.replace(old, new) }
 +
-+        fun OptionDef.corrected() =
-+            OptionDef(label.corrected(), say?.corrected(), result, pins, targets, flags, meters, outcome, glyph)
++        // What he says stands in the option and once more in what follows on it. The compiler writes both.
++        fun Op.corrected(): Op {
++            val words = ((this as? Op.Say)?.body as? Body.Text)?.text ?: return this
++            return copy(body = Body.Text(words.corrected()))
++        }
++
++        fun OptionDef.corrected(): OptionDef {
++            val after = outcome.map { it.corrected() }
++            return OptionDef(label.corrected(), say?.corrected(), result, pins, targets, flags, meters, after, glyph)
++        }
 +
 +        val tables = direction.mapValues { (_, table) -> Json.parseToJsonElement("$table".corrected()).jsonObject }
 +        return with(interactions.map { it.corrected { option -> option.corrected() } }, tables)
