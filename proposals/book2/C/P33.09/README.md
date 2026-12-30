@@ -62,6 +62,15 @@ keep both events and all seven speed entries while leaving only the option
 pending. Rewinding the count retires the visit. An exact return can take
 the option once and transfer with an empty queue.
 
+A live question is separate from the pending decisions. The writer can
+consume a timeout, leave a choice pending and open the next question.
+After two speed changes and a refused transfer while paused, either the
+paused or the reattached visit can transfer both values. Only the new host
+can answer. When the next caption arrives, a timeout wins a deadline tie.
+With time left, the answer succeeds. Both paths keep the previous choice
+first in the queue. The test compares the full final snapshot with an
+uninterrupted run and shows only the committed caption beats on the page.
+
 After transfer, attach on the new time base. A successful replacement retains
 the same opening, frozen scene flags and beat counts in the visit. Close the
 old path and create a new visit on a path change.

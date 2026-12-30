@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    pendingAndOpen()
     pendingCaptionTimeout()
     captionTransfer()
     handoffBoundaries()
@@ -218,6 +219,89 @@ private fun restoredVisit() {
     check(!terminal.reveal(finalHost, 1, 4) && terminal.reveal(finalHost, 1, 3) && terminal.current() == null)
     check(!terminal.reveal(finalHost, 1, 3))
     println("P33.09 typed stream, 600 s pause, two edits, replacement at 13 sixths, stale host and path rejected")
+}
+
+private fun pendingAndOpen() {
+    val app = AppId("a")
+    val selector = StreamSelector(StreamDef("s", app, listOf(
+        StreamCue(0, Open), StreamCue(1, Caption), StreamCue(2, Caption)
+    ))) {
+        when (it) {
+            0 -> StreamSource(listOf("N"), "T", "A")
+            1 -> StreamSource(listOf("X"))
+            else -> StreamSource(listOf("Y", "Z"))
+        }
+    }
+    val plugin = StreamPlugin(app, "F", "i", "A", "*", "-", Stage.Still("img"))
+    for (choice in listOf(null, 2)) {
+        val duration = if (choice == null) 4L else 5L
+        fun play(transfer: Boolean, paused: Boolean = false): Snapshot {
+            val run = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2), Cue(2, 6)))
+            val visit = StreamVisit(selector, run)
+            val notice = visit.opening
+            fun page() = plugin.page(app, visit.current(), notice) as Live
+            val first = checkNotNull(visit.attach(0))
+            check(first.open(0, 7, 2) && first.tick(2) && visit.reveal(first, 1, 1))
+            check(first.open(2, 8, 3, 2) && first.choose(2, 8, 1))
+            check(visit.takeDecision(first, 7) == Decision(7, 2, null))
+            check(first.open(2, 9, duration, 3) && first.change(3, Rate.DoubleTime) && first.change(4, Rate.Extended))
+            val before = page()
+            check(before.narration == listOf("X") && first.tick(5))
+            val slot = object : Handoff {
+                lateinit var last: Snapshot
+                var accept = false
+                override fun publish(snapshot: Snapshot): Boolean {
+                    last = snapshot
+                    return accept
+                }
+                override fun claim(): Snapshot {
+                    check(accept)
+                    accept = false
+                    return last.copy(question = last.question?.copy())
+                }
+            }
+            val now = if (transfer) 600_005L else 5L
+            val host = if (!transfer) first else {
+                check(visit.pause(first, 5) && !visit.replace(null, slot))
+                val saved = slot.last
+                check(saved.pendingCount == 1 && saved.progressUnits == 23L && saved.activeMs == 5L)
+                check(saved.question == Question(9, 2, 12, 12 + duration * 6, duration, 3))
+                check(page() == before && !first.choose(5, 9, 0))
+                val owner = if (paused) null else checkNotNull(visit.attach(0))
+                slot.accept = true
+                check(visit.replace(owner, slot) && slot.last == saved)
+                val resumed = checkNotNull(visit.attach(now))
+                for (stale in listOfNotNull(first, owner)) {
+                    check(!stale.choose(5, 9, 0) && visit.takeDecision(stale, 8) == null)
+                    check(!visit.reveal(stale, 2, 1))
+                }
+                resumed
+            }
+            check(page() == before && visit.takeDecision(host, 7) == null && !host.open(now, 8))
+            check(host.fuse(now, 9)?.remainingUnits == duration * 6 - 11)
+            check(host.change(now + 1, Rate.Standard) && host.change(now + 2, Rate.Extended))
+            check(host.fuse(now + 4, 9)?.remainingUnits == duration * 6 - 23)
+            check(!visit.reveal(host, 2, 1) && page() == before)
+            check(host.choose(now + 5, 9, 2) == (choice != null))
+            if (transfer) check(!visit.reveal(first, 2, 2))
+            check(page() == before && visit.reveal(host, 2, 1) && page().narration == listOf("Y"))
+            check(!visit.replace(host, slot))
+            val finished = slot.last
+            check(finished.progressUnits == 37L && finished.activeMs == 10L && finished.question == null)
+            check(finished.pendingCount == 2 && finished.events == listOf(
+                Reveal(0, 1, false, false), Reveal(1, 2, false, false), Decision(7, 2, null),
+                Decision(8, 2, 1), Reveal(2, 10, false, false), Decision(9, 10, choice)
+            ))
+            check(visit.takeDecision(host, 9) == null && visit.takeDecision(host, 8) == Decision(8, 2, 1))
+            check(visit.takeDecision(host, 9) == Decision(9, 10, choice))
+            check(!visit.replace(host, slot) && slot.last == finished.copy(pendingCount = 0))
+            check(visit.reveal(host, 2, 2) && page().narration == listOf("Y", "Z"))
+            return finished
+        }
+        val uninterrupted = play(false)
+        check(play(true) == uninterrupted && play(true, paused = true) == uninterrupted)
+    }
+    println("P33.09 open question and pending choice, 4 paused refusals and returns match 2 uninterrupted controls")
 }
 
 private fun pendingCaptionTimeout() {
