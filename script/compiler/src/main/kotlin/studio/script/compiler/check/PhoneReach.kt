@@ -37,7 +37,7 @@ internal object PhoneReach {
     ) = fault(
         ProblemCode.STORY_PHONE_NOT_HELD,
         "What this answer points at does not lie on '$phone', the phone in the hand. " +
-            "Ask it on the phone where it lies, or let the message come to both with '# SAME'.",
+            "Ask it on the phone where it lies, or let the message come to both in this chapter with '# SAME'.",
         ref,
     )
 

@@ -15,6 +15,9 @@ private const val CHECKPOINTS = 10
 private const val INPUTS = 40
 private const val LAST_LINE = 97
 private const val FIRST = 0
+
+/** Four frames each: nobody reads for more than forty seconds. */
+private const val PAGES = 625
 private const val TAIL = 3
 
 internal data class VisibleMessage(
@@ -139,6 +142,11 @@ internal class SemanticDriver(
         check(entry.config[SemanticsActions.OnLongClick].action?.invoke() == true)
         actions++
         view.settleChat()
+    }
+
+    /** The introduction of a tool waits until the last lines can have been read, and so does whoever answers it. */
+    fun readUntil(label: String) {
+        repeat(PAGES) { if (label !in view.visibleLabels()) view.settleChat() }
     }
 
     fun tap(label: String) {
