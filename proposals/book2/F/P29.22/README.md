@@ -54,10 +54,15 @@ cursor, is rejected before offering a timer or drawing a move, even with an empt
 Resume compares the pack content hash, compiled timeout options and seconds, and the host's deadline
 domain. Replaying a journal alone can leave the same Step when the next timeout has changed.
 It also compares the complete Step, including block, emits and visits, and checks the journal and
-budget before offering a move. In the required claim callback compare the entire captured visit and claim
-that revision atomically before offering a move. The host serializes this comparison and claim
-with every writer. Submit through the same timer. A depleted budget skips the claim. If another owner
-has replaced the visit, reconstruct again from a fresh checkpoint.
+budget before offering a move. The required claim callback compares and claims the captured visit
+atomically with respect to every writer. Submit through that timer. Capture each new checkpoint
+inside the same transaction that publishes its move. The next offer calls claim again against this
+checkpoint, including when the Step looks unchanged to the timer host. Never use a later live read
+as the expected save. An untimed host can check the checkpoint without claiming a timer.
+A terminal Step or a depleted budget skips the next claim. A replacement before the first claim
+rejects resume. Losing a later claim faults the run, keeping the accepted prefix and leaving the
+other owner's visit untouched. Clear any unused timer handle when the run exits, including when
+the policy returns an invalid move and advance never runs. Fresh runs retain their existing behavior.
 Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
 input limit. A retry inherits it and may lower it as far as the committed journal length.
 After a refusal the same policy draw and committed prefix remain available for the next retry.
@@ -180,6 +185,16 @@ A separate check replaces only the revision, occurrence, remaining milliseconds 
 after replay and before the first offer. The store rejects all four replacements without a claim,
 policy offer or staged input. A claim already present before replay remains valid. Losing ownership
 after an offer faults the attempt without touching the new owner's revision.
+
+To reproduce the ownership checks, run the command above with JUnit class check.WaitBindingTest.
+With seed 31, refuse the first manual zero or timeout, restore, then let a second controller claim
+the next eleven-second visit as soon as the first input commits. Only the new controller can finish
+that visit. Another check returns an invalid move after claiming a saved zero, then starts fresh on
+the same store. The forward jump still misses question 1. Consecutive Asks miss neither question.
+
+The engine SaveCodec serializes CurrentEpisode and DirectorSnapshot. The inspected records carry
+the seed and journal but lack the visit revision, remaining deadline and simulator retry budget.
+This fixture does not exercise that codec or reinterpret elapsedHoldMs as a deadline.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.

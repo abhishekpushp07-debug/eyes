@@ -141,15 +141,19 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         timer: (Step) -> Pair<Int, Long>?,
         vocab: Vocab? = null,
         budget: Int = Bot.DEFAULT_BUDGET,
+        claimNext: (() -> Boolean)? = null,
         advance: (EpisodePack, World, Input) -> Publication,
     ): StoredRun {
         var refused: Step? = null
+        var committed = 0
         val bot = Bot<Step, Input>(
             terminal = { step ->
                 when {
                     step.block == Block.Ended && step.world.status == Status.ENDED -> Stop.ENDED
                     step.block == Block.Ended || step.block == Block.Faulted -> Stop.FAULTED
                     step.world.status != Status.RUNNING -> Stop.FAULTED
+                    // Bot tests the terminal state before its budget. Never claim a move it cannot offer.
+                    committed in 1 until budget && claimNext?.invoke() == false -> Stop.FAULTED
                     else -> null
                 }
             },
@@ -161,7 +165,10 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
             apply = { step, input, ops ->
                 when (val result = advance(pack, step.world, input)) {
                     is Publication.Committed -> result.step.takeUnless { it.world == step.world }
-                        ?.also { it.visited.forEach(ops::set) }
+                        ?.also {
+                            committed++
+                            it.visited.forEach(ops::set)
+                        }
                     Publication.Refused -> {
                         refused = step
                         null
@@ -193,7 +200,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         return step
     }
 
-    /** The host must atomically compare and claim the replayed checkpoint, then submit through that owner. */
+    /** Claim the replayed checkpoint, then each newly published checkpoint, before offering its move. */
     fun resume(
         initial: Step,
         committed: List<Input>,
@@ -219,7 +226,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         var cursor = rng
         repeat(prefix.size) { cursor = cursor.nextLong().second }
         val continued = Policy<Input> { moves, history, draw -> policy.choose(moves, prefix + history, draw) }
-        val retry = playStored(initial, continued, cursor, timer, vocab, budget - prefix.size, advance)
+        val retry = playStored(initial, continued, cursor, timer, vocab, budget - prefix.size, claim, advance)
         val tail = retry.trace
         fun <K> sum(first: Map<K, Int>, second: Map<K, Int>) = first.toMutableMap().apply {
             second.forEach { (key, count) -> merge(key, count, Int::plus) }

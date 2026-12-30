@@ -287,12 +287,29 @@ internal class WaitBindingTest {
 
         fun play(policy: Policy<Input>, rng: Rng) = begin(policy, rng).trace
 
-        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng, budget: Int = previous.budget): StoredRun {
-            val checkpoint = replayed ?: saved
-            return active.resume(
-                checkpoint.step, checkpoint.journal, previous, policy, rng, ::timer,
-                claim = { claim(checkpoint) }, budget = budget, advance = ::advance,
-            )
+        fun resume(
+            previous: StoredRun,
+            policy: Policy<Input>,
+            rng: Rng,
+            budget: Int = previous.budget,
+            afterCommit: (SavedStep) -> Unit = {},
+        ): StoredRun {
+            var checkpoint = replayed ?: saved
+            try {
+                return active.resume(
+                    checkpoint.step, checkpoint.journal, previous, policy, rng, ::timer,
+                    claim = { claim(checkpoint) }, budget = budget,
+                ) { pack, world, input ->
+                    val result = synchronized(this) {
+                        advance(pack, world, input).also { if (it is Publication.Committed) checkpoint = saved }
+                    }
+                    if (result is Publication.Committed) afterCommit(checkpoint)
+                    result
+                }
+            } finally {
+                // An invalid policy move can end the run without ever calling advance.
+                claimed = null
+            }
         }
 
         @Synchronized
@@ -860,7 +877,7 @@ internal class WaitBindingTest {
             val coverage = WaitCoverage(store.active.domain, store.active::expiry)
             coverage.record(trace)
             if (extra) {
-                check(trace.world == twin.world && store.current.wait?.interaction == 3)
+                check(trace.world == twin.world && store.current.wait?.interaction == 3 && store.current.revision == 0L)
                 assertThrows(IllegalStateException::class.java) { coverage.report() }
             } else {
                 checkEnding(trace.world, twin.world)
@@ -926,6 +943,57 @@ internal class WaitBindingTest {
         val done = fresh.resume(reduced, WaitPolicy(0, expiry = fresh.active::expiry), rng)
         check(done.trace.stop == Stop.ENDED && done.trace.journal == listOf(manual, secondTimeout))
         check(done.trace.picks == mapOf(OptionKey(0, 0) to 1) && fresh.staged == 1)
+    }
+
+    @Test fun aNewOwnerBetweenRetryCommitsKeepsTheNextVisitAndTheAcceptedPrefix() {
+        val seed = Rng(31)
+        for (first in listOf(manual, timeout)) {
+            val original = VmStore(twoAsks(1))
+            original.refuse = true
+            val choose = Policy<Input> { moves, history, _ ->
+                moves.single { it.input == if (history.isEmpty()) first else secondTimeout }
+            }
+            val refusal = original.begin(choose, seed, budget = 2)
+            val shared = original.restart()
+            lateinit var replacement: SavedStep
+            lateinit var owner: DeadlineTimer
+            val lost = shared.resume(refusal, choose, seed) { committed ->
+                if (committed.journal.size == 1) {
+                    check(committed.journal.single() == first && committed.save.revision == 0L)
+                    owner = checkNotNull(DeadlineTimer.restore(committed.save, shared))
+                    replacement = shared.saved
+                }
+            }
+            val trace = lost.trace
+            check(trace.stop == Stop.FAULTED && lost.refused == null)
+            check(shared.saved === replacement && shared.staged == 1 && shared.offers == 1)
+            check(trace.journal == listOf(first) && trace.world === replacement.step.world)
+            check(trace.world.clock == if (first == timeout) closes else before)
+            check(trace.picks == mapOf(OptionKey(0, 0) to 1) && trace.ops.stream().toArray().toList() == listOf(0, 1))
+            check(replacement.save.wait == DeadlineState(1, 11_000, 11_000, secondClose))
+            assertThrows(IllegalArgumentException::class.java) { shared.resume(lost, choose, seed) }
+            owner.lifecycle(0, emptySet())
+            owner.tick(11_000, owner.run)
+            check(shared.saved.journal == listOf(first, secondTimeout) && shared.staged == 2)
+            check(shared.current.wait == null && shared.saved.step.world.clock == secondClose)
+            check(trace.journal == listOf(first) && !trace.ops[2])
+        }
+    }
+
+    @Test fun anInvalidRetryMoveCannotLeaveItsClaimOnTheSharedController() {
+        val seed = Rng(31)
+        val original = VmStore(twoAsks(0))
+        original.refuse = true
+        val wait = WaitPolicy(100, expiry = original.active::expiry)
+        val refusal = original.begin(wait, seed, budget = 2)
+        val shared = original.restart()
+        val invalid = shared.resume(refusal, Policy { moves, _, _ -> moves.single().copy(input = Input.Send) }, seed)
+        check(invalid.trace.stop == Stop.FAULTED && invalid.refused == null && invalid.trace.journal.isEmpty())
+        check(shared.offers == 1 && shared.staged == 0 && shared.current.wait?.remainingMs == 0L)
+        checkNotNull(DeadlineTimer.restore(shared.current, shared))
+        val fresh = shared.begin(wait, seed, budget = 2).trace
+        check(fresh.stop == Stop.ENDED && fresh.journal == listOf(timeout, secondTimeout))
+        check(shared.staged == 2 && shared.current.wait == null)
     }
 
     @Test fun losingTheOfferedRevisionDuringRetryIsAFaultAndCannotWriteToTheNewVisit() {
