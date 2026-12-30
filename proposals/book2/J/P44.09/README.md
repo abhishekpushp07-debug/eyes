@@ -81,6 +81,13 @@ one observation only. No installation, permission change or send occurs.
 A first acceptance blocked by a busy writer or backoff retires that visit.
 If the choice lapses or the inspection is cancelled, retire the original
 prompt before releasing the window, even with an intact restore grant.
+The first negative or interrupted sheet, grant or provider check ends
+the lookup, including a check just before staging or publishing a
+rejection. Retire before an exception leaves the check and propagate
+cancellation unchanged. P44.06 can report a failed
+quarantine write as a refusal. A later positive check must never turn
+that refusal into a result for a replacement visit. Keep ordinary
+storage failures distinct when the original choice is still current.
 Do not rebuild the sheet from that summary. A repeated press has no effect
 on an inspection already in progress. Keep a delivered report current for
 the sheet's final check. Bind the same Welcome.retire to the sheet's

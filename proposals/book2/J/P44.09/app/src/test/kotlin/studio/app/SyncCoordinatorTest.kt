@@ -2312,6 +2312,115 @@ class SyncCoordinatorTest {
         }
     }
 
+    @Test fun losingTheChoiceBeforeQuarantineCannotReviveARefusal() = interruptChoice(beforeStage = true)
+
+    @Test fun losingTheChoiceAtPublicationCannotReviveARefusal() = interruptChoice(beforeStage = false)
+
+    @Test fun anUnavailableSheetCannotPublishARefusal() = interruptChoice(false, Gap.SheetError)
+
+    @Test fun anUnavailableGrantCannotStageOrDeliverARefusal() = interruptChoice(true, Gap.GrantError)
+
+    private enum class Gap { LostChoice, SheetError, GrantError }
+
+    private fun interruptChoice(beforeStage: Boolean, gap: Gap = Gap.LostChoice) = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            val peer = remote(1)
+            val host = firstInstall()
+            val before = file.readBytes()
+            val grant = RestorePermission(active)
+            val checks = ArrayDeque<Boolean>()
+            fun available(): Boolean {
+                if (checks.removeFirstOrNull() != false) return true
+                check(gap == Gap.LostChoice) { "observation unavailable" }
+                return false
+            }
+            val old = checkNotNull(host.welcome {
+                if (gap == Gap.GrantError) available()
+                grant
+            })
+            val paused = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var stages = 0
+            suspend fun pause() {
+                paused.complete(Unit)
+                resume.await()
+            }
+            replay = Replay.Mismatch
+            inspect = { if (beforeStage) pause() }
+            beforeQuarantine = {
+                stages++
+                if (!beforeStage) pause()
+            }
+            val pending = async { old.accept { gap == Gap.GrantError || available() } }
+            paused.await()
+            assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+            // The next writer check sees the lost choice. Later checks would see an identical page.
+            checks.add(false)
+            resume.complete(Unit)
+            assertNull(pending.await())
+            assertTrue(checks.isEmpty() && !old.current() && !window.busy)
+            assertEquals(if (beforeStage) 0 else 1, stages)
+            assertNull(window.failedAt)
+            assertNull(refused)
+            assertNull(old.accept { true })
+            val next = checkNotNull(host.welcome { grant })
+            old.retire()
+            assertTrue(next.current() && next.meta == old.meta)
+            replay = Replay.Matches
+            assertSame(Report.Matched, next.accept { true })
+            assertEquals(2L * local(1).bytes().size, fresh.downloadedBytes)
+            assertNull(active.local)
+            assertNull(fresh.consent(title))
+            assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+            assertArrayEquals(before, file.readBytes())
+            assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        }
+    }
+
+    @Test fun consentWithdrawnWhileStagedRequiresAnotherLookupAndChoice() = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            val peer = remote(1)
+            val host = firstInstall()
+            val before = file.readBytes()
+            assertTrue(checkNotNull(fresh.firstAnswer(title))(true))
+            val grant = RestorePermission(active)
+            val old = checkNotNull(host.welcome { grant })
+            val staged = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            replay = Replay.Mismatch
+            beforeQuarantine = {
+                staged.complete(Unit)
+                resume.await()
+            }
+            val pending = async { old.accept { true } }
+            staged.await()
+            assertTrue(checkNotNull(fresh.editConsent(title))(false))
+            active = newSelection()
+            head(0, client = fresh)
+            val replacement = RestorePermission(active)
+            assertNull(host.welcome { replacement })
+            assertNull(host.on(Moment.Background))
+            assertTrue(window.busy)
+            resume.complete(Unit)
+            assertNull(pending.await())
+            assertTrue(!old.current() && !window.busy)
+            assertNull(refused)
+            assertNull(window.failedAt)
+            val next = checkNotNull(host.welcome { replacement })
+            old.retire()
+            assertNull(old.accept { true })
+            assertEquals(old.meta, next.meta)
+            assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+            replay = Replay.Matches
+            assertSame(Report.Matched, next.accept { true })
+            assertEquals(false, fresh.consent(title))
+            assertNull(active.local)
+            assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+            assertArrayEquals(before, file.readBytes())
+            assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        }
+    }
+
     @Test fun switchingPlayersDuringQuarantineRetiresTheWriteAndTheResult() = runBlocking {
         val peer = remote(1)
         val host = firstInstall()

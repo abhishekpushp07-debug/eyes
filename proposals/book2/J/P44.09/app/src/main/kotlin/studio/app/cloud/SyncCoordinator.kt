@@ -232,11 +232,16 @@ internal class SyncCoordinator(
         }
         val offer = lookup.value
         val meta = offer.meta ?: return null
-        fun valid(): Boolean {
-            // A gap in provider evidence ends this observation, even if the same summary returns.
-            if (live() && offer.title == title && offer.isCurrent() && visit === token) return true
-            retire()
-            return false
+        fun valid(choice: () -> Boolean = { true }): Boolean {
+            if (visit !== token) return false
+            var proved = false
+            try {
+                proved = choice() && live() && offer.title == title && offer.isCurrent() && visit === token
+                return proved
+            } finally {
+                // Quarantine can catch a reader failure as a write error. Retire before it can return a report.
+                if (!proved) retire()
+            }
         }
         if (!valid()) return null
         var claimed = false
@@ -247,14 +252,14 @@ internal class SyncCoordinator(
             claimed = true
             return valid()
         }
-        return Welcome(meta, ::valid, ::retire, ::claim) accept@{ selected ->
+        return Welcome(meta, { valid() }, ::retire, ::claim) accept@{ selected ->
             if (spent) return@accept null
             spent = true
             if (window.busy || tooSoon(window.failedAt)) {
                 retire()
                 return@accept null
             }
-            fun accepted(): Boolean = selected() && valid()
+            fun accepted(): Boolean = valid(selected)
             var delivered = false
             window.busy = true
             try {
