@@ -2852,6 +2852,17 @@ public final class studio/engine/session/Intent$CoachSeen : studio/engine/sessio
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$Covered : studio/engine/session/Intent {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstudio/engine/session/Intent$Covered;
+	public static synthetic fun copy$default (Lstudio/engine/session/Intent$Covered;ZILjava/lang/Object;)Lstudio/engine/session/Intent$Covered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOn ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$DismissNotice : studio/engine/session/Intent {
 	public fun <init> (JI)V
 	public final fun component1 ()J
