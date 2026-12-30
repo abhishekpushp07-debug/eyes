@@ -1,0 +1,294 @@
+S13, senses-3 of AUDIT-6 and decision 143, 30 December 2026, base a45f39c90. The TEST ran, the MEND never did.
+AnswersInReachTest (:app, 20 titles, about 1 minute after the compile): with the mend left out the last of nine answers on the full page was not reached in the practice title 'heads' (red, as the finding says); on the sheet and on the page every other last answer took a finger.
+Two faults of the test itself, mended here and not run: a first question that is a reply was asked while he still stood on the home screen; 'in the list' lay under the sheet that introduces the tool.
+The mend: SurfaceDrawing.kt gives a plugin the style Full where its layer covers the page, MountedCardView.kt shows the arrow of goesOn. Look out for a card in something that scrolls itself: HearingPlugin asks its card as a Sheet, so it should be safe.
+
+diff --git a/app/src/test/kotlin/studio/app/AnswersInReachTest.kt b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
+new file mode 100644
+index 000000000..cfccae8b3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
+@@ -0,0 +1,239 @@
++package studio.app
++
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Lost
++import studio.app.walk.RobolectricGlass
++import studio.app.walk.Seen
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.vm.Input
++import studio.engine.world.EpisodeKey
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.PackCodec
++import studio.testkit.Fixtures
++import kotlin.test.assertEquals
++
++/**
++ * Decision 143: every answer can be reached at every size of letters. Each question of each practice title is asked in the
++ * real phone with its own words, on the smallest screen and with the largest letters, in every form in which its answers
++ * stand as words: as replies, in a dialog, on the sheet, and on the full page of a tool that cannot be shown. The last
++ * answer is scrolled to, is as high as a finger and is given by one.
++ */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = AnswersInReachTest.Phone::class, qualifiers = "w360dp-h568dp-mdpi")
++internal class AnswersInReachTest(
++    private val title: String,
++) {
++    @get:Rule val frames = ActivityFrames()
++
++    /** [door]: the button that brings the answers, where they do not come by themselves. */
++    private class Asked(
++        val where: String,
++        val question: InteractionDef,
++        val door: String? = null,
++    )
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    @Test
++    fun `the last answer of every question is in reach of a finger`() {
++        RuntimeEnvironment.setFontScale(LARGEST)
++        val asked = questions(title)
++        val app = RuntimeEnvironment.getApplication() as Phone
++        app.asked = asked.map { it.question }
++        try {
++            SlicePlayer(frames).use { player ->
++                val glass = RobolectricGlass(frames, player, { app.tasks.scheduler.advanceTimeBy(it) })
++                player.boot(host)
++                glass.opens(player)
++                val lost = asked.withIndex().mapNotNull { (index, one) -> one.fault(index, player, glass) }
++                assertEquals(emptyList(), lost, "${lost.size} of ${asked.size}")
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(PLAIN)
++        }
++    }
++
++    private fun Asked.fault(
++        index: Int,
++        player: SlicePlayer,
++        glass: Glass,
++    ): String? {
++        val now = { player.state.interaction?.index }
++        val fault =
++            try {
++                glass.until("the question") { now() == index }
++                player.session.intent(Intent.Focus(checkNotNull(player.state.interaction).context))
++                door?.let { glass.opens(it, question.prompt) }
++                // He reads first. What still slides in takes no finger.
++                glass.pause(READS)
++                val said = checkNotNull(player.state.interaction).options.last().label
++                glass.press(glass.reach(said))
++                glass.until("the next question") { now() != index }
++                null
++            } catch (lost: Lost) {
++                "$where: ${lost.message}"
++            }
++        if (now() == index) {
++            player.session.intent(Intent.Play(Input.Choose(index, question.options.lastIndex)))
++            glass.until("the story") { now() != index }
++        }
++        return fault
++    }
++
++    /** By the sheet that names the tool, or by the line of the question and the button under it. */
++    private fun Glass.opens(
++        door: String,
++        prompt: String,
++    ) {
++        pause(READS)
++        val button = { shown.lastOrNull { it.says(door) && Can.PRESS in it.can } }
++        // The sheet that introduces the tool lies over the line of the question.
++        if (button() == null && shown.any { Can.DISMISS in it.can }) back().also { pause(READS) }
++        if (button() == null) {
++            press(
++                shown.firstOrNull { it.tells(prompt) && Can.PRESS in it.can } ?: throw Lost("no line of the question"),
++            )
++            pause(READS)
++        }
++        press(button() ?: throw Lost("no \"$door\" among ${shown.flatMap { it.words }}"))
++    }
++
++    /** Where it is cut off he pulls the list a little further, until it is whole or the list has come to its end. */
++    private fun Glass.reach(answer: String): Seen {
++        val find = { shown.lastOrNull { it.says(answer) && Can.PRESS in it.can } }
++        var ended = false
++        repeat(PULLS) {
++            find()?.takeIf { it.bounds.height >= FINGER }?.let { return it }
++            if (ended) {
++                throw Lost(
++                    "\"$answer\" is ${find()?.bounds?.height ?: "not"} there: ${shown.flatMap { it.words }}",
++                )
++            }
++            val list = shown.filter { Can.SCROLL in it.can }.maxByOrNull { it.bounds.height }
++            ended = list == null || !scroll(list, PULL)
++        }
++        throw Lost("\"$answer\" is never reached")
++    }
++
++    private fun Glass.until(
++        what: String,
++        there: () -> Boolean,
++    ) {
++        repeat(PATIENCE) {
++            if (there()) return
++            pause(BEAT)
++        }
++        throw Lost("$what never came")
++    }
++
++    /** Past the lock and into the conversation in which everything is asked. */
++    private fun Glass.opens(player: SlicePlayer) {
++        player.awaitOpeningLock()
++        player.session.intent(Intent.Unlock())
++        until("the chat") {
++            player.state.director.notices
++                .lastOrNull()
++                ?.let { player.session.intent(Intent.Unlock(it)) }
++            player.state.interaction != null
++        }
++    }
++
++    /** One evening with nothing in it but these questions. */
++    internal class Phone : FrameApp() {
++        var asked: List<InteractionDef> = emptyList()
++
++        override fun source(): PackSource {
++            val packs = TestPacks(listOf(host))
++            return object : PackSource by packs {
++                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = packs.episode(key).map(::evening)
++            }
++        }
++
++        private fun evening(pack: EpisodePack): EpisodePack {
++            val start = pack.ops.first { it is Op.Enter }
++            val said = pack.ops.first { it is Op.Say && it.body is Body.Text }
++            val ops = listOf(start, said) + asked.indices.map(Op::Ask) + Op.Lock("End", true)
++            return EpisodePack(pack.header, ops, asked)
++        }
++    }
++
++    internal companion object {
++        /** Its cast and its chat lend the phone. Nothing of its story is told. */
++        private val host = TitleId("p68")
++        private const val COMPILED = "build/titles"
++        private const val LARGEST = 2f
++        private const val PLAIN = 1f
++        private const val FINGER = 48f
++        private const val PULL = 90f
++        private const val PULLS = 60
++        private const val PATIENCE = 120
++        private const val BEAT = 64L
++
++        private const val READS = 1_500L
++
++        /** The tool of the title that lends the phone. This evening has no room, so its page asks with a card. */
++        private const val ROOM = "place"
++        private const val LOOK = "LOOK"
++        private const val LIST = "Show options"
++
++        @JvmStatic
++        @Parameters(name = "{0}")
++        fun titles(): List<String> {
++            val practice = Fixtures.repoRoot().resolve("titles/_fixtures").toFile()
++            return practice
++                .list()
++                .orEmpty()
++                .sorted()
++                .filter { questions(it).isNotEmpty() }
++        }
++
++        private fun questions(title: String): List<Asked> {
++            val folder = Fixtures.repoRoot().resolve("$COMPILED/$title").toFile()
++            val packs = folder.walk().filter { it.name.endsWith(".pack") && it.name != "title.pack" }.sorted()
++            return packs.toList().flatMap { file ->
++                val pack = checkNotNull(PackCodec.V1.decode(file.readBytes()).getOrNull())
++                pack.interactions
++                    .withIndex()
++                    .filter { it.value.options.isNotEmpty() }
++                    .flatMap { (index, one) -> one.forms("$title ${file.nameWithoutExtension} $index") }
++            }
++        }
++
++        private fun InteractionDef.forms(where: String): List<Asked> =
++            when (present) {
++                Presentation.REPLY, Presentation.DIALOG -> {
++                    listOf(Asked("$where $present", asks(present)))
++                }
++
++                else -> {
++                    listOf(
++                        Asked("$where on the sheet", asks(Presentation.CARD)),
++                        Asked("$where in the list", asks(Presentation.TOOL, ROOM), LIST),
++                        Asked("$where on the page", asks(Presentation.TOOL, ROOM), LOOK),
++                    )
++                }
++            }
++
++        private fun InteractionDef.asks(
++            how: Presentation,
++            tool: String? = null,
++        ) = InteractionDef(how, tool, Resolution.COMMIT, prompt, null, options.map { OptionDef(it.label, it.say) })
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+index 6a803b60b..d2f9a00b2 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.launch
+ import studio.script.model.LexKeys
++import studio.surfaces.bench.goesOn
+ import studio.surfaces.card.HeavyChoice
+ import studio.surfaces.card.RetryFeedback
+ import studio.ui.kit.Studio
+@@ -88,7 +89,8 @@ internal fun mountedCardView(
+         val size = if (style == SurfaceStyle.Full) modifier.fillMaxSize() else modifier.fillMaxWidth()
+         var selected by remember(input.heavy, input.accessible, input.reduceMotion) { mutableStateOf<Int?>(null) }
+         val rows = card.rows
+-        val scroll = if (style == SurfaceStyle.Full) size.verticalScroll(rememberScrollState()) else size
++        val down = rememberScrollState()
++        val scroll = if (style == SurfaceStyle.Full) size.goesOn(down).verticalScroll(down) else size
+         Column(scroll.padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+             card.prompt.label?.let { BasicText(it, style = appearance.quiet) }
+             BasicText(card.prompt.text, Modifier.semantics { heading() }, style = appearance.heading)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+index 66d2b5f08..1be41e7d7 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+@@ -23,6 +23,7 @@ import studio.ui.kit.components.PreparedSheetHost
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.icons.Icons
+ import studio.ui.kit.layout.toEdges
++import studio.ui.phone.plugin.SurfaceStyle
+ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
+ 
+ @Composable
+@@ -35,7 +36,8 @@ internal fun InstalledSurfaces.surfaceContent(
+     if (overlay.coversContext) {
+         Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
+         Box(Modifier.fillMaxSize().then(pulse)) {
+-            installation.plugins.surface(request.kind).Surface(request, receiver)
++            // A card that stands in for a tool has the whole page and nothing around it that scrolls.
++            installation.plugins.surface(request.kind).Surface(request.copy(style = SurfaceStyle.Full), receiver)
+         }
+         return
+     }
