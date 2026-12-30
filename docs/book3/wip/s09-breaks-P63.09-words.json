@@ -1,0 +1,84 @@
+{
+ "where": {
+  "BurnedWordsTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   ".filterNot { it is Item.Pin && it.id in pins }\n",
+   "\n",
+   "1 a pin that shows the post says it by itself",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "Fold.normalize(words).split(' ').filterNot { it in EverydayWords }",
+   "Fold.normalize(words).split(' ')",
+   "2 small words count too",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "        if (told.isEmpty()) return emptyList()\n        val from",
+   "        val from",
+   "3 an answer of small words alone is asked for",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "said.takeWhile { (ref) -> ref != asked }",
+   "said",
+   "4 what is said after the question counts",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "all.containsAll(told)",
+   "all.any(told::contains)",
+   "5 one of the words is enough",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "if (null in feeds) emptyList() else feeds",
+   "feeds",
+   "6 it is no help that somebody says it again",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+   "            is Target.Text -> leaf.folded\n",
+   "",
+   "7 a typed text needs nothing",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+   "            is Target.Pick -> def.options.find { leaf in it.targets }?.label\n",
+   "",
+   "8 a card needs nothing",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+   "words(leaf) == null && need.things.any(feed::holds)",
+   "need.things.any(feed::holds)",
+   "9 a note of the writer does not help",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+   "alone != null ->",
+   "false ->",
+   "10 the writer does not hear which words",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+   "val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)",
+   "val pins = if (leaf is Target.Pin) setOf(leaf.id) else emptySet()",
+   "11 a pin of the post does not keep the words",
+   "BurnedWordsTest"
+  ]
+ ]
+}
