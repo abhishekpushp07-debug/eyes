@@ -19,6 +19,7 @@ import studio.surfaces.activate
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.test.assertEquals
@@ -61,6 +62,23 @@ internal class NightPluginTest {
             val seen = drawn()
             assertEquals(Color.BLACK, seen.getPixel(FIRST, FIRST))
             assertNotEquals(Color.BLACK, seen.getPixel(face.center.x.toInt(), face.top.toInt() + INSIDE))
+        }
+    }
+
+    /** The night comes by itself, so his finger may still be on its way to the conversation. */
+    @Test
+    fun noTouchNamesAnybodyBeforeHeSeesTheFaces() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        for (still in listOf(true, false)) {
+            val said = mutableListOf<Int>()
+            spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(emptyList(), said, "reduced: $still")
+                advance(DUSK)
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(listOf(FIRST), said)
+            }
         }
     }
 

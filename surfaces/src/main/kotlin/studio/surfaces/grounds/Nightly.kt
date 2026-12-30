@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 import studio.engine.query.OptionView
 import studio.script.model.Contact
 import studio.script.model.ir.Target
@@ -77,12 +79,19 @@ public class NightPlugin(
         val night = remember(asked.index) { Animatable(OPEN) }
         val falls = Studio.moves(DUSK_MS)
         LaunchedEffect(night) { night.animateTo(CLOSED, falls) }
-        Nightly(asked.prompt, choices, pictures, night::value, host::choose)
+        // It comes by itself, so a touch that was meant for the conversation must not name a face that he has not seen.
+        val seen = remember(asked.index) { mutableStateOf(false) }
+        LaunchedEffect(seen) {
+            delay(SEEN_MS)
+            seen.value = true
+        }
+        Nightly(asked.prompt, choices, pictures, night::value) { if (seen.value) host.choose(it) }
     }
 
     private companion object {
         const val KIND = "night"
         const val DUSK_MS = 900
+        const val SEEN_MS = 400L
     }
 }
 
