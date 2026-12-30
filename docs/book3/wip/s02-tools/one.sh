@@ -11,7 +11,7 @@ P=$(j 'kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar')
 L=$(find $M -name '*.jar' | grep -E 'kotlinx-(serialization-(core|json)-jvm-1.13|collections-immutable-jvm-0.5.2|coroutines-(core|test)-jvm-1.11)|/junit-4|hamcrest-core|tomlj-2.2|antlr4-runtime|checker-qual|kotlin-test(-junit)?-2.5|kotlin-stdlib-2.5.0.jar' | grep -v sources | paste -sd:)
 B=$(ls -d $BASE/{kernel,script/model,script/compiler,script/cli,engine,sim,testkit}/build/{classes/kotlin/main,resources/main} 2>/dev/null | paste -sd:)
 export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
-kt() { java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -module-name $(basename $m) "$@" 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20; return ${PIPESTATUS[0]}; }
+kt() { java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -module-name "$(basename $(ls $BASE/$m/build/classes/kotlin/main/META-INF/*.kotlin_module) .kotlin_module)" "$@" 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20; return ${PIPESTATUS[0]}; }
 [ "$MAIN" = 0 ] || kt -cp "$B:$L" -d $out/main $m/src/main/kotlin || exit 1
 files=$(for t in "$@"; do find $m/src/test/kotlin -name "$t.kt"; done)
 T=$BASE/$m/build/classes/kotlin/test
